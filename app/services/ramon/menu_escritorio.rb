@@ -19,8 +19,9 @@ class Ramon::MenuEscritorio
     conversation = message.conversation
     return if ESTADOS_FINAIS.include?(atributos(conversation)[CHAVE]) # barato: sem lock nem consulta de mensagens
 
-    # lock + estado relido: cobre retry do Sidekiq e duas mensagens do cliente juntas
-    conversation.with_lock { passo(conversation, message) }
+    # lock + estado relido: cobre retry do Sidekiq e duas mensagens do cliente juntas. reload antes: conversa recém-criada
+    # fica com display_id "sujo" (o gatilho do banco o preenche) e o with_lock recusa registro com mudança não salva.
+    conversation.reload.with_lock { passo(conversation, message) }
   end
 
   # Resolver zera o estado e marca o corte: de lá em diante só conta resposta de pessoa escrita depois dele.
