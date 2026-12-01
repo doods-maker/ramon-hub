@@ -7,14 +7,18 @@
 # (criar/editar) e transação financeira (criar/editar). A API não tem
 # concluir/editar/apagar tarefa nem delete de nada. v1.4 (18/11/2026): hub_conversas_cliente e hub_criar_nota
 # (Ramon::ConversasDoCliente) — o Claude da recepção lê o WhatsApp do cliente no hub e grava o relatório pós-contato.
+# v1.5 (01/12/2026): zapsign_* (Ramon::ZapsignConsulta) — contratos do ZapSign por pasta, busca por nome/telefone,
+# detalhe e cancelar contrato em curso. Mover contrato assinado de pasta a API do ZapSign não permite.
 class Ramon::AdvboxMcpService
   PROTOCOL_VERSIONS = %w[2025-06-18 2025-03-26 2024-11-05].freeze
-  SERVER_INFO = { name: 'ramon-hub-advbox', version: '1.4.0' }.freeze
+  SERVER_INFO = { name: 'ramon-hub-advbox', version: '1.5.0' }.freeze
   INSTRUCTIONS = 'Consulta e escrita na gestão processual (AdvBox) da banca Ramon Antônio Advogados. ' \
                  'Datas no formato YYYY-MM-DD. Resultados são JSON cru da API; pagine com "limite" quando a lista vier grande. ' \
                  'As ferramentas advbox_criar_*/advbox_editar_* gravam DE VERDADE no AdvBox: antes de usar, chame advbox_configuracoes ' \
                  'para obter os IDs (responsável, etapa, tipos, origem, contas) e confirme os dados com o usuário. ' \
-                 'As ferramentas hub_* leem e anotam as conversas de WhatsApp do cliente no Ramon Hub.'.freeze
+                 'As ferramentas hub_* leem e anotam as conversas de WhatsApp do cliente no Ramon Hub. ' \
+                 'As ferramentas zapsign_* leem os contratos do ZapSign (pasta, status, telefone e data da assinatura); ' \
+                 'zapsign_cancelar_documento cancela DE VERDADE: confirme com o usuário antes.'.freeze
 
   LIMITE = { type: 'integer', description: 'Máximo de registros (padrão razoável; use valores pequenos)' }.freeze
   TOOLS = [
@@ -189,7 +193,34 @@ class Ramon::AdvboxMcpService
                    'conversa_id vem de hub_conversas_cliente. Mostre o texto e confirme com o usuário antes de gravar.',
       inputSchema: { type: 'object',
                      properties: { conversa_id: { type: 'integer' }, texto: { type: 'string' } },
-                     required: %w[conversa_id texto] } }
+                     required: %w[conversa_id texto] } },
+    { name: 'zapsign_documentos',
+      description: 'Contratos do ZapSign, 25 por página, com signatários (nome, telefone, e-mail, status, data da assinatura). ' \
+                   'Filtre por pasta pelo nome (ex.: "Aguardando Docs", "Jurídico", "Sem direito", "Desistiu"; "raiz" = fora de pasta) ' \
+                   'e por status. Para achar um cliente específico, use zapsign_buscar.',
+      inputSchema: { type: 'object',
+                     properties: { pasta: { type: 'string', description: 'Nome da pasta; "raiz" = contratos fora de pasta' },
+                                   status: { type: 'string', enum: %w[em_curso assinado recusado] },
+                                   criado_de: { type: 'string', description: 'YYYY-MM-DD' },
+                                   criado_ate: { type: 'string', description: 'YYYY-MM-DD' },
+                                   pagina: { type: 'integer', description: 'Página (padrão 1); siga proxima_pagina' } },
+                     required: [] } },
+    { name: 'zapsign_buscar',
+      description: 'Procura contratos do ZapSign em todas as pastas pelo nome do cliente (sem acento serve), e-mail ou telefone ' \
+                   '(qualquer grafia; compara os últimos 8 dígitos). Devolve pasta, status e signatários de cada contrato achado.',
+      inputSchema: { type: 'object',
+                     properties: { termo: { type: 'string', description: 'Nome, e-mail ou telefone' } },
+                     required: ['termo'] } },
+    { name: 'zapsign_documento',
+      description: 'Um contrato do ZapSign pelo token (vem de zapsign_documentos/zapsign_buscar): signatários com link para assinar ' \
+                   'e o PDF assinado (link vale ~60 min).',
+      inputSchema: { type: 'object', properties: { token: { type: 'string' } }, required: ['token'] } },
+    { name: 'zapsign_cancelar_documento',
+      description: 'Cancela um contrato do ZapSign que AINDA NÃO foi assinado (em curso): o link para de funcionar e o signatário não ' \
+                   'é avisado. Contrato assinado não cancela. Mostre o contrato e confirme com o usuário antes.',
+      inputSchema: { type: 'object',
+                     properties: { token: { type: 'string' }, motivo: { type: 'string', description: 'Por que está cancelando' } },
+                     required: %w[token motivo] } }
   ].each { |t| t[:inputSchema][:additionalProperties] = false }.freeze
 
   PROCESSO_FILTROS = { nome: :name, cpf: :identification, numero_processo: :process_number,
@@ -225,9 +256,13 @@ class Ramon::AdvboxMcpService
     'advbox_criar_transacao' => ->(a) { Ramon::AdvboxClient.create_transaction(transacao_payload(a)) },
     'advbox_editar_transacao' => ->(a) { Ramon::AdvboxClient.update_transaction(a.fetch('id'), transacao_payload(a)) },
     'hub_conversas_cliente' => ->(a) { Ramon::ConversasDoCliente.ler(conta_hub, a.fetch('telefone_ou_cpf'), dias: a['dias']) },
-    'hub_criar_nota' => ->(a) { Ramon::ConversasDoCliente.anotar(conta_hub, a.fetch('conversa_id'), a.fetch('texto')) }
+    'hub_criar_nota' => ->(a) { Ramon::ConversasDoCliente.anotar(conta_hub, a.fetch('conversa_id'), a.fetch('texto')) },
+    'zapsign_documentos' => ->(a) { Ramon::ZapsignConsulta.documentos(a) },
+    'zapsign_buscar' => ->(a) { Ramon::ZapsignConsulta.buscar(a.fetch('termo')) },
+    'zapsign_documento' => ->(a) { Ramon::ZapsignConsulta.documento(a.fetch('token')) },
+    'zapsign_cancelar_documento' => ->(a) { Ramon::ZapsignConsulta.cancelar(a.fetch('token'), a.fetch('motivo')) }
   }.freeze
-  ESCRITAS = FETCHERS.keys.grep(/criar|editar/).freeze
+  ESCRITAS = FETCHERS.keys.grep(/criar|editar|cancelar/).freeze
 
   def self.handle(message)
     return nil unless message.is_a?(Hash) && message.key?('id')
@@ -255,12 +290,7 @@ class Ramon::AdvboxMcpService
     params = message['params'].is_a?(Hash) ? message['params'] : {}
     name = params['name']
     args = params['arguments'].is_a?(Hash) ? params['arguments'] : {}
-    fetcher = FETCHERS.fetch(name) { raise KeyError, "ferramenta desconhecida: #{name}" }
-    # Só os NOMES dos campos no log — args carrega PII (CPF, nascimento, e-mail,
-    # celular) em criar_cliente; interpolar o valor escaparia o filter_parameters
-    # e vazaria dado de cliente no log (LGPD).
-    Rails.logger.info("AdvboxMcp escrita: #{name} campos=#{args.keys.sort.join(',')}") if ESCRITAS.include?(name)
-    { content: [{ type: 'text', text: JSON.generate(fetcher.call(args)) }], isError: false }
+    { content: [{ type: 'text', text: JSON.generate(executar(name, args)) }], isError: false }
   rescue Date::Error
     { content: [{ type: 'text', text: 'Data inválida — use o formato YYYY-MM-DD' }], isError: true }
   rescue KeyError, ArgumentError, TypeError, NoMethodError => e
@@ -269,8 +299,19 @@ class Ramon::AdvboxMcpService
     { content: [{ type: 'text', text: "Argumento inválido — #{e.message}" }], isError: true }
   rescue Ramon::AdvboxClient::RequestError => e
     { content: [{ type: 'text', text: "AdvBox recusou (HTTP #{e.code}): #{e.body.to_json}" }], isError: true }
-  rescue Ramon::AdvboxClient::UnavailableError => e
+  rescue Ramon::ZapsignClient::RequestError => e
+    { content: [{ type: 'text', text: "ZapSign recusou (HTTP #{e.code}): #{e.body.to_json}" }], isError: true }
+  rescue Ramon::AdvboxClient::UnavailableError, Ramon::ZapsignClient::UnavailableError => e
     { content: [{ type: 'text', text: e.message }], isError: true }
+  end
+
+  def self.executar(name, args)
+    fetcher = FETCHERS.fetch(name) { raise KeyError, "ferramenta desconhecida: #{name}" }
+    # Só os NOMES dos campos no log — args carrega PII (CPF, nascimento, e-mail,
+    # celular) em criar_cliente; interpolar o valor escaparia o filter_parameters
+    # e vazaria dado de cliente no log (LGPD).
+    Rails.logger.info("AdvboxMcp escrita: #{name} campos=#{args.keys.sort.join(',')}") if ESCRITAS.include?(name)
+    fetcher.call(args)
   end
 
   def self.filtros(args, mapping)

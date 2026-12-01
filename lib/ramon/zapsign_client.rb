@@ -63,6 +63,12 @@ class Ramon::ZapsignClient
     request(:get, "/docs/#{token}/")
   end
 
+  # Uma página da listagem (GET /docs/, 25 por página: { count, next, results }).
+  # Filtros da doc: folder_path ('/' = fora de pasta), status, include_signers, page.
+  def self.docs(query)
+    request(:get, '/docs/', query: query)
+  end
+
   # Cancela o doc (POST /refuse/, docs.zapsign.com.br/documentos/cancelar-documentos):
   # fica "recusado" e não pode mais ser assinado. O DELETE /docs/{token}/ só
   # esconde da tela (soft delete) — não serve pra matar o link já entregue.
@@ -76,12 +82,13 @@ class Ramon::ZapsignClient
     request(:post, "/signers/#{signer_token}/", body)
   end
 
-  def self.request(verb, path, body = nil)
+  def self.request(verb, path, body = nil, query: nil)
     token = ENV.fetch('ZAPSIGN_API_TOKEN', nil)
     raise UnavailableError, 'ZapSign indisponível: ZAPSIGN_API_TOKEN não configurado' if token.blank?
 
     opts = { headers: { 'Authorization' => "Bearer #{token}", 'Accept' => 'application/json' },
              open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT }
+    opts[:query] = query if query
     if body
       opts[:body] = body.to_json
       opts[:headers]['Content-Type'] = 'application/json'
