@@ -107,6 +107,7 @@
 | `config/routes.rb` | `resource :pensao`/`resource :maternidade`/`resource :planejamento` (com `post :gerar`, `get :geracao`, `get :arquivo`) dentro do bloco `resources :leads` (após `resource :elegibilidade`) | endpoints de pensão por morte, salário-maternidade e planejamento de aposentadoria (+ PDF consultivo) | ui-motor-pensao-maternidade-planejamento |
 | `tailwind.config.js` | chave `fontFamily.cormorant` passa a apontar para `['Fraunces', 'Georgia', 'serif']` (nome da chave mantido de propósito) | fonte de títulos trocada | Onda A |
 | `app/javascript/dashboard/helper/specs/themeHelper.spec.js` | expects do default atualizados para `'light'` (corrige teste que já checava o valor errado) | cobertura do default do tema | Onda A |
+| `app/services/message_templates/hook_execution_service.rb` | `should_send_out_of_office_message?`: `return false if inbox.portaria_enabled?` (ausência nativa calada na caixa do escritório; sai pelo menu) | ausência só pelo `Ramon::MenuEscritorio` | menu-escritorio PR 1 |
 
 ### Decisão: Tipo NÃO exposto em Perfil → Notificações
 
