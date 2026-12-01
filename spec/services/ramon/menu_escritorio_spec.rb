@@ -69,7 +69,8 @@ RSpec.describe Ramon::MenuEscritorio do
     described_class.processar(incoming('oi'))
     described_class.processar(incoming('1'))
     textos = conversation.messages.outgoing.pluck(:content)
-    expect(textos).to include('Fora do horário')
+    # depende de a ausência nativa (HookExecutionService) estar silenciada nas caixas com portaria (Task 2)
+    expect(textos.count('Fora do horário')).to eq(1)
     expect(textos).not_to include(described_class::CONFIRMACAO_RECEPCAO)
   end
 
@@ -88,7 +89,15 @@ RSpec.describe Ramon::MenuEscritorio do
     described_class.processar(incoming('oi'))
     create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
                      sender: create(:user, account: account), private: false, content: 'Olá, tudo bem?')
-    expect { expect(described_class.processar(incoming('2'))).to be_nil }.not_to(change { conversation.messages.count })
+    msg = incoming('2')
+    expect { expect(described_class.processar(msg)).to be_nil }.not_to(change { conversation.messages.count })
+  end
+
+  it 'não age depois de resposta pelo app WhatsApp Business (eco, sem sender)' do
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                     private: false, content: 'Oi, aqui é do escritório', content_attributes: { external_echo: true })
+    msg = incoming('2')
+    expect { expect(described_class.processar(msg)).to be_nil }.not_to(change { conversation.messages.count })
   end
 
   it 'não age em caixa sem portaria' do

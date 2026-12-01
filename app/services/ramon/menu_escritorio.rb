@@ -35,7 +35,8 @@ class Ramon::MenuEscritorio
   end
 
   def self.pessoa_escreveu?(conversation)
-    conversation.messages.outgoing.exists?(private: false, sender_type: 'User')
+    # human_response? (privado no Message) cobre agente e eco do app WhatsApp Business (external_echo)
+    conversation.messages.outgoing.where(private: false).any? { |m| m.send(:human_response?) }
   end
 
   def self.enviar_menu(conversation)
