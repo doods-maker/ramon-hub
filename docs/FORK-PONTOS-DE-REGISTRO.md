@@ -42,6 +42,8 @@
 | `lib/events/types.rb` | +`LEAD_CREATED`/`LEAD_UPDATED` (bloco `# Ramon — leads` antes de `# contact events`) | constantes de evento para o canal realtime de leads | 2B |
 | `app/listeners/action_cable_listener.rb` | +`lead_created`/`lead_updated` após `contact_merged` — broadcast account-wide com `lead.push_event_data` | realtime de leads via ActionCable | 2B |
 | `app/dispatchers/async_dispatcher.rb` | +`RamonLeadListener.instance` no array `listeners` (após `WebhookListener.instance`) | registra listener de auto-criação de leads | 2B |
+| `app/dispatchers/async_dispatcher.rb` | +`RamonEscritorioListener.instance` no fim do array `listeners` (após `RamonFluxoListener.instance`) | menu Recepção / Meu processo na caixa do escritório | menu-escritorio PR 1 |
+| `app/services/ramon/menu_escritorio.rb` + `app/listeners/ramon_escritorio_listener.rb` | arquivos novos: menu `input_select` na 1ª mensagem de conversa nova da caixa com `portaria_enabled`, roteia pela escolha (estado em `additional_attributes['ramon_escritorio']`, etiqueta `andamento-ia`); `conversation_resolved` reinicia | menu Recepção / Meu processo (revê o ADR 0004) | menu-escritorio PR 1 |
 | `app/controllers/api/v1/accounts/inboxes_controller.rb` | `:auto_create_lead` adicionado ao array de `inbox_attributes` (método `inbox_attributes`, ~linha 160) | expõe parâmetro para o update da inbox | 2D |
 | `app/models/account.rb` | +`has_many :lead_activities, dependent: :destroy_async` (junto de `:lead_priorities`/`:lead_stages`/`:leads`) | timeline de atividades do lead | 1b-i |
 | `app/models/lead.rb` | +`has_many :lead_activities, dependent: :destroy_async` (junto das demais associações) | timeline de atividades do lead | 1b-i |
