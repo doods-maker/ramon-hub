@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Toda conversa nova da caixa do escritório recebe o menu **Recepção / Meu processo** e é roteada pela escolha (sem IA ainda: "Meu processo" cai na Recepção com etiqueta).
+**Goal:** Toda conversa nova da caixa do escritório recebe o menu **Recepção / Meu processo** e é roteada pela escolha (sem IA ainda: "Meu processo" cai na Recepção com etiqueta). O PR 1 não põe `pending`; isso vem no PR 2, com o gate do `AssistenteDaConversa`.
 
 **Architecture:** Um módulo profundo `Ramon::MenuEscritorio` (interface: `processar(message)` e `reiniciar(conversation)`) guarda toda a regra do menu; o estado vive em `conversation.additional_attributes['ramon_escritorio']`. Um listener fino o liga aos eventos `message_created`/`conversation_resolved`. A ausência nativa do Chatwoot é desligada nessa caixa e passa a sair só pelo roteamento.
 
@@ -35,6 +35,8 @@
 ---
 
 ### Task 1: `Ramon::MenuEscritorio` + listener
+
+O PR 1 não põe `pending` na conversa; `pending` entra no PR 2, junto com o gate do `AssistenteDaConversa`.
 
 **Files:**
 - Create: `app/services/ramon/menu_escritorio.rb`

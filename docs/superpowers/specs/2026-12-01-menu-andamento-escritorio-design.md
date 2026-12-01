@@ -208,7 +208,8 @@ vale só na caixa do escritório, onde o cliente escreve do próprio número.
 ## 7. Entrega em 3 PRs (cada um: `mattpocock-skills:tdd`, `:codebase-design`, `:code-review`, `:pr`)
 
 1. **Menu e roteamento** — menu em conversa nova, leitura de botão/texto/"1"/"2", Recepção (com ausência só após a
-  escolha), marca `meu_processo` + `pending`. Sem IA ainda: "Meu processo" cai na Recepção com etiqueta, para testar
+  escolha), marca `meu_processo`. O PR 1 NÃO põe `pending`: ele vem no PR 2, junto com o gate do `AssistenteDaConversa`.
+  Sem IA ainda: "Meu processo" cai na Recepção com etiqueta, para testar
   o caminho.
 2. **Pacote de fatos + IA de andamento + lista Conferir** — `Ramon::Andamento` (com o fake do ADVBOX nos testes),
   `ConsultaAndamentoTool` por dentro dele, gate no `AssistenteDaConversa`, assistente + seed, etiqueta e visão

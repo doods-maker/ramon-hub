@@ -14,16 +14,14 @@ class MessageTemplates::HookExecutionService
   delegate :contact, to: :conversation
 
   def trigger_templates
-    ::MessageTemplates::Template::OutOfOffice.new(conversation: conversation).perform if should_send_out_of_office_message?
+    # ramon: caixa do escritório manda a ausência pelo menu (Ramon::MenuEscritorio), não pelo gancho nativo
+    MessageTemplates::Template::OutOfOffice.new(conversation: conversation).perform if !inbox.portaria_enabled? && should_send_out_of_office_message?
     ::MessageTemplates::Template::Greeting.new(conversation: conversation).perform if should_send_greeting?
     ::MessageTemplates::Template::EmailCollect.new(conversation: conversation).perform if inbox.enable_email_collect && should_send_email_collect?
   end
 
-  # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity
   def should_send_out_of_office_message?
     return false if conversation.campaign.present?
-    # ramon: caixa do escritório manda a ausência pelo menu (Ramon::MenuEscritorio)
-    return false if inbox.portaria_enabled?
     # should not send if its a tweet message
     return false if conversation.tweet?
     # should not send for outbound messages
@@ -34,7 +32,6 @@ class MessageTemplates::HookExecutionService
 
     inbox.out_of_office? && conversation.messages.today.template.empty? && inbox.out_of_office_message.present?
   end
-  # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity
 
   def first_message_from_contact?
     conversation.messages.outgoing.count.zero? && conversation.messages.template.count.zero?

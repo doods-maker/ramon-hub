@@ -14,6 +14,15 @@ RSpec.describe Ramon::MenuEscritorio do
     conversation.messages.outgoing.where(content_type: 'input_select')
   end
 
+  def outgoing_texts
+    conversation.messages.where(message_type: %i[outgoing template]).pluck(:content)
+  end
+
+  def fora_do_horario
+    inbox.update!(working_hours_enabled: true, out_of_office_message: 'Fora do horário')
+    inbox.working_hours.today.update!(closed_all_day: true)
+  end
+
   it 'manda o menu na primeira mensagem' do
     expect(described_class.processar(incoming('oi'))).to eq(:menu)
     expect(menus.count).to eq(1)
@@ -22,10 +31,14 @@ RSpec.describe Ramon::MenuEscritorio do
     expect(menus.last.content_attributes['items'].pluck('title')).to eq(['Recepção', 'Meu processo'])
   end
 
-  it 'não repete o menu (duas mensagens antes de escolher)' do
-    described_class.processar(incoming('oi'))
-    described_class.processar(incoming('bom dia')) # texto livre = escolha (vai à Recepção no PR 1)
+  it 'rajada: a segunda mensagem do cliente, criada antes do menu, não é a escolha' do
+    primeira = incoming('oi')
+    segunda = incoming('bom dia')
+    expect(described_class.processar(primeira)).to eq(:menu)
+    expect(described_class.processar(segunda)).to be_nil
     expect(menus.count).to eq(1)
+    expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('menu')
+    expect(outgoing_texts).not_to include(described_class::CONFIRMACAO_RECEPCAO)
   end
 
   it 'Meu processo pelo id do botão: etiqueta, estado e confirmação' do
@@ -64,14 +77,21 @@ RSpec.describe Ramon::MenuEscritorio do
   end
 
   it 'Recepção fora do horário manda a ausência da caixa, não a confirmação' do
-    inbox.update!(working_hours_enabled: true, out_of_office_message: 'Fora do horário')
-    inbox.working_hours.today.update!(closed_all_day: true)
+    fora_do_horario
     described_class.processar(incoming('oi'))
     described_class.processar(incoming('1'))
-    textos = conversation.messages.outgoing.pluck(:content)
-    # depende de a ausência nativa (HookExecutionService) estar silenciada nas caixas com portaria (Task 2)
-    expect(textos.count('Fora do horário')).to eq(1)
-    expect(textos).not_to include(described_class::CONFIRMACAO_RECEPCAO)
+    # a ausência é message_type template; depende de a nativa (HookExecutionService) estar calada nas caixas com portaria
+    expect(outgoing_texts.count('Fora do horário')).to eq(1)
+    expect(outgoing_texts).not_to include(described_class::CONFIRMACAO_RECEPCAO)
+  end
+
+  it 'Meu processo fora do horário também manda a ausência, não a confirmação' do
+    fora_do_horario
+    described_class.processar(incoming('oi'))
+    expect(described_class.processar(incoming('2'))).to eq(:meu_processo)
+    expect(conversation.reload.label_list).to include('andamento-ia')
+    expect(outgoing_texts.count('Fora do horário')).to eq(1)
+    expect(outgoing_texts).not_to include(described_class::CONFIRMACAO_RECEPCAO)
   end
 
   it 'só áudio/anexo depois do menu vai à Recepção' do
@@ -100,6 +120,23 @@ RSpec.describe Ramon::MenuEscritorio do
     expect { expect(described_class.processar(msg)).to be_nil }.not_to(change { conversation.messages.count })
   end
 
+  it 'depois de resolver, o menu volta mesmo que uma pessoa tenha escrito antes' do
+    described_class.processar(incoming('oi'))
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                     sender: create(:user, account: account), private: false, content: 'Olá, tudo bem?')
+    expect(described_class.processar(incoming('2'))).to be_nil
+    described_class.reiniciar(conversation)
+    expect(described_class.processar(incoming('oi de novo'))).to eq(:menu)
+    expect(menus.count).to eq(2)
+  end
+
+  it 'não manda menu se uma pessoa escreveu antes do cliente (contato ativo)' do
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                     sender: create(:user, account: account), private: false, content: 'Olá, aqui é do escritório')
+    msg = incoming('oi')
+    expect { expect(described_class.processar(msg)).to be_nil }.not_to(change { conversation.messages.count })
+  end
+
   it 'não age em caixa sem portaria' do
     inbox.update!(portaria_enabled: false)
     expect(described_class.processar(incoming('oi'))).to be_nil
@@ -117,6 +154,12 @@ RSpec.describe Ramon::MenuEscritorio do
     expect(described_class.processar(incoming('2'))).to be_nil
   end
 
+  it 'reiniciar grava o corte no último id da conversa' do
+    ultima = incoming('oi')
+    described_class.reiniciar(conversation)
+    expect(conversation.reload.additional_attributes['ramon_escritorio_corte']).to eq(ultima.id)
+  end
+
   it 'reiniciar faz o menu voltar' do
     described_class.processar(incoming('oi'))
     described_class.processar(incoming('1'))
@@ -128,6 +171,8 @@ RSpec.describe Ramon::MenuEscritorio do
     conversation.update!(additional_attributes: { 'outra' => 1 })
     described_class.processar(incoming('oi'))
     described_class.reiniciar(conversation)
-    expect(conversation.reload.additional_attributes).to eq({ 'outra' => 1 })
+    atributos = conversation.reload.additional_attributes
+    expect(atributos).to include('outra' => 1)
+    expect(atributos).not_to include('ramon_escritorio', 'ramon_escritorio_menu_id')
   end
 end
