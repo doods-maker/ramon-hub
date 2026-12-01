@@ -24,14 +24,11 @@ class Ramon::ZapsignClient
   # Modelos ativos da conta (GET /templates/, 20 por página). Cache curto: a lista
   # muda só quando alguém cadastra modelo no ZapSign.
   def self.templates
-    token = ENV.fetch('ZAPSIGN_API_TOKEN', nil)
-    raise UnavailableError, 'ZapSign indisponível: ZAPSIGN_API_TOKEN não configurado' if token.blank?
-
     Rails.cache.fetch('ramon/zapsign/templates', expires_in: TEMPLATES_CACHE) do
       page = 1
       itens = []
       loop do
-        body = get_json("#{BASE}/templates/", token, page)
+        body = request(:get, '/templates/', query: { page: page })
         itens.concat(Array(body['results']))
         break if body['next'].blank? || page >= 10
 
@@ -41,26 +38,18 @@ class Ramon::ZapsignClient
     end
   end
 
-  def self.get_json(url, token, page)
-    response = HTTParty.get(url, query: { page: page },
-                                 headers: { 'Authorization' => "Bearer #{token}", 'Accept' => 'application/json' },
-                                 open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT)
-    return response.parsed_response if response.success?
-    raise UnavailableError, "ZapSign respondeu HTTP #{response.code}" if response.code >= 500
-
-    raise RequestError.new(response.code, response.parsed_response)
-  rescue Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ECONNRESET, Errno::ETIMEDOUT,
-         SocketError, Timeout::Error, OpenSSL::SSL::SSLError, EOFError => e
-    raise UnavailableError, "ZapSign indisponível: #{e.message}"
-  end
-  private_class_method :get_json
-
   def self.create_doc_from_template(body)
     request(:post, '/models/create-doc/', body)
   end
 
   def self.doc(token)
     request(:get, "/docs/#{token}/")
+  end
+
+  # Uma página da listagem (GET /docs/, 25 por página: { count, next, results }).
+  # Filtros da doc: folder_path ('/' = fora de pasta), status, include_signers, page.
+  def self.docs(query)
+    request(:get, '/docs/', query: query)
   end
 
   # Cancela o doc (POST /refuse/, docs.zapsign.com.br/documentos/cancelar-documentos):
@@ -76,12 +65,13 @@ class Ramon::ZapsignClient
     request(:post, "/signers/#{signer_token}/", body)
   end
 
-  def self.request(verb, path, body = nil)
+  def self.request(verb, path, body = nil, query: nil)
     token = ENV.fetch('ZAPSIGN_API_TOKEN', nil)
     raise UnavailableError, 'ZapSign indisponível: ZAPSIGN_API_TOKEN não configurado' if token.blank?
 
     opts = { headers: { 'Authorization' => "Bearer #{token}", 'Accept' => 'application/json' },
              open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT }
+    opts[:query] = query if query
     if body
       opts[:body] = body.to_json
       opts[:headers]['Content-Type'] = 'application/json'

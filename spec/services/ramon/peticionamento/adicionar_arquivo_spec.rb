@@ -1,6 +1,10 @@
 require 'rails_helper'
 
 RSpec.describe Ramon::Peticionamento::AdicionarArquivo do
+  # Reload do Zeitwerk em outro spec do mesmo shard deixa o described_class velho: o stub_const
+  # (por nome) cai na classe nova e o .call roda na velha, sem o teto stubado. Fixa a atual.
+  def described_class = Ramon::Peticionamento::AdicionarArquivo
+
   let(:account) { create(:account) }
   let(:user) { create(:user, account: account, role: :administrator) }
   let(:peticao) { account.peticoes.create!(criado_por: user, responsavel: user, inicial: true, tribunal: 'tjsc') }
