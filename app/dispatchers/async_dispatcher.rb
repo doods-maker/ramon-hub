@@ -31,7 +31,8 @@ class AsyncDispatcher < BaseDispatcher
       WebhookListener.instance,
       RamonLeadListener.instance,
       RamonAgenteListener.instance,
-      RamonFluxoListener.instance
+      RamonFluxoListener.instance,
+      RamonEscritorioListener.instance
     ]
   end
 end
