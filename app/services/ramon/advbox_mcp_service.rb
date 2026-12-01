@@ -7,7 +7,7 @@
 # (criar/editar) e transação financeira (criar/editar). A API não tem
 # concluir/editar/apagar tarefa nem delete de nada. v1.4 (18/11/2026): hub_conversas_cliente e hub_criar_nota
 # (Ramon::ConversasDoCliente) — o Claude da recepção lê o WhatsApp do cliente no hub e grava o relatório pós-contato.
-# v1.5 (01/12/2026): zapsign_* (Ramon::ZapsignConsulta) — contratos do ZapSign por pasta, busca por nome/telefone,
+# v1.5 (01/12/2026): zapsign_* (Ramon::ZapsignContratos) — contratos do ZapSign por pasta, busca por nome/telefone,
 # detalhe e cancelar contrato em curso. Mover contrato assinado de pasta a API do ZapSign não permite.
 class Ramon::AdvboxMcpService
   PROTOCOL_VERSIONS = %w[2025-06-18 2025-03-26 2024-11-05].freeze
@@ -207,17 +207,18 @@ class Ramon::AdvboxMcpService
                      required: [] } },
     { name: 'zapsign_buscar',
       description: 'Procura contratos do ZapSign em todas as pastas pelo nome do cliente (sem acento serve), e-mail ou telefone ' \
-                   '(qualquer grafia; compara os últimos 8 dígitos). Devolve pasta, status e signatários de cada contrato achado.',
+                   '(qualquer grafia; compara os últimos 8 dígitos). Devolve pasta, status e signatários de cada contrato achado; ' \
+                   'truncado=true: a conta passou de 500 contratos e a busca não viu todos.',
       inputSchema: { type: 'object',
                      properties: { termo: { type: 'string', description: 'Nome, e-mail ou telefone' } },
                      required: ['termo'] } },
     { name: 'zapsign_documento',
-      description: 'Um contrato do ZapSign pelo token (vem de zapsign_documentos/zapsign_buscar): signatários com link para assinar ' \
-                   'e o PDF assinado (link vale ~60 min).',
+      description: 'Um contrato do ZapSign pelo token (vem de zapsign_documentos/zapsign_buscar), com o PDF assinado ' \
+                   '(link vale ~60 min). id = o número que aparece no card do ZapSign.',
       inputSchema: { type: 'object', properties: { token: { type: 'string' } }, required: ['token'] } },
     { name: 'zapsign_cancelar_documento',
-      description: 'Cancela um contrato do ZapSign que AINDA NÃO foi assinado (em curso): o link para de funcionar e o signatário não ' \
-                   'é avisado. Contrato assinado não cancela. Mostre o contrato e confirme com o usuário antes.',
+      description: 'Cancela um contrato do ZapSign que NINGUÉM assinou ainda (em curso): o link para de funcionar e o signatário não ' \
+                   'é avisado. Se alguém já assinou, recusa. Mostre o contrato e confirme com o usuário antes.',
       inputSchema: { type: 'object',
                      properties: { token: { type: 'string' }, motivo: { type: 'string', description: 'Por que está cancelando' } },
                      required: %w[token motivo] } }
@@ -257,10 +258,10 @@ class Ramon::AdvboxMcpService
     'advbox_editar_transacao' => ->(a) { Ramon::AdvboxClient.update_transaction(a.fetch('id'), transacao_payload(a)) },
     'hub_conversas_cliente' => ->(a) { Ramon::ConversasDoCliente.ler(conta_hub, a.fetch('telefone_ou_cpf'), dias: a['dias']) },
     'hub_criar_nota' => ->(a) { Ramon::ConversasDoCliente.anotar(conta_hub, a.fetch('conversa_id'), a.fetch('texto')) },
-    'zapsign_documentos' => ->(a) { Ramon::ZapsignConsulta.documentos(a) },
-    'zapsign_buscar' => ->(a) { Ramon::ZapsignConsulta.buscar(a.fetch('termo')) },
-    'zapsign_documento' => ->(a) { Ramon::ZapsignConsulta.documento(a.fetch('token')) },
-    'zapsign_cancelar_documento' => ->(a) { Ramon::ZapsignConsulta.cancelar(a.fetch('token'), a.fetch('motivo')) }
+    'zapsign_documentos' => ->(a) { Ramon::ZapsignContratos.documentos(a) },
+    'zapsign_buscar' => ->(a) { Ramon::ZapsignContratos.buscar(a.fetch('termo')) },
+    'zapsign_documento' => ->(a) { Ramon::ZapsignContratos.documento(a.fetch('token')) },
+    'zapsign_cancelar_documento' => ->(a) { Ramon::ZapsignContratos.cancelar(a.fetch('token'), a.fetch('motivo')) }
   }.freeze
   ESCRITAS = FETCHERS.keys.grep(/criar|editar|cancelar/).freeze
 

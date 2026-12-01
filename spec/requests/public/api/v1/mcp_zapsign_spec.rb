@@ -24,7 +24,7 @@ RSpec.describe 'Public MCP — ferramentas do ZapSign', type: :request do
 
   # Formato real da listagem com include_signers (chaves do signatário em português).
   def doc_lista(token, nome, pasta: '/Aguardando Docs/', signatario: 'João da Silva', telefone: '+55 48999887766')
-    { 'token' => token, 'name' => nome, 'status' => 'signed', 'folder_path' => pasta, 'created_at' => '2026-11-20T10:00:00.000000Z',
+    { 'open_id' => 9101, 'token' => token, 'name' => nome, 'status' => 'signed', 'folder_path' => pasta, 'created_at' => '2026-11-20T10:00:00Z',
       'signers' => [{ 'nome' => signatario, 'status' => 'assinou', 'email' => 'cliente@exemplo.com', 'telefone' => telefone,
                       'data_hora_assinatura' => '2026-11-21T14:30:00Z', 'link_para_assinar' => 'https://app.zapsign.com.br/verificar/x' }] }
   end
@@ -51,7 +51,7 @@ RSpec.describe 'Public MCP — ferramentas do ZapSign', type: :request do
       expect(result['isError']).to be false
       corpo = texto(result)
       expect(corpo).to include('total' => 30, 'pagina' => 1, 'proxima_pagina' => 2)
-      expect(corpo['documentos'].first).to include('token' => 'd1', 'nome' => 'Contrato - João', 'status' => 'assinado',
+      expect(corpo['documentos'].first).to include('id' => 9101, 'token' => 'd1', 'nome' => 'Contrato - João', 'status' => 'assinado',
                                                    'pasta' => '/Aguardando Docs/')
       expect(corpo['documentos'].first['signatarios'].first)
         .to eq('nome' => 'João da Silva', 'telefone' => '+55 48999887766', 'email' => 'cliente@exemplo.com',
@@ -66,6 +66,15 @@ RSpec.describe 'Public MCP — ferramentas do ZapSign', type: :request do
 
       expect(stub).to have_been_requested
       expect(corpo['proxima_pagina']).to be_nil
+    end
+
+    it 'aceita a pasta sem acento e sem maiúscula' do
+      stub = stub_request(:get, docs_url).with(query: { 'folder_path' => '/Jurídico/', 'include_signers' => 'true', 'page' => '1' })
+                                         .to_return(json('count' => 0, 'next' => nil, 'results' => []))
+
+      chamar('zapsign_documentos', { pasta: 'juridico' })
+
+      expect(stub).to have_been_requested
     end
   end
 
@@ -85,6 +94,7 @@ RSpec.describe 'Public MCP — ferramentas do ZapSign', type: :request do
     it 'acha pelo telefone em outra grafia, em todas as páginas' do
       corpo = texto(chamar('zapsign_buscar', { termo: '(47) 9 8811-2233' }))
       expect(corpo['documentos'].pluck('token')).to eq(%w[d2 d3])
+      expect(corpo['truncado']).to be false
     end
 
     it 'acha pelo nome do signatário sem acento e sem maiúscula' do
@@ -99,6 +109,16 @@ RSpec.describe 'Public MCP — ferramentas do ZapSign', type: :request do
     end
   end
 
+  it 'zapsign_buscar avisa quando a conta passou do teto de páginas' do
+    stub_request(:get, docs_url).with(query: hash_including('include_signers' => 'true'))
+                                .to_return(json('count' => 999, 'next' => "#{docs_url}?page=x", 'results' => []))
+
+    corpo = texto(chamar('zapsign_buscar', { termo: 'joao' }))
+
+    expect(corpo['truncado']).to be true
+    expect(a_request(:get, docs_url).with(query: hash_including('include_signers' => 'true'))).to have_been_made.times(20)
+  end
+
   it 'zapsign_documento devolve o contrato com o telefone do signatário montado' do
     stub_request(:get, "#{docs_url}d9/")
       .to_return(json('token' => 'd9', 'name' => 'Contrato - Ana', 'status' => 'pending', 'folder_path' => '/',
@@ -109,8 +129,8 @@ RSpec.describe 'Public MCP — ferramentas do ZapSign', type: :request do
     corpo = texto(chamar('zapsign_documento', { token: 'd9' }))
 
     expect(corpo).to include('token' => 'd9', 'status' => 'em_curso', 'pasta' => '/')
-    expect(corpo['signatarios'].first).to include('nome' => 'Ana Souza', 'telefone' => '+55 47988112233', 'status' => 'link-opened',
-                                                  'link_para_assinar' => 'https://app.zapsign.com.br/verificar/y')
+    expect(corpo['signatarios'].first).to include('nome' => 'Ana Souza', 'telefone' => '+55 47988112233', 'status' => 'link-opened')
+    expect(corpo.to_json).not_to include('verificar/y') # o link assina como o cliente: não sai pelo MCP
   end
 
   describe 'zapsign_cancelar_documento' do
@@ -136,6 +156,20 @@ RSpec.describe 'Public MCP — ferramentas do ZapSign', type: :request do
       expect(refuse).not_to have_been_requested
       expect(result['isError']).to be true
       expect(result['content'].first['text']).to include 'em curso'
+    end
+
+    it 'recusa cancelar quando o cliente já assinou e só falta a testemunha' do
+      stub_request(:get, "#{docs_url}d5/")
+        .to_return(json('token' => 'd5', 'name' => 'Contrato - Ana', 'status' => 'pending',
+                        'signers' => [{ 'name' => 'Ana Souza', 'status' => 'signed', 'signed_at' => '2026-11-30T10:00:00Z' },
+                                      { 'name' => 'Testemunha', 'status' => 'new', 'signed_at' => nil }]))
+      refuse = stub_request(:post, 'https://api.zapsign.com.br/api/v1/refuse/')
+
+      result = chamar('zapsign_cancelar_documento', { token: 'd5', motivo: 'teste' })
+
+      expect(refuse).not_to have_been_requested
+      expect(result['isError']).to be true
+      expect(result['content'].first['text']).to include 'já assinou'
     end
   end
 
