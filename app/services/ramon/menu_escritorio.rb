@@ -59,10 +59,12 @@ class Ramon::MenuEscritorio
   # ramon: na vez do handoff da IA de andamento, o texto que ela escreveu (ex.: "saiu uma decisão, a advogada vai explicar")
   # e a mensagem de passagem saem numa mensagem só (a ordem é garantida; o atraso aleatório de duas poderia trocá-las).
   # Outros assistentes: só a mensagem de handoff. 'conversation_handoff' é o token legado de erro, não texto de cliente.
+  # A IA às vezes copia a frase fixa que as instruções citam: ela sai do texto para não ir duas vezes.
   def self.texto_do_handoff(assistant, resposta, padrao)
-    return padrao unless assistant&.name == NOME_ASSISTENTE && resposta.present? && resposta != 'conversation_handoff'
+    texto = resposta.to_s.sub(padrao, '').strip
+    return padrao unless assistant&.name == NOME_ASSISTENTE && texto.present? && texto != 'conversation_handoff'
 
-    "#{resposta}\n\n#{padrao}"
+    "#{texto}\n\n#{padrao}"
   end
 
   # O assistente do seed (por nome); sem ele (seed não rodado, CI sem enterprise) = nil e o menu segue como no PR 1.
