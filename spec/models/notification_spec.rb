@@ -110,6 +110,14 @@ has been assigned to you"
 
       expect(notification.push_event_data[:push_message_title]).to eq notification.push_message_body
     end
+
+    it 'título de ramon_fluxo_aviso com Conversation usa o nome do contato' do
+      contato = create(:contact, name: 'Carla Exemplo')
+      conversation = create(:conversation, contact: contato, account: contato.account)
+      notification = create(:notification, notification_type: 'ramon_fluxo_aviso', primary_actor: conversation,
+                                           meta: { 'label' => 'Conferir andamento há mais de 24h' })
+      expect(notification.push_message_title).to eq 'Automation: Conferir andamento há mais de 24h (Carla Exemplo)'
+    end
   end
 
   context 'when push_message_body is called' do

@@ -4,7 +4,7 @@ module Enterprise::MessageTemplates::HookExecutionService
   def trigger_templates
     super
     return unless should_process_captain_response?
-    return perform_handoff unless inbox.captain_active?
+    return perform_handoff unless ia_disponivel?
 
     schedule_captain_response
   end
@@ -35,6 +35,13 @@ module Enterprise::MessageTemplates::HookExecutionService
   def schedule_captain_response
     job = Captain::Conversation::ResponseBuilderJob.set(wait: message.attachments.present? ? ATRASO_ANEXO : 0)
     job.perform_later(conversation, assistente, message.id)
+  end
+
+  # ramon: no lugar de `inbox.captain_active?`: a caixa do escritório não tem CaptainInbox (o assistente de andamento vem
+  # da conversa), então captain_active? seria falso e o hook passaria a conversa à equipe na hora. Vale: há assistente
+  # para esta conversa e respostas disponíveis na conta (mesma conta do captain_active?).
+  def ia_disponivel?
+    assistente.present? && conversation.account.usage_limits[:captain][:responses][:current_available].positive?
   end
 
   # ramon (Etapa Documentos): o da etapa do lead, senão o da caixa; caixa sem IA = nil.

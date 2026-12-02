@@ -4,10 +4,13 @@ import ChaveManterIa from '../ChaveManterIa.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 
-const montar = chat => {
+const montar = (chat, inbox = {}) => {
   const store = createStore({
     state: () => ({ chat }),
-    getters: { getSelectedChat: state => state.chat },
+    getters: {
+      getSelectedChat: state => state.chat,
+      'inboxes/getInbox': () => () => inbox,
+    },
   });
   return mount(ChaveManterIa, {
     props: { modelValue: false },
@@ -47,5 +50,30 @@ describe('ChaveManterIa.vue', () => {
     expect(wrapper.find('[data-testid="chave-manter-ia"]').exists()).toBe(
       false
     );
+  });
+
+  it('caixa do escritório: chave Manter IA não aparece e fica desmarcada', () => {
+    const wrapper = montar(
+      { id: 1, inbox_id: 7, status: 'pending', custom_attributes: {} },
+      { id: 7, portaria_enabled: true }
+    );
+
+    expect(wrapper.find('[data-testid="chave-manter-ia"]').exists()).toBe(
+      false
+    );
+    // parte de false e continua false: nunca emite true
+    expect(wrapper.emitted('update:modelValue') ?? []).not.toContainEqual([
+      true,
+    ]);
+  });
+
+  it('outra caixa (sem portaria): segue aparecendo e ligada', () => {
+    const wrapper = montar(
+      { id: 1, inbox_id: 8, status: 'pending', custom_attributes: {} },
+      { id: 8, portaria_enabled: false }
+    );
+
+    expect(wrapper.find('[data-testid="chave-manter-ia"]').exists()).toBe(true);
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([true]);
   });
 });

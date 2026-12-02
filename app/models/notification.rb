@@ -133,7 +133,8 @@ class Notification < ApplicationRecord
     elsif notification_type == 'ramon_pasta_pronta'
       I18n.t(i18n_key, label: meta['label'].to_s)
     elsif notification_type.start_with?('ramon_meeting_', 'ramon_sla_', 'ramon_contract_', 'ramon_fluxo_', 'ramon_ia_')
-      I18n.t(i18n_key, name: primary_actor.name, quando: meta['quando'].to_s, label: meta['label'].to_s, minutos: meta['minutos'].to_s)
+      nome = primary_actor.try(:name) || primary_actor.try(:contact)&.name # FORK(ramon): Conversation como ator (aviso do escritório)
+      I18n.t(i18n_key, name: nome, quando: meta['quando'].to_s, label: meta['label'].to_s, minutos: meta['minutos'].to_s)
     else
       I18n.t(i18n_key, display_id: primary_actor.display_id)
     end

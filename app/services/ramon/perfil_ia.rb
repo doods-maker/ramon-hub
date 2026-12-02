@@ -124,10 +124,7 @@ class Ramon::PerfilIa
   end
 
   # custom_attributes com a Pausa trocada; valor fora de PAUSAS (nil incluso) tira a chave.
-  def self.com_pausa(attrs, valor)
-    pausa = valor.presence_in(PAUSAS)
-    pausa ? attrs.merge(PAUSA => pausa) : attrs.except(PAUSA)
-  end
+  def self.com_pausa(attrs, valor) = valor.presence_in(PAUSAS) ? attrs.merge(PAUSA => valor) : attrs.except(PAUSA)
 
   # Decisão pura do envio: [:envia | :rascunho, motivo]. A ordem é a decisão; etapa = a do início do turno.
   # logistica: true = o turno só tratou de logística; handoff: a IA chamou a equipe; falhou: Tool com erro.
@@ -147,12 +144,10 @@ class Ramon::PerfilIa
     return [:rascunho, 'pausa'] if perfil.pausa || estado == :pausada
     return [:rascunho, 'fechado'] if estado == :fechado
 
-    [:rascunho, 'fora_do_horario'] if fora_do_horario && perfil.permissao('fora_do_horario') == :rascunho
+    [:rascunho, 'fora_do_horario'] if fora_do_horario && !perfil.andamento_escritorio? && perfil.permissao('fora_do_horario') == :rascunho
   end
 
-  def self.handoff_decisao(perfil, etapa)
-    perfil.logistica_sai?(etapa) ? [:envia, 'handoff'] : [:rascunho, 'depois_do_marcador']
-  end
+  def self.handoff_decisao(perfil, etapa) = perfil.logistica_sai?(etapa) ? [:envia, 'handoff'] : [:rascunho, 'depois_do_marcador']
 
   def self.antes_do_marcador(perfil, textos)
     acao = textos.find { |a| perfil.permissao(a) == :rascunho }
@@ -195,11 +190,14 @@ class Ramon::PerfilIa
 
   def estado(etapa = @etapa)
     return :pausada if @pausa == 'pausada' || etapa&.is_lost
-    return :sozinha if Ramon::EtapaDeGanho.conduzida?(etapa) # Documentos: a IA conduz e envia
+    return :sozinha if conduzida?(etapa) # Documentos ou andamento do escritório: a IA conduz e envia (mesmo com lead ganho)
     return :fechado if etapa&.is_won # pós-venda é das pessoas: só rascunho
 
     posicao(etapa) <= indice_do_marcador ? :sozinha : :rascunho
   end
+
+  # Conversa 'meu_processo' da caixa do escritório (sem responsável); Testar (sem conversa) = falso. Fora do horário não segura (§5.1).
+  def andamento_escritorio? = Ramon::MenuEscritorio.andamento?(@conversa)
 
   def tools_bloqueadas = TOOLS_DA_ACAO.filter_map { |acao, tools| tools if permissao(acao) == :nunca }.flatten
 
@@ -247,6 +245,8 @@ class Ramon::PerfilIa
   private
 
   def pronto = PRONTOS[base]
+
+  def conduzida?(etapa) = andamento_escritorio? || Ramon::EtapaDeGanho.conduzida?(etapa)
 
   # Etapas abertas da conta na ordem do Funil (default_scope por position).
   def abertas = @abertas ||= @account.lead_stages.where(is_won: false, is_lost: false).to_a

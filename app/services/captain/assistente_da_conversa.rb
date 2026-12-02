@@ -7,6 +7,11 @@ module Captain::AssistenteDaConversa
   module_function
 
   def para(conversation)
+    # ramon: caixa do escritório não usa assistente da caixa: só o de andamento, e só na conversa 'meu_processo' sem responsável
+    if conversation.inbox.portaria_enabled?
+      return Ramon::MenuEscritorio.andamento?(conversation) ? Ramon::MenuEscritorio.assistente_de_andamento(conversation) : nil
+    end
+
     da_caixa = conversation.inbox.try(:captain_assistant)
     return da_caixa unless da_caixa && Ramon::EtapaDeGanho.documentos_ligado?
 

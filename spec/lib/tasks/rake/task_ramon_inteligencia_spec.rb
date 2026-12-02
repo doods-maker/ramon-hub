@@ -35,7 +35,7 @@ RSpec.describe Rake::Task, if: ChatwootApp.enterprise? do
       expect(antigo.reload.name).to eq('Atendimento')
       expect(antigo.config).not_to have_key('ramon_modo_rascunho')
       expect(copiloto.reload.name).to eq('Copiloto do Escritório')
-      expect(account.captain_assistants.count).to eq(2)
+      expect(account.captain_assistants.count).to eq(3)
     end
 
     it 'e idempotente: rodar duas vezes nao duplica' do
@@ -55,6 +55,18 @@ RSpec.describe Rake::Task, if: ChatwootApp.enterprise? do
       rodar
       expect(extra.reload).not_to be_enabled
       expect(faq.reload.answer).to eq('Resposta editada pelo Eduardo')
+    end
+
+    it 'semeia o assistente Andamento do escritório com a tool consulta_andamento e o handoff', :aggregate_failures do
+      rodar
+      andamento = account.captain_assistants.find_by!(name: 'Andamento do escritório')
+      skill = andamento.scenarios.find_by!(title: 'Andamento do processo')
+
+      expect(andamento.config['handoff_message']).to start_with('Vou te passar para a nossa Recepção')
+      expect(andamento.scenarios.count).to eq(1)
+      expect(skill.tools).to match_array(%w[consulta_andamento handoff])
+      expect(skill.instruction).to include('NAO ACHEI PELO TELEFONE', 'NAO CONFERIU (1a tentativa)', 'DECISAO')
+      expect(andamento.response_guidelines.join).to include('Se quiser falar com a Recepção, é só me dizer.')
     end
 
     context 'with as teses da conta' do

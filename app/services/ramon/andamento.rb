@@ -1,0 +1,149 @@
+# Pacote de fatos do andamento (spec 2026-12-01-menu-andamento-escritorio-design.md §5.2): dado um telefone, CPF ou
+# customer_id do ADVBOX, devolve só fatos (fase, o que esperar, último marco, compromissos, link do Painel) — quem
+# redige o texto é a tool da IA (caixa comercial) ou a do escritório. O espelho do processo é o mesmo que a
+# ConsultaAndamentoTool montava (Ramon::PortalTexto: tribunal + tarefas, nunca a etapa do ADVBOX).
+# Nada de notes, CPF ou telefone sai daqui: o cadastro do ADVBOX traz senhas nas anotações.
+# Duas decisões (Eduardo/PR 2): compromissos incluem audiência (a tool já mostrava desde 20/10), e o limite de
+# 3 falhas/hora fica na tool, que conhece a conversa — este módulo não usa Redis.
+# ponytail: ao vivo, 1 + 2 chamadas ao ADVBOX por processo (andamentos + tarefas), dividindo a cota de 500/dia/rota.
+module Ramon::Andamento
+  T = Ramon::PortalTexto
+  SYNC = Ramon::PortalSyncService
+  DECISAO = 'Saiu uma decisão'.freeze
+  Resultado = Data.define(:situacao, :cliente, :processos, :painel_url)
+
+  class << self
+    def consultar(account, telefone: nil, cpf: nil, customer_id: nil, advbox: Ramon::AdvboxClient)
+      clientes = identificar(advbox, telefone: telefone, cpf: cpf, customer_id: customer_id)
+      return resultado(:nao_identificado) if clientes.empty?
+      return resultado(:varios_clientes) if clientes.size > 1
+
+      montar(account, advbox, clientes.first)
+    rescue Ramon::AdvboxClient::UnavailableError, Ramon::AdvboxClient::RequestError
+      resultado(:advbox_fora)
+    end
+
+    # Telefone canônico: só dígitos, sem o 55, sem o 9 do celular (DDD + 8). Sem DDD não identifica ninguém.
+    def mesmo_telefone?(primeiro, segundo)
+      a = canonico(primeiro)
+      a.size >= 10 && a == canonico(segundo)
+    end
+
+    private
+
+    def resultado(situacao, cliente: nil, processos: [], painel_url: nil)
+      Resultado.new(situacao: situacao, cliente: cliente, processos: processos, painel_url: painel_url)
+    end
+
+    def digitos(valor) = valor.to_s.delete('^0-9')
+
+    def sem_pais(telefone)
+      d = digitos(telefone)
+      d.size >= 12 && d.start_with?('55') ? d[2..] : d
+    end
+
+    def canonico(telefone)
+      d = sem_pais(telefone)
+      d.size == 11 && d[2] == '9' ? d[0, 2] + d[3..] : d
+    end
+
+    # Cadastros válidos (podem ser 0, 1 ou vários). 404 do ADVBOX = ninguém.
+    def identificar(advbox, telefone:, cpf:, customer_id:)
+      return [desembrulhar(advbox.customer(customer_id))].compact if customer_id.present?
+      return por_cpf(advbox, digitos(cpf)) if cpf.present?
+
+      por_telefone(advbox, telefone)
+    rescue Ramon::AdvboxClient::NotFoundError
+      []
+    end
+
+    # customer(id) vem com ou sem o envelope { data: {...} } (mesmo tratamento do PortalSyncService).
+    def desembrulhar(dados) = dados.is_a?(Hash) && dados['data'].is_a?(Hash) ? dados['data'] : dados
+
+    # O filtro do ADVBOX casa parcial: só vale cadastro com o mesmo CPF.
+    def por_cpf(advbox, cpf)
+      return [] unless cpf.size == 11
+
+      lista(advbox.customers(identification: cpf)).select { |c| digitos(c['identification']) == cpf }
+    end
+
+    def por_telefone(advbox, telefone)
+      return [] if canonico(telefone).size < 10
+
+      lista(advbox.customers(phone: sem_pais(telefone))).select do |c|
+        mesmo_telefone?(c['cellphone'], telefone) || mesmo_telefone?(c['phone'], telefone)
+      end
+    end
+
+    def montar(account, advbox, cliente)
+      info = { id: cliente['id'], primeiro_nome: cliente['name'].to_s.split.first.to_s.capitalize }
+      cpf = digitos(cliente['identification'])
+      lawsuits = cpf.empty? ? [] : lista(advbox.lawsuits(identification: cpf, limit: SYNC::LIMITE_PROCESSOS))
+      processos = lawsuits.map { |l| fatos(processo(advbox, l)) }
+      return resultado(:sem_processo) if processos.empty?
+
+      resultado(:ok, cliente: info, processos: processos, painel_url: painel(account, cpf))
+    rescue Ramon::AdvboxClient::NotFoundError
+      resultado(:sem_processo) # cliente só no :ok (spec §5.2)
+    end
+
+    # O processo no formato do espelho do Painel do Cliente (Ramon::PortalSyncService#espelho + PortalNovidades).
+    def processo(advbox, lawsuit)
+      andamentos = lista(avisando_404 { advbox.movements(lawsuit['id'], limit: SYNC::LIMITE_ANDAMENTOS) })
+                   .map { |m| { 'data' => m['date'].to_s[0, 10], 'titulo' => m['title'] } }
+      tarefas = lista(avisando_404 { advbox.posts(lawsuit_id: lawsuit['id'], limit: SYNC::LIMITE_TAREFAS) })
+      { 'numero' => lawsuit['process_number'], 'protocolo' => lawsuit['protocol_number'], 'tipo' => lawsuit['type'],
+        'etapa' => lawsuit['stage'], 'fase' => lawsuit['step'], 'andamentos' => andamentos,
+        'tribunal' => T.achado_do_tribunal(andamentos), 'agenda' => SYNC.agenda(tarefas), 'docs_pendentes' => pedidos(tarefas) }
+    end
+
+    # Processo sem andamento ou sem tarefa no ADVBOX (404) não derruba a consulta.
+    def avisando_404
+      yield
+    rescue Ramon::AdvboxClient::NotFoundError
+      []
+    end
+
+    # Pedido de documento aberto (só a presença importa pra fase).
+    def pedidos(tarefas)
+      tarefas.select { |p| T.normalizar(p['task']).include?(SYNC::TAREFA_SOLICITAR) && SYNC.aberta?(p) && p['notes'].present? }
+    end
+
+    def fatos(processo)
+      etapa = T.etapa_real(processo)
+      dados = T::V2['etapas'][T.normalizar(etapa)]
+      achado = processo['tribunal']
+      delicado = dados&.dig('delicada') == true
+      { assunto: T.identificacao(processo).first, fase: fase(etapa, processo['fase']),
+        fase_desde: achado && achado['etapa'] == etapa ? achado['data'] : nil, delicado: delicado,
+        ultimo_marco: ultimo_marco(processo['andamentos']), o_que_esperar: (esperar(dados) unless delicado),
+        compromissos: processo['agenda'].map { |a| { tipo: a['tipo'], quando: a['quando'], formato: a['formato'] } } }
+    end
+
+    # Fase delicada fica sem este texto (pode antecipar o resultado, ex.: "o INSS não aceitou"): fatos passa nil.
+    def esperar(dados) = (dados || T::V2['padrao'])['o_que_esperar'] || T::V2['padrao']['o_que_esperar']
+
+    def fase(etapa, step)
+      chave = T.fase_de(etapa, step) || 'documentos'
+      T::V2['fases'].find { |f| f['chave'] == chave }['nome']
+    end
+
+    # Sempre o dicionário V2 (a regra de sentença do V1 pega "cumprimento de/conclusos para sentença").
+    # Decisão vira "Saiu uma decisão" (o painel nunca antecipa resultado); a data fica.
+    def ultimo_marco(andamentos)
+      marco = T.marcos(andamentos, T::V2).last
+      marco && { titulo: marco['delicada'] ? DECISAO : marco['titulo'], data: marco['data'] }
+    end
+
+    # Link só pra quem consegue entrar (mesma regra do login do painel).
+    def painel(account, cpf)
+      cliente = account.portal_clientes.find_by(cpf: cpf)
+      return unless cliente&.convidado_em.present? && !cliente.suspenso?
+
+      ENV.fetch('PORTAL_URL', "#{ENV.fetch('FRONTEND_URL', nil)}/cliente")
+    end
+
+    # Envelope das listas do ADVBOX: { offset, limit, totalCount, data }.
+    def lista(resposta) = Array(resposta.is_a?(Hash) ? resposta['data'] : resposta)
+  end
+end

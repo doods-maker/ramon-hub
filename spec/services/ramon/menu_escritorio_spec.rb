@@ -175,4 +175,186 @@ RSpec.describe Ramon::MenuEscritorio do
     expect(atributos).to include('outra' => 1)
     expect(atributos).not_to include('ramon_escritorio', 'ramon_escritorio_menu_id')
   end
+
+  describe 'IA de andamento' do
+    def mensagem_de_pessoa(attrs = {})
+      create(:message, { account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                         private: false, content: 'Oi, aqui é do escritório' }.merge(attrs))
+    end
+
+    def com_ia_ligada
+      described_class.processar(incoming('oi'))
+      described_class.processar(incoming('Meu processo', { interactive_reply_id: 'meu_processo' }))
+      conversation.reload
+    end
+
+    context 'with the assistant', if: ChatwootApp.enterprise? do
+      let!(:assistente) { create(:captain_assistant, account: account, name: 'Andamento do escritório') }
+
+      it 'Meu processo: pending, etiqueta, agenda a IA e nada de confirmação' do
+        described_class.processar(incoming('oi'))
+        msg = incoming('Meu processo', { interactive_reply_id: 'meu_processo' })
+        expect { expect(described_class.processar(msg)).to eq(:meu_processo) }
+          .to have_enqueued_job(Captain::Conversation::ResponseBuilderJob).with(conversation, assistente, msg.id)
+        conversation.reload
+        expect(conversation).to be_pending
+        expect(conversation.label_list).to include('andamento-ia')
+        expect(conversation.additional_attributes['ramon_escritorio']).to eq('meu_processo')
+        expect(outgoing_texts).not_to include(described_class::CONFIRMACAO_RECEPCAO)
+      end
+
+      it 'a IA só é agendada depois do commit: a conversa já está pending quando o job entra na fila' do
+        described_class.processar(incoming('oi'))
+        status_no_enqueue = nil
+        allow(Captain::Conversation::ResponseBuilderJob).to receive(:set).and_wrap_original do |original, *args|
+          status_no_enqueue = Conversation.find(conversation.id).status
+          original.call(*args)
+        end
+        described_class.processar(incoming('2'))
+        expect(status_no_enqueue).to eq('pending')
+      end
+
+      it 'rajada: duas mensagens depois do menu, a IA responde à última' do
+        described_class.processar(incoming('oi'))
+        primeira = incoming('quero saber da minha perícia')
+        segunda = incoming('e do meu benefício')
+        expect { described_class.processar(primeira) }
+          .to have_enqueued_job(Captain::Conversation::ResponseBuilderJob).with(conversation, assistente, segunda.id)
+      end
+
+      it 'texto livre vai para a IA' do
+        described_class.processar(incoming('oi'))
+        msg = incoming('quero saber da minha perícia')
+        expect { expect(described_class.processar(msg)).to eq(:meu_processo) }
+          .to have_enqueued_job(Captain::Conversation::ResponseBuilderJob).with(conversation, assistente, msg.id)
+        expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('meu_processo')
+      end
+
+      it 'áudio sem texto vai para a IA com a espera do anexo' do
+        described_class.processar(incoming('oi'))
+        msg = incoming(nil)
+        msg.attachments.create!(account_id: account.id, file_type: :audio, file: fixture_file_upload('public/audio/widget/ding.mp3'))
+        freeze_time do
+          described_class.processar(msg)
+          job = ActiveJob::Base.queue_adapter.enqueued_jobs.find { |j| j[:job] == Captain::Conversation::ResponseBuilderJob }
+          expect(job[:at].to_f).to be_within(1).of(described_class::ATRASO_ANEXO.from_now.to_f)
+        end
+        expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('meu_processo')
+      end
+
+      it 'Recepção continua como no PR 1, sem IA' do
+        described_class.processar(incoming('oi'))
+        expect { described_class.processar(incoming('1')) }.not_to have_enqueued_job(Captain::Conversation::ResponseBuilderJob)
+        expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('recepcao')
+        expect(conversation.messages.outgoing.last.content).to eq(described_class::CONFIRMACAO_RECEPCAO)
+      end
+    end
+
+    context 'without the assistant' do
+      it 'Meu processo e texto livre seguem o PR 1' do
+        described_class.processar(incoming('oi'))
+        expect(described_class.processar(incoming('2'))).to eq(:meu_processo)
+        expect(conversation.reload).not_to be_pending
+        expect(conversation.messages.outgoing.last.content).to eq(described_class::CONFIRMACAO_RECEPCAO)
+      end
+    end
+
+    context 'without the assistant, an agent reply' do
+      it 'mantém estado e etiqueta como no PR 1' do
+        com_ia_ligada
+        described_class.processar(mensagem_de_pessoa(sender: create(:user, account: account)))
+        conversation.reload
+        expect(conversation.additional_attributes['ramon_escritorio']).to eq('meu_processo')
+        expect(conversation.label_list).to include('andamento-ia')
+      end
+    end
+
+    context 'when pessoa, atribuição ou handoff desligam a IA', if: ChatwootApp.enterprise? do
+      before { create(:captain_assistant, account: account, name: 'Andamento do escritório') }
+
+      it 'pessoa escreve na conversa de andamento: recepcao, sem etiqueta, open' do
+        com_ia_ligada
+        conversation.update!(status: :pending)
+        msg = mensagem_de_pessoa(sender: create(:user, account: account))
+        expect(described_class.processar(msg)).to be_nil
+        conversation.reload
+        expect(conversation.additional_attributes['ramon_escritorio']).to eq('recepcao')
+        expect(conversation.label_list).not_to include('andamento-ia')
+        expect(conversation).to be_open
+      end
+
+      it 'a mensagem seguinte do cliente não liga a IA de novo' do
+        com_ia_ligada
+        conversation.update!(status: :pending)
+        described_class.processar(mensagem_de_pessoa(sender: create(:user, account: account)))
+        expect { expect(described_class.processar(incoming('e aí?'))).to be_nil }.not_to(change { conversation.reload.status })
+        expect(described_class.andamento?(conversation.reload)).to be(false)
+      end
+
+      it 'eco do app do WhatsApp também desliga' do
+        com_ia_ligada
+        described_class.processar(mensagem_de_pessoa(content_attributes: { external_echo: true }))
+        expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('recepcao')
+      end
+
+      it 'mensagem da IA não desliga' do
+        com_ia_ligada
+        da_ia = mensagem_de_pessoa(content: 'Seu processo está em análise', sender: create(:captain_assistant, account: account))
+        described_class.processar(da_ia)
+        expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('meu_processo')
+      end
+
+      it 'nota privada não desliga' do
+        com_ia_ligada
+        described_class.processar(mensagem_de_pessoa(sender: create(:user, account: account), private: true))
+        expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('meu_processo')
+      end
+
+      it 'handoff da IA desliga (para_recepcao)' do
+        com_ia_ligada
+        conversation.update!(status: :pending)
+        expect(described_class.para_recepcao(conversation)).to be(true)
+        conversation.reload
+        expect(conversation.additional_attributes['ramon_escritorio']).to eq('recepcao')
+        expect(conversation.label_list).not_to include('andamento-ia')
+        expect(conversation).to be_open
+      end
+
+      it 'atribuir a conversa desliga: recepcao, sem etiqueta, open' do
+        com_ia_ligada
+        conversation.update!(status: :pending, assignee: create(:user, account: account, role: :agent))
+        expect(described_class.para_recepcao(conversation)).to be(true)
+        conversation.reload
+        expect(conversation.additional_attributes['ramon_escritorio']).to eq('recepcao')
+        expect(conversation.label_list).not_to include('andamento-ia')
+        expect(conversation).to be_open
+      end
+
+      it 'para_recepcao fora de meu_processo não faz nada' do
+        described_class.processar(incoming('oi'))
+        expect(described_class.para_recepcao(conversation)).to be(false)
+        expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('menu')
+      end
+    end
+  end
+
+  describe '.texto_do_handoff' do
+    let(:andamento) { Struct.new(:name).new(described_class::NOME_ASSISTENTE) }
+    let(:outro) { Struct.new(:name).new('Atendimento') }
+    let(:padrao) { 'Vou te passar para a nossa Recepção.' }
+
+    it 'junta o texto da IA de andamento e a passagem numa mensagem só' do
+      expect(described_class.texto_do_handoff(andamento, 'Saiu uma decisão.', padrao)).to eq("Saiu uma decisão.\n\n#{padrao}")
+    end
+
+    it 'usa só a passagem sem texto ou com o token legado de erro', :aggregate_failures do
+      expect(described_class.texto_do_handoff(andamento, '', padrao)).to eq(padrao)
+      expect(described_class.texto_do_handoff(andamento, nil, padrao)).to eq(padrao)
+      expect(described_class.texto_do_handoff(andamento, 'conversation_handoff', padrao)).to eq(padrao)
+    end
+
+    it 'não muda a mensagem de outro assistente' do
+      expect(described_class.texto_do_handoff(outro, 'Let me connect you', padrao)).to eq(padrao)
+    end
+  end
 end

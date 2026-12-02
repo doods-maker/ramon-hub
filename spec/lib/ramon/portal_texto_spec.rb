@@ -19,6 +19,14 @@ RSpec.describe Ramon::PortalTexto do
     expect(faltando).to eq([])
   end
 
+  it 'marcos aceita o dicionário e ignora a chave V2' do
+    andamentos = [{ 'data' => '2026-09-01', 'titulo' => 'Conclusos para sentença' }]
+    with_modified_env(PORTAL_TEXTOS_V2: nil) do
+      expect(described_class.marcos(andamentos).map { |m| m['tipo'] }).to eq %w[sentenca]
+      expect(described_class.marcos(andamentos, described_class::V2)).to be_empty
+    end
+  end
+
   it 'reconhece marcos e mantém só o mais recente de cada tipo, em ordem cronológica' do
     andamentos = [
       { 'data' => '2026-03-01', 'titulo' => 'Juntada de petição' },

@@ -221,3 +221,9 @@ ramon_peca_metricas_job:
   cron: '30 9 * * *'
   class: 'Ramon::PecaMetricasJob'
   queue: scheduled_jobs
+
+# a cada hora: conversa Pendente em "meu_processo" na caixa do escritório parada há mais de 24h → sino dos membros da caixa
+ramon_escritorio_conferir_aviso_job:
+  cron: '0 * * * *'
+  class: 'Ramon::EscritorioConferirAvisoJob'
+  queue: scheduled_jobs

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useStore } from 'dashboard/composables/store';
+import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -18,7 +18,12 @@ const props = defineProps({
 defineOptions({ name: 'RascunhoAcoes' });
 const { t } = useI18n();
 const store = useStore();
-const { content, conversationId } = useMessageContext();
+const { content, conversationId, inboxId } = useMessageContext();
+// Caixa do escritório: a IA para de vez quando a equipe escreve, então não há "IA segue".
+const inboxGetter = useMapGetter('inboxes/getInbox');
+const escritorio = computed(
+  () => !!inboxGetter.value(inboxId.value)?.portaria_enabled
+);
 
 const texto = computed(() =>
   (content.value || '').split('\n').slice(1).join('\n').trim()
@@ -102,6 +107,7 @@ const copiar = async () => {
         {{ t('RAMON.RASCUNHO_ACOES.ENVIAR') }}
       </button>
       <button
+        v-if="!escritorio"
         type="button"
         data-testid="rascunho-enviar-ia-segue"
         class="rounded-full bg-n-teal-9/15 px-2.5 py-0.5 text-n-teal-11 disabled:opacity-50"
