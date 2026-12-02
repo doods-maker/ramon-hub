@@ -357,6 +357,8 @@ RSpec.describe Ramon::MenuEscritorio do
       expect(described_class.texto_do_handoff(andamento, padrao, padrao)).to eq(padrao)
       expect(described_class.texto_do_handoff(andamento, "Sobre valores, não tenho essa informação por aqui. #{padrao}", padrao))
         .to eq("Sobre valores, não tenho essa informação por aqui.\n\n#{padrao}")
+      parecida = "Saiu uma decisão.\n\nvou te passar  para a nossa\nRecepção"
+      expect(described_class.texto_do_handoff(andamento, "#{parecida} #{padrao}", padrao)).to eq("Saiu uma decisão.\n\n#{padrao}")
     end
 
     it 'não muda a mensagem de outro assistente' do

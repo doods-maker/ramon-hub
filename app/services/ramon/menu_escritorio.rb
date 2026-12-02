@@ -59,13 +59,21 @@ class Ramon::MenuEscritorio
   # ramon: na vez do handoff da IA de andamento, o texto que ela escreveu (ex.: "saiu uma decisão, a advogada vai explicar")
   # e a mensagem de passagem saem numa mensagem só (a ordem é garantida; o atraso aleatório de duas poderia trocá-las).
   # Outros assistentes: só a mensagem de handoff. 'conversation_handoff' é o token legado de erro, não texto de cliente.
-  # A IA às vezes copia a frase fixa que as instruções citam: ela sai do texto para não ir duas vezes.
+  # A IA às vezes copia a frase fixa que as instruções citam (com outro espaço, caixa ou sem o ponto): sai do texto.
   def self.texto_do_handoff(assistant, resposta, padrao)
-    texto = resposta.to_s.sub(padrao, '').strip
-    return padrao unless assistant&.name == NOME_ASSISTENTE && texto.present? && texto != 'conversation_handoff'
+    return padrao unless assistant&.name == NOME_ASSISTENTE
+
+    texto = resposta.to_s.gsub(frase_flexivel(padrao), '').gsub(/[ \t]+\n/, "\n").gsub(/\n{3,}/, "\n\n").squeeze(' ').strip
+    return padrao if texto.blank? || texto == 'conversation_handoff'
 
     "#{texto}\n\n#{padrao}"
   end
+
+  def self.frase_flexivel(frase)
+    palavras = frase.to_s.strip.delete_suffix('.').split.map { |p| Regexp.escape(p) }
+    Regexp.new("#{palavras.join('\s+')}\\.?", Regexp::IGNORECASE)
+  end
+  private_class_method :frase_flexivel
 
   # O assistente do seed (por nome); sem ele (seed não rodado, CI sem enterprise) = nil e o menu segue como no PR 1.
   # Sem condição: quem decide se vale para a conversa é `andamento?`.
