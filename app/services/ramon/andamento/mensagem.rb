@@ -1,0 +1,75 @@
+# Texto pronto do andamento para o cliente da caixa do escritório, com as frases aprovadas pelo Eduardo em 02/12
+# (comercial/docs/2026-12-01-textos-andamento-ia-revisao.json, trecho da skill). A IA só repete: no smoke de 02/12 ela
+# juntava a fase ao "O que esperar" e às vezes esquecia o link do Painel quando montava o texto a partir dos fatos.
+# Entrada: os fatos de Ramon::Andamento (processos) e o link do Painel (nil = sem acesso).
+module Ramon::Andamento::Mensagem
+  FASE = {
+    'Documentos' => 'seu caso está na fase de documentos.',
+    'Pedido no INSS' => 'seu pedido está no INSS.',
+    'Justiça' => 'seu caso está na Justiça.',
+    'Recurso' => 'seu caso está em fase de recurso.',
+    'Pagamento' => 'seu caso está na fase de pagamento.',
+    'Concluído' => 'o trabalho neste caso foi concluído.'
+  }.freeze
+  SEM_PAINEL = 'A equipe vai te avisar o que for preciso.'.freeze
+
+  class << self
+    def texto(processos, painel_url)
+      blocos = processos.map { |p| bloco(p, painel_url) }
+      blocos << "Você acompanha tudo pelo Painel do Cliente: #{painel_url}" if painel_url
+      blocos.join("\n\n")
+    end
+
+    def bloco(processo, painel_url)
+      return "#{processo[:assunto]}: saiu uma decisão no seu processo, e a advogada vai te explicar." if processo[:delicado]
+
+      [primeira_linha(processo), *processo[:compromissos].map { |c| compromisso(c) }, esperar(processo[:o_que_esperar], painel_url)]
+        .compact.join("\n")
+    end
+
+    private
+
+    def primeira_linha(processo)
+      fase = FASE.fetch(processo[:fase], "seu caso está na fase #{processo[:fase]}.")
+      [("#{processo[:assunto]}:" if processo[:assunto]), fase, ultimo_passo(processo)].compact.join(' ')
+    end
+
+    # O marco primeiro; o "desde" só se não houver marco; data que não veio não aparece.
+    def ultimo_passo(processo)
+      marco = processo[:ultimo_marco]
+      if marco
+        titulo = marco[:titulo] == Ramon::Andamento::DECISAO ? 'uma decisão no processo' : minuscula(marco[:titulo])
+        return "O último passo foi #{titulo}#{em(marco[:data])}."
+      end
+      "Está nessa fase desde #{data(processo[:fase_desde])}." if data(processo[:fase_desde])
+    end
+
+    def compromisso(item)
+      quando = Time.zone.parse(item[:quando].to_s)
+      return unless quando
+
+      hora = quando.strftime('%H:%M') == '00:00' ? '' : " às #{quando.strftime('%-Hh%M').delete_suffix('00')}"
+      onde = item[:formato] == 'por vídeo' ? 'A equipe confirma os detalhes com você.' : 'A equipe confirma o local com você.'
+      "📅 Sua #{item[:tipo] == 'audiencia' ? 'audiência' : 'perícia'} está marcada para #{quando.strftime('%d/%m/%Y')}" \
+        "#{hora}#{", #{item[:formato]}" if item[:formato]}. #{onde}"
+    end
+
+    # Sem acesso ao Painel, a frase que manda ver/enviar/assinar por lá vira o aviso da equipe.
+    def esperar(texto, painel_url)
+      return if texto.blank?
+
+      texto = texto.split(/(?<=\.)\s+/).map { |f| f.include?('Painel do Cliente') ? SEM_PAINEL : f }.uniq.join(' ') unless painel_url
+      "O que esperar: #{texto}"
+    end
+
+    # Minúscula, menos siglas (INSS, RPV).
+    def minuscula(titulo) = titulo.to_s.split.map { |p| p.match?(/\A[[:upper:]\d]{2,}\z/) ? p : p.downcase }.join(' ')
+
+    def data(valor)
+      ano, mes, dia = valor.to_s[0, 10].split('-')
+      "#{dia}/#{mes}/#{ano}" if ano.to_s.size == 4 && mes && dia
+    end
+
+    def em(valor) = data(valor).then { |d| d ? ", em #{d}" : '' }
+  end
+end
