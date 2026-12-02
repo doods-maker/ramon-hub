@@ -54,6 +54,15 @@ class Ramon::MenuEscritorio
     atributos(conversation)[CHAVE] == 'meu_processo' && conversation.assignee_id.nil?
   end
 
+  # ramon: na vez do handoff da IA de andamento, o texto que ela escreveu (ex.: "saiu uma decisão, a advogada vai explicar")
+  # e a mensagem de passagem saem numa mensagem só (a ordem é garantida; o atraso aleatório de duas poderia trocá-las).
+  # Outros assistentes: só a mensagem de handoff. 'conversation_handoff' é o token legado de erro, não texto de cliente.
+  def self.texto_do_handoff(assistant, resposta, padrao)
+    return padrao unless assistant&.name == NOME_ASSISTENTE && resposta.present? && resposta != 'conversation_handoff'
+
+    "#{resposta}\n\n#{padrao}"
+  end
+
   # O assistente do seed (por nome); sem ele (seed não rodado, CI sem enterprise) = nil e o menu segue como no PR 1.
   # Sem condição: quem decide se vale para a conversa é `andamento?`.
   def self.assistente_de_andamento(conversation)

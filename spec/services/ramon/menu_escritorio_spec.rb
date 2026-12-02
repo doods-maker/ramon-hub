@@ -337,4 +337,24 @@ RSpec.describe Ramon::MenuEscritorio do
       end
     end
   end
+
+  describe '.texto_do_handoff' do
+    let(:andamento) { Struct.new(:name).new(described_class::NOME_ASSISTENTE) }
+    let(:outro) { Struct.new(:name).new('Atendimento') }
+    let(:padrao) { 'Vou te passar para a nossa Recepção.' }
+
+    it 'junta o texto da IA de andamento e a passagem numa mensagem só' do
+      expect(described_class.texto_do_handoff(andamento, 'Saiu uma decisão.', padrao)).to eq("Saiu uma decisão.\n\n#{padrao}")
+    end
+
+    it 'usa só a passagem sem texto ou com o token legado de erro', :aggregate_failures do
+      expect(described_class.texto_do_handoff(andamento, '', padrao)).to eq(padrao)
+      expect(described_class.texto_do_handoff(andamento, nil, padrao)).to eq(padrao)
+      expect(described_class.texto_do_handoff(andamento, 'conversation_handoff', padrao)).to eq(padrao)
+    end
+
+    it 'não muda a mensagem de outro assistente' do
+      expect(described_class.texto_do_handoff(outro, 'Let me connect you', padrao)).to eq(padrao)
+    end
+  end
 end

@@ -62,7 +62,7 @@ RSpec.describe Rake::Task, if: ChatwootApp.enterprise? do
       andamento = account.captain_assistants.find_by!(name: 'Andamento do escritório')
       skill = andamento.scenarios.find_by!(title: 'Andamento do processo')
 
-      expect(andamento.config['handoff_message']).to include('Recepção')
+      expect(andamento.config['handoff_message']).to start_with('Vou te passar para a nossa Recepção')
       expect(andamento.scenarios.count).to eq(1)
       expect(skill.tools).to match_array(%w[consulta_andamento handoff])
       expect(skill.instruction).to include('NAO ACHEI PELO TELEFONE', 'NAO CONFERIU (1a tentativa)', 'DECISAO')

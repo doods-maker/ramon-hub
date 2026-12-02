@@ -107,11 +107,12 @@ class Captain::Assistant < ApplicationRecord
     (tools + tools_das_skills_da_etapa(sem_tools)).uniq(&:name) # nome repetido derruba a chamada ao modelo
   end
 
-  # ramon: assistente de etapa (lead_stages.captain_assistant_id, hoje o de Documentos) leva as tools das próprias skills
-  # na mão. Com elas só no sub-agente da skill, o modelo passava para a equipe em vez de transferir (teste de 07/11:
+  # ramon: assistente de etapa (lead_stages.captain_assistant_id, hoje o de Documentos) e o de andamento do escritório
+  # levam as tools das próprias skills na mão. Com elas só no sub-agente da skill, o modelo passava para a equipe em vez de transferir
+  # (teste de 07/11:
   # "esqueci a senha do gov.br" virou handoff sem o passo a passo). As Permissões "nunca" do Perfil da IA continuam valendo.
   def tools_das_skills_da_etapa(sem_tools)
-    return [] unless LeadStage.exists?(captain_assistant_id: id)
+    return [] unless LeadStage.exists?(captain_assistant_id: id) || name == Ramon::MenuEscritorio::NOME_ASSISTENTE
 
     scenarios.enabled.flat_map { |scenario| scenario.agent_tools(sem_tools) }
   end

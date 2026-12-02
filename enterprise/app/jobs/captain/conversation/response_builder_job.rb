@@ -162,10 +162,10 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
     # logística sai (PerfilIa.decidir). Único call site (v1 e v2 passam por aqui),
     # então o flag é setado uma vez só, imediatamente antes da chamada.
     @enviando_handoff = true
-    create_outgoing_message(
-      @assistant.config['handoff_message'].presence || I18n.t('conversations.captain.handoff'),
-      preserve_waiting_since: preserve_waiting_since
-    )
+    padrao = @assistant.config['handoff_message'].presence || I18n.t('conversations.captain.handoff')
+    # ramon: IA de andamento — o texto do turno + a passagem numa mensagem só (Ramon::MenuEscritorio.texto_do_handoff)
+    create_outgoing_message(Ramon::MenuEscritorio.texto_do_handoff(@assistant, @response&.dig('response'), padrao),
+                            preserve_waiting_since: preserve_waiting_since)
   end
 
   def create_messages
