@@ -154,6 +154,36 @@ RSpec.describe Ramon::PerfilIa do
     end
   end
 
+  describe 'andamento do escritório (caixa portaria, meu_processo)' do
+    let(:inbox) { create(:inbox, account: account, portaria_enabled: true) }
+    let(:ganho) { account.lead_stages.find_by(is_won: true) }
+
+    before { conversa.update!(additional_attributes: { Ramon::MenuEscritorio::CHAVE => 'meu_processo' }) }
+
+    def turno(perfil, fora_do_horario: false)
+      described_class.decidir(perfil, etapa: ganho, tools_usadas: [], logistica: nil, handoff: false, falhou: false,
+                                      fora_do_horario: fora_do_horario)
+    end
+
+    it 'sai direto com lead ganho' do
+      create(:lead, account: account, conversation: conversa, lead_stage: ganho)
+
+      expect(turno(described_class.de(conversa.reload))).to eq([:envia, 'antes_do_marcador'])
+    end
+
+    it 'sai direto fora do horário mesmo com permissão rascunho' do
+      gravar('padrao' => { 'permissoes' => { 'fora_do_horario' => 'r' } })
+
+      expect(turno(described_class.de(conversa), fora_do_horario: true).first).to eq(:envia)
+    end
+
+    it 'pausa manual ainda segura' do
+      conversa.update!(custom_attributes: { 'ia_pausa' => 'rascunho' })
+
+      expect(turno(described_class.de(conversa))).to eq([:rascunho, 'pausa'])
+    end
+  end
+
   # O que o ResponseBuilderJob usa: a decisão do turno com a resposta do agente, o rastro e o carimbo.
   describe '#decidir_turno, #rastro e #carimbo' do
     before { gravar('padrao' => { 'base' => 'equilibrada' }) }

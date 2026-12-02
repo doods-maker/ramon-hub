@@ -287,4 +287,31 @@ describe MessageTemplates::HookExecutionService do
       expect(out_of_office_service).not_to receive(:perform)
     end
   end
+
+  # Caixa do escritório não tem CaptainInbox: a IA de andamento vem da conversa e o hook não pode passar à equipe na hora.
+  context 'when a conversa pending de andamento na caixa do escritório', if: ChatwootApp.enterprise? do
+    let(:account) { create(:account) }
+    let(:inbox) { create(:inbox, account: account, portaria_enabled: true) }
+    let(:conversation) do
+      create(:conversation, account: account, inbox: inbox, status: :pending,
+                            additional_attributes: { Ramon::MenuEscritorio::CHAVE => 'meu_processo' })
+    end
+
+    before do
+      create(:captain_assistant, account: account, name: Ramon::MenuEscritorio::NOME_ASSISTENTE)
+      # rubocop:disable RSpec/AnyInstance -- o hook relê a conta da conversa: não há instância única para dublar
+      allow_any_instance_of(Account).to receive(:usage_limits).and_wrap_original do |original|
+        original.call.deep_merge(captain: { responses: { current_available: 10 } })
+      end
+      # rubocop:enable RSpec/AnyInstance
+    end
+
+    it 'agenda a resposta, não faz handoff' do
+      expect do
+        create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming, content: 'e o meu processo?')
+      end.to have_enqueued_job(Captain::Conversation::ResponseBuilderJob)
+
+      expect(conversation.reload).to be_pending
+    end
+  end
 end

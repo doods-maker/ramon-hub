@@ -10,6 +10,7 @@ class Ramon::MenuEscritorio
   MENU_ID = 'ramon_escritorio_menu_id'.freeze
   CORTE = 'ramon_escritorio_corte'.freeze
   ESTADOS_FINAIS = %w[recepcao meu_processo].freeze
+  NOME_ASSISTENTE = 'Andamento do escritório'.freeze
   OPCOES = [{ title: 'Recepção', value: 'recepcao' }, { title: 'Meu processo', value: 'meu_processo' }].freeze
 
   # -> :menu | :recepcao | :meu_processo | nil (não agiu)
@@ -22,6 +23,19 @@ class Ramon::MenuEscritorio
     # lock + estado relido: cobre retry do Sidekiq e duas mensagens do cliente juntas. reload antes: conversa recém-criada
     # fica com display_id "sujo" (o gatilho do banco o preenche) e o with_lock recusa registro com mudança não salva.
     conversation.reload.with_lock { passo(conversation, message) }
+  end
+
+  # Gate da IA de andamento: caixa do escritório, cliente em 'meu_processo' e ninguém assumiu a conversa.
+  def self.andamento?(conversation)
+    return false unless conversation&.inbox&.portaria_enabled?
+
+    atributos(conversation)[CHAVE] == 'meu_processo' && conversation.assignee_id.nil?
+  end
+
+  # O assistente do seed (por nome); sem ele (seed não rodado, CI sem enterprise) = nil e o menu segue como no PR 1.
+  # Sem condição: quem decide se vale para a conversa é `andamento?`.
+  def self.assistente_de_andamento(conversation)
+    conversation.account.try(:captain_assistants)&.find_by(name: NOME_ASSISTENTE)
   end
 
   # Resolver zera o estado e marca o corte: de lá em diante só conta resposta de pessoa escrita depois dele.

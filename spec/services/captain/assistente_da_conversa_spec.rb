@@ -52,4 +52,46 @@ RSpec.describe Captain::AssistenteDaConversa do
       with_modified_env(RAMON_ETAPA_DOCUMENTOS: 'on') { expect(described_class.para(conversa.reload)).to be_nil }
     end
   end
+
+  describe 'caixa do escritório (portaria)' do
+    let(:inbox) { create(:inbox, account: account, portaria_enabled: true) }
+
+    def estado(valor) = conversa.update!(additional_attributes: { Ramon::MenuEscritorio::CHAVE => valor })
+
+    it 'sem o assistente criado: nil, mesmo em meu_processo' do
+      estado('meu_processo')
+
+      expect(described_class.para(conversa)).to be_nil
+    end
+
+    context 'with o Captain', if: ChatwootApp.enterprise? do
+      let!(:andamento) { create(:captain_assistant, account: account, name: Ramon::MenuEscritorio::NOME_ASSISTENTE) }
+
+      it 'devolve o assistente de andamento só na conversa meu_processo sem responsável' do
+        estado('meu_processo')
+
+        expect(described_class.para(conversa)).to eq(andamento)
+      end
+
+      it 'nil com responsável' do
+        estado('meu_processo')
+        conversa.update!(assignee: create(:user, account: account))
+
+        expect(described_class.para(conversa)).to be_nil
+      end
+
+      it 'nil no estado menu e recepcao' do
+        %w[menu recepcao].each do |valor|
+          estado(valor)
+          expect(described_class.para(conversa)).to be_nil
+        end
+      end
+
+      it 'nunca usa assistente da caixa' do
+        create(:captain_inbox, captain_assistant: create(:captain_assistant, account: account), inbox: inbox)
+
+        expect(described_class.para(conversa.reload)).to be_nil
+      end
+    end
+  end
 end
