@@ -48,7 +48,7 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
     case resultado.situacao
     when :ok
       marcar_cliente(conversa)
-      formatar(resultado)
+      formatar(resultado, conversa)
     when :sem_processo
       marcar_cliente(conversa)
       SEM_PROCESSO
@@ -93,17 +93,25 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
     lead.update!(lead_stage: perdido, lost_reason: JA_CLIENTE) if perdido
   end
 
-  def formatar(resultado)
+  def formatar(resultado, conversa)
     linhas = resultado.processos.map { |p| linha(p) }
     painel = resultado.painel_url ? "Painel do Cliente (a pessoa entra com o CPF e a senha que recebeu): #{resultado.painel_url}" : SEM_PAINEL
-    "Conferiu. Cliente: #{resultado.cliente[:primeiro_nome]}.\n#{linhas.join("\n")}\n#{painel}"
+    "#{conferiu(resultado, conversa)}\n#{linhas.join("\n")}\n#{painel}"
+  end
+
+  # O nome só sai na caixa do escritório (já identificada pelo telefone); caixa comercial segue só com a fase (ADR 0008).
+  def conferiu(resultado, conversa)
+    return 'Conferiu.' unless conversa&.inbox&.portaria_enabled?
+
+    "Conferiu. Cliente: #{resultado.cliente[:primeiro_nome]}."
   end
 
   def linha(processo)
     marco = processo[:ultimo_marco]
-    texto = "- #{processo[:assunto]}: fase #{processo[:fase]}#{" desde #{data(processo[:fase_desde])}" if processo[:fase_desde]}."
-    texto += " Ultimo acontecimento: #{marco[:titulo]} em #{data(marco[:data])}." if marco
-    texto += " O que esperar: #{processo[:o_que_esperar]}#{compromissos(processo[:compromissos])}"
+    texto = "- #{processo[:assunto]}: fase #{processo[:fase]}#{" desde #{data(processo[:fase_desde])}" if data(processo[:fase_desde])}."
+    texto += " Ultimo acontecimento: #{marco[:titulo]}#{em(marco[:data])}." if marco
+    texto += " O que esperar: #{processo[:o_que_esperar]}" if processo[:o_que_esperar]
+    texto += compromissos(processo[:compromissos])
     processo[:delicado] ? "#{texto} #{DECISAO}" : texto
   end
 
@@ -117,5 +125,11 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
     end.join
   end
 
-  def data(valor) = Date.parse(valor.to_s).strftime('%d/%m/%Y')
+  # 'AAAA-MM-DD' (com ou sem hora) -> 'DD/MM/AAAA'; vazio ou fora do formato -> nil (data em branco no ADVBOX não derruba a consulta).
+  def data(valor)
+    ano, mes, dia = valor.to_s[0, 10].split('-')
+    "#{dia}/#{mes}/#{ano}" if ano.to_s.size == 4 && mes && dia
+  end
+
+  def em(valor) = data(valor).then { |d| " em #{d}" if d }
 end

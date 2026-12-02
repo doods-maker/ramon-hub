@@ -17,6 +17,17 @@ describe CaptainListener do
       create(:captain_inbox, captain_assistant: assistant, inbox: inbox)
     end
 
+    context 'when there is no assistant for the conversation' do
+      before { allow(Captain::AssistenteDaConversa).to receive(:para).and_return(nil) }
+
+      it 'does nothing' do
+        expect(Captain::Llm::ContactNotesService).not_to receive(:new)
+        expect(Captain::Llm::ConversationFaqService).not_to receive(:new)
+
+        listener.conversation_resolved(event)
+      end
+    end
+
     context 'when feature_memory is enabled' do
       before do
         assistant.config['feature_memory'] = true

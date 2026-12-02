@@ -117,7 +117,7 @@
 ## Arquivos NOVOS (namespace `ramon/` — não conflitam no rebase)
 | Arquivo | Responsabilidade | Fase |
 |---|---|---|
-| `app/services/ramon/menu_escritorio.rb` + `app/listeners/ramon_escritorio_listener.rb` | menu `input_select` na 1ª mensagem de conversa nova da caixa com `portaria_enabled`, roteia pela escolha (estado em `additional_attributes['ramon_escritorio']`, etiqueta `andamento-ia`; `ramon_escritorio_menu_id` e `ramon_escritorio_corte` cobrem rajada e reabertura); `conversation_resolved` reinicia | menu-escritorio PR 1 |
+| `app/services/ramon/menu_escritorio.rb` + `app/listeners/ramon_escritorio_listener.rb` | menu `input_select` na 1ª mensagem de conversa nova da caixa com `portaria_enabled`, roteia pela escolha (estado em `additional_attributes['ramon_escritorio']`, etiqueta `andamento-ia`; `ramon_escritorio_menu_id` e `ramon_escritorio_corte` cobrem rajada e reabertura); `conversation_resolved` reinicia. PR 2: o listener também trata `assignee_changed` e `conversation_bot_handoff`; liga/desliga a IA de andamento (`para_recepcao`) e `texto_do_handoff` junta o texto da IA à mensagem de handoff. O assistente é identificado pelo NOME `Andamento do escritório` (`NOME_ASSISTENTE`): renomear na interface desliga o recurso | menu-escritorio PR 1 + andamento-ia PR 2 |
 | `.github/workflows/ramon-publish.yml` | build + publish da imagem do fork no GHCR | 0 |
 | `docs/FORK-PONTOS-DE-REGISTRO.md` | esta lista | 0 |
 | `app/javascript/dashboard/assets/scss/_ramon-brand.scss` | tokens de cor bronze (dark) e creme/bronze (light) | 1A |
@@ -376,6 +376,8 @@ Toda leitura de `inbox.captain_assistant` no atendimento passa por `Captain::Ass
 | `enterprise/app/services/enterprise/message_templates/hook_execution_service.rb` | `assistente` (memo) no lugar de `inbox.captain_assistant` em resposta, handoff por cota e `captain_handling_conversation?` | a IA da etapa responde | etapa-documentos PR 2 |
 | `enterprise/app/jobs/captain/inbox_pending_conversations_resolution_job.rb` | `assistente(conversation)` por conversa (executed_by, remetente, textos de resolução/handoff) | idem | etapa-documentos PR 2 |
 | `enterprise/app/listeners/captain_listener.rb` · `enterprise/app/controllers/enterprise/api/v1/accounts/conversations_controller.rb` (`inbox_assistant`) · `enterprise/lib/enterprise/captain/reply_suggestion_service.rb` | 1 linha cada | idem | etapa-documentos PR 2 |
+| `enterprise/app/listeners/captain_listener.rb` (`conversation_resolved`) | guarda `return unless assistant && captain_active?` (o assistente pode ser nil na caixa do escritório) | sem a guarda, `assistant.config` estoura em nil | andamento-ia PR 2 |
+| `config/agents/tools.yml` (entrada `consulta_andamento`) | descrição editada: na caixa do escritório, sem CPF, usa o telefone do contato | a IA de andamento sabe quando dispensar o CPF | andamento-ia PR 2 |
 | `enterprise/app/models/enterprise/concerns/lead_stage.rb` (novo) + `LeadStage.include_mod_with` | `belongs_to :captain_assistant` (optional, sem FK) | etapa → assistente | etapa-documentos PR 2 |
 
 ## Marcação direta, avisos e gatilhos — Etapa Documentos · PR 3 (07/11/2026)

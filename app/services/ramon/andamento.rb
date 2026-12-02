@@ -80,11 +80,11 @@ module Ramon::Andamento
       cpf = digitos(cliente['identification'])
       lawsuits = cpf.empty? ? [] : lista(advbox.lawsuits(identification: cpf, limit: SYNC::LIMITE_PROCESSOS))
       processos = lawsuits.map { |l| fatos(processo(advbox, l)) }
-      return resultado(:sem_processo, cliente: info) if processos.empty?
+      return resultado(:sem_processo) if processos.empty?
 
       resultado(:ok, cliente: info, processos: processos, painel_url: painel(account, cpf))
     rescue Ramon::AdvboxClient::NotFoundError
-      resultado(:sem_processo, cliente: info)
+      resultado(:sem_processo) # cliente só no :ok (spec §5.2)
     end
 
     # O processo no formato do espelho do Painel do Cliente (Ramon::PortalSyncService#espelho + PortalNovidades).
@@ -113,13 +113,15 @@ module Ramon::Andamento
       etapa = T.etapa_real(processo)
       dados = T::V2['etapas'][T.normalizar(etapa)]
       achado = processo['tribunal']
+      delicado = dados&.dig('delicada') == true
       { assunto: T.identificacao(processo).first, fase: fase(etapa, processo['fase']),
-        fase_desde: achado && achado['etapa'] == etapa ? achado['data'] : nil,
-        delicado: dados&.dig('delicada') == true,
-        ultimo_marco: ultimo_marco(processo['andamentos']),
-        o_que_esperar: (dados || T::V2['padrao'])['o_que_esperar'] || T::V2['padrao']['o_que_esperar'],
+        fase_desde: achado && achado['etapa'] == etapa ? achado['data'] : nil, delicado: delicado,
+        ultimo_marco: ultimo_marco(processo['andamentos']), o_que_esperar: (esperar(dados) unless delicado),
         compromissos: processo['agenda'].map { |a| { tipo: a['tipo'], quando: a['quando'], formato: a['formato'] } } }
     end
+
+    # Fase delicada fica sem este texto (pode antecipar o resultado, ex.: "o INSS não aceitou"): fatos passa nil.
+    def esperar(dados) = (dados || T::V2['padrao'])['o_que_esperar'] || T::V2['padrao']['o_que_esperar']
 
     def fase(etapa, step)
       chave = T.fase_de(etapa, step) || 'documentos'

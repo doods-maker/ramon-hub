@@ -30,6 +30,8 @@ class Ramon::MenuEscritorio
     # fica com display_id "sujo" (o gatilho do banco o preenche) e o with_lock recusa registro com mudança não salva.
     estado, assistente, ultima_id, espera = conversation.reload.with_lock { passo(conversation, message) }
     # a IA só é agendada DEPOIS do commit do lock: o job lê o status Pendente do banco e sairia sem responder
+    # Se o enfileiramento falhar após o commit (Redis fora), o retry da mensagem acha estado final e não reagenda: a
+    # conversa fica Pendente (visível em Conferir + aviso de 24h), nunca perdida.
     agendar_ia(conversation, assistente, ultima_id, espera) if assistente
     estado
   end

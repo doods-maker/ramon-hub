@@ -108,9 +108,9 @@ class Captain::Assistant < ApplicationRecord
   end
 
   # ramon: assistente de etapa (lead_stages.captain_assistant_id, hoje o de Documentos) e o de andamento do escritório
-  # levam as tools das próprias skills na mão. Com elas só no sub-agente da skill, o modelo passava para a equipe em vez de transferir
-  # (teste de 07/11:
-  # "esqueci a senha do gov.br" virou handoff sem o passo a passo). As Permissões "nunca" do Perfil da IA continuam valendo.
+  # levam as tools das próprias skills na mão. Com elas só no sub-agente da skill, o modelo passava para a equipe em vez de
+  # transferir (teste de 07/11: "esqueci a senha do gov.br" virou handoff sem o passo a passo).
+  # As Permissões "nunca" do Perfil da IA continuam valendo.
   def tools_das_skills_da_etapa(sem_tools)
     return [] unless LeadStage.exists?(captain_assistant_id: id) || name == Ramon::MenuEscritorio::NOME_ASSISTENTE
 

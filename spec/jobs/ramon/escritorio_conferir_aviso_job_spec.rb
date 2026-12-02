@@ -50,6 +50,16 @@ RSpec.describe Ramon::EscritorioConferirAvisoJob do
     expect { described_class.perform_now }.not_to change(Notification, :count)
   end
 
+  it 'não avisa nem grava se a conversa já foi para a recepção (estado relido sob lock)' do
+    conversation = conversa
+    conversation.update!(additional_attributes: { 'ramon_escritorio' => 'recepcao' })
+    stale = Conversation.find(conversation.id)
+    stale.additional_attributes = { 'ramon_escritorio' => 'meu_processo' } # cópia velha do lote
+    described_class.new.send(:avisar, inbox, stale)
+    expect(avisos.count).to eq(0)
+    expect(conversation.reload.additional_attributes).to eq('ramon_escritorio' => 'recepcao')
+  end
+
   it 'rearma quando o cliente volta a escrever' do
     conversation = conversa
     described_class.perform_now

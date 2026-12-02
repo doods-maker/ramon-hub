@@ -41,6 +41,16 @@ RSpec.describe Captain::Tools::ConsultaAndamentoTool, if: ChatwootApp.enterprise
   context 'with caixa comercial' do
     let(:portaria) { false }
 
+    it 'com CPF conferido devolve só a fase, sem o nome do cliente' do
+      allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo]))
+
+      out = tool.perform(contexto, cpf: cpf)
+
+      expect(out).to start_with("Conferiu.
+- Auxílio-acidente")
+      expect(out).not_to include('Cliente:', 'Maria')
+    end
+
     it 'sem CPF pede o CPF e não consulta' do
       expect(tool.perform(contexto)).to eq(described_class::PEDIR_CPF_ANTES)
       expect(Ramon::Andamento).not_to have_received(:consultar)
@@ -92,7 +102,20 @@ RSpec.describe Captain::Tools::ConsultaAndamentoTool, if: ChatwootApp.enterprise
     allow(Ramon::Andamento).to receive(:consultar)
       .and_return(resultado(:ok, processos: [processo.merge(delicado: true, ultimo_marco: { titulo: 'Saiu uma decisão', data: '2026-11-20' })]))
 
-    expect(tool.perform(contexto, cpf: cpf)).to include(described_class::DECISAO, 'Saiu uma decisão')
+    out = tool.perform(contexto, cpf: cpf)
+
+    expect(out).to include(described_class::DECISAO, 'Saiu uma decisão')
+    expect(out).not_to include('O que esperar')
+  end
+
+  it 'último marco com data em branco sai sem data e sem erro' do
+    allow(Ramon::Andamento).to receive(:consultar)
+      .and_return(resultado(:ok, processos: [processo.merge(fase_desde: '', ultimo_marco: { titulo: 'Petição juntada', data: '' })]))
+
+    out = tool.perform(contexto, cpf: cpf)
+
+    expect(out).to include('Ultimo acontecimento: Petição juntada.')
+    expect(out).not_to include('desde')
   end
 
   it 'conferiu: o lead da conversa vai para Perdido "Já é cliente"' do

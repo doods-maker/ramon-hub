@@ -104,7 +104,7 @@ RSpec.describe Ramon::Andamento do
     it 'sem processo (lista vazia)' do
       advbox = Ramon::AdvboxFake.new(clientes: clientes, processos: { cpf => [] })
       r = described_class.consultar(account, cpf: cpf, advbox: advbox)
-      expect([r.situacao, r.cliente]).to eq([:sem_processo, { id: 1, primeiro_nome: 'Joao' }])
+      expect([r.situacao, r.cliente]).to eq([:sem_processo, nil])
     end
 
     it 'ADVBOX fora' do
@@ -121,7 +121,7 @@ RSpec.describe Ramon::Andamento do
         p = consultar(cpf: cpf).processos.first
         expect(p).to include(assunto: 'Auxílio-acidente', fase: 'Justiça', delicado: true,
                              fase_desde: (Date.current - 2).iso8601, compromissos: [])
-        expect(p[:o_que_esperar]).to start_with('O juiz deu a decisão')
+        expect(p[:o_que_esperar]).to be_nil # delicada: o texto não sai do pacote
         expect(p[:ultimo_marco]).to eq(titulo: 'Saiu uma decisão', data: (Date.current - 2).iso8601)
       end
     end
