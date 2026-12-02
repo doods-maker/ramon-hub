@@ -157,5 +157,6 @@ class Ramon::MenuEscritorio
     )
   end
 
-  private_class_method :passo, :pessoa_assumiu, :agendar_ia, :ligar_ia, :pessoa_escreveu?, :enviar_menu, :escolher, :avisar_recepcao, :opcao, :normalizar, :gravar, :enviar, :atributos
+  private_class_method :passo, :pessoa_assumiu, :agendar_ia, :ligar_ia, :pessoa_escreveu?, :enviar_menu, :escolher,
+                       :avisar_recepcao, :opcao, :normalizar, :gravar, :enviar, :atributos
 end
