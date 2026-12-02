@@ -1,6 +1,7 @@
 <script setup>
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useMapGetter } from 'dashboard/composables/store';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 
 // Intervenção pontual (decisão Eduardo 20/10): com a IA na conversa, a mensagem da equipe pode sair SEM tirar a IA
@@ -12,12 +13,19 @@ defineOptions({ name: 'ChaveManterIa' });
 const { t } = useI18n();
 const { chat, estado } = useQuemAtende();
 
-const visivel = computed(() => ['ia', 'rascunho'].includes(estado.value));
+// Caixa do escritório (portaria): mensagem de pessoa para a IA de vez (backend ignora ramon_manter_ia) — sem a opção.
+const inboxGetter = useMapGetter('inboxes/getInbox');
+const escritorio = computed(
+  () => !!inboxGetter.value(chat.value?.inbox_id)?.portaria_enabled
+);
+const visivel = computed(
+  () => !escritorio.value && ['ia', 'rascunho'].includes(estado.value)
+);
 
 watch(
-  () => [chat.value?.id, estado.value],
+  () => [chat.value?.id, estado.value, escritorio.value],
   () => {
-    manter.value = estado.value === 'ia';
+    manter.value = estado.value === 'ia' && !escritorio.value;
   },
   { immediate: true }
 );

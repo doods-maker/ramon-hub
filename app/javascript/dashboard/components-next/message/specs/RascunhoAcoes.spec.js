@@ -5,8 +5,10 @@ import RascunhoAcoes from '../RascunhoAcoes.vue';
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 const dispatch = vi.fn(async () => {});
+const inbox = ref({});
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: (...args) => dispatch(...args) }),
+  useMapGetter: () => ref(() => inbox.value),
 }));
 
 const useAlert = vi.fn();
@@ -26,8 +28,9 @@ vi.mock('shared/helpers/clipboard', () => ({
 
 const content = ref('');
 const conversationId = ref(19);
+const inboxId = ref(7);
 vi.mock('../provider.js', () => ({
-  useMessageContext: () => ({ content, conversationId }),
+  useMessageContext: () => ({ content, conversationId, inboxId }),
 }));
 
 const NOTA =
@@ -37,6 +40,7 @@ const TEXTO = 'Se desistir, você não paga nada.\n\nQuer seguir?';
 describe('RascunhoAcoes.vue', () => {
   beforeEach(() => {
     content.value = NOTA;
+    inbox.value = {};
     dispatch.mockClear();
     emit.mockClear();
     useAlert.mockClear();
@@ -106,5 +110,25 @@ describe('RascunhoAcoes.vue', () => {
     expect(
       mount(RascunhoAcoes).find('[data-testid="rascunho-acoes"]').exists()
     ).toBe(false);
+  });
+
+  it('caixa do escritório: sem o botão Enviar, IA segue (Enviar e assumir fica)', () => {
+    inbox.value = { id: 7, portaria_enabled: true };
+    const wrapper = mount(RascunhoAcoes);
+
+    expect(
+      wrapper.find('[data-testid="rascunho-enviar-ia-segue"]').exists()
+    ).toBe(false);
+    expect(wrapper.find('[data-testid="rascunho-enviar"]').exists()).toBe(true);
+  });
+
+  it('outra caixa: o botão Enviar, IA segue continua', () => {
+    inbox.value = { id: 7, portaria_enabled: false };
+
+    expect(
+      mount(RascunhoAcoes)
+        .find('[data-testid="rascunho-enviar-ia-segue"]')
+        .exists()
+    ).toBe(true);
   });
 });
