@@ -126,9 +126,10 @@ module Ramon::Andamento
       T::V2['fases'].find { |f| f['chave'] == chave }['nome']
     end
 
+    # Sempre o dicionário V2 (a regra de sentença do V1 pega "cumprimento de/conclusos para sentença").
     # Decisão vira "Saiu uma decisão" (o painel nunca antecipa resultado); a data fica.
     def ultimo_marco(andamentos)
-      marco = T.marcos(andamentos).last
+      marco = T.marcos(andamentos, T::V2).last
       marco && { titulo: marco['delicada'] ? DECISAO : marco['titulo'], data: marco['data'] }
     end
 

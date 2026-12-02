@@ -8,7 +8,7 @@ RSpec.describe Ramon::Andamento do
       'notes' => 'Senha gov.br: 12345' }
   end
   let(:lawsuit) do
-    { 'id' => 50, 'process_number' => '5001234-56.2025.8.24.0000', 'type' => 'AUXILIO-ACIDENTE - COMUM (B36)', 'stage' => 'ACAO PROTOCOLADA',
+    { 'id' => 50, 'process_number' => '5001234-56.2025.8.24.0000', 'type' => 'AUXÍLIO-ACIDENTE - COMUM (B36)', 'stage' => 'ACAO PROTOCOLADA',
       'step' => 'JUDICIAL' }
   end
   let(:andamentos) { [] }
@@ -136,6 +136,16 @@ RSpec.describe Ramon::Andamento do
         p = consultar(cpf: cpf).processos.first
         expect(p[:delicado]).to be(false)
         expect(p[:ultimo_marco]).to eq(titulo: 'Saiu uma decisão', data: '2026-03-01')
+      end
+    end
+
+    context 'with conclusos para sentença e a chave V2 desligada' do
+      let(:andamentos) { [mov('Conclusos para sentença', 2)] }
+
+      it 'não vira "Saiu uma decisão" (marcos sempre pelo V2)' do
+        with_modified_env(PORTAL_TEXTOS_V2: nil) do
+          expect(consultar(cpf: cpf).processos.first[:ultimo_marco]).to be_nil
+        end
       end
     end
 

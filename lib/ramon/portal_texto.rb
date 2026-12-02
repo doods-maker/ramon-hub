@@ -50,11 +50,11 @@ module Ramon::PortalTexto # rubocop:disable Metrics/ModuleLength
   end
 
   # andamentos: [{ 'data' => 'YYYY-MM-DD', 'titulo' => }] em qualquer ordem.
-  def marcos(andamentos)
+  def marcos(andamentos, dicionario = dados)
     por_tipo = {}
     Array(andamentos).sort_by { |a| a['data'].to_s }.each do |a|
       texto = I18n.transliterate(a['titulo'].to_s)
-      marco = dados['marcos'].find { |m| m['re'].match?(texto) }
+      marco = dicionario['marcos'].find { |m| m['re'].match?(texto) }
       next unless marco
 
       por_tipo[marco['tipo']] = { 'data' => a['data'], 'tipo' => marco['tipo'], 'titulo' => marco['titulo'],
