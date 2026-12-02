@@ -168,4 +168,14 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
 
     expect(Captain::ToolRun.last.params).to eq('cpf' => '[oculto]')
   end
+
+  it 'não grava a senha provisória do Painel na execução' do
+    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo], painel_url: 'https://cliente.exemplo.br'))
+    allow(Ramon::Andamento).to receive(:senha_provisoria).and_return('482913')
+
+    tool.execute(contexto)
+
+    expect(Captain::ToolRun.last.resultado).to include('senha provisória: [oculta]')
+    expect(Captain::ToolRun.last.resultado).not_to include('482913')
+  end
 end
