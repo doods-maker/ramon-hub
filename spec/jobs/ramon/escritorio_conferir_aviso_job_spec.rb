@@ -28,7 +28,7 @@ RSpec.describe Ramon::EscritorioConferirAvisoJob do
     2.times { described_class.perform_now }
     expect(avisos.count).to eq(2)
     expect(avisos.pluck(:user_id)).to contain_exactly(gabriela.id, thais.id)
-    expect(avisos.first.push_message_title).to eq('Automação: Conferir andamento há mais de 24h (Carla Exemplo)')
+    expect(avisos.first.push_message_title).to eq('Automation: Conferir andamento há mais de 24h (Carla Exemplo)')
     expect(conversation.reload.additional_attributes['ramon_escritorio_aviso']).to eq(conversation.last_activity_at.to_i)
   end
 

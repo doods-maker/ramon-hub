@@ -1,7 +1,9 @@
 require 'rails_helper'
 
 # A tool não testa o ADVBOX (isso é do Ramon::Andamento): os Resultados são fixos.
-RSpec.describe Captain::Tools::ConsultaAndamentoTool, if: ChatwootApp.enterprise?, type: :model do
+RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterprise?, type: :model do
+  def described_class = Captain::Tools::ConsultaAndamentoTool
+
   let(:account) { create(:account) }
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:tool) { described_class.new(assistant) }

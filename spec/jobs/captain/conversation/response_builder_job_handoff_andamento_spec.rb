@@ -2,7 +2,9 @@ require 'rails_helper'
 
 # ramon: na vez do handoff, o texto da IA de andamento sai junto da mensagem de passagem, numa mensagem só.
 # Depende do codigo enterprise (o CI FOSS remove a pasta), por isso o guard.
-RSpec.describe Captain::Conversation::ResponseBuilderJob, if: ChatwootApp.enterprise?, type: :job do
+RSpec.describe 'Captain::Conversation::ResponseBuilderJob', if: ChatwootApp.enterprise?, type: :job do
+  def described_class = Captain::Conversation::ResponseBuilderJob
+
   let(:account) { create(:account, custom_attributes: { plan_name: 'startups' }) }
   let(:inbox) { create(:inbox, account: account) }
   let(:andamento) do

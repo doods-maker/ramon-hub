@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # ramon: o assistente de andamento da caixa do escritório não tem etapa, mas também leva as tools da skill ao topo.
 # Depende do codigo enterprise (o CI FOSS remove a pasta), por isso o guard.
-RSpec.describe Captain::Assistant, if: ChatwootApp.enterprise? do
+RSpec.describe 'Captain::Assistant', if: ChatwootApp.enterprise? do
   let(:account) { create(:account) }
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:andamento) { create(:captain_assistant, account: account, name: Ramon::MenuEscritorio::NOME_ASSISTENTE) }

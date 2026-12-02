@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe Ramon::Fluxos::Passos::Externo do
+  def described_class = Ramon::Fluxos::Passos::Externo
+
   let(:account) { create(:account) }
   let(:conversa) { create(:conversation, account: account) }
   let(:lead) do
