@@ -24,6 +24,8 @@ RSpec.describe Ramon::Andamento::Mensagem do
     expect(described_class.bloco(decisao, painel)).to include('O último passo foi uma decisão no processo, em 02/09/2026.')
     sem_data = processo.merge(ultimo_marco: { titulo: 'Pedido entregue', data: '' })
     expect(described_class.bloco(sem_data, painel)).to include('O último passo foi pedido entregue.')
+    sem_titulo = processo.merge(ultimo_marco: { titulo: '', data: '2026-09-03' })
+    expect(described_class.bloco(sem_titulo, painel)).to include('Está nessa fase desde 29/07/2026.')
   end
 
   it 'perícia marcada com hora e formato; por vídeo a equipe confirma os detalhes', :aggregate_failures do
@@ -38,6 +40,7 @@ RSpec.describe Ramon::Andamento::Mensagem do
   it 'fase delicada: só a frase da decisão, nada mais do processo' do
     delicado = processo.merge(delicado: true, o_que_esperar: nil, ultimo_marco: { titulo: 'Saiu uma decisão', data: '2026-09-02' })
     expect(described_class.bloco(delicado, painel)).to eq('Auxílio-acidente: saiu uma decisão no seu processo, e a advogada vai te explicar.')
+    expect(described_class.bloco(delicado.merge(assunto: nil), painel)).to eq('saiu uma decisão no seu processo, e a advogada vai te explicar.')
   end
 
   it 'sem acesso ao Painel: sem link e a frase do painel vira o aviso da equipe' do

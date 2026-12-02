@@ -21,7 +21,7 @@ module Ramon::Andamento::Mensagem
     end
 
     def bloco(processo, painel_url)
-      return "#{processo[:assunto]}: saiu uma decisão no seu processo, e a advogada vai te explicar." if processo[:delicado]
+      return [assunto(processo), 'saiu uma decisão no seu processo, e a advogada vai te explicar.'].compact.join(' ') if processo[:delicado]
 
       [primeira_linha(processo), *processo[:compromissos].map { |c| compromisso(c) }, esperar(processo[:o_que_esperar], painel_url)]
         .compact.join("\n")
@@ -31,13 +31,15 @@ module Ramon::Andamento::Mensagem
 
     def primeira_linha(processo)
       fase = FASE.fetch(processo[:fase], "seu caso está na fase #{processo[:fase]}.")
-      [("#{processo[:assunto]}:" if processo[:assunto]), fase, ultimo_passo(processo)].compact.join(' ')
+      [assunto(processo), fase, ultimo_passo(processo)].compact.join(' ')
     end
+
+    def assunto(processo) = ("#{processo[:assunto]}:" if processo[:assunto].present?)
 
     # O marco primeiro; o "desde" só se não houver marco; data que não veio não aparece.
     def ultimo_passo(processo)
       marco = processo[:ultimo_marco]
-      if marco
+      if marco && marco[:titulo].present?
         titulo = marco[:titulo] == Ramon::Andamento::DECISAO ? 'uma decisão no processo' : minuscula(marco[:titulo])
         return "O último passo foi #{titulo}#{em(marco[:data])}."
       end
@@ -65,6 +67,7 @@ module Ramon::Andamento::Mensagem
     # Minúscula, menos siglas (INSS, RPV).
     def minuscula(titulo) = titulo.to_s.split.map { |p| p.match?(/\A[[:upper:]\d]{2,}\z/) ? p : p.downcase }.join(' ')
 
+    # ponytail: data/hora repetem as da ConsultaAndamentoTool (caminho das caixas comerciais); juntar se mudarem.
     def data(valor)
       ano, mes, dia = valor.to_s[0, 10].split('-')
       "#{dia}/#{mes}/#{ano}" if ano.to_s.size == 4 && mes && dia
