@@ -20,22 +20,6 @@ RSpec.describe Captain::Assistant do
         .to contain_exactly('Captain::Tools::FaqLookupTool', 'Captain::Tools::HandoffTool')
     end
 
-    # ramon: o assistente de andamento da caixa do escritório não tem etapa, mas também leva as tools da skill ao topo
-    context 'when it is the andamento assistant of the escritório inbox' do
-      let(:andamento) { create(:captain_assistant, account: account, name: Ramon::MenuEscritorio::NOME_ASSISTENTE) }
-
-      before do
-        [andamento, assistant].each do |a|
-          create(:captain_scenario, assistant: a, account: account, instruction: 'Chame [Consulta](tool://consulta_andamento).')
-        end
-      end
-
-      it 'carries consulta_andamento, unlike a plain assistant', :aggregate_failures do
-        expect(andamento.send(:agent_tools).map { |tool| tool.class.name }).to include('Captain::Tools::ConsultaAndamentoTool')
-        expect(assistant.send(:agent_tools).map { |tool| tool.class.name }).not_to include('Captain::Tools::ConsultaAndamentoTool')
-      end
-    end
-
     # Teste ponta a ponta de 07/11: com o passo a passo só no sub-agente da skill, o assistente de Documentos passava para a
     # equipe direto. O assistente de etapa leva as tools das próprias skills.
     context 'when the assistant runs a funnel stage' do

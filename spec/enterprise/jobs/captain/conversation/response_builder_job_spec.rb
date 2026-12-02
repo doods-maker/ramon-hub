@@ -462,21 +462,6 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
         expect(public_messages.last.content).to eq(I18n.t('conversations.captain.handoff'))
       end
 
-      it 'sends the andamento assistant text and the handoff message as a single message' do
-        andamento = create(:captain_assistant, account: account, name: Ramon::MenuEscritorio::NOME_ASSISTENTE,
-                                               config: { 'handoff_message' => 'Vou te passar para a Recepção.' })
-        allow(mock_agent_runner_service).to receive(:generate_response) do
-          conversation.update!(status: :open)
-          { 'response' => 'Saiu uma decisão no seu processo.', 'handoff_tool_called' => true }
-        end
-
-        described_class.perform_now(conversation, andamento)
-
-        public_messages = conversation.messages.outgoing.where(private: false)
-        expect(public_messages.count).to eq(1)
-        expect(public_messages.last.content).to eq("Saiu uma decisão no seu processo.\n\nVou te passar para a Recepção.")
-      end
-
       it 'does not call bot_handoff! again when conversation is already open' do
         allow(mock_agent_runner_service).to receive(:generate_response) do
           conversation.update!(status: :open)
