@@ -169,12 +169,12 @@ module Ramon::PortalTexto # rubocop:disable Metrics/ModuleLength
   }.freeze
 
   # [tom, rótulo] do selo: aprovado (verde) · analise/concluido (pedra) · andamento (ouro).
+  # Delicada vem antes de encerrado: arquivado pela Justiça é resultado que a equipe explica, não "Concluído".
   def status(processo)
-    return %w[concluido Concluído] if encerrado?(processo)
-
     stage = normalizar(PortalCliente.etapa_cliente(processo))
-    return ['aprovado', ETAPAS_POSITIVAS[stage]] if ETAPAS_POSITIVAS.key?(stage)
     return ['analise', 'Em análise'] if dados['etapas'].dig(stage, 'delicada')
+    return %w[concluido Concluído] if encerrado?(processo)
+    return ['aprovado', ETAPAS_POSITIVAS[stage]] if ETAPAS_POSITIVAS.key?(stage)
 
     ['andamento', 'Em andamento']
   end

@@ -1,15 +1,15 @@
 # config/ramon/portal_etapas_v2.yml
 # Dicionário v2 do Painel do Cliente (comercial/docs/2026-09-28-painel-v2-textos.md).
-# Só vale com PORTAL_TEXTOS_V2=on — desligado até o "aprovado" do Eduardo.
+# Só vale com PORTAL_TEXTOS_V2=on. Textos aprovados pelo Eduardo em 02/12/2026 (a IA de andamento usa sempre estes).
 # Chave da etapa = nome do ADVBOX normalizado (Ramon::PortalTexto.normalizar).
 # - fase: degrau da linha do tempo (chave de `fases`);
 # - email: false = a mudança pra essa etapa não gera e-mail automático ao cliente;
 # - delicada: resultado — painel neutro, sem e-mail, alerta no resumo da equipe;
 # - interna: o painel segue na etapa anterior e nada é avisado (sem título/texto).
 fases:
-  - { chave: documentos, nome: 'Documentos', frase: 'Estamos reunindo e conferindo os documentos do seu caso.' }
-  - { chave: inss, nome: 'Pedido no INSS', frase: 'Seu pedido está no INSS, que analisa e dá uma resposta.' }
-  - { chave: justica, nome: 'Justiça', frase: 'Seu caso foi levado para um juiz decidir.' }
+  - { chave: documentos, nome: 'Documentos', frase: 'Estamos cuidando do começo do seu caso: contrato, documentos e o melhor caminho.' }
+  - { chave: inss, nome: 'Pedido no INSS', frase: 'O caminho do seu caso é um pedido ao INSS, que analisa e dá uma resposta.' }
+  - { chave: justica, nome: 'Justiça', frase: 'Seu caso segue pelo caminho da Justiça, onde quem decide é o juiz.' }
   - { chave: recurso, nome: 'Recurso', frase: 'A decisão está sendo analisada de novo por um tribunal.' }
   - { chave: pagamento, nome: 'Pagamento', frase: 'Acompanhamos a liberação do seu benefício e dos valores.' }
   - { chave: concluido, nome: 'Concluído', frase: 'O trabalho no seu caso terminou.' }
@@ -34,7 +34,7 @@ etapas:
     fase: documentos
     email: true
     titulo: 'Contrato assinado'
-    o_que_esperar: 'Seu contrato foi assinado e o seu caso já está com a nossa equipe. Agora vamos reunir os documentos. Quando precisarmos de algo, o pedido aparece aqui no painel.'
+    o_que_esperar: 'Seu contrato foi assinado e o seu caso já está com a nossa equipe. Agora vamos reunir os documentos. Quando precisarmos de algo, o pedido aparece no seu Painel do Cliente.'
   'REUNIAO POS VENDA':
     fase: documentos
     email: false
@@ -44,7 +44,7 @@ etapas:
     fase: documentos
     email: true
     titulo: 'Precisamos de documentos'
-    o_que_esperar: 'Pedimos alguns documentos para seguir com o seu caso. Veja a lista aqui no painel e envie pela câmera do celular. Se tiver dúvida sobre algum, fale com a equipe.'
+    o_que_esperar: 'Pedimos alguns documentos para seguir com o seu caso. Veja a lista no seu Painel do Cliente e envie pela câmera do celular. Se tiver dúvida sobre algum, fale com a equipe.'
   'DOCUMENTOS RECEBIDOS - CONFERIR - MKT':
     fase: documentos
     email: true
@@ -65,7 +65,7 @@ etapas:
     fase: documentos
     email: true
     titulo: 'Contrato assinado'
-    o_que_esperar: 'Seu contrato foi assinado. Agora precisamos dos seus documentos para começar. Veja aqui no painel o que falta e envie pela câmera do celular.'
+    o_que_esperar: 'Seu contrato foi assinado. Agora precisamos dos seus documentos para começar. Veja no seu Painel do Cliente o que falta e envie pela câmera do celular.'
   'DOCTOS RECEBIDOS - CONFERIR':
     fase: documentos
     email: true
@@ -86,7 +86,7 @@ etapas:
     fase: documentos
     email: false
     titulo: 'Preparando o seu contrato'
-    o_que_esperar: 'Estamos preparando o seu contrato. Quando ficar pronto, ele aparece aqui no painel para você assinar pelo celular.'
+    o_que_esperar: 'Estamos preparando o seu contrato. Quando ficar pronto, ele aparece no seu Painel do Cliente para você assinar pelo celular.'
   'PLANEJAMENTO PREVIDENCIARIO':
     fase: documentos
     email: true
@@ -102,9 +102,9 @@ etapas:
     fase: inss
     email: true
     titulo: 'Aguardando um retorno'
-    o_que_esperar: 'Para seguir, estamos esperando um documento ou uma resposta, sua ou de outro órgão. Se o pedido for para você, ele aparece aqui no painel.'
-  'ANALISAR REVISAO':
-    fase: inss
+    o_que_esperar: 'Para seguir, estamos esperando um documento ou uma resposta, sua ou de outro órgão. Se o pedido for para você, ele aparece no seu Painel do Cliente.'
+  'ANALISAR REVISAO': # estudo interno do escritório: ainda não é pedido ao INSS
+    fase: documentos
     email: false
     titulo: 'Analisando a revisão'
     o_que_esperar: 'Estamos analisando se o seu benefício pode ser revisto. Quando terminarmos, vamos conversar com você.'
@@ -113,12 +113,12 @@ etapas:
     email: true
     titulo: 'Benefício aprovado pelo INSS'
     o_que_esperar: 'O INSS aprovou o seu benefício. Agora ele precisa ser colocado no sistema de pagamentos do INSS. A equipe acompanha essa etapa e fala com você sobre o primeiro pagamento.'
-  'IMPROCEDENTE / MONTAR INICIAL':
-    fase: justica
+  'IMPROCEDENTE / MONTAR INICIAL': # delicada: a negativa é contada pela equipe, nunca pelo painel
+    fase: inss
     email: false
     delicada: true
-    titulo: 'Preparando a ação na Justiça'
-    o_que_esperar: 'O INSS não aceitou o pedido. Isso não encerra o seu caso: estamos preparando a ação para levar o pedido à Justiça. A equipe vai conversar com você sobre os próximos passos.'
+    titulo: 'Próximos passos do seu caso'
+    o_que_esperar: 'O INSS já deu uma resposta ao seu pedido. Nossa equipe está cuidando do próximo passo e vai conversar com você para explicar o resultado e o que vem agora.'
   'TAREFAS ADMINISTRATIVAS': { interna: true, email: false }
   'AGUARDANDO PROTOCOLO':
     fase: inss
@@ -134,12 +134,12 @@ etapas:
     fase: inss
     email: true
     titulo: 'O INSS pediu mais informações'
-    o_que_esperar: 'O INSS pediu um documento ou uma informação a mais. Isso é comum. Se precisarmos de algo seu, o pedido aparece aqui no painel. O resto fica com a equipe.'
+    o_que_esperar: 'O INSS pediu um documento ou uma informação a mais. Isso é comum. Se precisarmos de algo seu, o pedido aparece no seu Painel do Cliente. O resto fica com a equipe.'
   'PERICIA AGENDADA':
     fase: inss
     email: true
     titulo: 'Perícia marcada'
-    o_que_esperar: 'O INSS marcou a sua perícia médica. A equipe vai confirmar com você o dia, o horário e o local. No dia, chegue cedo e leve documento com foto, laudos, exames e receitas.'
+    o_que_esperar: 'O INSS marcou a sua perícia médica. No dia, chegue cedo e leve documento com foto, laudos, exames e receitas. Se tiver dúvida sobre o local, a equipe te orienta.'
   'DECISAO PROFERIDA':
     fase: inss
     email: false
@@ -155,21 +155,21 @@ etapas:
     fase: inss
     email: false
     delicada: true
-    titulo: 'Recurso respondido'
+    titulo: 'Recurso julgado'
     o_que_esperar: 'O recurso foi julgado. Estamos analisando a decisão e vamos conversar com você sobre o resultado e os próximos passos.'
   'AGUARDANDO PAGAMENTO HONORARIOS': { interna: true, email: false }
   'AGUARDANDO COPIA DO PROCESSO ADMINISTRATIVO':
     fase: inss
     email: false
-    titulo: 'Pedimos a cópia do seu processo'
-    o_que_esperar: 'Pedimos ao INSS a cópia completa do seu processo. Ela ajuda a decidir os próximos passos. O INSS não tem data certa para entregar.'
+    titulo: 'Pedimos a cópia do seu pedido no INSS'
+    o_que_esperar: 'Pedimos ao INSS a cópia completa do seu pedido, com tudo o que foi analisado lá. Ela ajuda a decidir os próximos passos. O INSS não tem data certa para entregar. Acompanhamos e avisamos você a cada novidade.'
   # JUDICIAL
   'CONFERIR SAQUE': { interna: true, email: false }
   'AGUARDANDO DOCUMENTOS':
     fase: justica
     email: true
     titulo: 'Precisamos de documentos'
-    o_que_esperar: 'Para seguir com o processo na Justiça, precisamos de alguns documentos seus. Veja a lista aqui no painel e envie pela câmera do celular.'
+    o_que_esperar: 'Para seguir com o processo na Justiça, precisamos de alguns documentos seus. Veja a lista no seu Painel do Cliente e envie pela câmera do celular.'
   'SENTENCA PROFERIDA':
     fase: justica
     email: false
@@ -220,7 +220,7 @@ etapas:
     fase: recurso
     email: false
     titulo: 'Respondendo ao recurso'
-    o_que_esperar: 'A outra parte do processo (em geral, o INSS) recorreu da decisão. Isso é comum. Estamos preparando a nossa resposta.'
+    o_que_esperar: 'A outra parte do processo pediu que um tribunal analise de novo a decisão. Isso é comum. Estamos preparando a nossa resposta. Quem decide agora é o tribunal, sem data certa. Acompanhamos e avisamos você a cada novidade.'
   'AGUARDANDO JULGAMENTO DO RECURSO':
     fase: recurso
     email: true
@@ -243,7 +243,7 @@ etapas:
     fase: pagamento
     email: true
     titulo: 'Cobrança dos valores'
-    o_que_esperar: 'Estamos cobrando na Justiça os valores decididos no processo. Nesta etapa os cálculos são conferidos e podem ser discutidos. Não há data certa para o pagamento.'
+    o_que_esperar: 'Estamos cobrando na Justiça os valores decididos no processo. Nesta etapa as contas são conferidas, e a outra parte pode pedir ajustes nos cálculos, o que às vezes leva um tempo. Não há data certa para o pagamento. Acompanhamos e avisamos você a cada novidade.'
   'EXECUCAO COMO DEVEDOR': { interna: true, email: false }
   'PENHORA REALIZADA': { interna: true, email: false }
   'PRAZO DE EMBARGOS / IMPUGNACAO': { interna: true, email: false }
@@ -280,18 +280,18 @@ etapas:
     email: false
     delicada: true
     titulo: 'Caso analisado'
-    o_que_esperar: 'Analisamos o seu caso e ele não seguiu para um pedido. A equipe conversa com você sobre o motivo. Se quiser, fale com a gente a qualquer momento.'
+    o_que_esperar: 'Analisamos o seu caso com cuidado e, por enquanto, ele não vai virar um pedido no INSS ou na Justiça. A equipe vai conversar com você para explicar o motivo. Se tiver qualquer dúvida, fale com a gente quando quiser.'
   'ARQUIVADO POR DESINTERESSE CLIENTE':
     fase: concluido
     email: false
     titulo: 'Caso encerrado'
-    o_que_esperar: 'Este caso foi encerrado a seu pedido. Se quiser retomar, é só falar com a equipe.'
-  'ARQUIVADO POR DETERMINACAO JUDICIAL':
-    fase: concluido
+    o_que_esperar: 'Este caso foi encerrado. Se quiser retomar, é só falar com a equipe.'
+  'ARQUIVADO POR DETERMINACAO JUDICIAL': # delicada: pode caber recurso ou nova ação, não é "concluído"
+    fase: justica
     email: false
     delicada: true
-    titulo: 'Processo encerrado pela Justiça'
-    o_que_esperar: 'A Justiça encerrou este processo. A equipe vai conversar com você sobre o que isso significa.'
+    titulo: 'A Justiça decidiu no seu processo'
+    o_que_esperar: 'Saiu uma decisão da Justiça no seu processo. Estamos analisando e vamos conversar com você sobre o resultado e os próximos passos.'
   'ARQUIVADO/ENCERRADO':
     fase: concluido
     email: true
@@ -302,12 +302,12 @@ etapas:
     fase: justica
     email: true
     titulo: 'Audiência marcada'
-    o_que_esperar: 'A Justiça marcou uma audiência no seu processo. A data está logo abaixo. Antes dela, a equipe vai falar com você para explicar como vai ser e como se preparar.'
+    o_que_esperar: 'A Justiça marcou uma audiência no seu processo. Antes dela, a equipe vai falar com você para explicar como vai ser e como se preparar.'
   'PAINEL PERICIA MARCADA':
     fase: justica
     email: true
     titulo: 'Perícia marcada'
-    o_que_esperar: 'A Justiça marcou uma perícia médica no seu processo. A data está logo abaixo. No dia, chegue cedo e leve documento com foto, laudos, exames e receitas. A equipe vai falar com você antes para orientar.'
+    o_que_esperar: 'A Justiça marcou uma perícia médica no seu processo. No dia, chegue cedo e leve documento com foto, laudos, exames e receitas. A equipe vai falar com você antes para orientar.'
 # A etapa que o cliente vê vem do TRIBUNAL e das TAREFAS, nunca da coluna do ADVBOX (decisão Eduardo, 08/10:
 # a equipe não move a etapa e o painel mostrava fase velha). Andamento → etapa do dicionário; vale o andamento
 # mais recente que casar; no mesmo dia, a regra de cima (mais avançada) vence. Sem regra: nº CNJ → Justiça.
