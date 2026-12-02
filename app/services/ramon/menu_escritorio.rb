@@ -1,7 +1,10 @@
 # Menu da caixa do escritório (inbox.portaria_enabled): toda conversa nova recebe "Recepção / Meu processo" e é roteada
 # pela escolha do cliente. Estado em conversation.additional_attributes['ramon_escritorio']: nil → 'menu' → 'recepcao' |
-# 'meu_processo' (o PR 2 lê 'meu_processo' para ligar a IA de andamento). Conversa com responsável ou com resposta de
-# pessoa desde a última resolução (corte) nunca recebe menu. Textos aprovados (spec 2026-12-01-menu-andamento-escritorio-design.md §5.1).
+# 'meu_processo'. Com o assistente "Andamento do escritório" (seed), "Meu processo" e texto livre LIGAM a IA ('meu_processo',
+# etiqueta, conversa Pendente, resposta agendada); pessoa escrevendo (agente ou eco do app) ou handoff da IA DESLIGAM
+# ('meu_processo' → 'recepcao', sem etiqueta, conversa Aberta). Sem o assistente, tudo como no PR 1 (Meu processo = Recepção).
+# Conversa com responsável ou com resposta de pessoa desde a última resolução (corte) nunca recebe menu.
+# Textos aprovados: spec 2026-12-01-menu-andamento-escritorio-design.md §5.1.
 class Ramon::MenuEscritorio
   CHAVE = 'ramon_escritorio'.freeze
   ETIQUETA = 'andamento-ia'.freeze
@@ -11,18 +14,37 @@ class Ramon::MenuEscritorio
   CORTE = 'ramon_escritorio_corte'.freeze
   ESTADOS_FINAIS = %w[recepcao meu_processo].freeze
   NOME_ASSISTENTE = 'Andamento do escritório'.freeze
+  # mesmo atraso do hook enterprise (Enterprise::MessageTemplates::HookExecutionService::ATRASO_ANEXO): anexo terminar de subir
+  ATRASO_ANEXO = 5.seconds
   OPCOES = [{ title: 'Recepção', value: 'recepcao' }, { title: 'Meu processo', value: 'meu_processo' }].freeze
 
   # -> :menu | :recepcao | :meu_processo | nil (não agiu)
   def self.processar(message)
-    return unless message.incoming? && message.inbox.portaria_enabled?
+    return unless message.inbox.portaria_enabled?
+    return pessoa_assumiu(message) unless message.incoming?
 
     conversation = message.conversation
     return if ESTADOS_FINAIS.include?(atributos(conversation)[CHAVE]) # barato: sem lock nem consulta de mensagens
 
     # lock + estado relido: cobre retry do Sidekiq e duas mensagens do cliente juntas. reload antes: conversa recém-criada
     # fica com display_id "sujo" (o gatilho do banco o preenche) e o with_lock recusa registro com mudança não salva.
-    conversation.reload.with_lock { passo(conversation, message) }
+    estado, assistente = conversation.reload.with_lock { passo(conversation, message) }
+    # a IA só é agendada DEPOIS do commit do lock: o job lê o status Pendente do banco e sairia sem responder
+    agendar_ia(conversation, assistente, message) if assistente
+    estado
+  end
+
+  # Desliga a IA de andamento: só vale em 'meu_processo'. Sem mensagem ao cliente
+  # (a da IA/handoff já saiu; pessoa escrevendo dispensa).
+  # -> true se desligou
+  def self.para_recepcao(conversation)
+    conversation.reload
+    return false unless atributos(conversation)[CHAVE] == 'meu_processo'
+
+    gravar(conversation, 'recepcao')
+    conversation.update_labels(conversation.label_list - [ETIQUETA])
+    conversation.open! if conversation.pending?
+    true
   end
 
   # Gate da IA de andamento: caixa do escritório, cliente em 'meu_processo' e ninguém assumiu a conversa.
@@ -58,6 +80,18 @@ class Ramon::MenuEscritorio
     end
   end
 
+  # mensagem de saída de pessoa (agente ou eco do app do WhatsApp) na conversa de andamento: a IA sai de cena.
+  # Mensagem da IA (sender Captain::Assistant) e do próprio menu (sem sender) não é human_response?.
+  def self.pessoa_assumiu(message)
+    para_recepcao(message.conversation) if !message.private? && message.send(:human_response?)
+    nil
+  end
+
+  def self.agendar_ia(conversation, assistente, message)
+    Captain::Conversation::ResponseBuilderJob.set(wait: message.attachments.present? ? ATRASO_ANEXO : 0)
+                                             .perform_later(conversation, assistente, message.id)
+  end
+
   def self.pessoa_escreveu?(conversation)
     # human_response? (privado no Message) cobre agente e eco do app WhatsApp Business (external_echo)
     conversation.messages.outgoing.where(private: false).where('messages.id > ?', atributos(conversation)[CORTE].to_i)
@@ -70,11 +104,25 @@ class Ramon::MenuEscritorio
     :menu
   end
 
+  # -> :recepcao | :meu_processo | [:meu_processo, assistente] (IA ligada: quem chama agenda a resposta depois do commit)
   def self.escolher(conversation, escolha)
+    assistente = assistente_de_andamento(conversation) unless escolha == 'recepcao'
+    return ligar_ia(conversation, assistente) if assistente
+
+    escolha ||= 'recepcao' # sem IA, texto livre vai à Recepção
     gravar(conversation, escolha)
     conversation.add_labels([ETIQUETA]) if escolha == 'meu_processo'
-    avisar_recepcao(conversation) # PR 1: sem IA, "Meu processo" também cai na Recepção; o PR 2 troca por andamento
+    avisar_recepcao(conversation) # sem assistente, "Meu processo" também cai na Recepção (PR 1)
     escolha.to_sym
+  end
+
+  # grava 'meu_processo' ANTES de qualquer coisa que consulte andamento?
+  # Não manda confirmação nem ausência: quem responde é a IA.
+  def self.ligar_ia(conversation, assistente)
+    gravar(conversation, 'meu_processo')
+    conversation.add_labels([ETIQUETA])
+    conversation.pending!
+    [:meu_processo, assistente]
   end
 
   # fora do horário sai a ausência da caixa (a nativa é calada nas caixas com portaria); senão, a confirmação
@@ -82,13 +130,13 @@ class Ramon::MenuEscritorio
     MessageTemplates::Template::OutOfOffice.perform_if_applicable(conversation) || enviar(conversation, CONFIRMACAO_RECEPCAO)
   end
 
-  # id do botão tem prioridade; senão o texto casa com o id, o título ou o número ("1"/"2"); o resto vai à Recepção
+  # id do botão tem prioridade; senão o texto casa com o id, o título ou o número ("1"/"2"); o resto = nil (texto livre)
   def self.opcao(message)
     texto = normalizar((message.content_attributes || {})['interactive_reply_id'].presence || message.content)
     achada = OPCOES.each_with_index.find do |o, i|
       [o[:value], normalizar(o[:title]), (i + 1).to_s].include?(texto)
     end
-    achada ? achada.first[:value] : 'recepcao'
+    achada&.first&.fetch(:value)
   end
 
   def self.normalizar(texto)
@@ -109,5 +157,5 @@ class Ramon::MenuEscritorio
     )
   end
 
-  private_class_method :passo, :pessoa_escreveu?, :enviar_menu, :escolher, :avisar_recepcao, :opcao, :normalizar, :gravar, :enviar, :atributos
+  private_class_method :passo, :pessoa_assumiu, :agendar_ia, :ligar_ia, :pessoa_escreveu?, :enviar_menu, :escolher, :avisar_recepcao, :opcao, :normalizar, :gravar, :enviar, :atributos
 end

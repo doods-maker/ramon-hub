@@ -8,4 +8,9 @@ class RamonEscritorioListener < BaseListener
   def conversation_resolved(event)
     Ramon::MenuEscritorio.reiniciar(event.data[:conversation])
   end
+
+  # a IA de andamento pediu a Recepção (HandoffTool): sai o estado 'meu_processo' e a etiqueta
+  def conversation_bot_handoff(event)
+    Ramon::MenuEscritorio.para_recepcao(event.data[:conversation])
+  end
 end

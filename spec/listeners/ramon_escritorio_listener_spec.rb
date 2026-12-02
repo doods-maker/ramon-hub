@@ -16,4 +16,9 @@ RSpec.describe RamonEscritorioListener do
     expect(Ramon::MenuEscritorio).to receive(:reiniciar).with(conversation)
     listener.conversation_resolved(Events::Base.new('conversation.resolved', Time.zone.now, conversation: conversation))
   end
+
+  it 'conversation_bot_handoff delega para para_recepcao' do
+    expect(Ramon::MenuEscritorio).to receive(:para_recepcao).with(conversation)
+    listener.conversation_bot_handoff(Events::Base.new('conversation.bot_handoff', Time.zone.now, conversation: conversation))
+  end
 end
