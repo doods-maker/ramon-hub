@@ -40,6 +40,23 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
     expect(Ramon::Andamento).to have_received(:consultar).with(account, telefone: '+5548999990001')
   end
 
+  it 'caixa do escritório devolve a resposta pronta, para a IA só repetir' do
+    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo], painel_url: 'https://cliente.exemplo.br'))
+
+    out = tool.perform(contexto)
+
+    expect(out).to eq("Conferiu. Cliente: Maria.\n#{described_class::RESPOSTA_PRONTA}\n" \
+                      "#{Ramon::Andamento::Mensagem.texto([processo], 'https://cliente.exemplo.br')}")
+    expect(out).to include('Auxílio-acidente: seu caso está na Justiça.', 'Você acompanha tudo pelo Painel do Cliente:')
+  end
+
+  it 'caixa do escritório com fase delicada leva a instrução DECISAO junto da resposta pronta' do
+    delicado = processo.merge(delicado: true, o_que_esperar: nil)
+    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [delicado]))
+
+    expect(tool.perform(contexto)).to include(described_class::DECISAO, 'saiu uma decisão no seu processo, e a advogada vai te explicar.')
+  end
+
   context 'with caixa comercial' do
     let(:portaria) { false }
 
@@ -83,41 +100,45 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
     expect(tool.perform(contexto, cpf: cpf)).to eq(described_class::ADVBOX_FORA)
   end
 
-  it 'ok lista fase, desde, último acontecimento, o que esperar, perícia e painel' do
-    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo], painel_url: 'https://cliente.exemplo.br'))
+  context 'with caixa comercial: fatos para a IA redigir' do
+    let(:portaria) { false }
 
-    out = tool.perform(contexto, cpf: cpf)
+    it 'ok lista fase, desde, último acontecimento, o que esperar, perícia e painel' do
+      allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo], painel_url: 'https://cliente.exemplo.br'))
 
-    expect(out).to include('fase Justiça', 'desde 12/11/2026', 'Ultimo acontecimento: Petição juntada em 20/11/2026',
-                           'O que esperar: Aguardar a análise do juiz.', 'Pericia em 15/12/2026 as 14h', '(presencial)',
-                           'https://cliente.exemplo.br')
-    expect(out).not_to include('DECISAO')
-  end
+      out = tool.perform(contexto, cpf: cpf)
 
-  it 'ok sem painel avisa para não mandar o link' do
-    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo]))
+      expect(out).to include('fase Justiça', 'desde 12/11/2026', 'Ultimo acontecimento: Petição juntada em 20/11/2026',
+                             'O que esperar: Aguardar a análise do juiz.', 'Pericia em 15/12/2026 as 14h', '(presencial)',
+                             'https://cliente.exemplo.br')
+      expect(out).not_to include('DECISAO')
+    end
 
-    expect(tool.perform(contexto, cpf: cpf)).to include(described_class::SEM_PAINEL)
-  end
+    it 'ok sem painel avisa para não mandar o link' do
+      allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo]))
 
-  it 'fase delicada leva a instrução DECISAO' do
-    allow(Ramon::Andamento).to receive(:consultar)
-      .and_return(resultado(:ok, processos: [processo.merge(delicado: true, ultimo_marco: { titulo: 'Saiu uma decisão', data: '2026-11-20' })]))
+      expect(tool.perform(contexto, cpf: cpf)).to include(described_class::SEM_PAINEL)
+    end
 
-    out = tool.perform(contexto, cpf: cpf)
+    it 'fase delicada leva a instrução DECISAO' do
+      allow(Ramon::Andamento).to receive(:consultar)
+        .and_return(resultado(:ok, processos: [processo.merge(delicado: true, ultimo_marco: { titulo: 'Saiu uma decisão', data: '2026-11-20' })]))
 
-    expect(out).to include(described_class::DECISAO, 'Saiu uma decisão')
-    expect(out).not_to include('O que esperar')
-  end
+      out = tool.perform(contexto, cpf: cpf)
 
-  it 'último marco com data em branco sai sem data e sem erro' do
-    allow(Ramon::Andamento).to receive(:consultar)
-      .and_return(resultado(:ok, processos: [processo.merge(fase_desde: '', ultimo_marco: { titulo: 'Petição juntada', data: '' })]))
+      expect(out).to include(described_class::DECISAO, 'Saiu uma decisão')
+      expect(out).not_to include('O que esperar')
+    end
 
-    out = tool.perform(contexto, cpf: cpf)
+    it 'último marco com data em branco sai sem data e sem erro' do
+      allow(Ramon::Andamento).to receive(:consultar)
+        .and_return(resultado(:ok, processos: [processo.merge(fase_desde: '', ultimo_marco: { titulo: 'Petição juntada', data: '' })]))
 
-    expect(out).to include('Ultimo acontecimento: Petição juntada.')
-    expect(out).not_to include('desde')
+      out = tool.perform(contexto, cpf: cpf)
+
+      expect(out).to include('Ultimo acontecimento: Petição juntada.')
+      expect(out).not_to include('desde')
+    end
   end
 
   it 'conferiu: o lead da conversa vai para Perdido "Já é cliente"' do

@@ -16,6 +16,8 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
   SEM_PAINEL = 'Este cliente ainda nao tem acesso ao Painel do Cliente: nao mande o link.'.freeze
   DECISAO = 'DECISAO: fase delicada - nao conte o resultado; diga que saiu uma decisao e que a advogada vai explicar, ' \
             'e passe para humano.'.freeze
+  RESPOSTA_PRONTA = 'RESPOSTA PRONTA (mande exatamente o texto abaixo, com as mesmas linhas, sem juntar, resumir nem trocar ' \
+                    'palavras; na sua 1a mensagem ponha a apresentacao antes; sem DECISAO, feche com o fecho da Recepcao):'.freeze
   JA_CLIENTE = 'Já é cliente'.freeze
   # 3 conferências que falham por conversa em 1h: para de consultar (enumeração de CPF + cota do ADVBOX).
   LIMITE_FALHAS = 3
@@ -93,10 +95,20 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
     lead.update!(lead_stage: perdido, lost_reason: JA_CLIENTE) if perdido
   end
 
+  # Caixa do escritório: a resposta já sai pronta (Ramon::Andamento::Mensagem) e a IA só repete. Smoke 02/12: montando
+  # pelos fatos ela juntava a fase ao "O que esperar" e às vezes esquecia o link.
   def formatar(resultado, conversa)
+    return pronta(resultado) if conversa&.inbox&.portaria_enabled?
+
     linhas = resultado.processos.map { |p| linha(p) }
     painel = resultado.painel_url ? "Painel do Cliente (a pessoa entra com o CPF e a senha que recebeu): #{resultado.painel_url}" : SEM_PAINEL
     "#{conferiu(resultado, conversa)}\n#{linhas.join("\n")}\n#{painel}"
+  end
+
+  def pronta(resultado)
+    decisao = resultado.processos.any? { |p| p[:delicado] } ? "\n#{DECISAO}" : ''
+    "Conferiu. Cliente: #{resultado.cliente[:primeiro_nome]}.#{decisao}\n#{RESPOSTA_PRONTA}\n" \
+      "#{Ramon::Andamento::Mensagem.texto(resultado.processos, resultado.painel_url)}"
   end
 
   # O nome só sai na caixa do escritório (já identificada pelo telefone); caixa comercial segue só com a fase (ADR 0008).
