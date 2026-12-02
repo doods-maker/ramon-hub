@@ -68,6 +68,17 @@ RSpec.describe Ramon::PortalTexto do
     expect(described_class.status({ 'etapa' => 'ARQUIVADO/ENCERRADO', 'fase' => 'ARQUIVAMENTO' })).to eq %w[concluido Concluído]
   end
 
+  it 'textos aprovados em 02/12: resultado ruim não sai no painel antes da equipe' do
+    expect(described_class.fase_de('ARQUIVADO POR DETERMINACAO JUDICIAL', 'ARQUIVAMENTO')).to eq 'justica'
+    expect(described_class.fase_de('ANALISAR REVISAO', 'ADMINISTRATIVO')).to eq 'documentos'
+    expect(described_class::V2['etapas']['IMPROCEDENTE / MONTAR INICIAL']['o_que_esperar']).not_to include('não aceitou')
+  end
+
+  it 'textos v2 servem também no WhatsApp: sem "aqui no painel" nem "logo abaixo"' do
+    textos = described_class::V2['etapas'].values.filter_map { |e| e['o_que_esperar'] }
+    expect(textos.grep(/aqui no painel|logo abaixo/i)).to eq([])
+  end
+
   it 'encerrado: equipe arquivou (ARQUIVAMENTO) ou o tribunal deu baixa definitiva' do
     expect(described_class.encerrado?({ 'fase' => 'ARQUIVAMENTO' })).to be true
     expect(described_class.encerrado?({ 'fase' => 'RH/FINANCEIRO' })).to be false
@@ -120,7 +131,7 @@ RSpec.describe Ramon::PortalTexto do
     end
 
     it 'fase da etapa; etapa interna ou desconhecida cai no grupo do ADVBOX' do
-      expect(described_class.fase_de('IMPROCEDENTE / MONTAR INICIAL', 'ADMINISTRATIVO')).to eq 'justica'
+      expect(described_class.fase_de('IMPROCEDENTE / MONTAR INICIAL', 'ADMINISTRATIVO')).to eq 'inss'
       expect(described_class.fase_de('PRAZO RECURSAL', 'RECURSAL')).to eq 'recurso'
       expect(described_class.fase_de('ETAPA NOVA', 'EXECUÇÃO/COBRANÇA')).to eq 'pagamento'
     end
