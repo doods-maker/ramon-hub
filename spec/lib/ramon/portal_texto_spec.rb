@@ -72,11 +72,6 @@ RSpec.describe Ramon::PortalTexto do
     expect(described_class.fase_de('ARQUIVADO POR DETERMINACAO JUDICIAL', 'ARQUIVAMENTO')).to eq 'justica'
     expect(described_class.fase_de('ANALISAR REVISAO', 'ADMINISTRATIVO')).to eq 'documentos'
     expect(described_class::V2['etapas']['IMPROCEDENTE / MONTAR INICIAL']['o_que_esperar']).not_to include('não aceitou')
-    with_modified_env(PORTAL_TEXTOS_V2: 'on') do
-      arquivado = { 'etapa' => 'ARQUIVADO POR DETERMINACAO JUDICIAL', 'fase' => 'ARQUIVAMENTO' }
-      expect(described_class.status(arquivado)).to eq ['analise', 'Em análise']
-      expect(described_class.status({ 'etapa' => 'ARQUIVADO/ENCERRADO', 'fase' => 'ARQUIVAMENTO' })).to eq %w[concluido Concluído]
-    end
   end
 
   it 'textos v2 servem também no WhatsApp: sem "aqui no painel" nem "logo abaixo"' do

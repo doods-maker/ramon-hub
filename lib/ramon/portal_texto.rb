@@ -2,7 +2,7 @@
 # Tradução do ADVBOX para a língua do cliente (config/ramon/portal_etapas.yml).
 # Calculado no render: mudar o YAML não exige re-sincronizar o espelho.
 # PORTAL_TEXTOS_V2=on troca pelo dicionário v2 (portal_etapas_v2.yml: fases, linha do
-# tempo, flag de e-mail) — desligado até o "aprovado" do Eduardo nos textos.
+# tempo, flag de e-mail) — textos aprovados pelo Eduardo em 02/12/2026.
 # ponytail: um módulo só pra toda a tradução do painel; separar a parte do tribunal se crescer mais.
 module Ramon::PortalTexto # rubocop:disable Metrics/ModuleLength
   FASE_ENCERRADA = 'ARQUIVAMENTO'.freeze
@@ -169,12 +169,12 @@ module Ramon::PortalTexto # rubocop:disable Metrics/ModuleLength
   }.freeze
 
   # [tom, rótulo] do selo: aprovado (verde) · analise/concluido (pedra) · andamento (ouro).
-  # Delicada vem antes de encerrado: arquivado pela Justiça é resultado que a equipe explica, não "Concluído".
   def status(processo)
-    stage = normalizar(PortalCliente.etapa_cliente(processo))
-    return ['analise', 'Em análise'] if dados['etapas'].dig(stage, 'delicada')
     return %w[concluido Concluído] if encerrado?(processo)
+
+    stage = normalizar(PortalCliente.etapa_cliente(processo))
     return ['aprovado', ETAPAS_POSITIVAS[stage]] if ETAPAS_POSITIVAS.key?(stage)
+    return ['analise', 'Em análise'] if dados['etapas'].dig(stage, 'delicada')
 
     ['andamento', 'Em andamento']
   end
