@@ -180,6 +180,27 @@ RSpec.describe Ramon::Andamento do
     end
   end
 
+  describe '.senha_provisoria (login do Painel no WhatsApp, pedido do Eduardo 02/12)' do
+    let(:painel) { create(:portal_cliente, account: account, advbox_customer_id: 77, convidado_em: Time.current) }
+
+    it 'quem nunca entrou ganha senha nova de 6 dígitos, que passa a valer', :aggregate_failures do
+      senha = described_class.senha_provisoria(account, painel.advbox_customer_id)
+      expect(senha).to match(/\A\d{6}\z/)
+      expect(painel.reload.authenticate_senha(senha)).to be_truthy
+    end
+
+    it 'quem já entrou, suspenso, não convidado ou sem cadastro no Painel: não mexe na senha', :aggregate_failures do
+      painel.update!(senha: '123456', ultimo_acesso_em: 1.day.ago)
+      expect(described_class.senha_provisoria(account, 77)).to be_nil
+      expect(painel.reload.authenticate_senha('123456')).to be_truthy
+      expect(described_class.senha_provisoria(account, create(:portal_cliente, account: account).advbox_customer_id)).to be_nil
+      painel.update!(ultimo_acesso_em: nil)
+      painel.suspender!
+      expect(described_class.senha_provisoria(account, 77)).to be_nil
+      expect(described_class.senha_provisoria(account, 999)).to be_nil
+    end
+  end
+
   it 'nunca expõe notes, CPF ou telefone no resultado' do
     texto = consultar(telefone: '5548999990001').to_h.to_s
     expect(texto).not_to include('Senha')

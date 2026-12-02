@@ -50,7 +50,7 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
     case resultado.situacao
     when :ok
       marcar_cliente(conversa)
-      formatar(resultado, conversa)
+      formatar(resultado, conversa, busca)
     when :sem_processo
       marcar_cliente(conversa)
       SEM_PROCESSO
@@ -97,18 +97,21 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
 
   # Caixa do escritório: a resposta já sai pronta (Ramon::Andamento::Mensagem) e a IA só repete. Smoke 02/12: montando
   # pelos fatos ela juntava a fase ao "O que esperar" e às vezes esquecia o link.
-  def formatar(resultado, conversa)
-    return pronta(resultado) if conversa&.inbox&.portaria_enabled?
+  def formatar(resultado, conversa, busca)
+    return pronta(resultado, busca) if conversa&.inbox&.portaria_enabled?
 
     linhas = resultado.processos.map { |p| linha(p) }
     painel = resultado.painel_url ? "Painel do Cliente (a pessoa entra com o CPF e a senha que recebeu): #{resultado.painel_url}" : SEM_PAINEL
     "#{conferiu(resultado, conversa)}\n#{linhas.join("\n")}\n#{painel}"
   end
 
-  def pronta(resultado)
+  # Senha provisória no texto só quando a pessoa foi identificada pelo telefone do WhatsApp: pelo CPF (outro número)
+  # qualquer um com o CPF do cliente levaria a senha do Painel.
+  def pronta(resultado, busca)
     decisao = resultado.processos.any? { |p| p[:delicado] } ? "\n#{DECISAO}" : ''
+    senha = Ramon::Andamento.senha_provisoria(@assistant.account, resultado.cliente[:id]) if busca[:telefone] && resultado.painel_url
     "Conferiu. Cliente: #{resultado.cliente[:primeiro_nome]}.#{decisao}\n#{RESPOSTA_PRONTA}\n" \
-      "#{Ramon::Andamento::Mensagem.texto(resultado.processos, resultado.painel_url)}"
+      "#{Ramon::Andamento::Mensagem.texto(resultado.processos, resultado.painel_url, senha: senha)}"
   end
 
   # O nome só sai na caixa do escritório (já identificada pelo telefone); caixa comercial segue só com a fase (ADR 0008).

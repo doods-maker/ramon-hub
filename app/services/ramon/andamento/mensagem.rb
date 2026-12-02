@@ -12,12 +12,22 @@ module Ramon::Andamento::Mensagem
     'Concluído' => 'o trabalho neste caso foi concluído.'
   }.freeze
   SEM_PAINEL = 'A equipe vai te avisar o que for preciso.'.freeze
+  SENHA_NOVA = 'Depois de entrar, você pode trocar a senha por outra fácil de lembrar (só números). ' \
+               'Guarde esta senha e não passe para ninguém.'.freeze
+  SENHA_ESQUECIDA = 'Se esqueceu a senha ou não recebeu, é só me dizer que a Recepção te manda uma nova.'.freeze
 
   class << self
-    def texto(processos, painel_url)
+    def texto(processos, painel_url, senha: nil)
       blocos = processos.map { |p| bloco(p, painel_url) }
-      blocos << "Você acompanha tudo pelo Painel do Cliente: #{painel_url}" if painel_url
+      blocos << login(painel_url, senha) if painel_url
       blocos.join("\n\n")
+    end
+
+    # Passo a passo do convite (Ramon::PortalConvite, aprovado 05/10). Sem senha nova: "a sua senha" + como pedir outra.
+    def login(painel_url, senha)
+      passo = senha ? "3. Digite esta senha provisória: #{senha}" : '3. Digite a sua senha'
+      fim = senha ? SENHA_NOVA : SENHA_ESQUECIDA
+      "Você acompanha tudo pelo Painel do Cliente. Para entrar:\n1. Abra: #{painel_url}\n2. Digite o seu CPF\n#{passo}\n#{fim}"
     end
 
     def bloco(processo, painel_url)

@@ -6,7 +6,7 @@
 # Duas decisões (Eduardo/PR 2): compromissos incluem audiência (a tool já mostrava desde 20/10), e o limite de
 # 3 falhas/hora fica na tool, que conhece a conversa — este módulo não usa Redis.
 # ponytail: ao vivo, 1 + 2 chamadas ao ADVBOX por processo (andamentos + tarefas), dividindo a cota de 500/dia/rota.
-module Ramon::Andamento
+module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
   T = Ramon::PortalTexto
   SYNC = Ramon::PortalSyncService
   DECISAO = 'Saiu uma decisão'.freeze
@@ -21,6 +21,16 @@ module Ramon::Andamento
       montar(account, advbox, clientes.first)
     rescue Ramon::AdvboxClient::UnavailableError, Ramon::AdvboxClient::RequestError
       resultado(:advbox_fora)
+    end
+
+    # Login do Painel no WhatsApp (pedido do Eduardo 02/12): a senha guardada é cifrada, então a única senha que dá pra
+    # mandar é uma provisória nova — a mesma do convite (Ramon::PortalConvite). Só para quem nunca entrou, para não
+    # trocar a senha que a pessoa já escolheu. Quem chama decide se a pessoa está identificada o bastante (telefone).
+    def senha_provisoria(account, advbox_customer_id)
+      cliente = account.portal_clientes.find_by(advbox_customer_id: advbox_customer_id)
+      return unless cliente&.convidado_em.present? && !cliente.suspenso? && cliente.ultimo_acesso_em.nil?
+
+      cliente.gerar_senha_provisoria!
     end
 
     # Telefone canônico: só dígitos, sem o 55, sem o 9 do celular (DDD + 8). Sem DDD não identifica ninguém.
