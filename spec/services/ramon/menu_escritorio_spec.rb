@@ -353,6 +353,14 @@ RSpec.describe Ramon::MenuEscritorio do
       expect(described_class.texto_do_handoff(andamento, 'conversation_handoff', padrao)).to eq(padrao)
     end
 
+    it 'não repete a passagem quando a IA já escreveu a frase fixa (smoke 02/12, conversa #45)', :aggregate_failures do
+      expect(described_class.texto_do_handoff(andamento, padrao, padrao)).to eq(padrao)
+      expect(described_class.texto_do_handoff(andamento, "Sobre valores, não tenho essa informação por aqui. #{padrao}", padrao))
+        .to eq("Sobre valores, não tenho essa informação por aqui.\n\n#{padrao}")
+      parecida = "Saiu uma decisão.\n\nvou te passar  para a nossa\nRecepção"
+      expect(described_class.texto_do_handoff(andamento, "#{parecida} #{padrao}", padrao)).to eq("Saiu uma decisão.\n\n#{padrao}")
+    end
+
     it 'não muda a mensagem de outro assistente' do
       expect(described_class.texto_do_handoff(outro, 'Let me connect you', padrao)).to eq(padrao)
     end
