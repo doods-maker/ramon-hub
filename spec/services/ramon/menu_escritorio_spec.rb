@@ -214,6 +214,14 @@ RSpec.describe Ramon::MenuEscritorio do
         expect(status_no_enqueue).to eq('pending')
       end
 
+      it 'rajada: duas mensagens depois do menu, a IA responde à última' do
+        described_class.processar(incoming('oi'))
+        primeira = incoming('quero saber da minha perícia')
+        segunda = incoming('e do meu benefício')
+        expect { described_class.processar(primeira) }
+          .to have_enqueued_job(Captain::Conversation::ResponseBuilderJob).with(conversation, assistente, segunda.id)
+      end
+
       it 'texto livre vai para a IA' do
         described_class.processar(incoming('oi'))
         msg = incoming('quero saber da minha perícia')
@@ -251,7 +259,19 @@ RSpec.describe Ramon::MenuEscritorio do
       end
     end
 
-    describe 'when pessoa ou handoff desligam' do
+    context 'without the assistant, an agent reply' do
+      it 'mantém estado e etiqueta como no PR 1' do
+        com_ia_ligada
+        described_class.processar(mensagem_de_pessoa(sender: create(:user, account: account)))
+        conversation.reload
+        expect(conversation.additional_attributes['ramon_escritorio']).to eq('meu_processo')
+        expect(conversation.label_list).to include('andamento-ia')
+      end
+    end
+
+    context 'when pessoa, atribuição ou handoff desligam a IA', if: ChatwootApp.enterprise? do
+      before { create(:captain_assistant, account: account, name: 'Andamento do escritório') }
+
       it 'pessoa escreve na conversa de andamento: recepcao, sem etiqueta, open' do
         com_ia_ligada
         conversation.update!(status: :pending)
@@ -277,7 +297,7 @@ RSpec.describe Ramon::MenuEscritorio do
         expect(conversation.reload.additional_attributes['ramon_escritorio']).to eq('recepcao')
       end
 
-      it 'mensagem da IA não desliga', if: ChatwootApp.enterprise? do
+      it 'mensagem da IA não desliga' do
         com_ia_ligada
         da_ia = mensagem_de_pessoa(content: 'Seu processo está em análise', sender: create(:captain_assistant, account: account))
         described_class.processar(da_ia)
@@ -293,6 +313,16 @@ RSpec.describe Ramon::MenuEscritorio do
       it 'handoff da IA desliga (para_recepcao)' do
         com_ia_ligada
         conversation.update!(status: :pending)
+        expect(described_class.para_recepcao(conversation)).to be(true)
+        conversation.reload
+        expect(conversation.additional_attributes['ramon_escritorio']).to eq('recepcao')
+        expect(conversation.label_list).not_to include('andamento-ia')
+        expect(conversation).to be_open
+      end
+
+      it 'atribuir a conversa desliga: recepcao, sem etiqueta, open' do
+        com_ia_ligada
+        conversation.update!(status: :pending, assignee: create(:user, account: account, role: :agent))
         expect(described_class.para_recepcao(conversation)).to be(true)
         conversation.reload
         expect(conversation.additional_attributes['ramon_escritorio']).to eq('recepcao')

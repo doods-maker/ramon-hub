@@ -9,6 +9,12 @@ class RamonEscritorioListener < BaseListener
     Ramon::MenuEscritorio.reiniciar(event.data[:conversation])
   end
 
+  # alguém assumiu a conversa: a IA de andamento para de vez
+  def assignee_changed(event)
+    conversation = event.data[:conversation]
+    Ramon::MenuEscritorio.para_recepcao(conversation) if conversation.assignee_id.present?
+  end
+
   # a IA de andamento pediu a Recepção (HandoffTool): sai o estado 'meu_processo' e a etiqueta
   def conversation_bot_handoff(event)
     Ramon::MenuEscritorio.para_recepcao(event.data[:conversation])

@@ -28,18 +28,18 @@ class Ramon::MenuEscritorio
 
     # lock + estado relido: cobre retry do Sidekiq e duas mensagens do cliente juntas. reload antes: conversa recém-criada
     # fica com display_id "sujo" (o gatilho do banco o preenche) e o with_lock recusa registro com mudança não salva.
-    estado, assistente = conversation.reload.with_lock { passo(conversation, message) }
+    estado, assistente, ultima_id, espera = conversation.reload.with_lock { passo(conversation, message) }
     # a IA só é agendada DEPOIS do commit do lock: o job lê o status Pendente do banco e sairia sem responder
-    agendar_ia(conversation, assistente, message) if assistente
+    agendar_ia(conversation, assistente, ultima_id, espera) if assistente
     estado
   end
 
-  # Desliga a IA de andamento: só vale em 'meu_processo'. Sem mensagem ao cliente
-  # (a da IA/handoff já saiu; pessoa escrevendo dispensa).
+  # Desliga a IA de andamento: só vale em 'meu_processo' e com o assistente presente (sem ele, tudo como no PR 1).
+  # Sem mensagem ao cliente (a da IA/handoff já saiu; pessoa escrevendo dispensa).
   # -> true se desligou
   def self.para_recepcao(conversation)
     conversation.reload
-    return false unless atributos(conversation)[CHAVE] == 'meu_processo'
+    return false unless atributos(conversation)[CHAVE] == 'meu_processo' && assistente_de_andamento(conversation)
 
     gravar(conversation, 'recepcao')
     conversation.update_labels(conversation.label_list - [ETIQUETA])
@@ -87,9 +87,8 @@ class Ramon::MenuEscritorio
     nil
   end
 
-  def self.agendar_ia(conversation, assistente, message)
-    Captain::Conversation::ResponseBuilderJob.set(wait: message.attachments.present? ? ATRASO_ANEXO : 0)
-                                             .perform_later(conversation, assistente, message.id)
+  def self.agendar_ia(conversation, assistente, mensagem_id, espera)
+    Captain::Conversation::ResponseBuilderJob.set(wait: espera).perform_later(conversation, assistente, mensagem_id)
   end
 
   def self.pessoa_escreveu?(conversation)
@@ -104,7 +103,7 @@ class Ramon::MenuEscritorio
     :menu
   end
 
-  # -> :recepcao | :meu_processo | [:meu_processo, assistente] (IA ligada: quem chama agenda a resposta depois do commit)
+  # -> :recepcao | :meu_processo | [:meu_processo, assistente, mensagem_id, espera] (IA ligada: quem chama agenda depois do commit)
   def self.escolher(conversation, escolha)
     assistente = assistente_de_andamento(conversation) unless escolha == 'recepcao'
     return ligar_ia(conversation, assistente) if assistente
@@ -122,7 +121,15 @@ class Ramon::MenuEscritorio
     gravar(conversation, 'meu_processo')
     conversation.add_labels([ETIQUETA])
     conversation.pending!
-    [:meu_processo, assistente]
+    mensagem_id, espera = ultima_do_cliente(conversation)
+    [:meu_processo, assistente, mensagem_id, espera]
+  end
+
+  # Rajada: a IA responde à ÚLTIMA mensagem do cliente (o job descarta a que foi superada por outra mais nova) e espera o anexo
+  # se alguma mensagem do cliente depois do menu tem anexo.
+  def self.ultima_do_cliente(conversation)
+    recentes = conversation.messages.incoming.where('messages.id > ?', atributos(conversation)[MENU_ID].to_i)
+    [recentes.maximum(:id), recentes.joins(:attachments).exists? ? ATRASO_ANEXO : 0]
   end
 
   # fora do horário sai a ausência da caixa (a nativa é calada nas caixas com portaria); senão, a confirmação
@@ -157,6 +164,6 @@ class Ramon::MenuEscritorio
     )
   end
 
-  private_class_method :passo, :pessoa_assumiu, :agendar_ia, :ligar_ia, :pessoa_escreveu?, :enviar_menu, :escolher,
+  private_class_method :passo, :pessoa_assumiu, :agendar_ia, :ligar_ia, :ultima_do_cliente, :pessoa_escreveu?, :enviar_menu, :escolher,
                        :avisar_recepcao, :opcao, :normalizar, :gravar, :enviar, :atributos
 end
