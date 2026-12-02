@@ -8,11 +8,20 @@ RSpec.describe Ramon::Andamento::Mensagem do
   end
   let(:painel) { 'https://cliente.exemplo/cliente' }
 
-  it 'fase, "desde", O que esperar e o link do Painel, cada um no seu lugar (smoke 02/12, Felix)' do
+  it 'fase, "desde", O que esperar e o login do Painel, cada um no seu lugar (smoke 02/12, Felix)' do
     expect(described_class.texto([processo], painel)).to eq(
       "Auxílio-acidente: seu caso está na Justiça. Está nessa fase desde 29/07/2026.\n" \
       "O que esperar: #{esperar}\n\n" \
-      "Você acompanha tudo pelo Painel do Cliente: #{painel}"
+      "Você acompanha tudo pelo Painel do Cliente. Para entrar:\n1. Abra: #{painel}\n2. Digite o seu CPF\n3. Digite a sua senha\n" \
+      'Se esqueceu a senha ou não recebeu, é só me dizer que a Recepção te manda uma nova.'
+    )
+  end
+
+  it 'com senha provisória, o passo a passo do convite já leva a senha' do
+    expect(described_class.texto([processo], painel, senha: '482913')).to end_with(
+      "Você acompanha tudo pelo Painel do Cliente. Para entrar:\n1. Abra: #{painel}\n2. Digite o seu CPF\n" \
+      "3. Digite esta senha provisória: 482913\n" \
+      'Depois de entrar, você pode trocar a senha por outra fácil de lembrar (só números). Guarde esta senha e não passe para ninguém.'
     )
   end
 

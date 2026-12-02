@@ -50,6 +50,16 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
     expect(out).to include('Auxílio-acidente: seu caso está na Justiça.', 'Você acompanha tudo pelo Painel do Cliente:')
   end
 
+  it 'senha provisória só quando a pessoa foi identificada pelo telefone, nunca pelo CPF', :aggregate_failures do
+    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo], painel_url: 'https://cliente.exemplo.br'))
+    allow(Ramon::Andamento).to receive(:senha_provisoria).and_return('482913')
+
+    expect(tool.perform(contexto)).to include('3. Digite esta senha provisória: 482913')
+    expect(Ramon::Andamento).to have_received(:senha_provisoria).with(account, 1).once
+    expect(tool.perform(contexto, cpf: cpf)).to include('3. Digite a sua senha')
+    expect(Ramon::Andamento).to have_received(:senha_provisoria).once
+  end
+
   it 'caixa do escritório com fase delicada leva a instrução DECISAO junto da resposta pronta' do
     delicado = processo.merge(delicado: true, o_que_esperar: nil)
     allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [delicado]))
@@ -157,5 +167,15 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
     tool.execute(contexto, cpf: cpf)
 
     expect(Captain::ToolRun.last.params).to eq('cpf' => '[oculto]')
+  end
+
+  it 'não grava a senha provisória do Painel na execução' do
+    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo], painel_url: 'https://cliente.exemplo.br'))
+    allow(Ramon::Andamento).to receive(:senha_provisoria).and_return('482913')
+
+    tool.execute(contexto)
+
+    expect(Captain::ToolRun.last.resultado).to include('senha provisória: [oculta]')
+    expect(Captain::ToolRun.last.resultado).not_to include('482913')
   end
 end

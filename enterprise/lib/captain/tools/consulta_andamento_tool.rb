@@ -18,6 +18,7 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
             'e passe para humano.'.freeze
   RESPOSTA_PRONTA = 'RESPOSTA PRONTA (mande exatamente o texto abaixo, com as mesmas linhas, sem juntar, resumir nem trocar ' \
                     'palavras; na sua 1a mensagem ponha a apresentacao antes; sem DECISAO, feche com o fecho da Recepcao):'.freeze
+  SENHA_NO_TEXTO = /(senha provisória: )\d+/
   JA_CLIENTE = 'Já é cliente'.freeze
   # 3 conferências que falham por conversa em 1h: para de consultar (enumeração de CPF + cota do ADVBOX).
   LIMITE_FALHAS = 3
@@ -50,7 +51,7 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
     case resultado.situacao
     when :ok
       marcar_cliente(conversa)
-      formatar(resultado, conversa)
+      formatar(resultado, conversa, busca)
     when :sem_processo
       marcar_cliente(conversa)
       SEM_PROCESSO
@@ -82,8 +83,9 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
   end
 
   # Execuções guarda só os nomes dos campos: o CPF nunca fica gravado.
-  def registrar_execucao(tool_context, params, *)
-    super(tool_context, params.transform_values { '[oculto]' }, *)
+  # A senha provisória do Painel (RESPOSTA PRONTA) também não fica gravada: só vai na conversa.
+  def registrar_execucao(tool_context, params, resultado, *)
+    super(tool_context, params.transform_values { '[oculto]' }, resultado.to_s.gsub(SENHA_NO_TEXTO, '\1[oculta]'), *)
   end
 
   # Conferiu: o lead que a conversa abriu é de cliente → Perdido "Já é cliente" (funil e métricas sem cliente).
@@ -97,18 +99,23 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
 
   # Caixa do escritório: a resposta já sai pronta (Ramon::Andamento::Mensagem) e a IA só repete. Smoke 02/12: montando
   # pelos fatos ela juntava a fase ao "O que esperar" e às vezes esquecia o link.
-  def formatar(resultado, conversa)
-    return pronta(resultado) if conversa&.inbox&.portaria_enabled?
+  def formatar(resultado, conversa, busca)
+    return pronta(resultado, busca) if conversa&.inbox&.portaria_enabled?
 
     linhas = resultado.processos.map { |p| linha(p) }
     painel = resultado.painel_url ? "Painel do Cliente (a pessoa entra com o CPF e a senha que recebeu): #{resultado.painel_url}" : SEM_PAINEL
     "#{conferiu(resultado, conversa)}\n#{linhas.join("\n")}\n#{painel}"
   end
 
-  def pronta(resultado)
+  # Senha provisória no texto só quando a pessoa foi identificada pelo telefone do WhatsApp: pelo CPF (outro número)
+  # qualquer um com o CPF do cliente levaria a senha do Painel.
+  # ponytail: o telefone é o do contato no hub — número reaproveitado por outra pessoa, ou contato editado errado, leva
+  # a senha de quem está no ADVBOX com ele (mesmo risco do convite pelo WhatsApp). Endurecer = só o número da Meta.
+  def pronta(resultado, busca)
     decisao = resultado.processos.any? { |p| p[:delicado] } ? "\n#{DECISAO}" : ''
+    senha = Ramon::Andamento.senha_provisoria(@assistant.account, resultado.cliente[:id]) if busca[:telefone] && resultado.painel_url
     "Conferiu. Cliente: #{resultado.cliente[:primeiro_nome]}.#{decisao}\n#{RESPOSTA_PRONTA}\n" \
-      "#{Ramon::Andamento::Mensagem.texto(resultado.processos, resultado.painel_url)}"
+      "#{Ramon::Andamento::Mensagem.texto(resultado.processos, resultado.painel_url, senha: senha)}"
   end
 
   # O nome só sai na caixa do escritório (já identificada pelo telefone); caixa comercial segue só com a fase (ADR 0008).
