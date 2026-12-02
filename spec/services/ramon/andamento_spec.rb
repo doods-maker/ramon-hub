@@ -83,6 +83,12 @@ RSpec.describe Ramon::Andamento do
       expect(r.situacao).to eq(:ok)
       expect(advbox.chamadas).to include(:customer)
     end
+
+    it 'customer_id com envelope data' do
+      advbox = Ramon::AdvboxFake.new(clientes: clientes, processos: processos, envelope: true)
+      r = described_class.consultar(account, customer_id: 1, advbox: advbox)
+      expect([r.situacao, r.cliente]).to eq([:ok, { id: 1, primeiro_nome: 'Joao' }])
+    end
   end
 
   describe 'falhas do ADVBOX' do

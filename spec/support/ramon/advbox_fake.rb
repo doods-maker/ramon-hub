@@ -4,12 +4,13 @@
 class Ramon::AdvboxFake
   attr_reader :chamadas
 
-  def initialize(clientes: [], processos: {}, andamentos: {}, tarefas: {}, fora: false)
+  def initialize(clientes: [], processos: {}, andamentos: {}, tarefas: {}, **opcoes)
     @clientes = clientes
     @processos = processos
     @andamentos = andamentos
     @tarefas = tarefas
-    @fora = fora
+    @fora = opcoes.fetch(:fora, false)
+    @envelope = opcoes.fetch(:envelope, false)
     @chamadas = []
   end
 
@@ -22,7 +23,8 @@ class Ramon::AdvboxFake
 
   def customer(id)
     registrar(:customer)
-    @clientes.find { |c| c['id'] == id } || nao_achou!
+    achado = @clientes.find { |c| c['id'] == id } || nao_achou!
+    @envelope ? { 'data' => achado } : achado
   end
 
   def lawsuits(params)

@@ -49,13 +49,16 @@ module Ramon::Andamento
 
     # Cadastros válidos (podem ser 0, 1 ou vários). 404 do ADVBOX = ninguém.
     def identificar(advbox, telefone:, cpf:, customer_id:)
-      return [advbox.customer(customer_id)].compact if customer_id.present?
+      return [desembrulhar(advbox.customer(customer_id))].compact if customer_id.present?
       return por_cpf(advbox, digitos(cpf)) if cpf.present?
 
       por_telefone(advbox, telefone)
     rescue Ramon::AdvboxClient::NotFoundError
       []
     end
+
+    # customer(id) vem com ou sem o envelope { data: {...} } (mesmo tratamento do PortalSyncService).
+    def desembrulhar(dados) = dados.is_a?(Hash) && dados['data'].is_a?(Hash) ? dados['data'] : dados
 
     # O filtro do ADVBOX casa parcial: só vale cadastro com o mesmo CPF.
     def por_cpf(advbox, cpf)
