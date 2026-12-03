@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import Calendario from '../Calendario.vue';
 import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
+import SlotPainel from '../../components/conteudo/SlotPainel.vue';
 
 vi.mock('dashboard/api/ramonCalendario', () => ({
   default: { mes: vi.fn(), importar: vi.fn() },
@@ -11,6 +12,7 @@ vi.mock('@vueuse/core', () => ({ onKeyStroke: vi.fn() }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key, args) => (args ? `${key} ${JSON.stringify(args)}` : key),
+    te: key => !key.endsWith('.ARQUIVADO'),
   }),
 }));
 
@@ -34,12 +36,20 @@ const peca = {
   trial: false,
   status: 'agendado',
   agendado_para: '2026-12-03T14:00:00Z',
+  quando: '2026-12-03T14:00:00Z',
   capa: null,
   permalink: 'https://instagram.com/p/x',
   slot_id: null,
 };
+const FORMATOS = ['carrossel', 'estatico', 'reel', 'trial_reel'];
 const resposta = (extra = {}) => ({
-  data: { slots: [slot()], pecas: [peca], pode_editar: true, ...extra },
+  data: {
+    slots: [slot()],
+    pecas: [peca],
+    pode_editar: true,
+    formatos: FORMATOS,
+    ...extra,
+  },
 });
 
 const montar = async () => {
@@ -121,10 +131,114 @@ describe('Calendario', () => {
     expect(RamonCalendarioAPI.importar).toHaveBeenLastCalledWith('{}', true);
   });
 
-  it('clique no slot abre o painel', async () => {
+  it('clique no slot abre o painel com o horário e os formatos', async () => {
     RamonCalendarioAPI.mes.mockResolvedValue(resposta());
     const w = await montar();
     await w.find('[data-testid="slot"]').trigger('click');
-    expect(w.findComponent({ name: 'SlotPainel' }).exists()).toBe(true);
+    const painel = w.findComponent(SlotPainel);
+    expect(painel.exists()).toBe(true);
+    expect(painel.props('horario').id).toBe(1);
+    expect(painel.props('formatos')).toEqual(FORMATOS);
+  });
+
+  it('salvar no painel recarrega o mês', async () => {
+    RamonCalendarioAPI.mes.mockResolvedValue(resposta());
+    const w = await montar();
+    await w.find('[data-testid="slot"]').trigger('click');
+    w.findComponent(SlotPainel).vm.$emit('changed', slot());
+    await flushPromises();
+    expect(RamonCalendarioAPI.mes).toHaveBeenCalledTimes(2);
+  });
+
+  it('horário editado à mão mostra a marca Editado', async () => {
+    RamonCalendarioAPI.mes.mockResolvedValue(
+      resposta({ slots: [slot({ editado: true })] })
+    );
+    const w = await montar();
+    expect(w.find('[data-testid="editado"]').text()).toBe(
+      'RAMON.CALENDARIO.EDITADO'
+    );
+  });
+
+  it('sem marca Editado quando o horário não foi editado', async () => {
+    RamonCalendarioAPI.mes.mockResolvedValue(resposta());
+    const w = await montar();
+    expect(w.find('[data-testid="editado"]').exists()).toBe(false);
+  });
+
+  it('peça publicada fora do hub entra pelo quando, com a capa 9:16 do reel', async () => {
+    const fora = {
+      ...peca,
+      id: 10,
+      gancho: 'Fora do hub',
+      status: 'publicado',
+      agendado_para: null,
+      quando: '2026-12-04T13:00:00Z',
+      capa: 'https://m/capa.jpg',
+    };
+    RamonCalendarioAPI.mes.mockResolvedValue(resposta({ pecas: [fora] }));
+    const w = await montar();
+    const pecaDia = w.find('[data-dia="2026-12-04"] [data-testid="peca-dia"]');
+    expect(pecaDia.text()).toContain('Fora do hub');
+    expect(pecaDia.find('[data-testid="capa"]').attributes('src')).toBe(
+      'https://m/capa.jpg'
+    );
+    expect(pecaDia.find('[data-testid="capa"]').classes()).toContain(
+      'aspect-[9/16]'
+    );
+  });
+
+  it('capa de carrossel é 4:5', async () => {
+    RamonCalendarioAPI.mes.mockResolvedValue(
+      resposta({
+        pecas: [{ ...peca, tipo: 'carrossel', capa: 'https://m/c.jpg' }],
+      })
+    );
+    const w = await montar();
+    expect(w.find('[data-testid="capa"]').classes()).toContain('aspect-[4/5]');
+  });
+
+  it('status desconhecido mostra o texto cru', async () => {
+    RamonCalendarioAPI.mes.mockResolvedValue(
+      resposta({ pecas: [{ ...peca, status: 'arquivado' }] })
+    );
+    const w = await montar();
+    expect(w.find('[data-testid="peca-dia"]').text()).toContain('arquivado');
+    expect(w.find('[data-testid="peca-dia"]').text()).not.toContain(
+      'RAMON.CALENDARIO.STATUS'
+    );
+  });
+
+  it('trocar de mês rápido ignora a resposta do mês que ficou para trás', async () => {
+    RamonCalendarioAPI.mes.mockResolvedValue(resposta());
+    const w = await montar();
+    let soltarAntigo;
+    RamonCalendarioAPI.mes
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            soltarAntigo = resolve;
+          })
+      )
+      .mockResolvedValueOnce(resposta({ slots: [], pecas: [] }));
+    await w.find('[data-testid="mes-proximo"]').trigger('click');
+    await w.find('[data-testid="mes-proximo"]').trigger('click');
+    await flushPromises();
+    soltarAntigo(resposta());
+    await flushPromises();
+    expect(w.findAll('[data-testid="slot"]')).toHaveLength(0);
+    expect(w.find('[data-testid="vazio"]').exists()).toBe(true);
+  });
+
+  it('erro ao carregar limpa horários e peças', async () => {
+    RamonCalendarioAPI.mes.mockResolvedValue(resposta());
+    const w = await montar();
+    expect(w.findAll('[data-testid="slot"]')).toHaveLength(1);
+    RamonCalendarioAPI.mes.mockRejectedValueOnce(new Error('falhou'));
+    await w.find('[data-testid="mes-proximo"]').trigger('click');
+    await flushPromises();
+    expect(w.findAll('[data-testid="slot"]')).toHaveLength(0);
+    expect(w.findAll('[data-testid="peca-dia"]')).toHaveLength(0);
+    expect(w.text()).toContain('RAMON.CALENDARIO.LOAD_ERROR');
   });
 });

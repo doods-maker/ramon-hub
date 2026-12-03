@@ -13,6 +13,7 @@ vi.mock('dashboard/api/ramonCalendario', () => ({
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
+const FORMATOS = ['carrossel', 'estatico', 'reel', 'trial_reel'];
 const slot = (extra = {}) => ({
   id: 5,
   inicio: '2026-12-02T15:00:00Z',
@@ -25,7 +26,9 @@ const slot = (extra = {}) => ({
   ...extra,
 });
 const montar = (props = {}) =>
-  mount(SlotPainel, { props: { slot: slot(), podeEditar: true, ...props } });
+  mount(SlotPainel, {
+    props: { horario: slot(), formatos: FORMATOS, podeEditar: true, ...props },
+  });
 
 describe('SlotPainel', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -59,11 +62,11 @@ describe('SlotPainel', () => {
   });
 
   it('aprovar fica desligado com roteiro vazio ou já aprovado', async () => {
-    const vazio = montar({ slot: slot({ roteiro: '' }) });
+    const vazio = montar({ horario: slot({ roteiro: '' }) });
     expect(
       vazio.find('[data-testid="aprovar-roteiro"]').attributes('disabled')
     ).toBeDefined();
-    const ok = montar({ slot: slot({ roteiro_aprovado: true }) });
+    const ok = montar({ horario: slot({ roteiro_aprovado: true }) });
     expect(
       ok.find('[data-testid="aprovar-roteiro"]').attributes('disabled')
     ).toBeDefined();
@@ -77,7 +80,7 @@ describe('SlotPainel', () => {
     await w.find('[data-testid="marcar-gravado"]').trigger('click');
     await flushPromises();
     expect(RamonCalendarioAPI.marcarGravado).toHaveBeenCalledWith(5, true);
-    const gravado = montar({ slot: slot({ gravado: true }) });
+    const gravado = montar({ horario: slot({ gravado: true }) });
     await gravado.find('[data-testid="marcar-gravado"]').trigger('click');
     expect(RamonCalendarioAPI.marcarGravado).toHaveBeenLastCalledWith(5, false);
   });
@@ -91,5 +94,51 @@ describe('SlotPainel', () => {
     expect(w.find('[data-testid="salvar-slot"]').exists()).toBe(false);
     expect(w.find('[data-testid="aprovar-roteiro"]').exists()).toBe(false);
     expect(w.find('[data-testid="marcar-gravado"]').exists()).toBe(false);
+  });
+
+  it('formatos vêm da prop', () => {
+    const w = montar({ formatos: ['reel', 'carrossel'] });
+    const opcoes = w.findAll('[data-testid="formato"] option');
+    expect(opcoes.map(o => o.attributes('value'))).toEqual([
+      'reel',
+      'carrossel',
+    ]);
+  });
+
+  it('mostra a marca Editado só no horário editado à mão', () => {
+    expect(
+      montar({ horario: slot({ editado: true }) })
+        .find('[data-testid="editado"]')
+        .text()
+    ).toBe('RAMON.CALENDARIO.EDITADO');
+    expect(montar().find('[data-testid="editado"]').exists()).toBe(false);
+  });
+
+  it('formulário só reinicia ao trocar de horário', async () => {
+    const w = montar();
+    await w.find('[data-testid="tema"]').setValue('Digitando');
+    await w.setProps({ horario: slot({ tema: 'Recarregado' }) });
+    expect(w.find('[data-testid="tema"]').element.value).toBe('Digitando');
+    await w.setProps({ horario: slot({ id: 6, tema: 'Outro horário' }) });
+    expect(w.find('[data-testid="tema"]').element.value).toBe('Outro horário');
+  });
+
+  it('erro mostra a mensagem do servidor', async () => {
+    const { useAlert } = await import('dashboard/composables');
+    RamonCalendarioAPI.atualizar.mockRejectedValue({
+      response: { data: { error: 'Formato inválido' } },
+    });
+    const w = montar();
+    await w.find('[data-testid="salvar-slot"]').trigger('click');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith('Formato inválido');
+  });
+
+  it('só Salvar é primário; aprovar e gravado são secundários', () => {
+    const w = montar();
+    const cor = id => w.find(`[data-testid="${id}"]`).classes().join(' ');
+    expect(cor('salvar-slot')).toMatch(/bg-n-brand/);
+    expect(cor('aprovar-roteiro')).not.toMatch(/bg-n-brand|teal/);
+    expect(cor('marcar-gravado')).not.toMatch(/bg-n-brand|teal/);
   });
 });

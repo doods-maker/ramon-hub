@@ -9,11 +9,13 @@ import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import SlotPainel from '../components/conteudo/SlotPainel.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
-import { ARQUIVO, AVISO, CARTAO, CHIP, TOM } from '../helpers/ui';
+import { ARQUIVO, AVISO, CHIP, TOM } from '../helpers/ui';
+import { mensagemErro } from '../helpers/erro';
+import { rotuloFormato } from '../helpers/calendario';
 
 defineOptions({ name: 'RamonCalendario' });
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const TZ = 'America/Sao_Paulo';
 const diaBr = valor =>
   new Date(valor).toLocaleDateString('en-CA', { timeZone: TZ }); // AAAA-MM-DD
@@ -23,11 +25,13 @@ const mes = ref(mesAtual());
 const slots = ref([]);
 const pecas = ref([]);
 const podeEditar = ref(false);
+const formatos = ref([]);
 const hasError = ref(false);
 const aberto = ref(null); // id do slot aberto
 
+const anoMes = computed(() => mes.value.split('-').map(Number));
 const titulo = computed(() => {
-  const [a, m] = mes.value.split('-').map(Number);
+  const [a, m] = anoMes.value;
   return new Date(Date.UTC(a, m - 1, 15, 12)).toLocaleDateString('pt-BR', {
     month: 'long',
     year: 'numeric',
@@ -37,7 +41,7 @@ const titulo = computed(() => {
 
 // Semanas do mês: 5 células (seg–sex) por linha; dia de fora do mês = null.
 const semanas = computed(() => {
-  const [a, m] = mes.value.split('-').map(Number);
+  const [a, m] = anoMes.value;
   const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
   const linhas = [];
   for (let d = 1; d <= ultimo; d += 1) {
@@ -52,24 +56,36 @@ const semanas = computed(() => {
 });
 
 const slotsDo = chave => slots.value.filter(s => diaBr(s.inicio) === chave);
-const pecasDo = chave =>
-  pecas.value.filter(p => p.agendado_para && diaBr(p.agendado_para) === chave);
+// `quando` = agendamento ou, sem ele, a última mudança (publicada fora do hub).
+const pecasDo = chave => pecas.value.filter(p => diaBr(p.quando) === chave);
 const slotAberto = computed(() => slots.value.find(s => s.id === aberto.value));
-const formato = f => t(`RAMON.CALENDARIO.FORMATO.${f.toUpperCase()}`);
+const formato = f => rotuloFormato(t, f);
+// Status novo no backend sem tradução ainda: mostra o texto cru.
+const statusPeca = s => {
+  const chave = `RAMON.CALENDARIO.STATUS.${s.toUpperCase()}`;
+  return te(chave) ? t(chave) : s;
+};
 
+// Trocar de mês rápido: a resposta de um mês que já não está na tela é descartada.
 const carregar = async () => {
+  const pedido = mes.value;
   hasError.value = false;
   try {
-    const { data } = await RamonCalendarioAPI.mes(mes.value);
+    const { data } = await RamonCalendarioAPI.mes(pedido);
+    if (pedido !== mes.value) return;
     slots.value = data.slots;
     pecas.value = data.pecas;
     podeEditar.value = !!data.pode_editar;
+    formatos.value = data.formatos || [];
   } catch {
+    if (pedido !== mes.value) return;
+    slots.value = [];
+    pecas.value = [];
     hasError.value = true;
   }
 };
 const mudarMes = delta => {
-  const [a, m] = mes.value.split('-').map(Number);
+  const [a, m] = anoMes.value;
   const d = new Date(Date.UTC(a, m - 1 + delta, 1));
   mes.value = d.toISOString().slice(0, 7);
   aberto.value = null;
@@ -88,7 +104,7 @@ const enviar = async (texto, confirmar = false) => {
       pendente.value = { texto, editados: e.response.data.editados };
       return;
     }
-    useAlert(e?.response?.data?.error || t('RAMON.CALENDARIO.ERRO'));
+    useAlert(mensagemErro(e, t('RAMON.CALENDARIO.ERRO')));
   }
 };
 const subir = async evento => {
@@ -101,7 +117,6 @@ const sobrescrever = () => {
   pendente.value = null;
   enviar(texto, true);
 };
-const onChanged = () => carregar();
 
 onMounted(carregar);
 </script>
@@ -185,8 +200,7 @@ onMounted(carregar);
             :key="`s${s.id}`"
             type="button"
             data-testid="slot"
-            :class="CARTAO"
-            class="flex flex-col items-start gap-1 !p-2 text-left hover:border-n-strong"
+            class="flex flex-col items-start gap-1 rounded border border-n-weak bg-n-solid-1 p-2 text-left hover:border-n-strong"
             @click="aberto = s.id"
           >
             <span :class="[CHIP, TOM.blue]">{{ formato(s.formato) }}</span>
@@ -201,41 +215,55 @@ onMounted(carregar);
               <span v-if="s.novidade" :class="[CHIP, TOM.amber]">
                 {{ t('RAMON.CALENDARIO.NOVIDADE') }}
               </span>
+              <span
+                v-if="s.editado"
+                data-testid="editado"
+                :class="[CHIP, TOM.amber]"
+              >
+                {{ t('RAMON.CALENDARIO.EDITADO') }}
+              </span>
             </span>
           </button>
           <div
             v-for="p in pecasDo(celula.chave)"
             :key="`p${p.id}`"
             data-testid="peca-dia"
-            class="flex flex-col gap-1 rounded-lg bg-n-alpha-black2 p-2 text-xs"
+            class="flex gap-2 rounded bg-n-alpha-black2 p-2 text-xs"
           >
-            <span class="text-n-slate-12">{{ p.gancho }}</span>
-            <span class="text-n-slate-10">
-              {{ t(`RAMON.CALENDARIO.STATUS.${p.status.toUpperCase()}`) }}
-            </span>
-            <a
-              v-if="p.permalink"
-              :href="p.permalink"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-n-blue-11 underline"
-            >
-              {{ t('RAMON.CALENDARIO.VER_NO_INSTAGRAM') }}
-            </a>
+            <img
+              v-if="p.capa"
+              data-testid="capa"
+              :src="p.capa"
+              alt=""
+              :class="p.tipo === 'reel' ? 'aspect-[9/16]' : 'aspect-[4/5]'"
+              class="w-8 shrink-0 rounded-sm object-cover"
+            />
+            <div class="flex min-w-0 flex-col gap-1">
+              <span class="text-n-slate-12">{{ p.gancho }}</span>
+              <span class="text-n-slate-10">{{ statusPeca(p.status) }}</span>
+              <a
+                v-if="p.permalink"
+                :href="p.permalink"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-n-blue-11 underline"
+              >
+                {{ t('RAMON.CALENDARIO.VER_NO_INSTAGRAM') }}
+              </a>
+            </div>
           </div>
         </template>
       </div>
     </div>
 
-    <!-- eslint-disable vue/no-deprecated-slot-attribute -->
     <SlotPainel
       v-if="slotAberto"
-      :slot="slotAberto"
+      :horario="slotAberto"
+      :formatos="formatos"
       :pode-editar="podeEditar"
-      @changed="onChanged"
+      @changed="carregar"
       @close="aberto = null"
     />
-    <!-- eslint-enable vue/no-deprecated-slot-attribute -->
     <ConfirmModal
       v-if="pendente"
       :title="t('RAMON.CALENDARIO.SOBRESCREVER_TITULO')"

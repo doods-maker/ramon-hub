@@ -8,44 +8,50 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
 import {
   CAMPO,
+  CHIP,
   ROTULO,
   SECAO,
   SELECT,
   TEXTAREA,
   TITULO,
+  TOM,
 } from '../../helpers/ui';
+import { mensagemErro } from '../../helpers/erro';
+import { rotuloFormato } from '../../helpers/calendario';
 
 const props = defineProps({
-  slot: { type: Object, required: true },
+  horario: { type: Object, required: true },
+  formatos: { type: Array, default: () => [] },
   podeEditar: { type: Boolean, default: false },
 });
 const emit = defineEmits(['changed', 'close']);
 
 const { t } = useI18n();
-const FORMATOS = ['carrossel', 'estatico', 'reel', 'trial_reel'];
 const ocupado = ref(false);
 const form = ref({});
+// Só reinicia ao trocar de horário: recarregar o mesmo (depois de salvar) não apaga o que está sendo digitado.
 watch(
-  () => props.slot,
-  s => {
+  () => props.horario.id,
+  () => {
+    const h = props.horario;
     form.value = {
-      tema: s.tema || '',
-      tese: s.tese || '',
-      formato: s.formato,
-      roteiro: s.roteiro || '',
+      tema: h.tema || '',
+      tese: h.tese || '',
+      formato: h.formato,
+      roteiro: h.roteiro || '',
     };
   },
   { immediate: true }
 );
 
 const quando = computed(() =>
-  new Date(props.slot.inicio).toLocaleString('pt-BR', {
+  new Date(props.horario.inicio).toLocaleString('pt-BR', {
     dateStyle: 'full',
     timeStyle: 'short',
     timeZone: 'America/Sao_Paulo',
   })
 );
-const formato = f => t(`RAMON.CALENDARIO.FORMATO.${f.toUpperCase()}`);
+const formato = f => rotuloFormato(t, f);
 const semRoteiro = computed(() => !form.value.roteiro.trim());
 
 const rodar = async acao => {
@@ -54,25 +60,25 @@ const rodar = async acao => {
     const { data } = await acao();
     emit('changed', data);
   } catch (e) {
-    useAlert(e?.response?.data?.error || t('RAMON.CALENDARIO.ERRO'));
+    useAlert(mensagemErro(e, t('RAMON.CALENDARIO.ERRO')));
   } finally {
     ocupado.value = false;
   }
 };
 
 const salvar = () =>
-  rodar(() => RamonCalendarioAPI.atualizar(props.slot.id, form.value));
+  rodar(() => RamonCalendarioAPI.atualizar(props.horario.id, form.value));
 // Aprova o que está na tela: salva antes se o roteiro foi mexido.
 const aprovar = () =>
   rodar(async () => {
-    if (form.value.roteiro !== (props.slot.roteiro || '')) {
-      await RamonCalendarioAPI.atualizar(props.slot.id, form.value);
+    if (form.value.roteiro !== (props.horario.roteiro || '')) {
+      await RamonCalendarioAPI.atualizar(props.horario.id, form.value);
     }
-    return RamonCalendarioAPI.aprovarRoteiro(props.slot.id);
+    return RamonCalendarioAPI.aprovarRoteiro(props.horario.id);
   });
 const gravar = () =>
   rodar(() =>
-    RamonCalendarioAPI.marcarGravado(props.slot.id, !props.slot.gravado)
+    RamonCalendarioAPI.marcarGravado(props.horario.id, !props.horario.gravado)
   );
 </script>
 
@@ -83,9 +89,17 @@ const gravar = () =>
     <header class="flex items-start justify-between gap-2">
       <div>
         <h2 class="text-lg font-semibold leading-snug text-n-slate-12">
-          {{ slot.tema || formato(slot.formato) }}
+          {{ horario.tema || formato(horario.formato) }}
         </h2>
         <p class="text-xs capitalize text-n-slate-10">{{ quando }}</p>
+        <span
+          v-if="horario.editado"
+          data-testid="editado"
+          :class="[CHIP, TOM.amber]"
+          class="mt-1"
+        >
+          {{ t('RAMON.CALENDARIO.EDITADO') }}
+        </span>
       </div>
       <Button ghost slate sm icon="i-lucide-x" @click="emit('close')" />
     </header>
@@ -102,7 +116,7 @@ const gravar = () =>
       <label :class="ROTULO">
         {{ t('RAMON.CALENDARIO.FORMATO_ROTULO') }}
         <select v-model="form.formato" data-testid="formato" :class="SELECT">
-          <option v-for="f in FORMATOS" :key="f" :value="f">
+          <option v-for="f in formatos" :key="f" :value="f">
             {{ formato(f) }}
           </option>
         </select>
@@ -126,8 +140,9 @@ const gravar = () =>
         />
         <Button
           data-testid="aprovar-roteiro"
-          teal
-          :disabled="ocupado || semRoteiro || slot.roteiro_aprovado"
+          slate
+          faded
+          :disabled="ocupado || semRoteiro || horario.roteiro_aprovado"
           :label="t('RAMON.CALENDARIO.APROVAR_ROTEIRO')"
           @click="aprovar"
         />
@@ -137,7 +152,7 @@ const gravar = () =>
           faded
           :disabled="ocupado"
           :label="
-            slot.gravado
+            horario.gravado
               ? t('RAMON.CALENDARIO.DESMARCAR_GRAVADO')
               : t('RAMON.CALENDARIO.MARCAR_GRAVADO')
           "
@@ -149,20 +164,20 @@ const gravar = () =>
     <dl v-else class="flex flex-col gap-3 text-sm">
       <div>
         <dt :class="TITULO">{{ t('RAMON.CALENDARIO.FORMATO_ROTULO') }}</dt>
-        <dd class="mt-0.5 text-n-slate-12">{{ formato(slot.formato) }}</dd>
+        <dd class="mt-0.5 text-n-slate-12">{{ formato(horario.formato) }}</dd>
       </div>
       <div>
         <dt :class="TITULO">{{ t('RAMON.CALENDARIO.TEMA') }}</dt>
-        <dd class="mt-0.5 text-n-slate-12">{{ slot.tema }}</dd>
+        <dd class="mt-0.5 text-n-slate-12">{{ horario.tema }}</dd>
       </div>
       <div>
         <dt :class="TITULO">{{ t('RAMON.CALENDARIO.TESE') }}</dt>
-        <dd class="mt-0.5 text-n-slate-12">{{ slot.tese }}</dd>
+        <dd class="mt-0.5 text-n-slate-12">{{ horario.tese }}</dd>
       </div>
       <div>
         <dt :class="TITULO">{{ t('RAMON.CALENDARIO.ROTEIRO') }}</dt>
         <dd class="mt-0.5 whitespace-pre-line text-n-slate-12">
-          {{ slot.roteiro }}
+          {{ horario.roteiro }}
         </dd>
       </div>
     </dl>
