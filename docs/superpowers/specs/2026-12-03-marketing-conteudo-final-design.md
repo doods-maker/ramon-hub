@@ -37,7 +37,7 @@ Antecessores: `2026-10-02-conteudo-instagram-design.md` (quadro) e `2026-11-07-m
 ### 3.1 `Peca` (hub) — um módulo para todos os formatos
 
 - `TIPOS` += `reel`, `story`. Trial reel = `reel` com `trial: true` (coluna boolean).
-- Colunas novas: `video_url` (reel/story em vídeo), `trial` (bool, default false), `mae_id` (FK opcional
+- Colunas novas: `video_url` (reel em vídeo), `trial` (bool, default false), `mae_id` (FK opcional
   para `ramon_pecas`: o story de chamada aponta para a peça que chama), `slot_id` (FK opcional para o slot do Calendário, PR 2).
 - **Story é linha própria** (reaproveita a máquina de estados, a trava e a proteção contra post em dobro do
   `PublicarPecasJob`), mas **não aparece como cartão**: vive dentro do painel da mãe.
@@ -53,7 +53,7 @@ Antecessores: `2026-10-02-conteudo-instagram-design.md` (quadro) e `2026-11-07-m
 Por dentro escolhe o contêiner pelo tipo (doc IG User Media, lida em 03/12/2026, v27.0):
 - `reel`: `media_type=REELS`, `video_url`, `cover_url` (= `imagens.first`), `caption`, `share_to_feed=true`,
   `collaborators`; trial → `trial_params={"graduation_strategy":"SS_PERFORMANCE"}` (vira Reel normal sozinho se for bem).
-- `story`: `media_type=STORIES` com `image_url` ou `video_url`; **sem** `caption` e **sem** `collaborators` (a API recusa).
+- `story`: `media_type=STORIES` só com `image_url` (a chamada 9:16 é imagem montada pelo motor); **sem** `caption` e **sem** `collaborators` (a API recusa).
 - Prazo do contêiner: imagem 5 min; vídeo 15 min (dentro dos 30 min de `INTERROMPIDA`).
 - Host segue `graph.instagram.com/v26.0` (v27 só se a Meta exigir).
 
