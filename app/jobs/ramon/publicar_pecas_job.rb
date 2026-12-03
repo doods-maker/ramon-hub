@@ -14,8 +14,7 @@ class Ramon::PublicarPecasJob < ApplicationJob
   private
 
   def publicar(peca)
-    # Story só sai depois da mãe no ar: se ela falhou ou foi interrompida, o story volta pra Prontas.
-    return peca.transicionar!(de: 'agendado', para: 'montado', agendado_para: nil) if peca.story? && peca.mae.status != 'publicado'
+    return if peca.story? && story_sem_mae?(peca)
 
     peca.transicionar!(de: 'agendado', para: 'publicando', publicacao_iniciada_em: Time.current)
     # ig_media_id gravado = já está no ar; nunca mandar de novo pra Meta.
@@ -33,6 +32,16 @@ class Ramon::PublicarPecasJob < ApplicationJob
 
     peca.update!(status: 'falhou', erro: e.message)
     avisar("Publicação falhou: #{peca.gancho}", e.message)
+  end
+
+  # Story só sai depois da mãe no ar. Mãe ainda publicando/agendada: o story espera (o cron tenta de novo em 1 min).
+  # Mãe em outro status (falhou, montado...): o story volta pra Prontas.
+  def story_sem_mae?(peca)
+    status = peca.mae.status
+    return false if status == 'publicado'
+
+    peca.transicionar!(de: 'agendado', para: 'montado', agendado_para: nil) unless %w[publicando agendado].include?(status)
+    true
   end
 
   def concluir_ja_no_ar(peca)

@@ -70,6 +70,14 @@ RSpec.describe Ramon::PublicarPecasJob do
     let(:mae) { create(:peca, status: 'publicado') }
     let(:story) { create(:peca, :story, mae: mae, status: 'agendado', agendado_para: 1.minute.ago) }
 
+    it 'story espera a mãe que ainda está publicando' do
+      mae.update_columns(status: 'publicando') # rubocop:disable Rails/SkipsModelValidations
+      story
+      described_class.perform_now
+      expect(publisher).not_to have_received(:publicar)
+      expect(story.reload).to have_attributes(status: 'agendado')
+    end
+
     it 'mãe que falhou: o story volta para Prontas e não chama a Meta' do
       mae.update_columns(status: 'falhou') # rubocop:disable Rails/SkipsModelValidations
       story
