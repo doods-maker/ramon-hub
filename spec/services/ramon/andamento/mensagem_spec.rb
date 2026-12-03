@@ -52,6 +52,14 @@ RSpec.describe Ramon::Andamento::Mensagem do
     expect(described_class.bloco(delicado.merge(assunto: nil), painel)).to eq('saiu uma decisão no seu processo, e a advogada vai te explicar.')
   end
 
+  it 'fase delicada com frase própria da etapa (ANALISADO E NAO DISTRIBUIDO, Eduardo 03/12)', :aggregate_failures do
+    frase = Ramon::PortalTexto::V2['etapas']['ANALISADO E NAO DISTRIBUIDO']['frase_delicada']
+    expect(frase).to eq('a nossa equipe vai entrar em contato com você para conversar sobre o seu caso.')
+    delicado = processo.merge(delicado: true, o_que_esperar: nil, frase_delicada: frase)
+    expect(described_class.bloco(delicado, painel)).to eq("Auxílio-acidente: #{frase}")
+    expect(described_class.frases_delicadas).to include(described_class::DECISAO_DELICADA, frase)
+  end
+
   describe '.rascunho (botão Andamento, voz do escritório)' do
     def resultado(proc = processo, painel_url: nil)
       Ramon::Andamento::Resultado.new(situacao: :ok, cliente: { id: 1, primeiro_nome: 'Maria' }, processos: [proc], painel_url: painel_url)

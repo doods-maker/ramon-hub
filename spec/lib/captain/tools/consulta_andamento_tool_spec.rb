@@ -64,7 +64,7 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
     delicado = processo.merge(delicado: true, o_que_esperar: nil)
     allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [delicado]))
 
-    expect(tool.perform(contexto)).to include(described_class::DECISAO, 'saiu uma decisão no seu processo, e a advogada vai te explicar.')
+    expect(tool.perform(contexto)).to include(described_class::DECISAO_PRONTA, 'saiu uma decisão no seu processo, e a advogada vai te explicar.')
   end
 
   context 'with caixa comercial' do
