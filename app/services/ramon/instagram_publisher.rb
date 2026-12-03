@@ -49,6 +49,8 @@ class Ramon::InstagramPublisher
   # Post feito à mão: acha o id pelo link nos últimos 50 da conta.
   # ponytail: sem paginação, post com mais de 50 publicações de idade não é achado (métrica fica vazia).
   def media_id_do_link(permalink)
+    return if permalink.blank?
+
     alvo = normalizar_link(permalink)
     Array(get('me/media', fields: 'id,permalink', limit: 50)['data']).find { |m| normalizar_link(m['permalink']) == alvo }&.dig('id')
   end

@@ -105,6 +105,7 @@ RSpec.describe Ramon::InstagramPublisher do
     expect(pub.media_id_do_link('https://www.instagram.com/reel/y2?igsh=zz')).to eq 'a2'
     expect(pub.media_id_do_link('https://www.instagram.com/p/x1')).to eq 'a1'
     expect(pub.media_id_do_link('https://www.instagram.com/p/nada/')).to be_nil
+    expect(pub.media_id_do_link(nil)).to be_nil
   end
 
   it 'permalink nunca levanta' do

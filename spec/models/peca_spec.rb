@@ -42,7 +42,7 @@ RSpec.describe Peca do
   it 'story mudando de status não espelha nem dispara fluxo' do
     story = create(:peca, :story, mae: create(:peca))
     comum = fluxo_publicado(story.account, grafo_linear({ 'tipo' => 'peca_mudou_status' }))
-    expect { story.update!(status: 'montado') }.not_to have_enqueued_job(Ramon::NotionEspelhoJob)
+    expect { story.update!(status: 'agendado', agendado_para: 1.hour.from_now) }.not_to have_enqueued_job(Ramon::NotionEspelhoJob)
     expect(comum.execucoes).to be_empty
   end
 
