@@ -203,4 +203,72 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(response).to have_http_status(:conflict)
     end
   end
+
+  describe 'rotina: calendário e roteiros' do
+    let(:url_calendario) { '/public/api/v1/conteudo/calendario' }
+    let(:url_roteiros) { '/public/api/v1/conteudo/roteiros' }
+
+    it 'calendario devolve slots do período e os recentes' do
+      dentro = create(:conteudo_slot, account: account, inicio: Time.find_zone('America/Sao_Paulo').parse('2026-12-10 23:30'),
+                                      formato: 'reel', roteiro: 'Roteiro X')
+      create(:conteudo_slot, account: account, inicio: Time.find_zone('America/Sao_Paulo').parse('2026-12-11 00:10'))
+      create(:conteudo_slot, inicio: Time.find_zone('America/Sao_Paulo').parse('2026-12-10 10:00'))
+      boa = create(:peca, account: account, gancho: 'Gancho bom', tese: 'auxilio-acidente')
+      create(:peca, account: account, status: 'reprovado')
+      create(:peca, :reel, account: account, agendado_para: 90.days.ago)
+
+      get url_calendario, params: { de: '2026-12-10', ate: '2026-12-10' }, headers: headers
+      expect(response).to have_http_status(:ok)
+      corpo = response.parsed_body
+      expect(corpo['slots'].pluck('id')).to eq [dentro.id]
+      expect(corpo['slots'].first).to include('formato' => 'reel', 'tem_roteiro' => true, 'novidade' => false)
+      expect(corpo['recentes'].pluck('gancho')).to eq ['Gancho bom']
+      expect(corpo['recentes'].first).to include('tese' => boa.tese, 'tipo' => 'carrossel', 'status' => 'rascunho')
+    end
+
+    it 'calendario com período inválido → 422' do
+      get url_calendario, params: { de: 'xx' }, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq 'Período inválido.'
+    end
+
+    it 'roteiro no slot indicado' do
+      slot = create(:conteudo_slot, account: account, formato: 'reel')
+      post url_roteiros, params: { slot_id: slot.id, roteiro: 'Meu roteiro' }.to_json, headers: headers
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body['slot_id']).to eq slot.id
+      expect(slot.reload.roteiro).to eq 'Meu roteiro'
+    end
+
+    it 'novidade vai para o próximo Reel' do
+      reel = create(:conteudo_slot, account: account, formato: 'reel')
+      post url_roteiros, params: { roteiro: 'Notícia', tema: 'Tema', novidade: true }.to_json, headers: headers
+      expect(response).to have_http_status(:created)
+      expect(reel.reload).to have_attributes(roteiro: 'Notícia', novidade: true)
+    end
+
+    it 'novidade sem Reel livre → 404 e nada gravado' do
+      slot = create(:conteudo_slot, account: account, formato: 'carrossel')
+      post url_roteiros, params: { roteiro: 'Notícia', novidade: true }.to_json, headers: headers
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['error']).to eq 'Nenhum horário de Reel livre no Calendário.'
+      expect(slot.reload.roteiro).to be_blank
+    end
+
+    it 'roteiro vazio → 422 e slot de outra conta → 404' do
+      post url_roteiros, params: { roteiro: ' ' }.to_json, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+      alheio = create(:conteudo_slot)
+      post url_roteiros, params: { slot_id: alheio.id, roteiro: 'x' }.to_json, headers: headers
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['error']).to eq 'Horário do Calendário não encontrado.'
+    end
+
+    it 'token errado → 401' do
+      get url_calendario, headers: headers.merge('X-Conteudo-Token' => 'x')
+      expect(response).to have_http_status(:unauthorized)
+      post url_roteiros, params: { roteiro: 'x' }.to_json, headers: headers.merge('X-Conteudo-Token' => 'x')
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
 end

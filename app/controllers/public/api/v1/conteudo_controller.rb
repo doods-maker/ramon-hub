@@ -61,7 +61,49 @@ class Public::Api::V1::ConteudoController < PublicController
     head :no_content
   end
 
+  # A rotina lê os horários do período + o que já saiu (anti-repetição) ...
+  def calendario
+    slots = conta.conteudo_slots.where(inicio: janela).order(:inicio)
+    render json: { slots: slots.map { |slot| slot_json(slot) }, recentes: recentes_json }
+  rescue Date::Error
+    render_erro('Período inválido.')
+  end
+
+  # ... e devolve roteiros (do slot indicado ou, na novidade, do próximo Reel livre).
+  def roteiro
+    return render_erro('Roteiro vazio.') if params[:roteiro].blank?
+
+    slot = Ramon::CalendarioConteudo.gravar_roteiro(
+      conta, slot_id: params[:slot_id].presence, tema: params[:tema].presence, roteiro: params[:roteiro].to_s,
+             novidade: ActiveModel::Type::Boolean.new.cast(params[:novidade]) || false
+    )
+    render json: { slot_id: slot.id }, status: :created
+  rescue Ramon::CalendarioConteudo::Erro => e
+    render json: { error: e.message }, status: :not_found
+  rescue ActiveRecord::RecordNotFound
+    render json: { error: 'Horário do Calendário não encontrado.' }, status: :not_found
+  end
+
   private
+
+  # de 00:00 a 23:59:59 em Brasília
+  def janela
+    zona = Time.find_zone('America/Sao_Paulo')
+    inicio = params[:de].present? ? Date.parse(params[:de]) : Time.zone.today
+    fim = params[:ate].present? ? Date.parse(params[:ate]) : inicio + 28.days
+    zona.parse(inicio.to_s).beginning_of_day..zona.parse(fim.to_s).end_of_day
+  end
+
+  def slot_json(slot)
+    slot.slice(:id, :inicio, :formato, :tema, :tese, :roteiro_aprovado, :gravado, :novidade).merge(tem_roteiro: slot.roteiro.present?)
+  end
+
+  def recentes_json
+    quando = 'COALESCE(agendado_para, updated_at)'
+    conta.pecas.do_quadro.where.not(status: 'reprovado').where("#{quando} >= ?", 60.days.ago).order(Arel.sql("#{quando} DESC")).map do |p|
+      { gancho: p.gancho, tese: p.tese, tipo: p.tipo, trial: p.trial, status: p.status, quando: (p.agendado_para || p.updated_at).iso8601 }
+    end
+  end
 
   def render_erro(msg) = render(json: { error: msg }, status: :unprocessable_entity)
 
