@@ -1,0 +1,27 @@
+require 'rails_helper'
+
+RSpec.describe ConteudoSlot do
+  it 'valida formato, início e horário único por formato' do
+    slot = create(:conteudo_slot)
+
+    expect(build(:conteudo_slot, formato: 'story')).not_to be_valid
+    expect(build(:conteudo_slot, inicio: nil)).not_to be_valid
+    expect(build(:conteudo_slot, account: slot.account, inicio: slot.inicio, formato: slot.formato)).not_to be_valid
+    expect(build(:conteudo_slot, account: slot.account, inicio: slot.inicio, formato: 'reel')).to be_valid
+  end
+
+  it 'reel? vale para reel e trial_reel' do
+    expect(build(:conteudo_slot, formato: 'reel')).to be_reel
+    expect(build(:conteudo_slot, formato: 'trial_reel')).to be_reel
+    expect(build(:conteudo_slot, formato: 'estatico')).not_to be_reel
+  end
+
+  it 'apagar o slot solta a peça' do
+    slot = create(:conteudo_slot)
+    peca = create(:peca, account: slot.account, slot: slot)
+
+    slot.destroy!
+
+    expect(peca.reload.slot_id).to be_nil
+  end
+end

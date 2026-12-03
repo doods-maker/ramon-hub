@@ -18,6 +18,7 @@ class Peca < ApplicationRecord
 
   belongs_to :account
   belongs_to :mae, class_name: 'Peca', optional: true
+  belongs_to :slot, class_name: 'ConteudoSlot', optional: true
   has_one :story, -> { where(tipo: 'story') }, class_name: 'Peca', foreign_key: :mae_id, inverse_of: :mae, dependent: :destroy
 
   scope :do_quadro, -> { where(mae_id: nil) }
