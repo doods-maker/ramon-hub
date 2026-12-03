@@ -1,8 +1,8 @@
-# Grade de sugestão de horário das peças: ter/qua/qui 12h (BRT) — o time inteiro
-# reposta na hora do almoço (decisão do Eduardo 02/10/2026).
+# Grade de sugestão de horário das peças: seg–sex 12h (BRT) — o time inteiro
+# reposta na hora do almoço.
 module Ramon::GradeConteudo
   # ponytail: grade fixa no código; trocar aqui se as métricas pedirem
-  SLOTS = { 2 => [12, 0], 3 => [12, 0], 4 => [12, 0] }.freeze
+  SLOTS = (1..5).index_with { [12, 0] }.freeze
   FUSO = 'America/Sao_Paulo'.freeze
   OCUPA = %w[agendado publicando publicado].freeze
 

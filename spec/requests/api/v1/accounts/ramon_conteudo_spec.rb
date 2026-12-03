@@ -12,6 +12,66 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
+  describe 'advogada (time advogados)' do
+    let(:advogada) { create(:user, account: account, role: :agent) }
+
+    before { create(:team_member, team: create(:team, account: account, name: 'advogados'), user: advogada) }
+
+    it 'lista e vê o detalhe, com pode_editar false', :aggregate_failures do
+      get base, headers: advogada.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('pode_editar' => false)
+      get "#{base}/#{peca.id}", headers: advogada.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'não aprova' do
+      post "#{base}/#{peca.id}/aprovar", headers: advogada.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+      expect(peca.reload.status).to eq 'rascunho'
+    end
+  end
+
+  it 'admin tem pode_editar true' do
+    get base, headers: admin.create_new_auth_token
+    expect(response.parsed_body['pode_editar']).to be(true)
+  end
+
+  it 'index não traz stories' do
+    create(:peca, :story, mae: peca)
+    get base, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq [peca.id]
+  end
+
+  it 'detalhe traz o story da peça' do
+    story = create(:peca, :story, mae: peca, agendado_para: 1.day.from_now.change(usec: 0))
+    get "#{base}/#{peca.id}", headers: admin.create_new_auth_token
+    expect(response.parsed_body['story']).to include('id' => story.id, 'status' => 'montado', 'imagem' => 'https://m/story.jpg')
+  end
+
+  it 'detalhe sem story traz nil' do
+    get "#{base}/#{peca.id}", headers: admin.create_new_auth_token
+    expect(response.parsed_body['story']).to be_nil
+  end
+
+  describe 'marcar_publicada' do
+    before { peca.update_columns(status: 'montado') } # rubocop:disable Rails/SkipsModelValidations
+
+    it 'marca publicada fora do hub com link do Instagram' do
+      post "#{base}/#{peca.id}/marcar_publicada", params: { permalink: 'https://www.instagram.com/reel/abc/' },
+                                                  headers: admin.create_new_auth_token
+      expect(peca.reload).to have_attributes(status: 'publicado', publicado_fora: true, permalink: 'https://www.instagram.com/reel/abc/')
+    end
+
+    it 'recusa link vazio ou fora de instagram.com', :aggregate_failures do
+      ['', 'https://exemplo.com/x'].each do |link|
+        post "#{base}/#{peca.id}/marcar_publicada", params: { permalink: link }, headers: admin.create_new_auth_token
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+      expect(peca.reload.status).to eq 'montado'
+    end
+  end
+
   it 'lista as peças (sem reprovadas)' do
     create(:peca, account: account, status: 'reprovado')
     get base, headers: admin.create_new_auth_token
@@ -101,6 +161,13 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
       expect { post "#{base}/#{peca.id}/publicar_agora", headers: admin.create_new_auth_token }
         .to have_enqueued_job(Ramon::PublicarPecasJob)
       expect(peca.reload.status).to eq 'agendado'
+    end
+
+    it 'agendar leva o story junto' do
+      story = create(:peca, :story, mae: peca)
+      quando = 2.days.from_now.change(usec: 0)
+      post "#{base}/#{peca.id}/agendar", params: { agendado_para: quando.iso8601 }, headers: admin.create_new_auth_token
+      expect(story.reload).to have_attributes(status: 'agendado', agendado_para: quando + 30.minutes)
     end
 
     it 'cancela agendamento' do

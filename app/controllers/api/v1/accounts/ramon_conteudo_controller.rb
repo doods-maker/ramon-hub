@@ -2,6 +2,7 @@
 # Spec: docs/superpowers/specs/2026-10-02-conteudo-instagram-design.md §4.3
 class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseController
   LIMIT = 200
+  LINK_INSTAGRAM = %r{\Ahttps://(www\.)?instagram\.com/}
 
   before_action :current_account
   before_action :fetch_peca, except: [:index]
@@ -14,8 +15,9 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   end
 
   def index
-    pecas = Current.account.pecas.where.not(status: 'reprovado').order(created_at: :desc).limit(LIMIT)
-    render json: { payload: pecas.map { |peca| linha(peca) }, token_ig: GlobalConfigService.load('RAMON_IG_PUBLISH_TOKEN', nil).present? }
+    pecas = Current.account.pecas.do_quadro.where.not(status: 'reprovado').order(created_at: :desc).limit(LIMIT)
+    render json: { payload: pecas.map { |peca| linha(peca) }, token_ig: GlobalConfigService.load('RAMON_IG_PUBLISH_TOKEN', nil).present?,
+                   pode_editar: @account_user.administrator? }
   end
 
   def show
@@ -49,18 +51,18 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     quando = Time.zone.parse(params.require(:agendado_para).to_s)
     return render json: { error: 'Escolha um horário no futuro' }, status: :unprocessable_entity if quando.nil? || quando <= Time.current
 
-    @peca.transicionar!(de: 'montado', para: 'agendado', agendado_para: quando)
+    @peca.agendar!(quando)
     render json: detalhe(@peca)
   end
 
   def publicar_agora
-    @peca.transicionar!(de: %w[montado agendado], para: 'agendado', agendado_para: Time.current)
+    @peca.agendar!(Time.current, de: %w[montado agendado])
     Ramon::PublicarPecasJob.perform_later
     render json: detalhe(@peca)
   end
 
   def cancelar_agendamento
-    @peca.transicionar!(de: 'agendado', para: 'montado', agendado_para: nil)
+    @peca.cancelar_agendamento!
     render json: detalhe(@peca)
   end
 
@@ -73,6 +75,15 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   # Falhou: volta pra Prontas pra corrigir a legenda e reagendar.
   def voltar_prontas
     @peca.transicionar!(de: 'falhou', para: 'montado', agendado_para: nil, erro: nil)
+    render json: detalhe(@peca)
+  end
+
+  # Postada à mão no Instagram: o link prova e fecha a peça (e o story) como publicada.
+  def marcar_publicada
+    permalink = params[:permalink].to_s.strip
+    return render json: { error: 'Cole o link do post no Instagram.' }, status: :unprocessable_entity unless permalink.match?(LINK_INSTAGRAM)
+
+    @peca.marcar_publicada!(permalink)
     render json: detalhe(@peca)
   end
 
@@ -110,13 +121,22 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     {
       id: peca.id, slug: peca.slug, rodada: peca.rodada, tipo: peca.tipo, estilo: peca.estilo, tese: peca.tese,
       gancho: peca.gancho, status: peca.status, capa: peca.imagens.first, agendado_para: peca.agendado_para&.iso8601,
-      erro: peca.erro, travada: peca.travada?, permalink: peca.permalink, ambigua: peca.publicacao_ambigua?
+      erro: peca.erro, travada: peca.travada?, permalink: peca.permalink, ambigua: peca.publicacao_ambigua?,
+      video_url: peca.video_url, trial: peca.trial, publicado_fora: peca.publicado_fora
     }
   end
 
   def detalhe(peca)
     linha(peca).merge(conteudo: peca.conteudo, legenda: peca.legenda, imagens: peca.imagens,
                       nota_reprovacao: peca.nota_reprovacao, colaboradores: Ramon::InstagramPublisher.colaboradores(peca.legenda),
+                      story: story_json(peca.story),
                       sugestao_horario: peca.status == 'montado' ? Ramon::GradeConteudo.proximo_horario(peca.account)&.iso8601 : nil)
+  end
+
+  def story_json(story)
+    return unless story
+
+    { id: story.id, status: story.status, imagem: story.imagens.first, video_url: story.video_url,
+      agendado_para: story.agendado_para&.iso8601, permalink: story.permalink }
   end
 end

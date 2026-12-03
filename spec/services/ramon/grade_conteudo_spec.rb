@@ -13,8 +13,12 @@ RSpec.describe Ramon::GradeConteudo do
     expect(described_class.proximo_horario(account, fuso.local(2026, 10, 7, 10))).to eq fuso.local(2026, 10, 8, 12)
   end
 
-  it 'sexta sugere a terça seguinte' do
-    expect(described_class.proximo_horario(account, fuso.local(2026, 10, 9, 9))).to eq fuso.local(2026, 10, 13, 12)
+  it 'sexta 9h sugere sexta 12h' do
+    expect(described_class.proximo_horario(account, fuso.local(2026, 10, 9, 9))).to eq fuso.local(2026, 10, 9, 12)
+  end
+
+  it 'sexta 13h sugere segunda 12h' do
+    expect(described_class.proximo_horario(account, fuso.local(2026, 10, 9, 13))).to eq fuso.local(2026, 10, 12, 12)
   end
 
   it 'exatamente 12h já não serve' do
