@@ -177,7 +177,13 @@ RSpec.describe Ramon::CalendarioConteudo do
   end
 
   describe '.reservar_temas' do
-    def livre(**attrs) = create(:conteudo_slot, account: account, inicio: agora + 3.days, tema: 'Pauta livre', **attrs)
+    # Cada chamada num instante próprio (índice único inicio + formato).
+    let(:contador) { [0] }
+
+    def livre(**attrs)
+      contador[0] += 1
+      create(:conteudo_slot, account: account, inicio: agora + 3.days + contador[0].hours, tema: 'Pauta livre', **attrs)
+    end
 
     it 'reserva tema e tese em "Pauta livre" sem marcar editado_em' do
       slot = livre
