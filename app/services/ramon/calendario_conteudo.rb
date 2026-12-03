@@ -1,7 +1,7 @@
 # Calendário de conteúdo: horários planejados (ConteudoSlot) por formato. Subir o plano mexe só nos horários futuros
 # (o passado nunca é apagado) e casa por (inicio, formato): o casado mantém roteiro, aprovação, "gravado" e as peças
 # ligadas. Trabalho que seria desfeito não some calado: sem `confirmar`, levanta PrecisaConfirmar.
-module Ramon::CalendarioConteudo # rubocop:disable Metrics/ModuleLength
+module Ramon::CalendarioConteudo # rubocop:disable Metrics/ModuleLength -- plano + mês + horários da rodada; dividir se ganhar outra frente
   OCUPA_SLOT = %w[agendado publicando publicado].freeze
   # Peças que aparecem no Calendário: as que têm (ou tiveram) data de sair.
   PECAS_NO_CALENDARIO = %w[agendado publicando publicado falhou].freeze
