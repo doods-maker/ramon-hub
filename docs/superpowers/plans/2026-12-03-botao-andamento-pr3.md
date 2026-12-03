@@ -46,6 +46,7 @@
 - Produces:
   - `Ramon::Andamento::Mensagem.rascunho(resultado, senha: nil) -> String` = `"Oi, #{primeiro_nome}!\n\n#{texto(...)}"`, com a linha `SENHA_ESQUECIDA` trocada por `SENHA_ESQUECIDA_ESCRITORIO = 'Se esqueceu a senha, me avise que eu te mando uma nova.'` (sem senha nova).
   - `Ramon::Andamento.buscar_clientes(termo, advbox: Ramon::AdvboxClient) -> Array<{ id: Integer, nome: String, cidade: String|nil }>` (máx. 10; `[]` se termo curto, 404 ou nada).
+  - `Ramon::Andamento.rascunho(account, telefone: nil, customer_id: nil, advbox: Ramon::AdvboxClient) -> { situacao: 'ok'|'escolher'|'sem_processo'|'advbox_fora', texto: String|nil }` — a interface única do botão (codebase-design, 03/12): consulta, mapeia a situação (`:nao_identificado`/`:varios_clientes` ou sem telefone e sem customer_id → `'escolher'`, sem chamar o ADVBOX no último caso), gera a senha (`senha_provisoria` quando `:ok` e há `painel_url`) e monta `Mensagem.rascunho`. `texto` só no `'ok'`.
 
 - [ ] **Step 1: Specs que falham**
 
@@ -67,6 +68,14 @@ it 'nome sem acento/minúsculo busca por name' # buscar_clientes('maria', advbox
 it 'termo curto não chama o ADVBOX' # buscar_clientes('ma', advbox:) == [] e advbox.chamadas vazio
 it '404 vira lista vazia; nunca devolve CPF, telefone ou notes' # chaves só [:id, :nome, :cidade]
 it 'no máximo 10'
+
+# andamento_spec.rb — describe '.rascunho' (fake do ADVBOX + PortalCliente reais, sem stub interno)
+it 'pelo telefone: ok, "Oi, <nome>!" e senha provisória de quem nunca entrou' # create(:portal_cliente, advbox_customer_id: id, convidado_em:); texto inclui 'senha provisória:'; a senha passa a valer
+it 'por customer_id: ok e também gera a senha (decisão Eduardo 03/12)'
+it 'quem já entrou: sem senha nova e "Se esqueceu a senha, me avise que eu te mando uma nova."'
+it 'não identificado / vários clientes: escolher, sem texto'
+it 'sem telefone e sem customer_id: escolher sem chamar o ADVBOX' # advbox.chamadas vazio
+it 'sem processo / ADVBOX fora: só a situação'
 ```
 
 - [ ] **Step 2:** Rodar só pelo CI (sem Ruby local) — o red é conferido pela leitura; seguir.
@@ -82,20 +91,18 @@ it 'no máximo 10'
 - Test: `spec/controllers/api/v1/accounts/ramon_andamento_controller_spec.rb` (request spec, como `ramon_ia_conversas_controller_spec.rb`)
 
 **Interfaces:**
-- Consumes: `Ramon::Andamento.consultar(account, telefone:/customer_id:)`, `.senha_provisoria(account, customer_id)`, `.buscar_clientes(termo)`, `Mensagem.rascunho(resultado, senha:)`.
+- Consumes: `Ramon::Andamento.rascunho(account, telefone:, customer_id:)` e `.buscar_clientes(termo)` (Task 1). O controlador só traduz HTTP: nada de consultar, senha ou texto nele.
 - Produces (o `:conversation_id` é o `display_id`):
   - `GET /api/v1/accounts/:account_id/ramon_andamento/:conversation_id[?customer_id=N]` → `{ situacao: 'ok', texto: String }` | `{ situacao: 'escolher' }` | `{ situacao: 'sem_processo' }` | `{ situacao: 'advbox_fora' }`.
   - `GET /api/v1/accounts/:account_id/ramon_andamento/:conversation_id/clientes?q=termo` → `{ clientes: [{ id, nome, cidade }] }`.
 
-- [ ] **Step 1: Specs que falham** (stubar `Ramon::Andamento.consultar`, `.senha_provisoria`, `.buscar_clientes`):
+- [ ] **Step 1: Specs que falham** (stubar só `Ramon::Andamento.rascunho` e `.buscar_clientes` — a lógica é testada na Task 1):
 
 ```ruby
 it 'agente sem acesso à caixa: 401'
 it 'caixa comercial (portaria_enabled false): 404, mesmo admin'
-it 'pelo telefone do contato: ok com o rascunho e senha provisória' # consultar com telefone: contato.phone_number; senha_provisoria(account, cliente_id) chamado; texto inclui 'Oi, Maria!' e a senha
-it 'com customer_id: consulta por ele e também gera a senha (decisão Eduardo 03/12)' # consultar(account, customer_id: '1'→1); senha_provisoria chamado
-it 'não identificado / vários clientes / contato sem telefone: escolher' # contato sem telefone não chama consultar
-it 'sem processo e ADVBOX fora: só a situação, sem texto'
+it 'sem customer_id: rascunho pelo telefone do contato' # rascunho(account, telefone: contato.phone_number, customer_id: nil); body == o hash devolvido
+it 'com customer_id: rascunho por ele' # rascunho(account, telefone: contato.phone_number, customer_id: 1) ('1' → Integer)
 it 'clientes: devolve a busca' # { 'clientes' => [{ 'id' => 1, 'nome' => 'MARIA DA SILVA', 'cidade' => 'TUBARÃO' }] }
 ```
 
