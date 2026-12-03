@@ -208,6 +208,18 @@ describe('PecaPainel fora do hub, story e só leitura', () => {
     await flushPromises();
     expect(w.find('[data-testid="story-previa"]').exists()).toBe(true);
     expect(w.text()).toContain('RAMON.CONTEUDO.STORY_CHAMADA');
+    expect(w.find('[data-testid="story-previa"] img').attributes('alt')).toBe(
+      'RAMON.CONTEUDO.STORY_CHAMADA'
+    );
+  });
+
+  it('carrossel tem o bloco de refazer cards', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: { ...montada, tipo: 'carrossel' },
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="refazer"]').exists()).toBe(true);
   });
 
   it('refazer cards só para carrossel/estático', async () => {

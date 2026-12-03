@@ -256,7 +256,7 @@ watch(
         <img
           v-if="peca.story.imagem"
           :src="peca.story.imagem"
-          alt=""
+          :alt="t('RAMON.CONTEUDO.STORY_CHAMADA')"
           class="aspect-[9/16] w-14 rounded-md object-cover"
         />
         <video
@@ -322,7 +322,11 @@ watch(
         />
       </template>
       <div
-        v-if="podeEditar && peca.status === 'montado' && peca.tipo !== 'reel'"
+        v-if="
+          podeEditar &&
+          peca.status === 'montado' &&
+          ['carrossel', 'estatico'].includes(peca.tipo)
+        "
         data-testid="refazer"
         :class="SECAO"
         class="flex flex-wrap items-center gap-3 text-sm text-n-slate-12"
