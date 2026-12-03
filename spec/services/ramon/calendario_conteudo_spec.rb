@@ -175,4 +175,56 @@ RSpec.describe Ramon::CalendarioConteudo do
     expect { described_class.gravar_roteiro(account, roteiro: 'x', novidade: true) }
       .to raise_error(described_class::Erro, 'Nenhum horário de Reel livre no Calendário.')
   end
+
+  describe '.reservar_temas' do
+    # Cada chamada num instante próprio (índice único inicio + formato).
+    let(:contador) { [0] }
+
+    def livre(**attrs)
+      contador[0] += 1
+      create(:conteudo_slot, account: account, inicio: agora + 3.days + contador[0].hours, tema: 'Pauta livre', **attrs)
+    end
+
+    it 'reserva tema e tese em "Pauta livre" sem marcar editado_em' do
+      slot = livre
+
+      resultado = described_class.reservar_temas(account, [{ slot_id: slot.id, tema: 'Quem tem direito', tese: 'auxilio-acidente' }])
+
+      expect(resultado).to eq(reservados: 1, ignorados: 0)
+      expect(slot.reload).to have_attributes(tema: 'Quem tem direito', tese: 'auxilio-acidente', editado_em: nil)
+    end
+
+    it 'aceita horário com tema vazio e chaves em texto' do
+      slot = livre(tema: nil)
+
+      resultado = described_class.reservar_temas(account, [{ 'slot_id' => slot.id, 'tema' => 'Novo' }])
+
+      expect(resultado).to eq(reservados: 1, ignorados: 0)
+      expect(slot.reload.tema).to eq 'Novo'
+    end
+
+    it 'ignora editado à mão, tema já definido, roteiro aprovado, gravado, passado e outra conta' do
+      ignorados = [
+        livre(editado_em: Time.current),
+        create(:conteudo_slot, account: account, inicio: agora + 4.days, tema: 'Já definido'),
+        livre(roteiro_aprovado: true),
+        livre(gravado: true),
+        create(:conteudo_slot, account: account, inicio: agora - 1.day, tema: 'Pauta livre'),
+        create(:conteudo_slot, inicio: agora + 3.days, tema: 'Pauta livre')
+      ]
+
+      resultado = described_class.reservar_temas(account, ignorados.map { |s| { slot_id: s.id, tema: 'Reservado' } })
+
+      expect(resultado).to eq(reservados: 0, ignorados: 6)
+      expect(ignorados.map { |s| s.reload.tema }).not_to include('Reservado')
+    end
+
+    it 'tema vazio levanta Erro e não grava nada' do
+      slot = livre
+
+      expect { described_class.reservar_temas(account, [{ slot_id: slot.id, tema: 'Ok' }, { slot_id: livre.id, tema: ' ' }]) }
+        .to raise_error(described_class::Erro, 'tema obrigatório')
+      expect(slot.reload.tema).to eq 'Pauta livre'
+    end
+  end
 end

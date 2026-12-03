@@ -207,6 +207,7 @@ RSpec.describe 'Public Conteudo API', type: :request do
   describe 'rotina: calendário e roteiros' do
     let(:url_calendario) { '/public/api/v1/conteudo/calendario' }
     let(:url_roteiros) { '/public/api/v1/conteudo/roteiros' }
+    let(:url_reservas) { '/public/api/v1/conteudo/slots/temas' }
 
     it 'calendario devolve slots do período e os recentes' do
       dentro = create(:conteudo_slot, account: account, inicio: Time.find_zone('America/Sao_Paulo').parse('2026-12-10 23:30'),
@@ -288,6 +289,36 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(response).to have_http_status(:unauthorized)
       post url_roteiros, params: { roteiro: 'x' }.to_json, headers: headers.merge('X-Conteudo-Token' => 'x')
       expect(response).to have_http_status(:unauthorized)
+      post url_reservas, params: { reservas: [] }.to_json, headers: headers.merge('X-Conteudo-Token' => 'x')
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    describe 'reserva de temas' do
+      it 'reserva em "Pauta livre" e conta os ignorados' do
+        livre = create(:conteudo_slot, account: account, tema: 'Pauta livre')
+        definido = create(:conteudo_slot, account: account, tema: 'Já definido')
+
+        post url_reservas, params: { reservas: [{ slot_id: livre.id, tema: 'Quem tem direito', tese: 'auxilio-acidente' },
+                                                { slot_id: definido.id, tema: 'Outro' }] }.to_json, headers: headers
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq('reservados' => 1, 'ignorados' => 1)
+        expect(livre.reload).to have_attributes(tema: 'Quem tem direito', tese: 'auxilio-acidente', editado_em: nil)
+        expect(definido.reload.tema).to eq 'Já definido'
+      end
+
+      it 'tema vazio → 422 e nada gravado' do
+        livre = create(:conteudo_slot, account: account, tema: 'Pauta livre')
+        post url_reservas, params: { reservas: [{ slot_id: livre.id, tema: ' ' }] }.to_json, headers: headers
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['error']).to eq 'tema obrigatório'
+        expect(livre.reload.tema).to eq 'Pauta livre'
+      end
+
+      it 'sem a lista de reservas → 422' do
+        post url_reservas, params: {}.to_json, headers: headers
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
     end
   end
 

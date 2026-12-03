@@ -863,6 +863,7 @@ Rails.application.routes.draw do
         patch 'conteudo/pecas/:slug/publicada', to: 'conteudo#publicada'
         get  'conteudo/calendario', to: 'conteudo#calendario'
         post 'conteudo/roteiros',   to: 'conteudo#roteiro'
+        post 'conteudo/slots/temas', to: 'conteudo#reservar_temas'
         get  'conteudo/temas',      to: 'conteudo#temas'
         post 'conteudo/temas',      to: 'conteudo#registrar_temas'
         # Hook da esteira: pedidos de permissão (ADR 0014).
