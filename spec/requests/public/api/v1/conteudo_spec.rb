@@ -290,4 +290,46 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
   end
+
+  describe 'memória de temas' do
+    let(:url_temas) { '/public/api/v1/conteudo/temas' }
+    let(:entregue) { { data: '2026-12-01', formato: 'carrossel', tese: 'auxilio-acidente', texto: 'Quem tem direito' } }
+
+    it 'rejeita token errado (GET e POST)', :aggregate_failures do
+      get url_temas, headers: headers.merge('X-Conteudo-Token' => 'x')
+      expect(response).to have_http_status(:unauthorized)
+      post url_temas, params: { fila_add: ['x'] }.to_json, headers: headers.merge('X-Conteudo-Token' => 'x')
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'registra com origem rotina, idempotente, e consulta', :aggregate_failures do
+      corpo = { entregues: [entregue], fila_add: ['Tema solto', { texto: 'Com fato', status: 'pronto-para-pauta' }] }.to_json
+      post url_temas, params: corpo, headers: headers
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body).to eq('gravados' => 3, 'removidos' => 0)
+      post url_temas, params: corpo, headers: headers
+      expect(response.parsed_body).to eq('gravados' => 0, 'removidos' => 0)
+      expect(account.conteudo_temas.pluck(:origem).uniq).to eq ['rotina']
+
+      travel_to(Time.zone.parse('2026-12-03 12:00')) do
+        get url_temas, params: { dias: 60 }, headers: headers
+        expect(response.parsed_body['entregues'].first).to include('data' => '2026-12-01', 'texto' => 'Quem tem direito')
+        expect(response.parsed_body['fila'].pluck('texto')).to contain_exactly('Tema solto', 'Com fato')
+      end
+    end
+
+    it 'remove da fila pelo id e ignora inexistente', :aggregate_failures do
+      tema = create(:conteudo_tema, account: account)
+      post url_temas, params: { fila_remove: [tema.id, 0] }.to_json, headers: headers
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body).to eq('gravados' => 0, 'removidos' => 1)
+    end
+
+    it 'dado inválido devolve 422 e não grava', :aggregate_failures do
+      post url_temas, params: { entregues: [entregue.merge(data: 'ontem')], fila_add: ['Bom'] }.to_json, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to match(/Data inválida/)
+      expect(account.conteudo_temas.count).to eq 0
+    end
+  end
 end
