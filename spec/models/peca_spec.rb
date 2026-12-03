@@ -43,4 +43,55 @@ RSpec.describe Peca do
     expect(build(:peca, status: 'montando', montagem_iniciada_em: 16.minutes.ago)).to be_travada
     expect(build(:peca, status: 'montando', montagem_iniciada_em: 5.minutes.ago)).not_to be_travada
   end
+
+  describe 'reel e story de chamada' do
+    let(:quando) { Time.zone.local(2026, 12, 10, 12, 0) }
+    let(:mae) { create(:peca, status: 'montado') }
+
+    it 'aceita reel e story' do
+      expect(build(:peca, :reel)).to be_valid
+      expect(build(:peca, :story, mae: create(:peca))).to be_valid
+      expect(build(:peca, tipo: 'video')).not_to be_valid
+    end
+
+    it 'agendar a mãe agenda o story montado 30 min depois' do
+      story = create(:peca, :story, mae: mae)
+      mae.agendar!(quando)
+      expect(mae.reload).to have_attributes(status: 'agendado', agendado_para: quando)
+      expect(story.reload).to have_attributes(status: 'agendado', agendado_para: quando + 30.minutes)
+    end
+
+    it 'agendar a mãe sem story ou com story não montado não falha' do
+      story = create(:peca, :story, mae: mae, status: 'publicado')
+      expect { mae.agendar!(quando) }.not_to raise_error
+      expect(story.reload.status).to eq 'publicado'
+      expect { create(:peca, status: 'montado').agendar!(quando) }.not_to raise_error
+    end
+
+    it 'cancelar a mãe devolve o story para montado' do
+      story = create(:peca, :story, mae: mae)
+      mae.agendar!(quando)
+      mae.cancelar_agendamento!
+      expect(mae.reload).to have_attributes(status: 'montado', agendado_para: nil)
+      expect(story.reload).to have_attributes(status: 'montado', agendado_para: nil)
+    end
+
+    it 'marcar_publicada leva mãe e story para publicado' do
+      story = create(:peca, :story, mae: mae)
+      mae.marcar_publicada!('https://instagram.com/reel/abc')
+      expect(mae.reload).to have_attributes(status: 'publicado', permalink: 'https://instagram.com/reel/abc',
+                                            publicado_fora: true, ig_media_id: nil)
+      expect(story.reload).to have_attributes(status: 'publicado', publicado_fora: true)
+    end
+
+    it 'marcar_publicada recusa peça em pauta' do
+      expect { create(:peca, status: 'rascunho').marcar_publicada!('x') }.to raise_error(Peca::TransicaoInvalida)
+    end
+
+    it 'do_quadro não traz stories' do
+      story = create(:peca, :story, mae: mae)
+      expect(described_class.do_quadro).to include(mae)
+      expect(described_class.do_quadro).not_to include(story)
+    end
+  end
 end
