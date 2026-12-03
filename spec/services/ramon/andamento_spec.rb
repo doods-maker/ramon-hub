@@ -201,6 +201,101 @@ RSpec.describe Ramon::Andamento do
     end
   end
 
+  describe '.buscar_clientes' do
+    let(:maria) { { 'id' => 2, 'name' => 'MARIA DA SILVA', 'identification' => '222.555.888-46', 'city' => 'IMBITUBA' } }
+    let(:clientes) { [joao.merge('city' => 'TUBARÃO'), maria] }
+
+    def buscar(termo) = described_class.buscar_clientes(termo, advbox: advbox)
+
+    it 'CPF formatado busca por identification e confere exato' do
+      expect(buscar('111.444.777-35')).to eq([{ id: 1, nome: 'JOAO DA SILVA', cidade: 'TUBARÃO' }])
+    end
+
+    it 'nome sem acento/minúsculo busca por name' do
+      expect(buscar('maria').map { |c| c[:id] }).to eq([2])
+    end
+
+    it 'termo curto não chama o ADVBOX' do
+      expect(buscar('ma')).to eq([])
+      expect(advbox.chamadas).to be_empty
+    end
+
+    it '404 vira lista vazia; nunca devolve CPF, telefone ou notes', :aggregate_failures do
+      expect(buscar('zzzz')).to eq([])
+      expect(buscar('joao').first.keys).to eq(%i[id nome cidade])
+      expect(buscar('joao').to_s).not_to include('111.444', '99999-0001', 'Senha')
+    end
+
+    context 'with mais de 10 homônimos' do
+      let(:clientes) { Array.new(12) { |i| maria.merge('id' => 100 + i) } }
+
+      it 'no máximo 10' do
+        expect(buscar('maria').size).to eq(10)
+      end
+    end
+  end
+
+  describe '.rascunho (botão Andamento)' do
+    let(:agora) { Time.current }
+
+    def rascunho(**ids) = described_class.rascunho(account, advbox: advbox, **ids)
+
+    it 'pelo telefone: ok, "Oi, <nome>!" e senha provisória de quem nunca entrou', :aggregate_failures do
+      painel = create(:portal_cliente, account: account, cpf: cpf, advbox_customer_id: 1, convidado_em: agora)
+      r = rascunho(telefone: '5548999990001')
+      expect(r[:situacao]).to eq('ok')
+      expect(r[:texto]).to start_with("Oi, Joao!\n\n")
+      senha = r[:texto][/senha provisória: (\d{6})/, 1]
+      expect(senha).to be_present
+      expect(painel.reload.authenticate_senha(senha)).to be_truthy
+    end
+
+    it 'por customer_id: ok e também gera a senha, ignorando o telefone', :aggregate_failures do
+      create(:portal_cliente, account: account, cpf: cpf, advbox_customer_id: 1, convidado_em: agora)
+      r = rascunho(customer_id: 1, telefone: '5511900000000')
+      expect(r[:situacao]).to eq('ok')
+      expect(r[:texto]).to include('senha provisória:')
+    end
+
+    it 'quem já entrou: sem senha nova e "me avise que eu te mando uma nova"', :aggregate_failures do
+      create(:portal_cliente, account: account, cpf: cpf, advbox_customer_id: 1, convidado_em: agora, ultimo_acesso_em: 1.day.ago)
+      texto = rascunho(telefone: '5548999990001')[:texto]
+      expect(texto).to include('3. Digite a sua senha')
+      expect(texto).not_to include('senha provisória')
+      expect(texto).to end_with('Se esqueceu a senha, me avise que eu te mando uma nova.')
+    end
+
+    context 'with telefone compartilhado' do
+      let(:clientes) { [joao, joao.merge('id' => 2, 'name' => 'MARIA DA SILVA', 'identification' => '222.555.888-46')] }
+
+      it 'varios_clientes: escolher, sem texto' do
+        expect(rascunho(telefone: '5548999990001')).to eq(situacao: 'escolher', texto: nil)
+      end
+    end
+
+    it 'não identificado: escolher, sem texto' do
+      expect(rascunho(telefone: '5511988887777')).to eq(situacao: 'escolher', texto: nil)
+    end
+
+    it 'sem telefone e sem customer_id: escolher sem chamar o ADVBOX', :aggregate_failures do
+      expect(rascunho).to eq(situacao: 'escolher', texto: nil)
+      expect(advbox.chamadas).to be_empty
+    end
+
+    context 'with cliente sem processo' do
+      let(:processos) { {} }
+
+      it 'só a situação' do
+        expect(rascunho(customer_id: 1)).to eq(situacao: 'sem_processo', texto: nil)
+      end
+    end
+
+    it 'ADVBOX fora: só a situação' do
+      fora = Ramon::AdvboxFake.new(clientes: clientes, processos: processos, fora: true)
+      expect(described_class.rascunho(account, telefone: '5548999990001', advbox: fora)).to eq(situacao: 'advbox_fora', texto: nil)
+    end
+  end
+
   it 'nunca expõe notes, CPF ou telefone no resultado' do
     texto = consultar(telefone: '5548999990001').to_h.to_s
     expect(texto).not_to include('Senha')

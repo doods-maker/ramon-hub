@@ -52,6 +52,35 @@ RSpec.describe Ramon::Andamento::Mensagem do
     expect(described_class.bloco(delicado.merge(assunto: nil), painel)).to eq('saiu uma decisão no seu processo, e a advogada vai te explicar.')
   end
 
+  describe '.rascunho (botão Andamento, voz do escritório)' do
+    def resultado(proc = processo, painel_url: nil)
+      Ramon::Andamento::Resultado.new(situacao: :ok, cliente: { id: 1, primeiro_nome: 'Maria' }, processos: [proc], painel_url: painel_url)
+    end
+
+    it 'nome, texto pronto, sem apresentação nem fecho', :aggregate_failures do
+      r = resultado
+      expect(described_class.rascunho(r)).to eq("Oi, Maria!\n\n#{described_class.texto([processo], nil)}")
+      expect(described_class.rascunho(r)).not_to include('assistente virtual', 'Se quiser falar com a Recepção', '😊')
+    end
+
+    it 'fase delicada traz só a frase da decisão daquele processo' do
+      delicado = processo.merge(delicado: true, o_que_esperar: nil)
+      expect(described_class.rascunho(resultado(delicado)))
+        .to eq("Oi, Maria!\n\nAuxílio-acidente: saiu uma decisão no seu processo, e a advogada vai te explicar.")
+    end
+
+    it 'sem senha nova: "me avise que eu te mando uma nova"', :aggregate_failures do
+      texto = described_class.rascunho(resultado(painel_url: painel))
+      expect(texto).to include('3. Digite a sua senha')
+      expect(texto).to end_with('Se esqueceu a senha, me avise que eu te mando uma nova.')
+      expect(texto).not_to include('a Recepção te manda')
+    end
+
+    it 'com senha: passo 3 com a senha provisória' do
+      expect(described_class.rascunho(resultado(painel_url: painel), senha: '482913')).to include('3. Digite esta senha provisória: 482913')
+    end
+  end
+
   it 'sem acesso ao Painel: sem link e a frase do painel vira o aviso da equipe' do
     docs = processo.merge(fase: 'Documentos', fase_desde: nil,
                           o_que_esperar: 'Pedimos alguns documentos. Veja a lista no seu Painel do Cliente e envie pela câmera.')

@@ -11,6 +11,8 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
   SYNC = Ramon::PortalSyncService
   DECISAO = 'Saiu uma decisão'.freeze
   Resultado = Data.define(:situacao, :cliente, :processos, :painel_url)
+  SITUACAO_BOTAO = { ok: 'ok', nao_identificado: 'escolher', varios_clientes: 'escolher', sem_processo: 'sem_processo',
+                     advbox_fora: 'advbox_fora' }.freeze
 
   class << self
     def consultar(account, telefone: nil, cpf: nil, customer_id: nil, advbox: Ramon::AdvboxClient)
@@ -31,6 +33,32 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
       return unless cliente&.convidado_em.present? && !cliente.suspenso? && cliente.ultimo_acesso_em.nil?
 
       cliente.gerar_senha_provisoria!
+    end
+
+    # Rascunho do botão "Andamento" (caixa do escritório): consulta, mapeia a situação e monta o texto na voz do escritório.
+    # Com customer_id (cliente escolhido na lista) o telefone é ignorado. Senha provisória só de quem nunca entrou.
+    def rascunho(account, telefone: nil, customer_id: nil, advbox: Ramon::AdvboxClient)
+      return { situacao: 'escolher', texto: nil } if telefone.blank? && customer_id.blank?
+
+      r = consultar(account, telefone: (telefone if customer_id.blank?), customer_id: customer_id, advbox: advbox)
+      situacao = SITUACAO_BOTAO.fetch(r.situacao)
+      return { situacao: situacao, texto: nil } unless r.situacao == :ok
+
+      senha = senha_provisoria(account, r.cliente[:id]) if r.painel_url
+      { situacao: situacao, texto: Mensagem.rascunho(r, senha: senha) }
+    end
+
+    # Lista para o atendente escolher o cliente: só id, nome e cidade (nunca CPF, telefone ou notes). Máx. 10.
+    def buscar_clientes(termo, advbox: Ramon::AdvboxClient)
+      achados = if digitos(termo).size == 11
+                  por_cpf(advbox, digitos(termo))
+                else
+                  nome = I18n.transliterate(termo.to_s).strip
+                  nome.size < 3 ? [] : lista(advbox.customers(name: nome, limit: 10))
+                end
+      achados.first(10).map { |c| { id: c['id'], nome: c['name'], cidade: c['city'] } }
+    rescue Ramon::AdvboxClient::NotFoundError
+      []
     end
 
     # Telefone canônico: só dígitos, sem o 55, sem o 9 do celular (DDD + 8). Sem DDD não identifica ninguém.
