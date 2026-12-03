@@ -15,7 +15,7 @@
 - Só em conversa de caixa com `inboxes.portaria_enabled` (caixa do escritório); fora dela a rota responde 404 e o botão não aparece.
 - Quem pode: quem já pode ver a conversa (`authorize conversa, :show?`) — Gabriela, Thais, advogada atribuída, admin.
 - Voz do escritório: sem "assistente virtual", sem assinatura, sem emoji de apresentação, sem o fecho "Se quiser falar com a Recepção": `"Oi, <primeiro nome>!\n\n" + Mensagem.texto(...)`.
-- Senha provisória do Painel só quando a identificação veio do **telefone do contato** (regra do PR #375). Cliente escolhido na busca (`customer_id`) → variante "3. Digite a sua senha".
+- Senha provisória do Painel no rascunho do botão **sempre que o cliente nunca entrou** (`Ramon::Andamento.senha_provisoria`), seja pelo telefone, seja pelo cliente escolhido na busca — decisão do Eduardo (03/12): quem atende confere pelas mensagens quem é o cliente antes de enviar. Quem já entrou → "3. Digite a sua senha" e, na voz do escritório, a última linha é **"Se esqueceu a senha, me avise que eu te mando uma nova."** (a IA segue com a regra do PR #375: senha só pelo telefone).
 - Nada sai sozinho: o texto vai para o editor; a pessoa envia.
 - `:sem_processo` / `:advbox_fora` → aviso curto, nada no editor. `:nao_identificado` / `:varios_clientes` (ou contato sem telefone) → abre a busca "CPF ou nome do cliente".
 - Lista da busca: nome + cidade do ADVBOX, no máximo 10, só para quem atende (nunca CPF, telefone ou notes na resposta).
@@ -44,7 +44,7 @@
 **Interfaces:**
 - Consumes: `Ramon::Andamento::Resultado` (`situacao`, `cliente: { id, primeiro_nome }`, `processos`, `painel_url`), `Mensagem.texto(processos, painel_url, senha:)`.
 - Produces:
-  - `Ramon::Andamento::Mensagem.rascunho(resultado, senha: nil) -> String` = `"Oi, #{primeiro_nome}!\n\n#{texto(...)}"`.
+  - `Ramon::Andamento::Mensagem.rascunho(resultado, senha: nil) -> String` = `"Oi, #{primeiro_nome}!\n\n#{texto(...)}"`, com a linha `SENHA_ESQUECIDA` trocada por `SENHA_ESQUECIDA_ESCRITORIO = 'Se esqueceu a senha, me avise que eu te mando uma nova.'` (sem senha nova).
   - `Ramon::Andamento.buscar_clientes(termo, advbox: Ramon::AdvboxClient) -> Array<{ id: Integer, nome: String, cidade: String|nil }>` (máx. 10; `[]` se termo curto, 404 ou nada).
 
 - [ ] **Step 1: Specs que falham**
@@ -57,6 +57,8 @@ it 'rascunho na voz do escritório: nome, texto pronto, sem apresentação nem f
   expect(described_class.rascunho(r)).not_to include('assistente virtual', 'Se quiser falar com a Recepção', '😊')
 end
 it 'rascunho com fase delicada traz só a frase da decisão daquele processo' # processo.merge(delicado: true, o_que_esperar: nil)
+it 'rascunho sem senha nova: "Se esqueceu a senha, me avise que eu te mando uma nova."' # com painel_url, senha: nil; e não inclui 'a Recepção te manda'
+it 'rascunho com senha: passo 3 com a senha provisória' # senha: '482913'
 
 # andamento_spec.rb — describe '.buscar_clientes'
 # fake com clientes [{ 'id' => 1, 'name' => 'MARIA DA SILVA', 'identification' => '111.444.777-35', 'city' => 'TUBARÃO' }, ...]
@@ -90,8 +92,8 @@ it 'no máximo 10'
 ```ruby
 it 'agente sem acesso à caixa: 401'
 it 'caixa comercial (portaria_enabled false): 404, mesmo admin'
-it 'pelo telefone do contato: ok com o rascunho e senha provisória' # consultar com telefone: contato.phone_number; senha_provisoria chamado; texto inclui 'Oi, Maria!'
-it 'com customer_id: consulta por ele e NÃO gera senha' # expect(Ramon::Andamento).not_to have_received(:senha_provisoria)
+it 'pelo telefone do contato: ok com o rascunho e senha provisória' # consultar com telefone: contato.phone_number; senha_provisoria(account, cliente_id) chamado; texto inclui 'Oi, Maria!' e a senha
+it 'com customer_id: consulta por ele e também gera a senha (decisão Eduardo 03/12)' # consultar(account, customer_id: '1'→1); senha_provisoria chamado
 it 'não identificado / vários clientes / contato sem telefone: escolher' # contato sem telefone não chama consultar
 it 'sem processo e ADVBOX fora: só a situação, sem texto'
 it 'clientes: devolve a busca' # { 'clientes' => [{ 'id' => 1, 'nome' => 'MARIA DA SILVA', 'cidade' => 'TUBARÃO' }] }
