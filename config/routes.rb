@@ -424,6 +424,8 @@ Rails.application.routes.draw do
             post :desfazer
           end
           get 'ramon_ia_conversas/:conversation_id', to: 'ramon_ia_conversas#show'
+          get 'ramon_andamento/:conversation_id', to: 'ramon_andamento#show'
+          get 'ramon_andamento/:conversation_id/clientes', to: 'ramon_andamento#clientes'
           resource :ramon_google_agenda, only: [:show, :destroy], controller: 'ramon_google_agenda' do
             post :autorizacao
           end

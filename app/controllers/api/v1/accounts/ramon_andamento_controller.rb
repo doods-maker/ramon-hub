@@ -1,0 +1,22 @@
+# Botão "Andamento" da conversa da caixa do escritório: rascunho do andamento do processo (ADVBOX) e busca de cliente.
+# :conversation_id = display_id. Só traduz HTTP; a lógica é de Ramon::Andamento.
+class Api::V1::Accounts::RamonAndamentoController < Api::V1::Accounts::BaseController
+  before_action :conversa
+
+  def show
+    render json: Ramon::Andamento.rascunho(Current.account, telefone: @conversa.contact&.phone_number,
+                                                            customer_id: Integer(params[:customer_id], exception: false))
+  end
+
+  def clientes
+    render json: { clientes: Ramon::Andamento.buscar_clientes(params[:q].to_s) }
+  end
+
+  private
+
+  def conversa
+    @conversa = Current.account.conversations.find_by!(display_id: params[:conversation_id])
+    authorize @conversa, :show?
+    head :not_found unless @conversa.inbox.portaria_enabled?
+  end
+end
