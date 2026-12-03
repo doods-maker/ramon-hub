@@ -8,6 +8,7 @@ class ConteudoTema < ApplicationRecord
 
   belongs_to :account
 
+  before_validation :padrao_status
   before_validation :gerar_chave
 
   validates :tipo, inclusion: { in: TIPOS }
@@ -15,7 +16,7 @@ class ConteudoTema < ApplicationRecord
   validates :data, presence: true, if: -> { tipo == 'entregue' }
   validates :status, inclusion: { in: STATUS_FILA }, if: -> { tipo == 'fila' }
   validates :origem, inclusion: { in: ORIGENS }
-  validates :chave, uniqueness: { scope: :account_id }
+  validates :chave, uniqueness: { scope: :account_id, message: 'já existe um tema igual' } # rubocop:disable Rails/I18nLocaleTexts
 
   scope :entregues, -> { where(tipo: 'entregue') }
   scope :fila, -> { where(tipo: 'fila') }
@@ -28,6 +29,10 @@ class ConteudoTema < ApplicationRecord
   end
 
   private
+
+  def padrao_status
+    self.status = 'aguardando-fato' if tipo == 'fila' && status.blank?
+  end
 
   def gerar_chave
     self.chave = self.class.chave_de(tipo: tipo, data: data, tese: tese, texto: texto)

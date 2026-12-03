@@ -10,9 +10,10 @@ class Api::V1::Accounts::RamonTemasController < Api::V1::Accounts::BaseControlle
   end
 
   def create
-    tema = Current.account.conteudo_temas.new(tema_params.merge(tipo: 'fila', origem: 'hub'))
-    tema.status = 'aguardando-fato' if tema.status.blank?
-    salvar(tema, :created)
+    tema = Ramon::MemoriaTemas.registrar(Current.account, fila_add: [tema_params.to_h], origem: 'hub')[:temas].first
+    render json: Ramon::MemoriaTemas.json(tema), status: :created
+  rescue Ramon::MemoriaTemas::Erro => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   def update
@@ -28,9 +29,9 @@ class Api::V1::Accounts::RamonTemasController < Api::V1::Accounts::BaseControlle
   private
 
   def salvar(tema, status)
-    return render json: { error: tema.errors.full_messages.to_sentence }, status: :unprocessable_entity unless tema.save
+    return render json: { error: Ramon::MemoriaTemas.mensagem_erro(tema) }, status: :unprocessable_entity unless tema.save
 
-    render json: tema.slice(:id, :tipo, :data, :formato, :tese, :texto, :status, :origem), status: status
+    render json: Ramon::MemoriaTemas.json(tema), status: status
   end
 
   def fetch_tema

@@ -94,7 +94,7 @@ class Public::Api::V1::ConteudoController < PublicController
   def registrar_temas
     resultado = Ramon::MemoriaTemas.registrar(conta, origem: 'rotina', entregues: lista(:entregues),
                                                      fila_add: lista(:fila_add), fila_remove: Array(params[:fila_remove]))
-    render json: resultado, status: :created
+    render json: resultado.slice(:gravados, :removidos), status: :created
   rescue Ramon::MemoriaTemas::Erro => e
     render_erro(e.message)
   end

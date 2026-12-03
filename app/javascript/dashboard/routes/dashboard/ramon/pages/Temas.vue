@@ -164,7 +164,7 @@ onMounted(carregar);
           v-for="f in fila"
           :key="f.id"
           data-testid="fila-item"
-          class="flex flex-col gap-2 rounded-lg border border-n-weak p-3"
+          class="flex flex-col gap-2 rounded-md border border-n-weak p-3"
         >
           <span
             data-testid="status-chip"
@@ -198,9 +198,6 @@ onMounted(carregar);
                 :aria-label="t('RAMON.TEMAS.STATUS')"
                 :class="SELECT"
               >
-                <option v-if="!STATUS[f.status]" :value="f.status">
-                  {{ f.status }}
-                </option>
                 <option v-for="(v, k) in STATUS" :key="k" :value="k">
                   {{ t(`RAMON.TEMAS.STATUS_ROTULO.${v.rotulo}`) }}
                 </option>
@@ -257,7 +254,7 @@ onMounted(carregar);
           v-for="e in filtrados"
           :key="e.id"
           data-testid="entregue"
-          class="flex flex-col gap-1 rounded-lg border border-n-weak p-3 text-sm"
+          class="flex flex-col gap-1 rounded-md border border-n-weak p-3 text-sm"
         >
           <span class="text-xs text-n-slate-10">
             <span class="font-mono tabular-nums">{{ dataBr(e.data) }}</span>

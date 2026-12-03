@@ -49,6 +49,12 @@ RSpec.describe 'Ramon Temas API', type: :request do
     expect(account.conteudo_temas.fila.find_by(texto: 'Novo tema')).to have_attributes(tese: 'ir', status: 'aguardando-fato', origem: 'hub')
   end
 
+  it 'criar devolve a linha criada', :aggregate_failures do
+    post base, params: { texto: 'Novo tema', tese: 'ir' }, headers: admin.create_new_auth_token
+    expect(response.parsed_body).to include('texto' => 'Novo tema', 'tese' => 'ir', 'status' => 'aguardando-fato', 'origem' => 'hub')
+    expect(response.parsed_body['id']).to be_present
+  end
+
   it 'criar sem texto devolve 422' do
     post base, params: { texto: '' }, headers: admin.create_new_auth_token
     expect(response).to have_http_status(:unprocessable_entity)
@@ -61,6 +67,19 @@ RSpec.describe 'Ramon Temas API', type: :request do
     delete "#{base}/#{item.id}", headers: admin.create_new_auth_token
     expect(response).to have_http_status(:no_content)
     expect(ConteudoTema.exists?(item.id)).to be(false)
+  end
+
+  it 'edição com status inválido devolve 422' do
+    patch "#{base}/#{item.id}", params: { status: 'qualquer' }, headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(item.reload.status).to eq 'aguardando-fato'
+  end
+
+  it 'edição que repete outro tema devolve 422 amigável' do
+    create(:conteudo_tema, account: account, texto: 'Outro')
+    patch "#{base}/#{item.id}", params: { texto: 'Outro' }, headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq 'Já existe um tema igual.'
   end
 
   it 'entregue não edita nem apaga (404)', :aggregate_failures do

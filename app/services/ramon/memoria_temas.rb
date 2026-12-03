@@ -15,15 +15,15 @@ module Ramon::MemoriaTemas
   # fila_add: string ou { texto, tese, status }; fila_remove: ids da fila (inexistente/de outra conta é ignorado).
   def registrar(account, origem:, entregues: [], fila_add: [], fila_remove: [])
     linhas = Array(entregues).map { |e| linha_entregue(e) } + Array(fila_add).map { |f| linha_fila(f) }
-    gravados = 0
+    temas = []
     removidos = 0
     ConteudoTema.transaction do
-      linhas.each { |attrs| gravados += 1 if gravar(account, attrs.merge(origem: origem)) }
+      temas = linhas.map { |attrs| gravar(account, attrs.merge(origem: origem)) }
       removidos = account.conteudo_temas.fila.where(id: Array(fila_remove)).delete_all
     end
-    { gravados: gravados, removidos: removidos }
+    { gravados: temas.count(&:previously_new_record?), removidos: removidos, temas: temas }
   rescue ActiveRecord::RecordInvalid => e
-    raise Erro, e.record.errors.full_messages.to_sentence
+    raise Erro, mensagem_erro(e.record)
   end
 
   def linha_entregue(item)
@@ -39,12 +39,11 @@ module Ramon::MemoriaTemas
     { tipo: 'fila', texto: item[:texto].to_s, tese: item[:tese].presence, status: item[:status].presence }
   end
 
-  # Novo: grava (true). Existente: só completa/atualiza (false).
+  # Devolve o tema: novo (grava) ou existente (só completa/atualiza).
   def gravar(account, attrs)
     tema = account.conteudo_temas.find_or_initialize_by(chave: ConteudoTema.chave_de(**attrs.slice(:tipo, :data, :tese, :texto)))
-    return atualizar_existente(tema, attrs) if tema.persisted?
-
-    tema.update!(attrs.merge(status: attrs[:status] || ('aguardando-fato' if attrs[:tipo] == 'fila')))
+    tema.persisted? ? atualizar_existente(tema, attrs) : tema.update!(attrs)
+    tema
   end
 
   # Entregue existente: completa formato/origem só se vazios. Fila existente: atualiza status/tese se vieram.
@@ -55,13 +54,17 @@ module Ramon::MemoriaTemas
                  attrs.slice(:status, :tese).compact
                end
     tema.update!(mudancas) if mudancas.any?
-    false
   end
 
   def como_hash(item)
     raise Erro, 'Item inválido.' unless item.respond_to?(:to_h)
 
     item.to_h.with_indifferent_access
+  end
+
+  # Duplicata (chave) vira "Já existe um tema igual."; o resto, as mensagens padrão.
+  def mensagem_erro(tema)
+    tema.errors.map { |e| e.attribute == :chave ? "#{e.message.upcase_first}." : e.full_message }.to_sentence
   end
 
   def json(tema)

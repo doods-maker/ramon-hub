@@ -7,8 +7,8 @@ RSpec.describe Ramon::MemoriaTemas do
   describe '.registrar' do
     it 'grava entregues e fila; reenviar não duplica (idempotente)', :aggregate_failures do
       args = { entregues: [entregue], fila_add: ['Tema solto', { texto: 'Com fato', tese: 'ir', status: 'pronto-para-pauta' }], origem: 'rotina' }
-      expect(described_class.registrar(account, **args)).to eq(gravados: 3, removidos: 0)
-      expect(described_class.registrar(account, **args)).to eq(gravados: 0, removidos: 0)
+      expect(described_class.registrar(account, **args)).to include(gravados: 3, removidos: 0)
+      expect(described_class.registrar(account, **args)).to include(gravados: 0, removidos: 0)
       expect(account.conteudo_temas.count).to eq 3
       expect(account.conteudo_temas.fila.find_by(texto: 'Tema solto')).to have_attributes(status: 'aguardando-fato', origem: 'rotina')
     end
@@ -33,7 +33,7 @@ RSpec.describe Ramon::MemoriaTemas do
       entregue_db = create(:conteudo_tema, :entregue, account: account)
       alheia = create(:conteudo_tema)
       resultado = described_class.registrar(account, fila_remove: [minha.id, entregue_db.id, alheia.id, 0], origem: 'rotina')
-      expect(resultado).to eq(gravados: 0, removidos: 1)
+      expect(resultado).to include(gravados: 0, removidos: 1)
       expect(ConteudoTema.where(id: [entregue_db.id, alheia.id]).count).to eq 2
     end
 

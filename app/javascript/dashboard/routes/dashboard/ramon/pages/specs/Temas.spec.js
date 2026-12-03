@@ -144,13 +144,6 @@ describe('Temas', () => {
     expect(textos()[1].element.value).toBe('B editado');
   });
 
-  it('status desconhecido aparece como opção de reserva', async () => {
-    const w = await montar({ fila: [fila({ status: 'novo-status' })] });
-    expect(w.find('[data-testid="fila-status"]').text()).toContain(
-      'novo-status'
-    );
-  });
-
   it('selo verde para pronto-para-pauta', async () => {
     const w = await montar({ fila: [fila({ status: 'pronto-para-pauta' })] });
     expect(w.find('[data-testid="status-chip"]').classes().join(' ')).toContain(
