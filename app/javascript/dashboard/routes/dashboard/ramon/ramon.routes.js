@@ -121,6 +121,12 @@ export const routes = [
     meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
   },
   {
+    path: frontendURL('accounts/:accountId/ramon/marketing/calendario'),
+    name: 'ramon_marketing_calendario',
+    component: () => import('./pages/Calendario.vue'),
+    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
+  },
+  {
     // Aba Tráfego: o mesmo embed dos Relatórios, apontando para o dashboard de marketing.
     path: frontendURL('accounts/:accountId/ramon/marketing/trafego'),
     name: 'ramon_marketing_trafego',
