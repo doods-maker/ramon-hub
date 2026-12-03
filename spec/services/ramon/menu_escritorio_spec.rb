@@ -338,6 +338,25 @@ RSpec.describe Ramon::MenuEscritorio do
     end
   end
 
+  describe '.passagem_obrigatoria? (fase delicada sempre vai à Recepção — smoke 03/12, conversa #62)' do
+    let(:andamento) { Struct.new(:name).new(described_class::NOME_ASSISTENTE) }
+    let(:resposta) do
+      "Oi, Volnei! Sou o assistente virtual do Ramon Antonio Advogados.\n\n" \
+        'Aposentadoria por tempo de contribuição: saiu uma decisão no seu processo, e a advogada vai te explicar.'
+    end
+
+    it 'reconhece a frase da fase delicada na resposta da IA de andamento', :aggregate_failures do
+      expect(described_class.passagem_obrigatoria?(andamento, resposta)).to be(true)
+      expect(described_class.passagem_obrigatoria?(andamento, resposta.sub('decisão no seu', 'decisão  no seu'))).to be(true)
+    end
+
+    it 'não força nada sem a frase, em outro assistente ou sem resposta', :aggregate_failures do
+      expect(described_class.passagem_obrigatoria?(andamento, 'Auxílio-acidente: seu caso está na Justiça.')).to be(false)
+      expect(described_class.passagem_obrigatoria?(Struct.new(:name).new('Atendimento'), resposta)).to be(false)
+      expect(described_class.passagem_obrigatoria?(andamento, nil)).to be(false)
+    end
+  end
+
   describe '.texto_do_handoff' do
     let(:andamento) { Struct.new(:name).new(described_class::NOME_ASSISTENTE) }
     let(:outro) { Struct.new(:name).new('Atendimento') }

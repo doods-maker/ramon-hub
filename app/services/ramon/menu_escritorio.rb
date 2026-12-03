@@ -69,6 +69,12 @@ class Ramon::MenuEscritorio
     "#{texto}\n\n#{padrao}"
   end
 
+  # Fase delicada sempre vai para a Recepção, mesmo quando a IA esquece de chamar a passagem (smoke 03/12, conversa #62:
+  # escreveu "saiu uma decisão…" e a conversa ficou Pendente). A frase vem pronta da consulta, então dá para reconhecer.
+  def self.passagem_obrigatoria?(assistant, resposta)
+    assistant&.name == NOME_ASSISTENTE && resposta.to_s.match?(frase_flexivel(Ramon::Andamento::Mensagem::DECISAO_DELICADA))
+  end
+
   def self.frase_flexivel(frase)
     palavras = frase.to_s.strip.delete_suffix('.').split.map { |p| Regexp.escape(p) }
     Regexp.new("#{palavras.join('\s+')}\\.?", Regexp::IGNORECASE)
