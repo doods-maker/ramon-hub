@@ -144,12 +144,22 @@ module Ramon::PortalTexto # rubocop:disable Metrics/ModuleLength
                        'PROCEDIMENTO COMUM', 'PROCEDIMENTO COMUM CIVEL', 'TAREFAS ADMINISTRATIVAS'].freeze
   SIGLAS = /\b(inss|pcd|irpf|rpv|fgts|ctps|dpvat)\b/
 
+  # Tipo gravado sem acento no ADVBOX ("AUXILIO ACIDENTE"): o cliente lê com acento e hífen.
+  # ponytail: só as palavras das teses do escritório; tipo novo sem acento sai como está — acrescentar aqui.
+  ACENTOS = {
+    'auxilio acidente' => 'auxílio-acidente', 'auxilio doenca' => 'auxílio-doença', 'auxilio' => 'auxílio',
+    'doenca' => 'doença', 'pensao' => 'pensão', 'isencao' => 'isenção', 'beneficio' => 'benefício',
+    'contribuicao' => 'contribuição', 'revisao' => 'revisão', 'deficiencia' => 'deficiência', 'salario' => 'salário',
+    'previdenciario' => 'previdenciário', 'rescisao' => 'rescisão', 'indenizacao' => 'indenização'
+  }.freeze
+  ACENTOS_RE = /\b(#{ACENTOS.keys.map { |k| Regexp.escape(k) }.join('|')})\b/
+
   # "AUXÍLIO-ACIDENTE - COMUM (B36)" → "Auxílio-acidente"; tipo só de procedimento → nil.
   def assunto(tipo)
     base = tipo.to_s.sub(/\s*\(.*\)\s*\z/, '').split(' - ').first.to_s.strip
     return if base.empty? || TIPOS_SEM_ASSUNTO.include?(normalizar(base))
 
-    base.downcase.capitalize.gsub(SIGLAS, &:upcase)
+    base.downcase.gsub(ACENTOS_RE) { ACENTOS[Regexp.last_match(1)] }.capitalize.gsub(SIGLAS, &:upcase)
   end
 
   # Nº com 20 dígitos = padrão CNJ; sem número, o grupo do ADVBOX decide.

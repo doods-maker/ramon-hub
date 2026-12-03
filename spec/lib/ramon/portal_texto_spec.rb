@@ -52,6 +52,15 @@ RSpec.describe Ramon::PortalTexto do
     expect(described_class.assunto(nil)).to be_nil
   end
 
+  it 'assunto gravado sem acento no ADVBOX volta com acento e hífen (smoke 03/12: "Auxilio acidente")', :aggregate_failures do
+    expect(described_class.assunto('AUXILIO ACIDENTE')).to eq 'Auxílio-acidente'
+    expect(described_class.assunto('AUXILIO DOENCA')).to eq 'Auxílio-doença'
+    expect(described_class.assunto('PENSAO POR MORTE')).to eq 'Pensão por morte'
+    expect(described_class.assunto('ISENCAO DE IRPF')).to eq 'Isenção de IRPF'
+    expect(described_class.assunto('APOSENTADORIA POR TEMPO DE CONTRIBUICAO')).to eq 'Aposentadoria por tempo de contribuição'
+    expect(described_class.assunto('BENEFICIO ASSISTENCIAL - BPC/LOAS')).to eq 'Benefício assistencial'
+  end
+
   it 'identificação: assunto + onde corre + número' do
     inss = { 'tipo' => 'AUXÍLIO-ACIDENTE - COMUM (B36)', 'numero' => '1234567890', 'fase' => 'ADMINISTRATIVO' }
     expect(described_class.identificacao(inss)).to eq ['Auxílio-acidente', 'Pedido no INSS · nº 1234567890']
