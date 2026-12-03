@@ -112,8 +112,10 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
     end
   end
 
+  # ramon: fase delicada da IA de andamento sem ela ter chamado a passagem — o texto dela + a passagem, numa mensagem só
   def v1_handoff_requested?
-    legacy_v1_handoff_token? || classifier_v1_handoff_requested?
+    legacy_v1_handoff_token? || classifier_v1_handoff_requested? ||
+      Ramon::MenuEscritorio.passagem_obrigatoria?(@assistant, @response['response'])
   end
 
   def classifier_v1_handoff_requested?

@@ -12,6 +12,8 @@ module Ramon::Andamento::Mensagem
     'Concluído' => 'o trabalho neste caso foi concluído.'
   }.freeze
   SEM_PAINEL = 'A equipe vai te avisar o que for preciso.'.freeze
+  # Fase delicada: frase fixa; Ramon::MenuEscritorio.passagem_obrigatoria? a reconhece para garantir a Recepção.
+  DECISAO_DELICADA = 'saiu uma decisão no seu processo, e a advogada vai te explicar.'.freeze
   SENHA_NOVA = 'Depois de entrar, você pode trocar a senha por outra fácil de lembrar (só números). ' \
                'Guarde esta senha e não passe para ninguém.'.freeze
   SENHA_ESQUECIDA = 'Se esqueceu a senha ou não recebeu, é só me dizer que a Recepção te manda uma nova.'.freeze
@@ -39,7 +41,7 @@ module Ramon::Andamento::Mensagem
     end
 
     def bloco(processo, painel_url)
-      return [assunto(processo), 'saiu uma decisão no seu processo, e a advogada vai te explicar.'].compact.join(' ') if processo[:delicado]
+      return [assunto(processo), DECISAO_DELICADA].compact.join(' ') if processo[:delicado]
 
       [primeira_linha(processo), *processo[:compromissos].map { |c| compromisso(c) }, esperar(processo[:o_que_esperar], painel_url)]
         .compact.join("\n")
