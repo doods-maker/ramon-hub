@@ -10,6 +10,8 @@ class Api::V1::Accounts::RamonAndamentoController < Api::V1::Accounts::BaseContr
 
   def clientes
     render json: { clientes: Ramon::Andamento.buscar_clientes(params[:q].to_s) }
+  rescue Ramon::AdvboxClient::UnavailableError, Ramon::AdvboxClient::RequestError
+    render json: { situacao: 'advbox_fora', clientes: [] }
   end
 
   private

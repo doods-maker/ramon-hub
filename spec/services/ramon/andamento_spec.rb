@@ -250,10 +250,12 @@ RSpec.describe Ramon::Andamento do
       expect(painel.reload.authenticate_senha(senha)).to be_truthy
     end
 
-    it 'por customer_id: ok e também gera a senha, ignorando o telefone', :aggregate_failures do
+    it 'por customer_id: ok e também gera a senha, ignorando o telefone (de ninguém)', :aggregate_failures do
       create(:portal_cliente, account: account, cpf: cpf, advbox_customer_id: 1, convidado_em: agora)
+      expect(rascunho(telefone: '5511900000000')).to eq(situacao: 'escolher', texto: nil) # sozinho, esse telefone não acha ninguém
       r = rascunho(customer_id: 1, telefone: '5511900000000')
       expect(r[:situacao]).to eq('ok')
+      expect(r[:texto]).to start_with("Oi, Joao!\n\n")
       expect(r[:texto]).to include('senha provisória:')
     end
 

@@ -39,6 +39,28 @@ RSpec.describe 'Ramon andamento da conversa API', type: :request do
       expect(Ramon::Andamento).to have_received(:rascunho).with(account, telefone: '+5548999990000', customer_id: 1)
     end
 
+    it 'contato sem telefone: rascunho sem telefone nem customer_id e resposta repassada', :aggregate_failures do
+      contato.update!(phone_number: nil)
+      allow(Ramon::Andamento).to receive(:rascunho).and_return({ situacao: 'escolher', texto: nil })
+      ler
+      expect(response.parsed_body).to eq('situacao' => 'escolher', 'texto' => nil)
+      expect(Ramon::Andamento).to have_received(:rascunho).with(account, telefone: nil, customer_id: nil)
+    end
+
+    it 'clientes: ADVBOX fora vira advbox_fora com lista vazia (200)', :aggregate_failures do
+      allow(Ramon::Andamento).to receive(:buscar_clientes).and_raise(Ramon::AdvboxClient::UnavailableError)
+      ler("#{base}/clientes?q=maria")
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('situacao' => 'advbox_fora', 'clientes' => [])
+    end
+
+    it 'clientes: erro de requisição do ADVBOX também vira advbox_fora', :aggregate_failures do
+      allow(Ramon::Andamento).to receive(:buscar_clientes).and_raise(Ramon::AdvboxClient::RequestError)
+      ler("#{base}/clientes?q=maria")
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('situacao' => 'advbox_fora', 'clientes' => [])
+    end
+
     it 'clientes: devolve a busca' do
       lista = [{ id: 1, nome: 'MARIA DA SILVA', cidade: 'TUBARÃO' }]
       allow(Ramon::Andamento).to receive(:buscar_clientes).with('maria').and_return(lista)

@@ -100,6 +100,25 @@ describe('BotaoAndamento', () => {
     vi.useRealTimers();
   });
 
+  it('busca com ADVBOX fora: avisa e não lista', async () => {
+    vi.useFakeTimers();
+    AndamentoAPI.get.mockResolvedValue({ data: { situacao: 'escolher' } });
+    AndamentoAPI.clientes.mockResolvedValue({
+      data: { situacao: 'advbox_fora', clientes: [] },
+    });
+    const wrapper = mountBotao();
+    await wrapper.find('[data-testid="botao-andamento"]').trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-testid="andamento-busca"]').setValue('maria');
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith('RAMON.ANDAMENTO.ADVBOX_FORA');
+    expect(wrapper.find('[data-testid="andamento-cliente"]').exists()).toBe(
+      false
+    );
+    vi.useRealTimers();
+  });
+
   it('não repete enquanto carrega', async () => {
     AndamentoAPI.get.mockReturnValue(new Promise(() => {}));
     const wrapper = mountBotao();

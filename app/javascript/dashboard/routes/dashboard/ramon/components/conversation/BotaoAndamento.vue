@@ -30,11 +30,11 @@ const termo = ref('');
 const clientes = ref([]);
 const buscou = ref(false);
 
-const buscar = async (customerId, conversationId) => {
+const buscarAndamento = async customerId => {
   if (loading.value) return;
   loading.value = true;
   try {
-    const { data } = await AndamentoAPI.get(conversationId, customerId);
+    const { data } = await AndamentoAPI.get(currentChat.value?.id, customerId);
     if (data.situacao === 'ok') {
       dialogRef.value?.close();
       emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, data.texto);
@@ -49,6 +49,7 @@ const buscar = async (customerId, conversationId) => {
       );
     }
   } catch {
+    dialogRef.value?.close();
     useAlert(t('RAMON.ANDAMENTO.ERRO'));
   } finally {
     loading.value = false;
@@ -59,9 +60,16 @@ const iniciar = () => {
   termo.value = '';
   clientes.value = [];
   buscou.value = false;
-  buscar(undefined, currentChat.value?.id);
+  buscarAndamento();
 };
-const escolher = cliente => buscar(cliente.id, currentChat.value?.id);
+const escolher = cliente => buscarAndamento(cliente.id);
+
+// Esc ou clique fora: zera a busca.
+const aoFechar = () => {
+  termo.value = '';
+  clientes.value = [];
+  buscou.value = false;
+};
 
 // Busca no ADVBOX enquanto digita: espera a pessoa parar e só a partir de 3 caracteres;
 // resposta atrasada de busca velha é descartada.
@@ -71,6 +79,7 @@ watch(termo, valor => {
   clearTimeout(espera);
   const q = valor.trim();
   if (q.length < BUSCA_MIN) {
+    ultima = '';
     clientes.value = [];
     buscou.value = false;
     return;
@@ -79,10 +88,14 @@ watch(termo, valor => {
     ultima = q;
     try {
       const { data } = await AndamentoAPI.clientes(currentChat.value?.id, q);
-      if (ultima === q) {
-        clientes.value = data.clientes;
-        buscou.value = true;
+      if (ultima !== q) return;
+      if (data.situacao === 'advbox_fora') {
+        dialogRef.value?.close();
+        useAlert(t('RAMON.ANDAMENTO.ADVBOX_FORA'));
+        return;
       }
+      clientes.value = data.clientes;
+      buscou.value = true;
     } catch {
       if (ultima === q) useAlert(t('RAMON.ANDAMENTO.ERRO'));
     }
@@ -109,6 +122,7 @@ watch(termo, valor => {
       :description="t('RAMON.ANDAMENTO.ESCOLHER_DICA')"
       :show-confirm-button="false"
       :show-cancel-button="false"
+      @close="aoFechar"
     >
       <div class="flex flex-col gap-2">
         <input

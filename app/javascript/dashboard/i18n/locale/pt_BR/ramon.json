@@ -6,7 +6,7 @@
       "SEM_PROCESSO": "Não achei processo deste cliente no ADVBOX.",
       "ADVBOX_FORA": "O ADVBOX não respondeu. Tente de novo em instantes.",
       "ESCOLHER_TITULO": "Qual cliente?",
-      "ESCOLHER_DICA": "Não achei pelo telefone. Busque pelo CPF ou nome do cliente.",
+      "ESCOLHER_DICA": "Busque pelo CPF ou nome do cliente.",
       "BUSCAR": "CPF ou nome do cliente",
       "NENHUM": "Nenhum cliente encontrado.",
       "ERRO": "Não consegui buscar o andamento."

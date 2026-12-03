@@ -50,8 +50,9 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
 
     # Lista para o atendente escolher o cliente: só id, nome e cidade (nunca CPF, telefone ou notes). Máx. 10.
     def buscar_clientes(termo, advbox: Ramon::AdvboxClient)
-      achados = if digitos(termo).size == 11
-                  por_cpf(advbox, digitos(termo))
+      cpf = digitos(termo)
+      achados = if cpf.size == 11
+                  por_cpf(advbox, cpf)
                 else
                   nome = I18n.transliterate(termo.to_s).strip
                   nome.size < 3 ? [] : lista(advbox.customers(name: nome, limit: 10))

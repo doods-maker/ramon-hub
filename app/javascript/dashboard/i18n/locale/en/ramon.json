@@ -6,7 +6,7 @@
       "SEM_PROCESSO": "Could not find a case for this client in ADVBOX.",
       "ADVBOX_FORA": "ADVBOX did not respond. Try again shortly.",
       "ESCOLHER_TITULO": "Which client?",
-      "ESCOLHER_DICA": "Not found by phone number. Search by the client's CPF or name.",
+      "ESCOLHER_DICA": "Search by the client's CPF or name.",
       "BUSCAR": "Client CPF or name",
       "NENHUM": "No client found.",
       "ERRO": "Could not fetch the case progress."
