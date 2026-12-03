@@ -119,6 +119,9 @@ RSpec.describe 'Ramon Calendario API', type: :request do
   end
 
   describe 'importar' do
+    # Depois do slot fixo de 10/12 (com roteiro): ele é passado e não entra na conta dos conflitos.
+    around { |ex| travel_to(Time.zone.parse('2026-12-15 12:00')) { ex.run } }
+
     it '409 com horário futuro editado e confirma depois', :aggregate_failures do
       futuro = create(:conteudo_slot, account: account, inicio: 5.days.from_now.change(usec: 0), editado_em: Time.current)
       arquivo = novo_plano(6.days.from_now)
