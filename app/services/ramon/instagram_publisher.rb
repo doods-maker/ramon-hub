@@ -46,6 +46,13 @@ class Ramon::InstagramPublisher
     end
   end
 
+  # Post feito à mão: acha o id pelo link nos últimos 50 da conta.
+  # ponytail: sem paginação, post com mais de 50 publicações de idade não é achado (métrica fica vazia).
+  def media_id_do_link(permalink)
+    alvo = normalizar_link(permalink)
+    Array(get('me/media', fields: 'id,permalink', limit: 50)['data']).find { |m| normalizar_link(m['permalink']) == alvo }&.dig('id')
+  end
+
   def permalink(media_id)
     get(media_id, fields: 'permalink')['permalink']
   rescue StandardError
@@ -53,6 +60,10 @@ class Ramon::InstagramPublisher
   end
 
   private
+
+  def normalizar_link(link)
+    link.to_s.split('?').first.to_s.chomp('/')
+  end
 
   # Falha AQUI é ambígua: a Meta pode ter publicado e só perdemos a resposta.
   def publicar_container(container)

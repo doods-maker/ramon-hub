@@ -97,6 +97,16 @@ RSpec.describe Ramon::InstagramPublisher do
     expect { described_class.new(peca, token: nil).publicar }.to raise_error(described_class::Erro, /token/i)
   end
 
+  it 'media_id_do_link casa o permalink ignorando query e barra final; nil se não achar' do
+    stub_request(:get, "#{g}/me/media").with(query: hash_including('fields' => 'id,permalink', 'limit' => '50')).to_return(
+      body: { data: [{ id: 'a1', permalink: 'https://www.instagram.com/p/x1/' },
+                     { id: 'a2', permalink: 'https://www.instagram.com/reel/y2/' }] }.to_json
+    )
+    expect(pub.media_id_do_link('https://www.instagram.com/reel/y2?igsh=zz')).to eq 'a2'
+    expect(pub.media_id_do_link('https://www.instagram.com/p/x1')).to eq 'a1'
+    expect(pub.media_id_do_link('https://www.instagram.com/p/nada/')).to be_nil
+  end
+
   it 'permalink nunca levanta' do
     stub_request(:get, "#{g}/m9").with(query: hash_including('fields' => 'permalink')).to_return(status: 500)
     expect(pub.permalink('m9')).to be_nil

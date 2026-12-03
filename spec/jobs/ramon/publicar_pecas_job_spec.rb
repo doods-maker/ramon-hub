@@ -66,6 +66,24 @@ RSpec.describe Ramon::PublicarPecasJob do
     expect(no_ar.reload).to have_attributes(status: 'publicado', ig_media_id: 'm5')
   end
 
+  describe 'story de chamada' do
+    let(:story) { create(:peca, :story, mae: create(:peca), status: 'agendado', agendado_para: 1.minute.ago) }
+
+    it 'story publicado não vai ao Drive nem avisa no celular' do
+      story
+      expect { described_class.perform_now }.not_to have_enqueued_job(Ramon::ConteudoDriveJob)
+      expect(enqueued_jobs.map { |j| j['job_class'] }).not_to include('Ramon::NtfyPushJob')
+      expect(story.reload).to have_attributes(status: 'publicado', ig_media_id: 'm9')
+    end
+
+    it 'falha de story avisa no celular' do
+      allow(publisher).to receive(:publicar).and_raise(Ramon::InstagramPublisher::Erro, 'Invalid video')
+      story
+      expect { described_class.perform_now }.to have_enqueued_job(Ramon::NtfyPushJob)
+      expect(story.reload.status).to eq 'falhou'
+    end
+  end
+
   it 'publicando há 20 min é deixada em paz' do
     andando = create(:peca, status: 'publicando', publicacao_iniciada_em: 20.minutes.ago)
     described_class.perform_now

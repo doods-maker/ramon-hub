@@ -38,6 +38,8 @@ class Ramon::PublicarPecasJob < ApplicationJob
   end
 
   def pos_publicacao(peca)
+    return if peca.mae_id.present? # story: sem Drive, sem fluxo, sem aviso
+
     Ramon::ConteudoDriveJob.perform_later(peca.id)
     Ramon::Fluxos::Disparo.externo('peca_publicada', peca) # N1 = B: só os fluxos comuns
     avisar("Publicado no Instagram: #{peca.gancho}", peca.permalink || 'link indisponível — ver no app')

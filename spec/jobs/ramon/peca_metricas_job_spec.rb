@@ -1,6 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Ramon::PecaMetricasJob do
+  let(:base) { 'https://graph.instagram.com/v26.0' }
   let(:url) { %r{graph\.instagram\.com/v26\.0/m1/insights} }
   let!(:peca) { create(:peca, status: 'publicado', ig_media_id: 'm1', agendado_para: 3.days.ago) }
 
@@ -23,6 +24,27 @@ RSpec.describe Ramon::PecaMetricasJob do
     expect(peca.reload).to have_attributes(alcance: 611, salvamentos: 9, compartilhamentos: 4)
     expect(peca.metricas_em).to be_present
     expect(antiga.reload.metricas_em).to be_nil
+  end
+
+  it 'peça publicada fora descobre o id pelo link antes de ler' do
+    fora = create(:peca, status: 'publicado', publicado_fora: true, ig_media_id: nil, agendado_para: nil,
+                         permalink: 'https://www.instagram.com/reel/abc/')
+    stub_request(:get, "#{base}/me/media").with(query: hash_including('fields' => 'id,permalink', 'limit' => '50')).to_return(
+      body: { data: [{ id: 'm7', permalink: 'https://www.instagram.com/reel/abc/' }] }.to_json
+    )
+    stub_request(:get, %r{/m7/insights}).to_return(body: { data: [{ name: 'reach', values: [{ value: 33 }] }] }.to_json)
+    stub_request(:get, url).to_return(body: { data: [] }.to_json)
+
+    with_modified_env(RAMON_IG_INSIGHTS: 'on') { described_class.perform_now }
+
+    expect(fora.reload).to have_attributes(ig_media_id: 'm7', alcance: 33)
+  end
+
+  it 'não lê story' do
+    create(:peca, :story, mae: peca, status: 'publicado', ig_media_id: 'm8', agendado_para: 1.day.ago)
+    stub_request(:get, url).to_return(body: { data: [] }.to_json)
+    with_modified_env(RAMON_IG_INSIGHTS: 'on') { described_class.perform_now }
+    expect(a_request(:get, %r{/m8/insights})).not_to have_been_made
   end
 
   it 'timeout numa peça não impede as outras' do

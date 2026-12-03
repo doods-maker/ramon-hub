@@ -27,7 +27,8 @@ class Peca < ApplicationRecord
   validates :tipo, inclusion: { in: TIPOS }
 
   before_validation :legenda_inicial, on: :create
-  after_update_commit :espelhar_notion, if: :saved_change_to_status?
+  # Story é linha interna da mãe: sem espelho nem fluxo.
+  after_update_commit :espelhar_notion, if: -> { saved_change_to_status? && mae_id.nil? }
 
   # Toda mudança de status passa por aqui: trava a linha e confere a origem, pra
   # tela, worker e cron nunca atropelarem um ao outro.
@@ -79,6 +80,8 @@ class Peca < ApplicationRecord
   # Público: o PublicarPecasJob chama depois de update_columns (que pula o callback). N1 = B: o gatilho "Peça mudou
   # de status" ({evento} = o status novo) só avisa os fluxos comuns.
   def espelhar_notion
+    return if mae_id.present?
+
     Ramon::NotionEspelhoJob.perform_later(id)
     Ramon::Fluxos::Disparo.externo('peca_mudou_status', self, 'evento' => status)
   end

@@ -39,6 +39,13 @@ RSpec.describe Peca do
     expect(comum.execucoes.sole.contexto.dig('gatilho', 'evento')).to eq('reprovado')
   end
 
+  it 'story mudando de status não espelha nem dispara fluxo' do
+    story = create(:peca, :story, mae: create(:peca))
+    comum = fluxo_publicado(story.account, grafo_linear({ 'tipo' => 'peca_mudou_status' }))
+    expect { story.update!(status: 'montado') }.not_to have_enqueued_job(Ramon::NotionEspelhoJob)
+    expect(comum.execucoes).to be_empty
+  end
+
   it 'travada? quando montando há mais de 15 min' do
     expect(build(:peca, status: 'montando', montagem_iniciada_em: 16.minutes.ago)).to be_travada
     expect(build(:peca, status: 'montando', montagem_iniciada_em: 5.minutes.ago)).not_to be_travada
