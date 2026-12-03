@@ -133,7 +133,7 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     linha(peca).merge(conteudo: peca.conteudo, legenda: peca.legenda, imagens: peca.imagens,
                       nota_reprovacao: peca.nota_reprovacao, colaboradores: Ramon::InstagramPublisher.colaboradores(peca.legenda),
                       story: story_json(peca.story),
-                      sugestao_horario: peca.status == 'montado' ? Ramon::GradeConteudo.proximo_horario(peca.account)&.iso8601 : nil)
+                      sugestao_horario: peca.status == 'montado' ? Ramon::GradeConteudo.sugestao(peca)&.iso8601 : nil)
   end
 
   def story_json(story)

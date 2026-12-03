@@ -32,6 +32,21 @@ RSpec.describe 'Public Conteudo API', type: :request do
     expect(account.pecas.count).to eq 1
   end
 
+  it 'cria pauta ligada ao slot' do
+    slot = create(:conteudo_slot, account: account)
+    post '/public/api/v1/conteudo/pecas', params: corpo.merge(slot_id: slot.id).to_json, headers: headers
+    expect(response).to have_http_status(:created)
+    expect(account.pecas.last.slot).to eq slot
+  end
+
+  it 'slot de outra conta → 422' do
+    slot = create(:conteudo_slot)
+    post '/public/api/v1/conteudo/pecas', params: corpo.merge(slot_id: slot.id).to_json, headers: headers
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq 'Horário do Calendário não encontrado.'
+    expect(account.pecas.count).to eq 0
+  end
+
   it '422 com tipo fora da v1' do
     post '/public/api/v1/conteudo/pecas', params: corpo.merge(tipo: 'video').to_json, headers: headers
     expect(response).to have_http_status(:unprocessable_entity)

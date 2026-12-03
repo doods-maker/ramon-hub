@@ -4,6 +4,7 @@
 class Public::Api::V1::ConteudoController < PublicController
   before_action :verify_token
   before_action :exigir_reel_completo, only: :criar
+  before_action :exigir_slot_da_conta, only: :criar
 
   def criar
     peca = conta.pecas.find_by(slug: params.require(:slug))
@@ -73,6 +74,12 @@ class Public::Api::V1::ConteudoController < PublicController
     render_erro('video_url e capa são obrigatórios no reel')
   end
 
+  def exigir_slot_da_conta
+    return if params[:slot_id].blank? || conta.conteudo_slots.exists?(id: params[:slot_id])
+
+    render_erro('Horário do Calendário não encontrado.')
+  end
+
   # Decide pelo tipo GRAVADO. Carrossel/estático: idempotente. Reel: só troca o vídeo enquanto está em Prontas (montado).
   def reenviar(peca)
     return render json: { id: peca.id, status: peca.status }, status: :ok unless peca.reel?
@@ -107,7 +114,7 @@ class Public::Api::V1::ConteudoController < PublicController
 
   def peca_params
     base = { slug: params[:slug], rodada: params.require(:rodada), tipo: params.require(:tipo), gancho: params.require(:gancho),
-             estilo: params[:estilo], tese: params[:tese], notion_page_id: params[:notion_page_id] }
+             estilo: params[:estilo], tese: params[:tese], notion_page_id: params[:notion_page_id], slot_id: params[:slot_id].presence }
     pedido_reel? ? base.merge(reel_params) : base.merge(conteudo: params.require(:conteudo).to_unsafe_h)
   end
 
