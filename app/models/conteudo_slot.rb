@@ -12,4 +12,7 @@ class ConteudoSlot < ApplicationRecord
   validates :formato, uniqueness: { scope: %i[account_id inicio] }
 
   def reel? = %w[reel trial_reel].include?(formato)
+
+  # Trabalho que subir o plano não pode desfazer calado.
+  def com_trabalho? = editado_em.present? || roteiro.present? || gravado
 end

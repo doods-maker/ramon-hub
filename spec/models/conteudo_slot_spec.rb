@@ -16,6 +16,13 @@ RSpec.describe ConteudoSlot do
     expect(build(:conteudo_slot, formato: 'estatico')).not_to be_reel
   end
 
+  it 'com_trabalho? vale para editado à mão, com roteiro ou gravado' do
+    expect(build(:conteudo_slot)).not_to be_com_trabalho
+    expect(build(:conteudo_slot, editado_em: Time.current)).to be_com_trabalho
+    expect(build(:conteudo_slot, roteiro: 'Fala')).to be_com_trabalho
+    expect(build(:conteudo_slot, gravado: true)).to be_com_trabalho
+  end
+
   it 'apagar o slot solta a peça' do
     slot = create(:conteudo_slot)
     peca = create(:peca, account: slot.account, slot: slot)

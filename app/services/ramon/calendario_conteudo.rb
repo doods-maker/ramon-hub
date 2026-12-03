@@ -1,8 +1,10 @@
-# Calendário de conteúdo: horários planejados (ConteudoSlot) por formato. Subir o plano SUBSTITUI só os horários
-# futuros (o passado nunca é apagado). Futuro editado à mão não some calado: sem `confirmar`, levanta PrecisaConfirmar.
+# Calendário de conteúdo: horários planejados (ConteudoSlot) por formato. Subir o plano mexe só nos horários futuros
+# (o passado nunca é apagado) e casa por (inicio, formato): o casado mantém roteiro, aprovação, "gravado" e as peças
+# ligadas. Trabalho que seria desfeito não some calado: sem `confirmar`, levanta PrecisaConfirmar.
 module Ramon::CalendarioConteudo
-  FUSO = 'America/Sao_Paulo'.freeze
   OCUPA_SLOT = %w[agendado publicando publicado].freeze
+  # Peças que aparecem no Calendário: as que têm (ou tiveram) data de sair.
+  PECAS_NO_CALENDARIO = %w[agendado publicando publicado falhou].freeze
 
   class Erro < StandardError; end
 
@@ -11,7 +13,7 @@ module Ramon::CalendarioConteudo
 
     def initialize(editados)
       @editados = editados
-      super("#{editados} horário(s) editado(s) à mão serão desfeitos")
+      super("#{editados} horário(s) com trabalho seriam desfeitos")
     end
   end
 
@@ -23,21 +25,20 @@ module Ramon::CalendarioConteudo
     raise Erro, 'esperava uma lista de horários' unless linhas.is_a?(Array) && linhas.all?(Hash)
 
     registros = registros(account, linhas)
-    substituir(account, registros, confirmar)
+    aplicar(account, registros, confirmar)
     registros.size
   rescue JSON::ParserError
     raise Erro, 'arquivo não é JSON'
   end
 
-  # Slots do mês (fuso de São Paulo) + peças do quadro não reprovadas que caem nele.
+  # Slots do mês (fuso de São Paulo) + peças do quadro agendadas/publicadas/com falha que caem nele.
   def mes(account, ano, mes)
-    ini = ActiveSupport::TimeZone[FUSO].local(ano, mes, 1)
-    janela = ini...(ini + 1.month)
+    ini = ActiveSupport::TimeZone[Ramon::GradeConteudo::FUSO].local(ano, mes, 1)
+    quando = Peca::QUANDO_SQL
     {
-      slots: ConteudoSlot.where(account_id: account.id, inicio: janela).order(:inicio, :formato).to_a,
-      pecas: Peca.do_quadro.where(account_id: account.id).where.not(status: 'reprovado')
-                 .where('COALESCE(agendado_para, updated_at) >= ? AND COALESCE(agendado_para, updated_at) < ?', janela.begin, janela.end)
-                 .order(Arel.sql('COALESCE(agendado_para, updated_at)')).to_a
+      slots: ConteudoSlot.where(account_id: account.id, inicio: ini...(ini + 1.month)).order(:inicio, :formato).to_a,
+      pecas: Peca.do_quadro.where(account_id: account.id, status: PECAS_NO_CALENDARIO)
+                 .where("#{quando} >= ? AND #{quando} < ?", ini, ini + 1.month).order(Arel.sql(quando)).to_a
     }
   end
 
@@ -48,9 +49,11 @@ module Ramon::CalendarioConteudo
     slots.find { |s| ocupados.exclude?(s.inicio) }
   end
 
-  # Com slot_id: grava no horário. Novidade sem slot_id: vai para o próximo Reel ainda não gravado.
+  # Com slot_id: grava no horário. Novidade sem slot_id: vai para o próximo Reel livre (o controller exige um dos dois).
   def gravar_roteiro(account, roteiro:, slot_id: nil, tema: nil, novidade: false)
-    slot = slot_id ? ConteudoSlot.find_by!(account_id: account.id, id: slot_id) : proximo_reel(account, novidade)
+    raise ArgumentError, 'sem slot_id, só novidade' unless slot_id || novidade
+
+    slot = slot_id ? ConteudoSlot.find_by!(account_id: account.id, id: slot_id) : proximo_reel(account)
     attrs = { roteiro: roteiro, roteiro_aprovado: false }
     attrs[:tema] = tema if tema.present?
     attrs[:novidade] = true if novidade
@@ -58,25 +61,48 @@ module Ramon::CalendarioConteudo
     slot
   end
 
-  def proximo_reel(account, novidade)
-    raise Erro, 'Informe o horário do roteiro.' unless novidade
-
-    slot = ConteudoSlot.where(account_id: account.id, formato: %w[reel trial_reel], gravado: false)
+  # Só Reel de verdade (trial é teste), futuro, não gravado e sem roteiro aprovado (não atropela o que já foi aceito).
+  def proximo_reel(account)
+    slot = ConteudoSlot.where(account_id: account.id, formato: 'reel', gravado: false, roteiro_aprovado: false)
                        .where(inicio: Time.current..).order(:inicio).first
     raise Erro, 'Nenhum horário de Reel livre no Calendário.' unless slot
 
     slot
   end
 
-  def substituir(account, registros, confirmar)
-    futuros = ConteudoSlot.where(account_id: account.id).where(inicio: Time.current..)
-    editados = futuros.where.not(editado_em: nil).count
-    raise PrecisaConfirmar, editados if editados.positive? && !confirmar
+  # Casa cada linha do arquivo com o futuro do mesmo (inicio, formato). Conflitos contados antes de gravar; na escrita,
+  # apaga primeiro e insere por último, para o índice único nunca ver dois iguais.
+  def aplicar(account, registros, confirmar)
+    sobra = ConteudoSlot.where(account_id: account.id, inicio: Time.current..).index_by { |s| [s.inicio.to_i, s.formato] }
+    pares = registros.map { |r| [sobra.delete([r[:inicio].to_i, r[:formato]]), r] } # [slot casado ou nil, registro]
+    conflitos = conflitos(sobra.values, pares)
+    raise PrecisaConfirmar, conflitos if conflitos.positive? && !confirmar
 
+    gravar(sobra.values, pares)
+  end
+
+  # Futuro que sai com trabalho + casado editado à mão cujo tema/tese o arquivo mudaria.
+  def conflitos(apagar, pares)
+    apagar.count(&:com_trabalho?) + pares.count { |slot, r| slot&.editado_em && muda_tema?(slot, r) }
+  end
+
+  def gravar(apagar, pares)
+    casados, novos = pares.partition(&:first)
     ConteudoSlot.transaction do
-      futuros.delete_all
-      ConteudoSlot.insert_all!(registros) if registros.any? # rubocop:disable Rails/SkipsModelValidations
+      ConteudoSlot.where(id: apagar.map(&:id)).delete_all
+      casados.each { |slot, r| atualizar_casado(slot, r) }
+      ConteudoSlot.insert_all!(novos.map(&:last)) if novos.any? # rubocop:disable Rails/SkipsModelValidations
     end
+  end
+
+  def muda_tema?(slot, registro) = slot.tema != registro[:tema] || slot.tese != registro[:tese]
+
+  # Tema/tese vêm do arquivo (se mudou, a edição à mão foi desfeita); roteiro do arquivo só preenche o vazio.
+  def atualizar_casado(slot, registro)
+    slot.assign_attributes(tema: registro[:tema], tese: registro[:tese])
+    slot.editado_em = nil if slot.changed?
+    slot.roteiro = registro[:roteiro] if slot.roteiro.blank?
+    slot.save!
   end
 
   # Valida o arquivo inteiro antes de mexer em qualquer coisa; só os futuros viram registro.
@@ -92,7 +118,7 @@ module Ramon::CalendarioConteudo
   end
 
   def parse_inicio(texto)
-    Time.zone.parse(texto.to_s) || raise(Erro, "início inválido: #{texto}")
+    Time.find_zone(Ramon::GradeConteudo::FUSO).parse(texto.to_s) || raise(Erro, "início inválido: #{texto}")
   rescue ArgumentError
     raise Erro, "início inválido: #{texto}"
   end

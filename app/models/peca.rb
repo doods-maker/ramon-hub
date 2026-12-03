@@ -13,6 +13,8 @@ class Peca < ApplicationRecord
   # Ramon::InstagramPublisher#publicar_container e PublicarPecasJob#interromper).
   AMBIGUA = /Pode ter ido ao ar|interrompida no meio/
   LINK_INSTAGRAM = %r{\Ahttps://(www\.)?instagram\.com/}
+  # Quando a peça conta (calendário, anti-repetição): o agendamento ou, sem ele, a última mudança.
+  QUANDO_SQL = 'COALESCE(agendado_para, updated_at)'.freeze
 
   class TransicaoInvalida < StandardError; end
 
@@ -85,6 +87,8 @@ class Peca < ApplicationRecord
   end
 
   def video? = video_url.present?
+
+  def quando = agendado_para || updated_at
 
   def story? = mae_id.present?
 

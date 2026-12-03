@@ -43,6 +43,60 @@ RSpec.describe Ramon::CalendarioConteudo do
     expect(ConteudoSlot.where(account: account).count).to eq(1)
   end
 
+  it 're-subir mantém roteiro aprovado, gravado e o vínculo da peça' do
+    slot = create(:conteudo_slot, account: account, inicio: Time.zone.parse('2026-12-12T12:00:00-03:00'), formato: 'reel', tema: 'Velho',
+                                  roteiro: 'Fala', roteiro_aprovado: true, gravado: true, novidade: true)
+    peca = create(:peca, account: account, slot: slot)
+
+    expect(described_class.importar(account, plano(linha('2026-12-12T12:00:00-03:00', 'reel', 'Novo')))).to eq(1)
+
+    expect(slot.reload).to have_attributes(tema: 'Novo', roteiro: 'Fala', roteiro_aprovado: true, gravado: true, novidade: true)
+    expect(peca.reload.slot_id).to eq(slot.id)
+    expect(ConteudoSlot.where(account: account).count).to eq(1)
+  end
+
+  it 'apagar horário com roteiro pede confirmação' do
+    com_roteiro = create(:conteudo_slot, account: account, inicio: agora + 1.day, roteiro: 'Fala')
+    gravado = create(:conteudo_slot, account: account, inicio: agora + 2.days, gravado: true)
+
+    expect { described_class.importar(account, plano(linha('2026-12-20T12:00:00-03:00'))) }
+      .to raise_error(described_class::PrecisaConfirmar) { |e| expect(e.editados).to eq(2) }
+    expect(ConteudoSlot.where(id: [com_roteiro.id, gravado.id]).count).to eq(2)
+  end
+
+  it 'horário editado à mão cujo tema muda pede confirmação' do
+    slot = create(:conteudo_slot, account: account, inicio: Time.zone.parse('2026-12-12T12:00:00-03:00'), tema: 'Meu tema',
+                                  editado_em: Time.current)
+
+    expect { described_class.importar(account, plano(linha('2026-12-12T12:00:00-03:00', 'carrossel', 'Do motor'))) }
+      .to raise_error(described_class::PrecisaConfirmar) { |e| expect(e.editados).to eq(1) }
+    expect(slot.reload.tema).to eq('Meu tema')
+
+    expect(described_class.importar(account, plano(linha('2026-12-12T12:00:00-03:00', 'carrossel', 'Meu tema')))).to eq(1)
+    expect(slot.reload.editado_em).to be_present
+  end
+
+  it 'confirmar segue' do
+    editado = create(:conteudo_slot, account: account, inicio: Time.zone.parse('2026-12-12T12:00:00-03:00'), tema: 'Meu tema',
+                                     editado_em: Time.current)
+    com_roteiro = create(:conteudo_slot, account: account, inicio: agora + 1.day, roteiro: 'Fala')
+
+    plano_novo = plano(linha('2026-12-12T12:00:00-03:00', 'carrossel', 'Do motor').merge(tese: 'bpc'), linha('2026-12-15T12:00:00-03:00'))
+    expect(described_class.importar(account, plano_novo, confirmar: true)).to eq(2)
+
+    expect(editado.reload).to have_attributes(tema: 'Do motor', tese: 'bpc', editado_em: nil)
+    expect(ConteudoSlot.exists?(com_roteiro.id)).to be(false)
+    expect(ConteudoSlot.where(account: account).count).to eq(2)
+  end
+
+  it 'horário sem offset é lido no fuso de São Paulo' do
+    described_class.importar(account, plano(linha('2027-01-04T12:00:00')))
+
+    inicio = ConteudoSlot.find_by!(account: account).inicio
+    expect(inicio).to eq(Time.find_zone('America/Sao_Paulo').parse('2027-01-04 12:00'))
+    expect(inicio.in_time_zone('America/Sao_Paulo').hour).to eq(12)
+  end
+
   it 'importar recusa formato inválido e o mesmo formato repetido no mesmo instante, sem apagar nada' do
     existente = create(:conteudo_slot, account: account, inicio: agora + 1.day)
 
@@ -58,19 +112,22 @@ RSpec.describe Ramon::CalendarioConteudo do
     expect(described_class.importar(account, plano(linha('2026-12-12T12:00:00-03:00'), linha('2026-12-12T12:00:00-03:00', 'reel')))).to eq(2)
   end
 
-  it 'mes traz slots e peças do mês, sem reprovadas nem stories' do
+  it 'mes traz slots e só peças agendadas, publicadas ou com falha do mês, sem stories' do
     dentro = create(:conteudo_slot, account: account, inicio: Time.zone.parse('2026-12-31 23:00 -03:00'))
     create(:conteudo_slot, account: account, inicio: Time.zone.parse('2027-01-01 00:30 -03:00'))
     agendada = create(:peca, account: account, status: 'agendado', agendado_para: Time.zone.parse('2026-12-15 12:00 -03:00'))
-    rascunho = create(:peca, account: account, status: 'rascunho')
+    fora_do_hub = create(:peca, account: account, status: 'publicado', publicado_fora: true)
+    falhou = create(:peca, account: account, status: 'falhou', agendado_para: Time.zone.parse('2026-12-16 12:00 -03:00'))
+    create(:peca, account: account, status: 'rascunho')
+    create(:peca, account: account, status: 'montado')
     create(:peca, account: account, status: 'reprovado')
     create(:peca, account: account, status: 'agendado', agendado_para: Time.zone.parse('2027-01-05 12:00 -03:00'))
-    create(:peca, :story, mae: agendada, agendado_para: Time.zone.parse('2026-12-15 12:30 -03:00'))
+    create(:peca, :story, mae: agendada, status: 'agendado', agendado_para: Time.zone.parse('2026-12-15 12:30 -03:00'))
 
     resultado = described_class.mes(account, 2026, 12)
 
     expect(resultado[:slots]).to eq([dentro])
-    expect(resultado[:pecas]).to contain_exactly(agendada, rascunho)
+    expect(resultado[:pecas]).to eq([fora_do_hub, agendada, falhou])
   end
 
   it 'proximo_livre pula horário com peça agendada' do
@@ -92,14 +149,26 @@ RSpec.describe Ramon::CalendarioConteudo do
     expect(slot.reload).to have_attributes(roteiro: 'Fala 1', tema: 'Outro', roteiro_aprovado: false)
   end
 
-  it 'novidade vai para o próximo Reel não gravado' do
+  it 'novidade vai para o próximo Reel futuro, não gravado e sem roteiro aprovado' do
+    create(:conteudo_slot, account: account, inicio: agora - 1.day, formato: 'reel')
     create(:conteudo_slot, account: account, inicio: agora + 1.day, formato: 'reel', gravado: true)
-    create(:conteudo_slot, account: account, inicio: agora + 2.days, formato: 'carrossel')
-    alvo = create(:conteudo_slot, account: account, inicio: agora + 3.days, formato: 'trial_reel')
+    create(:conteudo_slot, account: account, inicio: agora + 2.days, formato: 'trial_reel')
+    aprovado = create(:conteudo_slot, account: account, inicio: agora + 3.days, formato: 'reel', roteiro: 'Já aprovado', roteiro_aprovado: true)
+    create(:conteudo_slot, account: account, inicio: agora + 4.days, formato: 'carrossel')
+    alvo = create(:conteudo_slot, account: account, inicio: agora + 5.days, formato: 'reel')
 
     described_class.gravar_roteiro(account, tema: 'Notícia', roteiro: 'Roteiro', novidade: true)
 
     expect(alvo.reload).to have_attributes(roteiro: 'Roteiro', tema: 'Notícia', novidade: true, roteiro_aprovado: false)
+    expect(aprovado.reload).to have_attributes(roteiro: 'Já aprovado', roteiro_aprovado: true)
+  end
+
+  it 'novidade não vai para trial reel' do
+    trial = create(:conteudo_slot, account: account, inicio: agora + 1.day, formato: 'trial_reel')
+
+    expect { described_class.gravar_roteiro(account, roteiro: 'x', novidade: true) }
+      .to raise_error(described_class::Erro, 'Nenhum horário de Reel livre no Calendário.')
+    expect(trial.reload.roteiro).to be_nil
   end
 
   it 'novidade sem Reel livre levanta Erro' do

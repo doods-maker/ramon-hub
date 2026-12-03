@@ -230,6 +230,17 @@ RSpec.describe 'Public Conteudo API', type: :request do
       get url_calendario, params: { de: 'xx' }, headers: headers
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body['error']).to eq 'Período inválido.'
+      get url_calendario, params: { de: ['2026-12-10'] }, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq 'Período inválido.'
+    end
+
+    it 'calendario sem período começa no hoje de Brasília' do
+      travel_to(Time.zone.parse('2026-12-11T01:00:00Z')) do # ainda 10/12 em Brasília
+        cedo = create(:conteudo_slot, account: account, inicio: Time.find_zone('America/Sao_Paulo').parse('2026-12-10 08:00'))
+        get url_calendario, headers: headers
+        expect(response.parsed_body['slots'].pluck('id')).to eq [cedo.id]
+      end
     end
 
     it 'roteiro no slot indicado' do
@@ -253,6 +264,14 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(response).to have_http_status(:not_found)
       expect(response.parsed_body['error']).to eq 'Nenhum horário de Reel livre no Calendário.'
       expect(slot.reload.roteiro).to be_blank
+    end
+
+    it 'roteiro sem slot_id e sem novidade → 422' do
+      reel = create(:conteudo_slot, account: account, formato: 'reel')
+      post url_roteiros, params: { roteiro: 'Sem destino' }.to_json, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq 'Informe o horário do roteiro.'
+      expect(reel.reload.roteiro).to be_blank
     end
 
     it 'roteiro vazio → 422 e slot de outra conta → 404' do

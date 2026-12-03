@@ -17,14 +17,25 @@ RSpec.describe 'Ramon Calendario API', type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
-  it 'admin vê o mês com slots e peças' do
+  it 'admin vê o mês com slots, peças e formatos' do
     peca = create(:peca, account: account, status: 'agendado', agendado_para: Time.zone.parse('2026-12-11 12:00'), slot_id: slot.id)
     get base, params: { mes: '2026-12' }, headers: admin.create_new_auth_token
     body = response.parsed_body
     expect(body['pode_editar']).to be(true)
+    expect(body['formatos']).to eq ConteudoSlot::FORMATOS
     expect(body['slots'].first).to include('id' => slot.id, 'formato' => 'reel', 'tema' => 'Auxílio-acidente', 'roteiro' => 'Fala 1',
                                            'roteiro_aprovado' => false, 'gravado' => false, 'novidade' => false, 'editado' => false)
-    expect(body['pecas'].first).to include('id' => peca.id, 'slot_id' => slot.id, 'status' => 'agendado')
+    expect(body['pecas'].first).to include('id' => peca.id, 'slot_id' => slot.id, 'status' => 'agendado',
+                                           'quando' => peca.agendado_para.iso8601)
+  end
+
+  it 'peça publicada fora do hub, sem agendamento, vem com quando = última mudança' do
+    travel_to(Time.zone.parse('2026-12-12 15:00')) do
+      peca = create(:peca, account: account, status: 'publicado', publicado_fora: true, permalink: 'https://www.instagram.com/p/x/')
+      create(:peca, account: account, status: 'rascunho')
+      get base, params: { mes: '2026-12' }, headers: admin.create_new_auth_token
+      expect(response.parsed_body['pecas'].map { |p| p.slice('id', 'quando') }).to eq [{ 'id' => peca.id, 'quando' => peca.updated_at.iso8601 }]
+    end
   end
 
   it 'mês inválido devolve 422' do
@@ -120,6 +131,13 @@ RSpec.describe 'Ramon Calendario API', type: :request do
       post "#{base}/importar", params: { arquivo: arquivo, confirmar: true }, headers: admin.create_new_auth_token
       expect(response.parsed_body).to eq('gravados' => 1)
       expect(ConteudoSlot.exists?(futuro.id)).to be(false)
+    end
+
+    it 'confirmar "false" não confirma' do
+      futuro = create(:conteudo_slot, account: account, inicio: 5.days.from_now.change(usec: 0), editado_em: Time.current)
+      post "#{base}/importar", params: { arquivo: novo_plano(6.days.from_now), confirmar: 'false' }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:conflict)
+      expect(ConteudoSlot.exists?(futuro.id)).to be(true)
     end
 
     it 'JSON inválido devolve 422' do

@@ -10,7 +10,7 @@ class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseCont
 
     dados = Ramon::CalendarioConteudo.mes(Current.account, ano, mes)
     render json: { slots: dados[:slots].map { |s| slot_json(s) }, pecas: dados[:pecas].map { |p| peca_json(p) },
-                   pode_editar: Current.account_user.administrator? }
+                   pode_editar: policy(:conteudo_slot).update?, formatos: ConteudoSlot::FORMATOS }
   end
 
   def update
@@ -33,9 +33,10 @@ class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseCont
     render json: slot_json(@slot)
   end
 
-  # Com horário futuro editado à mão: 409 até a tela confirmar (confirmar: true).
+  # Com trabalho que seria desfeito: 409 até a tela confirmar (confirmar: true).
   def importar
-    gravados = Ramon::CalendarioConteudo.importar(Current.account, params.require(:arquivo), confirmar: params[:confirmar].present?)
+    confirmar = ActiveModel::Type::Boolean.new.cast(params[:confirmar]) == true
+    gravados = Ramon::CalendarioConteudo.importar(Current.account, params.require(:arquivo), confirmar: confirmar)
     render json: { gravados: gravados }
   rescue Ramon::CalendarioConteudo::PrecisaConfirmar => e
     render json: { precisa_confirmar: true, editados: e.editados }, status: :conflict
@@ -55,7 +56,7 @@ class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseCont
 
   # [ano, mes] de "AAAA-MM" (padrão: mês atual em São Paulo); nil se inválido.
   def periodo
-    return ActiveSupport::TimeZone[Ramon::CalendarioConteudo::FUSO].now.then { |t| [t.year, t.month] } if params[:mes].blank?
+    return ActiveSupport::TimeZone[Ramon::GradeConteudo::FUSO].now.then { |t| [t.year, t.month] } if params[:mes].blank?
 
     ano, mes = params[:mes].to_s.match(/\A(\d{4})-(\d{2})\z/)&.captures&.map(&:to_i)
     [ano, mes] if mes&.between?(1, 12)
@@ -67,7 +68,7 @@ class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseCont
   end
 
   def peca_json(peca)
-    { id: peca.id, gancho: peca.gancho, tipo: peca.tipo, trial: peca.trial, status: peca.status,
-      agendado_para: peca.agendado_para&.iso8601, capa: peca.imagens.first, permalink: peca.permalink, slot_id: peca.slot_id }
+    { id: peca.id, gancho: peca.gancho, tipo: peca.tipo, trial: peca.trial, status: peca.status, agendado_para: peca.agendado_para&.iso8601,
+      quando: peca.quando.iso8601, capa: peca.imagens.first, permalink: peca.permalink, slot_id: peca.slot_id }
   end
 end
