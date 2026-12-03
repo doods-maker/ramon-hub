@@ -888,6 +888,29 @@
       "APAGAR_MENSAGEM": "Ele sai do histórico de todo mundo — não dá para desfazer.",
       "APAGAR_ERRO": "Não foi possível apagar o cálculo."
     },
+    "TEMAS": {
+      "TITLE": "Temas",
+      "LOAD_ERROR": "Não foi possível carregar os temas.",
+      "ERRO": "Não foi possível salvar.",
+      "FILA": "Fila de sugestões",
+      "ENTREGUES": "Já entregue",
+      "VAZIO_FILA": "Nenhuma sugestão na fila.",
+      "VAZIO_ENTREGUES": "Nada entregue neste período.",
+      "BUSCA": "Buscar por texto ou tese",
+      "PERIODO": "Período",
+      "DIAS": "últimos {n} dias",
+      "NOVO": "Nova sugestão",
+      "TEXTO": "Texto",
+      "TESE": "Tese",
+      "STATUS": "Status",
+      "ADICIONAR": "Adicionar",
+      "SALVAR": "Salvar",
+      "REMOVER": "Remover",
+      "STATUS_ROTULO": {
+        "AGUARDANDO_FATO": "Aguardando fato",
+        "PRONTO_PARA_PAUTA": "Pronto para pauta"
+      }
+    },
     "CALENDARIO": {
       "TITLE": "Calendário",
       "LOAD_ERROR": "Não foi possível carregar o calendário.",
@@ -2931,6 +2954,7 @@
       "REUNIOES": "Reuniões",
       "CONTEUDO": "Conteúdo",
       "CALENDARIO": "Calendário",
+      "TEMAS": "Temas",
       "PORTAL": "Painel do cliente",
       "CONFERENCIA_FASES": "Conferência de fases",
       "PROTOCOLOS": "Protocolos",
