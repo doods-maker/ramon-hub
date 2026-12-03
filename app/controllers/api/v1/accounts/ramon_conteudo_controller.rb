@@ -17,7 +17,7 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   def index
     pecas = Current.account.pecas.do_quadro.where.not(status: 'reprovado').order(created_at: :desc).limit(LIMIT)
     render json: { payload: pecas.map { |peca| linha(peca) }, token_ig: GlobalConfigService.load('RAMON_IG_PUBLISH_TOKEN', nil).present?,
-                   pode_editar: @account_user.administrator? }
+                   pode_editar: Current.account_user.administrator? }
   end
 
   def show
