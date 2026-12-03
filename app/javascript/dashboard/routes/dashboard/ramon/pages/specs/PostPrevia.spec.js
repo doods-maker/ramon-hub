@@ -43,4 +43,16 @@ describe('PostPrevia', () => {
     const sem = mount(PostPrevia, { props: { imagens, legenda: 'x' } });
     expect(sem.find('[data-testid="colaboradores"]').exists()).toBe(false);
   });
+
+  it('com video renderiza o player 9:16 com poster = capa, sem carrossel', () => {
+    const w = mount(PostPrevia, {
+      props: { imagens, legenda: 'x', video: 'v.mp4' },
+    });
+    const v = w.find('video[data-testid="video"]');
+    expect(v.attributes('src')).toBe('v.mp4');
+    expect(v.attributes('poster')).toBe('a.jpg');
+    expect(v.attributes('controls')).toBeDefined();
+    expect(v.classes()).toContain('aspect-[9/16]');
+    expect(w.find('[data-testid="slide"]').exists()).toBe(false);
+  });
 });

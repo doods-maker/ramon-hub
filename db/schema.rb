@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_09_140000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1833,8 +1833,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_09_140000) do
     t.integer "curtidas"
     t.integer "comentarios"
     t.datetime "metricas_em"
+    t.string "video_url"
+    t.boolean "trial", default: false, null: false
+    t.boolean "publicado_fora", default: false, null: false
+    t.bigint "mae_id"
     t.index ["account_id", "slug"], name: "index_ramon_pecas_on_account_id_and_slug", unique: true
     t.index ["account_id"], name: "index_ramon_pecas_on_account_id"
+    t.index ["mae_id"], name: "index_ramon_pecas_on_mae_id"
     t.index ["status", "agendado_para"], name: "index_ramon_pecas_on_status_and_agendado_para"
   end
 
@@ -2235,6 +2240,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_09_140000) do
   add_foreign_key "ramon_pastas_prontas", "accounts", on_delete: :cascade
   add_foreign_key "ramon_pastas_prontas", "users", column: "responsavel_id", on_delete: :nullify
   add_foreign_key "ramon_pecas", "accounts"
+  add_foreign_key "ramon_pecas", "ramon_pecas", column: "mae_id", on_delete: :cascade
   add_foreign_key "ramon_fatores_trimestre", "accounts"
   add_foreign_key "ramon_fatores_trimestre", "users"
   add_foreign_key "ramon_programas_metas", "accounts"

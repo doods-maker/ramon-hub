@@ -6,6 +6,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { secoesIntranet, grupoDaRota, linkDaAba } from '../helpers/navIntranet';
 import { usePainelAgentes } from '../composables/usePainelAgentes';
+import { useJuridico } from '../composables/useJuridico';
 
 defineProps({
   isMobileSidebarOpen: {
@@ -24,14 +25,20 @@ const { isAdmin } = useAdmin();
 // Grupos e abas: helpers/navIntranet.js. O item leva à 1ª aba visível e
 // acende em qualquer rota das suas abas.
 const { url: painelAgentes } = usePainelAgentes();
+const juridico = useJuridico();
 const sections = computed(() =>
-  secoesIntranet(isAdmin.value, !!painelAgentes.value)
+  secoesIntranet(isAdmin.value, !!painelAgentes.value, juridico.value)
 );
 
 const ativo = computed(
   () =>
-    grupoDaRota(route.name, isAdmin.value, !!painelAgentes.value, route.query)
-      ?.key
+    grupoDaRota(
+      route.name,
+      isAdmin.value,
+      !!painelAgentes.value,
+      route.query,
+      juridico.value
+    )?.key
 );
 const isActive = grupo => grupo.key === ativo.value;
 const destino = grupo => {

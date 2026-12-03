@@ -5,15 +5,22 @@ class Peca < ApplicationRecord
   self.table_name = 'ramon_pecas'
 
   STATUSES = %w[rascunho aprovado montando montado agendado publicando publicado reprovado falhou].freeze
-  TIPOS = %w[carrossel estatico].freeze
+  TIPOS = %w[carrossel estatico reel story].freeze
   TRAVA = 15.minutes
+  # O story de chamada sai depois da peça-mãe.
+  STORY_DEPOIS = 30.minutes
   # Falha em que a Meta pode ter publicado sem devolver o id (textos de
   # Ramon::InstagramPublisher#publicar_container e PublicarPecasJob#interromper).
   AMBIGUA = /Pode ter ido ao ar|interrompida no meio/
+  LINK_INSTAGRAM = %r{\Ahttps://(www\.)?instagram\.com/}
 
   class TransicaoInvalida < StandardError; end
 
   belongs_to :account
+  belongs_to :mae, class_name: 'Peca', optional: true
+  has_one :story, -> { where(tipo: 'story') }, class_name: 'Peca', foreign_key: :mae_id, inverse_of: :mae, dependent: :destroy
+
+  scope :do_quadro, -> { where(mae_id: nil) }
 
   validates :slug, presence: true, uniqueness: { scope: :account_id }
   validates :gancho, :rodada, presence: true
@@ -21,7 +28,10 @@ class Peca < ApplicationRecord
   validates :tipo, inclusion: { in: TIPOS }
 
   before_validation :legenda_inicial, on: :create
+  # Story é linha interna da mãe: sem espelho nem fluxo.
   after_update_commit :espelhar_notion, if: :saved_change_to_status?
+
+  def self.link_instagram?(texto) = LINK_INSTAGRAM.match?(texto.to_s.strip)
 
   # Toda mudança de status passa por aqui: trava a linha e confere a origem, pra
   # tela, worker e cron nunca atropelarem um ao outro.
@@ -32,6 +42,52 @@ class Peca < ApplicationRecord
       update!(status: para, **attrs)
     end
   end
+
+  # Agenda a peça e, se o story de chamada estiver montado (ou já agendado, ao reagendar), agenda ele 30 min depois.
+  def agendar!(quando, de: 'montado', **attrs) # rubocop:disable Naming/MethodParameterName
+    transaction do
+      transicionar!(de: de, para: 'agendado', agendado_para: quando, **attrs)
+      story&.transicionar!(de: %w[montado agendado], para: 'agendado', agendado_para: quando + STORY_DEPOIS) if story_na_origem?(de)
+    end
+  end
+
+  def cancelar_agendamento!
+    transaction do
+      transicionar!(de: 'agendado', para: 'montado', agendado_para: nil)
+      story&.transicionar!(de: 'agendado', para: 'montado', agendado_para: nil) if story&.status == 'agendado'
+    end
+  end
+
+  # Falhou: volta pra Prontas e leva o story agendado junto (senão ele sairia sozinho sem a mãe).
+  def voltar_prontas!
+    transaction do
+      transicionar!(de: 'falhou', para: 'montado', agendado_para: nil, erro: nil)
+      story&.transicionar!(de: 'agendado', para: 'montado', agendado_para: nil) if story&.status == 'agendado'
+    end
+  end
+
+  # Cria ou atualiza o único story de chamada (já em Prontas).
+  def gravar_story!(imagem_url)
+    return if imagem_url.blank?
+
+    filho = story || build_story(account: account, slug: "#{slug}-story", rodada: rodada, gancho: gancho, tipo: 'story')
+    filho.update!(status: 'montado', imagens: [imagem_url])
+  end
+
+  # Postada à mão no Instagram: grava o link e leva mãe e story para publicado.
+  def marcar_publicada!(permalink)
+    origem = %w[montado agendado falhou]
+    transaction do
+      transicionar!(de: origem, para: 'publicado', permalink: permalink, publicado_fora: true, ig_media_id: nil, erro: nil)
+      story&.transicionar!(de: origem, para: 'publicado', publicado_fora: true) if origem.include?(story&.status)
+    end
+  end
+
+  def video? = video_url.present?
+
+  def story? = mae_id.present?
+
+  def reel? = tipo == 'reel'
 
   # FluxoExecucao#alvo_nome
   def nome_de_alvo = "Peça: #{gancho}"
@@ -47,11 +103,18 @@ class Peca < ApplicationRecord
   # Público: o PublicarPecasJob chama depois de update_columns (que pula o callback). N1 = B: o gatilho "Peça mudou
   # de status" ({evento} = o status novo) só avisa os fluxos comuns.
   def espelhar_notion
+    return if story?
+
     Ramon::NotionEspelhoJob.perform_later(id)
     Ramon::Fluxos::Disparo.externo('peca_mudou_status', self, 'evento' => status)
   end
 
   private
+
+  # Story montado sempre segue a mãe; agendado só quando a mãe também estava agendada (reagendamento).
+  def story_na_origem?(de) # rubocop:disable Naming/MethodParameterName
+    story&.status == 'montado' || (story&.status == 'agendado' && Array(de).include?('agendado'))
+  end
 
   def legenda_inicial
     return if legenda.present?

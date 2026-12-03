@@ -13,7 +13,15 @@ import {
 } from '../../helpers/legendaIg';
 import PostPrevia from './PostPrevia.vue';
 import ConfirmModal from '../ConfirmModal.vue';
-import { AVISO, CAMPO, SECAO, TEXTAREA, TITULO, TOM } from '../../helpers/ui';
+import {
+  AVISO,
+  CAMPO,
+  ROTULO,
+  SECAO,
+  TEXTAREA,
+  TITULO,
+  TOM,
+} from '../../helpers/ui';
 
 const props = defineProps({
   pecaId: { type: Number, required: true },
@@ -21,6 +29,8 @@ const props = defineProps({
   tokenIg: { type: Boolean, default: true },
   // Status da peça na lista do quadro (que recarrega sozinho): mudou, recarrega.
   status: { type: String, default: '' },
+  // Advogada só lê: sem nenhum botão de ação (index devolve pode_editar).
+  podeEditar: { type: Boolean, default: true },
 });
 const emit = defineEmits(['changed', 'close']);
 
@@ -35,6 +45,14 @@ const quando = ref('');
 const confirmacao = ref(null);
 // Falha ambígua (pode ter ido ao ar): só libera depois do "conferi".
 const conferido = ref(false);
+// Publicada pela equipe direto no Instagram: o link vira o registro da peça.
+const linkFora = ref('');
+const STATUS_ABERTOS = ['montado', 'agendado', 'falhou'];
+const horario = valor =>
+  new Date(valor).toLocaleString('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
 
 const TOM_TEXTO = {
   slate: 'text-n-slate-10',
@@ -128,6 +146,18 @@ const tentarDeNovo = () =>
     () => RamonConteudoAPI.tentarDeNovo(peca.value.id, conferido.value)
   );
 
+// Miniatura do story: horário se agendado, senão o status (pra conferir o BD2).
+const statusDoStory = computed(() => {
+  const story = peca.value?.story;
+  if (!story) return '';
+  if (story.status === 'agendado' && story.agendado_para) {
+    return t('RAMON.CONTEUDO.AGENDADA_PARA', {
+      quando: horario(story.agendado_para),
+    });
+  }
+  return t(`RAMON.CONTEUDO.STORY_STATUS.${story.status.toUpperCase()}`);
+});
+
 // Faixa de andamento: publicando agora, ou agendada com horário vencido (o
 // cron de 1 min ainda vai pegar).
 const andamento = computed(() => {
@@ -196,11 +226,12 @@ watch(
         {{ peca.legenda }}
       </p>
       <textarea
+        v-if="podeEditar"
         v-model="nota"
         :class="TEXTAREA"
         :placeholder="t('RAMON.CONTEUDO.NOTA_PLACEHOLDER')"
       />
-      <div class="flex gap-2">
+      <div v-if="podeEditar" class="flex gap-2">
         <Button
           :label="t('RAMON.CONTEUDO.APROVAR')"
           :is-loading="ocupado"
@@ -235,8 +266,45 @@ watch(
         :imagens="peca.imagens || []"
         :legenda="legenda"
         :colaboradores="peca.colaboradores || []"
+        :video="peca.video_url || ''"
       />
-      <template v-if="['montado', 'agendado'].includes(peca.status)">
+      <div
+        v-if="peca.story"
+        data-testid="story-previa"
+        class="flex items-center gap-3"
+      >
+        <img
+          v-if="peca.story.imagem"
+          :src="peca.story.imagem"
+          :alt="t('RAMON.CONTEUDO.STORY_CHAMADA')"
+          class="aspect-[9/16] w-14 rounded-md object-cover"
+        />
+        <span class="flex flex-col text-xs text-n-slate-11">
+          <span class="text-sm text-n-slate-12">
+            {{ t('RAMON.CONTEUDO.STORY_CHAMADA') }}
+          </span>
+          <span data-testid="story-status">{{ statusDoStory }}</span>
+          <a
+            v-if="peca.story.permalink"
+            :href="peca.story.permalink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-n-blue-11 underline"
+          >
+            {{ t('RAMON.CONTEUDO.VER_NO_INSTAGRAM') }}
+          </a>
+        </span>
+      </div>
+      <p
+        v-if="!podeEditar"
+        data-testid="legenda-texto"
+        class="whitespace-pre-line rounded-lg bg-n-alpha-1 px-3 py-2 text-sm text-n-slate-12"
+      >
+        {{ peca.legenda }}
+      </p>
+      <template
+        v-if="podeEditar && ['montado', 'agendado'].includes(peca.status)"
+      >
         <div class="flex flex-col gap-1">
           <textarea v-model="legenda" rows="8" :class="TEXTAREA" />
           <p
@@ -261,7 +329,12 @@ watch(
         />
       </template>
       <div
-        v-if="peca.status === 'montado'"
+        v-if="
+          podeEditar &&
+          peca.status === 'montado' &&
+          ['carrossel', 'estatico'].includes(peca.tipo)
+        "
+        data-testid="refazer"
         :class="SECAO"
         class="flex flex-wrap items-center gap-3 text-sm text-n-slate-12"
       >
@@ -284,7 +357,7 @@ watch(
         />
       </div>
       <div
-        v-if="peca.status === 'montado'"
+        v-if="podeEditar && peca.status === 'montado'"
         :class="SECAO"
         class="flex flex-col gap-2"
       >
@@ -323,17 +396,14 @@ watch(
         </div>
       </div>
       <div
-        v-if="peca.status === 'agendado'"
+        v-if="podeEditar && peca.status === 'agendado'"
         :class="SECAO"
         class="flex flex-col gap-2 text-sm text-n-slate-12"
       >
         <span>
           {{
             t('RAMON.CONTEUDO.AGENDADA_PARA', {
-              quando: new Date(peca.agendado_para).toLocaleString('pt-BR', {
-                dateStyle: 'short',
-                timeStyle: 'short',
-              }),
+              quando: horario(peca.agendado_para),
             })
           }}
         </span>
@@ -356,7 +426,7 @@ watch(
         </div>
       </div>
       <div
-        v-if="peca.status === 'falhou'"
+        v-if="podeEditar && peca.status === 'falhou'"
         class="flex flex-col items-start gap-2"
       >
         <label
@@ -389,12 +459,46 @@ watch(
           />
         </div>
       </div>
+      <div
+        v-if="podeEditar && STATUS_ABERTOS.includes(peca.status)"
+        :class="SECAO"
+        class="flex flex-col gap-2"
+      >
+        <span class="text-sm text-n-slate-12">
+          {{ t('RAMON.CONTEUDO.PUBLICADA_FORA') }}
+        </span>
+        <label :class="ROTULO" for="peca-link-fora">
+          {{ t('RAMON.CONTEUDO.LINK_POST') }}
+        </label>
+        <div class="flex gap-2">
+          <input
+            id="peca-link-fora"
+            v-model="linkFora"
+            data-testid="marcar-publicada-link"
+            type="url"
+            :class="CAMPO"
+            :placeholder="t('RAMON.CONTEUDO.LINK_POST_EXEMPLO')"
+          />
+          <Button
+            data-testid="marcar-publicada"
+            slate
+            faded
+            :label="t('RAMON.CONTEUDO.REGISTRAR')"
+            :disabled="!linkFora.trim() || ocupado"
+            @click="
+              agir(() =>
+                RamonConteudoAPI.marcarPublicada(peca.id, linkFora.trim())
+              )
+            "
+          />
+        </div>
+      </div>
       <a
         v-if="peca.permalink"
         :href="peca.permalink"
         target="_blank"
         rel="noopener noreferrer"
-        class="self-start text-sm text-n-blue-11 hover:underline"
+        class="self-start text-sm text-n-blue-11 underline"
       >
         {{ t('RAMON.CONTEUDO.VER_NO_INSTAGRAM') }}
       </a>

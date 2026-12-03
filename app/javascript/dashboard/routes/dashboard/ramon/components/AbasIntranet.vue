@@ -6,6 +6,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { grupoDaRota, abaBate, linkDaAba } from '../helpers/navIntranet';
 import { usePainelAgentes } from '../composables/usePainelAgentes';
+import { useJuridico } from '../composables/useJuridico';
 import { ABA, ABA_ATIVA, ABA_INATIVA } from '../helpers/ui';
 
 const { t } = useI18n();
@@ -13,12 +14,18 @@ const route = useRoute();
 const { accountScopedRoute } = useAccount();
 const { isAdmin } = useAdmin();
 const { url: painelAgentes } = usePainelAgentes();
+const juridico = useJuridico();
 
 // Faixa de abas do item do menu: só quando o grupo tem 2+ abas visíveis.
 const abas = computed(() => {
   const lista =
-    grupoDaRota(route.name, isAdmin.value, !!painelAgentes.value, route.query)
-      ?.abas || [];
+    grupoDaRota(
+      route.name,
+      isAdmin.value,
+      !!painelAgentes.value,
+      route.query,
+      juridico.value
+    )?.abas || [];
   return lista.length > 1 ? lista : [];
 });
 

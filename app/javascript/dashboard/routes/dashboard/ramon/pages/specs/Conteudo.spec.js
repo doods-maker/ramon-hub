@@ -17,6 +17,50 @@ const peca = (id, status, extra = {}) => ({
   ...extra,
 });
 
+describe('Conteudo reel e fora do hub', () => {
+  const montarCom = async payload => {
+    RamonConteudoAPI.get.mockResolvedValue({
+      data: { payload, pode_editar: false },
+    });
+    const wrapper = mount(Conteudo, {
+      global: { stubs: { PecaPainel: true, RamonPageHeader: true } },
+    });
+    await flushPromises();
+    return wrapper;
+  };
+
+  it('cartão de reel tem capa 9:16 e selo só no Trial Reel', async () => {
+    const w = await montarCom([
+      peca(1, 'montado', { tipo: 'reel', capa: 'c.jpg' }),
+      peca(2, 'montado', { tipo: 'reel', trial: true, capa: 'd.jpg' }),
+      peca(3, 'montado', { capa: 'e.jpg' }),
+    ]);
+    const cards = w.findAll('[data-testid="peca-card"]');
+    expect(cards[0].find('img').classes()).toContain('aspect-[9/16]');
+    expect(cards[0].text()).toContain('RAMON.CONTEUDO.TIPO.REEL');
+    expect(cards[0].text()).not.toContain('RAMON.CONTEUDO.TRIAL_REEL');
+    expect(cards[1].text()).toContain('RAMON.CONTEUDO.TIPO.REEL');
+    expect(cards[1].text()).toContain('RAMON.CONTEUDO.TRIAL_REEL');
+    expect(cards[2].find('img').classes()).toContain('aspect-[4/5]');
+    expect(cards[2].text()).not.toContain('RAMON.CONTEUDO.TRIAL_REEL');
+  });
+
+  it('selo "Publicada fora do hub" no cartão', async () => {
+    const w = await montarCom([peca(1, 'publicado', { publicado_fora: true })]);
+    expect(w.find('[data-testid="peca-card"]').text()).toContain(
+      'RAMON.CONTEUDO.PUBLICADA_FORA'
+    );
+  });
+
+  it('repassa pode_editar ao painel', async () => {
+    const w = await montarCom([peca(1, 'montado')]);
+    await w.find('[data-testid="peca-card"]').trigger('click');
+    expect(w.findComponent({ name: 'PecaPainel' }).props('podeEditar')).toBe(
+      false
+    );
+  });
+});
+
 describe('Conteudo', () => {
   it('distribui as peças nas 5 colunas', async () => {
     RamonConteudoAPI.get.mockResolvedValue({

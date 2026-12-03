@@ -269,3 +269,23 @@ describe('Campanhas e relatórios nativos na Intranet (2026-11-22)', () => {
     expect(grupoDaRota('campaigns_whatsapp_index', false)).toBeUndefined();
   });
 });
+
+describe('Conteúdo para a advogada', () => {
+  const marketing = (admin, juridico) =>
+    secoesIntranet(admin, false, juridico)
+      .flatMap(s => s.grupos)
+      .find(g => g.key === 'marketing')
+      ?.abas.map(a => a.name);
+
+  it('agente do jurídico vê só Marketing › Conteúdo', () => {
+    expect(marketing(false, true)).toEqual(['ramon_conteudo']);
+    expect(grupoDaRota('ramon_conteudo', false, false, {}, true).key).toBe(
+      'marketing'
+    );
+  });
+
+  it('agente sem jurídico não vê Marketing; admin segue vendo tudo', () => {
+    expect(marketing(false, false)).toBeUndefined();
+    expect(marketing(true, false)).toHaveLength(4);
+  });
+});

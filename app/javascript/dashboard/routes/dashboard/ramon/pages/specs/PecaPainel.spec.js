@@ -11,6 +11,7 @@ vi.mock('dashboard/api/ramonConteudo', () => ({
     atualizarLegenda: vi.fn(),
     tentarDeNovo: vi.fn(),
     voltarProntas: vi.fn(),
+    marcarPublicada: vi.fn(),
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -167,5 +168,138 @@ describe('PecaPainel andamento', () => {
     await flushPromises();
     expect(RamonConteudoAPI.show).toHaveBeenCalledTimes(2);
     expect(w.find('[data-testid="peca-andamento"]').exists()).toBe(false);
+  });
+});
+
+describe('PecaPainel fora do hub, story e só leitura', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each(['montado', 'agendado', 'falhou'])(
+    'em %s registra a publicação feita fora do hub, mesmo sem token',
+    async status => {
+      RamonConteudoAPI.show.mockResolvedValue({ data: { ...montada, status } });
+      RamonConteudoAPI.marcarPublicada.mockResolvedValue({
+        data: { ...montada, status: 'publicado' },
+      });
+      const w = montar({ tokenIg: false });
+      await flushPromises();
+      const botao = () => w.find('[data-testid="marcar-publicada"]');
+      expect(botao().attributes('disabled')).toBeDefined();
+      await w
+        .find('[data-testid="marcar-publicada-link"]')
+        .setValue('https://www.instagram.com/p/abc/');
+      await botao().trigger('click');
+      await flushPromises();
+      expect(RamonConteudoAPI.marcarPublicada).toHaveBeenCalledWith(
+        3,
+        'https://www.instagram.com/p/abc/'
+      );
+    }
+  );
+
+  it('mostra a miniatura do story de chamada', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: {
+        ...montada,
+        story: { id: 9, status: 'agendado', imagem: 's.jpg' },
+      },
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="story-previa"]').exists()).toBe(true);
+    expect(w.text()).toContain('RAMON.CONTEUDO.STORY_CHAMADA');
+    expect(w.find('[data-testid="story-previa"] img').attributes('alt')).toBe(
+      'RAMON.CONTEUDO.STORY_CHAMADA'
+    );
+  });
+
+  it('miniatura do story mostra o status e links sublinhados', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: {
+        ...montada,
+        status: 'publicado',
+        permalink: 'https://www.instagram.com/p/x/',
+        story: {
+          id: 9,
+          status: 'publicado',
+          imagem: 's.jpg',
+          permalink: 'https://www.instagram.com/stories/x/',
+        },
+      },
+    });
+    const w = montar();
+    await flushPromises();
+    const previa = w.find('[data-testid="story-previa"]');
+    expect(previa.text()).toContain('RAMON.CONTEUDO.STORY_STATUS.PUBLICADO');
+    expect(previa.find('video').exists()).toBe(false);
+    const links = w.findAll('a[href*="instagram.com"]');
+    expect(links).toHaveLength(2);
+    links.forEach(a => expect(a.classes()).toContain('underline'));
+  });
+
+  it('story agendado mostra o horário', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: {
+        ...montada,
+        story: {
+          id: 9,
+          status: 'agendado',
+          imagem: 's.jpg',
+          agendado_para: '2026-12-10T15:30:00Z',
+        },
+      },
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="story-previa"]').text()).toContain(
+      'RAMON.CONTEUDO.AGENDADA_PARA'
+    );
+  });
+
+  it('campo do link tem rótulo visível e placeholder só de exemplo', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({ data: montada });
+    const w = montar();
+    await flushPromises();
+    const campo = w.find('[data-testid="marcar-publicada-link"]');
+    expect(campo.attributes('placeholder')).toBe(
+      'RAMON.CONTEUDO.LINK_POST_EXEMPLO'
+    );
+    const rotulo = w.find(`label[for="${campo.attributes('id')}"]`);
+    expect(rotulo.text()).toBe('RAMON.CONTEUDO.LINK_POST');
+  });
+
+  it('carrossel tem o bloco de refazer cards', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: { ...montada, tipo: 'carrossel' },
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="refazer"]').exists()).toBe(true);
+  });
+
+  it('refazer cards só para carrossel/estático', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: { ...montada, tipo: 'reel', video_url: 'v.mp4' },
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="refazer"]').exists()).toBe(false);
+    expect(w.find('[data-testid="video"]').exists()).toBe(true);
+  });
+
+  it('sem pode_editar: legenda como texto e nenhum botão de ação', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: {
+        ...montada,
+        story: { id: 9, status: 'agendado', imagem: 's.jpg' },
+      },
+    });
+    const w = montar({ podeEditar: false });
+    await flushPromises();
+    expect(w.find('textarea').exists()).toBe(false);
+    ['agendar', 'publicar-agora', 'marcar-publicada', 'peca-aprovar'].forEach(
+      id => expect(w.find(`[data-testid="${id}"]`).exists()).toBe(false)
+    );
+    expect(w.find('[data-testid="story-previa"]').exists()).toBe(true);
   });
 });

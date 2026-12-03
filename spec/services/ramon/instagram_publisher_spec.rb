@@ -32,6 +32,43 @@ RSpec.describe Ramon::InstagramPublisher do
     expect(pub.publicar).to eq 'm1'
   end
 
+  # Contêiner único que fica FINISHED e publica.
+  def stub_fluxo_unico(corpo_esperado)
+    stub_request(:post, "#{g}/me/media").with(body: hash_including(corpo_esperado)).to_return(body: { id: 'p1' }.to_json)
+    stub_request(:get, "#{g}/p1").with(query: hash_including('fields' => 'status_code')).to_return(body: { status_code: 'FINISHED' }.to_json)
+    stub_request(:post, "#{g}/me/media_publish").to_return(body: { id: 'm1' }.to_json)
+  end
+
+  context 'with reel' do
+    let(:peca) do
+      build(:peca, :reel, video_url: 'https://m/v.mp4', imagens: ['https://m/capa.jpg'], legenda: 'Com Brenda Antunes')
+    end
+
+    it 'publica reel com capa, feed e colaborador' do
+      stub_fluxo_unico('media_type' => 'REELS', 'video_url' => 'https://m/v.mp4', 'cover_url' => 'https://m/capa.jpg',
+                       'share_to_feed' => 'true', 'collaborators' => '["brendantunes"]')
+      expect(pub.publicar).to eq 'm1'
+      expect(a_request(:post, "#{g}/me/media").with(body: hash_including('trial_params'))).not_to have_been_made
+    end
+
+    it 'trial reel manda trial_params SS_PERFORMANCE' do
+      peca.trial = true
+      stub_fluxo_unico('media_type' => 'REELS', 'trial_params' => '{"graduation_strategy":"SS_PERFORMANCE"}')
+      expect(pub.publicar).to eq 'm1'
+    end
+  end
+
+  context 'with story' do
+    let(:peca) { build(:peca, :story, imagens: ['https://m/s.jpg'], video_url: nil, legenda: 'Com Brenda Antunes') }
+
+    it 'story de imagem vai sem legenda e sem colaborador' do
+      stub_fluxo_unico('media_type' => 'STORIES', 'image_url' => 'https://m/s.jpg')
+      expect(pub.publicar).to eq 'm1'
+      expect(a_request(:post, "#{g}/me/media").with(body: hash_including('caption'))).not_to have_been_made
+      expect(a_request(:post, "#{g}/me/media").with(body: hash_including('collaborators'))).not_to have_been_made
+    end
+  end
+
   it 'erro da Meta vira Erro com a mensagem' do
     stub_request(:post, "#{g}/me/media").to_return(status: 400, body: { error: { message: 'Invalid image' } }.to_json)
     expect { pub.publicar }.to raise_error(described_class::Erro, /Invalid image/)
@@ -51,6 +88,17 @@ RSpec.describe Ramon::InstagramPublisher do
 
   it 'sem token não chama a Meta' do
     expect { described_class.new(peca, token: nil).publicar }.to raise_error(described_class::Erro, /token/i)
+  end
+
+  it 'media_id_do_link casa o permalink ignorando query e barra final; nil se não achar' do
+    stub_request(:get, "#{g}/me/media").with(query: hash_including('fields' => 'id,permalink', 'limit' => '50')).to_return(
+      body: { data: [{ id: 'a1', permalink: 'https://www.instagram.com/p/x1/' },
+                     { id: 'a2', permalink: 'https://www.instagram.com/reel/y2/' }] }.to_json
+    )
+    expect(pub.media_id_do_link('https://www.instagram.com/reel/y2?igsh=zz')).to eq 'a2'
+    expect(pub.media_id_do_link('https://www.instagram.com/p/x1')).to eq 'a1'
+    expect(pub.media_id_do_link('https://www.instagram.com/p/nada/')).to be_nil
+    expect(pub.media_id_do_link(nil)).to be_nil
   end
 
   it 'permalink nunca levanta' do

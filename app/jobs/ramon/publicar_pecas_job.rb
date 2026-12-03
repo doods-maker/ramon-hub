@@ -14,6 +14,8 @@ class Ramon::PublicarPecasJob < ApplicationJob
   private
 
   def publicar(peca)
+    return if peca.story? && story_sem_mae?(peca)
+
     peca.transicionar!(de: 'agendado', para: 'publicando', publicacao_iniciada_em: Time.current)
     # ig_media_id gravado = já está no ar; nunca mandar de novo pra Meta.
     return concluir_ja_no_ar(peca) if peca.ig_media_id.present?
@@ -32,12 +34,24 @@ class Ramon::PublicarPecasJob < ApplicationJob
     avisar("Publicação falhou: #{peca.gancho}", e.message)
   end
 
+  # Story só sai depois da mãe no ar. Mãe ainda publicando/agendada: o story espera (o cron tenta de novo em 1 min).
+  # Mãe em outro status (falhou, montado...): o story volta pra Prontas.
+  def story_sem_mae?(peca)
+    status = peca.mae.status
+    return false if status == 'publicado'
+
+    peca.transicionar!(de: 'agendado', para: 'montado', agendado_para: nil) unless %w[publicando agendado].include?(status)
+    true
+  end
+
   def concluir_ja_no_ar(peca)
     peca.update!(status: 'publicado', erro: nil)
     pos_publicacao(peca)
   end
 
   def pos_publicacao(peca)
+    return if peca.story? # story: sem Drive, sem fluxo, sem aviso
+
     Ramon::ConteudoDriveJob.perform_later(peca.id)
     Ramon::Fluxos::Disparo.externo('peca_publicada', peca) # N1 = B: só os fluxos comuns
     avisar("Publicado no Instagram: #{peca.gancho}", peca.permalink || 'link indisponível — ver no app')

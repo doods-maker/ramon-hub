@@ -39,8 +39,108 @@ RSpec.describe Peca do
     expect(comum.execucoes.sole.contexto.dig('gatilho', 'evento')).to eq('reprovado')
   end
 
+  it 'story mudando de status não espelha nem dispara fluxo' do
+    story = create(:peca, :story, mae: create(:peca))
+    comum = fluxo_publicado(story.account, grafo_linear({ 'tipo' => 'peca_mudou_status' }))
+    expect { story.update!(status: 'agendado', agendado_para: 1.hour.from_now) }.not_to have_enqueued_job(Ramon::NotionEspelhoJob)
+    expect(comum.execucoes).to be_empty
+  end
+
   it 'travada? quando montando há mais de 15 min' do
     expect(build(:peca, status: 'montando', montagem_iniciada_em: 16.minutes.ago)).to be_travada
     expect(build(:peca, status: 'montando', montagem_iniciada_em: 5.minutes.ago)).not_to be_travada
+  end
+
+  describe 'reel e story de chamada' do
+    let(:quando) { Time.zone.local(2026, 12, 10, 12, 0) }
+    let(:mae) { create(:peca, status: 'montado') }
+
+    it 'aceita reel e story' do
+      expect(build(:peca, :reel)).to be_valid
+      expect(build(:peca, :story, mae: create(:peca))).to be_valid
+      expect(build(:peca, tipo: 'video')).not_to be_valid
+    end
+
+    it 'agendar a mãe agenda o story montado 30 min depois' do
+      story = create(:peca, :story, mae: mae)
+      mae.agendar!(quando)
+      expect(mae.reload).to have_attributes(status: 'agendado', agendado_para: quando)
+      expect(story.reload).to have_attributes(status: 'agendado', agendado_para: quando + 30.minutes)
+    end
+
+    it 'agendar a mãe sem story ou com story não montado não falha' do
+      story = create(:peca, :story, mae: mae, status: 'publicado')
+      expect { mae.agendar!(quando) }.not_to raise_error
+      expect(story.reload.status).to eq 'publicado'
+      expect { create(:peca, status: 'montado').agendar!(quando) }.not_to raise_error
+    end
+
+    it 'cancelar a mãe devolve o story para montado' do
+      story = create(:peca, :story, mae: mae)
+      mae.agendar!(quando)
+      mae.cancelar_agendamento!
+      expect(mae.reload).to have_attributes(status: 'montado', agendado_para: nil)
+      expect(story.reload).to have_attributes(status: 'montado', agendado_para: nil)
+    end
+
+    it 'voltar_prontas! leva a mãe que falhou e o story agendado para montado' do
+      story = create(:peca, :story, mae: mae)
+      mae.agendar!(quando)
+      mae.update_columns(status: 'falhou', erro: 'x') # rubocop:disable Rails/SkipsModelValidations
+      mae.voltar_prontas!
+      expect(mae.reload).to have_attributes(status: 'montado', agendado_para: nil, erro: nil)
+      expect(story.reload).to have_attributes(status: 'montado', agendado_para: nil)
+    end
+
+    it 'voltar_prontas! recusa peça que não falhou' do
+      expect { mae.voltar_prontas! }.to raise_error(Peca::TransicaoInvalida)
+    end
+
+    it 'gravar_story! cria o story filho e depois só atualiza a imagem' do
+      mae.gravar_story!('https://m/s1.jpg')
+      expect(mae.reload.story).to have_attributes(tipo: 'story', status: 'montado', imagens: ['https://m/s1.jpg'],
+                                                  slug: "#{mae.slug}-story", gancho: mae.gancho, rodada: mae.rodada,
+                                                  account_id: mae.account_id)
+      mae.gravar_story!('https://m/s2.jpg')
+      expect(described_class.where(mae_id: mae.id).count).to eq 1
+      expect(mae.reload.story.imagens).to eq ['https://m/s2.jpg']
+    end
+
+    it 'gravar_story! sem url não faz nada' do
+      mae.gravar_story!('')
+      expect(mae.reload.story).to be_nil
+    end
+
+    it 'story? e reel?' do
+      expect(create(:peca, :story, mae: mae)).to be_story
+      expect(mae).not_to be_story
+      expect(build(:peca, :reel)).to be_reel
+      expect(mae).not_to be_reel
+    end
+
+    it 'link_instagram? aceita só link do Instagram, com espaços nas pontas' do
+      expect(described_class.link_instagram?("  https://www.instagram.com/p/abc/\n")).to be(true)
+      expect(described_class.link_instagram?('https://instagram.com/reel/1')).to be(true)
+      expect(described_class.link_instagram?('https://exemplo.com/x')).to be(false)
+      expect(described_class.link_instagram?(nil)).to be(false)
+    end
+
+    it 'marcar_publicada leva mãe e story para publicado' do
+      story = create(:peca, :story, mae: mae)
+      mae.marcar_publicada!('https://instagram.com/reel/abc')
+      expect(mae.reload).to have_attributes(status: 'publicado', permalink: 'https://instagram.com/reel/abc',
+                                            publicado_fora: true, ig_media_id: nil)
+      expect(story.reload).to have_attributes(status: 'publicado', publicado_fora: true)
+    end
+
+    it 'marcar_publicada recusa peça em pauta' do
+      expect { create(:peca, status: 'rascunho').marcar_publicada!('x') }.to raise_error(Peca::TransicaoInvalida)
+    end
+
+    it 'do_quadro não traz stories' do
+      story = create(:peca, :story, mae: mae)
+      expect(described_class.do_quadro).to include(mae)
+      expect(described_class.do_quadro).not_to include(story)
+    end
   end
 end
