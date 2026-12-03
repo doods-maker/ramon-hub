@@ -24,7 +24,7 @@ class ConteudoTema < ApplicationRecord
   def self.normalizar(valor) = valor.to_s.strip.gsub(/\s+/, ' ')
 
   # SHA1 de tipo|data|tese|texto normalizados: a mesma linha reenviada não duplica.
-  def self.chave_de(tipo:, data:, tese:, texto:)
+  def self.chave_de(tipo:, tese:, texto:, data: nil)
     Digest::SHA1.hexdigest([tipo, data&.iso8601, normalizar(tese), normalizar(texto)].join('|'))
   end
 
