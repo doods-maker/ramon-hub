@@ -849,6 +849,7 @@ Rails.application.routes.draw do
         post  'conteudo/pecas/proxima',     to: 'conteudo#proxima'
         patch 'conteudo/pecas/:id/montada', to: 'conteudo#montada'
         patch 'conteudo/pecas/:id/falha',   to: 'conteudo#falha'
+        patch 'conteudo/pecas/:slug/publicada', to: 'conteudo#publicada'
         # Hook da esteira: pedidos de permissão (ADR 0014).
         post 'esteira/aprovacoes', to: 'esteira_aprovacoes#create'
         get 'esteira/aprovacoes/:id', to: 'esteira_aprovacoes#show'

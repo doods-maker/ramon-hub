@@ -94,4 +94,81 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(response).to have_http_status(:no_content)
     end
   end
+
+  describe 'reel e story' do
+    let(:reel) do
+      { slug: 'reel-01', rodada: '2026-12-01', tipo: 'reel', gancho: 'Reel do dia', video_url: 'https://m/r.mp4',
+        capa: 'https://m/capa.jpg', legenda: 'Legenda do reel', trial: true, story_imagem: 'https://m/story.jpg' }
+    end
+
+    def enviar(corpo) = post('/public/api/v1/conteudo/pecas', params: corpo.to_json, headers: headers)
+
+    it 'cria reel pronto com story' do
+      enviar(reel)
+      expect(response).to have_http_status(:created)
+      peca = account.pecas.find_by!(slug: 'reel-01')
+      expect(peca).to have_attributes(tipo: 'reel', status: 'montado', video_url: 'https://m/r.mp4', imagens: ['https://m/capa.jpg'],
+                                      legenda: 'Legenda do reel', trial: true)
+      expect(peca.story).to have_attributes(tipo: 'story', status: 'montado', imagens: ['https://m/story.jpg'],
+                                            slug: 'reel-01-story', gancho: 'Reel do dia')
+    end
+
+    it '422 de reel sem vídeo ou capa' do
+      enviar(reel.except(:video_url))
+      expect(response).to have_http_status(:unprocessable_entity)
+      enviar(reel.except(:capa))
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'reenvio do reel em Prontas substitui o vídeo' do
+      enviar(reel)
+      enviar(reel.merge(video_url: 'https://m/novo.mp4', story_imagem: 'https://m/story2.jpg'))
+      expect(response).to have_http_status(:ok)
+      peca = account.pecas.find_by!(slug: 'reel-01')
+      expect(peca.video_url).to eq 'https://m/novo.mp4'
+      expect(peca.story.imagens).to eq ['https://m/story2.jpg']
+      expect(account.pecas.count).to eq 2
+    end
+
+    it 'reenvio do reel agendado responde 409 e não muda nada' do
+      enviar(reel)
+      peca = account.pecas.find_by!(slug: 'reel-01')
+      peca.agendar!(1.day.from_now)
+      enviar(reel.merge(video_url: 'https://m/novo.mp4'))
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body['error']).to eq 'Esta peça já saiu de Prontas — não dá para trocar o vídeo.'
+      expect(peca.reload.video_url).to eq 'https://m/r.mp4'
+    end
+
+    it 'montada com story cria a filha' do
+      p = create(:peca, account: account, status: 'montando')
+      patch "/public/api/v1/conteudo/pecas/#{p.id}/montada", params: { imagens: %w[u1], story: 'https://m/s.jpg' }.to_json, headers: headers
+      expect(p.reload.story).to have_attributes(status: 'montado', imagens: ['https://m/s.jpg'], slug: "#{p.slug}-story")
+    end
+
+    it 'carrossel sem story segue como antes' do
+      p = create(:peca, account: account, status: 'montando')
+      patch "/public/api/v1/conteudo/pecas/#{p.id}/montada", params: { imagens: %w[u1] }.to_json, headers: headers
+      expect(p.reload.story).to be_nil
+    end
+
+    it 'motor marca publicada pelo slug' do
+      p = create(:peca, :reel, account: account)
+      patch "/public/api/v1/conteudo/pecas/#{p.slug}/publicada", params: { permalink: 'https://www.instagram.com/reel/abc/' }.to_json,
+                                                                 headers: headers
+      expect(response).to have_http_status(:no_content)
+      expect(p.reload).to have_attributes(status: 'publicado', permalink: 'https://www.instagram.com/reel/abc/')
+    end
+
+    it 'publicada recusa permalink fora do Instagram, slug inexistente e transição inválida' do
+      p = create(:peca, :reel, account: account)
+      patch "/public/api/v1/conteudo/pecas/#{p.slug}/publicada", params: { permalink: 'https://x.com/a' }.to_json, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+      patch '/public/api/v1/conteudo/pecas/nao-existe/publicada', params: { permalink: 'https://instagram.com/p/1' }.to_json, headers: headers
+      expect(response).to have_http_status(:not_found)
+      p.update!(status: 'rascunho')
+      patch "/public/api/v1/conteudo/pecas/#{p.slug}/publicada", params: { permalink: 'https://instagram.com/p/1' }.to_json, headers: headers
+      expect(response).to have_http_status(:conflict)
+    end
+  end
 end

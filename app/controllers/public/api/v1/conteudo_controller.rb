@@ -3,14 +3,16 @@
 # Spec: docs/superpowers/specs/2026-10-02-conteudo-instagram-design.md §4.2
 class Public::Api::V1::ConteudoController < PublicController
   before_action :verify_token
+  before_action :exigir_reel_completo, only: :criar
 
   def criar
     peca = conta.pecas.find_by(slug: params.require(:slug))
-    return render json: { id: peca.id, status: peca.status }, status: :ok if peca
+    return reenviar(peca) if peca
 
     peca = conta.pecas.create(peca_params)
-    return render json: { error: peca.errors.full_messages.to_sentence }, status: :unprocessable_entity unless peca.persisted?
+    return render_erro(peca.errors.full_messages.to_sentence) unless peca.persisted?
 
+    gravar_story(peca, params[:story_imagem]) if reel?
     render json: { id: peca.id, status: peca.status }, status: :created
   end
 
@@ -29,7 +31,20 @@ class Public::Api::V1::ConteudoController < PublicController
     peca = conta.pecas.find(params[:id])
     peca.transicionar!(de: 'montando', para: 'montado', imagens: Array(params.require(:imagens)), refazer_cards: [],
                        erro: nil, montagem_iniciada_em: nil)
+    gravar_story(peca, params[:story])
     head :no_content
+  end
+
+  # O motor avisa que o post saiu (publicado à mão ou por ele): leva mãe e story para publicado.
+  def publicada
+    peca = conta.pecas.find_by!(slug: params[:slug])
+    permalink = params[:permalink].to_s
+    return render_erro('permalink deve ser um link do Instagram') unless permalink.match?(%r{\Ahttps://(www\.)?instagram\.com/})
+
+    peca.marcar_publicada!(permalink)
+    head :no_content
+  rescue Peca::TransicaoInvalida => e
+    render json: { error: e.message }, status: :conflict
   end
 
   # Refação que falha volta pra `montado` (as imagens antigas seguem válidas) e
@@ -43,6 +58,36 @@ class Public::Api::V1::ConteudoController < PublicController
   end
 
   private
+
+  def render_erro(msg) = render(json: { error: msg }, status: :unprocessable_entity)
+
+  def reel? = params[:tipo] == 'reel'
+
+  def exigir_reel_completo
+    return unless reel? && (params[:video_url].blank? || params[:capa].blank?)
+
+    render_erro('video_url e capa são obrigatórios no reel')
+  end
+
+  # Carrossel/estático: idempotente. Reel: só troca o vídeo enquanto está em Prontas (montado).
+  def reenviar(peca)
+    return render json: { id: peca.id, status: peca.status }, status: :ok unless reel?
+
+    return render json: { error: 'Esta peça já saiu de Prontas — não dá para trocar o vídeo.' }, status: :conflict if peca.status != 'montado'
+
+    peca.update!(reel_params.slice(:video_url, :imagens, :trial).merge(legenda: params[:legenda].presence || peca.legenda))
+    gravar_story(peca, params[:story_imagem])
+    render json: { id: peca.id, status: peca.status }, status: :ok
+  end
+
+  # Cria ou atualiza o story filho (um só por mãe), já em Prontas.
+  def gravar_story(mae, url)
+    return if url.blank?
+
+    story = mae.story || mae.build_story(account: mae.account, slug: "#{mae.slug}-story", rodada: mae.rodada, gancho: mae.gancho,
+                                         tipo: 'story')
+    story.update!(status: 'montado', imagens: [url])
+  end
 
   # aprovadas, refações pedidas e montagens presas (worker morreu / relatório falhou) há mais de TRAVA
   def fila
@@ -58,7 +103,13 @@ class Public::Api::V1::ConteudoController < PublicController
   def peca_params
     { slug: params[:slug], rodada: params.require(:rodada), tipo: params.require(:tipo), gancho: params.require(:gancho),
       estilo: params[:estilo], tese: params[:tese], notion_page_id: params[:notion_page_id],
-      conteudo: params.require(:conteudo).to_unsafe_h }
+      conteudo: (reel? ? params.fetch(:conteudo, {}) : params.require(:conteudo)).to_unsafe_h }.merge(reel_params)
+  end
+
+  def reel_params
+    return {} unless reel?
+
+    { status: 'montado', video_url: params[:video_url], imagens: [params[:capa]], legenda: params[:legenda], trial: params[:trial] == true }
   end
 
   def verify_token

@@ -18,6 +18,7 @@ FactoryBot.define do
       tipo { 'story' }
       status { 'montado' }
       imagens { ['https://m/story.jpg'] }
+      account { mae&.account || association(:account) }
       gancho { mae&.gancho || 'Auxílio-acidente: quem tem direito' }
     end
   end
