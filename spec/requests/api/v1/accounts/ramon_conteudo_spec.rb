@@ -30,6 +30,14 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
       expect(response).to have_http_status(:unauthorized)
       expect(peca.reload.status).to eq 'rascunho'
     end
+
+    it 'não marca como publicada' do
+      peca.update_columns(status: 'montado') # rubocop:disable Rails/SkipsModelValidations
+      post "#{base}/#{peca.id}/marcar_publicada", params: { permalink: 'https://www.instagram.com/p/abc/' },
+                                                  headers: advogada.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+      expect(peca.reload.status).to eq 'montado'
+    end
   end
 
   it 'admin tem pode_editar true' do
@@ -130,6 +138,14 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
     expect(peca.reload).to have_attributes(status: 'montado', refazer_cards: [2])
   end
 
+  it 'refazer recusa reel com 422' do
+    reel = create(:peca, :reel, account: account)
+    post "#{base}/#{reel.id}/refazer", params: { cards: [1] }, headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq 'Refazer só vale para carrossel e estático.'
+    expect(reel.reload.refazer_cards).to be_empty
+  end
+
   describe 'agenda' do
     before { peca.update_columns(status: 'montado', imagens: ['u1']) } # rubocop:disable Rails/SkipsModelValidations
 
@@ -200,6 +216,14 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
       peca.update_columns(status: 'falhou', erro: 'x', agendado_para: 1.hour.ago) # rubocop:disable Rails/SkipsModelValidations
       post "#{base}/#{peca.id}/voltar_prontas", headers: admin.create_new_auth_token
       expect(peca.reload).to have_attributes(status: 'montado', erro: nil, agendado_para: nil)
+    end
+
+    it 'voltar pra Prontas devolve também o story agendado' do
+      story = create(:peca, :story, mae: peca)
+      peca.agendar!(2.days.from_now)
+      peca.update_columns(status: 'falhou', erro: 'x') # rubocop:disable Rails/SkipsModelValidations
+      post "#{base}/#{peca.id}/voltar_prontas", headers: admin.create_new_auth_token
+      expect(story.reload).to have_attributes(status: 'montado', agendado_para: nil)
     end
 
     it 'voltar pra Prontas recusa peça que já tem id na Meta' do

@@ -67,7 +67,16 @@ RSpec.describe Ramon::PublicarPecasJob do
   end
 
   describe 'story de chamada' do
-    let(:story) { create(:peca, :story, mae: create(:peca), status: 'agendado', agendado_para: 1.minute.ago) }
+    let(:mae) { create(:peca, status: 'publicado') }
+    let(:story) { create(:peca, :story, mae: mae, status: 'agendado', agendado_para: 1.minute.ago) }
+
+    it 'mãe que falhou: o story volta para Prontas e não chama a Meta' do
+      mae.update_columns(status: 'falhou') # rubocop:disable Rails/SkipsModelValidations
+      story
+      described_class.perform_now
+      expect(publisher).not_to have_received(:publicar)
+      expect(story.reload).to have_attributes(status: 'montado', agendado_para: nil)
+    end
 
     it 'story publicado não vai ao Drive nem avisa no celular' do
       story

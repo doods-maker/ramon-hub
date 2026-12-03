@@ -67,13 +67,6 @@ RSpec.describe Ramon::InstagramPublisher do
       expect(a_request(:post, "#{g}/me/media").with(body: hash_including('caption'))).not_to have_been_made
       expect(a_request(:post, "#{g}/me/media").with(body: hash_including('collaborators'))).not_to have_been_made
     end
-
-    it 'story de vídeo usa video_url' do
-      peca.video_url = 'https://m/s.mp4'
-      stub_fluxo_unico('media_type' => 'STORIES', 'video_url' => 'https://m/s.mp4')
-      expect(pub.publicar).to eq 'm1'
-      expect(a_request(:post, "#{g}/me/media").with(body: hash_including('image_url'))).not_to have_been_made
-    end
   end
 
   it 'erro da Meta vira Erro com a mensagem' do

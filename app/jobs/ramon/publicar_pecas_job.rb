@@ -14,6 +14,9 @@ class Ramon::PublicarPecasJob < ApplicationJob
   private
 
   def publicar(peca)
+    # Story só sai depois da mãe no ar: se ela falhou ou foi interrompida, o story volta pra Prontas.
+    return peca.transicionar!(de: 'agendado', para: 'montado', agendado_para: nil) if peca.story? && peca.mae.status != 'publicado'
+
     peca.transicionar!(de: 'agendado', para: 'publicando', publicacao_iniciada_em: Time.current)
     # ig_media_id gravado = já está no ar; nunca mandar de novo pra Meta.
     return concluir_ja_no_ar(peca) if peca.ig_media_id.present?
@@ -38,7 +41,7 @@ class Ramon::PublicarPecasJob < ApplicationJob
   end
 
   def pos_publicacao(peca)
-    return if peca.mae_id.present? # story: sem Drive, sem fluxo, sem aviso
+    return if peca.story? # story: sem Drive, sem fluxo, sem aviso
 
     Ramon::ConteudoDriveJob.perform_later(peca.id)
     Ramon::Fluxos::Disparo.externo('peca_publicada', peca) # N1 = B: só os fluxos comuns

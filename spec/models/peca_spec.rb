@@ -83,6 +83,48 @@ RSpec.describe Peca do
       expect(story.reload).to have_attributes(status: 'montado', agendado_para: nil)
     end
 
+    it 'voltar_prontas! leva a mãe que falhou e o story agendado para montado' do
+      story = create(:peca, :story, mae: mae)
+      mae.agendar!(quando)
+      mae.update_columns(status: 'falhou', erro: 'x') # rubocop:disable Rails/SkipsModelValidations
+      mae.voltar_prontas!
+      expect(mae.reload).to have_attributes(status: 'montado', agendado_para: nil, erro: nil)
+      expect(story.reload).to have_attributes(status: 'montado', agendado_para: nil)
+    end
+
+    it 'voltar_prontas! recusa peça que não falhou' do
+      expect { mae.voltar_prontas! }.to raise_error(Peca::TransicaoInvalida)
+    end
+
+    it 'gravar_story! cria o story filho e depois só atualiza a imagem' do
+      mae.gravar_story!('https://m/s1.jpg')
+      expect(mae.reload.story).to have_attributes(tipo: 'story', status: 'montado', imagens: ['https://m/s1.jpg'],
+                                                  slug: "#{mae.slug}-story", gancho: mae.gancho, rodada: mae.rodada,
+                                                  account_id: mae.account_id)
+      mae.gravar_story!('https://m/s2.jpg')
+      expect(described_class.where(mae_id: mae.id).count).to eq 1
+      expect(mae.reload.story.imagens).to eq ['https://m/s2.jpg']
+    end
+
+    it 'gravar_story! sem url não faz nada' do
+      mae.gravar_story!('')
+      expect(mae.reload.story).to be_nil
+    end
+
+    it 'story? e reel?' do
+      expect(create(:peca, :story, mae: mae)).to be_story
+      expect(mae).not_to be_story
+      expect(build(:peca, :reel)).to be_reel
+      expect(mae).not_to be_reel
+    end
+
+    it 'link_instagram? aceita só link do Instagram, com espaços nas pontas' do
+      expect(described_class.link_instagram?("  https://www.instagram.com/p/abc/\n")).to be(true)
+      expect(described_class.link_instagram?('https://instagram.com/reel/1')).to be(true)
+      expect(described_class.link_instagram?('https://exemplo.com/x')).to be(false)
+      expect(described_class.link_instagram?(nil)).to be(false)
+    end
+
     it 'marcar_publicada leva mãe e story para publicado' do
       story = create(:peca, :story, mae: mae)
       mae.marcar_publicada!('https://instagram.com/reel/abc')

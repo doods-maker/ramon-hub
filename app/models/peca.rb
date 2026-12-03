@@ -12,6 +12,7 @@ class Peca < ApplicationRecord
   # Falha em que a Meta pode ter publicado sem devolver o id (textos de
   # Ramon::InstagramPublisher#publicar_container e PublicarPecasJob#interromper).
   AMBIGUA = /Pode ter ido ao ar|interrompida no meio/
+  LINK_INSTAGRAM = %r{\Ahttps://(www\.)?instagram\.com/}
 
   class TransicaoInvalida < StandardError; end
 
@@ -28,7 +29,9 @@ class Peca < ApplicationRecord
 
   before_validation :legenda_inicial, on: :create
   # Story é linha interna da mãe: sem espelho nem fluxo.
-  after_update_commit :espelhar_notion, if: -> { saved_change_to_status? && mae_id.nil? }
+  after_update_commit :espelhar_notion, if: :saved_change_to_status?
+
+  def self.link_instagram?(texto) = LINK_INSTAGRAM.match?(texto.to_s.strip)
 
   # Toda mudança de status passa por aqui: trava a linha e confere a origem, pra
   # tela, worker e cron nunca atropelarem um ao outro.
@@ -55,6 +58,22 @@ class Peca < ApplicationRecord
     end
   end
 
+  # Falhou: volta pra Prontas e leva o story agendado junto (senão ele sairia sozinho sem a mãe).
+  def voltar_prontas!
+    transaction do
+      transicionar!(de: 'falhou', para: 'montado', agendado_para: nil, erro: nil)
+      story&.transicionar!(de: 'agendado', para: 'montado', agendado_para: nil) if story&.status == 'agendado'
+    end
+  end
+
+  # Cria ou atualiza o único story de chamada (já em Prontas).
+  def gravar_story!(imagem_url)
+    return if imagem_url.blank?
+
+    filho = story || build_story(account: account, slug: "#{slug}-story", rodada: rodada, gancho: gancho, tipo: 'story')
+    filho.update!(status: 'montado', imagens: [imagem_url])
+  end
+
   # Postada à mão no Instagram: grava o link e leva mãe e story para publicado.
   def marcar_publicada!(permalink)
     origem = %w[montado agendado falhou]
@@ -65,6 +84,10 @@ class Peca < ApplicationRecord
   end
 
   def video? = video_url.present?
+
+  def story? = mae_id.present?
+
+  def reel? = tipo == 'reel'
 
   # FluxoExecucao#alvo_nome
   def nome_de_alvo = "Peça: #{gancho}"
@@ -80,7 +103,7 @@ class Peca < ApplicationRecord
   # Público: o PublicarPecasJob chama depois de update_columns (que pula o callback). N1 = B: o gatilho "Peça mudou
   # de status" ({evento} = o status novo) só avisa os fluxos comuns.
   def espelhar_notion
-    return if mae_id.present?
+    return if story?
 
     Ramon::NotionEspelhoJob.perform_later(id)
     Ramon::Fluxos::Disparo.externo('peca_mudou_status', self, 'evento' => status)

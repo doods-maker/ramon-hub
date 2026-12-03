@@ -142,6 +142,21 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(peca.story.imagens).to eq ['https://m/story.jpg']
     end
 
+    it 'reenvio de reel sem trial no corpo mantém o trial atual' do
+      enviar(reel)
+      enviar(reel.except(:trial).merge(video_url: 'https://m/novo.mp4'))
+      expect(response).to have_http_status(:ok)
+      expect(account.pecas.find_by!(slug: 'reel-01')).to have_attributes(video_url: 'https://m/novo.mp4', trial: true)
+    end
+
+    it 'reenvio decide pelo tipo gravado: carrossel existente com corpo de reel segue idempotente' do
+      carrossel = create(:peca, account: account, slug: 'reel-01', status: 'montado', imagens: ['u1'])
+      enviar(reel)
+      expect(response).to have_http_status(:ok)
+      expect(carrossel.reload).to have_attributes(tipo: 'carrossel', video_url: nil, imagens: ['u1'], trial: false)
+      expect(carrossel.story).to be_nil
+    end
+
     it 'montada com story cria a filha' do
       p = create(:peca, account: account, status: 'montando')
       patch "/public/api/v1/conteudo/pecas/#{p.id}/montada", params: { imagens: %w[u1], story: 'https://m/s.jpg' }.to_json, headers: headers

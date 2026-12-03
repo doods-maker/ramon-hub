@@ -2,7 +2,6 @@
 # Spec: docs/superpowers/specs/2026-10-02-conteudo-instagram-design.md §4.3
 class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseController
   LIMIT = 200
-  LINK_INSTAGRAM = %r{\Ahttps://(www\.)?instagram\.com/}
 
   before_action :current_account
   before_action :fetch_peca, except: [:index]
@@ -40,6 +39,10 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   end
 
   def refazer
+    unless %w[carrossel estatico].include?(@peca.tipo)
+      return render json: { error: 'Refazer só vale para carrossel e estático.' }, status: :unprocessable_entity
+    end
+
     cards = Array(params[:cards]).map(&:to_i).select { |n| n.between?(1, 5) }.uniq
     return render json: { error: 'Escolha ao menos um card' }, status: :unprocessable_entity if cards.empty?
 
@@ -74,14 +77,14 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
 
   # Falhou: volta pra Prontas pra corrigir a legenda e reagendar.
   def voltar_prontas
-    @peca.transicionar!(de: 'falhou', para: 'montado', agendado_para: nil, erro: nil)
+    @peca.voltar_prontas!
     render json: detalhe(@peca)
   end
 
   # Postada à mão no Instagram: o link prova e fecha a peça (e o story) como publicada.
   def marcar_publicada
     permalink = params[:permalink].to_s.strip
-    return render json: { error: 'Cole o link do post no Instagram.' }, status: :unprocessable_entity unless permalink.match?(LINK_INSTAGRAM)
+    return render json: { error: 'Cole o link do post no Instagram.' }, status: :unprocessable_entity unless Peca.link_instagram?(permalink)
 
     @peca.marcar_publicada!(permalink)
     render json: detalhe(@peca)
@@ -136,7 +139,7 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   def story_json(story)
     return unless story
 
-    { id: story.id, status: story.status, imagem: story.imagens.first, video_url: story.video_url,
+    { id: story.id, status: story.status, imagem: story.imagens.first,
       agendado_para: story.agendado_para&.iso8601, permalink: story.permalink }
   end
 end

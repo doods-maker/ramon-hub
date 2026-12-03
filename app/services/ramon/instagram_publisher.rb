@@ -92,10 +92,8 @@ class Ramon::InstagramPublisher
     params
   end
 
-  # Story: sem legenda e sem colaborador (a API não aceita).
-  def story
-    { media_type: 'STORIES' }.merge(@peca.video? ? { video_url: @peca.video_url } : { image_url: @peca.imagens.first })
-  end
+  # Story: sempre imagem 9:16, sem legenda e sem colaborador (a API não aceita).
+  def story = { media_type: 'STORIES', image_url: @peca.imagens.first }
 
   def carrossel
     filhos = @peca.imagens.map { |url| post('me/media', image_url: url, is_carousel_item: true)['id'] }
