@@ -359,6 +359,15 @@ Rails.application.routes.draw do
               post :marcar_publicada
             end
           end
+          resources :ramon_calendario, only: [:index, :update], controller: 'ramon_calendario' do
+            member do
+              post :aprovar_roteiro
+              post :marcar_gravado
+            end
+            collection do
+              post :importar
+            end
+          end
           resources :portal_clientes, only: [:index, :show, :create, :update, :destroy], controller: 'portal_clientes' do
             member do
               post :convidar
