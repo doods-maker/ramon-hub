@@ -12,10 +12,17 @@ import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { mapGetters } from 'vuex';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import BotaoSugerirHorarios from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoSugerirHorarios.vue';
+import BotaoAndamento from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoAndamento.vue';
 
 export default {
   name: 'ReplyBottomPanel',
-  components: { NextButton, FileUpload, VideoCallButton, BotaoSugerirHorarios },
+  components: {
+    NextButton,
+    FileUpload,
+    VideoCallButton,
+    BotaoSugerirHorarios,
+    BotaoAndamento,
+  },
   mixins: [inboxMixin],
   props: {
     isNote: {
@@ -409,6 +416,7 @@ export default {
         @click="toggleInsertArticle"
       />
       <BotaoSugerirHorarios v-if="!isNote && !isEditorDisabled && !equipe" />
+      <BotaoAndamento v-if="!isNote && !isEditorDisabled && !equipe" />
     </div>
     <div class="right-wrap" :class="{ 'order-3': equipe }">
       <NextButton
