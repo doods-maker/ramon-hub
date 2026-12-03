@@ -127,6 +127,12 @@ export const routes = [
     meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
   },
   {
+    path: frontendURL('accounts/:accountId/ramon/marketing/temas'),
+    name: 'ramon_marketing_temas',
+    component: () => import('./pages/Temas.vue'),
+    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
+  },
+  {
     // Aba Tráfego: o mesmo embed dos Relatórios, apontando para o dashboard de marketing.
     path: frontendURL('accounts/:accountId/ramon/marketing/trafego'),
     name: 'ramon_marketing_trafego',

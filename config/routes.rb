@@ -368,6 +368,7 @@ Rails.application.routes.draw do
               post :importar
             end
           end
+          resources :ramon_temas, only: [:index, :create, :update, :destroy], controller: 'ramon_temas'
           resources :portal_clientes, only: [:index, :show, :create, :update, :destroy], controller: 'portal_clientes' do
             member do
               post :convidar
@@ -862,6 +863,8 @@ Rails.application.routes.draw do
         patch 'conteudo/pecas/:slug/publicada', to: 'conteudo#publicada'
         get  'conteudo/calendario', to: 'conteudo#calendario'
         post 'conteudo/roteiros',   to: 'conteudo#roteiro'
+        get  'conteudo/temas',      to: 'conteudo#temas'
+        post 'conteudo/temas',      to: 'conteudo#registrar_temas'
         # Hook da esteira: pedidos de permissão (ADR 0014).
         post 'esteira/aprovacoes', to: 'esteira_aprovacoes#create'
         get 'esteira/aprovacoes/:id', to: 'esteira_aprovacoes#show'

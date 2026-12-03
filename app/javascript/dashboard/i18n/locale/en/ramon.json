@@ -897,6 +897,31 @@
       "APAGAR_MENSAGEM": "It leaves everyone's history — this cannot be undone.",
       "APAGAR_ERRO": "Could not delete the calculation."
     },
+    "TEMAS": {
+      "TITLE": "Topics",
+      "LOAD_ERROR": "Could not load the topics.",
+      "ERRO": "Could not save.",
+      "FILA": "Suggestion queue",
+      "ENTREGUES": "Already delivered",
+      "VAZIO_FILA": "No suggestions in the queue.",
+      "VAZIO_ENTREGUES": "Nothing delivered in this period.",
+      "BUSCA": "Search by text or thesis",
+      "PERIODO": "Period",
+      "DIAS": "last {n} days",
+      "NOVO": "New suggestion",
+      "TEXTO": "Text",
+      "TESE": "Thesis",
+      "STATUS": "Status",
+      "ADICIONAR": "Add",
+      "SALVAR": "Save",
+      "REMOVER": "Remove",
+      "REMOVER_TITULO": "Remove suggestion?",
+      "REMOVER_MSG": "It leaves the queue for good.",
+      "STATUS_ROTULO": {
+        "AGUARDANDO_FATO": "Awaiting fact",
+        "PRONTO_PARA_PAUTA": "Ready for the agenda"
+      }
+    },
     "CALENDARIO": {
       "TITLE": "Calendar",
       "LOAD_ERROR": "Could not load the calendar.",
@@ -2940,6 +2965,7 @@
       "REUNIOES": "Meetings",
       "CONTEUDO": "Content",
       "CALENDARIO": "Calendar",
+      "TEMAS": "Topics",
       "PORTAL": "Client portal",
       "CONFERENCIA_FASES": "Phase review",
       "PROTOCOLOS": "Filings",

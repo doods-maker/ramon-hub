@@ -85,7 +85,25 @@ class Public::Api::V1::ConteudoController < PublicController
     render json: { error: 'Horário do Calendário não encontrado.' }, status: :not_found
   end
 
+  # A rotina lê a memória de temas (entregues dos últimos `dias` + fila) ...
+  def temas
+    render json: Ramon::MemoriaTemas.consulta(conta, dias: params[:dias].presence&.to_i || 60)
+  end
+
+  # ... e devolve o que entregou e as sugestões novas (idempotente pela chave).
+  def registrar_temas
+    resultado = Ramon::MemoriaTemas.registrar(conta, origem: 'rotina', entregues: lista(:entregues),
+                                                     fila_add: lista(:fila_add), fila_remove: Array(params[:fila_remove]))
+    render json: resultado.slice(:gravados, :removidos), status: :created
+  rescue Ramon::MemoriaTemas::Erro => e
+    render_erro(e.message)
+  end
+
   private
+
+  def lista(chave)
+    Array(params[chave]).map { |item| item.respond_to?(:to_unsafe_h) ? item.to_unsafe_h : item }
+  end
 
   # de 00:00 a 23:59:59 em Brasília (sem `de`: hoje em Brasília)
   def janela
