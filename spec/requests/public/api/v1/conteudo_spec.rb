@@ -111,6 +111,7 @@ RSpec.describe 'Public Conteudo API', type: :request do
                                       legenda: 'Legenda do reel', trial: true)
       expect(peca.story).to have_attributes(tipo: 'story', status: 'montado', imagens: ['https://m/story.jpg'],
                                             slug: 'reel-01-story', gancho: 'Reel do dia')
+      expect(peca.conteudo).to eq({})
     end
 
     it '422 de reel sem vídeo ou capa' do
@@ -122,10 +123,10 @@ RSpec.describe 'Public Conteudo API', type: :request do
 
     it 'reenvio do reel em Prontas substitui o vídeo' do
       enviar(reel)
-      enviar(reel.merge(video_url: 'https://m/novo.mp4', story_imagem: 'https://m/story2.jpg'))
+      enviar(reel.merge(video_url: 'https://m/novo.mp4', story_imagem: 'https://m/story2.jpg', legenda: 'Nova', trial: false))
       expect(response).to have_http_status(:ok)
       peca = account.pecas.find_by!(slug: 'reel-01')
-      expect(peca.video_url).to eq 'https://m/novo.mp4'
+      expect(peca).to have_attributes(video_url: 'https://m/novo.mp4', legenda: 'Nova', trial: false)
       expect(peca.story.imagens).to eq ['https://m/story2.jpg']
       expect(account.pecas.count).to eq 2
     end
@@ -134,10 +135,11 @@ RSpec.describe 'Public Conteudo API', type: :request do
       enviar(reel)
       peca = account.pecas.find_by!(slug: 'reel-01')
       peca.agendar!(1.day.from_now)
-      enviar(reel.merge(video_url: 'https://m/novo.mp4'))
+      enviar(reel.merge(video_url: 'https://m/novo.mp4', legenda: 'Nova', trial: false, story_imagem: 'https://m/outro.jpg'))
       expect(response).to have_http_status(:conflict)
       expect(response.parsed_body['error']).to eq 'Esta peça já saiu de Prontas — não dá para trocar o vídeo.'
-      expect(peca.reload.video_url).to eq 'https://m/r.mp4'
+      expect(peca.reload).to have_attributes(video_url: 'https://m/r.mp4', legenda: 'Legenda do reel', trial: true)
+      expect(peca.story.imagens).to eq ['https://m/story.jpg']
     end
 
     it 'montada com story cria a filha' do

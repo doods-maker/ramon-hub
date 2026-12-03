@@ -9,10 +9,11 @@ class Public::Api::V1::ConteudoController < PublicController
     peca = conta.pecas.find_by(slug: params.require(:slug))
     return reenviar(peca) if peca
 
-    peca = conta.pecas.create(peca_params)
+    peca = Peca.transaction do
+      conta.pecas.create(peca_params).tap { |nova| gravar_story(nova, params[:story_imagem]) if reel? && nova.persisted? }
+    end
     return render_erro(peca.errors.full_messages.to_sentence) unless peca.persisted?
 
-    gravar_story(peca, params[:story_imagem]) if reel?
     render json: { id: peca.id, status: peca.status }, status: :created
   end
 
@@ -29,9 +30,11 @@ class Public::Api::V1::ConteudoController < PublicController
 
   def montada
     peca = conta.pecas.find(params[:id])
-    peca.transicionar!(de: 'montando', para: 'montado', imagens: Array(params.require(:imagens)), refazer_cards: [],
-                       erro: nil, montagem_iniciada_em: nil)
-    gravar_story(peca, params[:story])
+    Peca.transaction do
+      peca.transicionar!(de: 'montando', para: 'montado', imagens: Array(params.require(:imagens)), refazer_cards: [],
+                         erro: nil, montagem_iniciada_em: nil)
+      gravar_story(peca, params[:story])
+    end
     head :no_content
   end
 
@@ -73,11 +76,13 @@ class Public::Api::V1::ConteudoController < PublicController
   def reenviar(peca)
     return render json: { id: peca.id, status: peca.status }, status: :ok unless reel?
 
-    return render json: { error: 'Esta peça já saiu de Prontas — não dá para trocar o vídeo.' }, status: :conflict if peca.status != 'montado'
+    peca.with_lock do # reconfere o status com a linha travada (um agendar! no meio não pode passar)
+      next render json: { error: 'Esta peça já saiu de Prontas — não dá para trocar o vídeo.' }, status: :conflict if peca.status != 'montado'
 
-    peca.update!(reel_params.slice(:video_url, :imagens, :trial).merge(legenda: params[:legenda].presence || peca.legenda))
-    gravar_story(peca, params[:story_imagem])
-    render json: { id: peca.id, status: peca.status }, status: :ok
+      peca.update!(reel_params.slice(:video_url, :imagens, :trial).merge(legenda: params[:legenda].presence || peca.legenda))
+      gravar_story(peca, params[:story_imagem])
+      render json: { id: peca.id, status: peca.status }, status: :ok
+    end
   end
 
   # Cria ou atualiza o story filho (um só por mãe), já em Prontas.
@@ -109,7 +114,8 @@ class Public::Api::V1::ConteudoController < PublicController
   def reel_params
     return {} unless reel?
 
-    { status: 'montado', video_url: params[:video_url], imagens: [params[:capa]], legenda: params[:legenda], trial: params[:trial] == true }
+    { conteudo: {}, status: 'montado', video_url: params[:video_url], imagens: [params[:capa]], legenda: params[:legenda],
+      trial: params[:trial] == true }
   end
 
   def verify_token
