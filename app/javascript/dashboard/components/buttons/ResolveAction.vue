@@ -55,12 +55,21 @@ const isSnoozed = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
 );
 
+// FORK-PONTO (ramon): na caixa do escritório, Pendente = a IA respondeu e a Recepção confere ("Conferir andamento");
+// conferir é Resolver, num clique — sem passar por "Abrir" (decisão Eduardo 03/12).
+const resolverDireto = computed(
+  () =>
+    isPending.value &&
+    !!getters['inboxes/getInbox'].value(currentChat.value.inbox_id)
+      ?.portaria_enabled
+);
+
 const showAdditionalActions = computed(
   () => !isPending.value && !isSnoozed.value
 );
 
 const showOpenButton = computed(() => {
-  return isPending.value || isSnoozed.value;
+  return (isPending.value && !resolverDireto.value) || isSnoozed.value;
 });
 
 const getConversationParams = () => {
@@ -184,7 +193,18 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
       :class="!showOpenButton ? 'outline-n-container' : 'outline-transparent'"
     >
       <Button
-        v-if="isOpen"
+        v-if="resolverDireto"
+        data-testid="resolver-direto"
+        :label="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
+        size="sm"
+        :color="color"
+        :variant="variant"
+        no-animation
+        :is-loading="isLoading"
+        @click="onCmdResolveConversation"
+      />
+      <Button
+        v-else-if="isOpen"
         :label="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
         size="sm"
         :color="color"
