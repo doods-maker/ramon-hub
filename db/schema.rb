@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_03_300001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1553,6 +1553,22 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
     t.index ["account_id", "lawsuit_id"], name: "index_ramon_conferencias_fase_on_account_id_and_lawsuit_id", unique: true
   end
 
+  create_table "ramon_conteudo_slots", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.datetime "inicio", null: false
+    t.string "formato", null: false
+    t.string "tema"
+    t.string "tese"
+    t.text "roteiro"
+    t.boolean "roteiro_aprovado", default: false, null: false
+    t.boolean "gravado", default: false, null: false
+    t.boolean "novidade", default: false, null: false
+    t.datetime "editado_em"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "inicio", "formato"], name: "index_ramon_conteudo_slots_on_account_id_and_inicio_and_formato", unique: true
+  end
+
   create_table "ramon_extratos_fechados", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "user_id", null: false
@@ -1837,9 +1853,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
     t.boolean "trial", default: false, null: false
     t.boolean "publicado_fora", default: false, null: false
     t.bigint "mae_id"
+    t.bigint "slot_id"
     t.index ["account_id", "slug"], name: "index_ramon_pecas_on_account_id_and_slug", unique: true
     t.index ["account_id"], name: "index_ramon_pecas_on_account_id"
     t.index ["mae_id"], name: "index_ramon_pecas_on_mae_id"
+    t.index ["slot_id"], name: "index_ramon_pecas_on_slot_id"
     t.index ["status", "agendado_para"], name: "index_ramon_pecas_on_status_and_agendado_para"
   end
 
@@ -2227,6 +2245,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
   add_foreign_key "portal_clientes", "accounts"
   add_foreign_key "portal_envios", "portal_clientes"
   add_foreign_key "ramon_funil_acoes", "accounts", on_delete: :cascade
+  add_foreign_key "ramon_conteudo_slots", "accounts", on_delete: :cascade
   add_foreign_key "ramon_funil_acoes", "leads", on_delete: :cascade
   add_foreign_key "ramon_funil_acoes", "users", column: "desfeita_por_id", on_delete: :nullify
   add_foreign_key "ramon_google_agendas", "accounts", on_delete: :cascade
@@ -2240,6 +2259,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
   add_foreign_key "ramon_pastas_prontas", "accounts", on_delete: :cascade
   add_foreign_key "ramon_pastas_prontas", "users", column: "responsavel_id", on_delete: :nullify
   add_foreign_key "ramon_pecas", "accounts"
+  add_foreign_key "ramon_pecas", "ramon_conteudo_slots", column: "slot_id", on_delete: :nullify
   add_foreign_key "ramon_pecas", "ramon_pecas", column: "mae_id", on_delete: :cascade
   add_foreign_key "ramon_fatores_trimestre", "accounts"
   add_foreign_key "ramon_fatores_trimestre", "users"
@@ -2462,7 +2482,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
       compartilhamentos,
       curtidas,
       comentarios,
-      metricas_em
+      metricas_em,
+      trial,
+      mae_id
      FROM ramon_pecas
     WHERE ((status)::text = 'publicado'::text);
   SQL

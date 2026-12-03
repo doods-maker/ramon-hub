@@ -71,6 +71,7 @@ describe('secoesIntranet', () => {
             'marketing',
             [
               'ramon_conteudo',
+              'ramon_marketing_calendario',
               'ramon_marketing_trafego',
               'ramon_marketing_custos',
               'campaigns_whatsapp_index',
@@ -277,8 +278,11 @@ describe('Conteúdo para a advogada', () => {
       .find(g => g.key === 'marketing')
       ?.abas.map(a => a.name);
 
-  it('agente do jurídico vê só Marketing › Conteúdo', () => {
-    expect(marketing(false, true)).toEqual(['ramon_conteudo']);
+  it('agente do jurídico vê só Marketing › Conteúdo e Calendário', () => {
+    expect(marketing(false, true)).toEqual([
+      'ramon_conteudo',
+      'ramon_marketing_calendario',
+    ]);
     expect(grupoDaRota('ramon_conteudo', false, false, {}, true).key).toBe(
       'marketing'
     );
@@ -286,6 +290,6 @@ describe('Conteúdo para a advogada', () => {
 
   it('agente sem jurídico não vê Marketing; admin segue vendo tudo', () => {
     expect(marketing(false, false)).toBeUndefined();
-    expect(marketing(true, false)).toHaveLength(4);
+    expect(marketing(true, false)).toHaveLength(5);
   });
 });

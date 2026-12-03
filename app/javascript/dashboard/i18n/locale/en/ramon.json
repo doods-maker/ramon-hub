@@ -897,6 +897,53 @@
       "APAGAR_MENSAGEM": "It leaves everyone's history — this cannot be undone.",
       "APAGAR_ERRO": "Could not delete the calculation."
     },
+    "CALENDARIO": {
+      "TITLE": "Calendar",
+      "LOAD_ERROR": "Could not load the calendar.",
+      "ERRO": "Something went wrong — try again",
+      "SUBIR_PLANO": "Upload plan (.json)",
+      "OK": "Plan saved: {gravados} slots.",
+      "SOBRESCREVER_TITULO": "Overwrite slots?",
+      "SOBRESCREVER_MSG": "{n} upcoming slot(s) with work (hand-edited, with a script or recorded) will change or be removed by the plan.",
+      "SOBRESCREVER": "Overwrite",
+      "VAZIO": "No slots planned",
+      "ROTEIRO": "Script",
+      "APROVAR_ROTEIRO": "Approve script",
+      "ROTEIRO_APROVADO": "Script approved",
+      "GRAVADO": "Recorded",
+      "NOVIDADE": "New",
+      "EDITADO": "Edited",
+      "TEMA": "Topic",
+      "TESE": "Thesis",
+      "FORMATO_ROTULO": "Format",
+      "SALVAR": "Save",
+      "MARCAR_GRAVADO": "Mark as recorded",
+      "DESMARCAR_GRAVADO": "Unmark recorded",
+      "VER_NO_INSTAGRAM": "View on Instagram",
+      "FORMATO": {
+        "CARROSSEL": "Carousel",
+        "ESTATICO": "Static",
+        "REEL": "Reel",
+        "TRIAL_REEL": "Trial Reel"
+      },
+      "DIA_SEMANA": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri"
+      },
+      "STATUS": {
+        "RASCUNHO": "Draft",
+        "APROVADO": "Approved",
+        "MONTANDO": "Building",
+        "MONTADO": "Ready",
+        "AGENDADO": "Scheduled",
+        "PUBLICANDO": "Publishing",
+        "FALHOU": "Failed",
+        "PUBLICADO": "Published"
+      }
+    },
     "CONTEUDO": {
       "COM_ERRO": "Has an error — open to see",
       "TITLE": "Instagram content",
@@ -2892,6 +2939,7 @@
       "CALCULOS": "Calculations",
       "REUNIOES": "Meetings",
       "CONTEUDO": "Content",
+      "CALENDARIO": "Calendar",
       "PORTAL": "Client portal",
       "CONFERENCIA_FASES": "Phase review",
       "PROTOCOLOS": "Filings",

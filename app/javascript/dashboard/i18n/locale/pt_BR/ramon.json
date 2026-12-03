@@ -888,6 +888,53 @@
       "APAGAR_MENSAGEM": "Ele sai do histórico de todo mundo — não dá para desfazer.",
       "APAGAR_ERRO": "Não foi possível apagar o cálculo."
     },
+    "CALENDARIO": {
+      "TITLE": "Calendário",
+      "LOAD_ERROR": "Não foi possível carregar o calendário.",
+      "ERRO": "Não deu certo — tente de novo",
+      "SUBIR_PLANO": "Subir plano (.json)",
+      "OK": "Plano gravado: {gravados} horários.",
+      "SOBRESCREVER_TITULO": "Sobrescrever horários?",
+      "SOBRESCREVER_MSG": "{n} horário(s) futuro(s) com trabalho (editados à mão, com roteiro ou gravados) vão mudar ou sair com o plano.",
+      "SOBRESCREVER": "Sobrescrever",
+      "VAZIO": "Nenhum horário planejado",
+      "ROTEIRO": "Roteiro",
+      "APROVAR_ROTEIRO": "Aprovar roteiro",
+      "ROTEIRO_APROVADO": "Roteiro aprovado",
+      "GRAVADO": "Gravado",
+      "NOVIDADE": "Novidade",
+      "EDITADO": "Editado",
+      "TEMA": "Tema",
+      "TESE": "Tese",
+      "FORMATO_ROTULO": "Formato",
+      "SALVAR": "Salvar",
+      "MARCAR_GRAVADO": "Marcar como gravado",
+      "DESMARCAR_GRAVADO": "Desmarcar gravado",
+      "VER_NO_INSTAGRAM": "Ver no Instagram",
+      "FORMATO": {
+        "CARROSSEL": "Carrossel",
+        "ESTATICO": "Estático",
+        "REEL": "Reel",
+        "TRIAL_REEL": "Trial Reel"
+      },
+      "DIA_SEMANA": {
+        "1": "Seg",
+        "2": "Ter",
+        "3": "Qua",
+        "4": "Qui",
+        "5": "Sex"
+      },
+      "STATUS": {
+        "RASCUNHO": "Rascunho",
+        "APROVADO": "Aprovado",
+        "MONTANDO": "Montando",
+        "MONTADO": "Pronta",
+        "AGENDADO": "Agendada",
+        "PUBLICANDO": "Publicando",
+        "FALHOU": "Falhou",
+        "PUBLICADO": "Publicada"
+      }
+    },
     "CONTEUDO": {
       "COM_ERRO": "Deu erro — abra pra ver",
       "TITLE": "Conteúdo do Instagram",
@@ -2883,6 +2930,7 @@
       "CALCULOS": "Cálculos",
       "REUNIOES": "Reuniões",
       "CONTEUDO": "Conteúdo",
+      "CALENDARIO": "Calendário",
       "PORTAL": "Painel do cliente",
       "CONFERENCIA_FASES": "Conferência de fases",
       "PROTOCOLOS": "Protocolos",

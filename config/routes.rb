@@ -359,6 +359,15 @@ Rails.application.routes.draw do
               post :marcar_publicada
             end
           end
+          resources :ramon_calendario, only: [:index, :update], controller: 'ramon_calendario' do
+            member do
+              post :aprovar_roteiro
+              post :marcar_gravado
+            end
+            collection do
+              post :importar
+            end
+          end
           resources :portal_clientes, only: [:index, :show, :create, :update, :destroy], controller: 'portal_clientes' do
             member do
               post :convidar
@@ -851,6 +860,8 @@ Rails.application.routes.draw do
         patch 'conteudo/pecas/:id/montada', to: 'conteudo#montada'
         patch 'conteudo/pecas/:id/falha',   to: 'conteudo#falha'
         patch 'conteudo/pecas/:slug/publicada', to: 'conteudo#publicada'
+        get  'conteudo/calendario', to: 'conteudo#calendario'
+        post 'conteudo/roteiros',   to: 'conteudo#roteiro'
         # Hook da esteira: pedidos de permissão (ADR 0014).
         post 'esteira/aprovacoes', to: 'esteira_aprovacoes#create'
         get 'esteira/aprovacoes/:id', to: 'esteira_aprovacoes#show'

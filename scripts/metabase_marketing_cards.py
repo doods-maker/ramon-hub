@@ -286,7 +286,7 @@ WITH semanas AS (
 ), p AS (
   SELECT date_trunc('week', {local('publicado_em')})::date AS semana, COUNT(*) AS pecas,
          SUM(alcance) AS alcance, SUM(salvamentos) AS salvamentos, SUM(compartilhamentos) AS compartilhamentos
-  FROM bi_pecas WHERE account_id = {A} GROUP BY 1
+  FROM bi_pecas WHERE account_id = {A} AND mae_id IS NULL GROUP BY 1
 ), l AS (
   SELECT date_trunc('week', {local('created_at')})::date AS semana, COUNT(*) AS leads_instagram
   FROM bi_leads WHERE account_id = {A} AND channel = 'instagram' GROUP BY 1
@@ -295,6 +295,18 @@ SELECT to_char(s.semana, 'DD/MM') AS semana, COALESCE(p.pecas, 0) AS pecas, p.al
        COALESCE(l.leads_instagram, 0) AS leads_instagram
 FROM semanas s LEFT JOIN p ON p.semana = s.semana LEFT JOIN l ON l.semana = s.semana
 ORDER BY s.semana DESC"""),
+
+    # 7. Conteúdo: desempenho por formato × dia da semana (publicadas, sem stories; reel trial à parte).
+    "Mkt: peças por formato × dia da semana": dict(display="table", sql=f"""
+SELECT CASE WHEN trial THEN 'trial_reel' ELSE tipo END AS formato,
+       (ARRAY['seg','ter','qua','qui','sex','sáb','dom'])[EXTRACT(isodow FROM {local('publicado_em')})::int] AS dia,
+       COUNT(*) AS pecas,
+       ROUND(AVG(alcance)) AS alcance_medio,
+       ROUND(AVG(salvamentos)) AS salvamentos_medio,
+       ROUND(AVG(compartilhamentos)) AS compartilhamentos_medio
+FROM bi_pecas WHERE account_id = {A} AND mae_id IS NULL
+GROUP BY 1, 2, EXTRACT(isodow FROM {local('publicado_em')})
+ORDER BY 1, EXTRACT(isodow FROM {local('publicado_em')})"""),
 }
 
 

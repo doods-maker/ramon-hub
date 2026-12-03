@@ -4,6 +4,7 @@
 class Public::Api::V1::ConteudoController < PublicController
   before_action :verify_token
   before_action :exigir_reel_completo, only: :criar
+  before_action :exigir_slot_da_conta, only: :criar
 
   def criar
     peca = conta.pecas.find_by(slug: params.require(:slug))
@@ -60,9 +61,54 @@ class Public::Api::V1::ConteudoController < PublicController
     head :no_content
   end
 
+  # A rotina lê os horários do período + o que já saiu (anti-repetição) ...
+  def calendario
+    slots = conta.conteudo_slots.where(inicio: janela).order(:inicio)
+    render json: { slots: slots.map { |slot| slot_json(slot) }, recentes: recentes_json }
+  rescue Date::Error, TypeError
+    render_erro('Período inválido.')
+  end
+
+  # ... e devolve roteiros (do slot indicado ou, na novidade, do próximo Reel livre).
+  def roteiro
+    return render_erro('Roteiro vazio.') if params[:roteiro].blank?
+
+    slot_id = params[:slot_id].presence
+    return render_erro('Informe o horário do roteiro.') unless slot_id || novidade?
+
+    slot = Ramon::CalendarioConteudo.gravar_roteiro(conta, slot_id: slot_id, tema: params[:tema].presence, roteiro: params[:roteiro].to_s,
+                                                           novidade: novidade?)
+    render json: { slot_id: slot.id }, status: :created
+  rescue Ramon::CalendarioConteudo::Erro => e
+    render json: { error: e.message }, status: :not_found
+  rescue ActiveRecord::RecordNotFound
+    render json: { error: 'Horário do Calendário não encontrado.' }, status: :not_found
+  end
+
   private
 
+  # de 00:00 a 23:59:59 em Brasília (sem `de`: hoje em Brasília)
+  def janela
+    zona = Time.find_zone(Ramon::GradeConteudo::FUSO)
+    inicio = params[:de].present? ? Date.parse(params[:de]) : zona.today
+    fim = params[:ate].present? ? Date.parse(params[:ate]) : inicio + 28.days
+    zona.parse(inicio.to_s).beginning_of_day..zona.parse(fim.to_s).end_of_day
+  end
+
+  def slot_json(slot)
+    slot.slice(:id, :inicio, :formato, :tema, :tese, :roteiro_aprovado, :gravado, :novidade).merge(tem_roteiro: slot.roteiro.present?)
+  end
+
+  def recentes_json
+    quando = Peca::QUANDO_SQL
+    conta.pecas.do_quadro.where.not(status: 'reprovado').where("#{quando} >= ?", 60.days.ago).order(Arel.sql("#{quando} DESC")).map do |p|
+      { gancho: p.gancho, tese: p.tese, tipo: p.tipo, trial: p.trial, status: p.status, quando: p.quando.iso8601 }
+    end
+  end
+
   def render_erro(msg) = render(json: { error: msg }, status: :unprocessable_entity)
+
+  def novidade? = ActiveModel::Type::Boolean.new.cast(params[:novidade]) == true
 
   # Pedido de criação de reel (decide pelo corpo; na peça já gravada vale Peca#reel?).
   def pedido_reel? = params[:tipo] == 'reel'
@@ -71,6 +117,12 @@ class Public::Api::V1::ConteudoController < PublicController
     return unless pedido_reel? && (params[:video_url].blank? || params[:capa].blank?)
 
     render_erro('video_url e capa são obrigatórios no reel')
+  end
+
+  def exigir_slot_da_conta
+    return if params[:slot_id].blank? || conta.conteudo_slots.exists?(id: params[:slot_id])
+
+    render_erro('Horário do Calendário não encontrado.')
   end
 
   # Decide pelo tipo GRAVADO. Carrossel/estático: idempotente. Reel: só troca o vídeo enquanto está em Prontas (montado).
@@ -107,7 +159,7 @@ class Public::Api::V1::ConteudoController < PublicController
 
   def peca_params
     base = { slug: params[:slug], rodada: params.require(:rodada), tipo: params.require(:tipo), gancho: params.require(:gancho),
-             estilo: params[:estilo], tese: params[:tese], notion_page_id: params[:notion_page_id] }
+             estilo: params[:estilo], tese: params[:tese], notion_page_id: params[:notion_page_id], slot_id: params[:slot_id].presence }
     pedido_reel? ? base.merge(reel_params) : base.merge(conteudo: params.require(:conteudo).to_unsafe_h)
   end
 

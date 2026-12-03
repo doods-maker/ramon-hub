@@ -154,6 +154,13 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
       expect(response.parsed_body['sugestao_horario']).to be_present
     end
 
+    it 'detalhe sugere o horário do slot' do
+      slot = create(:conteudo_slot, account: account, inicio: 3.days.from_now.change(usec: 0))
+      peca.update_columns(slot_id: slot.id) # rubocop:disable Rails/SkipsModelValidations
+      get "#{base}/#{peca.id}", headers: admin.create_new_auth_token
+      expect(Time.zone.parse(response.parsed_body['sugestao_horario'])).to eq slot.inicio
+    end
+
     it 'agenda pro futuro' do
       quando = 2.days.from_now.change(usec: 0)
       post "#{base}/#{peca.id}/agendar", params: { agendado_para: quando.iso8601 }, headers: admin.create_new_auth_token
