@@ -55,7 +55,7 @@ RSpec.describe 'Ramon andamento da conversa API', type: :request do
     end
 
     it 'clientes: erro de requisição do ADVBOX também vira advbox_fora', :aggregate_failures do
-      allow(Ramon::Andamento).to receive(:buscar_clientes).and_raise(Ramon::AdvboxClient::RequestError)
+      allow(Ramon::Andamento).to receive(:buscar_clientes).and_raise(Ramon::AdvboxClient::RequestError.new(422, 'erro'))
       ler("#{base}/clientes?q=maria")
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to eq('situacao' => 'advbox_fora', 'clientes' => [])
