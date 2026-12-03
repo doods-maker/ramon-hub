@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_200001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_03_300001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2482,7 +2482,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_200001) do
       compartilhamentos,
       curtidas,
       comentarios,
-      metricas_em
+      metricas_em,
+      trial,
+      mae_id
      FROM ramon_pecas
     WHERE ((status)::text = 'publicado'::text);
   SQL
