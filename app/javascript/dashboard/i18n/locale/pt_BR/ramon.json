@@ -1,6 +1,16 @@
 {
   "RAMON": {
     "NOTA_PRIVADA_ROTULO": "Nota privada",
+    "ANDAMENTO": {
+      "BOTAO": "Andamento do processo",
+      "SEM_PROCESSO": "Não achei processo deste cliente no ADVBOX.",
+      "ADVBOX_FORA": "O ADVBOX não respondeu. Tente de novo em instantes.",
+      "ESCOLHER_TITULO": "Qual cliente?",
+      "ESCOLHER_DICA": "Busque pelo CPF ou nome do cliente.",
+      "BUSCAR": "CPF ou nome do cliente",
+      "NENHUM": "Nenhum cliente encontrado.",
+      "ERRO": "Não consegui buscar o andamento."
+    },
     "COMO_IA": {
       "INTELIGENCIA": "Inteligência /",
       "TITULO": "Como a IA atende",

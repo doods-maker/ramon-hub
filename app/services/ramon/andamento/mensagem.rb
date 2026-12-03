@@ -16,17 +16,25 @@ module Ramon::Andamento::Mensagem
                'Guarde esta senha e não passe para ninguém.'.freeze
   SENHA_ESQUECIDA = 'Se esqueceu a senha ou não recebeu, é só me dizer que a Recepção te manda uma nova.'.freeze
 
+  SENHA_ESQUECIDA_ESCRITORIO = 'Se esqueceu a senha, me avise que eu te mando uma nova.'.freeze
+
   class << self
-    def texto(processos, painel_url, senha: nil)
+    def texto(processos, painel_url, senha: nil, esqueceu: SENHA_ESQUECIDA)
       blocos = processos.map { |p| bloco(p, painel_url) }
-      blocos << login(painel_url, senha) if painel_url
+      blocos << login(painel_url, senha, esqueceu: esqueceu) if painel_url
       blocos.join("\n\n")
     end
 
+    # Rascunho do botão "Andamento" (escritório): na voz de quem atende, sem apresentação nem assinatura.
+    def rascunho(resultado, senha: nil)
+      "Oi, #{resultado.cliente[:primeiro_nome]}!\n\n" \
+        "#{texto(resultado.processos, resultado.painel_url, senha: senha, esqueceu: SENHA_ESQUECIDA_ESCRITORIO)}"
+    end
+
     # Passo a passo do convite (Ramon::PortalConvite, aprovado 05/10). Sem senha nova: "a sua senha" + como pedir outra.
-    def login(painel_url, senha)
+    def login(painel_url, senha, esqueceu: SENHA_ESQUECIDA)
       passo = senha ? "3. Digite esta senha provisória: #{senha}" : '3. Digite a sua senha'
-      fim = senha ? SENHA_NOVA : SENHA_ESQUECIDA
+      fim = senha ? SENHA_NOVA : esqueceu
       "Você acompanha tudo pelo Painel do Cliente. Para entrar:\n1. Abra: #{painel_url}\n2. Digite o seu CPF\n#{passo}\n#{fim}"
     end
 

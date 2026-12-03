@@ -1,0 +1,71 @@
+require 'rails_helper'
+
+RSpec.describe 'Ramon andamento da conversa API', type: :request do
+  let(:account) { create(:account) }
+  let(:agente) { create(:user, account: account, role: :agent) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:inbox) { create(:inbox, account: account, portaria_enabled: true) }
+  let(:contato) { create(:contact, account: account, phone_number: '+5548999990000') }
+  let(:conversa) { create(:conversation, account: account, inbox: inbox, contact: contato) }
+  let(:base) { "/api/v1/accounts/#{account.id}/ramon_andamento/#{conversa.display_id}" }
+
+  def ler(url = base, usuario = agente) = get(url, headers: usuario.create_new_auth_token, as: :json)
+
+  it 'agente sem acesso à caixa: 401' do
+    ler
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'caixa comercial (portaria_enabled false): 404, mesmo admin' do
+    inbox.update!(portaria_enabled: false)
+    ler(base, admin)
+    expect(response).to have_http_status(:not_found)
+  end
+
+  context 'with acesso à caixa' do
+    before { create(:inbox_member, inbox: inbox, user: agente) }
+
+    it 'sem customer_id: rascunho pelo telefone do contato', :aggregate_failures do
+      allow(Ramon::Andamento).to receive(:rascunho).and_return({ situacao: 'ok', texto: 'Olá' })
+      ler
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('situacao' => 'ok', 'texto' => 'Olá')
+      expect(Ramon::Andamento).to have_received(:rascunho).with(account, telefone: '+5548999990000', customer_id: nil)
+    end
+
+    it 'com customer_id: rascunho por ele' do
+      allow(Ramon::Andamento).to receive(:rascunho).and_return({ situacao: 'escolher', texto: nil })
+      ler("#{base}?customer_id=1")
+      expect(Ramon::Andamento).to have_received(:rascunho).with(account, telefone: '+5548999990000', customer_id: 1)
+    end
+
+    it 'contato sem telefone: rascunho sem telefone nem customer_id e resposta repassada', :aggregate_failures do
+      contato.update!(phone_number: nil)
+      allow(Ramon::Andamento).to receive(:rascunho).and_return({ situacao: 'escolher', texto: nil })
+      ler
+      expect(response.parsed_body).to eq('situacao' => 'escolher', 'texto' => nil)
+      expect(Ramon::Andamento).to have_received(:rascunho).with(account, telefone: nil, customer_id: nil)
+    end
+
+    it 'clientes: ADVBOX fora vira advbox_fora com lista vazia (200)', :aggregate_failures do
+      allow(Ramon::Andamento).to receive(:buscar_clientes).and_raise(Ramon::AdvboxClient::UnavailableError)
+      ler("#{base}/clientes?q=maria")
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('situacao' => 'advbox_fora', 'clientes' => [])
+    end
+
+    it 'clientes: erro de requisição do ADVBOX também vira advbox_fora', :aggregate_failures do
+      allow(Ramon::Andamento).to receive(:buscar_clientes).and_raise(Ramon::AdvboxClient::RequestError.new(422, 'erro'))
+      ler("#{base}/clientes?q=maria")
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('situacao' => 'advbox_fora', 'clientes' => [])
+    end
+
+    it 'clientes: devolve a busca' do
+      lista = [{ id: 1, nome: 'MARIA DA SILVA', cidade: 'TUBARÃO' }]
+      allow(Ramon::Andamento).to receive(:buscar_clientes).with('maria').and_return(lista)
+      ler("#{base}/clientes?q=maria")
+      expect(response.parsed_body).to eq('clientes' => [{ 'id' => 1, 'nome' => 'MARIA DA SILVA', 'cidade' => 'TUBARÃO' }])
+    end
+  end
+end

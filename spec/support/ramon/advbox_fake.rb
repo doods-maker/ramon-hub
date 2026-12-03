@@ -54,7 +54,9 @@ class Ramon::AdvboxFake
   def nao_achou! = raise(Ramon::AdvboxClient::NotFoundError, 'AdvBox respondeu HTTP 404')
 
   def casa?(cliente, params)
-    if params[:phone]
+    if params[:name]
+      I18n.transliterate(cliente['name'].to_s).downcase.include?(I18n.transliterate(params[:name]).downcase)
+    elsif params[:phone]
       [cliente['cellphone'], cliente['phone']].compact.any? { |t| t.delete('^0-9').end_with?(params[:phone].last(8)) }
     else
       cliente['identification'].to_s.delete('^0-9').first(9) == params[:identification].first(9)
