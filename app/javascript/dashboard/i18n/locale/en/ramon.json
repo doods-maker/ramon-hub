@@ -915,6 +915,8 @@
       "ADICIONAR": "Add",
       "SALVAR": "Save",
       "REMOVER": "Remove",
+      "REMOVER_TITULO": "Remove suggestion?",
+      "REMOVER_MSG": "It leaves the queue for good.",
       "STATUS_ROTULO": {
         "AGUARDANDO_FATO": "Awaiting fact",
         "PRONTO_PARA_PAUTA": "Ready for the agenda"

@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Temas from '../Temas.vue';
+import ConfirmModal from '../../components/ConfirmModal.vue';
 import RamonTemasAPI from 'dashboard/api/ramonTemas';
 
 vi.mock('dashboard/api/ramonTemas', () => ({
@@ -118,8 +119,36 @@ describe('Temas', () => {
     });
     RamonTemasAPI.remover.mockResolvedValue({});
     await w.find('[data-testid="remover-item"]').trigger('click');
+    expect(RamonTemasAPI.remover).not.toHaveBeenCalled();
+    w.findComponent(ConfirmModal).vm.$emit('confirm');
     await flushPromises();
     expect(RamonTemasAPI.remover).toHaveBeenCalledWith(5);
+  });
+
+  it('cancelar a confirmação não remove', async () => {
+    const w = await montar();
+    await w.find('[data-testid="remover-item"]').trigger('click');
+    w.findComponent(ConfirmModal).vm.$emit('cancel');
+    await flushPromises();
+    expect(RamonTemasAPI.remover).not.toHaveBeenCalled();
+    expect(w.findComponent(ConfirmModal).exists()).toBe(false);
+  });
+
+  it('salvar uma linha não descarta a edição em andamento de outra', async () => {
+    const w = await montar({ fila: [fila(), fila({ id: 6, texto: 'B' })] });
+    const textos = () => w.findAll('[data-testid="fila-texto"]');
+    await textos()[1].setValue('B editado');
+    RamonTemasAPI.atualizar.mockResolvedValue({ data: fila() });
+    await w.findAll('[data-testid="salvar-item"]')[0].trigger('click');
+    await flushPromises();
+    expect(textos()[1].element.value).toBe('B editado');
+  });
+
+  it('status desconhecido aparece como opção de reserva', async () => {
+    const w = await montar({ fila: [fila({ status: 'novo-status' })] });
+    expect(w.find('[data-testid="fila-status"]').text()).toContain(
+      'novo-status'
+    );
   });
 
   it('selo verde para pronto-para-pauta', async () => {

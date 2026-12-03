@@ -7,6 +7,7 @@ import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonTemasAPI from 'dashboard/api/ramonTemas';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
+import ConfirmModal from '../components/ConfirmModal.vue';
 import { AVISO, CAMPO, CARTAO, CHIP, ROTULO, SELECT, TOM } from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 
@@ -54,11 +55,20 @@ const carregar = async () => {
   }
 };
 
-const rodar = async (acao, depois) => {
+// Depois de salvar/remover/adicionar só a fila volta do servidor, e por id: a linha
+// que acabou de mudar vem nova; as outras mantêm o que está sendo digitado.
+const recarregarFila = async idNovo => {
+  const { data } = await RamonTemasAPI.lista(dias.value);
+  const locais = new Map(fila.value.map(f => [f.id, f]));
+  fila.value = data.fila.map(f =>
+    f.id !== idNovo && locais.has(f.id) ? locais.get(f.id) : { ...f }
+  );
+};
+const rodar = async (acao, depois, idNovo) => {
   try {
     await acao();
     depois?.();
-    await carregar();
+    await recarregarFila(idNovo);
   } catch (e) {
     useAlert(mensagemErro(e, t('RAMON.TEMAS.ERRO')));
   }
@@ -71,14 +81,22 @@ const adicionar = () =>
     }
   );
 const salvar = f =>
-  rodar(() =>
-    RamonTemasAPI.atualizar(f.id, {
-      texto: f.texto,
-      tese: f.tese || '',
-      status: f.status,
-    })
+  rodar(
+    () =>
+      RamonTemasAPI.atualizar(f.id, {
+        texto: f.texto,
+        tese: f.tese || '',
+        status: f.status,
+      }),
+    null,
+    f.id
   );
-const remover = f => rodar(() => RamonTemasAPI.remover(f.id));
+const removendo = ref(null); // item da fila esperando confirmação
+const confirmarRemocao = () => {
+  const f = removendo.value;
+  removendo.value = null;
+  rodar(() => RamonTemasAPI.remover(f.id));
+};
 
 watch(dias, carregar);
 onMounted(carregar);
@@ -180,6 +198,9 @@ onMounted(carregar);
                 :aria-label="t('RAMON.TEMAS.STATUS')"
                 :class="SELECT"
               >
+                <option v-if="!STATUS[f.status]" :value="f.status">
+                  {{ f.status }}
+                </option>
                 <option v-for="(v, k) in STATUS" :key="k" :value="k">
                   {{ t(`RAMON.TEMAS.STATUS_ROTULO.${v.rotulo}`) }}
                 </option>
@@ -198,7 +219,7 @@ onMounted(carregar);
                 ruby
                 sm
                 :label="t('RAMON.TEMAS.REMOVER')"
-                @click="remover(f)"
+                @click="removendo = f"
               />
             </div>
           </template>
@@ -247,5 +268,13 @@ onMounted(carregar);
         </div>
       </section>
     </div>
+    <ConfirmModal
+      v-if="removendo"
+      :title="t('RAMON.TEMAS.REMOVER_TITULO')"
+      :message="t('RAMON.TEMAS.REMOVER_MSG')"
+      :confirm-label="t('RAMON.TEMAS.REMOVER')"
+      @confirm="confirmarRemocao"
+      @cancel="removendo = null"
+    />
   </div>
 </template>

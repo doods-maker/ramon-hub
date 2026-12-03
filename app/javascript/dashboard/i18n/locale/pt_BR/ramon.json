@@ -906,6 +906,8 @@
       "ADICIONAR": "Adicionar",
       "SALVAR": "Salvar",
       "REMOVER": "Remover",
+      "REMOVER_TITULO": "Remover sugestão?",
+      "REMOVER_MSG": "Ela sai da fila de vez.",
       "STATUS_ROTULO": {
         "AGUARDANDO_FATO": "Aguardando fato",
         "PRONTO_PARA_PAUTA": "Pronto para pauta"
