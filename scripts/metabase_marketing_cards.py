@@ -286,7 +286,7 @@ WITH semanas AS (
 ), p AS (
   SELECT date_trunc('week', {local('publicado_em')})::date AS semana, COUNT(*) AS pecas,
          SUM(alcance) AS alcance, SUM(salvamentos) AS salvamentos, SUM(compartilhamentos) AS compartilhamentos
-  FROM bi_pecas WHERE account_id = {A} GROUP BY 1
+  FROM bi_pecas WHERE account_id = {A} AND mae_id IS NULL GROUP BY 1
 ), l AS (
   SELECT date_trunc('week', {local('created_at')})::date AS semana, COUNT(*) AS leads_instagram
   FROM bi_leads WHERE account_id = {A} AND channel = 'instagram' GROUP BY 1
