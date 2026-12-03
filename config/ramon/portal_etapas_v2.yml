@@ -280,6 +280,8 @@ etapas:
     email: false
     delicada: true
     titulo: 'Caso analisado'
+    # Frase da IA/botão no lugar de "saiu uma decisão…": a equipe analisou e não seguiu, não houve decisão (Eduardo 03/12)
+    frase_delicada: 'a nossa equipe vai entrar em contato com você para conversar sobre o seu caso.'
     o_que_esperar: 'Analisamos o seu caso com cuidado e, por enquanto, ele não vai virar um pedido no INSS ou na Justiça. A equipe vai conversar com você para explicar o motivo. Se tiver qualquer dúvida, fale com a gente quando quiser.'
   'ARQUIVADO POR DESINTERESSE CLIENTE':
     fase: concluido

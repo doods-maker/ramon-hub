@@ -21,6 +21,11 @@ module Ramon::Andamento::Mensagem
   SENHA_ESQUECIDA_ESCRITORIO = 'Se esqueceu a senha, me avise que eu te mando uma nova.'.freeze
 
   class << self
+    # Todas as frases de fase delicada (a padrão + as próprias de etapa no V2): quem as vê na resposta da IA passa à Recepção.
+    def frases_delicadas
+      [DECISAO_DELICADA, *Ramon::PortalTexto::V2['etapas'].values.filter_map { |e| e['frase_delicada'] if e.is_a?(Hash) }].uniq
+    end
+
     def texto(processos, painel_url, senha: nil, esqueceu: SENHA_ESQUECIDA)
       blocos = processos.map { |p| bloco(p, painel_url) }
       blocos << login(painel_url, senha, esqueceu: esqueceu) if painel_url
@@ -41,7 +46,7 @@ module Ramon::Andamento::Mensagem
     end
 
     def bloco(processo, painel_url)
-      return [assunto(processo), DECISAO_DELICADA].compact.join(' ') if processo[:delicado]
+      return [assunto(processo), processo[:frase_delicada] || DECISAO_DELICADA].compact.join(' ') if processo[:delicado]
 
       [primeira_linha(processo), *processo[:compromissos].map { |c| compromisso(c) }, esperar(processo[:o_que_esperar], painel_url)]
         .compact.join("\n")

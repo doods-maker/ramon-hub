@@ -16,6 +16,9 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
   SEM_PAINEL = 'Este cliente ainda nao tem acesso ao Painel do Cliente: nao mande o link.'.freeze
   DECISAO = 'DECISAO: fase delicada - nao conte o resultado; diga que saiu uma decisao e que a advogada vai explicar, ' \
             'e passe para humano.'.freeze
+  # Caixa do escritório: a frase do processo delicado já vem na RESPOSTA PRONTA (pode não ser "saiu uma decisão").
+  DECISAO_PRONTA = 'DECISAO: fase delicada - nao conte o resultado; desse processo use so a frase curta que veio na ' \
+                   'resposta pronta, e passe para humano.'.freeze
   RESPOSTA_PRONTA = 'RESPOSTA PRONTA (mande exatamente o texto abaixo, com as mesmas linhas, sem juntar, resumir nem trocar ' \
                     'palavras; na sua 1a mensagem ponha a apresentacao antes; sem DECISAO, feche com o fecho da Recepcao):'.freeze
   SENHA_NO_TEXTO = /(senha provisória: )\d+/
@@ -112,7 +115,7 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
   # ponytail: o telefone é o do contato no hub — número reaproveitado por outra pessoa, ou contato editado errado, leva
   # a senha de quem está no ADVBOX com ele (mesmo risco do convite pelo WhatsApp). Endurecer = só o número da Meta.
   def pronta(resultado, busca)
-    decisao = resultado.processos.any? { |p| p[:delicado] } ? "\n#{DECISAO}" : ''
+    decisao = resultado.processos.any? { |p| p[:delicado] } ? "\n#{DECISAO_PRONTA}" : ''
     senha = Ramon::Andamento.senha_provisoria(@assistant.account, resultado.cliente[:id]) if busca[:telefone] && resultado.painel_url
     "Conferiu. Cliente: #{resultado.cliente[:primeiro_nome]}.#{decisao}\n#{RESPOSTA_PRONTA}\n" \
       "#{Ramon::Andamento::Mensagem.texto(resultado.processos, resultado.painel_url, senha: senha)}"

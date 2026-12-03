@@ -155,6 +155,7 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
       delicado = dados&.dig('delicada') == true
       { assunto: T.identificacao(processo).first, fase: fase(etapa, processo['fase']),
         fase_desde: achado && achado['etapa'] == etapa ? achado['data'] : nil, delicado: delicado,
+        frase_delicada: (dados['frase_delicada'] if delicado),
         ultimo_marco: ultimo_marco(processo['andamentos']), o_que_esperar: (esperar(dados) unless delicado),
         compromissos: processo['agenda'].map { |a| { tipo: a['tipo'], quando: a['quando'], formato: a['formato'] } } }
     end

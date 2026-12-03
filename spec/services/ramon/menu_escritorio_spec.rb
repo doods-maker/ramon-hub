@@ -348,6 +348,8 @@ RSpec.describe Ramon::MenuEscritorio do
     it 'reconhece a frase da fase delicada na resposta da IA de andamento', :aggregate_failures do
       expect(described_class.passagem_obrigatoria?(andamento, resposta)).to be(true)
       expect(described_class.passagem_obrigatoria?(andamento, resposta.sub('decisão no seu', 'decisão  no seu'))).to be(true)
+      contato = 'Aposentadoria: a nossa equipe vai entrar em contato com você para conversar sobre o seu caso.'
+      expect(described_class.passagem_obrigatoria?(andamento, contato)).to be(true)
     end
 
     it 'não força nada sem a frase, em outro assistente ou sem resposta', :aggregate_failures do
