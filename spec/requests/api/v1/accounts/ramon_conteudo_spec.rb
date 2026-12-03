@@ -206,6 +206,15 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
       expect(peca.reload.status).to eq 'agendado'
     end
 
+    it 'tentar de novo leva o story montado junto (+30 min)' do
+      story = create(:peca, :story, mae: peca)
+      peca.update_columns(status: 'falhou', erro: 'Contêiner p1: ERROR') # rubocop:disable Rails/SkipsModelValidations
+      post "#{base}/#{peca.id}/tentar_de_novo", headers: admin.create_new_auth_token
+      expect(peca.reload).to have_attributes(status: 'agendado', erro: nil)
+      expect(story.reload.status).to eq 'agendado'
+      expect(story.agendado_para).to be_within(5.seconds).of(peca.agendado_para + 30.minutes)
+    end
+
     it 'falha comum tenta de novo sem conferência' do
       peca.update_columns(status: 'falhou', erro: 'Contêiner p1: ERROR') # rubocop:disable Rails/SkipsModelValidations
       post "#{base}/#{peca.id}/tentar_de_novo", headers: admin.create_new_auth_token

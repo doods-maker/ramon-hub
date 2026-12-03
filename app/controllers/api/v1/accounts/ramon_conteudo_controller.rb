@@ -70,7 +70,7 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   end
 
   def tentar_de_novo
-    @peca.transicionar!(de: 'falhou', para: 'agendado', agendado_para: Time.current, erro: nil)
+    @peca.agendar!(Time.current, de: 'falhou', erro: nil)
     Ramon::PublicarPecasJob.perform_later
     render json: detalhe(@peca)
   end

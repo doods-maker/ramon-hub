@@ -44,9 +44,9 @@ class Peca < ApplicationRecord
   end
 
   # Agenda a peça e, se o story de chamada estiver montado (ou já agendado, ao reagendar), agenda ele 30 min depois.
-  def agendar!(quando, de: 'montado') # rubocop:disable Naming/MethodParameterName
+  def agendar!(quando, de: 'montado', **attrs) # rubocop:disable Naming/MethodParameterName
     transaction do
-      transicionar!(de: de, para: 'agendado', agendado_para: quando)
+      transicionar!(de: de, para: 'agendado', agendado_para: quando, **attrs)
       story&.transicionar!(de: %w[montado agendado], para: 'agendado', agendado_para: quando + STORY_DEPOIS) if story_na_origem?(de)
     end
   end
