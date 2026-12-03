@@ -201,7 +201,7 @@ describe('PecaPainel fora do hub, story e só leitura', () => {
     RamonConteudoAPI.show.mockResolvedValue({
       data: {
         ...montada,
-        story: { id: 9, status: 'agendado', imagem: 's.jpg', video_url: null },
+        story: { id: 9, status: 'agendado', imagem: 's.jpg' },
       },
     });
     const w = montar();
@@ -211,6 +211,61 @@ describe('PecaPainel fora do hub, story e só leitura', () => {
     expect(w.find('[data-testid="story-previa"] img').attributes('alt')).toBe(
       'RAMON.CONTEUDO.STORY_CHAMADA'
     );
+  });
+
+  it('miniatura do story mostra o status e links sublinhados', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: {
+        ...montada,
+        status: 'publicado',
+        permalink: 'https://www.instagram.com/p/x/',
+        story: {
+          id: 9,
+          status: 'publicado',
+          imagem: 's.jpg',
+          permalink: 'https://www.instagram.com/stories/x/',
+        },
+      },
+    });
+    const w = montar();
+    await flushPromises();
+    const previa = w.find('[data-testid="story-previa"]');
+    expect(previa.text()).toContain('RAMON.CONTEUDO.STORY_STATUS.PUBLICADO');
+    expect(previa.find('video').exists()).toBe(false);
+    const links = w.findAll('a[href*="instagram.com"]');
+    expect(links).toHaveLength(2);
+    links.forEach(a => expect(a.classes()).toContain('underline'));
+  });
+
+  it('story agendado mostra o horário', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: {
+        ...montada,
+        story: {
+          id: 9,
+          status: 'agendado',
+          imagem: 's.jpg',
+          agendado_para: '2026-12-10T15:30:00Z',
+        },
+      },
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="story-previa"]').text()).toContain(
+      'RAMON.CONTEUDO.AGENDADA_PARA'
+    );
+  });
+
+  it('campo do link tem rótulo visível e placeholder só de exemplo', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({ data: montada });
+    const w = montar();
+    await flushPromises();
+    const campo = w.find('[data-testid="marcar-publicada-link"]');
+    expect(campo.attributes('placeholder')).toBe(
+      'RAMON.CONTEUDO.LINK_POST_EXEMPLO'
+    );
+    const rotulo = w.find(`label[for="${campo.attributes('id')}"]`);
+    expect(rotulo.text()).toBe('RAMON.CONTEUDO.LINK_POST');
   });
 
   it('carrossel tem o bloco de refazer cards', async () => {

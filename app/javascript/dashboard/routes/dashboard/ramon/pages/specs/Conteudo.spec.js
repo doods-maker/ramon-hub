@@ -29,7 +29,7 @@ describe('Conteudo reel e fora do hub', () => {
     return wrapper;
   };
 
-  it('cartão de reel tem capa 9:16 e selo Reel / Trial Reel', async () => {
+  it('cartão de reel tem capa 9:16 e selo só no Trial Reel', async () => {
     const w = await montarCom([
       peca(1, 'montado', { tipo: 'reel', capa: 'c.jpg' }),
       peca(2, 'montado', { tipo: 'reel', trial: true, capa: 'd.jpg' }),
@@ -37,10 +37,12 @@ describe('Conteudo reel e fora do hub', () => {
     ]);
     const cards = w.findAll('[data-testid="peca-card"]');
     expect(cards[0].find('img').classes()).toContain('aspect-[9/16]');
-    expect(cards[0].text()).toContain('RAMON.CONTEUDO.REEL');
+    expect(cards[0].text()).toContain('RAMON.CONTEUDO.TIPO.REEL');
+    expect(cards[0].text()).not.toContain('RAMON.CONTEUDO.TRIAL_REEL');
+    expect(cards[1].text()).toContain('RAMON.CONTEUDO.TIPO.REEL');
     expect(cards[1].text()).toContain('RAMON.CONTEUDO.TRIAL_REEL');
     expect(cards[2].find('img').classes()).toContain('aspect-[4/5]');
-    expect(cards[2].text()).not.toContain('RAMON.CONTEUDO.REEL');
+    expect(cards[2].text()).not.toContain('RAMON.CONTEUDO.TRIAL_REEL');
   });
 
   it('selo "Publicada fora do hub" no cartão', async () => {

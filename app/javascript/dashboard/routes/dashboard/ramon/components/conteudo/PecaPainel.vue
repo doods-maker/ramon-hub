@@ -13,7 +13,15 @@ import {
 } from '../../helpers/legendaIg';
 import PostPrevia from './PostPrevia.vue';
 import ConfirmModal from '../ConfirmModal.vue';
-import { AVISO, CAMPO, SECAO, TEXTAREA, TITULO, TOM } from '../../helpers/ui';
+import {
+  AVISO,
+  CAMPO,
+  ROTULO,
+  SECAO,
+  TEXTAREA,
+  TITULO,
+  TOM,
+} from '../../helpers/ui';
 
 const props = defineProps({
   pecaId: { type: Number, required: true },
@@ -138,6 +146,18 @@ const tentarDeNovo = () =>
     () => RamonConteudoAPI.tentarDeNovo(peca.value.id, conferido.value)
   );
 
+// Miniatura do story: horário se agendado, senão o status (pra conferir o BD2).
+const statusDoStory = computed(() => {
+  const story = peca.value?.story;
+  if (!story) return '';
+  if (story.status === 'agendado' && story.agendado_para) {
+    return t('RAMON.CONTEUDO.AGENDADA_PARA', {
+      quando: horario(story.agendado_para),
+    });
+  }
+  return t(`RAMON.CONTEUDO.STORY_STATUS.${story.status.toUpperCase()}`);
+});
+
 // Faixa de andamento: publicando agora, ou agendada com horário vencido (o
 // cron de 1 min ainda vai pegar).
 const andamento = computed(() => {
@@ -259,30 +279,17 @@ watch(
           :alt="t('RAMON.CONTEUDO.STORY_CHAMADA')"
           class="aspect-[9/16] w-14 rounded-md object-cover"
         />
-        <video
-          v-else-if="peca.story.video_url"
-          :src="peca.story.video_url"
-          preload="metadata"
-          muted
-          class="aspect-[9/16] w-14 rounded-md object-cover"
-        />
         <span class="flex flex-col text-xs text-n-slate-11">
           <span class="text-sm text-n-slate-12">
             {{ t('RAMON.CONTEUDO.STORY_CHAMADA') }}
           </span>
-          <span v-if="peca.story.agendado_para">
-            {{
-              t('RAMON.CONTEUDO.AGENDADA_PARA', {
-                quando: horario(peca.story.agendado_para),
-              })
-            }}
-          </span>
+          <span data-testid="story-status">{{ statusDoStory }}</span>
           <a
             v-if="peca.story.permalink"
             :href="peca.story.permalink"
             target="_blank"
             rel="noopener noreferrer"
-            class="text-n-blue-11 hover:underline"
+            class="text-n-blue-11 underline"
           >
             {{ t('RAMON.CONTEUDO.VER_NO_INSTAGRAM') }}
           </a>
@@ -460,13 +467,17 @@ watch(
         <span class="text-sm text-n-slate-12">
           {{ t('RAMON.CONTEUDO.PUBLICADA_FORA') }}
         </span>
+        <label :class="ROTULO" for="peca-link-fora">
+          {{ t('RAMON.CONTEUDO.LINK_POST') }}
+        </label>
         <div class="flex gap-2">
           <input
+            id="peca-link-fora"
             v-model="linkFora"
             data-testid="marcar-publicada-link"
             type="url"
             :class="CAMPO"
-            :placeholder="t('RAMON.CONTEUDO.LINK_POST')"
+            :placeholder="t('RAMON.CONTEUDO.LINK_POST_EXEMPLO')"
           />
           <Button
             data-testid="marcar-publicada"
@@ -487,7 +498,7 @@ watch(
         :href="peca.permalink"
         target="_blank"
         rel="noopener noreferrer"
-        class="self-start text-sm text-n-blue-11 hover:underline"
+        class="self-start text-sm text-n-blue-11 underline"
       >
         {{ t('RAMON.CONTEUDO.VER_NO_INSTAGRAM') }}
       </a>

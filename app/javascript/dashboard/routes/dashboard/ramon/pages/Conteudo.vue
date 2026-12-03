@@ -125,15 +125,11 @@ onUnmounted(() => clearInterval(recarga));
               {{ peca.tese }}
             </span>
             <span
-              v-if="ehReel(peca)"
+              v-if="ehReel(peca) && peca.trial"
               :class="[CHIP, TOM.slate]"
               class="self-start"
             >
-              {{
-                peca.trial
-                  ? t('RAMON.CONTEUDO.TRIAL_REEL')
-                  : t('RAMON.CONTEUDO.REEL')
-              }}
+              {{ t('RAMON.CONTEUDO.TRIAL_REEL') }}
             </span>
             <span
               v-if="peca.publicado_fora"
