@@ -911,8 +911,16 @@
       },
       "TIPO": {
         "CARROSSEL": "Carousel",
-        "ESTATICO": "Single image"
+        "ESTATICO": "Single image",
+        "REEL": "Reel",
+        "STORY": "Story"
       },
+      "REEL": "Reel",
+      "TRIAL_REEL": "Trial Reel",
+      "PUBLICADA_FORA": "Published outside the hub",
+      "LINK_POST": "Instagram post link",
+      "REGISTRAR": "Register",
+      "STORY_CHAMADA": "Teaser story (goes out 30 min later)",
       "TRAVADA": "Build is taking long — check the worker",
       "FALHOU": "Publishing failed",
       "APROVAR": "Approve",

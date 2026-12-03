@@ -2,7 +2,8 @@
 // só, com abas no topo da página. Rotas e telas não mudam.
 // Aba: `name` = rota de destino; `names` = rotas que acendem (deep-links
 // contextuais acendem a aba-mãe). `adminOnly` espelha o guard da rota; `soPainel`
-// só aparece para quem o backend liberou no painel dos agentes.
+// só aparece para quem o backend liberou no painel dos agentes. `soJuridico`:
+// agente do time `advogados` também vê (só leitura), mesmo sendo aba de admin.
 // `assistente`: rota com :assistantId (Captain). `query`: a aba só acende quando
 // a query bate (ex.: Registro com tipo=ia = "Mudanças da IA").
 const aba = (name, label, extra = {}) => ({
@@ -11,6 +12,7 @@ const aba = (name, label, extra = {}) => ({
   names: [name, ...(extra.acende || [])],
   adminOnly: !!extra.adminOnly,
   soPainel: !!extra.soPainel,
+  soJuridico: !!extra.soJuridico,
   assistente: !!extra.assistente,
   query: extra.query || null,
 });
@@ -78,7 +80,10 @@ const SECOES = [
         label: 'RAMON.NAV.MARKETING',
         icon: 'i-lucide-megaphone',
         abas: [
-          aba('ramon_conteudo', 'CONTEUDO', { adminOnly: true }),
+          aba('ramon_conteudo', 'CONTEUDO', {
+            adminOnly: true,
+            soJuridico: true,
+          }),
           aba('ramon_marketing_trafego', 'TRAFEGO', { adminOnly: true }),
           aba('ramon_marketing_custos', 'CUSTOS_METAS', { adminOnly: true }),
           // Campanhas do Chatwoot: só a do WhatsApp (resgate do Radar); SMS e chat do site
@@ -249,14 +254,16 @@ const SECOES = [
 ];
 
 // Seções visíveis para o papel: tira aba adminOnly e grupo/seção que esvaziar.
-export const secoesIntranet = (isAdmin, painel = false) =>
+export const secoesIntranet = (isAdmin, painel = false, juridico = false) =>
   SECOES.map(secao => ({
     ...secao,
     grupos: secao.grupos
       .map(grupo => ({
         ...grupo,
         abas: grupo.abas.filter(
-          a => (isAdmin || !a.adminOnly) && (painel || !a.soPainel)
+          a =>
+            (isAdmin || !a.adminOnly || (a.soJuridico && juridico)) &&
+            (painel || !a.soPainel)
         ),
       }))
       .filter(grupo => grupo.abas.length),
@@ -269,8 +276,16 @@ export const abaBate = (a, routeName, query = {}) =>
 
 // Grupo (já filtrado pelo papel) que contém a rota atual; undefined se nenhum.
 // Aba com query bate primeiro: Registro com tipo=ia é do Histórico da IA.
-export const grupoDaRota = (routeName, isAdmin, painel = false, query = {}) => {
-  const grupos = secoesIntranet(isAdmin, painel).flatMap(s => s.grupos);
+export const grupoDaRota = (
+  routeName,
+  isAdmin,
+  painel = false,
+  query = {},
+  juridico = false
+) => {
+  const grupos = secoesIntranet(isAdmin, painel, juridico).flatMap(
+    s => s.grupos
+  );
   const grupoCom = exigeQuery =>
     grupos.find(g =>
       g.abas.some(a => !!a.query === exigeQuery && abaBate(a, routeName, query))

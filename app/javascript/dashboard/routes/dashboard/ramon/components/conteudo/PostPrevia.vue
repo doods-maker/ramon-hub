@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n';
 const props = defineProps({
   imagens: { type: Array, required: true },
   legenda: { type: String, default: '' },
+  // Reel: URL do vídeo; a capa (imagens[0]) vira o poster.
+  video: { type: String, default: '' },
   // @ que a Meta vai convidar como colaborador (detalhe.colaboradores).
   colaboradores: { type: Array, default: () => [] },
 });
@@ -56,7 +58,16 @@ watch(
         </span>
       </span>
     </header>
-    <div class="relative aspect-[4/5] bg-n-alpha-2">
+    <video
+      v-if="video"
+      data-testid="video"
+      controls
+      playsinline
+      :poster="imagens[0]"
+      :src="video"
+      class="aspect-[9/16] w-full bg-n-alpha-2 object-cover"
+    />
+    <div v-else class="relative aspect-[4/5] bg-n-alpha-2">
       <a :href="imagens[indice]" target="_blank" rel="noopener noreferrer">
         <img
           data-testid="slide"
@@ -84,7 +95,10 @@ watch(
         <span class="i-lucide-chevron-right" />
       </button>
     </div>
-    <div v-if="imagens.length > 1" class="flex justify-center gap-1 py-2">
+    <div
+      v-if="!video && imagens.length > 1"
+      class="flex justify-center gap-1 py-2"
+    >
       <span
         v-for="(_, i) in imagens"
         :key="i"

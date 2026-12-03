@@ -23,6 +23,8 @@ const hasError = ref(false);
 // Token do IG ausente: aviso no topo e agendar/publicar bloqueados no painel.
 const tokenIg = ref(true);
 const aberta = ref(null);
+// Advogada (só leitura): o backend manda pode_editar=false.
+const podeEditar = ref(true);
 
 const porColuna = computed(() =>
   COLUNAS.map(coluna => ({
@@ -37,10 +39,13 @@ const carregar = async () => {
     const { data } = await RamonConteudoAPI.get();
     pecas.value = data.payload;
     tokenIg.value = data.token_ig !== false;
+    podeEditar.value = data.pode_editar !== false;
   } catch {
     hasError.value = true;
   }
 };
+
+const ehReel = peca => peca.tipo === 'reel';
 
 const onChanged = () => carregar();
 
@@ -111,12 +116,31 @@ onUnmounted(() => clearInterval(recarga));
               v-if="peca.capa"
               :src="peca.capa"
               alt=""
-              class="aspect-[4/5] w-full rounded-lg object-cover"
+              :class="ehReel(peca) ? 'aspect-[9/16]' : 'aspect-[4/5]'"
+              class="w-full rounded-lg object-cover"
             />
             <span class="text-sm text-n-slate-12">{{ peca.gancho }}</span>
             <span class="text-xs text-n-slate-10">
               {{ t(`RAMON.CONTEUDO.TIPO.${peca.tipo.toUpperCase()}`) }} ·
               {{ peca.tese }}
+            </span>
+            <span
+              v-if="ehReel(peca)"
+              :class="[CHIP, TOM.slate]"
+              class="self-start"
+            >
+              {{
+                peca.trial
+                  ? t('RAMON.CONTEUDO.TRIAL_REEL')
+                  : t('RAMON.CONTEUDO.REEL')
+              }}
+            </span>
+            <span
+              v-if="peca.publicado_fora"
+              :class="[CHIP, TOM.slate]"
+              class="self-start"
+            >
+              {{ t('RAMON.CONTEUDO.PUBLICADA_FORA') }}
             </span>
             <span
               v-if="peca.status === 'publicando'"
@@ -153,6 +177,7 @@ onUnmounted(() => clearInterval(recarga));
       v-if="aberta"
       :peca-id="aberta"
       :token-ig="tokenIg"
+      :pode-editar="podeEditar"
       :status="statusAberta"
       @changed="onChanged"
       @close="aberta = null"

@@ -40,6 +40,10 @@ class RamonConteudoAPI extends ApiClient {
     return axios.post(`${this.url}/${id}/voltar_prontas`, { conferido });
   }
 
+  marcarPublicada(id, permalink) {
+    return axios.post(`${this.url}/${id}/marcar_publicada`, { permalink });
+  }
+
   tentarDeNovo(id, conferido = false) {
     return axios.post(`${this.url}/${id}/tentar_de_novo`, { conferido });
   }

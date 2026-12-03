@@ -902,8 +902,16 @@
       },
       "TIPO": {
         "CARROSSEL": "Carrossel",
-        "ESTATICO": "Estático"
+        "ESTATICO": "Estático",
+        "REEL": "Reel",
+        "STORY": "Story"
       },
+      "REEL": "Reel",
+      "TRIAL_REEL": "Trial Reel",
+      "PUBLICADA_FORA": "Publicada fora do hub",
+      "LINK_POST": "Link do post no Instagram",
+      "REGISTRAR": "Registrar",
+      "STORY_CHAMADA": "Story de chamada (sai 30 min depois)",
       "TRAVADA": "Montagem demorando — confira o worker",
       "FALHOU": "Publicação falhou",
       "APROVAR": "Aprovar",

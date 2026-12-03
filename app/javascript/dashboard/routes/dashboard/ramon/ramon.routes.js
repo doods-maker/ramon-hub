@@ -118,7 +118,7 @@ export const routes = [
     path: frontendURL('accounts/:accountId/ramon/conteudo'),
     name: 'ramon_conteudo',
     component: () => import('./pages/Conteudo.vue'),
-    meta: { permissions: ['administrator'], world: 'intranet' },
+    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
   },
   {
     // Aba Tráfego: o mesmo embed dos Relatórios, apontando para o dashboard de marketing.
