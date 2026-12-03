@@ -85,6 +85,14 @@ class Public::Api::V1::ConteudoController < PublicController
     render json: { error: 'Horário do Calendário não encontrado.' }, status: :not_found
   end
 
+  # A rodada semanal reserva temas nos horários livres das próximas semanas.
+  def reservar_temas
+    reservas = params.require(:reservas).map { |r| r.respond_to?(:to_unsafe_h) ? r.to_unsafe_h : r }
+    render json: Ramon::CalendarioConteudo.reservar_temas(conta, reservas)
+  rescue Ramon::CalendarioConteudo::Erro, ActionController::ParameterMissing => e
+    render_erro(e.message)
+  end
+
   # A rotina lê a memória de temas (entregues dos últimos `dias` + fila) ...
   def temas
     render json: Ramon::MemoriaTemas.consulta(conta, dias: params[:dias].presence&.to_i || 60)

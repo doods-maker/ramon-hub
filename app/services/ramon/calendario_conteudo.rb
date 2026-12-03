@@ -1,7 +1,7 @@
 # Calendário de conteúdo: horários planejados (ConteudoSlot) por formato. Subir o plano mexe só nos horários futuros
 # (o passado nunca é apagado) e casa por (inicio, formato): o casado mantém roteiro, aprovação, "gravado" e as peças
 # ligadas. Trabalho que seria desfeito não some calado: sem `confirmar`, levanta PrecisaConfirmar.
-module Ramon::CalendarioConteudo
+module Ramon::CalendarioConteudo # rubocop:disable Metrics/ModuleLength
   OCUPA_SLOT = %w[agendado publicando publicado].freeze
   # Peças que aparecem no Calendário: as que têm (ou tiveram) data de sair.
   PECAS_NO_CALENDARIO = %w[agendado publicando publicado falhou].freeze
@@ -68,6 +68,29 @@ module Ramon::CalendarioConteudo
     raise Erro, 'Nenhum horário de Reel livre no Calendário.' unless slot
 
     slot
+  end
+
+  PAUTA_LIVRE = 'Pauta livre'.freeze
+
+  # Rodada semanal: reserva tema/tese em horários futuros ainda "Pauta livre" (ou sem tema), não editados à mão, sem roteiro aprovado
+  # e não gravados. Não marca `editado_em` (subir o plano de novo pode trocar o tema reservado). Os demais só são contados.
+  # reservas = [{ slot_id:, tema:, tese: }] (chaves símbolo ou texto). Tudo numa transação.
+  def reservar_temas(account, reservas)
+    itens = Array(reservas).map { |r| r.to_h.with_indifferent_access }
+    temas = itens.map { |r| tema(r[:tema]) } # valida tudo antes de gravar
+    livres = ConteudoSlot.where(account_id: account.id, id: itens.pluck(:slot_id), inicio: Time.current.., editado_em: nil,
+                                roteiro_aprovado: false, gravado: false, tema: [nil, '', PAUTA_LIVRE]).index_by(&:id)
+    reservados = 0
+    ConteudoSlot.transaction do
+      itens.zip(temas).each do |r, texto|
+        slot = livres.delete(r[:slot_id].to_i) # repetido na lista também é ignorado
+        next unless slot
+
+        slot.update!(tema: texto, tese: r[:tese].presence)
+        reservados += 1
+      end
+    end
+    { reservados: reservados, ignorados: itens.size - reservados }
   end
 
   # Casa cada linha do arquivo com o futuro do mesmo (inicio, formato). Conflitos contados antes de gravar; na escrita,
