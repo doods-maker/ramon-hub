@@ -29,10 +29,10 @@ import {
 } from '../helpers/ui';
 
 // junta classes: array com literais + constantes no :class o prettier-vue reescreve errado
-const c = (...partes) => partes.filter(Boolean).join(' ');
-const TITULO_BLOCO = 'text-sm font-semibold mt-7 mb-2.5';
+const classes = (...partes) => partes.filter(Boolean).join(' ');
+const TITULO_BLOCO = 'text-sm font-semibold mt-8 mb-3';
 const VITRINE =
-  'flex flex-wrap items-center gap-2.5 rounded-xl border border-n-weak bg-n-surface-2 p-4';
+  'flex flex-wrap items-center gap-3 rounded-xl border border-n-weak bg-n-surface-2 p-4';
 // CHIP_ETAPA nasce no P04; até lá a classe fica escrita aqui (D5: chip neutro com bolinha).
 const CHIP_NEUTRO =
   'inline-flex h-5 items-center gap-[5px] rounded-md bg-n-sunken px-1.5 text-xs font-medium text-n-slate-11';
@@ -119,14 +119,18 @@ onMounted(async () => {
         class="w-[720px] bg-n-background px-6 pb-10 pt-2 font-sans text-n-slate-12"
       >
         <h3 :class="TITULO_BLOCO">Tipografia</h3>
-        <div :class="c(VITRINE, 'flex-col !items-start')">
-          <span :class="c(SOBRESCRITO, 'text-n-slate-10')">Atendimento</span>
+        <div :class="classes(VITRINE, 'flex-col !items-start')">
+          <span :class="classes(SOBRESCRITO, 'text-n-slate-10')">
+            Atendimento
+          </span>
           <span :class="TEXTO_META">
             <span class="font-mono tabular-nums">14:02</span>
             · Auxílio-acidente · Joinville
           </span>
           <span :class="TEXTO_UI">Mandei a foto da CAT agora há pouco</span>
-          <span :class="c(TEXTO_NOME, 'font-semibold')">Rosana Becker</span>
+          <span :class="classes(TEXTO_NOME, 'font-semibold')">
+            Rosana Becker
+          </span>
           <span :class="TEXTO_CORPO">
             Boa tarde! Tem novidade do meu processo?
           </span>
@@ -141,7 +145,7 @@ onMounted(async () => {
             >
               <span
                 :ref="el => (refsPeso[i] = el)"
-                :class="c(classe, 'text-sm')"
+                :class="classes(classe, 'text-sm')"
               >
                 Atendimento
               </span>
@@ -167,7 +171,7 @@ onMounted(async () => {
             {{ nome }}
           </span>
         </div>
-        <div :class="c(VITRINE, 'mt-2')">
+        <div :class="classes(VITRINE, 'mt-2')">
           <span
             v-for="[nome, cor] in ETIQUETAS"
             :key="nome"
@@ -177,14 +181,18 @@ onMounted(async () => {
             <span :class="BOLINHA" />
             {{ nome }}
           </span>
-          <span :class="c(CHIP, TOM.verde, 'font-mono tabular-nums')">2</span>
-          <span :class="c(CHIP, TOM.verde, 'font-mono tabular-nums')">9+</span>
+          <span :class="classes(CHIP, TOM.verde, 'font-mono tabular-nums')">
+            2
+          </span>
+          <span :class="classes(CHIP, TOM.verde, 'font-mono tabular-nums')">
+            9+
+          </span>
         </div>
-        <div :class="c(VITRINE, 'mt-2')">
+        <div :class="classes(VITRINE, 'mt-2')">
           <span
             v-for="[tom, texto] in TONS"
             :key="tom"
-            :class="c(CHIP, TOM[tom])"
+            :class="classes(CHIP, TOM[tom])"
           >
             {{ texto }}
           </span>
@@ -205,21 +213,21 @@ onMounted(async () => {
         </div>
 
         <h3 :class="TITULO_BLOCO">Linha de dado</h3>
-        <div :class="c(VITRINE, 'block w-[340px] !px-0 !py-3')">
-          <div :class="c(SOBRESCRITO, 'px-4 pb-1 text-n-slate-10')">
+        <div :class="classes(VITRINE, '!block w-[340px] !px-0 !py-3')">
+          <div :class="classes(SOBRESCRITO, 'px-4 pb-1 text-n-slate-10')">
             Atendimento
           </div>
           <div
             v-for="[icone, rotulo, valor, op] in LINHAS"
             :key="rotulo"
-            :class="c(LINHA_DADO, op.vazio && 'ramon-flash')"
+            :class="classes(LINHA_DADO, op.vazio && 'ramon-flash')"
           >
-            <span :class="c(icone, ICONE_DADO)" />
+            <span :class="classes(icone, ICONE_DADO)" />
             <span :class="ROTULO_DADO">{{ rotulo }}</span>
             <span :class="VALOR_DADO">
               <span
                 :class="
-                  c(
+                  classes(
                     op.mono && 'font-mono tabular-nums',
                     op.vazio && 'text-n-slate-10'
                   )
@@ -234,24 +242,34 @@ onMounted(async () => {
         <h3 :class="TITULO_BLOCO">Raios, sombras, anel, arraste</h3>
         <div :class="VITRINE">
           <div
-            :class="c('size-14 border border-n-weak bg-n-solid-1', RAIO_MEDIO)"
+            :class="
+              classes('size-14 border border-n-weak bg-n-solid-1', RAIO_MEDIO)
+            "
           />
           <div
-            :class="c('size-14 border border-n-weak bg-n-solid-1', RAIO_BOLHA)"
+            :class="
+              classes('size-14 border border-n-weak bg-n-solid-1', RAIO_BOLHA)
+            "
           />
           <div
             v-for="[nome, sombra] in SOMBRAS"
             :key="nome"
-            :class="c(CARTAO, sombra, 'font-mono text-[11px] text-n-slate-11')"
+            :class="
+              classes(CARTAO, sombra, 'font-mono text-[11px] text-n-slate-11')
+            "
           >
             {{ nome }}
           </div>
           <button
-            :class="c(ANEL, 'rounded-lg bg-n-solid-1 px-3 py-1.5 text-sm')"
+            :class="
+              classes(ANEL, 'rounded-lg bg-n-solid-1 px-3 py-1.5 text-sm')
+            "
           >
             ANEL
           </button>
-          <div :class="c(CARTAO, 'ramon-drag-lift text-xs text-n-slate-11')">
+          <div
+            :class="classes(CARTAO, 'ramon-drag-lift text-xs text-n-slate-11')"
+          >
             ramon-drag-lift
           </div>
         </div>
@@ -264,7 +282,9 @@ onMounted(async () => {
             class="flex flex-col items-center gap-1.5"
           >
             <div
-              :class="c(fundo, 'size-10 rounded-[10px] border border-n-weak')"
+              :class="
+                classes(fundo, RAIO_MEDIO, 'size-10 border border-n-weak')
+              "
             />
             <span class="font-mono text-[11px] text-n-slate-11">{{
               nome

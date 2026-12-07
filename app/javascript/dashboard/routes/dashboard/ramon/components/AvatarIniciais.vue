@@ -57,6 +57,7 @@ const PARTICULA = /^(de|da|do|das|dos|e|dr|dra|sr|sra)\.?$/i;
 
 const palavras = computed(() =>
   (removeEmoji(props.nome) || '')
+    .normalize('NFC')
     .trim()
     .split(/\s+/)
     .filter(p => /\p{L}/u.test(p) && !PARTICULA.test(p))

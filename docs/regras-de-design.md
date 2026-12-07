@@ -40,6 +40,7 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 ## Texto
 - [ ] Texto com 4,5:1 de contraste. **Hub:** `slate-10` (#767676 / #888) só sobre branco/surface/cartão/canvas; sobre `n-sunken`, `n-selected`, coluna do funil ou campo cinza, usar `slate-11`. `slate-9` não serve para texto.
 - [ ] Tamanhos só da escala 11 · 12 · 13 · 14 · 16 · 24 (`SOBRESCRITO`, `TEXTO_META`, `TEXTO_UI`, `TEXTO_NOME`/`TEXTO_CORPO`, `TEXTO_TITULO`, `TEXTO_DESTAQUE`); hierarquia por peso 400/500/600 e cinza; nada de `text-[10.5px]`, `[12.5px]`, `[15px]`.
+- [ ] Exceção: a letra do avatar é % do lado (`AvatarIniciais`, ×0,36 pessoa / ×0,42 integração), fora da escala.
 - [ ] Vazio escrito em cinza por extenso ("Sem valor", "Sem atendente"), nunca "—".
 - [ ] Título claramente maior ou mais forte que o corpo.
 - [ ] Espaço entre linhas de 1,4 a 1,6 no corpo.
@@ -62,7 +63,7 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 - [ ] Cartão com 16px de espaço interno (`CARTAO` = `p-4`). **Hub:** o cartão do funil fica em 12px (coluna de 240px, 2 botões por linha).
 - [ ] Canto de dentro = canto de fora − espaço interno (cartão `rounded-xl` 12px com `p-4` → elemento interno com canto pequeno, `rounded-md` ou menos).
 
-- [ ] Raios: 6 chip/aba, 8 botão/campo/item de menu, 10 avatar quadrado e bloco de ícone (`RAIO_MEDIO`), 12 cartão/coluna/popover, 16 cartão grande, 20 bolha (`RAIO_BOLHA`), pílula.
+- [ ] Raios: 6 chip/aba, 8 botão/campo/item de menu, 10 bloco de ícone (`RAIO_MEDIO`; o avatar quadrado de IA/integração é `rounded-[25%]`, D7), 12 cartão/coluna/popover, 16 cartão grande, 20 bolha (`RAIO_BOLHA`), pílula.
 - [ ] Linha chave–valor = `LINHA_DADO` (ícone 16 + rótulo 13 cinza + valor 13, linha 32, sem divisor).
 
 ## Sombra e movimento

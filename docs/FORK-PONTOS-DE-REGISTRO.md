@@ -107,8 +107,8 @@
 | `tailwind.config.js` | chave `fontFamily.cormorant` passa a apontar para `['Fraunces', 'Georgia', 'serif']` (nome da chave mantido de propósito) | fonte de títulos trocada | Onda A |
 | `app/javascript/dashboard/helper/specs/themeHelper.spec.js` | expects do default atualizados para `'light'` (corrige teste que já checava o valor errado) | cobertura do default do tema | Onda A |
 | `app/services/message_templates/hook_execution_service.rb` | `trigger_templates`: `... if !inbox.portaria_enabled? && should_send_out_of_office_message?` (ausência nativa calada na caixa do escritório; sai pelo menu). Os caminhos de handoff (`OutOfOffice.perform_if_applicable`, enterprise) ficam DE PROPÓSITO sem guarda: no PR 2, quando a IA passa a conversa fora do horário, a ausência sai (decisão Q29) | ausência só pelo `Ramon::MenuEscritorio` | menu-escritorio PR 1 |
-| `theme/colors.js` | `n.canvas/sunken/selected/ia/whats` (apelidos dos tokens LiderHub, sem valor novo de fundo) | fundação visual | Visual LiderHub P01 |
-| `tailwind.config.js` | coleção `lucide` do `iconsPlugin` passa por `lucideTraco175()` (`stroke-width="2"` → `"1.75"`) | traço 1,75 dos ícones | Visual LiderHub P01 |
+| `theme/colors.js` | `n.canvas/sunken/selected/ia/whats` (apelidos dos tokens LiderHub, sem valor novo de fundo) | fundação visual | visual-liderhub P01 |
+| `tailwind.config.js` | coleção `lucide` do `iconsPlugin` passa por `lucideTraco175()` (`stroke-width="2"` → `"1.75"`) | traço 1,75 dos ícones | visual-liderhub P01 |
 
 ### Decisão: Tipo NÃO exposto em Perfil → Notificações
 

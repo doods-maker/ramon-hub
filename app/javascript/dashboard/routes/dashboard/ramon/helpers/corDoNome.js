@@ -18,7 +18,7 @@ export const corDoNome = nome => {
   const s = String(nome || '')
     .trim()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
   let h = 0;
   for (let i = 0; i < s.length; i += 1) {

@@ -9,7 +9,9 @@ const {
 
 const lucideTraco175 = () => {
   const { lucide } = getIconCollections(['lucide']);
-  Object.values(lucide.icons).forEach(icon => {
+  Object.entries(lucide.icons).forEach(([nome, icon]) => {
+    // o mockup mantém o robô da IA com traço 2 (mockup/base.css:355)
+    if (nome === 'bot') return;
     // eslint-disable-next-line no-param-reassign
     icon.body = icon.body.replaceAll('stroke-width="2"', 'stroke-width="1.75"');
   });

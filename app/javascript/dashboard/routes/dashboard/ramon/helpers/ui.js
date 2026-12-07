@@ -103,8 +103,8 @@ export const TITULO_JANELA = 'mb-3 text-base font-medium text-n-slate-12';
 export const RODAPE_JANELA = 'mt-4 flex justify-end gap-2';
 
 // ===== LiderHub (07/12/2026, prompt 5.7–5.9) =====
-// Escala de texto (tamanho/entrelinha). Peso (medium/semibold) quem usa escolhe;
-// 700 não se usa. Número = font-mono tabular-nums.
+// Escala de texto (tamanho/entrelinha). Peso (medium/semibold) quem usa escolhe,
+// menos TEXTO_TITULO e TEXTO_DESTAQUE, que já vêm em 600 (16 e 24 só existem em 600); 700 não se usa. Número = font-mono tabular-nums.
 export const TEXTO_META = 'text-xs leading-4';
 export const TEXTO_UI = 'text-[13px] leading-5';
 export const TEXTO_NOME = 'text-sm leading-5';

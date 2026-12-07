@@ -80,7 +80,8 @@
   --ramon-sucesso-texto: 15 118 110;
   --ramon-atencao-texto: 146 64 14;
   --ramon-perigo-texto: 180 35 47;
-  --ramon-flash-cor: rgba(37, 99, 235, 0.1);
+  --ramon-flash-cor: 37 99 235;
+  --ramon-flash-alfa: 0.1;
 }
 
 // Movimento (prompt 5.10): nada quica; saída só opacidade; nunca transition-all em linha de lista.
@@ -170,16 +171,15 @@
   --ramon-recebida: 34 34 34;
   --ramon-recebida-borda: 44 44 44;
   --ramon-ia: 14 107 115;
-  --ramon-ia-robo: 94 234 212;
   --ramon-ia-check: 127 179 166;
-  --ramon-whats: 37 211 102;
   --ramon-lido: 83 189 235;
   --ramon-digitando: 37 211 102;
   --ramon-switch-off: 107 107 107;
   --ramon-sucesso-texto: 45 212 191;
   --ramon-atencao-texto: 251 191 36;
   --ramon-perigo-texto: 255 138 143;
-  --ramon-flash-cor: rgba(59, 130, 246, 0.18);
+  --ramon-flash-cor: 59 130 246;
+  --ramon-flash-alfa: 0.18;
 }
 
 /* Fundo do trilho (WorldRail) */
@@ -249,7 +249,7 @@
 @keyframes ramon-flash {
   0%,
   33% {
-    background-color: var(--ramon-flash-cor);
+    background-color: rgb(var(--ramon-flash-cor) / var(--ramon-flash-alfa));
   }
 
   100% {

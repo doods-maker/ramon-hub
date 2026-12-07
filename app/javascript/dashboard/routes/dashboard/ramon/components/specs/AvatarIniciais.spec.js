@@ -12,6 +12,13 @@ describe('AvatarIniciais', () => {
     expect(montar({ nome: 'Dr. Ramon Antonio' }).text()).toBe('RA');
   });
 
+  it('nome em NFD (acento combinante) mantém as iniciais e o aria-label', () => {
+    const nome = 'José Silva';
+    const w = montar({ nome });
+    expect(w.text()).toBe('JS');
+    expect(w.attributes('aria-label')).toBe(nome);
+  });
+
   it('nome de uma palavra: as duas primeiras letras', () => {
     expect(montar({ nome: 'Ana' }).text()).toBe('AN');
   });
