@@ -213,4 +213,24 @@ describe('RevisaoPeca', () => {
     expect(w.text()).toContain('RAMON.PLANNER.REVISAO.ERRO_VERSOES');
     expect(w.text()).not.toContain('RAMON.PLANNER.REVISAO.SEM_VERSOES');
   });
+
+  it('trocar só o tipo (mesmo id) descarta a resposta atrasada do tipo antigo', async () => {
+    let soltar;
+    RamonCalendarioAPI.notas.mockReturnValue(
+      new Promise(r => {
+        soltar = () =>
+          r({
+            data: { notas: [{ ...nota, texto: 'do slot' }], mencionaveis: [] },
+          });
+      })
+    );
+    RamonCalendarioAPI.versoes.mockResolvedValue({ data: [] });
+    const w = montar({ tipo: 'slot', id: 9 });
+    await w.setProps({ tipo: 'peca' });
+    await flushPromises();
+    soltar();
+    await flushPromises();
+    expect(w.text()).toContain('Trocar o gancho');
+    expect(w.text()).not.toContain('do slot');
+  });
 });

@@ -42,21 +42,25 @@ const sugestoes = computed(() => {
   return mencionaveis.value.filter(m => m.nome.toLowerCase().startsWith(f));
 });
 
+const alvoAtual = () => `${props.tipo}:${props.id}`;
+
 const carregarNotas = async () => {
-  const id = props.id;
-  const { data } = await api.value.notas(id);
-  if (id !== props.id) return; // resposta de uma peça que já saiu da gaveta
+  const alvo = alvoAtual();
+  const { data } = await api.value.notas(props.id);
+  if (alvo !== alvoAtual()) return; // resposta de uma peça que já saiu da gaveta
   notas.value = data.notas;
   mencionaveis.value = data.mencionaveis;
 };
 const carregarVersoes = async () => {
-  const id = props.id;
-  const { data } = await api.value.versoes(id);
-  if (id === props.id) versao.value = data[0] || null;
+  const alvo = alvoAtual();
+  const { data } = await api.value.versoes(props.id);
+  if (alvo === alvoAtual()) versao.value = data[0] || null;
 };
 // Notas e versões carregam separadas: uma falha não esconde a outra.
 const carregar = async () => {
+  const alvo = alvoAtual();
   const [n, v] = await Promise.allSettled([carregarNotas(), carregarVersoes()]);
+  if (alvo !== alvoAtual()) return;
   erroNotas.value = n.status === 'rejected';
   erroVersoes.value = v.status === 'rejected';
 };
@@ -66,6 +70,8 @@ watch(
     notas.value = [];
     mencionaveis.value = [];
     versao.value = null;
+    erroNotas.value = false;
+    erroVersoes.value = false;
     texto.value = '';
     cursor.value = 0;
     linkUrl.value = '';
@@ -92,10 +98,10 @@ const completar = m => {
 const enviar = async () => {
   if (!texto.value.trim() || enviando.value) return;
   enviando.value = true;
-  const id = props.id;
+  const alvo = alvoAtual();
   try {
-    await api.value.criarNota(id, texto.value);
-    if (id === props.id) {
+    await api.value.criarNota(props.id, texto.value);
+    if (alvo === alvoAtual()) {
       texto.value = '';
       cursor.value = 0;
       await carregarNotas();
