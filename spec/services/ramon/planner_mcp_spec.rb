@@ -67,6 +67,20 @@ RSpec.describe Ramon::PlannerMcp do
     expect(aprovado.reload).to have_attributes(roteiro: 'Original', roteiro_aprovado: true)
   end
 
+  it 'periodo devolve a fila só com chaves conhecidas', :aggregate_failures do
+    fila = { dias_cobertos: 3, ate: Date.new(2026, 12, 9), faltam: 2, aviso: true, sem_plano: false, segredo: 'x' }
+    allow(Ramon::Planner).to receive(:periodo).and_return(dias: [], sem_data: [], fila: fila)
+    saida = executar('planner_periodo', de: '2026-12-07', ate: '2026-12-08')
+    expect(saida[:fila]).to eq(dias_cobertos: 3, ate: '2026-12-09', faltam: 2, aviso: true, sem_plano: false)
+  end
+
+  it 'criar_rascunho em horário que o planner não enxerga não diz que já tem peça' do
+    s = slot
+    allow(Ramon::Planner).to receive(:periodo).and_return(dias: [], sem_data: [], fila: {})
+    expect { executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G', conteudo: conteudo) }
+      .to raise_error(ArgumentError, 'Horário não encontrado no planner.')
+  end
+
   it 'slot e peça de outra conta viram ArgumentError', :aggregate_failures do
     alheio = create(:conteudo_slot, account: create(:account), formato: 'reel')
     peca = create(:peca, account: create(:account))

@@ -25,3 +25,10 @@ Invariantes: a caixa Equipe nunca entra, nem na leitura nem na escrita (ADR 0011
   mesmo conector. Pode haver dado de saúde no que o cliente escreve. A ADR 0007 continua valendo para a memória do
   contato, que é outra coisa.
 - O cliente orgânico que só existe no AdvBox volta com `contatos` vazio: a skill segue só com o relato e o AdvBox.
+
+## Consequência (06/12/2026 — ferramentas do planner)
+
+O mesmo token do MCP agora também expõe as ferramentas `planner_*` (Marketing). Elas só leem o planner, criam rascunhos
+(carrossel e estático) em horários futuros vazios, gravam roteiro de Reel ainda não aprovado (nunca por cima de um
+aprovado) e deixam notas como "Agente". Nenhuma aprova, agenda, publica, reprova ou apaga: a aprovação continua com o
+Eduardo. A regra da rotação do `RAMON_MCP_TOKEN` não muda.

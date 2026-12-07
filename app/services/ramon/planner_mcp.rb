@@ -73,7 +73,11 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
   def resumo(dados)
     { dias: dados[:dias].map { |d| { data: d[:data].iso8601, slots: d[:slots].map { |s| slot_resumo(s) }, eventos: d[:eventos].pluck(:titulo) } },
       sem_data: dados[:sem_data].map { |p| p.slice(:id, :gancho, :formato, :status) },
-      fila: dados[:fila].transform_values { |v| v.respond_to?(:iso8601) ? v.iso8601 : v } }
+      fila: fila_resumo(dados[:fila]) }
+  end
+
+  def fila_resumo(fila)
+    { dias_cobertos: fila[:dias_cobertos], ate: fila[:ate]&.iso8601, faltam: fila[:faltam], aviso: fila[:aviso], sem_plano: fila[:sem_plano] }
   end
 
   def slot_resumo(slot)
@@ -111,7 +115,10 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
 
   def slot_vazio?(conta, slot)
     dia = slot.inicio.in_time_zone(Ramon::GradeConteudo::FUSO).to_date
-    Ramon::Planner.periodo(conta, de: dia, ate: dia)[:dias].flat_map { |d| d[:slots] }.find { |s| s[:id] == slot.id }&.fetch(:vazio)
+    achado = Ramon::Planner.periodo(conta, de: dia, ate: dia)[:dias].flat_map { |d| d[:slots] }.find { |s| s[:id] == slot.id }
+    raise ArgumentError, 'Horário não encontrado no planner.' unless achado
+
+    achado[:vazio]
   end
 
   def dados_rascunho(slot, args)
@@ -122,9 +129,12 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
   end
 
   def gravar_roteiro(conta, args)
-    validar_roteiro!(ConteudoSlot.find_by!(account_id: conta.id, id: args.fetch('slot_id')))
-    slot = Ramon::CalendarioConteudo.gravar_roteiro(conta, roteiro: args.fetch('roteiro'), slot_id: args.fetch('slot_id'), tema: args['tema'])
-    { slot_id: slot.id }
+    alvo = ConteudoSlot.find_by!(account_id: conta.id, id: args.fetch('slot_id'))
+    alvo.with_lock do # aprovação concorrente não é sobrescrita: revalida com o registro recarregado
+      validar_roteiro!(alvo)
+      Ramon::CalendarioConteudo.gravar_roteiro(conta, roteiro: args.fetch('roteiro'), slot_id: alvo.id, tema: args['tema'])
+    end
+    { slot_id: alvo.id }
   end
 
   def nota(conta, args)
@@ -148,7 +158,7 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
 
   def hoje_sp = Time.find_zone(Ramon::GradeConteudo::FUSO).today
 
-  private_class_method :conta_conteudo, :periodo, :resumo, :slot_resumo, :slots_livres, :criar_rascunho, :slot_vazio?, :dados_rascunho,
+  private_class_method :conta_conteudo, :periodo, :resumo, :fila_resumo, :slot_resumo, :slots_livres, :criar_rascunho, :slot_vazio?, :dados_rascunho,
                        :validar_rascunho!, :validar_roteiro!, :alvo_da_nota, :formato_ok?,
                        :gravar_roteiro, :nota, :hoje_sp
 end
