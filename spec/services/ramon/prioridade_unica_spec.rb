@@ -29,7 +29,7 @@ RSpec.describe 'Ramon::PrioridadeUnica' do
       create(:lead, account: account)
       create(:conversation, account: account)
       r = described_class.alinhar!(account)
-      expect(r).to eq(pesos_invalidos: [], leads: 2, conversas: 1, conflitos: 0, aplicado: false)
+      expect(r).to eq(pesos_invalidos: [], leads: 2, conversas: 1, conflitos: 0, quadros: 0, filtros_descartados: 0, aplicado: false)
       expect([alta.reload.priority, herdeiro.reload.priority, conversa.reload.priority]).to eq([nil, nil, nil])
     end
 
@@ -91,6 +91,78 @@ RSpec.describe 'Ramon::PrioridadeUnica' do
       com_legado(lead, 3)
       described_class.alinhar!(account, aplicar: true)
       expect(described_class.alinhar!(account, aplicar: true).values_at(:leads, :conversas, :conflitos)).to eq([0, 0, 0])
+    end
+  end
+
+  describe '.alinhar! — quadros salvos' do
+    let(:account) { create(:account) }
+    let(:usuario) { create(:user, account: account) }
+    let(:alta_id) { account.lead_priorities.find_by!(weight: 3).id }
+
+    def quadros_de(user) = user.reload.ui_settings['ramon_lead_boards']
+
+    it 'converte pelo peso e mantém os outros filtros, o resto do quadro e o resto dos ui_settings' do
+      quadro = { 'id' => 1, 'name' => 'Quentes', 'color' => 'red', 'groupBy' => 'priority',
+                 'filters' => { 'leadPriorityId' => alta_id.to_s, 'agentId' => 3, 'q' => 'ana' } }
+      usuario.update!(ui_settings: { 'tema' => 'escuro', 'ramon_lead_boards' => [quadro] })
+      r = described_class.alinhar!(account, aplicar: true)
+      esperado = quadro.merge('filters' => { 'priority' => 'high', 'agentId' => 3, 'q' => 'ana' })
+      expect(quadros_de(usuario)).to eq([esperado])
+      expect([usuario.ui_settings['tema'], r[:quadros]]).to eq(['escuro', 1])
+    end
+
+    it 'aceita o id como número e converte também a chave legada ramon_lead_views' do
+      usuario.update!(ui_settings: { 'ramon_lead_views' => [{ 'name' => 'Antiga', 'filters' => { 'leadPriorityId' => alta_id } }] })
+      described_class.alinhar!(account, aplicar: true)
+      expect(usuario.reload.ui_settings['ramon_lead_views'].first['filters']).to eq('priority' => 'high')
+    end
+
+    it 'id de prioridade que não existe mais: descarta só esse filtro e loga' do
+      allow(Rails.logger).to receive(:warn)
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 9, 'filters' => { 'leadPriorityId' => '999999', 'source' => 'lp-meta' } }] })
+      r = described_class.alinhar!(account, aplicar: true)
+      expect([quadros_de(usuario).first['filters'], r[:filtros_descartados]]).to eq([{ 'source' => 'lp-meta' }, 1])
+      expect(Rails.logger).to have_received(:warn).with(/quadro 9/)
+    end
+
+    it 'id da lista de OUTRA conta fica intocado: nem converte nem descarta (o rake daquela conta converte)' do
+      id_outra = create(:account).lead_priorities.find_by!(weight: 3).id
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 1, 'filters' => { 'leadPriorityId' => id_outra } }] })
+      r = described_class.alinhar!(account, aplicar: true)
+      expect([quadros_de(usuario).first['filters'], r.values_at(:quadros, :filtros_descartados)])
+        .to eq([{ 'leadPriorityId' => id_outra }, [0, 0]])
+    end
+
+    it 'leadPriorityId nulo só perde a chave velha, sem contar' do
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 2, 'filters' => { 'leadPriorityId' => nil, 'q' => '' } }] })
+      r = described_class.alinhar!(account, aplicar: true)
+      expect([quadros_de(usuario).first['filters'], r[:quadros]]).to eq([{ 'q' => '' }, 0])
+    end
+
+    it 'em ensaio conta e não grava' do
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 1, 'filters' => { 'leadPriorityId' => alta_id } }] })
+      r = described_class.alinhar!(account)
+      expect([r[:quadros], quadros_de(usuario).first['filters']]).to eq([1, { 'leadPriorityId' => alta_id }])
+    end
+
+    it 'peso inválido na lista: não converte nenhum quadro' do
+      account.lead_priorities.find_by!(weight: 1).update_columns(weight: 7) # rubocop:disable Rails/SkipsModelValidations
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 1, 'filters' => { 'leadPriorityId' => alta_id } }] })
+      r = described_class.alinhar!(account, aplicar: true)
+      expect([r[:quadros], quadros_de(usuario).first['filters']]).to eq([0, { 'leadPriorityId' => alta_id }])
+    end
+
+    it 'rodar duas vezes: a segunda não converte nada' do
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 1, 'filters' => { 'leadPriorityId' => alta_id } }] })
+      described_class.alinhar!(account, aplicar: true)
+      expect(described_class.alinhar!(account, aplicar: true).values_at(:quadros, :filtros_descartados)).to eq([0, 0])
+    end
+
+    it 'usuário que não é da conta não é tocado' do
+      fora = create(:user)
+      fora.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 1, 'filters' => { 'leadPriorityId' => alta_id } }] })
+      described_class.alinhar!(account, aplicar: true)
+      expect(quadros_de(fora).first['filters']).to eq('leadPriorityId' => alta_id)
     end
   end
 end

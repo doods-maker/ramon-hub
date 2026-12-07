@@ -2,7 +2,7 @@
 # prioridade). Cada tabela tem a sua coluna e este módulo mantém as duas iguais: conversa sem lead e lead sem conversa se
 # bastam. Regra de conflito ao ligar conversa a lead: vale a do lead; lead sem prioridade herda a da conversa.
 # Quem chama: LeadPrioridade (before_save e after_commit do lead) e RamonConversa (after_update_commit da conversa).
-module Ramon::PrioridadeUnica
+module Ramon::PrioridadeUnica # rubocop:disable Metrics/ModuleLength -- alinhar! e quadros são de uma vez só e saem no P08c, com a tabela
   module_function
 
   # Rótulo gravado (dado, não texto de tela): histórico e condições de fluxo comparam com ele, então não segue o idioma.
@@ -54,8 +54,10 @@ module Ramon::PrioridadeUnica
   # 2. por conversa: vale o lead com prioridade atualizado por último, senão a da conversa; conversa e leads acompanham.
   # ponytail: update_columns de propósito (alinhamento não é troca de usuário: sem histórico, mensagem nem websocket).
   # Limite: tela aberta só vê o valor alinhado depois de recarregar. Carrega os leads da conta em memória (centenas, ok).
+  # 3. quadros salvos do funil: o filtro antigo leadPriorityId vira priority (converter_quadros).
   def alinhar!(account, aplicar: false)
-    r = { pesos_invalidos: pesos_invalidos(account), leads: 0, conversas: 0, conflitos: 0, aplicado: false }
+    r = { pesos_invalidos: pesos_invalidos(account), leads: 0, conversas: 0, conflitos: 0, quadros: 0, filtros_descartados: 0,
+          aplicado: false }
     return r if r[:pesos_invalidos].any?
 
     # requires_new: sem savepoint, o Rollback dentro de outra transação (a do RSpec) seria engolido sem desfazer nada.
@@ -63,6 +65,7 @@ module Ramon::PrioridadeUnica
       leads = preencher_do_legado(account)
       alinhar_conversas(account, r, leads)
       r[:leads] = leads.size
+      r[:quadros], r[:filtros_descartados] = converter_quadros(account)
       raise ActiveRecord::Rollback unless aplicar
     end
     r.merge(aplicado: aplicar)
@@ -116,5 +119,62 @@ module Ramon::PrioridadeUnica
       leads_gravados << lead.id
     end
   end
-  private_class_method :pesos_invalidos, :preencher_do_legado, :alinhar_conversas, :alinhar_conversa, :valor_que_vale, :gravar_leads
+
+  QUADROS = %w[ramon_lead_boards ramon_lead_views].freeze
+
+  # Quadros salvos do funil (users.ui_settings, por usuário da conta): filters.leadPriorityId vira filters.priority pelo peso.
+  # Id que não existe em conta nenhuma: só esse filtro sai, com log. Id da lista de outra conta fica como está (o rake
+  # daquela conta converte). Devolve [convertidos, descartados].
+  # ponytail: aba aberta durante o deploy pode regravar o quadro antigo (o front manda os ui_settings que tem em memória);
+  # por isso é idempotente, e a Task 12 roda o ensaio de novo no dia seguinte.
+  def converter_quadros(account)
+    valor_por_id = account.lead_priorities.pluck(:id, :weight).to_h { |id, peso| [id.to_s, ENUM_POR_PESO[peso]] }
+    contagem = [0, 0]
+    # Sem joins + distinct: users.tokens é json e o Postgres não compara json (lição de 03/07).
+    User.where(id: account.account_users.select(:user_id)).find_each do |user|
+      next unless user.ui_settings.is_a?(Hash)
+
+      novo = user.ui_settings.deep_dup
+      QUADROS.each do |chave|
+        next unless novo[chave].is_a?(Array)
+
+        novo[chave].each_with_index { |quadro, i| converter_quadro(user, quadro, i, valor_por_id, contagem) }
+      end
+      user.update_columns(ui_settings: novo) if novo != user.ui_settings # rubocop:disable Rails/SkipsModelValidations
+    end
+    contagem
+  end
+
+  def converter_quadro(user, quadro, indice, valor_por_id, contagem)
+    filtros = quadro['filters'] if quadro.is_a?(Hash)
+    return unless filtros.is_a?(Hash) && filtros.key?('leadPriorityId')
+
+    destino = destino_do_filtro(filtros['leadPriorityId'], valor_por_id)
+    return if destino == :manter
+
+    valor = filtros.delete('leadPriorityId')
+    if destino == :descartar
+      contagem[1] += 1
+      logar_descarte(user, quadro, indice, valor)
+    elsif destino != :tirar
+      filtros['priority'] = destino
+      contagem[0] += 1
+    end
+  end
+
+  # Sem o nome do quadro: é texto livre do usuário.
+  def logar_descarte(user, quadro, indice, valor)
+    quadro_id = quadro['id'] || "legado #{indice}"
+    Rails.logger.warn("[prioridade_unica] usuario #{user.id} quadro #{quadro_id}: prioridade #{valor} não existe; filtro descartado")
+  end
+
+  # Valor da escala para o id antigo; ou :tirar (vazio), :manter (id da lista de outra conta) ou :descartar (não existe).
+  def destino_do_filtro(valor, valor_por_id)
+    return :tirar if valor.blank?
+    return valor_por_id[valor.to_s] if valor_por_id.key?(valor.to_s)
+
+    LeadPriority.unscoped.exists?(id: valor) ? :manter : :descartar
+  end
+  private_class_method :pesos_invalidos, :preencher_do_legado, :alinhar_conversas, :alinhar_conversa, :valor_que_vale, :gravar_leads,
+                       :converter_quadros, :converter_quadro, :logar_descarte, :destino_do_filtro
 end
