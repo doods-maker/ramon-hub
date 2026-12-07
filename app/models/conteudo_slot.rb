@@ -6,6 +6,7 @@ class ConteudoSlot < ApplicationRecord
 
   belongs_to :account
   has_many :pecas, class_name: 'Peca', foreign_key: :slot_id, inverse_of: :slot, dependent: nil
+  has_many :notas, class_name: 'PecaNota', foreign_key: :slot_id, inverse_of: :slot, dependent: nil
 
   validates :inicio, presence: true
   validates :formato, inclusion: { in: FORMATOS }
