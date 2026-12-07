@@ -145,6 +145,15 @@ describe('Planner', () => {
     );
   });
 
+  it('lateral mostra só o Sem data (ideias ficam na aba Temas)', async () => {
+    const w = await montar();
+    expect(w.findAll('[data-testid="sem-data-item"]').length).toBeGreaterThan(
+      0
+    );
+    expect(w.text()).not.toContain('Ideia X');
+    expect(w.text()).not.toContain('RAMON.PLANNER.IDEIAS');
+  });
+
   it('faixa aparece com fila.aviso e some sem', async () => {
     RamonPlannerAPI.periodo.mockResolvedValue(
       resposta([vazio], { fila: { aviso: true, sem_plano: true } })
@@ -561,6 +570,7 @@ describe('Planner', () => {
     });
     expect(w.find('[data-testid="ideia-texto"]').exists()).toBe(false);
     expect(RamonPlannerAPI.periodo).toHaveBeenCalledTimes(2);
+    expect(useAlert).toHaveBeenCalledWith('RAMON.PLANNER.IDEIA_ENVIADA');
   });
 
   it('subir plano com trabalho pede confirmação e reenvia com confirmar', async () => {

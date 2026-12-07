@@ -89,7 +89,7 @@ const gravar = () =>
 
 <template>
   <aside
-    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl max-sm:[&_input]:text-base max-sm:[&_select]:text-base max-sm:[&_textarea]:text-base flex-col gap-4 overflow-y-auto border-l border-n-weak bg-n-solid-2 p-6 shadow-xl"
+    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl max-sm:[&_input]:text-base max-sm:[&_select]:text-base max-sm:[&_textarea]:text-base flex-col gap-4 overflow-y-auto border-l border-n-weak bg-n-solid-2 p-6 shadow-xl [&>*]:shrink-0"
   >
     <header class="flex items-start justify-between gap-2">
       <div>

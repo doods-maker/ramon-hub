@@ -152,6 +152,7 @@ const salvarEvento = dadosEvento => {
 const apagarEvento = id => gravarEvento(() => RamonPlannerAPI.apagarEvento(id));
 const ideiaCriada = () => {
   ideiaAberta.value = false;
+  useAlert(t('RAMON.PLANNER.IDEIA_ENVIADA'));
   carregar();
 };
 
@@ -305,7 +306,6 @@ onMounted(() => {
       />
       <PainelLateral
         :sem-data="dados.sem_data"
-        :ideias="dados.ideias"
         :pode-editar="!!dados.pode_editar"
         @abrir="alvo = $event"
       />
