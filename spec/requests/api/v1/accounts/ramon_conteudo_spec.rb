@@ -51,6 +51,13 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
     expect(response.parsed_body['payload'].pluck('id')).to eq [peca.id]
   end
 
+  it 'index traz notas e notas_novas de cada peça', :aggregate_failures do
+    create(:peca_nota, peca: peca, user: nil, origem: 'link')
+    create(:peca_nota, peca: peca, origem: 'hub')
+    get base, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].first).to include('id' => peca.id, 'notas' => 2, 'notas_novas' => 1)
+  end
+
   it 'detalhe traz o story da peça' do
     story = create(:peca, :story, mae: peca, agendado_para: 1.day.from_now.change(usec: 0))
     get "#{base}/#{peca.id}", headers: admin.create_new_auth_token

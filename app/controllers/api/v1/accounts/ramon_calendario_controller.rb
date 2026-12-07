@@ -1,7 +1,9 @@
 # Tela "Calendário" do Conteúdo: horários planejados por formato, roteiro dos Reels e o plano subido pelo motor.
 class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseController
+  include RamonRevisaoDoAlvo
+
   before_action :current_account
-  before_action :fetch_slot, only: %i[update aprovar_roteiro marcar_gravado]
+  before_action :fetch_slot, except: %i[index importar]
   before_action :check_authorization
 
   def index
@@ -45,6 +47,8 @@ class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseCont
   end
 
   private
+
+  def revisao_alvo = @slot
 
   def fetch_slot
     @slot = Current.account.conteudo_slots.find(params[:id])

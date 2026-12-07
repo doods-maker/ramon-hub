@@ -357,12 +357,16 @@ Rails.application.routes.draw do
               post :tentar_de_novo
               post :voltar_prontas
               post :marcar_publicada
+              get :notas
+              post :notas, action: :criar_nota
             end
           end
           resources :ramon_calendario, only: [:index, :update], controller: 'ramon_calendario' do
             member do
               post :aprovar_roteiro
               post :marcar_gravado
+              get :notas
+              post :notas, action: :criar_nota
             end
             collection do
               post :importar

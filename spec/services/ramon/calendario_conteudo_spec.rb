@@ -64,6 +64,15 @@ RSpec.describe Ramon::CalendarioConteudo do
     expect(ConteudoSlot.where(id: [com_roteiro.id, gravado.id]).count).to eq(2)
   end
 
+  it 'horário futuro com notas que sairia pede confirmação' do
+    slot = create(:conteudo_slot, account: account, inicio: agora + 1.day)
+    create(:peca_nota, peca: nil, slot: slot, account: account)
+
+    expect { described_class.importar(account, plano(linha('2026-12-20T12:00:00-03:00'))) }
+      .to raise_error(described_class::PrecisaConfirmar) { |e| expect(e.editados).to eq(1) }
+    expect(ConteudoSlot.exists?(slot.id)).to be(true)
+  end
+
   it 'horário editado à mão cujo tema muda pede confirmação' do
     slot = create(:conteudo_slot, account: account, inicio: Time.zone.parse('2026-12-12T12:00:00-03:00'), tema: 'Meu tema',
                                   editado_em: Time.current)

@@ -102,6 +102,21 @@ RSpec.describe Ramon::Planner do
     expect(dia(6)[:eventos].pluck(:titulo, :nota)).to eq([['Dia de Reis', 'post leve']])
   end
 
+  it 'notas e notas_novas no cartão da peça e do slot', :aggregate_failures do
+    s = slot(5)
+    p1 = peca(slot_id: s.id, status: 'rascunho', notas_lidas_em: 1.hour.ago)
+    create(:peca_nota, peca: p1, user: nil, origem: 'link', created_at: 2.hours.ago)
+    create(:peca_nota, peca: p1, user: nil, origem: 'link', created_at: 10.minutes.ago)
+    create(:peca_nota, peca: p1, origem: 'hub', created_at: 5.minutes.ago)
+    create(:peca_nota, peca: nil, slot: s, account: account, user: nil, origem: 'link')
+    solta = peca(status: 'rascunho')
+
+    cartao = dia(5)[:slots].first
+    expect(cartao[:peca]).to include(notas: 3, notas_novas: 1)
+    expect(cartao).to include(notas: 1, notas_novas: 1)
+    expect(resultado[:sem_data].find { |h| h[:id] == solta.id }).to include(notas: 0, notas_novas: 0)
+  end
+
   describe 'vincular!' do
     it 'aceita o horário vazio mesmo com peça do outro slot do mesmo formato no dia' do
       slot_a = slot(5, hora: 9)
