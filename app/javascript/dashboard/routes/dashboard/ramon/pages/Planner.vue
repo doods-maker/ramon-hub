@@ -305,7 +305,6 @@ onMounted(() => {
       />
       <PainelLateral
         :sem-data="dados.sem_data"
-        :ideias="dados.ideias"
         :pode-editar="!!dados.pode_editar"
         @abrir="alvo = $event"
       />
