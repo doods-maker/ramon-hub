@@ -3,8 +3,14 @@
 // vazio, slot cheio com status e a linha do Story. Soltar peça do "Sem data" no buraco liga os dois.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CHIP, TITULO, TOM } from '../../helpers/ui';
-import { TOM_FORMATO } from '../../helpers/planner';
+import { CHIP, TITULO } from '../../helpers/ui';
+import {
+  TOM_FORMATO,
+  horaBr,
+  soltarNoSlot,
+  textoStory,
+  tomStatus,
+} from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
 
 const props = defineProps({
@@ -14,7 +20,7 @@ const props = defineProps({
   podeEditar: { type: Boolean, default: false },
   filtro: { type: String, default: '' },
 });
-const emit = defineEmits(['abrir', 'vincular']);
+const emit = defineEmits(['abrir', 'vincular', 'evento']);
 const { t } = useI18n();
 
 const semanas = computed(() =>
@@ -22,27 +28,6 @@ const semanas = computed(() =>
     props.dias.slice(i * 7, i * 7 + 7)
   )
 );
-const TONS_STATUS = {
-  publicado: TOM.teal,
-  agendado: TOM.blue,
-  montado: TOM.amber,
-  publicando: TOM.amber,
-  montando: TOM.iris,
-  falhou: TOM.ruby,
-};
-const tomStatus = s => TONS_STATUS[s] || TOM.slate;
-const textoStory = s => {
-  const st = s.peca?.story?.status;
-  return t('RAMON.PLANNER.STORY', {
-    status: st ? t(`RAMON.PLANNER.STATUS.${st.toUpperCase()}`) : '—',
-  });
-};
-const hora = inicio =>
-  new Date(inicio).toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'America/Sao_Paulo',
-  });
 const slotsVisiveis = dia =>
   dia.slots.filter(s => !props.filtro || s.formato === props.filtro);
 const abrir = s =>
@@ -52,16 +37,7 @@ const abrir = s =>
   );
 // Só buraco aceita drop, e só editor.
 const aceita = slot => props.podeEditar && !slot.peca;
-const soltar = (evento, slot) => {
-  try {
-    const { pecaId, formato } = JSON.parse(
-      evento.dataTransfer.getData('text/plain')
-    );
-    if (formato === slot.formato) emit('vincular', { pecaId, slotId: slot.id });
-  } catch {
-    // arrastou outra coisa: ignora
-  }
-};
+const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
 </script>
 
 <template>
@@ -95,23 +71,40 @@ const soltar = (evento, slot) => {
         ]"
         class="flex min-h-28 flex-col gap-1 border-b border-r border-n-weak p-1.5"
       >
-        <span
-          :class="
-            dia.data === hoje
-              ? 'self-start rounded-md bg-n-blue-9 px-1.5 font-semibold text-white'
-              : 'text-n-slate-10'
-          "
-          class="text-[11px]"
-        >
-          {{ Number(dia.data.slice(8)) }}
-        </span>
-        <p
+        <div class="flex items-center justify-between">
+          <span
+            :class="
+              dia.data === hoje
+                ? 'rounded-md bg-n-blue-9 px-1.5 font-semibold text-white'
+                : 'text-n-slate-10'
+            "
+            class="text-[11px]"
+          >
+            {{ Number(dia.data.slice(8)) }}
+          </span>
+          <button
+            v-if="podeEditar"
+            type="button"
+            data-testid="evento-novo"
+            class="rounded-md px-1 text-[11px] text-n-slate-10 hover:bg-n-alpha-2"
+            :title="t('RAMON.PLANNER.EVENTO.NOVO')"
+            :aria-label="t('RAMON.PLANNER.EVENTO.NOVO')"
+            @click="emit('evento', { data: dia.data, evento: null })"
+          >
+            +
+          </button>
+        </div>
+        <button
           v-for="e in dia.eventos"
           :key="`e${e.id}`"
-          class="break-words rounded-md bg-n-ruby-9/10 px-1.5 py-0.5 text-[10.5px] font-medium text-n-ruby-11"
+          type="button"
+          data-testid="evento"
+          :disabled="!podeEditar"
+          class="break-words rounded-md bg-n-ruby-9/10 px-1.5 py-0.5 text-left text-[10.5px] font-medium text-n-ruby-11"
+          @click="emit('evento', { data: dia.data, evento: e })"
         >
           {{ e.titulo }}
-        </p>
+        </button>
         <div
           v-for="s in slotsVisiveis(dia)"
           :key="s.id"
@@ -146,7 +139,7 @@ const soltar = (evento, slot) => {
               {{ s.peca.gancho }}
             </span>
             <span v-else class="text-n-slate-10">
-              {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: hora(s.inicio) }) }}
+              {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) }) }}
             </span>
           </button>
           <span
@@ -156,7 +149,7 @@ const soltar = (evento, slot) => {
             "
             class="rounded-md px-1.5 py-0.5 text-[10.5px]"
           >
-            {{ textoStory(s) }}
+            {{ textoStory(t, s) }}
           </span>
         </div>
         <button

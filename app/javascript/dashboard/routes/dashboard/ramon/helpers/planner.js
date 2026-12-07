@@ -1,5 +1,7 @@
 // Regras puras do Planner. Datas ISO (YYYY-MM-DD) via Date.UTC, sem fuso nem lib.
 // ponytail: 'quadro' e 'grid' entram em VISOES nas tarefas 17/18.
+import { TOM } from './ui';
+
 export const VISOES = ['mes', 'semana', 'lista'];
 
 const DIA = 86400000;
@@ -88,4 +90,40 @@ export const TOM_FORMATO = {
     cheio: 'bg-n-teal-9/10 text-n-teal-11',
     vazio: 'border border-dashed border-n-teal-9 text-n-teal-11',
   },
+};
+
+const TONS_STATUS = {
+  publicado: TOM.teal,
+  agendado: TOM.blue,
+  montado: TOM.amber,
+  publicando: TOM.amber,
+  montando: TOM.iris,
+  falhou: TOM.ruby,
+};
+export const tomStatus = s => TONS_STATUS[s] || TOM.slate;
+
+export const horaBr = iso =>
+  new Date(iso).toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  });
+
+export const textoStory = (t, slot) => {
+  const st = slot.peca?.story?.status;
+  return t('RAMON.PLANNER.STORY', {
+    status: st ? t(`RAMON.PLANNER.STATUS.${st.toUpperCase()}`) : '—',
+  });
+};
+
+// Soltar peça do "Sem data" num buraco: só vale se o formato for o mesmo do horário.
+export const soltarNoSlot = (evento, slot, emit) => {
+  try {
+    const { pecaId, formato } = JSON.parse(
+      evento.dataTransfer.getData('text/plain')
+    );
+    if (formato === slot.formato) emit('vincular', { pecaId, slotId: slot.id });
+  } catch {
+    // arrastou outra coisa: ignora
+  }
 };

@@ -914,20 +914,9 @@
       }
     },
     "CALENDARIO": {
-      "TITLE": "Calendário",
-      "LOAD_ERROR": "Não foi possível carregar o calendário.",
       "ERRO": "Não deu certo — tente de novo",
-      "SUBIR_PLANO": "Subir plano (.json)",
-      "OK": "Plano gravado: {gravados} horários.",
-      "SOBRESCREVER_TITULO": "Sobrescrever horários?",
-      "SOBRESCREVER_MSG": "{n} horário(s) futuro(s) com trabalho (editados à mão, com roteiro ou gravados) vão mudar ou sair com o plano.",
-      "SOBRESCREVER": "Sobrescrever",
-      "VAZIO": "Nenhum horário planejado",
       "ROTEIRO": "Roteiro",
       "APROVAR_ROTEIRO": "Aprovar roteiro",
-      "ROTEIRO_APROVADO": "Roteiro aprovado",
-      "GRAVADO": "Gravado",
-      "NOVIDADE": "Novidade",
       "EDITADO": "Editado",
       "TEMA": "Tema",
       "TESE": "Tese",
@@ -935,7 +924,6 @@
       "SALVAR": "Salvar",
       "MARCAR_GRAVADO": "Marcar como gravado",
       "DESMARCAR_GRAVADO": "Desmarcar gravado",
-      "VER_NO_INSTAGRAM": "Ver no Instagram",
       "FORMATO": {
         "CARROSSEL": "Carrossel",
         "ESTATICO": "Estático",
@@ -2955,7 +2943,6 @@
       "CALCULOS": "Cálculos",
       "REUNIOES": "Reuniões",
       "CONTEUDO": "Conteúdo",
-      "CALENDARIO": "Calendário",
       "TEMAS": "Temas",
       "PORTAL": "Painel do cliente",
       "CONFERENCIA_FASES": "Conferência de fases",
@@ -3146,7 +3133,9 @@
       "TITLE": "Planner",
       "LOAD_ERROR": "Não deu para carregar o planner.",
       "VISAO": {
-        "MES": "Mês"
+        "MES": "Mês",
+        "SEMANA": "Semana",
+        "LISTA": "Lista"
       },
       "MES_ANTERIOR": "Mês anterior",
       "MES_PROXIMO": "Próximo mês",
@@ -3182,6 +3171,44 @@
         "5": "Sex",
         "6": "Sáb",
         "7": "Dom"
+      },
+      "SEMANA_ANTERIOR": "Semana anterior",
+      "SEMANA_PROXIMA": "Próxima semana",
+      "SEMANA": {
+        "BURACO": "arraste uma peça do Sem data"
+      },
+      "LISTA": {
+        "DIA": "Dia",
+        "HORA": "Hora",
+        "FORMATO": "Formato",
+        "TEMA": "Tema",
+        "STATUS": "Status",
+        "VAZIO": "— horário vazio —"
+      },
+      "EVENTO": {
+        "NOVO": "Data comemorativa neste dia",
+        "CRIAR": "Nova data em {data}",
+        "EDITAR": "Data em {data}",
+        "TITULO": "Título",
+        "NOTA": "Nota",
+        "SALVAR": "Salvar",
+        "APAGAR": "Apagar"
+      },
+      "PECA_NOVA": "+ Peça",
+      "IDEIA": {
+        "TITULO": "Nova ideia de peça",
+        "TEXTO": "Ideia",
+        "TESE": "Tese",
+        "SALVAR": "Criar ideia"
+      },
+      "GRAVAR_ERRO": "Não deu certo — tente de novo",
+      "PLANO": {
+        "SUBIR": "Subir plano (.json)",
+        "OK": "Plano gravado: {gravados} horários.",
+        "ERRO": "Não deu certo — tente de novo",
+        "SOBRESCREVER_TITULO": "Sobrescrever horários?",
+        "SOBRESCREVER_MSG": "{n} horário(s) futuro(s) com trabalho (editados à mão, com roteiro ou gravados) vão mudar ou sair com o plano.",
+        "SOBRESCREVER": "Sobrescrever"
       }
     }
   },
