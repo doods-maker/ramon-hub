@@ -84,4 +84,19 @@ describe('planner', () => {
       expect(TOM_FORMATO[f].cheio).toBeTruthy();
     });
   });
+
+  it('TOM_FORMATO usa a cor do mockup por formato', () => {
+    const cor = {
+      carrossel: 'blue',
+      estatico: 'slate',
+      reel: 'violet',
+      trial_reel: 'amber',
+      story: 'teal',
+    };
+    Object.entries(cor).forEach(([f, c]) => {
+      expect(TOM_FORMATO[f].cheio).toContain(`n-${c}-9/10`);
+      expect(TOM_FORMATO[f].cheio).toContain(`n-${c}-11`);
+      expect(TOM_FORMATO[f].vazio).toContain(`border-n-${c}-9`);
+    });
+  });
 });

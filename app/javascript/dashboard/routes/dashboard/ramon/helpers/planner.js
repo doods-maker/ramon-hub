@@ -69,23 +69,23 @@ export const textoFila = (t, fila, rotuloFormato = f => f) => {
 // Classes literais (o Tailwind só gera o que lê inteiro no código).
 export const TOM_FORMATO = {
   carrossel: {
-    cheio: 'bg-n-iris-9/10 text-n-iris-11',
-    vazio: 'border border-dashed border-n-iris-9 text-n-iris-11',
+    cheio: 'bg-n-blue-9/10 text-n-blue-11',
+    vazio: 'border border-dashed border-n-blue-9 text-n-blue-11',
   },
   estatico: {
-    cheio: 'bg-n-teal-9/10 text-n-teal-11',
-    vazio: 'border border-dashed border-n-teal-9 text-n-teal-11',
+    cheio: 'bg-n-slate-9/10 text-n-slate-11',
+    vazio: 'border border-dashed border-n-slate-9 text-n-slate-11',
   },
   reel: {
-    cheio: 'bg-n-ruby-9/10 text-n-ruby-11',
-    vazio: 'border border-dashed border-n-ruby-9 text-n-ruby-11',
+    cheio: 'bg-n-violet-9/10 text-n-violet-11',
+    vazio: 'border border-dashed border-n-violet-9 text-n-violet-11',
   },
   trial_reel: {
     cheio: 'bg-n-amber-9/10 text-n-amber-11',
     vazio: 'border border-dashed border-n-amber-9 text-n-amber-11',
   },
   story: {
-    cheio: 'bg-n-slate-9/10 text-n-slate-11',
-    vazio: 'border border-dashed border-n-slate-9 text-n-slate-11',
+    cheio: 'bg-n-teal-9/10 text-n-teal-11',
+    vazio: 'border border-dashed border-n-teal-9 text-n-teal-11',
   },
 };
