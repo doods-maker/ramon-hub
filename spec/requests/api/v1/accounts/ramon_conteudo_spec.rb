@@ -115,6 +115,36 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
     expect(peca.reload.status).to eq 'aprovado'
   end
 
+  describe 'opções do mesmo horário' do
+    let(:slot) { create(:conteudo_slot, account: account, inicio: 3.days.from_now.change(usec: 0)) }
+    let!(:opcoes) { create_list(:peca, 3, account: account, slot: slot) }
+
+    it 'aprovar uma reprova as irmãs' do
+      post "#{base}/#{opcoes.second.id}/aprovar", headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+      expect(opcoes.map { |o| o.reload.status }).to eq %w[reprovado aprovado reprovado]
+    end
+
+    it 'o Quadro mostra um cartão com opcoes: 3 e a peça comum com 0' do
+      get base, headers: admin.create_new_auth_token
+      linhas = response.parsed_body['payload']
+      do_slot = linhas.select { |l| opcoes.map(&:id).include?(l['id']) }
+      expect(do_slot.pluck('id')).to eq [opcoes.first.id]
+      expect(do_slot.first['opcoes']).to eq 3
+      expect(linhas.find { |l| l['id'] == peca.id }['opcoes']).to eq 0
+    end
+
+    it 'o detalhe lista as três opções' do
+      get "#{base}/#{opcoes.last.id}", headers: admin.create_new_auth_token
+      expect(response.parsed_body['opcoes'].pluck('id')).to eq opcoes.map(&:id)
+    end
+
+    it 'o detalhe de peça sem irmãs traz opcoes vazio' do
+      get "#{base}/#{peca.id}", headers: admin.create_new_auth_token
+      expect(response.parsed_body['opcoes']).to eq []
+    end
+  end
+
   it 'reprova com nota' do
     post "#{base}/#{peca.id}/reprovar", params: { nota: 'tema repetido' }, headers: admin.create_new_auth_token
     expect(peca.reload).to have_attributes(status: 'reprovado', nota_reprovacao: 'tema repetido')
