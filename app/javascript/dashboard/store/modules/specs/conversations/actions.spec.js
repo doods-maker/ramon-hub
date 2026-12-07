@@ -645,11 +645,41 @@ describe('#actions', () => {
       axios.post.mockResolvedValue({
         data: dataReceived,
       });
-      await actions.fetchFilteredConversations({ commit }, dataToSend);
-      expect(commit).toHaveBeenCalledTimes(2);
-      expect(commit.mock.calls).toEqual([
+      await actions.fetchFilteredConversations(
+        { commit, dispatch: vi.fn() },
+        dataToSend
+      );
+      expect(commit.mock.calls.slice(0, 3)).toEqual([
         ['SET_LIST_LOADING_STATUS'],
         ['SET_ALL_CONVERSATION', dataReceived.payload],
+        ['CLEAR_LIST_LOADING_STATUS'],
+      ]);
+    });
+
+    it('com falha de rede marca a falha', async () => {
+      axios.post.mockRejectedValue(new Error('rede'));
+      await actions.fetchFilteredConversations(
+        { commit, dispatch: vi.fn() },
+        dataToSend
+      );
+      expect(commit.mock.calls).toEqual([
+        ['SET_LIST_LOADING_STATUS'],
+        ['SET_LIST_LOAD_ERROR'],
+      ]);
+    });
+  });
+
+  describe('#fetchAllConversations', () => {
+    it('com falha de rede marca a falha', async () => {
+      axios.get.mockRejectedValue(new Error('rede'));
+      await actions.fetchAllConversations({
+        commit,
+        dispatch: vi.fn(),
+        state: { conversationFilters: {} },
+      });
+      expect(commit.mock.calls).toEqual([
+        ['SET_LIST_LOADING_STATUS'],
+        ['SET_LIST_LOAD_ERROR'],
       ]);
     });
   });

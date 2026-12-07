@@ -12,6 +12,8 @@ const state = {
   allConversations: [],
   attachments: {},
   listLoadingStatus: true,
+  listLoadError: false,
+  listLoadedAt: null,
   chatStatusFilter: wootConstants.STATUS_TYPE.OPEN,
   chatSortFilter: wootConstants.SORT_BY_TYPE.LATEST,
   currentInbox: null,
@@ -279,6 +281,15 @@ export const mutations = {
 
   [types.CLEAR_LIST_LOADING_STATUS](_state) {
     _state.listLoadingStatus = false;
+    // FORK(ramon): hora da carga boa + limpa a falha (P04)
+    _state.listLoadError = false;
+    _state.listLoadedAt = Date.now();
+  },
+
+  // FORK(ramon): falha visível na lista (P04)
+  [types.SET_LIST_LOAD_ERROR](_state) {
+    _state.listLoadingStatus = false;
+    _state.listLoadError = true;
   },
 
   [types.UPDATE_MESSAGE_UNREAD_COUNT](

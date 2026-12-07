@@ -1118,6 +1118,32 @@ describe('#mutations', () => {
       mutations[types.CLEAR_LIST_LOADING_STATUS](state);
       expect(state.listLoadingStatus).toBe(false);
     });
+
+    it('CLEAR_LIST_LOADING_STATUS guarda a hora da carga boa e limpa a falha', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-07T17:06:00Z'));
+      const state = { listLoadingStatus: true, listLoadError: true };
+      mutations[types.CLEAR_LIST_LOADING_STATUS](state);
+      vi.useRealTimers();
+      expect(state.listLoadError).toBe(false);
+      expect(state.listLoadedAt).toBe(Date.UTC(2026, 11, 7, 17, 6));
+    });
+  });
+
+  describe('#SET_LIST_LOAD_ERROR', () => {
+    it('SET_LIST_LOAD_ERROR para de carregar e marca a falha', () => {
+      const state = {
+        listLoadingStatus: true,
+        listLoadError: false,
+        listLoadedAt: 5,
+      };
+      mutations[types.SET_LIST_LOAD_ERROR](state);
+      expect(state).toEqual({
+        listLoadingStatus: false,
+        listLoadError: true,
+        listLoadedAt: 5,
+      });
+    });
   });
 
   describe('#CHANGE_CHAT_STATUS_FILTER', () => {
