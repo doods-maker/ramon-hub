@@ -3136,7 +3136,7 @@
         "NOTAS": "Notas",
         "SEM_NOTAS": "Nenhuma nota ainda.",
         "PELO_LINK": "pelo link · só comentário",
-        "NOTA_PLACEHOLDER": "Escreva uma nota. Use @ para marcar alguém.",
+        "NOTA_PLACEHOLDER": "Escreva uma nota. Use {'@'} para marcar alguém.",
         "NOTA_ENVIAR": "Adicionar nota",
         "VERSOES": "Versões",
         "SEM_VERSOES": "Nenhuma edição ainda.",

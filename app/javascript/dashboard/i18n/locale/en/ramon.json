@@ -3146,7 +3146,7 @@
         "NOTAS": "Notes",
         "SEM_NOTAS": "No notes yet.",
         "PELO_LINK": "via link · comment only",
-        "NOTA_PLACEHOLDER": "Write a note. Use @ to mention someone.",
+        "NOTA_PLACEHOLDER": "Write a note. Use {'@'} to mention someone.",
         "NOTA_ENVIAR": "Add note",
         "VERSOES": "Versions",
         "SEM_VERSOES": "No edits yet.",
