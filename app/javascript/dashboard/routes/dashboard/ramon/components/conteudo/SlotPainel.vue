@@ -61,6 +61,8 @@ const rodar = async acao => {
     emit('changed', data);
   } catch (e) {
     useAlert(mensagemErro(e, t('RAMON.CALENDARIO.ERRO')));
+    // 409: o roteiro mudou no servidor; recarrega para a gaveta mostrar o texto novo.
+    if (e.response?.status === 409) emit('changed');
   } finally {
     ocupado.value = false;
   }
@@ -74,7 +76,10 @@ const aprovar = () =>
     if (form.value.roteiro !== (props.horario.roteiro || '')) {
       await RamonCalendarioAPI.atualizar(props.horario.id, form.value);
     }
-    return RamonCalendarioAPI.aprovarRoteiro(props.horario.id);
+    return RamonCalendarioAPI.aprovarRoteiro(
+      props.horario.id,
+      form.value.roteiro
+    );
   });
 const gravar = () =>
   rodar(() =>
@@ -84,7 +89,7 @@ const gravar = () =>
 
 <template>
   <aside
-    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col gap-4 overflow-y-auto border-l border-n-weak bg-n-solid-2 p-6 shadow-xl"
+    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl max-sm:[&_input]:text-base max-sm:[&_select]:text-base max-sm:[&_textarea]:text-base flex-col gap-4 overflow-y-auto border-l border-n-weak bg-n-solid-2 p-6 shadow-xl"
   >
     <header class="flex items-start justify-between gap-2">
       <div>
@@ -181,5 +186,6 @@ const gravar = () =>
         </dd>
       </div>
     </dl>
+    <slot />
   </aside>
 </template>

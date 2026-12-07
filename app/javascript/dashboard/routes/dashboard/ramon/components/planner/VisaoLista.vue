@@ -8,10 +8,12 @@ import {
   alvoDoSlot,
   ddmm,
   horaBr,
+  notasDoSlot,
   rotuloStatus,
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
+import SeloNotas from './SeloNotas.vue';
 
 const props = defineProps({
   dias: { type: Array, default: () => [] },
@@ -34,6 +36,7 @@ const linhas = computed(() =>
       hora: horaBr(s.inicio),
       formato: s.formato,
       peca: s.peca,
+      ...notasDoSlot(s),
       alvo: alvoDoSlot(s),
     })),
     ...dia.avulsas.map(p => ({
@@ -42,6 +45,8 @@ const linhas = computed(() =>
       hora: p.agendado_para ? horaBr(p.agendado_para) : '',
       formato: p.formato,
       peca: p,
+      notas: p.notas,
+      novas: p.notas_novas,
       alvo: { tipo: 'peca', id: p.id },
     })),
   ])
@@ -114,6 +119,9 @@ const COLUNAS = ['DIA', 'HORA', 'FORMATO', 'TEMA', 'STATUS'];
             >
               {{ l.peca ? l.peca.gancho : t('RAMON.PLANNER.LISTA.VAZIO') }}
             </button>
+            <span class="ms-1.5 inline-flex items-center gap-1">
+              <SeloNotas :notas="l.notas" :novas="l.novas" />
+            </span>
           </td>
           <td v-if="!l.evento" class="p-2.5 max-sm:p-0">
             <span v-if="l.peca" :class="[CHIP, tomStatus(l.peca.status)]">

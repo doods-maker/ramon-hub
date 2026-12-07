@@ -23,9 +23,13 @@ const tenta = (k, n) => {
   }
 };
 const saida = {};
-Object.keys(messages).forEach(k => {
-  saida[k] = [tenta(k, 1), tenta(k, 2)];
-});
+const achata = (o, p) =>
+  Object.keys(o).forEach(k => {
+    const c = p + k;
+    if (o[k] && typeof o[k] === 'object') achata(o[k], c + '.');
+    else saida[c] = [tenta(c, 1), tenta(c, 2)];
+  });
+achata(messages, '');
 console.log(JSON.stringify(saida));
 `;
 
@@ -41,7 +45,7 @@ const emProducao = messages =>
 const quebradas = textos =>
   Object.keys(textos).filter(k => textos[k].some(t => !t.trim()));
 
-describe('RAMON.EQUIPE no vue-i18n de produção', () => {
+describe('RAMON.EQUIPE e RAMON.PLANNER no vue-i18n de produção', () => {
   it.each([
     ['en', en],
     ['pt_BR', pt],
@@ -51,6 +55,19 @@ describe('RAMON.EQUIPE no vue-i18n de produção', () => {
     expect(quebradas(textos)).toEqual([]);
     expect(textos.SELO_MARCACAO[0]).toBe('@');
   });
+
+  it.each([
+    ['en', en],
+    ['pt_BR', pt],
+  ])(
+    '%s: RAMON.PLANNER (aninhado) nenhuma chave lança nem sai vazia',
+    (_, raiz) => {
+      const textos = emProducao(raiz.RAMON.PLANNER);
+      expect(Object.keys(textos)).toContain('REVISAO.NOTA_PLACEHOLDER');
+      expect(quebradas(textos)).toEqual([]);
+      expect(textos['REVISAO.NOTA_PLACEHOLDER'][0]).toContain('@');
+    }
+  );
 
   it('a trava pega sintaxe solta', () => {
     const textos = emProducao({

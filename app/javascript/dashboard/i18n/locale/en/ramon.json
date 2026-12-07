@@ -3141,11 +3141,45 @@
     },
     "PLANNER": {
       "TITLE": "Planner",
+      "REVISAO": {
+        "TITLE": "Review",
+        "NOTAS": "Notes",
+        "SEM_NOTAS": "No notes yet.",
+        "PELO_LINK": "via link · comment only",
+        "NOTA_PLACEHOLDER": "Write a note. Use {'@'} to mention someone.",
+        "NOTA_ENVIAR": "Add note",
+        "VERSOES": "Versions",
+        "SEM_VERSOES": "No edits yet.",
+        "ERRO_NOTAS": "Could not load the notes.",
+        "ERRO_VERSOES": "Could not load the versions.",
+        "LINK": "Review link",
+        "LINK_AJUDA": "Whoever opens it can only read and comment; approving stays only your click.",
+        "LINK_GERAR": "Generate and copy link",
+        "LINK_COPIADO": "Link copied.",
+        "LINK_FALHOU": "Could not copy automatically. Copy the link from the field below.",
+        "LINK_FECHAR": "Close",
+        "ERRO": "Could not load or save the review."
+      },
+      "QUADRO": {
+        "APROVAR_PAUTA": "Approve idea",
+        "APROVAR_AGENDAR": "Approve and schedule",
+        "CONFIRMAR_TITULO": "Schedule this post?",
+        "CONFIRMAR_MSG": "Schedule for {quando}",
+        "SEM_SUGESTAO": "No suggested time for this post. Open it to pick one.",
+        "NOTA_NOVA": "new"
+      },
       "LOAD_ERROR": "Could not load the planner.",
       "VISAO": {
         "MES": "Month",
         "SEMANA": "Week",
-        "LISTA": "List"
+        "LISTA": "List",
+        "QUADRO": "Board",
+        "GRID": "Grid"
+      },
+      "GRID": {
+        "PLANEJADA": "planned",
+        "VAZIO": "No pieces in this period.",
+        "ABRIR_POST": "Open the post on Instagram"
       },
       "MES_ANTERIOR": "Previous month",
       "MES_PROXIMO": "Next month",

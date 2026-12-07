@@ -1,8 +1,7 @@
 // Regras puras do Planner. Datas ISO (YYYY-MM-DD) via Date.UTC, sem fuso nem lib.
-// ponytail: 'quadro' e 'grid' entram em VISOES nas tarefas 17/18.
 import { TOM } from './ui';
 
-export const VISOES = ['mes', 'semana', 'lista'];
+export const VISOES = ['mes', 'semana', 'lista', 'quadro', 'grid'];
 
 const DIA = 86400000;
 const toMs = iso => {
@@ -114,6 +113,13 @@ export const horaBr = iso =>
     timeZone: 'America/Sao_Paulo',
   });
 
+export const formatarQuando = iso =>
+  new Date(iso).toLocaleString('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'America/Sao_Paulo',
+  });
+
 export const rotuloStatus = (t, status) =>
   status ? t(`RAMON.PLANNER.STATUS.${status.toUpperCase()}`) : '—';
 
@@ -136,5 +142,48 @@ export const mostraStory = slot => slot.formato !== 'trial_reel';
 export const alvoDoSlot = s =>
   s.peca ? { tipo: 'peca', id: s.peca.id } : { tipo: 'slot', id: s.id };
 
+// Notas do cartão do horário: as do roteiro (slot) + as da peça ligada.
+export const notasDoSlot = s => ({
+  notas: (s.notas || 0) + (s.peca?.notas || 0),
+  novas: (s.notas_novas || 0) + (s.peca?.notas_novas || 0),
+});
+
 export const slotsDoFiltro = (dia, filtro) =>
   dia.slots.filter(s => !filtro || s.formato === filtro);
+
+// Pedaço depois do "@" sob o cursor ('oi @Tam', 7 -> 'Tam'); sem menção, null.
+export const mencaoAtual = (texto, cursor) =>
+  /(?:^|\s)@(\S*)$/.exec(texto.slice(0, cursor))?.[1] ?? null;
+
+export const hojeBr = () =>
+  new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+// Prévia do grid do Instagram, data mais nova primeiro: publicadas + planejadas (o que vem: data de hoje em diante
+// e fora de rascunho/reprovada/falhou). Sem trial reel, que só não seguidores veem.
+// A data é a do agendamento (dia de São Paulo); sem ela, a do dia em que a peça está.
+const FORA_DO_GRID = ['rascunho', 'reprovado', 'falhou'];
+export const gradeInstagram = (dias, hoje = hojeBr()) =>
+  dias
+    .flatMap(d =>
+      [...d.slots.map(s => s.peca), ...d.avulsas]
+        .filter(
+          p =>
+            p && p.formato !== 'trial_reel' && !(p.tipo === 'reel' && p.trial)
+        )
+        .map(peca => ({
+          peca,
+          quando: peca.agendado_para || d.data,
+          dia: peca.agendado_para
+            ? new Date(peca.agendado_para).toLocaleDateString('en-CA', {
+                timeZone: 'America/Sao_Paulo',
+              })
+            : d.data,
+        }))
+        .filter(
+          ({ peca, dia }) =>
+            peca.status === 'publicado' ||
+            (!FORA_DO_GRID.includes(peca.status) && dia >= hoje)
+        )
+    )
+    .sort((a, b) => (a.quando < b.quando ? 1 : -1))
+    .map(({ peca }) => ({ peca, planejada: peca.status !== 'publicado' }));

@@ -8,12 +8,14 @@ import {
   TOM_FORMATO,
   horaBr,
   mostraStory,
+  notasDoSlot,
   rotuloStatus,
   slotsDoFiltro,
   textoStory,
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
+import SeloNotas from './SeloNotas.vue';
 import { useSlotsDoDia } from './useSlotsDoDia';
 
 const props = defineProps({
@@ -140,6 +142,15 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
               >
                 {{ rotuloStatus(t, s.peca.status) }}
               </span>
+            </span>
+            <span
+              v-if="notasDoSlot(s).notas"
+              class="flex flex-wrap items-center gap-1"
+            >
+              <SeloNotas
+                :notas="notasDoSlot(s).notas"
+                :novas="notasDoSlot(s).novas"
+              />
             </span>
             <span v-if="s.peca" class="text-n-slate-12">
               {{ s.peca.gancho }}

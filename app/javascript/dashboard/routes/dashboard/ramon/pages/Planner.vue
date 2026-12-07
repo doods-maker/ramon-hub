@@ -1,7 +1,7 @@
 <script setup>
 // Planner do Marketing (substitui Conteúdo + Calendário): mês/semana/lista com buracos a preencher, faixa da
 // fila, "Sem data" arrastável, datas comemorativas, "+ Peça" (ideia), subir plano e gaveta da peça/horário. Deep links: ?peca=<id> e ?slot=<id>&dia=AAAA-MM-DD.
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
@@ -11,12 +11,15 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import VisaoMes from '../components/planner/VisaoMes.vue';
 import VisaoSemana from '../components/planner/VisaoSemana.vue';
 import VisaoLista from '../components/planner/VisaoLista.vue';
+import VisaoGrid from '../components/planner/VisaoGrid.vue';
+import VisaoQuadro from '../components/planner/VisaoQuadro.vue';
 import EventoJanela from '../components/planner/EventoJanela.vue';
 import IdeiaJanela from '../components/planner/IdeiaJanela.vue';
 import SubirPlano from '../components/planner/SubirPlano.vue';
 import FaixaFila from '../components/planner/FaixaFila.vue';
 import PainelLateral from '../components/planner/PainelLateral.vue';
 import GavetaPeca from '../components/planner/GavetaPeca.vue';
+import { useConteudoIndice } from '../components/planner/useConteudoIndice';
 import { ABA, ABA_ATIVA, ABA_INATIVA, AVISO, CHIP, TOM } from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 import { rotuloFormato } from '../helpers/calendario';
@@ -52,6 +55,18 @@ const filtro = ref('');
 const alvo = ref(null);
 const eventoAberto = ref(null); // { data, evento | null }
 const ideiaAberta = ref(false);
+const quadro = ref(null);
+const noQuadro = computed(() => visao.value === 'quadro');
+// Quadro e Grid têm período próprio: sem navegação de mês, filtro nem faixa da fila.
+const semNavegacao = computed(() => ['quadro', 'grid'].includes(visao.value));
+// Token do IG e status das peças (índice do Conteúdo): o Quadro avisa a cada recarga; nas outras visões
+// busca uma vez ao abrir a primeira peça (e de novo quando algo muda na gaveta).
+const conteudo = useConteudoIndice(alvo);
+watch(alvo, a => {
+  if (a?.tipo === 'peca' && !noQuadro.value && !conteudo.tentou.value) {
+    conteudo.carregar();
+  }
+});
 
 const periodo = computed(() => periodoDaVisao(visao.value, ancora.value));
 const titulo = computed(() => {
@@ -94,6 +109,12 @@ const trocarVisao = v => {
   visao.value = v;
   router.replace({ query: { ...route.query, visao: v } });
   carregar();
+};
+// Mudou algo na gaveta: recarrega o planner e, se estiver na tela, o Quadro.
+const mudou = () => {
+  carregar();
+  if (quadro.value) quadro.value.carregar();
+  else if (conteudo.tentou.value) conteudo.carregar();
 };
 
 const vinculando = ref(false);
@@ -177,6 +198,7 @@ onMounted(() => {
         </button>
       </nav>
       <div
+        v-if="!semNavegacao"
         class="flex w-full items-center justify-between gap-2 sm:ms-auto sm:w-auto sm:justify-start"
       >
         <Button
@@ -202,7 +224,9 @@ onMounted(() => {
           class="max-sm:!size-11"
           icon="i-lucide-chevron-right"
           :title="
-            t(`RAMON.PLANNER.${visao === 'semana' ? 'SEMANA' : 'MES'}_PROXIMO`)
+            t(
+              `RAMON.PLANNER.${visao === 'semana' ? 'SEMANA_PROXIMA' : 'MES_PROXIMO'}`
+            )
           "
           @click="mudar(1)"
         />
@@ -210,6 +234,7 @@ onMounted(() => {
     </div>
 
     <div
+      v-if="!semNavegacao"
       class="flex flex-wrap gap-1.5"
       role="group"
       :aria-label="t('RAMON.PLANNER.FILTRO')"
@@ -231,9 +256,25 @@ onMounted(() => {
       </button>
     </div>
 
-    <FaixaFila :fila="dados?.fila" />
+    <FaixaFila v-if="!semNavegacao" :fila="dados?.fila" />
 
-    <div v-if="dados" class="grid items-start gap-4 lg:grid-cols-[1fr_260px]">
+    <VisaoQuadro
+      v-if="noQuadro"
+      ref="quadro"
+      :pode-editar="!!dados?.pode_editar"
+      @abrir="alvo = $event"
+      @carregado="conteudo.receber"
+    />
+    <VisaoGrid
+      v-else-if="visao === 'grid' && dados"
+      :dias="dados.dias"
+      :hoje="hoje"
+      @abrir="alvo = $event"
+    />
+    <div
+      v-else-if="dados"
+      class="grid items-start gap-4 lg:grid-cols-[1fr_260px]"
+    >
       <VisaoMes
         v-if="visao === 'mes'"
         :dias="dados.dias"
@@ -289,7 +330,9 @@ onMounted(() => {
       :dados="dados"
       :formatos="dados.formatos"
       :pode-editar="!!dados.pode_editar"
-      @changed="carregar"
+      :token-ig="conteudo.tokenIg.value"
+      :status="conteudo.statusDoAlvo.value"
+      @changed="mudou"
       @close="alvo = null"
     />
   </div>

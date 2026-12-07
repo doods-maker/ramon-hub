@@ -5,6 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import RamonPlannerAPI from 'dashboard/api/ramonPlanner';
 import RamonTemasAPI from 'dashboard/api/ramonTemas';
 import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
+import RamonConteudoAPI from 'dashboard/api/ramonConteudo';
 import { routes } from '../../ramon.routes';
 import { periodoDaVisao, semanas } from '../../helpers/planner';
 
@@ -21,6 +22,7 @@ vi.mock('dashboard/api/ramonTemas', () => ({ default: { criar: vi.fn() } }));
 vi.mock('dashboard/api/ramonCalendario', () => ({
   default: { importar: vi.fn() },
 }));
+vi.mock('dashboard/api/ramonConteudo', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('@vueuse/core', () => ({ onKeyStroke: vi.fn() }));
 const route = { query: {} };
@@ -123,6 +125,9 @@ describe('Planner', () => {
     replace.mockReset();
     RamonPlannerAPI.periodo.mockResolvedValue(resposta());
     RamonPlannerAPI.vincular.mockResolvedValue({ data: { ok: true } });
+    RamonConteudoAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 9, status: 'montado' }], token_ig: false },
+    });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -229,6 +234,67 @@ describe('Planner', () => {
     expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(9);
   });
 
+  it('?visao=quadro mostra o Quadro; clicar num cartão abre a gaveta da peça', async () => {
+    route.query = { visao: 'quadro' };
+    const w = mount(Planner, {
+      global: {
+        stubs: { SlotPainel: true, PecaPainel: true, VisaoQuadro: true },
+      },
+    });
+    await flushPromises();
+    const quadro = w.findComponent({ name: 'VisaoQuadro' });
+    expect(quadro.exists()).toBe(true);
+    expect(w.findComponent({ name: 'VisaoMes' }).exists()).toBe(false);
+    quadro.vm.$emit('abrir', { tipo: 'peca', id: 5 });
+    await flushPromises();
+    expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(5);
+  });
+
+  it('gaveta aberta no Quadro recebe token e status, e acompanha a recarga', async () => {
+    route.query = { visao: 'quadro' };
+    const w = mount(Planner, {
+      global: {
+        stubs: { SlotPainel: true, PecaPainel: true, VisaoQuadro: true },
+      },
+    });
+    await flushPromises();
+    const quadro = w.findComponent({ name: 'VisaoQuadro' });
+    quadro.vm.$emit('carregado', { tokenIg: false, status: { 5: 'montado' } });
+    quadro.vm.$emit('abrir', { tipo: 'peca', id: 5 });
+    await flushPromises();
+    const painel = () => w.findComponent({ name: 'PecaPainel' });
+    expect(painel().props('tokenIg')).toBe(false);
+    expect(painel().props('status')).toBe('montado');
+    quadro.vm.$emit('carregado', { tokenIg: false, status: { 5: 'agendado' } });
+    await flushPromises();
+    expect(painel().props('status')).toBe('agendado');
+    expect(RamonConteudoAPI.get).not.toHaveBeenCalled();
+  });
+
+  it('peça aberta fora do Quadro busca token e status uma vez', async () => {
+    route.query = { peca: '9' };
+    const w = await montar();
+    const painel = w.findComponent({ name: 'PecaPainel' });
+    expect(RamonConteudoAPI.get).toHaveBeenCalledTimes(1);
+    expect(painel.props('tokenIg')).toBe(false);
+    expect(painel.props('status')).toBe('montado');
+  });
+
+  it('sem saber o token (busca pendente ou falha), a gaveta assume sem token', async () => {
+    route.query = { peca: '9' };
+    RamonConteudoAPI.get.mockReturnValue(new Promise(() => {}));
+    let w = await montar();
+    expect(w.findComponent({ name: 'PecaPainel' }).props('tokenIg')).toBe(
+      false
+    );
+
+    RamonConteudoAPI.get.mockRejectedValue(new Error('x'));
+    w = await montar();
+    expect(w.findComponent({ name: 'PecaPainel' }).props('tokenIg')).toBe(
+      false
+    );
+  });
+
   it('?slot=1&dia=AAAA-MM-DD ancora no dia e abre o slot', async () => {
     route.query = { slot: '1', dia: '2027-02-02' };
     RamonPlannerAPI.periodo.mockResolvedValue(resposta());
@@ -328,6 +394,23 @@ describe('Planner', () => {
       '2026-12-07',
       '2026-12-13'
     );
+  });
+
+  it('aba Grid pede 45 dias para trás e 30 para frente e esconde a navegação do mês', async () => {
+    route.query = { dia: '2027-01-05' };
+    porPeriodo([{ ...cheio, inicio: '2027-01-03T15:00:00Z' }]);
+    const w = await montar();
+    await w.get('[data-testid="aba-grid"]').trigger('click');
+    await flushPromises();
+    expect(RamonPlannerAPI.periodo).toHaveBeenLastCalledWith(
+      '2026-11-21',
+      '2027-02-04'
+    );
+    expect(w.find('[data-testid="visao-grid"]').exists()).toBe(true);
+    expect(w.find('[data-testid="mes-proximo"]').exists()).toBe(false);
+    expect(replace).toHaveBeenCalledWith({
+      query: { dia: '2027-01-05', visao: 'grid' },
+    });
   });
 
   it('Semana: buraco aceita drop do mesmo formato e mostra a linha do Story', async () => {

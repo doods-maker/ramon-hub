@@ -47,6 +47,22 @@ class RamonConteudoAPI extends ApiClient {
   tentarDeNovo(id, conferido = false) {
     return axios.post(`${this.url}/${id}/tentar_de_novo`, { conferido });
   }
+
+  notas(id) {
+    return axios.get(`${this.url}/${id}/notas`);
+  }
+
+  criarNota(id, texto) {
+    return axios.post(`${this.url}/${id}/notas`, { texto });
+  }
+
+  versoes(id) {
+    return axios.get(`${this.url}/${id}/versoes`);
+  }
+
+  revisaoLink(id) {
+    return axios.post(`${this.url}/${id}/revisao_link`);
+  }
 }
 
 export default new RamonConteudoAPI();

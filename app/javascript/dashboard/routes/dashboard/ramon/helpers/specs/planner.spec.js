@@ -12,6 +12,9 @@ import {
   textoStory,
   rotuloStatus,
   ddmm,
+  mencaoAtual,
+  gradeInstagram,
+  formatarQuando,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -54,7 +57,7 @@ describe('planner', () => {
   });
 
   it('visaoInicial', () => {
-    expect(VISOES).toEqual(['mes', 'semana', 'lista']);
+    expect(VISOES).toEqual(['mes', 'semana', 'lista', 'quadro', 'grid']);
     expect(visaoInicial('xyz', 390)).toBe('lista');
     expect(visaoInicial('xyz', 1200)).toBe('mes');
     expect(visaoInicial('semana', 390)).toBe('semana');
@@ -125,5 +128,83 @@ describe('planner', () => {
     );
     expect(rotuloStatus(t, 'agendado')).toBe('RAMON.PLANNER.STATUS.AGENDADO');
     expect(ddmm('2027-01-07')).toBe('07/01');
+  });
+
+  it('mencaoAtual', () => {
+    expect(mencaoAtual('oi @Tam', 7)).toBe('Tam');
+    expect(mencaoAtual('oi Tam', 6)).toBeNull();
+    expect(mencaoAtual('oi @', 4)).toBe('');
+  });
+
+  it('gradeInstagram: mais nova no topo, planejadas marcadas, sem reprovadas', () => {
+    const p = (id, status, agendado_para = null) => ({
+      id,
+      status,
+      agendado_para,
+    });
+    const dias = [
+      {
+        data: '2026-12-01',
+        slots: [{ peca: p(1, 'publicado', '2026-12-01T15:00:00Z') }],
+        avulsas: [p(2, 'reprovado')],
+      },
+      {
+        data: '2026-12-09',
+        slots: [
+          { peca: null },
+          { peca: p(3, 'agendado', '2026-12-09T15:00:00Z') },
+        ],
+        avulsas: [
+          p(4, 'montado'),
+          { ...p(5, 'montado'), formato: 'trial_reel' },
+          { ...p(6, 'montado'), tipo: 'reel', trial: true },
+        ],
+      },
+    ];
+    expect(
+      gradeInstagram(dias, '2026-12-06').map(g => [g.peca.id, g.planejada])
+    ).toEqual([
+      [3, true],
+      [4, true],
+      [1, false],
+    ]);
+  });
+
+  it('gradeInstagram: planejada é o que vem (passada, falhou e rascunho ficam de fora)', () => {
+    const p = (id, status, agendado_para = null) => ({
+      id,
+      status,
+      agendado_para,
+    });
+    const dias = [
+      {
+        data: '2026-12-01',
+        slots: [{ peca: p(1, 'montado') }, { peca: p(2, 'publicado') }],
+        avulsas: [],
+      },
+      {
+        data: '2026-12-10',
+        slots: [
+          { peca: p(3, 'falhou', '2026-12-10T15:00:00Z') },
+          { peca: p(4, 'rascunho') },
+          { peca: p(5, 'agendado', '2026-12-10T15:00:00Z') },
+          { peca: p(6, 'montado') },
+        ],
+        avulsas: [],
+      },
+    ];
+    expect(
+      gradeInstagram(dias, '2026-12-06').map(g => [g.peca.id, g.planejada])
+    ).toEqual([
+      [5, true],
+      [6, true],
+      [2, false],
+    ]);
+  });
+
+  it('formatarQuando: data e hora curtas de São Paulo', () => {
+    expect(formatarQuando('2026-12-10T15:00:00Z')).toMatch(
+      /^10\/12\/2026,? 12:00$/
+    );
   });
 });
