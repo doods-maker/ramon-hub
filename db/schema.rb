@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_400001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_06_000001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1553,6 +1553,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_400001) do
     t.index ["account_id", "lawsuit_id"], name: "index_ramon_conferencias_fase_on_account_id_and_lawsuit_id", unique: true
   end
 
+  create_table "ramon_conteudo_eventos", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.date "data", null: false
+    t.string "titulo", null: false
+    t.text "nota"
+    t.datetime "editado_em"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "data", "titulo"], name: "index_ramon_conteudo_eventos_on_account_id_and_data_and_titulo", unique: true
+  end
+
   create_table "ramon_conteudo_slots", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.datetime "inicio", null: false
@@ -1566,7 +1577,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_400001) do
     t.datetime "editado_em"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "notas_lidas_em"
+    t.string "revisao_token"
+    t.datetime "revisao_expira_em"
     t.index ["account_id", "inicio", "formato"], name: "index_ramon_conteudo_slots_on_account_id_and_inicio_and_formato", unique: true
+    t.index ["revisao_token"], name: "index_ramon_conteudo_slots_on_revisao_token", unique: true
   end
 
   create_table "ramon_conteudo_temas", force: :cascade do |t|
@@ -1835,6 +1850,34 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_400001) do
     t.index ["responsavel_id"], name: "index_ramon_pastas_prontas_on_responsavel_id"
   end
 
+  create_table "ramon_peca_notas", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "peca_id"
+    t.bigint "slot_id"
+    t.bigint "user_id"
+    t.string "autor_nome", null: false
+    t.string "origem", default: "hub", null: false
+    t.text "texto", null: false
+    t.datetime "created_at", null: false
+    t.index ["peca_id"], name: "index_ramon_peca_notas_on_peca_id"
+    t.index ["slot_id"], name: "index_ramon_peca_notas_on_slot_id"
+    t.index ["user_id"], name: "index_ramon_peca_notas_on_user_id"
+  end
+
+  create_table "ramon_peca_versoes", force: :cascade do |t|
+    t.bigint "peca_id"
+    t.bigint "slot_id"
+    t.string "campo", null: false
+    t.text "antes"
+    t.text "depois"
+    t.bigint "user_id"
+    t.string "origem", default: "hub", null: false
+    t.datetime "created_at", null: false
+    t.index ["peca_id"], name: "index_ramon_peca_versoes_on_peca_id"
+    t.index ["slot_id"], name: "index_ramon_peca_versoes_on_slot_id"
+    t.index ["user_id"], name: "index_ramon_peca_versoes_on_user_id"
+  end
+
   create_table "ramon_pecas", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "slug", null: false
@@ -1870,9 +1913,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_400001) do
     t.boolean "publicado_fora", default: false, null: false
     t.bigint "mae_id"
     t.bigint "slot_id"
+    t.datetime "notas_lidas_em"
+    t.string "revisao_token"
+    t.datetime "revisao_expira_em"
     t.index ["account_id", "slug"], name: "index_ramon_pecas_on_account_id_and_slug", unique: true
     t.index ["account_id"], name: "index_ramon_pecas_on_account_id"
     t.index ["mae_id"], name: "index_ramon_pecas_on_mae_id"
+    t.index ["revisao_token"], name: "index_ramon_pecas_on_revisao_token", unique: true
     t.index ["slot_id"], name: "index_ramon_pecas_on_slot_id"
     t.index ["status", "agendado_para"], name: "index_ramon_pecas_on_status_and_agendado_para"
   end
@@ -2261,6 +2308,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_400001) do
   add_foreign_key "portal_clientes", "accounts"
   add_foreign_key "portal_envios", "portal_clientes"
   add_foreign_key "ramon_funil_acoes", "accounts", on_delete: :cascade
+  add_foreign_key "ramon_conteudo_eventos", "accounts", on_delete: :cascade
   add_foreign_key "ramon_conteudo_slots", "accounts", on_delete: :cascade
   add_foreign_key "ramon_conteudo_temas", "accounts", on_delete: :cascade
   add_foreign_key "ramon_funil_acoes", "leads", on_delete: :cascade
@@ -2275,6 +2323,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_400001) do
   add_foreign_key "ramon_meta_gastos", "accounts", on_delete: :cascade
   add_foreign_key "ramon_pastas_prontas", "accounts", on_delete: :cascade
   add_foreign_key "ramon_pastas_prontas", "users", column: "responsavel_id", on_delete: :nullify
+  add_foreign_key "ramon_peca_notas", "accounts", on_delete: :cascade
+  add_foreign_key "ramon_peca_notas", "ramon_conteudo_slots", column: "slot_id", on_delete: :cascade
+  add_foreign_key "ramon_peca_notas", "ramon_pecas", column: "peca_id", on_delete: :cascade
+  add_foreign_key "ramon_peca_notas", "users", on_delete: :nullify
+  add_foreign_key "ramon_peca_versoes", "ramon_conteudo_slots", column: "slot_id", on_delete: :cascade
+  add_foreign_key "ramon_peca_versoes", "ramon_pecas", column: "peca_id", on_delete: :cascade
+  add_foreign_key "ramon_peca_versoes", "users", on_delete: :nullify
   add_foreign_key "ramon_pecas", "accounts"
   add_foreign_key "ramon_pecas", "ramon_conteudo_slots", column: "slot_id", on_delete: :nullify
   add_foreign_key "ramon_pecas", "ramon_pecas", column: "mae_id", on_delete: :cascade
