@@ -308,9 +308,10 @@ describe ConversationFinder do
       end
 
       it 'cada número bate com a lista daquele status, com e sem caixa, time e etiqueta' do
+        chips = %w[open pending snoozed resolved]
         [{}, { inbox_id: inbox.id }, { team_id: team.id }, { labels: ['vip'] }].each do |recorte|
           contagem = described_class.new(user_1, recorte).perform_meta_only[:status_counts]
-          described_class::STATUS_DOS_CHIPS.each do |status|
+          chips.each do |status|
             lista = described_class.new(user_1, recorte.merge(status: status, assignee_type: 'all')).perform[:conversations]
             expect(contagem[status.to_sym]).to eq(lista.length), "#{recorte} #{status}"
           end
@@ -339,6 +340,11 @@ describe ConversationFinder do
         result = described_class.new(user_1, { status: 'pending' }).perform
         expect(result[:status_counts][:pending]).to eq(result[:count][:all_count])
         expect(result[:count][:all_count]).to eq(1)
+      end
+
+      it 'com status all, all_count é a soma dos 4 status_counts' do
+        result = described_class.new(user_1, { status: 'all' }).perform
+        expect(result[:count][:all_count]).to eq(result[:status_counts].values.sum)
       end
 
       it 'perform_meta_only devolve os mesmos status_counts que perform' do

@@ -112,6 +112,11 @@
 | `app/finders/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (open/pending/snoozed/resolved, COUNT FILTER numa consulta; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
 | app/controllers/api/v1/accounts/conversations_controller.rb (index, meta) + app/views/api/v1/accounts/conversations/{meta,index}.json.jbuilder | @status_counts = result[:status_counts]; json.status_counts no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | app/javascript/dashboard/store/modules/conversationStats.js | estado statusCounts (null por padrão); SET_CONV_TAB_META lê status_counts (ausente → null) | chips de status com número (D14) | visual-liderhub P03 |
+| `app/finders/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (delegada a `Ramon::ContagemPorStatus`; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
+| `app/controllers/api/v1/accounts/conversations_controller.rb` (index, meta) | `@status_counts = result[:status_counts]` | chips de status com número (D14) | visual-liderhub P03 |
+| `app/views/api/v1/accounts/conversations/meta.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
+| `app/views/api/v1/accounts/conversations/index.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
+| `app/javascript/dashboard/store/modules/conversationStats.js` | estado statusCounts (null por padrão); SET_CONV_TAB_META lê status_counts (ausente → null) | chips de status com número (D14) | visual-liderhub P03 |
 
 ### Decisão: Tipo NÃO exposto em Perfil → Notificações
 

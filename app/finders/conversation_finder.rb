@@ -2,7 +2,6 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
   attr_reader :current_user, :current_account, :params
 
   DEFAULT_STATUS = 'open'.freeze
-  STATUS_DOS_CHIPS = %w[open pending snoozed resolved].freeze # ramon: chips de status (D14)
   SORT_OPTIONS = {
     'last_activity_at_asc' => %w[sort_on_last_activity_at asc],
     'last_activity_at_desc' => %w[sort_on_last_activity_at desc],
@@ -209,12 +208,9 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
     ]
   end
 
-  # ramon: Abertas · Pendentes · Adiadas · Resolvidas dos chips (D14), sem status nem responsável, numa consulta só
+  # ramon: chips de status (D14); sem busca (q) não há contagem
   def contagem_por_status
-    return if params[:q]
-
-    filtros = STATUS_DOS_CHIPS.map { |s| Arel.sql("COUNT(*) FILTER (WHERE conversations.status = #{Conversation.statuses[s]})") }
-    STATUS_DOS_CHIPS.map(&:to_sym).zip(@recorte_sem_status.unscope(:order).pick(*filtros) || [0, 0, 0, 0]).to_h
+    Ramon::ContagemPorStatus.call(@recorte_sem_status) unless params[:q]
   end
 
   def current_page
