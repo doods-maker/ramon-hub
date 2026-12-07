@@ -6,7 +6,7 @@ RSpec.describe 'Revisão pública (link sem login)', type: :request do
     create(:peca, account: account, gancho: 'Quem tem direito', imagens: ['https://m/capa.jpg'],
                   conteudo: { 'legenda' => 'Legenda de teste', 'hashtags' => [] })
   end
-  let(:token) { Ramon::RevisaoLink.gerar(peca).split('/').last }
+  let!(:token) { Ramon::RevisaoLink.gerar(peca).split('/').last }
   let(:dono) { create(:user, account: account, email: 'dono-secreto@ramon.test') }
 
   around { |example| with_modified_env(FRONTEND_URL: 'https://hub.test') { example.run } }
@@ -19,6 +19,8 @@ RSpec.describe 'Revisão pública (link sem login)', type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include('noindex', 'Quem tem direito', 'Legenda de teste', 'Tamires', 'Trocar a capa', 'https://m/capa.jpg')
     expect(response.body).not_to include('dono-secreto@ramon.test')
+    expect(response.body).to include('Revisão de conteúdo · Ramon Antonio Advogados')
+    expect(response.body).not_to include('Acompanhamento do seu caso', 'andamento do seu atendimento')
     expect(response.body).not_to match(/@ramon\.test/)
   end
 

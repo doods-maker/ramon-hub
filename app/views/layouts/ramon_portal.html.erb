@@ -300,7 +300,9 @@
   </header>
   <main class="pagina">
     <%= yield %>
-    <p class="compliance">Conteúdo informativo sobre o andamento do seu atendimento. Não substitui a orientação jurídica individual de um(a) advogado(a).</p>
+    <% unless content_for?(:sem_rodape_caso) %>
+      <p class="compliance">Conteúdo informativo sobre o andamento do seu atendimento. Não substitui a orientação jurídica individual de um(a) advogado(a).</p>
+    <% end %>
   </main>
 </body>
 </html>

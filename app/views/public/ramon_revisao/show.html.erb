@@ -1,3 +1,5 @@
+<% content_for :title, 'Revisão de conteúdo' %>
+<% content_for :sem_rodape_caso, true %>
 <% peca = @alvo.is_a?(Peca) %>
 <p class="eyebrow">Revisão</p>
 <h1><%= peca ? @alvo.gancho : @alvo.tema %></h1>
