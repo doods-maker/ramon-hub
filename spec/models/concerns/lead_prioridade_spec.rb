@@ -59,4 +59,15 @@ RSpec.describe LeadPrioridade do
     lead.update!(priority: 'urgent')
     expect(conversation.reload.priority).to eq('urgent')
   end
+
+  it 'registra a troca no histórico uma vez só, com o rótulo' do
+    lead = create(:lead, account: account, conversation: conversation)
+    expect { lead.update!(priority: 'high') }.to change { lead.lead_activities.where(kind: 'priority_changed').count }.by(1)
+    expect(lead.lead_activities.where(kind: 'priority_changed').last.to_value).to eq('Alta')
+  end
+
+  it 'lead sem conversa também registra o histórico uma vez' do
+    lead = create(:lead, account: account)
+    expect { lead.update!(priority: 'low') }.to change { lead.lead_activities.where(kind: 'priority_changed').count }.by(1)
+  end
 end

@@ -5,6 +5,13 @@
 module Ramon::PrioridadeUnica
   module_function
 
+  # Rótulo gravado (dado, não texto de tela): histórico e condições de fluxo comparam com ele, então não segue o idioma.
+  ROTULO = { 'urgent' => 'Urgente', 'high' => 'Alta', 'medium' => 'Média', 'low' => 'Baixa' }.freeze
+
+  def rotulo(priority)
+    ROTULO[priority]
+  end
+
   # before_save do lead: ganhou conversa e está sem prioridade → herda a da conversa no mesmo save (sem update! aninhado).
   def herdar_da_conversa(lead)
     return unless lead.will_save_change_to_conversation_id? && lead.priority.nil?

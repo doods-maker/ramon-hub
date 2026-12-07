@@ -45,6 +45,11 @@ RSpec.describe RamonConversa do
     it 'conversa sem lead muda a prioridade sem erro' do
       expect { conversation.update!(priority: :urgent) }.not_to raise_error
     end
+
+    it 'histórico do lead registra a troca vinda da conversa uma vez só' do
+      lead = create(:lead, account: account, conversation: conversation)
+      expect { conversation.update!(priority: :high) }.to change { lead.lead_activities.where(kind: 'priority_changed').count }.by(1)
+    end
   end
 
   describe 'na lista de conversas da API', type: :request do
