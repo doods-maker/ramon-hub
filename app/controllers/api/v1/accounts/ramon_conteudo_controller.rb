@@ -1,6 +1,8 @@
 # Tela "Conteúdo": kanban das peças do Instagram e ações de aprovação/agenda.
 # Spec: docs/superpowers/specs/2026-10-02-conteudo-instagram-design.md §4.3
 class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseController
+  include RamonRevisaoDoAlvo
+
   LIMIT = 200
 
   before_action :current_account
@@ -15,7 +17,9 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
 
   def index
     pecas = Current.account.pecas.do_quadro.where.not(status: 'reprovado').order(created_at: :desc).limit(LIMIT)
-    render json: { payload: pecas.map { |peca| linha(peca) }, token_ig: GlobalConfigService.load('RAMON_IG_PUBLISH_TOKEN', nil).present?,
+    notas = Ramon::Planner.notas_das_pecas(pecas.map(&:id))
+    linhas = pecas.map { |peca| linha(peca).merge(notas_do_cartao(notas, peca)) }
+    render json: { payload: linhas, token_ig: GlobalConfigService.load('RAMON_IG_PUBLISH_TOKEN', nil).present?,
                    pode_editar: Current.account_user.administrator? }
   end
 
@@ -110,6 +114,13 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     return if @peca.refazer_cards.blank?
 
     render json: { error: 'Há imagem sendo refeita — espere a peça voltar pra Prontas.' }, status: :conflict
+  end
+
+  def revisao_alvo = @peca
+
+  def notas_do_cartao(contagem, peca)
+    total, novas = contagem.fetch(peca.id, [0, 0])
+    { notas: total, notas_novas: novas }
   end
 
   def fetch_peca

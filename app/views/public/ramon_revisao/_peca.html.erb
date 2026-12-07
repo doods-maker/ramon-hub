@@ -1,0 +1,4 @@
+<% alvo.imagens.to_a.select { |u| u.to_s.start_with?('https://') }.each do |url| %>
+  <img src="<%= url %>" alt="" class="revisao-img" loading="lazy">
+<% end %>
+<div class="neutral-card texto-livre"><%= alvo.legenda %></div>

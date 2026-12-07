@@ -149,4 +149,18 @@ RSpec.describe 'Ramon Calendario API', type: :request do
       expect(response.parsed_body['error']).to eq 'arquivo não é JSON'
     end
   end
+
+  describe 'link de revisão' do
+    around { |example| with_modified_env(FRONTEND_URL: 'https://hub.test') { example.run } }
+
+    it 'admin gera o link; advogada → 401', :aggregate_failures do
+      post "#{base}/#{slot.id}/revisao_link", headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['url']).to eq "https://hub.test/r/#{slot.reload.revisao_token}"
+
+      create(:team_member, team: create(:team, account: account, name: 'advogados'), user: advogada)
+      post "#{base}/#{slot.id}/revisao_link", headers: advogada.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
 end

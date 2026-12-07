@@ -107,6 +107,7 @@ Rails/ApplicationController:
     - 'app/controllers/platform_controller.rb'
     - 'app/controllers/public_controller.rb'
     - 'app/controllers/public/portal_controller.rb'
+    - 'app/controllers/public/ramon_revisao_controller.rb'
     - 'app/controllers/cliente/base_controller.rb'
     - 'app/controllers/survey/responses_controller.rb'
 

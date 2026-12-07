@@ -13,6 +13,8 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
   TRAVADAS = %w[agendado publicando publicado].freeze
 
   class Ocupado < StandardError; end
+
+  def self.url_base(account_id) = "#{ENV.fetch('FRONTEND_URL', '')}/app/accounts/#{account_id}/ramon/marketing/planner"
   class Invalido < StandardError; end
 
   module_function
@@ -23,9 +25,14 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     ini, fim = faixa_sp(de, ate, zona)
     slots = slots_entre(account, ini, fim)
     dias = montar_dias(account, slots, pecas_do_periodo(account, slots, ini, fim), (de..ate), zona)
-    { dias: dias, sem_data: sem_data(account), ideias: ideias(account), fila: fila(account, agora, zona) }
+    sem = sem_data(account)
+    anotar_notas(dias, sem)
+    { dias: dias, sem_data: sem, ideias: ideias(account), fila: fila(account, agora, zona) }
   end
   # rubocop:enable Naming/MethodParameterName
+
+  # { peca_id => [notas, notas_novas] } numa consulta só. Nova = de link/agente (sem user) depois de notas_lidas_em (ou todas, se nunca lido).
+  def notas_das_pecas(ids) = contar_notas(:peca_id, :peca, ids)
 
   # Liga peça sem data a um horário vazio do mesmo formato; não muda status, agenda nem updated_at.
   def vincular!(peca, slot)
@@ -156,6 +163,33 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
                 .map { |t| { id: t.id, texto: t.texto, tese: t.tese, status: t.status } }
   end
 
+  # Soma `notas` e `notas_novas` nos cartões já montados (slots, peças dos slots, avulsas e sem data): uma consulta por tipo.
+  def anotar_notas(dias, sem_data)
+    slots = dias.flat_map { |d| d[:slots] }
+    pecas = slots.filter_map { |s| s[:peca] } + dias.flat_map { |d| d[:avulsas] } + sem_data
+    anotar(slots, contar_notas(:slot_id, :slot, slots.pluck(:id)))
+    anotar(pecas, contar_notas(:peca_id, :peca, pecas.pluck(:id)))
+    versionar(pecas)
+  end
+
+  def anotar(cartoes, contagem)
+    cartoes.each { |c| c[:notas], c[:notas_novas] = contagem.fetch(c[:id], [0, 0]) }
+  end
+
+  # `versao` = mudanças de legenda + 1 (a versão atual), numa consulta só.
+  def versionar(pecas)
+    n = PecaVersao.where(peca_id: pecas.pluck(:id), campo: 'legenda').group(:peca_id).count
+    pecas.each { |c| c[:versao] = n.fetch(c[:id], 0) + 1 }
+  end
+
+  def contar_notas(chave, assoc, ids)
+    dono = PecaNota.reflect_on_association(assoc).klass.table_name
+    lida = "#{dono}.notas_lidas_em"
+    novas = "COUNT(*) FILTER (WHERE ramon_peca_notas.user_id IS NULL AND (#{lida} IS NULL OR ramon_peca_notas.created_at > #{lida}))"
+    PecaNota.joins(assoc).where(chave => ids).group(chave).pluck(chave, Arel.sql('COUNT(*)'), Arel.sql(novas))
+            .to_h { |id, total, n| [id, [total, n]] }
+  end
+
   def slot_hash(slot, peca)
     { id: slot.id, inicio: slot.inicio, formato: slot.formato, tema: slot.tema, tese: slot.tese, roteiro: slot.roteiro,
       roteiro_aprovado: slot.roteiro_aprovado, gravado: slot.gravado, novidade: slot.novidade, editado: slot.editado_em.present?,
@@ -178,5 +212,5 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
 
   private_class_method :slot_vazio?, :fila, :dias_cobertos, :faltam_na_janela, :coberto?,
                        :pecas_do_periodo, :faixa_sp, :slots_entre, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
-                       :slot_hash, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
+                       :slot_hash, :anotar_notas, :anotar, :versionar, :contar_notas, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
 end

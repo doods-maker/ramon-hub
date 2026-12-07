@@ -1,6 +1,37 @@
 require 'rails_helper'
 
 RSpec.describe Peca do
+  describe 'versões da legenda', :aggregate_failures do
+    let(:admin) { create(:user) }
+
+    after { Current.reset }
+
+    it 'mudar a legenda grava antes e depois com origem hub' do
+      peca = create(:peca, legenda: 'velha')
+      Current.user = admin
+      peca.update!(legenda: 'nova')
+      expect(peca.versoes.last).to have_attributes(campo: 'legenda', antes: 'velha', depois: 'nova', origem: 'hub', user_id: admin.id)
+    end
+
+    it 'sem usuário a origem é motor' do
+      peca = create(:peca, legenda: 'velha')
+      peca.update!(legenda: 'nova')
+      expect(peca.versoes.last).to have_attributes(origem: 'motor', user_id: nil)
+    end
+
+    it 'criar peça e mudar status não gravam' do
+      peca = create(:peca)
+      peca.transicionar!(de: 'rascunho', para: 'aprovado')
+      expect(PecaVersao.count).to eq 0
+    end
+
+    it 'story não grava' do
+      story = create(:peca, :story, legenda: 'a')
+      story.update!(legenda: 'b')
+      expect(PecaVersao.count).to eq 0
+    end
+  end
+
   it 'monta a legenda inicial com as hashtags' do
     expect(create(:peca).legenda).to eq "Legenda base\n\n#inss #auxilioacidente"
   end
@@ -142,5 +173,15 @@ RSpec.describe Peca do
       expect(described_class.do_quadro).to include(mae)
       expect(described_class.do_quadro).not_to include(story)
     end
+  end
+
+  it 'métodos de revisão: título, link do planner e fechada por status', :aggregate_failures do
+    peca = create(:peca, gancho: 'Gancho X', status: 'rascunho')
+
+    expect(peca.titulo_revisao).to eq 'Gancho X'
+    expect(peca.link_planner).to end_with("/app/accounts/#{peca.account_id}/ramon/marketing/planner?peca=#{peca.id}")
+    expect(peca.revisao_fechada?).to be false
+    expect(build(:peca, status: 'publicado').revisao_fechada?).to be true
+    expect(build(:peca, status: 'reprovado').revisao_fechada?).to be true
   end
 end

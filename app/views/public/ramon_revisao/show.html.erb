@@ -1,0 +1,30 @@
+<% content_for :title, 'Revisão de conteúdo' %>
+<% content_for :sem_rodape_caso, true %>
+<p class="eyebrow">Revisão</p>
+<h1><%= @alvo.titulo_revisao %></h1>
+<div class="divider"></div>
+
+<% if flash[:portal_notice] %>
+  <p class="flash flash-notice"><%= flash[:portal_notice] %></p>
+<% end %>
+
+<%= render "public/ramon_revisao/#{@alvo.chave_revisao}", alvo: @alvo %>
+
+<h2 class="label">Comentários</h2>
+<% @notas.each do |nota| %>
+  <div class="neutral-card">
+    <strong><%= nota.autor_nome %></strong> · <span class="num"><%= l(nota.created_at.in_time_zone('America/Sao_Paulo'), format: '%d/%m %H:%M') %></span>
+    <p class="texto-livre"><%= nota.texto %></p>
+  </div>
+<% end %>
+
+<% if @erro %>
+  <p class="flash flash-alert"><%= @erro %></p>
+<% end %>
+<%= form_tag ramon_revisao_comentar_path(params[:token]), class: 'form-portal' do %>
+  <label class="label" for="nome">Seu nome</label>
+  <%= text_field_tag :nome, params[:nome], class: 'input', maxlength: 80, required: true %>
+  <label class="label" for="texto">Seu comentário</label>
+  <%= text_area_tag :texto, params[:texto], class: 'input', rows: 4, maxlength: 2000, required: true %>
+  <%= submit_tag 'Enviar comentário', class: 'btn-bronze' %>
+<% end %>
