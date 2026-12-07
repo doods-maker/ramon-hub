@@ -14,6 +14,7 @@ import {
   ddmm,
   mencaoAtual,
   gradeInstagram,
+  formatarQuando,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -160,10 +161,50 @@ describe('planner', () => {
         ],
       },
     ];
-    expect(gradeInstagram(dias).map(g => [g.peca.id, g.planejada])).toEqual([
+    expect(
+      gradeInstagram(dias, '2026-12-06').map(g => [g.peca.id, g.planejada])
+    ).toEqual([
       [3, true],
       [4, true],
       [1, false],
     ]);
+  });
+
+  it('gradeInstagram: planejada é o que vem (passada, falhou e rascunho ficam de fora)', () => {
+    const p = (id, status, agendado_para = null) => ({
+      id,
+      status,
+      agendado_para,
+    });
+    const dias = [
+      {
+        data: '2026-12-01',
+        slots: [{ peca: p(1, 'montado') }, { peca: p(2, 'publicado') }],
+        avulsas: [],
+      },
+      {
+        data: '2026-12-10',
+        slots: [
+          { peca: p(3, 'falhou', '2026-12-10T15:00:00Z') },
+          { peca: p(4, 'rascunho') },
+          { peca: p(5, 'agendado', '2026-12-10T15:00:00Z') },
+          { peca: p(6, 'montado') },
+        ],
+        avulsas: [],
+      },
+    ];
+    expect(
+      gradeInstagram(dias, '2026-12-06').map(g => [g.peca.id, g.planejada])
+    ).toEqual([
+      [5, true],
+      [6, true],
+      [2, false],
+    ]);
+  });
+
+  it('formatarQuando: data e hora curtas de São Paulo', () => {
+    expect(formatarQuando('2026-12-10T15:00:00Z')).toMatch(
+      /^10\/12\/2026,? 12:00$/
+    );
   });
 });

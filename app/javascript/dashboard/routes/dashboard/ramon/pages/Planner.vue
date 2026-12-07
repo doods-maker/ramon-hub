@@ -7,7 +7,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPlannerAPI from 'dashboard/api/ramonPlanner';
-import RamonConteudoAPI from 'dashboard/api/ramonConteudo';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import VisaoMes from '../components/planner/VisaoMes.vue';
 import VisaoSemana from '../components/planner/VisaoSemana.vue';
@@ -20,6 +19,7 @@ import SubirPlano from '../components/planner/SubirPlano.vue';
 import FaixaFila from '../components/planner/FaixaFila.vue';
 import PainelLateral from '../components/planner/PainelLateral.vue';
 import GavetaPeca from '../components/planner/GavetaPeca.vue';
+import { useConteudoIndice } from '../components/planner/useConteudoIndice';
 import { ABA, ABA_ATIVA, ABA_INATIVA, AVISO, CHIP, TOM } from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 import { rotuloFormato } from '../helpers/calendario';
@@ -61,29 +61,10 @@ const noQuadro = computed(() => visao.value === 'quadro');
 const semNavegacao = computed(() => ['quadro', 'grid'].includes(visao.value));
 // Token do IG e status das peças (índice do Conteúdo): o Quadro avisa a cada recarga; nas outras visões
 // busca uma vez ao abrir a primeira peça (e de novo quando algo muda na gaveta).
-// Falha fechado: sem saber (busca pendente ou falha), assume sem token.
-const conteudo = ref({ tentou: false, tokenIg: false, status: {} });
-const aoCarregarQuadro = e => {
-  conteudo.value = { tentou: true, ...e };
-};
-const carregarConteudo = async () => {
-  conteudo.value.tentou = true; // falha não repete a cada peça aberta; só no próximo `changed`
-  try {
-    const { data } = await RamonConteudoAPI.get();
-    aoCarregarQuadro({
-      tokenIg: data.token_ig !== false,
-      status: Object.fromEntries(data.payload.map(p => [p.id, p.status])),
-    });
-  } catch {
-    // sem o índice: segue sem token e sem status (o painel carrega o status por conta própria)
-  }
-};
-const statusDoAlvo = computed(() =>
-  alvo.value?.tipo === 'peca' ? conteudo.value.status[alvo.value.id] || '' : ''
-);
+const conteudo = useConteudoIndice(alvo);
 watch(alvo, a => {
-  if (a?.tipo === 'peca' && !noQuadro.value && !conteudo.value.tentou) {
-    carregarConteudo();
+  if (a?.tipo === 'peca' && !noQuadro.value && !conteudo.tentou.value) {
+    conteudo.carregar();
   }
 });
 
@@ -133,7 +114,7 @@ const trocarVisao = v => {
 const mudou = () => {
   carregar();
   if (quadro.value) quadro.value.carregar();
-  else if (conteudo.value.tentou) carregarConteudo();
+  else if (conteudo.tentou.value) conteudo.carregar();
 };
 
 const vinculando = ref(false);
@@ -280,11 +261,12 @@ onMounted(() => {
       ref="quadro"
       :pode-editar="!!dados?.pode_editar"
       @abrir="alvo = $event"
-      @carregado="aoCarregarQuadro"
+      @carregado="conteudo.receber"
     />
     <VisaoGrid
       v-else-if="visao === 'grid' && dados"
       :dias="dados.dias"
+      :hoje="hoje"
       @abrir="alvo = $event"
     />
     <div
@@ -346,8 +328,8 @@ onMounted(() => {
       :dados="dados"
       :formatos="dados.formatos"
       :pode-editar="!!dados.pode_editar"
-      :token-ig="conteudo.tokenIg"
-      :status="statusDoAlvo"
+      :token-ig="conteudo.tokenIg.value"
+      :status="conteudo.statusDoAlvo.value"
       @changed="mudou"
       @close="alvo = null"
     />

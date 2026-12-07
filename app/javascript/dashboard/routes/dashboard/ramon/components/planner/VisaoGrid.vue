@@ -4,10 +4,13 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { gradeInstagram } from '../../helpers/planner';
 
-const props = defineProps({ dias: { type: Array, required: true } });
+const props = defineProps({
+  dias: { type: Array, required: true },
+  hoje: { type: String, default: undefined }, // AAAA-MM-DD; sem ele, o dia de hoje em São Paulo
+});
 const emit = defineEmits(['abrir']);
 const { t } = useI18n();
-const grade = computed(() => gradeInstagram(props.dias));
+const grade = computed(() => gradeInstagram(props.dias, props.hoje));
 </script>
 
 <template>

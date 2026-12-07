@@ -7,10 +7,12 @@ import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonConteudoAPI from 'dashboard/api/ramonConteudo';
 import ConfirmModal from '../ConfirmModal.vue';
+import { indiceDe } from './useConteudoIndice';
+import { useLinkRevisao } from './useLinkRevisao';
 import { rotuloFormato } from '../../helpers/calendario';
 import { mensagemErro } from '../../helpers/erro';
-import { TOM_FORMATO } from '../../helpers/planner';
-import { AVISO, CARTAO, CHIP, TOM } from '../../helpers/ui';
+import { TOM_FORMATO, formatarQuando } from '../../helpers/planner';
+import { AVISO, CAMPO, CARTAO, CHIP, TOM } from '../../helpers/ui';
 
 const props = defineProps({ podeEditar: { type: Boolean, default: false } });
 // `carregado`: token do IG e status de cada peça, para a gaveta (que o Planner abre) ficar em dia com a recarga.
@@ -50,10 +52,7 @@ const carregar = async () => {
     pecas.value = data.payload;
     tokenIg.value = data.token_ig !== false;
     editaApi.value = data.pode_editar !== false;
-    emit('carregado', {
-      tokenIg: tokenIg.value,
-      status: Object.fromEntries(data.payload.map(p => [p.id, p.status])),
-    });
+    emit('carregado', indiceDe(data));
   } catch {
     hasError.value = true;
   }
@@ -88,11 +87,7 @@ const pedirAgendar = async peca => {
     confirmacao.value = {
       id: peca.id,
       iso: data.sugestao_horario,
-      quando: new Date(data.sugestao_horario).toLocaleString('pt-BR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'America/Sao_Paulo',
-      }),
+      quando: formatarQuando(data.sugestao_horario),
     };
   } catch (e) {
     useAlert(mensagemErro(e, t('RAMON.CONTEUDO.ACAO_ERRO')));
@@ -106,15 +101,8 @@ const confirmarAgendar = () => {
   return agir(() => RamonConteudoAPI.agendar(id, iso));
 };
 
-const copiarLink = async peca => {
-  try {
-    const { data } = await RamonConteudoAPI.revisaoLink(peca.id);
-    await navigator.clipboard.writeText(data.url);
-    useAlert(t('RAMON.PLANNER.REVISAO.LINK_COPIADO'));
-  } catch {
-    useAlert(t('RAMON.PLANNER.REVISAO.LINK_FALHOU'));
-  }
-};
+const link = useLinkRevisao();
+const copiarLink = peca => link.gerar(RamonConteudoAPI, peca.id);
 
 // Tela sempre atual: com peça agendada ou publicando, recarrega a cada 30s; sem nenhuma, o timer para.
 const RECARGA_MS = 30 * 1000;
@@ -145,6 +133,30 @@ defineExpose({ carregar });
     >
       {{ t('RAMON.CONTEUDO.SEM_TOKEN') }}
     </p>
+    <div
+      v-if="link.url.value && !link.copiado.value"
+      class="flex flex-wrap items-center gap-2"
+    >
+      <p :class="[AVISO, TOM.amber]">
+        {{ t('RAMON.PLANNER.REVISAO.LINK_FALHOU') }}
+      </p>
+      <input
+        data-testid="link-url"
+        readonly
+        :value="link.url.value"
+        :class="CAMPO"
+        class="min-w-0 flex-1"
+        @focus="$event.target.select()"
+      />
+      <Button
+        data-testid="link-fechar"
+        ghost
+        slate
+        sm
+        :label="t('RAMON.PLANNER.REVISAO.LINK_FECHAR')"
+        @click="link.limpar"
+      />
+    </div>
     <div class="flex gap-4 overflow-x-auto pb-2">
       <section
         v-for="coluna in porColuna"

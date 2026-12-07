@@ -3157,6 +3157,7 @@
         "LINK_GERAR": "Generate and copy link",
         "LINK_COPIADO": "Link copied.",
         "LINK_FALHOU": "Could not copy automatically. Copy the link from the field below.",
+        "LINK_FECHAR": "Close",
         "ERRO": "Could not load or save the review."
       },
       "QUADRO": {

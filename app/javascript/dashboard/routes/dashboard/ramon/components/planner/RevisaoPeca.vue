@@ -7,7 +7,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import RamonConteudoAPI from 'dashboard/api/ramonConteudo';
 import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
 import { diffPalavras } from '../../helpers/diffPalavras';
-import { mencaoAtual } from '../../helpers/planner';
+import { formatarQuando, mencaoAtual } from '../../helpers/planner';
+import { useLinkRevisao } from './useLinkRevisao';
 import { AVISO, CAMPO, SECAO, TEXTAREA, TITULO, TOM } from '../../helpers/ui';
 
 const props = defineProps({
@@ -27,7 +28,7 @@ const versao = ref(null);
 const texto = ref('');
 const cursor = ref(0);
 const enviando = ref(false);
-const linkUrl = ref('');
+const link = useLinkRevisao();
 const campo = ref(null);
 const erroNotas = ref(false);
 const erroVersoes = ref(false);
@@ -74,7 +75,7 @@ watch(
     erroVersoes.value = false;
     texto.value = '';
     cursor.value = 0;
-    linkUrl.value = '';
+    link.limpar();
     carregar();
   },
   { immediate: true }
@@ -114,25 +115,7 @@ const enviar = async () => {
   }
 };
 
-const gerarLink = async () => {
-  try {
-    const { data } = await api.value.revisaoLink(props.id);
-    linkUrl.value = data.url;
-    await navigator.clipboard.writeText(data.url);
-    useAlert(t('RAMON.PLANNER.REVISAO.LINK_COPIADO'));
-  } catch {
-    // Sem clipboard (contexto não seguro): a URL fica no campo para copiar à mão.
-    useAlert(t('RAMON.PLANNER.REVISAO.LINK_FALHOU'));
-  }
-};
-
-const quando = iso =>
-  new Date(iso).toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const gerarLink = () => link.gerar(api.value, props.id);
 </script>
 
 <template>
@@ -156,12 +139,12 @@ const quando = iso =>
             <span
               v-if="n.origem === 'link'"
               data-testid="nota-pelo-link"
-              class="ml-1 rounded px-1.5 py-0.5"
+              class="ms-1 rounded px-1.5 py-0.5"
               :class="TOM.amber"
             >
               {{ t('RAMON.PLANNER.REVISAO.PELO_LINK') }}
             </span>
-            · {{ quando(n.created_at) }}
+            · {{ formatarQuando(n.created_at) }}
           </p>
           <p class="whitespace-pre-line text-n-slate-12">{{ n.texto }}</p>
         </li>
@@ -217,7 +200,7 @@ const quando = iso =>
       <div v-else class="flex flex-col gap-1 text-sm">
         <p class="text-xs text-n-slate-10">
           {{ versao.campo }} · {{ versao.autor }} ·
-          {{ quando(versao.created_at) }}
+          {{ formatarQuando(versao.created_at) }}
         </p>
         <p class="whitespace-pre-line text-n-slate-12">
           <template v-for="(b, i) in diff" :key="i">
@@ -256,10 +239,10 @@ const quando = iso =>
         @click="gerarLink"
       />
       <input
-        v-if="linkUrl"
+        v-if="link.url.value"
         data-testid="link-url"
         readonly
-        :value="linkUrl"
+        :value="link.url.value"
         :class="CAMPO"
         @focus="$event.target.select()"
       />

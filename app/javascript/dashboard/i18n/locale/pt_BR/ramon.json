@@ -3147,6 +3147,7 @@
         "LINK_GERAR": "Gerar e copiar link",
         "LINK_COPIADO": "Link copiado.",
         "LINK_FALHOU": "Não deu para copiar sozinho. Copie o link no campo abaixo.",
+        "LINK_FECHAR": "Fechar",
         "ERRO": "Não foi possível carregar ou salvar a revisão."
       },
       "QUADRO": {

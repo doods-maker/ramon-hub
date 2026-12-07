@@ -190,6 +190,21 @@ describe('VisaoQuadro', () => {
     expect(w.emitted('abrir')).toBeUndefined();
   });
 
+  it('sem clipboard o Quadro mostra a URL para copiar à mão', async () => {
+    RamonConteudoAPI.revisaoLink.mockResolvedValue({ data: { url: 'u' } });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('x')) },
+      configurable: true,
+    });
+    const w = await montar([peca(1, 'montado')]);
+    expect(botao(w, 'link-url').exists()).toBe(false);
+    await botao(w, 'cartao-link').trigger('click');
+    await flushPromises();
+    expect(botao(w, 'link-url').element.value).toBe('u');
+    await botao(w, 'link-fechar').trigger('click');
+    expect(botao(w, 'link-url').exists()).toBe(false);
+  });
+
   it('recarrega a cada 30s enquanto houver peça agendada e para sem nenhuma', async () => {
     vi.useFakeTimers();
     RamonConteudoAPI.get.mockResolvedValue(indice([peca(1, 'agendado')]));

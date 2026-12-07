@@ -113,6 +113,13 @@ export const horaBr = iso =>
     timeZone: 'America/Sao_Paulo',
   });
 
+export const formatarQuando = iso =>
+  new Date(iso).toLocaleString('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'America/Sao_Paulo',
+  });
+
 export const rotuloStatus = (t, status) =>
   status ? t(`RAMON.PLANNER.STATUS.${status.toUpperCase()}`) : '—';
 
@@ -142,20 +149,35 @@ export const slotsDoFiltro = (dia, filtro) =>
 export const mencaoAtual = (texto, cursor) =>
   /(?:^|\s)@(\S*)$/.exec(texto.slice(0, cursor))?.[1] ?? null;
 
-// Prévia do grid do Instagram: peças dos horários e avulsas (sem reprovadas nem trial reel, que só não seguidores veem), data mais nova primeiro.
-// A data é a do agendamento; sem ela, a do dia em que a peça está.
-export const gradeInstagram = dias =>
+export const hojeBr = () =>
+  new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+// Prévia do grid do Instagram, data mais nova primeiro: publicadas + planejadas (o que vem: data de hoje em diante
+// e fora de rascunho/reprovada/falhou). Sem trial reel, que só não seguidores veem.
+// A data é a do agendamento (dia de São Paulo); sem ela, a do dia em que a peça está.
+const FORA_DO_GRID = ['rascunho', 'reprovado', 'falhou'];
+export const gradeInstagram = (dias, hoje = hojeBr()) =>
   dias
     .flatMap(d =>
       [...d.slots.map(s => s.peca), ...d.avulsas]
         .filter(
           p =>
-            p &&
-            p.status !== 'reprovado' &&
-            p.formato !== 'trial_reel' &&
-            !(p.tipo === 'reel' && p.trial)
+            p && p.formato !== 'trial_reel' && !(p.tipo === 'reel' && p.trial)
         )
-        .map(peca => ({ peca, quando: peca.agendado_para || d.data }))
+        .map(peca => ({
+          peca,
+          quando: peca.agendado_para || d.data,
+          dia: peca.agendado_para
+            ? new Date(peca.agendado_para).toLocaleDateString('en-CA', {
+                timeZone: 'America/Sao_Paulo',
+              })
+            : d.data,
+        }))
+        .filter(
+          ({ peca, dia }) =>
+            peca.status === 'publicado' ||
+            (!FORA_DO_GRID.includes(peca.status) && dia >= hoje)
+        )
     )
     .sort((a, b) => (a.quando < b.quando ? 1 : -1))
     .map(({ peca }) => ({ peca, planejada: peca.status !== 'publicado' }));
