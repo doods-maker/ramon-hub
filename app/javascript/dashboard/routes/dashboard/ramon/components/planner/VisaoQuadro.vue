@@ -236,6 +236,7 @@ defineExpose({ carregar });
               v-if="coluna.key === 'pauta'"
               data-testid="aprovar-pauta"
               sm
+              class="max-sm:!h-11"
               :disabled="ocupado"
               :label="t('RAMON.PLANNER.QUADRO.APROVAR_PAUTA')"
               @click.stop="aprovarPauta(peca)"
@@ -244,6 +245,7 @@ defineExpose({ carregar });
               v-if="coluna.key === 'prontas' && tokenIg"
               data-testid="aprovar-agendar"
               sm
+              class="max-sm:!h-11"
               :disabled="ocupado"
               :label="t('RAMON.PLANNER.QUADRO.APROVAR_AGENDAR')"
               @click.stop="pedirAgendar(peca)"
@@ -253,7 +255,7 @@ defineExpose({ carregar });
               ghost
               slate
               sm
-              class="ms-auto"
+              class="ms-auto max-sm:!size-11"
               icon="i-lucide-link"
               :title="t('RAMON.PLANNER.REVISAO.LINK_GERAR')"
               @click.stop="copiarLink(peca)"

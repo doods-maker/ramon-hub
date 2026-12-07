@@ -12,6 +12,7 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import VisaoMes from '../components/planner/VisaoMes.vue';
 import VisaoSemana from '../components/planner/VisaoSemana.vue';
 import VisaoLista from '../components/planner/VisaoLista.vue';
+import VisaoGrid from '../components/planner/VisaoGrid.vue';
 import VisaoQuadro from '../components/planner/VisaoQuadro.vue';
 import EventoJanela from '../components/planner/EventoJanela.vue';
 import IdeiaJanela from '../components/planner/IdeiaJanela.vue';
@@ -56,6 +57,8 @@ const eventoAberto = ref(null); // { data, evento | null }
 const ideiaAberta = ref(false);
 const quadro = ref(null);
 const noQuadro = computed(() => visao.value === 'quadro');
+// Quadro e Grid têm período próprio: sem navegação de mês, filtro nem faixa da fila.
+const semNavegacao = computed(() => ['quadro', 'grid'].includes(visao.value));
 // Token do IG e status das peças (índice do Conteúdo): o Quadro avisa a cada recarga; nas outras visões
 // busca uma vez ao abrir a primeira peça (e de novo quando algo muda na gaveta).
 // Falha fechado: sem saber (busca pendente ou falha), assume sem token.
@@ -214,7 +217,7 @@ onMounted(() => {
         </button>
       </nav>
       <div
-        v-if="!noQuadro"
+        v-if="!semNavegacao"
         class="flex w-full items-center justify-between gap-2 sm:ms-auto sm:w-auto sm:justify-start"
       >
         <Button
@@ -248,7 +251,7 @@ onMounted(() => {
     </div>
 
     <div
-      v-if="!noQuadro"
+      v-if="!semNavegacao"
       class="flex flex-wrap gap-1.5"
       role="group"
       :aria-label="t('RAMON.PLANNER.FILTRO')"
@@ -270,7 +273,7 @@ onMounted(() => {
       </button>
     </div>
 
-    <FaixaFila v-if="!noQuadro" :fila="dados?.fila" />
+    <FaixaFila v-if="!semNavegacao" :fila="dados?.fila" />
 
     <VisaoQuadro
       v-if="noQuadro"
@@ -278,6 +281,11 @@ onMounted(() => {
       :pode-editar="!!dados?.pode_editar"
       @abrir="alvo = $event"
       @carregado="aoCarregarQuadro"
+    />
+    <VisaoGrid
+      v-else-if="visao === 'grid' && dados"
+      :dias="dados.dias"
+      @abrir="alvo = $event"
     />
     <div
       v-else-if="dados"

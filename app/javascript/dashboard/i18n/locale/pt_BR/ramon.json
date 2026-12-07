@@ -3161,7 +3161,13 @@
         "MES": "Mês",
         "SEMANA": "Semana",
         "LISTA": "Lista",
-        "QUADRO": "Quadro"
+        "QUADRO": "Quadro",
+        "GRID": "Grid"
+      },
+      "GRID": {
+        "PLANEJADA": "planejada",
+        "VAZIO": "Nenhuma peça neste período.",
+        "ABRIR_POST": "Abrir o post no Instagram"
       },
       "MES_ANTERIOR": "Mês anterior",
       "MES_PROXIMO": "Próximo mês",

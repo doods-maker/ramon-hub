@@ -13,6 +13,7 @@ import {
   rotuloStatus,
   ddmm,
   mencaoAtual,
+  gradeInstagram,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -55,7 +56,7 @@ describe('planner', () => {
   });
 
   it('visaoInicial', () => {
-    expect(VISOES).toEqual(['mes', 'semana', 'lista', 'quadro']);
+    expect(VISOES).toEqual(['mes', 'semana', 'lista', 'quadro', 'grid']);
     expect(visaoInicial('xyz', 390)).toBe('lista');
     expect(visaoInicial('xyz', 1200)).toBe('mes');
     expect(visaoInicial('semana', 390)).toBe('semana');
@@ -132,5 +133,33 @@ describe('planner', () => {
     expect(mencaoAtual('oi @Tam', 7)).toBe('Tam');
     expect(mencaoAtual('oi Tam', 6)).toBeNull();
     expect(mencaoAtual('oi @', 4)).toBe('');
+  });
+
+  it('gradeInstagram: mais nova no topo, planejadas marcadas, sem reprovadas', () => {
+    const p = (id, status, agendado_para = null) => ({
+      id,
+      status,
+      agendado_para,
+    });
+    const dias = [
+      {
+        data: '2026-12-01',
+        slots: [{ peca: p(1, 'publicado', '2026-12-01T15:00:00Z') }],
+        avulsas: [p(2, 'reprovado')],
+      },
+      {
+        data: '2026-12-09',
+        slots: [
+          { peca: null },
+          { peca: p(3, 'agendado', '2026-12-09T15:00:00Z') },
+        ],
+        avulsas: [p(4, 'montado')],
+      },
+    ];
+    expect(gradeInstagram(dias).map(g => [g.peca.id, g.planejada])).toEqual([
+      [3, true],
+      [4, true],
+      [1, false],
+    ]);
   });
 });

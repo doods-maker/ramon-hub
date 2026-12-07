@@ -396,6 +396,23 @@ describe('Planner', () => {
     );
   });
 
+  it('aba Grid pede 45 dias para trás e 30 para frente e esconde a navegação do mês', async () => {
+    route.query = { dia: '2027-01-05' };
+    porPeriodo([{ ...cheio, inicio: '2027-01-03T15:00:00Z' }]);
+    const w = await montar();
+    await w.get('[data-testid="aba-grid"]').trigger('click');
+    await flushPromises();
+    expect(RamonPlannerAPI.periodo).toHaveBeenLastCalledWith(
+      '2026-11-21',
+      '2027-02-04'
+    );
+    expect(w.find('[data-testid="visao-grid"]').exists()).toBe(true);
+    expect(w.find('[data-testid="mes-proximo"]').exists()).toBe(false);
+    expect(replace).toHaveBeenCalledWith({
+      query: { dia: '2027-01-05', visao: 'grid' },
+    });
+  });
+
   it('Semana: buraco aceita drop do mesmo formato e mostra a linha do Story', async () => {
     porPeriodo([{ ...vazio, inicio: '2026-12-08T15:00:00Z' }]);
     const w = await montar();

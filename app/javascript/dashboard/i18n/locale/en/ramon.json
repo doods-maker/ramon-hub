@@ -3171,7 +3171,13 @@
         "MES": "Month",
         "SEMANA": "Week",
         "LISTA": "List",
-        "QUADRO": "Board"
+        "QUADRO": "Board",
+        "GRID": "Grid"
+      },
+      "GRID": {
+        "PLANEJADA": "planned",
+        "VAZIO": "No pieces in this period.",
+        "ABRIR_POST": "Open the post on Instagram"
       },
       "MES_ANTERIOR": "Previous month",
       "MES_PROXIMO": "Next month",

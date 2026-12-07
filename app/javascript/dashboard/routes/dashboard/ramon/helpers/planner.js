@@ -1,8 +1,7 @@
 // Regras puras do Planner. Datas ISO (YYYY-MM-DD) via Date.UTC, sem fuso nem lib.
-// ponytail: 'grid' entra em VISOES na tarefa 18.
 import { TOM } from './ui';
 
-export const VISOES = ['mes', 'semana', 'lista', 'quadro'];
+export const VISOES = ['mes', 'semana', 'lista', 'quadro', 'grid'];
 
 const DIA = 86400000;
 const toMs = iso => {
@@ -142,3 +141,15 @@ export const slotsDoFiltro = (dia, filtro) =>
 // Pedaço depois do "@" sob o cursor ('oi @Tam', 7 -> 'Tam'); sem menção, null.
 export const mencaoAtual = (texto, cursor) =>
   /(?:^|\s)@(\S*)$/.exec(texto.slice(0, cursor))?.[1] ?? null;
+
+// Prévia do grid do Instagram: peças dos horários e avulsas (sem reprovadas), data mais nova primeiro.
+// A data é a do agendamento; sem ela, a do dia em que a peça está.
+export const gradeInstagram = dias =>
+  dias
+    .flatMap(d =>
+      [...d.slots.map(s => s.peca), ...d.avulsas]
+        .filter(p => p && p.status !== 'reprovado')
+        .map(peca => ({ peca, quando: peca.agendado_para || d.data }))
+    )
+    .sort((a, b) => (a.quando < b.quando ? 1 : -1))
+    .map(({ peca }) => ({ peca, planejada: peca.status !== 'publicado' }));
