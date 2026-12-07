@@ -11,7 +11,15 @@ const HORA = new Intl.DateTimeFormat('pt-BR', {
 // Nomes da hora da linha (Ontem, Dom…Sáb): um lugar só para LinhaConversa e ChatList.
 export const nomesDaHora = t => ({
   ontem: t('RAMON.EQUIPE.ONTEM'),
-  dias: Array.from({ length: 7 }, (_, i) => t(`RAMON.LISTA.DIAS.${i}`)),
+  dias: [
+    t('RAMON.LISTA.DIAS.0'),
+    t('RAMON.LISTA.DIAS.1'),
+    t('RAMON.LISTA.DIAS.2'),
+    t('RAMON.LISTA.DIAS.3'),
+    t('RAMON.LISTA.DIAS.4'),
+    t('RAMON.LISTA.DIAS.5'),
+    t('RAMON.LISTA.DIAS.6'),
+  ],
 });
 
 // Hora da linha: hoje "HH:mm"; ontem; 2 a 6 dias atrás o dia da semana; 7+ "dd/MM".
@@ -32,7 +40,7 @@ export const horaDaLista = (segundos, agoraMs, nomes) => {
 // "primeira resposta" humana e o selo viraria "+h:mm" vermelho falso.
 export const prazoDaConversa = (chat, inbox, agoraMs = Date.now()) => {
   if (!inbox?.auto_create_lead || chat?.status !== 'open') return null;
-  if (chat.first_reply_created_at) return null;
+  if (!chat.created_at || chat.first_reply_created_at) return null;
   const sla = inbox.first_response_sla_minutes || 5;
   const prazo = (chat.created_at + sla * 60) * 1000;
   return agoraMs - prazo > 86400000 ? null : prazo;

@@ -185,3 +185,10 @@ export const VALOR_DADO =
 // quem usa. Usado por AvatarIniciais tipo="ia", sino/notificações e Assistente.
 export const AVATAR_IA =
   'rounded-[25%] bg-n-ia text-[rgb(var(--ramon-ia-robo))]';
+
+// P04 (lista de conversas); o P01 deixou para o pacote de tela.
+// Chip neutro: caixa, etapa (com bolinha) e assunto do escritório.
+export const CHIP_ETAPA =
+  'inline-flex h-5 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-md bg-n-sunken px-1.5 text-xs font-medium text-n-slate-11';
+// Selo de não lidas (D12): verde translúcido do WhatsApp.
+export const SELO_NAO_LIDA = `${TOM.verde} inline-grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-[5px] font-mono text-[11px] font-semibold leading-none tabular-nums`;

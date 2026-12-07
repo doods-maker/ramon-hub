@@ -1,0 +1,236 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { getLastMessage } from 'dashboard/helper/conversationHelper';
+import MessagePreview from 'dashboard/components/widgets/conversation/MessagePreview.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import AvatarIniciais from '../AvatarIniciais.vue';
+import SeloWhats from '../SeloWhats.vue';
+import SeloPrazo from './SeloPrazo.vue';
+import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
+import {
+  assuntoDoEscritorio,
+  horaDaLista,
+  nomesDaHora,
+  prazoDaConversa,
+  quemAtendeNaLinha,
+} from '../../helpers/listaConversas';
+import { CHIP_ETAPA, SELO_NAO_LIDA } from '../../helpers/ui';
+
+const props = defineProps({
+  chat: { type: Object, required: true },
+  inbox: { type: Object, default: () => ({}) },
+  nome: { type: String, default: '' },
+  ativa: { type: Boolean, default: false },
+  marcada: { type: Boolean, default: false },
+});
+
+const emit = defineEmits([
+  'click',
+  'contextmenu',
+  'selectConversation',
+  'deSelectConversation',
+]);
+
+const { t } = useI18n();
+
+const nomeFinal = computed(
+  () => props.nome || props.chat.meta?.sender?.name || ''
+);
+const voce = computed(() => `${t('RAMON.EQUIPE.VOCE')}: `);
+const naoLidas = computed(() => props.chat.unread_count || 0);
+
+// ponytail: Date.now() só recalcula quando a conversa muda (como a hora da Equipe); o selo anda pelo relógio da lista
+const hora = computed(() =>
+  horaDaLista(props.chat.timestamp, Date.now(), nomesDaHora(t))
+);
+const prazoEm = computed(() =>
+  prazoDaConversa(props.chat, props.inbox, Date.now())
+);
+
+const ultima = computed(() => getLastMessage(props.chat));
+const privada = computed(() => !!ultima.value?.private);
+const enviada = computed(
+  () => ultima.value?.message_type === 1 && !privada.value
+);
+
+const lead = computed(() =>
+  props.inbox?.portaria_enabled ? null : props.chat.ramon_lead
+);
+const assunto = computed(() => assuntoDoEscritorio(props.chat, props.inbox));
+const ICONE_ASSUNTO = {
+  meu_processo: 'i-lucide-scale',
+  recepcao: 'i-lucide-concierge-bell',
+};
+const rotuloAssunto = computed(() =>
+  assunto.value === 'meu_processo'
+    ? t('RAMON.LISTA.ASSUNTO.meu_processo')
+    : t('RAMON.LISTA.ASSUNTO.recepcao')
+);
+
+const responsavel = computed(() => {
+  const r = quemAtendeNaLinha(props.chat, props.inbox);
+  if (r?.tipo !== 'ia') return r;
+  return {
+    ...r,
+    nome:
+      r.rotulo === 'IA_ANDAMENTO'
+        ? t('RAMON.LISTA.IA_ANDAMENTO')
+        : t('RAMON.LISTA.IA_ATENDENDO'),
+  };
+});
+
+const whats = computed(() => props.inbox?.channel_type === 'Channel::Whatsapp');
+const anelWhats = computed(() =>
+  props.ativa
+    ? 'ring-n-selected shadow-[0_0_0_2px_rgb(var(--surface-1))]'
+    : 'ring-n-surface-1'
+);
+
+const horaCor = computed(() => {
+  if (naoLidas.value > 0) return 'text-n-slate-12 font-medium';
+  return props.ativa ? 'text-n-slate-11' : 'text-n-slate-10';
+});
+const previaCor = computed(() =>
+  naoLidas.value > 0 ? 'text-n-slate-12 font-medium' : 'text-n-slate-11'
+);
+const tese = computed(() =>
+  props.ativa ? 'text-n-slate-11' : 'text-n-slate-10'
+);
+
+// Seleção em lote pelo avatar (checkbox sobre o avatar, como o cartão antigo).
+const sobAvatar = ref(false);
+const selecionada = computed({
+  get: () => props.marcada,
+  set: marcar => {
+    if (marcar) emit('selectConversation', props.chat.id, props.inbox.id);
+    else emit('deSelectConversation', props.chat.id, props.inbox.id);
+  },
+});
+</script>
+
+<template>
+  <div
+    data-testid="linha-conversa"
+    tabindex="0"
+    class="conversation relative grid h-[88px] cursor-pointer grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3 border-b border-n-weak px-3 outline-none focus-visible:ring-[1.5px] focus-visible:ring-inset focus-visible:ring-n-brand"
+    :class="{
+      'active bg-n-alpha-2': ativa,
+      'selected bg-n-slate-2': marcada && !ativa,
+      'hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3': !ativa && !marcada,
+    }"
+    @click="emit('click', $event)"
+    @contextmenu="emit('contextmenu', $event)"
+    @keydown.enter.self="emit('click', $event)"
+  >
+    <div
+      data-testid="linha-avatar"
+      class="relative size-10"
+      @mouseenter="sobAvatar = true"
+      @mouseleave="sobAvatar = false"
+    >
+      <AvatarIniciais :nome="nomeFinal" :tamanho="40" tipo="pessoa" />
+      <label
+        v-if="sobAvatar || marcada"
+        class="absolute inset-0 z-10 flex cursor-pointer items-center justify-center rounded-full backdrop-blur-[2px]"
+        @click.stop
+      >
+        <Checkbox v-model="selecionada" />
+      </label>
+      <SeloWhats
+        v-if="whats"
+        class="absolute -bottom-[3px] -right-[3px]"
+        :anel="anelWhats"
+      />
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-0.5">
+      <div class="flex min-w-0 items-center gap-2">
+        <span
+          data-testid="linha-nome"
+          :title="nomeFinal"
+          class="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-n-slate-12"
+        >
+          {{ nomeFinal }}
+        </span>
+        <span
+          data-testid="linha-hora"
+          class="shrink-0 font-mono text-xs leading-4 tabular-nums"
+          :class="horaCor"
+        >
+          {{ hora }}
+        </span>
+      </div>
+
+      <div class="flex min-w-0 items-center gap-2">
+        <p
+          data-testid="linha-previa"
+          class="min-w-0 flex-1 truncate text-[13px] leading-5"
+          :class="previaCor"
+        >
+          <template v-if="ultima">
+            <span
+              v-if="privada"
+              class="i-lucide-lock me-1 inline-block size-3 align-[-1px]"
+              aria-hidden="true"
+            />
+            <template v-if="enviada">{{ voce }}</template>
+            <MessagePreview
+              class="inline"
+              :message="ultima"
+              :show-message-type="false"
+            />
+          </template>
+          <template v-else>{{ t('RAMON.LISTA.SEM_MENSAGEM') }}</template>
+        </p>
+        <span
+          v-if="naoLidas > 0"
+          data-testid="selo-nao-lidas"
+          :class="SELO_NAO_LIDA"
+        >
+          {{ naoLidas > 9 ? t('CHAT_LIST.UNREAD_COUNT_OVERFLOW') : naoLidas }}
+        </span>
+      </div>
+
+      <div data-testid="linha-3" class="flex h-5 min-w-0 items-center gap-1.5">
+        <span v-if="assunto" data-testid="chip-assunto" :class="CHIP_ETAPA">
+          <span
+            :class="ICONE_ASSUNTO[assunto]"
+            class="size-3"
+            aria-hidden="true"
+          />
+          {{ rotuloAssunto }}
+        </span>
+        <template v-else-if="lead?.stage_name">
+          <span data-testid="chip-etapa" :class="CHIP_ETAPA">
+            <span
+              class="ramon-stage-dot size-1.5 shrink-0 rounded-full"
+              :style="{ '--stage': lead.stage_color || DEFAULT_STAGE_COLOR }"
+            />
+            {{ lead.stage_name }}
+          </span>
+          <span
+            v-if="lead.thesis_name"
+            class="min-w-0 truncate text-xs leading-4"
+            :class="tese"
+          >
+            {{ lead.thesis_name }}
+          </span>
+        </template>
+        <div class="ml-auto flex shrink-0 items-center gap-1.5">
+          <SeloPrazo v-if="prazoEm" :prazo-em="prazoEm" />
+          <span v-if="responsavel?.tipo === 'ia'" data-testid="resp-ia">
+            <AvatarIniciais :nome="responsavel.nome" :tamanho="20" tipo="ia" />
+          </span>
+          <span v-else-if="responsavel" data-testid="resp-pessoa">
+            <AvatarIniciais
+              :nome="responsavel.nome"
+              :tamanho="20"
+              tipo="pessoa"
+            />
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

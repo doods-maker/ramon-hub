@@ -96,6 +96,11 @@ describe('prazoDaConversa', () => {
     expect(prazoDaConversa(aberta, inbox, prazo + 86400000)).not.toBeNull();
     expect(prazoDaConversa(aberta, inbox, prazo + 86401000)).toBeNull();
   });
+  it('sem created_at → null (evita NaN:NaN)', () => {
+    expect(
+      prazoDaConversa({ ...aberta, created_at: undefined }, inbox, AGORA)
+    ).toBeNull();
+  });
 });
 
 describe('estadoDoPrazo', () => {

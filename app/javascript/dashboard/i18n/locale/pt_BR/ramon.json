@@ -190,6 +190,29 @@
         "DA_CAIXA": "Assistente da caixa"
       }
     },
+    "LISTA": {
+      "DIAS": {
+        "0": "Dom",
+        "1": "Seg",
+        "2": "Ter",
+        "3": "Qua",
+        "4": "Qui",
+        "5": "Sex",
+        "6": "Sáb"
+      },
+      "IA_ATENDENDO": "IA atendendo",
+      "IA_ANDAMENTO": "IA de andamento",
+      "ASSUNTO": {
+        "meu_processo": "Meu processo",
+        "recepcao": "Recepção"
+      },
+      "PRAZO": {
+        "TITULO": "Prazo da 1ª resposta",
+        "FALTA": "Prazo da 1ª resposta: falta {min} min {seg} s | Prazo da 1ª resposta: faltam {min} min {seg} s",
+        "VENCIDO": "Prazo da 1ª resposta vencido há {min} min {seg} s"
+      },
+      "SEM_MENSAGEM": "Sem mensagens"
+    },
     "EQUIPE": {
       "NOVA_CONVERSA": "Nova conversa",
       "BUSCAR_COLEGA": "Pesquisar nome",

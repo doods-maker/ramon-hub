@@ -190,6 +190,29 @@
         "DA_CAIXA": "Inbox assistant"
       }
     },
+    "LISTA": {
+      "DIAS": {
+        "0": "Sun",
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat"
+      },
+      "IA_ATENDENDO": "AI handling",
+      "IA_ANDAMENTO": "Case progress AI",
+      "ASSUNTO": {
+        "meu_processo": "My case",
+        "recepcao": "Reception"
+      },
+      "PRAZO": {
+        "TITULO": "First reply deadline",
+        "FALTA": "First reply deadline: {min} min {seg} s left | First reply deadline: {min} min {seg} s left",
+        "VENCIDO": "First reply deadline passed {min} min {seg} s ago"
+      },
+      "SEM_MENSAGEM": "No messages yet"
+    },
     "EQUIPE": {
       "NOVA_CONVERSA": "New chat",
       "BUSCAR_COLEGA": "Search name",

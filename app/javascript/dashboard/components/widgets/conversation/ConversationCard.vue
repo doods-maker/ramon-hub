@@ -12,6 +12,7 @@ import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard
 import SLACardLabel from './components/SLACardLabel.vue';
 import VoiceCallStatus from './VoiceCallStatus.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import LinhaConversa from 'dashboard/routes/dashboard/ramon/components/conversation/LinhaConversa.vue';
 import LeadLinhaCard from 'dashboard/routes/dashboard/ramon/components/conversation/LeadLinhaCard.vue';
 import { semEtiquetasDoLead } from 'dashboard/routes/dashboard/ramon/helpers/leadNaConversa';
 import {
@@ -147,7 +148,25 @@ watch(
 </script>
 
 <template>
+  <!-- FORK(ramon): linha de 88 da lista (visual LiderHub P04) -->
+  <LinhaConversa
+    v-if="!equipe && !compact"
+    :chat="chat"
+    :inbox="inbox"
+    :nome="nomeCard"
+    :ativa="isActiveChat"
+    :marcada="selected"
+    @click="$emit('click', $event)"
+    @contextmenu="$emit('contextmenu', $event)"
+    @select-conversation="
+      (id, inboxId) => $emit('selectConversation', id, inboxId)
+    "
+    @de-select-conversation="
+      (id, inboxId) => $emit('deSelectConversation', id, inboxId)
+    "
+  />
   <div
+    v-else
     class="relative flex items-start flex-grow-0 flex-shrink-0 w-auto max-w-full py-0 cursor-pointer conversation border-b border-n-weak hover:border-n-surface-1 hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3 group hover:z-[1] before:content-[none] before:absolute before:-top-px before:inset-x-0 before:h-px before:bg-n-surface-1 before:pointer-events-none hover:before:content-['']"
     :class="{
       'active animate-card-select bg-n-alpha-2 shadow-[inset_2px_0_0_rgb(var(--blue-9))] !border-n-surface-1':
