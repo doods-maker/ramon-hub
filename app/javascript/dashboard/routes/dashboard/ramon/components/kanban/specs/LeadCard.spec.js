@@ -231,7 +231,9 @@ describe('LeadCard.vue', () => {
       const pill = wrapper.find('[data-testid="sla-pill"]');
       expect(pill.exists()).toBe(true);
       expect(pill.text()).toBe('41min');
-      expect(pill.classes()).toContain('text-n-amber-11');
+      expect(pill.classes()).toContain(
+        'text-[rgb(var(--ramon-atencao-texto))]'
+      );
       // dentro do SLA não muda a borda nem mostra o CTA
       expect(wrapper.classes()).not.toContain('border-l-n-ruby-9');
     });
@@ -322,7 +324,9 @@ describe('LeadCard.vue', () => {
       const pill = wrapper.find('[data-testid="sla-pill"]');
       expect(pill.exists()).toBe(true);
       expect(pill.text()).toContain('12min');
-      expect(pill.classes()).toContain('text-n-teal-11');
+      expect(pill.classes()).toContain(
+        'text-[rgb(var(--ramon-sucesso-texto))]'
+      );
     });
 
     it('lead sem sla não mostra pill nem CTA', () => {

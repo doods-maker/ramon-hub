@@ -86,14 +86,14 @@ it.each([
     { to_value: 'Fechado' },
     'ganho',
     'i-lucide-trophy',
-    'text-n-teal-11',
+    'text-[rgb(var(--ramon-sucesso-texto))]',
   ],
   [
     'stage_changed',
     { to_value: 'Perdido' },
     'perda',
     'i-lucide-x',
-    'text-n-ruby-11',
+    'text-[rgb(var(--ramon-perigo-texto))]',
   ],
   [
     'note_added',
@@ -107,7 +107,7 @@ it.each([
     { to_value: '18500' },
     'campo',
     'i-lucide-plus',
-    'text-n-teal-11',
+    'text-[rgb(var(--ramon-sucesso-texto))]',
   ],
   [
     'closer_changed',
@@ -116,7 +116,13 @@ it.each([
     'i-lucide-user',
     'text-n-iris-11',
   ],
-  ['meeting_scheduled', {}, 'reuniao', 'i-lucide-calendar', 'text-n-amber-11'],
+  [
+    'meeting_scheduled',
+    {},
+    'reuniao',
+    'i-lucide-calendar',
+    'text-[rgb(var(--ramon-atencao-texto))]',
+  ],
   ['esteira_done', {}, 'outro', 'i-lucide-dot', 'text-n-slate-11'],
 ])('%s %o → ícone %s', async (kind, extra, grupo, icone, cor) => {
   const [linha] = await linhas([atividade(1, kind, extra)]);

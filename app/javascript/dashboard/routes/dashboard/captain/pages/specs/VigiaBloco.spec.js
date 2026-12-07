@@ -70,8 +70,12 @@ describe('Vigia: conversa e gravidade (I-WD3, I-WD4)', () => {
       { ...ITEM, lead_id: 13, tentativas: 3 },
     ]);
     const chips = wrapper.findAll('[data-testid="watchdog-tentativas"]');
-    expect(chips[0].classes()).toContain('text-n-amber-11');
-    expect(chips[1].classes()).toContain('text-n-ruby-11');
+    expect(chips[0].classes()).toContain(
+      'text-[rgb(var(--ramon-atencao-texto))]'
+    );
+    expect(chips[1].classes()).toContain(
+      'text-[rgb(var(--ramon-perigo-texto))]'
+    );
   });
 
   it('sem conversa, sem botão', async () => {
