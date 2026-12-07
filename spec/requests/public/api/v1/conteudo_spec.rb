@@ -58,11 +58,13 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(account.pecas.where(slot_id: slot.id).count).to eq 3
     end
 
-    it 'reel com slot_id não passa pelo limite' do
+    it 'reel com slot_id cria mesmo com 3 opções no horário', :aggregate_failures do
       3.times { |i| create(:peca, account: account, slot_id: slot.id, status: 'rascunho', slug: "x#{i}") }
-      reel = { slug: 'r1', rodada: '2026-10-01', tipo: 'reel', gancho: 'G', slot_id: slot.id, video_url: 'https://x.test/v.mp4' }
+      reel = { slug: 'r1', rodada: '2026-10-01', tipo: 'reel', gancho: 'G', slot_id: slot.id,
+               video_url: 'https://m/r.mp4', capa: 'https://m/capa.jpg', legenda: 'L' }
       post '/public/api/v1/conteudo/pecas', params: reel.to_json, headers: headers
-      expect(response.parsed_body['error']).not_to eq erro
+      expect(response).to have_http_status(:created)
+      expect(account.pecas.find_by!(slug: 'r1')).to have_attributes(tipo: 'reel', slot_id: slot.id)
     end
   end
 
