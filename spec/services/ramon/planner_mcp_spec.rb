@@ -30,9 +30,9 @@ RSpec.describe Ramon::PlannerMcp do
     expect { executar('planner_criar_rascunho', slot_id: reel.id, gancho: 'G', conteudo: conteudo) }
       .to raise_error(ArgumentError, 'Reel continua pelo motor.')
     ocupado = slot
-    create(:peca, account: account, slot_id: ocupado.id, status: 'rascunho')
+    create(:peca, account: account, slot_id: ocupado.id, status: 'montado')
     expect { executar('planner_criar_rascunho', slot_id: ocupado.id, gancho: 'G', conteudo: conteudo) }
-      .to raise_error(ArgumentError, 'Horário já tem peça.')
+      .to raise_error(ArgumentError, 'Horário já tem 3 opções ou peça em andamento.')
     passado = slot(inicio: 2.days.ago)
     expect { executar('planner_criar_rascunho', slot_id: passado.id, gancho: 'G', conteudo: conteudo) }
       .to raise_error(ArgumentError, 'Horário já passou.')
@@ -41,12 +41,20 @@ RSpec.describe Ramon::PlannerMcp do
       .to raise_error(ArgumentError, 'conteudo obrigatório')
   end
 
-  it 'segunda chamada no mesmo horário não cria segundo rascunho', :aggregate_failures do
+  it 'aceita até 3 opções no mesmo horário e recusa a 4ª', :aggregate_failures do
     s = slot
-    executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G', conteudo: conteudo)
-    expect { executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G2', conteudo: conteudo) }
-      .to raise_error(ArgumentError, 'Horário já tem peça.')
-    expect(account.pecas.count).to eq(1)
+    3.times { |i| executar('planner_criar_rascunho', slot_id: s.id, gancho: "G#{i}", conteudo: conteudo) }
+    expect { executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G4', conteudo: conteudo) }
+      .to raise_error(ArgumentError, 'Horário já tem 3 opções ou peça em andamento.')
+    expect(account.pecas.where(slot_id: s.id, status: 'rascunho').count).to eq(3)
+    expect(account.pecas.count).to eq(3)
+  end
+
+  it 'recusa nova opção quando há peça aprovada ligada ao horário' do
+    s = slot
+    create(:peca, account: account, slot_id: s.id, status: 'aprovado')
+    expect { executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G', conteudo: conteudo) }
+      .to raise_error(ArgumentError, 'Horário já tem 3 opções ou peça em andamento.')
   end
 
   it 'gravar_roteiro grava em Reel futuro e deixa o roteiro não aprovado', :aggregate_failures do
@@ -83,13 +91,6 @@ RSpec.describe Ramon::PlannerMcp do
     expect(saida[:fila]).to eq(dias_cobertos: 3, ate: '2026-12-09', faltam: 2, aviso: true, sem_plano: false)
   end
 
-  it 'criar_rascunho em horário que o planner não enxerga não diz que já tem peça' do
-    s = slot
-    allow(Ramon::Planner).to receive(:periodo).and_return(dias: [], sem_data: [], fila: {})
-    expect { executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G', conteudo: conteudo) }
-      .to raise_error(ArgumentError, 'Horário não encontrado no planner.')
-  end
-
   it 'slot e peça de outra conta viram ArgumentError', :aggregate_failures do
     alheio = create(:conteudo_slot, account: create(:account), formato: 'reel')
     peca = create(:peca, account: create(:account))
@@ -104,16 +105,33 @@ RSpec.describe Ramon::PlannerMcp do
     expect { executar('planner_nota', peca_id: peca.id, slot_id: slot.id, texto: 'x') }.to raise_error(ArgumentError, /exatamente um/)
   end
 
-  it 'slots_livres só traz futuros vazios do formato', :aggregate_failures do
+  it 'slots_livres só traz futuros com espaço do formato', :aggregate_failures do
     livre = slot(inicio: 2.days.from_now.change(hour: 12))
     slot(formato: 'estatico', inicio: 3.days.from_now.change(hour: 12))
     ocupado = slot(inicio: 4.days.from_now.change(hour: 12))
-    create(:peca, account: account, slot_id: ocupado.id, status: 'rascunho')
+    create(:peca, account: account, slot_id: ocupado.id, status: 'aprovado')
     slot(inicio: 1.day.ago)
     achados = executar('planner_slots_livres', formato: 'carrossel')
     expect(achados.pluck(:slot_id)).to include(livre.id)
     expect(achados.pluck(:formato).uniq).to eq(['carrossel'])
     expect(achados.size).to eq(1)
+  end
+
+  it 'slots_livres traz carrossel/estático com menos de 3 opções (com a contagem); reel só vazio', :aggregate_failures do
+    vazio, uma, duas, cheio, aprovado = Array.new(5) { |i| slot(inicio: (i + 2).days.from_now.change(hour: 12)) }
+    reel = slot(formato: 'reel', inicio: 8.days.from_now.change(hour: 12))
+    reel_ocupado = slot(formato: 'reel', inicio: 9.days.from_now.change(hour: 12))
+    { uma => 1, duas => 2, cheio => 3 }.each { |s, n| create_list(:peca, n, account: account, slot_id: s.id, status: 'rascunho') }
+    create(:peca, account: account, slot_id: aprovado.id, status: 'aprovado')
+    create(:peca, account: account, slot_id: aprovado.id, status: 'rascunho')
+    create(:peca, :reel, account: account, slot_id: reel_ocupado.id, status: 'rascunho')
+    achados = executar('planner_slots_livres', {}).to_h { |s| [s[:slot_id], s[:opcoes]] }
+    expect(achados).to eq(vazio.id => 0, uma.id => 1, duas.id => 2, reel.id => 0)
+  end
+
+  it 'criar_rascunho anuncia horário vazio ou com menos de 3 opções' do
+    tool = described_class::TOOLS.find { |t| t[:name] == 'planner_criar_rascunho' }
+    expect(tool[:description]).to include('com menos de 3 opções')
   end
 
   it 'periodo resume dias sem capa nem permalink e recusa mais de 31 dias', :aggregate_failures do

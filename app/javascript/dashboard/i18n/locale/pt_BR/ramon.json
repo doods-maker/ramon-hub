@@ -982,6 +982,7 @@
       "TRAVADA": "Montagem demorando — confira o worker",
       "FALHOU": "Publicação falhou",
       "APROVAR": "Aprovar",
+      "ESCOLHER_APROVAR": "Escolher esta e aprovar",
       "REPROVAR": "Reprovar",
       "NOTA_PLACEHOLDER": "Motivo (opcional)",
       "MONTANDO_INFO": "A peça está na fila de montagem. A prévia aparece aqui quando ficar pronta.",
@@ -3131,6 +3132,8 @@
     },
     "PLANNER": {
       "TITLE": "Planner",
+      "OPCOES": "{n} opções",
+      "OPCOES_DO_HORARIO": "Opções deste horário",
       "REVISAO": {
         "TITLE": "Revisão",
         "NOTAS": "Notas",

@@ -10,6 +10,7 @@ import {
   horaBr,
   mostraStory,
   notasDoSlot,
+  opcoesDoSlot,
   rotuloStatus,
   slotsDoFiltro,
   textoStory,
@@ -103,12 +104,13 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
           />
           <span class="text-xs text-n-slate-12">{{ s.peca.gancho }}</span>
           <span
-            v-if="notasDoSlot(s).notas"
+            v-if="notasDoSlot(s).notas || opcoesDoSlot(s)"
             class="flex flex-wrap items-center gap-1"
           >
             <SeloNotas
               :notas="notasDoSlot(s).notas"
               :novas="notasDoSlot(s).novas"
+              :opcoes="opcoesDoSlot(s)"
             />
           </span>
         </button>
@@ -135,12 +137,13 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
             {{ t('RAMON.PLANNER.SEMANA.BURACO') }}
           </span>
           <span
-            v-if="notasDoSlot(s).notas"
+            v-if="notasDoSlot(s).notas || opcoesDoSlot(s)"
             class="flex flex-wrap items-center gap-1"
           >
             <SeloNotas
               :notas="notasDoSlot(s).notas"
               :novas="notasDoSlot(s).novas"
+              :opcoes="opcoesDoSlot(s)"
             />
           </span>
         </button>

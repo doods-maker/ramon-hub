@@ -9,6 +9,7 @@ import {
   ddmm,
   horaBr,
   notasDoSlot,
+  opcoesDoSlot,
   rotuloStatus,
   tomStatus,
 } from '../../helpers/planner';
@@ -37,6 +38,7 @@ const linhas = computed(() =>
       formato: s.formato,
       peca: s.peca,
       ...notasDoSlot(s),
+      opcoes: opcoesDoSlot(s),
       alvo: alvoDoSlot(s),
     })),
     ...dia.avulsas.map(p => ({
@@ -120,7 +122,7 @@ const COLUNAS = ['DIA', 'HORA', 'FORMATO', 'TEMA', 'STATUS'];
               {{ l.peca ? l.peca.gancho : t('RAMON.PLANNER.LISTA.VAZIO') }}
             </button>
             <span class="ms-1.5 inline-flex items-center gap-1">
-              <SeloNotas :notas="l.notas" :novas="l.novas" />
+              <SeloNotas :notas="l.notas" :novas="l.novas" :opcoes="l.opcoes" />
             </span>
           </td>
           <td v-if="!l.evento" class="p-2.5 max-sm:p-0">

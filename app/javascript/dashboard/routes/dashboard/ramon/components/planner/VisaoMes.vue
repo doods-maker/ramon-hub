@@ -9,6 +9,7 @@ import {
   horaBr,
   mostraStory,
   notasDoSlot,
+  opcoesDoSlot,
   rotuloStatus,
   slotsDoFiltro,
   textoStory,
@@ -144,12 +145,13 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
               </span>
             </span>
             <span
-              v-if="notasDoSlot(s).notas"
+              v-if="notasDoSlot(s).notas || opcoesDoSlot(s)"
               class="flex flex-wrap items-center gap-1"
             >
               <SeloNotas
                 :notas="notasDoSlot(s).notas"
                 :novas="notasDoSlot(s).novas"
+                :opcoes="opcoesDoSlot(s)"
               />
             </span>
             <span v-if="s.peca" class="text-n-slate-12">

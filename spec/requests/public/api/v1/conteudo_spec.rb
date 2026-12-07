@@ -39,6 +39,35 @@ RSpec.describe 'Public Conteudo API', type: :request do
     expect(account.pecas.last.slot).to eq slot
   end
 
+  describe 'opções no mesmo horário' do
+    let(:slot) { create(:conteudo_slot, account: account, inicio: 3.days.from_now.change(hour: 12)) }
+    let(:erro) { 'Horário já tem 3 opções ou peça em andamento.' }
+
+    def enviar(slug) = post('/public/api/v1/conteudo/pecas', params: corpo.merge(slug: slug, slot_id: slot.id).to_json, headers: headers)
+
+    it 'aceita 3 slugs novos (201) e recusa o 4º (422); reenviar um existente segue 200', :aggregate_failures do
+      %w[a b c].each do |s|
+        enviar(s)
+        expect(response).to have_http_status(:created)
+      end
+      enviar('d')
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq erro
+      enviar('a')
+      expect(response).to have_http_status(:ok)
+      expect(account.pecas.where(slot_id: slot.id).count).to eq 3
+    end
+
+    it 'reel com slot_id cria mesmo com 3 opções no horário', :aggregate_failures do
+      3.times { |i| create(:peca, account: account, slot_id: slot.id, status: 'rascunho', slug: "x#{i}") }
+      reel = { slug: 'r1', rodada: '2026-10-01', tipo: 'reel', gancho: 'G', slot_id: slot.id,
+               video_url: 'https://m/r.mp4', capa: 'https://m/capa.jpg', legenda: 'L' }
+      post '/public/api/v1/conteudo/pecas', params: reel.to_json, headers: headers
+      expect(response).to have_http_status(:created)
+      expect(account.pecas.find_by!(slug: 'r1')).to have_attributes(tipo: 'reel', slot_id: slot.id)
+    end
+  end
+
   it 'slot de outra conta → 422' do
     slot = create(:conteudo_slot)
     post '/public/api/v1/conteudo/pecas', params: corpo.merge(slot_id: slot.id).to_json, headers: headers
@@ -225,6 +254,16 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(corpo['slots'].first).to include('formato' => 'reel', 'tem_roteiro' => true, 'novidade' => false)
       expect(corpo['recentes'].pluck('gancho')).to eq ['Gancho bom']
       expect(corpo['recentes'].first).to include('tese' => boa.tese, 'tipo' => 'carrossel', 'status' => 'rascunho')
+    end
+
+    it 'calendario diz se o horário aceita mais uma opção (só carrossel/estático com espaço)' do
+      zona = Time.find_zone('America/Sao_Paulo')
+      cheio = create(:conteudo_slot, account: account, inicio: zona.parse('2026-12-20 09:00'))
+      livre = create(:conteudo_slot, account: account, inicio: zona.parse('2026-12-20 12:00'))
+      reel = create(:conteudo_slot, account: account, formato: 'reel', inicio: zona.parse('2026-12-20 18:00'))
+      create_list(:peca, 3, account: account, slot_id: cheio.id, status: 'rascunho')
+      get url_calendario, params: { de: '2026-12-20', ate: '2026-12-20' }, headers: headers
+      expect(response.parsed_body['slots'].to_h { |s| [s['id'], s['aceita_opcao']] }).to eq(cheio.id => false, livre.id => true, reel.id => false)
     end
 
     it 'calendario com período inválido → 422' do

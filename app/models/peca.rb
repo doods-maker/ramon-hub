@@ -16,6 +16,8 @@ class Peca < ApplicationRecord
   # Quando a peça conta (calendário, anti-repetição): o agendamento ou, sem ele, a última mudança.
   QUANDO_SQL = 'COALESCE(agendado_para, updated_at)'.freeze
 
+  NOTA_OUTRA_OPCAO = 'Outra opção deste horário foi escolhida.'.freeze
+
   class TransicaoInvalida < StandardError; end
 
   belongs_to :account
@@ -46,6 +48,18 @@ class Peca < ApplicationRecord
       raise TransicaoInvalida, "#{status} → #{para}" unless Array(de).include?(status)
 
       update!(status: para, **attrs)
+    end
+  end
+
+  # Aprova esta opção e reprova as irmãs do horário. Trava o slot antes: duas aprovações simultâneas ficam em fila
+  # e a segunda já encontra a peça reprovada (TransicaoInvalida). As irmãs são lidas antes de aprovar: depois, esta
+  # peça já conta como "em outra etapa" e o horário deixa de ter opções.
+  def aprovar!
+    transaction do
+      slot&.lock!
+      irmas = slot_id ? Ramon::Planner.opcoes_do_slot(slot_id).where.not(id: id).to_a : []
+      transicionar!(de: 'rascunho', para: 'aprovado', erro: nil)
+      irmas.each { |irma| irma.transicionar!(de: 'rascunho', para: 'reprovado', nota_reprovacao: NOTA_OUTRA_OPCAO) }
     end
   end
 

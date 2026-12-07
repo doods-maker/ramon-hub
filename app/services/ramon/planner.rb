@@ -11,6 +11,8 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
   PECA_COBRE = %w[montado agendado publicando publicado].freeze
   STORY_COBRE = %w[montado agendado publicado].freeze
   TRAVADAS = %w[agendado publicando publicado].freeze
+  MAX_OPCOES = 3 # rascunhos por horário; aprovar um reprova as irmãs
+  MSG_LIMITE = "Horário já tem #{MAX_OPCOES} opções ou peça em andamento.".freeze
 
   class Ocupado < StandardError; end
 
@@ -25,7 +27,9 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     ini, fim = faixa_sp(de, ate, zona)
     slots = slots_entre(account, ini, fim)
     dias = montar_dias(account, slots, pecas_do_periodo(account, slots, ini, fim), (de..ate), zona)
-    sem = sem_data(account, slots.map(&:id), dias.flat_map { |d| d[:slots] }.filter_map { |sl| sl[:peca]&.dig(:id) })
+    cartoes = dias.flat_map { |d| d[:slots] }
+    usadas = cartoes.filter_map { |sl| sl[:peca]&.dig(:id) } + cartoes.flat_map { |sl| sl[:opcoes].pluck(:id) }
+    sem = sem_data(account, slots.map(&:id), usadas)
     anotar_notas(dias, sem)
     { dias: dias, sem_data: sem, ideias: ideias(account), fila: fila(account, agora, zona) }
   end
@@ -39,6 +43,7 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     slot.with_lock do
       raise Invalido, 'Só peça sem data entra no horário.' unless SEM_DATA.include?(peca.status) && peca.agendado_para.nil?
       raise Invalido, 'Formato diferente do horário.' unless formato_da(peca) == slot.formato
+      raise Ocupado, 'Horário já tem opções.' if opcoes_do_slot(slot.id).count >= 2
       raise Ocupado, 'Horário já tem peça.' unless slot_vazio?(slot)
 
       peca.update_columns(slot_id: slot.id) # rubocop:disable Rails/SkipsModelValidations -- sem tocar updated_at
@@ -61,6 +66,30 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     slots = slots_entre(slot.account, ini, fim) # o dia todo, como o periodo: o mesmo casamento decide o vazio
     vazio?(casar(slots, pecas_do_periodo(slot.account, slots, ini, fim), zona)[slot.id])
   end
+
+  # Rascunhos do quadro ligados ao horário (as "opções"), do mais antigo ao mais novo. Horário com peça em outra etapa
+  # não tem opções: os rascunhos que sobraram ali são peças soltas (sem data), não concorrentes.
+  def opcoes_do_slot(slot_id)
+    return Peca.none if em_andamento(slot_id).exists?
+
+    Peca.do_quadro.where(slot_id: slot_id, status: 'rascunho').order(:id)
+  end
+
+  # Mesma regra do opcoes_do_slot para peças já carregadas: { slot_id => [rascunhos por id] } dos horários com 2+ rascunhos
+  # e nenhuma peça em outra etapa (uma consulta para todos).
+  def opcoes_das_pecas(pecas)
+    grupos = pecas.select { |p| p.status == 'rascunho' && p.slot_id }.group_by(&:slot_id).select { |_, g| g.size > 1 }
+    grupos.except(*em_andamento(grupos.keys).distinct.pluck(:slot_id)).transform_values { |g| g.sort_by(&:id) }
+  end
+
+  # Cabe mais uma opção? Só com horário vazio ou já ocupado apenas por rascunhos, abaixo do limite.
+  def aceita_opcao?(slot)
+    ligadas = Peca.do_quadro.where(account_id: slot.account_id, slot_id: slot.id).where.not(status: 'reprovado')
+    em_andamento(slot.id).none? && ligadas.count < MAX_OPCOES && (ligadas.exists? || slot_vazio?(slot))
+  end
+
+  # Peças ligadas ao(s) horário(s) que já saíram do rascunho (e não foram reprovadas).
+  def em_andamento(slot_ids) = Peca.do_quadro.where(slot_id: slot_ids).where.not(status: %w[rascunho reprovado])
 
   # Fila de dias cobertos a partir de `agora` (independe de de/ate): reaproveita o casamento sobre [hoje, hoje + HORIZONTE_FILA].
   def fila(account, agora, zona)
@@ -115,15 +144,21 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     avulsas = avulsas_por_dia(pecas, casadas, zona)
     eventos = ConteudoEvento.where(account_id: account.id, data: datas).order(:titulo).group_by(&:data)
     por_dia = slots.group_by { |s| dia(s.inicio, zona) }
-    datas.map { |data| dia_hash(data, por_dia[data], casadas, avulsas[data], eventos[data]) }
+    opcoes = opcoes_por_slot(pecas)
+    datas.map { |data| dia_hash(data, por_dia[data], casadas, opcoes, avulsas: avulsas[data], eventos: eventos[data]) }
   end
 
-  def dia_hash(data, slots, casadas, avulsas, eventos)
+  def dia_hash(data, slots, casadas, opcoes, avulsas:, eventos:) # rubocop:disable Metrics/ParameterLists -- tudo do dia
     { data: data,
-      slots: Array(slots).map { |s| slot_hash(s, casadas[s.id]) },
+      slots: Array(slots).map { |s| slot_hash(s, casadas[s.id], opcoes.fetch(s.id, [])) },
       avulsas: Array(avulsas).reverse.map { |p| peca_hash(p) }, # dentro do dia, cronológico
       eventos: Array(eventos).map { |e| { id: e.id, titulo: e.titulo, nota: e.nota } } }
   end
+
+  # { slot.id => [{id, gancho}] } pela regra do opcoes_das_pecas.
+  def opcoes_por_slot(pecas) = opcoes_das_pecas(pecas).transform_values { |ps| ps.map { |p| opcao_hash(p) } }
+
+  def opcao_hash(peca) = { id: peca.id, gancho: peca.gancho }
 
   # Peça com data que não casou slot nenhum, agrupada pelo dia de São Paulo.
   def avulsas_por_dia(pecas, casadas, zona)
@@ -136,12 +171,17 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     casadas = {}
     regras(zona).each do |regra|
       slots.each do |s|
-        achada = casadas.key?(s.id) ? nil : pecas.find { |p| casadas.values.exclude?(p) && regra.call(s, p) }
+        next if casadas.key?(s.id)
+
+        achada = escolher(pecas.select { |p| casadas.values.exclude?(p) && regra.call(s, p) })
         casadas[s.id] = achada if achada
       end
     end
     casadas
   end
+
+  # Mais recente que não seja rascunho (já vem na ordem); só rascunhos = opções, vence a de menor id.
+  def escolher(candidatas) = candidatas.find { |p| p.status != 'rascunho' } || candidatas.min_by(&:id)
 
   def regras(zona)
     [
@@ -192,10 +232,10 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
             .to_h { |id, total, n| [id, [total, n]] }
   end
 
-  def slot_hash(slot, peca)
+  def slot_hash(slot, peca, opcoes)
     { id: slot.id, inicio: slot.inicio, formato: slot.formato, tema: slot.tema, tese: slot.tese, roteiro: slot.roteiro,
       roteiro_aprovado: slot.roteiro_aprovado, gravado: slot.gravado, novidade: slot.novidade, editado: slot.editado_em.present?,
-      peca: peca && peca_hash(peca), vazio: vazio?(peca) }
+      peca: peca && peca_hash(peca), opcoes: opcoes, vazio: vazio?(peca) }
   end
 
   def peca_hash(peca)
@@ -214,5 +254,6 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
 
   private_class_method :slot_vazio?, :fila, :dias_cobertos, :faltam_na_janela, :coberto?,
                        :pecas_do_periodo, :faixa_sp, :slots_entre, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
-                       :slot_hash, :anotar_notas, :anotar, :versionar, :contar_notas, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
+                       :slot_hash, :opcoes_por_slot, :opcao_hash, :em_andamento, :escolher, :anotar_notas, :anotar, :versionar, :contar_notas,
+                       :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
 end

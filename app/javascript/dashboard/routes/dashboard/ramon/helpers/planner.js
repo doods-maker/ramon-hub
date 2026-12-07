@@ -148,6 +148,9 @@ export const notasDoSlot = s => ({
   novas: (s.notas_novas || 0) + (s.peca?.notas_novas || 0),
 });
 
+// Opções do horário (rascunhos concorrentes): 0 quando há menos de 2.
+export const opcoesDoSlot = s => (s.opcoes?.length >= 2 ? s.opcoes.length : 0);
+
 export const slotsDoFiltro = (dia, filtro) =>
   dia.slots.filter(s => !filtro || s.formato === filtro);
 

@@ -18,7 +18,7 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   def index
     pecas = Current.account.pecas.do_quadro.where.not(status: 'reprovado').order(created_at: :desc).limit(LIMIT)
     notas = Ramon::Planner.notas_das_pecas(pecas.map(&:id))
-    linhas = pecas.map { |peca| linha(peca).merge(notas_do_cartao(notas, peca)) }
+    linhas = agrupar_opcoes(pecas.to_a).map { |peca, n| linha(peca).merge(notas_do_cartao(notas, peca), n_opcoes: n) }
     render json: { payload: linhas, token_ig: GlobalConfigService.load('RAMON_IG_PUBLISH_TOKEN', nil).present?,
                    pode_editar: Current.account_user.administrator? }
   end
@@ -28,7 +28,7 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   end
 
   def aprovar
-    @peca.transicionar!(de: 'rascunho', para: 'aprovado', erro: nil)
+    @peca.aprovar!
     render json: detalhe(@peca)
   end
 
@@ -118,6 +118,20 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
 
   def revisao_alvo = @peca
 
+  # Opções do mesmo horário (regra do Ramon::Planner) viram um cartão só: o de menor id, com a contagem. Devolve [[peca, n_opcoes]].
+  def agrupar_opcoes(pecas)
+    grupos = Ramon::Planner.opcoes_das_pecas(pecas)
+    escondidas = grupos.values.flat_map { |g| g.drop(1) }
+    (pecas - escondidas).map { |p| [p, grupos[p.slot_id]&.first == p ? grupos[p.slot_id].size : 0] }
+  end
+
+  def opcoes_json(peca)
+    return [] unless peca.status == 'rascunho' && peca.slot_id
+
+    opcoes = Ramon::Planner.opcoes_do_slot(peca.slot_id).to_a
+    opcoes.size > 1 ? opcoes.map { |o| { id: o.id, gancho: o.gancho } } : []
+  end
+
   def notas_do_cartao(contagem, peca)
     total, novas = contagem.fetch(peca.id, [0, 0])
     { notas: total, notas_novas: novas }
@@ -143,7 +157,7 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   def detalhe(peca)
     linha(peca).merge(conteudo: peca.conteudo, legenda: peca.legenda, imagens: peca.imagens,
                       nota_reprovacao: peca.nota_reprovacao, colaboradores: Ramon::InstagramPublisher.colaboradores(peca.legenda),
-                      story: story_json(peca.story),
+                      story: story_json(peca.story), opcoes: opcoes_json(peca),
                       sugestao_horario: peca.status == 'montado' ? Ramon::GradeConteudo.sugestao(peca)&.iso8601 : nil)
   end
 
