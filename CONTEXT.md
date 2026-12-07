@@ -30,7 +30,10 @@ _Avoid_: pipeline, kanban (kanban é a visualização, não o funil)
 
 **Etapa**:
 Uma fase do Funil, com probabilidade de fechamento e prazo próprio de
-estagnação. Exatamente uma etapa é a de ganho e uma a de perda.
+estagnação. Mostra o **estado da venda**, não quem atende nem por qual caminho
+o lead passou. Pode haver mais de uma etapa de ganho (Fechado, Documentos,
+Jurídico; ADR 0015) e há exatamente uma de perda. Entrar numa etapa de ganho
+vindo de uma etapa aberta é Ganho; andar entre etapas de ganho não é.
 _Avoid_: fase, coluna, estágio
 
 **Ganho**:
@@ -49,6 +52,25 @@ honorário, concorrente, fora da área…). Obrigatório, vem de catálogo.
 Lead que está há mais tempo na Etapa atual do que o prazo de estagnação
 daquela etapa permite. Pede ação de cadência.
 _Avoid_: stalled, frio
+
+**Responsável (do lead)**:
+Quem conduz o Lead agora: a IA, o SDR ou o Closer. Quem atende não é Etapa.
+_Avoid_: dono, etapa de reunião
+
+**Reunião**:
+Um compromisso marcado com o lead (com lembretes e agenda), não uma Etapa.
+Antes de acontecer é o próximo passo do Lead; depois de registrada, é um fato
+dele.
+_Avoid_: etapa de reunião, coluna de reunião
+
+**Closer de apoio**:
+O Closer chamado para ajudar com documentos ou com a senha do gov.br. Entra
+por atribuição (vira o Responsável) e o Lead não muda de Etapa por isso.
+
+**Prioridade**:
+Um valor só por Lead e sua Conversa: o mesmo no painel, no funil e na
+conversa.
+_Avoid_: prioridade do lead × prioridade da conversa
 
 ### Aquisição
 
@@ -323,6 +345,46 @@ O Gatilho de relógio cujo alvo é a própria conta: uma vez por dia a partir de
 uma hora, ou a cada N minutos, nos dias escolhidos (fuso de São Paulo). Também
 só aceita Passos sem lead.
 _Avoid_: cron, agendamento (agendamento é o de reunião)
+
+### Atendimento (conversa)
+
+**Atendente (da conversa)**:
+Quem responde a Conversa agora: a IA ou a pessoa atribuída. Distinto do
+Responsável do Lead (que conduz a venda).
+_Avoid_: quem atende (como faixa), dono
+
+**IA**:
+O assistente que atende, sem nome próprio. "IA do Comercial" e "IA de
+andamento" só descrevem a caixa onde ela atua.
+_Avoid_: Sofia, bot, robô
+
+**IA de andamento**:
+A IA da Caixa do escritório que consulta o ADVBOX e rascunha o andamento do
+processo para uma pessoa conferir.
+
+**Pendente**:
+Status da Conversa. No comercial é a fila da IA (ela só responde Pendentes):
+não é alerta. Na Caixa do escritório é a conversa que espera alguém conferir
+o andamento.
+_Avoid_: aguardando, atrasada
+
+**Rascunho para o cliente**:
+Texto que a IA, um Fluxo ou o Assistente escreve e uma pessoa revisa e envia.
+Nada chega ao cliente sem o clique humano.
+_Avoid_: mensagem automática
+
+**Nota privada**:
+Mensagem interna da Conversa, que só a equipe vê, com autor e menção.
+_Avoid_: comentário, observação
+
+**Rastro da IA**:
+As linhas discretas na Conversa que mostram o que a IA fez (leu, consultou,
+guardou). Nunca leva dado de saúde nem dado pessoal.
+_Avoid_: log
+
+**Selo de prazo**:
+O cronômetro da primeira resposta na lista de conversas, pelo SLA da caixa.
+Some quando a conversa recebe a primeira resposta.
 
 ### Atendimento do escritório
 

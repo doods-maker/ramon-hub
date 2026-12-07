@@ -1,5 +1,6 @@
-// Kit visual do painel do lead (padrão único, 03/10/2026). Botão = components-next
-// Button; o resto (cartão, campo, aba, chip) vem daqui — nunca classe à mão.
+// Kit visual das telas da frente LiderHub e do painel do lead (padrão único,
+// 03/10/2026). Botão = components-next Button; o resto (cartão, campo, aba,
+// chip, escala de texto, raios, sombras) vem daqui — nunca classe à mão.
 // Regras de design (checklist conferido em cada tela): docs/regras-de-design.md
 
 // Cartão: um estilo só. Dentro de cartão não há cartão — vira SECAO.
@@ -17,7 +18,7 @@ export const FILETE = {
 export const SECAO = 'border-t border-n-weak pt-3';
 // Sobrescrito de seção ("ANDAMENTO", "CASO"...); SOBRESCRITO = sem a cor.
 export const SOBRESCRITO =
-  'text-[10.5px] font-semibold uppercase tracking-widest';
+  'text-[11px] leading-4 font-semibold uppercase tracking-[0.06em]';
 export const TITULO = `${SOBRESCRITO} text-n-slate-10`;
 
 // Campos nativos (input/select/textarea): mesma pele do Input do components-next.
@@ -50,12 +51,14 @@ export const ABA_INATIVA =
 // Chip/etiqueta: fundo SEMPRE translúcido. Etapa usa .ramon-stage-pill.
 export const CHIP =
   'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium';
+// Texto do status com 4,5:1 sobre a tinta (prompt 5.4: teal #0F766E, amber
+// #92400E, ruby #B4232F; escuro #2DD4BF/#FBBF24/#FF8A8F).
 export const TOM = {
   slate: 'bg-n-slate-9/10 text-n-slate-11',
-  blue: 'bg-n-blue-9/[0.08] dark:bg-n-blue-9/[0.16] text-n-blue-11',
-  teal: 'bg-n-teal-9/15 text-n-teal-11',
-  amber: 'bg-n-amber-9/15 text-n-amber-11',
-  ruby: 'bg-n-ruby-9/10 text-n-ruby-11',
+  blue: 'bg-n-blue-9/10 dark:bg-n-blue-9/[0.16] text-n-blue-11',
+  teal: 'bg-n-teal-9/15 text-[rgb(var(--ramon-sucesso-texto))]',
+  amber: 'bg-n-amber-9/15 text-[rgb(var(--ramon-atencao-texto))]',
+  ruby: 'bg-n-ruby-9/10 text-[rgb(var(--ramon-perigo-texto))]',
   iris: 'bg-n-iris-9/15 text-n-iris-11',
   // Verde do WhatsApp: só no que imita o WhatsApp (não lida, Nova conversa).
   verde:
@@ -98,3 +101,49 @@ export const JANELA =
 export const TITULO_JANELA = 'mb-3 text-base font-medium text-n-slate-12';
 // Rodapé da janela: secundário à esquerda do primário, alinhados à direita.
 export const RODAPE_JANELA = 'mt-4 flex justify-end gap-2';
+
+// ===== LiderHub (07/12/2026, prompt 5.7–5.9) =====
+// Escala de texto (tamanho/entrelinha). Peso (medium/semibold) quem usa escolhe,
+// menos TEXTO_TITULO e TEXTO_DESTAQUE, que já vêm em 600 (16 e 24 só existem em 600); 700 não se usa. Número = font-mono tabular-nums.
+export const TEXTO_META = 'text-xs leading-4';
+export const TEXTO_UI = 'text-[13px] leading-5';
+export const TEXTO_NOME = 'text-sm leading-5';
+export const TEXTO_CORPO = 'text-sm leading-[22px]'; // corpo da bolha
+export const TEXTO_TITULO = 'text-base leading-6 font-semibold';
+export const TEXTO_DESTAQUE =
+  'text-2xl leading-8 font-semibold tracking-[-0.01em]';
+
+// Raios fora do Tailwind padrão (6 rounded-md, 8 rounded-lg, 12 rounded-xl,
+// 16 rounded-2xl, pílula rounded-full são direto).
+export const RAIO_MEDIO = 'rounded-[10px]';
+export const RAIO_BOLHA = 'rounded-[20px]';
+
+// Anel de seleção/foco (item ativo de lista, cartão selecionado).
+export const ANEL =
+  'ring-[1.5px] ring-n-brand shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:ring-n-blue-11 dark:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
+
+// Sombras: XS = cartão em repouso; POP = menu/popover; FLOAT = flutuante;
+// COMPOSER = moldura da caixa de resposta (P07) e do Assistente (P18).
+// Arraste: só na .ramon-drag-lift (vuedraggable recebe nome de classe).
+export const SOMBRA_XS =
+  'shadow-[0_1px_2px_rgba(16,24,40,.05)] dark:shadow-none';
+export const SOMBRA_POP =
+  'shadow-[0_8px_24px_rgba(16,24,40,.10),0_0_0_1px_rgba(0,0,0,.04)] dark:shadow-[0_8px_24px_rgba(0,0,0,.50),0_0_0_1px_rgba(255,255,255,.06)]';
+export const SOMBRA_FLOAT =
+  'shadow-[0_16px_40px_rgba(16,24,40,.14)] dark:shadow-[0_16px_40px_rgba(0,0,0,.60),0_0_0_1px_rgba(255,255,255,.08)]';
+export const SOMBRA_COMPOSER =
+  'shadow-[0_2px_8px_rgba(16,24,40,.04)] dark:shadow-none';
+
+// Linha chave–valor: seções ATENDIMENTO/CASO do painel do lead e painel de
+// cliente ADVBOX. Valor vazio por extenso em text-n-slate-10 (sem "—").
+export const LINHA_DADO =
+  'mx-1 grid h-8 w-[calc(100%-8px)] grid-cols-[16px_88px_minmax(0,1fr)_auto] items-center gap-x-2 rounded-md px-2 text-[13px] leading-5';
+export const ICONE_DADO = 'size-4 text-n-slate-10';
+export const ROTULO_DADO = 'truncate text-n-slate-11';
+export const VALOR_DADO =
+  'flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-n-slate-12';
+
+// Avatar da IA: forma e cor do quadrado; tamanho e robô (i-lucide-bot) por
+// quem usa. Usado por AvatarIniciais tipo="ia", sino/notificações e Assistente.
+export const AVATAR_IA =
+  'rounded-[25%] bg-n-ia text-[rgb(var(--ramon-ia-robo))]';

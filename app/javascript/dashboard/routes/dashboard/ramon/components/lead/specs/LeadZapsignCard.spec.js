@@ -295,7 +295,7 @@ describe('LeadZapsignCard', () => {
       },
     });
     expect(wrapper.find('[data-testid="zapsign-seal"]').classes()).toContain(
-      'text-n-ruby-11'
+      'text-[rgb(var(--ramon-perigo-texto))]'
     );
     expect(wrapper.find('[data-testid="zapsign-form"]').exists()).toBe(true);
   });

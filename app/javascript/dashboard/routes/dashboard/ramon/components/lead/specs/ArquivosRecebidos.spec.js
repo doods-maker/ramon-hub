@@ -47,10 +47,31 @@ describe('ArquivosRecebidos', () => {
   });
 
   it.each([
-    ['image', 'a.jpg', null, 'i-lucide-image', 'text-n-teal-11', 'IMAGE'],
+    [
+      'image',
+      'a.jpg',
+      null,
+      'i-lucide-image',
+      'text-[rgb(var(--ramon-sucesso-texto))]',
+      'IMAGE',
+    ],
     ['audio', 'a.ogg', null, 'i-lucide-mic', 'text-n-iris-11', 'AUDIO'],
-    ['video', 'a.mp4', null, 'i-lucide-video', 'text-n-amber-11', 'VIDEO'],
-    ['file', 'laudo.pdf', null, 'i-lucide-file-text', 'text-n-ruby-11', 'PDF'],
+    [
+      'video',
+      'a.mp4',
+      null,
+      'i-lucide-video',
+      'text-[rgb(var(--ramon-atencao-texto))]',
+      'VIDEO',
+    ],
+    [
+      'file',
+      'laudo.pdf',
+      null,
+      'i-lucide-file-text',
+      'text-[rgb(var(--ramon-perigo-texto))]',
+      'PDF',
+    ],
     ['file', 'ctps.docx', 'docx', 'i-lucide-file', 'text-n-blue-11', 'FILE'],
   ])(
     '%s %s → ícone e cor do tipo',

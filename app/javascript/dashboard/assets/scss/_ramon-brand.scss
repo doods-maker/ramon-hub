@@ -7,7 +7,8 @@
 // sempre translúcido (bg-n-*-9/10 etc., nunca bloco chapado).
 // Alvo fiel aprovado: comercial\docs\mockups\2026-10-03-hub-branco-preto\hub-v2.html
 // Fonte: Geist (texto) + Geist Mono (números/horários/valores, classe font-mono).
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+// Geist e Geist Mono variáveis, pesos 100–900: os utilitários 420/440/460/520/620 do Chatwoot renderizam o peso certo.
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap');
 
 /* ===== Tema CLARO (default :root) — branco puro, azul de destaque ===== */
 :root {
@@ -62,9 +63,42 @@
   --ramon-enviada: 217 253 211; // #d9fdd3
   // Contador de não lidas: verde do WhatsApp, translúcido (06/10/2026)
   --ramon-nao-lida: 0 168 132; // #00a884
-  --ramon-nao-lida-texto: 0 128 105; // #008069
+  --ramon-nao-lida-texto: 0 107 87; // #006B57: 5,4:1 sobre o selo a 16% (#008069 dava 4,1)
   --ramon-rail: 250 250 250;
   --ramon-column: 250 250 250;
+  // LiderHub (07/12/2026, spec 2026-12-07-visual-liderhub, prompt §5)
+  --ramon-sunken: 239 239 239;
+  --ramon-recebida: 255 255 255;
+  --ramon-recebida-borda: 232 232 232;
+  --ramon-ia: 11 85 96; // D8 petróleo
+  --ramon-ia-robo: 94 234 212;
+  --ramon-ia-check: 77 124 111;
+  --ramon-whats: 37 211 102;
+  --ramon-lido: 2 132 199;
+  --ramon-digitando: 0 168 132;
+  --ramon-switch-off: 143 143 143;
+  --ramon-sucesso-texto: 15 118 110;
+  --ramon-atencao-texto: 146 64 14;
+  --ramon-perigo-texto: 180 35 47;
+  --ramon-flash-cor: 37 99 235;
+  --ramon-flash-alfa: 0.1;
+}
+
+// Movimento (prompt 5.10): nada quica; saída só opacidade; nunca transition-all em linha de lista.
+:root {
+  --ramon-dur-instant: 0ms;
+  --ramon-dur-exit: 100ms;
+  --ramon-dur-xs: 100ms;
+  --ramon-dur-sm: 160ms;
+  --ramon-dur-md: 220ms;
+  --ramon-dur-flash: 360ms;
+  --ramon-dur-layout: 340ms;
+  --ramon-dur-float: 400ms;
+  --ramon-stagger: 70ms;
+  --ramon-spin: 650ms;
+  --ramon-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ramon-ease-layout: cubic-bezier(0.55, 0.05, 0.35, 1);
+  --ramon-ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 /* ===== Tema ESCURO (.dark) — cinza #121212 (era preto puro até 07/11/2026), mesmo azul =====
@@ -132,6 +166,20 @@
   --alpha-3: 30, 30, 30, 0.95;
   --ramon-rail: 18 18 18;
   --ramon-column: 24 24 24;
+  // LiderHub (07/12/2026): pares escuros
+  --ramon-sunken: 40 40 40;
+  --ramon-recebida: 34 34 34;
+  --ramon-recebida-borda: 44 44 44;
+  --ramon-ia: 14 107 115;
+  --ramon-ia-check: 127 179 166;
+  --ramon-lido: 83 189 235;
+  --ramon-digitando: 37 211 102;
+  --ramon-switch-off: 107 107 107;
+  --ramon-sucesso-texto: 45 212 191;
+  --ramon-atencao-texto: 251 191 36;
+  --ramon-perigo-texto: 255 138 143;
+  --ramon-flash-cor: 59 130 246;
+  --ramon-flash-alfa: 0.18;
 }
 
 /* Fundo do trilho (WorldRail) */
@@ -153,17 +201,91 @@
   border-radius: 0.75rem;
 }
 
-/* Etiqueta de etapa (pílula): a cor da etapa vem do banco como hex em --stage;
-   texto escurecido/clareado p/ contraste + fundo translúcido (regra 03/10). */
+/* Etiqueta de etapa / etiqueta de cor do banco: a cor vem como hex em --stage.
+   Regra 5.4: fundo 12% / bolinha pura (.ramon-stage-dot) / texto 50% black; escuro 20% / 55% white. */
 .ramon-stage-pill {
-  color: color-mix(in srgb, var(--stage) 70%, black);
-  background-color: color-mix(in srgb, var(--stage) 14%, transparent);
+  color: color-mix(in srgb, var(--stage) 50%, black);
+  background-color: color-mix(in srgb, var(--stage) 12%, transparent);
   border-color: color-mix(in srgb, var(--stage) 28%, transparent);
 }
 
 .dark .ramon-stage-pill {
   color: color-mix(in srgb, var(--stage) 55%, white);
-  background-color: color-mix(in srgb, var(--stage) 22%, transparent);
+  background-color: color-mix(in srgb, var(--stage) 20%, transparent);
+}
+
+.ramon-stage-dot {
+  background-color: var(--stage);
+}
+
+// Avatar de iniciais pastel (D21): --c = cor estável do nome (corDoNome)
+.ramon-avatar-iniciais {
+  background-color: color-mix(in srgb, var(--c, #737373) 18%, white);
+  color: color-mix(in srgb, var(--c, #737373) 55%, black);
+}
+
+.dark .ramon-avatar-iniciais {
+  background-color: color-mix(in srgb, var(--c, #737373) 24%, #1c1c1c);
+  color: color-mix(in srgb, var(--c, #737373) 55%, white);
+}
+
+// Cartão arrastado (D19); o P12 liga no vuedraggable. O .ramon-drag-ghost acima sai no P12.
+.ramon-drag-lift {
+  transform: rotate(2deg);
+  box-shadow:
+    0 12px 28px -6px rgba(15, 23, 42, 0.18),
+    0 4px 10px -4px rgba(15, 23, 42, 0.1);
+}
+
+.dark .ramon-drag-lift {
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.6);
+}
+
+// Linha que acende quando o valor muda (o P09 liga)
+.ramon-flash {
+  animation: ramon-flash var(--ramon-dur-flash) linear;
+}
+
+@keyframes ramon-flash {
+  0%,
+  33% {
+    background-color: rgb(var(--ramon-flash-cor) / var(--ramon-flash-alfa));
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+::selection {
+  background-color: rgba(37, 99, 235, 0.18);
+}
+
+.dark ::selection {
+  background-color: rgba(96, 165, 250, 0.3);
+}
+
+// Flash e anel continuam (são cor); o digitando (P06) e o halo (P18) param pelos próprios `motion-reduce:`.
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ramon-dur-sm: 0ms;
+    --ramon-dur-md: 0ms;
+    --ramon-dur-layout: 0ms;
+    --ramon-dur-float: 0ms;
+    --ramon-stagger: 0ms;
+  }
+
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .ramon-drag-lift {
+    transform: none;
+  }
+
+  .animate-spin {
+    animation-duration: 1500ms;
+  }
 }
 
 // Equipe: tooltip dos vistos com fundo sólido do tema (o padrão é preto, igual ao fundo do tema escuro).

@@ -7,6 +7,17 @@ const {
   getIconCollections,
 } = require('@egoist/tailwindcss-icons');
 
+const lucideTraco175 = () => {
+  const { lucide } = getIconCollections(['lucide']);
+  Object.entries(lucide.icons).forEach(([nome, icon]) => {
+    // o mockup mantém o robô da IA com traço 2 (mockup/base.css:355)
+    if (nome === 'bot') return;
+    // eslint-disable-next-line no-param-reassign
+    icon.body = icon.body.replaceAll('stroke-width="2"', 'stroke-width="1.75"');
+  });
+  return lucide;
+};
+
 const defaultSansFonts = [
   '-apple-system',
   'system-ui',
@@ -277,8 +288,9 @@ const tailwindConfig = {
     iconsPlugin({
       collections: {
         woot: { icons },
+        // ponytail: traço 1,75 do prompt 5.9 trocado na coleção (ícone é máscara CSS, não aceita stroke-width por CSS)
+        lucide: lucideTraco175(),
         ...getIconCollections([
-          'lucide',
           'logos',
           'ri',
           'ph',

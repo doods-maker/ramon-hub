@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiderHub no hub — mockup</title>
+<script src="mock.js"></script>
+<style>
+  /* Barra da FERRAMENTA de apresentação — não é produto, não usa tokens --rh-* de propósito */
+  :root { --m-bg: #18181B; --m-bg2: #232327; --m-bg3: #2E2E33; --m-tx: #E4E4E7; --m-tx2: #A1A1AA; --m-bd: #34343A; --m-ac: #60A5FA; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--m-bg); }
+  body { display: flex; flex-direction: column; font: 12px/16px system-ui, "Segoe UI", sans-serif; color: var(--m-tx); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--m-ac); outline-offset: 1px; }
+  .m-bar { height: 40px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-bottom: 1px solid var(--m-bd); }
+  .m-marca { display: flex; align-items: center; gap: 8px; color: var(--m-tx2); white-space: nowrap; }
+  .m-marca b { font: 600 10px/1 ui-monospace, Consolas, monospace; letter-spacing: .08em; color: var(--m-bg); background: var(--m-tx2); padding: 3px 5px; border-radius: 3px; }
+  .m-abas, .m-subs { display: flex; align-items: center; gap: 2px; }
+  .m-aba { height: 26px; padding: 0 10px; border-radius: 6px; color: var(--m-tx2); white-space: nowrap; }
+  .m-aba:hover { color: var(--m-tx); background: var(--m-bg2); }
+  .m-aba[aria-current="page"] { color: #fff; background: var(--m-bg3); }
+  .m-aba.leve { opacity: .8; }
+  .m-sep { width: 1px; height: 18px; background: var(--m-bd); }
+  .m-subs:empty, .m-subs:empty + .m-sep { display: none; }
+  .m-esp { flex: 1; }
+  .m-seg { display: flex; padding: 2px; border-radius: 7px; background: var(--m-bg2); }
+  .m-seg button { height: 22px; padding: 0 9px; border-radius: 5px; color: var(--m-tx2); }
+  .m-seg button[aria-pressed="true"] { background: var(--m-bg3); color: #fff; }
+  .m-btn { height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--m-bd); color: var(--m-tx); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .m-btn:hover { background: var(--m-bg2); }
+  .m-btn[aria-expanded="true"] { background: var(--m-bg3); }
+  .m-cont { font: 600 10px/16px system-ui, sans-serif; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--m-ac); color: #0B1220; }
+  .m-cont[hidden] { display: none; }
+  /* Faixa "Estados": as sub-rotas da tela atual (menus abertos, vazio, carregando, erro…) */
+  .m-est { min-height: 32px; flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 2px; padding: 3px 12px; border-bottom: 1px solid var(--m-bd); background: var(--m-bg); }
+  .m-est[hidden] { display: none; }
+  .m-est-rot { margin-right: 8px; color: var(--m-tx2); font: 600 10px/16px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  .m-est .m-aba { height: 24px; padding: 0 8px; }
+  .m-est .m-sep { margin: 0 6px; height: 14px; }
+  .m-est-nada { margin-left: 10px; color: var(--m-tx2); opacity: .7; }
+  .m-palco { position: relative; flex: 1; min-height: 0; background: #fff; }
+  .m-palco iframe { display: block; width: 100%; height: 100%; border: 0; }
+  /* Painel de decisões */
+  /* Gaveta: padrão à esquerda (a maioria das decisões mexe na conversa ou no painel do lead, à direita); o iframe segue com 1440 */
+  .m-dec { position: absolute; top: 0; left: 0; bottom: 0; width: 392px; background: var(--m-bg); border-right: 1px solid var(--m-bd); box-shadow: 12px 0 32px rgba(0,0,0,.35); display: flex; flex-direction: column; }
+  .m-dec[data-lado="direita"] { left: auto; right: 0; border-right: 0; border-left: 1px solid var(--m-bd); box-shadow: -12px 0 32px rgba(0,0,0,.35); }
+  .m-dec[hidden] { display: none; }
+  .m-dec-cab { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--m-bd); }
+  .m-dec-cab h2 { margin: 0; font: 600 13px/1 system-ui, sans-serif; flex: 1; }
+  .m-ghost { width: 28px; height: 28px; border-radius: 6px; display: inline-grid; place-items: center; color: var(--m-tx2); }
+  .m-ghost:hover { background: var(--m-bg2); color: var(--m-tx); }
+  .m-dec-lista { flex: 1; overflow: auto; padding: 4px 16px 24px; }
+  .m-dec-nota { color: var(--m-tx2); margin: 10px 0 4px; }
+  .m-item { padding: 12px 0; border-bottom: 1px solid var(--m-bd); }
+  .m-item-cab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .m-id { font: 600 11px/16px ui-monospace, Consolas, monospace; color: var(--m-tx2); min-width: 26px; }
+  .m-rot { font-weight: 600; font-size: 13px; flex: 1; }
+  .m-mud { font-size: 10px; color: var(--m-ac); }
+  .m-ops { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px; border-radius: 7px; background: var(--m-bg2); }
+  .m-ops button { flex: 1 1 auto; min-height: 26px; padding: 3px 8px; border-radius: 5px; color: var(--m-tx2); display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+  .m-ops button:hover { color: var(--m-tx); }
+  .m-ops button[aria-pressed="true"] { background: var(--m-bg3); color: #fff; box-shadow: inset 0 0 0 1px #45454C; }
+  .m-rec { font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 7px; background: rgba(96,165,250,.16); color: #93C5FD; }
+  .m-pq { margin: 8px 0 0 34px; color: var(--m-tx2); }
+  .m-onde { margin: 4px 0 0 34px; font-size: 12px; line-height: 16px; color: var(--m-tx2); opacity: .85; }
+  .m-item.fora { opacity: .5; }   /* não aparece na aba atual (ainda clicável) */
+  .m-ok { font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 7px; background: rgba(52,211,153,.16); color: #6EE7B7; }
+  .m-trava { margin: 0; padding: 6px 10px; border-radius: 7px; background: var(--m-bg2); color: var(--m-tx2); }
+</style>
+</head>
+<body>
+  <header class="m-bar" role="banner">
+    <span class="m-marca"><b>MOCKUP</b> LiderHub no hub</span>
+    <nav class="m-abas" id="abas" aria-label="Telas"></nav>
+    <span class="m-sep"></span>
+    <nav class="m-subs" id="subs" aria-label="Variações da tela"></nav>
+    <span class="m-esp"></span>
+    <div class="m-seg" role="group" aria-label="Tema">
+      <button type="button" data-tema="light">Claro</button>
+      <button type="button" data-tema="dark">Escuro</button>
+    </div>
+    <button type="button" class="m-btn" id="abrir-dec" aria-expanded="false" aria-controls="dec">Decisões <span class="m-cont" id="cont" hidden></span></button>
+  </header>
+  <nav class="m-est" id="estados" aria-label="Estados da tela" hidden></nav>
+
+  <main class="m-palco">
+    <iframe id="tela" title="Tela do mockup" src="about:blank"></iframe>
+    <aside class="m-dec" id="dec" hidden aria-label="Decisões">
+      <div class="m-dec-cab">
+        <h2>Decisões D1–D24</h2>
+        <button type="button" class="m-ghost" id="lado" aria-label="Trocar de lado" title="Trocar de lado"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></button>
+        <button type="button" class="m-btn" id="restaurar">Restaurar recomendadas</button>
+        <button type="button" class="m-btn" id="fechar-dec" aria-label="Fechar decisões">✕</button>
+      </div>
+      <div class="m-dec-lista" id="lista">
+        <p class="m-dec-nota">Mesmos códigos da seção 4 do PROMPT. O mockup abre na opção recomendada (★); nas decididas, a ★ é a escolha do Eduardo. Esmaecida = não muda nada nesta aba.</p>
+        <section class="m-item" id="d2">
+          <div class="m-item-cab"><span class="m-id">D2</span><span class="m-rot">Cores de fundo (claro e escuro)</span><span class="m-ok">✓ Decidido pelo Eduardo</span></div>
+          <p class="m-trava">As de hoje, sem opção. Fundo e camadas do claro e do escuro ficam como o hub tem hoje (06/12).</p>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+<script>
+{
+  // subs = vistas principais da tela (faixa de cima). estados = sub-rotas de cada vista (faixa "Estados");
+  // null = divisor. Rota no index: #<tela>-<sub ou estado> (ex.: #conversas-menu-etapa, #ia-assistente-rascunho, #funil-lista).
+  const TELAS = [
+    { id: 'conversas', rot: 'Conversas', arq: 'conversas.html', subs: [
+      ['comercial', 'Caixa Comercial', [
+        ['notificacoes', 'Sino aberto'], null,
+        ['filtros-menu', 'P4 · alternativa (reprovada)', 'Reprovada pelo Eduardo em 07/12, fica só como registro. Pergunta 4: Minhas / Não atribuídas / Todas no topo do menu. Decidido: no topo da lista (a Principal)'],
+        ['filtros-menu-recolhido', 'P4 · alternativa (reprovada), menu recolhido', 'Reprovada pelo Eduardo em 07/12, fica só como registro. Pergunta 4 com a D24: menu recolhido, o filtro volta como botão "Todas ⌄" na linha da busca'],
+        ['sino-faixa', 'P10 · alternativa (reprovada)', 'Reprovada pelo Eduardo em 07/12, fica só como registro. Pergunta 10: faixa de 40 no topo (como o hub hoje) com o sino à direita. Decidido: sino no trilho (a Principal)'],
+        ['sino-faixa-aberto', 'P10 · alternativa (reprovada), sino aberto', 'Reprovada pelo Eduardo em 07/12, fica só como registro. Pergunta 10: a faixa no topo com o painel do sino aberto'], null,
+        ['menu-etapa', 'Menu da etapa'], ['menu-ia', 'Menu da IA'], ['menu-macros', 'Macros'], ['menu-resolver', 'Resolver · Adiar até'], ['menu-mais', 'Menu ⋯'], null,
+        ['manter-ia', 'Manter a IA'], ['nota', 'Nota privada'], ['perdido', 'Lead perdido', 'D23 decidida (desabilitadas): a aba Contrato fica no lugar, apagada, com a tooltip'], null,
+        ['vazio', 'Vazio'], ['carregando', 'Carregando'], ['erro', 'Erro'],
+      ]],
+      ['escritorio', 'Caixa do Escritório'],
+    ] },
+    { id: 'funil', rot: 'Funil', arq: 'funil.html', estados: [
+      ['solto', 'Depois de soltar'], ['hover', 'Ações do cartão'], ['recolhida', 'Coluna recolhida'], ['lista', 'Vista Lista'], null,
+      ['vazio', 'Coluna vazia'], ['vazio-filtro', 'Filtro sem resultado'], ['carregando', 'Carregando'],
+    ] },
+    { id: 'automacoes', rot: 'Automações', arq: 'automacoes.html', principal: 'Editor', estados: [
+      ['lista', 'Lista de fluxos'], null, ['erro', 'Erro de configuração'], ['desligada', 'Desligada'], ['executada', 'Execução (histórico)'], null,
+      ['limite-quando', 'P8 · decidida: limite no QUANDO', 'Pergunta 8, decidida pelo Eduardo em 07/12: o limite por dia fica no painel do passo QUANDO'],
+      ['limite-cabecalho', 'P8 · alternativa (reprovada)', 'Reprovada pelo Eduardo em 07/12, fica só como registro. Pergunta 8: o limite por dia ao lado da chave Ativa, no cabeçalho do editor'],
+    ] },
+    { id: 'ligacao', rot: 'Ligação', arq: 'ligacao.html', principal: 'Os três empilhados', estados: [
+      ['tocando', '1 · Tocando'], ['chamada', '2 · Em chamada'], ['encerrada', '3 · Encerrada'],
+    ] },
+    { id: 'ia', rot: 'IA', arq: 'ia.html', subs: [
+      ['conversa', 'Agente na conversa'], ['aprendizado', 'Aprendizado'], ['dados', 'Dados anotados'],
+      ['assistente', 'Assistente', [['assistente-inicio', 'Página: início'], ['assistente-pensando', 'Página: pensando'], ['assistente-rascunho', 'Página: rascunho']], 'Painel sobre o Funil'],
+    ] },
+    { id: 'componentes', rot: 'Componentes', arq: '_componentes.html', leve: true },
+  ];
+  const D = (window.mock && window.mock.DECISOES) || [];
+  const DEF = (window.mock && window.mock.DEF) || { tema: 'light' };
+  const $ = (s) => document.querySelector(s);
+  const iframe = $('#tela');
+
+  let cfg = Object.assign({}, DEF);
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('mock-config') || '{}')); } catch (e) { /* sem storage */ }
+
+  // Rota: #tela ou #tela-sub (ex.: #conversas-escritorio, #ia-dados); #assistente = #ia-assistente.
+  // Sufixo "!d" abre o painel de decisões (usado só para print).
+  const rota = () => {
+    let h = decodeURIComponent(location.hash.slice(1));
+    const abreDec = h.endsWith('!d');
+    if (abreDec) h = h.slice(0, -2);
+    if (h === 'assistente') h = 'ia-assistente';
+    const i = h.indexOf('-');
+    const id = i < 0 ? h : h.slice(0, i);
+    const tela = TELAS.find((t) => t.id === id) || TELAS[0];
+    let sub = i < 0 ? '' : h.slice(i + 1);
+    const tem = (lista) => (lista || []).some((e) => e && e[0] === sub);
+    let vista = null;   // vista principal (sub) dona do estado
+    if (tela.subs) {
+      vista = tela.subs.find((s) => s[0] === sub || tem(s[2])) || tela.subs[0];
+      if (vista[0] !== sub && !tem(vista[2])) sub = vista[0];
+    } else if (!tem(tela.estados)) sub = '';
+    return { tela, sub, vista, abreDec };
+  };
+
+  const enviar = () => {
+    try { iframe.contentWindow.postMessage({ tipo: 'mock-config', config: cfg }, '*'); } catch (e) { /* sem iframe */ }
+  };
+  const salvar = () => {
+    try { localStorage.setItem('mock-config', JSON.stringify(cfg)); } catch (e) { /* file:// sem storage */ }
+    enviar();
+    pintar();
+  };
+
+  const desenharAbas = (r) => {
+    $('#abas').innerHTML = TELAS.map((t) =>
+      `<button type="button" class="m-aba${t.leve ? ' leve' : ''}" data-ir="${t.id}"${t === r.tela ? ' aria-current="page"' : ''}>${t.rot}</button>`
+    ).join('');
+    $('#subs').innerHTML = (r.tela.subs || []).map((s) =>
+      `<button type="button" class="m-aba" data-ir="${r.tela.id}-${s[0]}"${s === r.vista ? ' aria-current="page"' : ''}>${s[1]}</button>`
+    ).join('');
+    // Faixa "Estados": Principal + as sub-rotas da vista atual (ou da tela, se ela não tem vistas)
+    const est = r.vista ? r.vista[2] : r.tela.estados;
+    const base = r.vista ? r.vista[0] : '';
+    const ir = (k) => r.tela.id + (k ? '-' + k : '');
+    const chip = (k, rot, dica) => `<button type="button" class="m-aba" data-ir="${ir(k)}"${k === r.sub ? ' aria-current="page"' : ''}${dica ? ` title="${dica}"` : ''}>${rot}</button>`;
+    const algum = r.tela.estados || (r.tela.subs || []).some((s) => s[2]);   // a faixa fica parada entre as vistas da mesma tela
+    const nav = $('#estados');
+    nav.hidden = !algum;
+    nav.innerHTML = !algum ? '' : '<span class="m-est-rot">Estados</span>'
+      + chip(base, (r.vista && r.vista[3]) || r.tela.principal || 'Principal')
+      + (est ? '<span class="m-sep"></span>' + est.map((e) => (e ? chip(e[0], e[1], e[2]) : '<span class="m-sep"></span>')).join('')
+             : '<span class="m-est-nada">Sem outros estados desenhados nesta vista</span>');
+  };
+
+  // Esmaece a decisão que não aparece na aba atual (Componentes mostra todas)
+  const marcarFora = (id) => {
+    D.forEach((d) => {
+      const sec = document.querySelector(`.m-item[data-chave="${d.chave}"]`);
+      if (sec) sec.classList.toggle('fora', id !== 'componentes' && !!d.telas && !d.telas.includes(id));
+    });
+  };
+
+  const navegar = () => {
+    const r = rota();
+    desenharAbas(r);
+    marcarFora(r.tela.id);
+    const src = r.tela.arq + (r.sub ? '#' + r.sub : '');
+    if (iframe.getAttribute('src') !== src) iframe.setAttribute('src', src);
+    if (r.abreDec) abrirDec(true);
+    document.title = r.tela.rot + ' · LiderHub no hub — mockup';
+  };
+
+  const desenharDecisoes = () => {
+    const html = D.map((d) => `
+      <section class="m-item" data-chave="${d.chave}">
+        <div class="m-item-cab"><span class="m-id">${d.id}</span><span class="m-rot">${d.rotulo}</span><span class="m-mud" hidden>alterada</span></div>
+        <div class="m-ops" role="group" aria-label="${d.id} ${d.rotulo}">
+          ${d.opcoes.map((o) => `<button type="button" data-v="${o[0]}">${o[1]}${o[0] === d.decidida ? ' <span class="m-ok">★ ✓ Decidido pelo Eduardo</span>' : o[0] === d.rec ? ' <span class="m-rec">★ recomendado</span>' : ''}</button>`).join('')}
+        </div>
+        <p class="m-pq">${d.porque}</p>
+        <p class="m-onde">aparece em: ${(d.telas || []).map((t) => (TELAS.find((x) => x.id === t) || { rot: t }).rot).join(', ')}</p>
+      </section>`).join('');
+    $('#lista').insertAdjacentHTML('beforeend', html);
+    const d1 = document.querySelector('.m-item[data-chave="bolha"]');
+    if (d1) d1.after($('#d2'));   // D2 decidida (cores de hoje) fica na ordem, sem opções
+  };
+
+  const pintar = () => {
+    document.querySelectorAll('button[data-tema]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tema === cfg.tema)));
+    let mud = 0;
+    D.forEach((d) => {
+      const sec = document.querySelector(`.m-item[data-chave="${d.chave}"]`);
+      if (!sec) return;
+      sec.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(cfg[d.chave]))));
+      const alterada = String(cfg[d.chave]) !== d.rec;
+      sec.querySelector('.m-mud').hidden = !alterada;
+      if (alterada) mud++;
+    });
+    const c = $('#cont');
+    c.textContent = mud; c.hidden = !mud;
+  };
+
+  const abrirDec = (sim) => {
+    $('#dec').hidden = !sim;
+    $('#abrir-dec').setAttribute('aria-expanded', String(sim));
+  };
+
+  document.addEventListener('click', (e) => {
+    const ir = e.target.closest('[data-ir]');
+    if (ir) { location.hash = ir.dataset.ir; return; }
+    const tema = e.target.closest('button[data-tema]');
+    if (tema) { cfg.tema = tema.dataset.tema; salvar(); return; }
+    const op = e.target.closest('.m-ops [data-v]');
+    if (op) { cfg[op.closest('.m-item').dataset.chave] = op.dataset.v; salvar(); return; }
+  });
+  $('#abrir-dec').addEventListener('click', () => abrirDec($('#dec').hidden));
+  $('#fechar-dec').addEventListener('click', () => abrirDec(false));
+  // Lado da gaveta: esquerda (padrão) | direita, guardado em localStorage 'mock-dec-lado'
+  const pintarLado = (lado) => { $('#dec').setAttribute('data-lado', lado); };
+  let lado = 'esquerda';
+  try { if (localStorage.getItem('mock-dec-lado') === 'direita') lado = 'direita'; } catch (e) { /* sem storage */ }
+  pintarLado(lado);
+  $('#lado').addEventListener('click', () => {
+    lado = lado === 'esquerda' ? 'direita' : 'esquerda';
+    try { localStorage.setItem('mock-dec-lado', lado); } catch (e) { /* file:// sem storage */ }
+    pintarLado(lado);
+  });
+  $('#restaurar').addEventListener('click', () => { cfg = Object.assign({}, DEF, { tema: cfg.tema }); salvar(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') abrirDec(false); });
+  iframe.addEventListener('load', enviar);
+  window.addEventListener('hashchange', navegar);
+
+  desenharDecisoes();
+  pintar();
+  navegar();
+}
+</script>
+</body>
+</html>

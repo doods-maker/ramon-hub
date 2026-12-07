@@ -51,7 +51,9 @@ describe('ScenariosCard — ferramentas da skill', () => {
       'Mover de etapa',
       'minha_http',
     ]);
-    expect(chips[0].classes()).toContain('text-n-amber-11');
+    expect(chips[0].classes()).toContain(
+      'text-[rgb(var(--ramon-atencao-texto))]'
+    );
     expect(chips[1].classes()).toContain('text-n-slate-11');
   });
 
