@@ -8,6 +8,10 @@ import {
   iconeDoCanal,
   monogramasDosTimes,
 } from 'dashboard/routes/dashboard/ramon/helpers/menuConversas'; // FORK(ramon)
+import {
+  ATALHO_CELULAR,
+  MONOGRAMA_LATERAL,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 import { useEquipeStore } from 'dashboard/stores/equipe'; // FORK(ramon)
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -364,10 +368,7 @@ const menuItems = computed(() => {
             label: team.name,
             icon: h(
               'span',
-              {
-                class:
-                  'w-4 text-center text-[10px] font-semibold leading-4 text-n-slate-10',
-              },
+              { class: MONOGRAMA_LATERAL },
               monos.value[team.name]
             ),
             badgeCount: contado(getTeamUnreadCount.value(team.id)),
@@ -764,7 +765,7 @@ const menuItems = computed(() => {
       <!-- FORK(ramon): mobile — a rail de mundos fica oculta, atalho pra Intranet aqui -->
       <router-link
         :to="accountScopedRoute('ramon_index')"
-        class="md:hidden flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg text-n-slate-11 border border-n-weak hover:bg-n-alpha-1"
+        :class="ATALHO_CELULAR"
         @click="emit('closeMobileSidebar')"
       >
         <span class="i-lucide-scale size-4" />
@@ -772,7 +773,7 @@ const menuItems = computed(() => {
       </router-link>
       <router-link
         :to="accountScopedRoute('inbox_view')"
-        class="md:hidden flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg text-n-slate-11 border border-n-weak hover:bg-n-alpha-1"
+        :class="ATALHO_CELULAR"
         @click="emit('closeMobileSidebar')"
       >
         <span class="i-lucide-bell size-4" />

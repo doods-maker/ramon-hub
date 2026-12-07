@@ -1,6 +1,9 @@
 <script setup>
 import SidebarSortMenu from './SidebarSortMenu.vue';
-import { TITULO_GRUPO_LATERAL } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
+import {
+  CHEVRON_GRUPO,
+  TITULO_GRUPO_LATERAL,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 
 defineProps({
   collapsible: {
@@ -40,7 +43,7 @@ const emit = defineEmits(['toggle', 'update-sort']);
         TITULO_GRUPO_LATERAL,
         {
           'pointer-events-none': !collapsible,
-          'cursor-pointer hover:bg-n-alpha-1': collapsible,
+          'cursor-pointer hover:bg-n-hover': collapsible,
           'pe-8': sortOptions.length,
         },
       ]"
@@ -49,8 +52,7 @@ const emit = defineEmits(['toggle', 'update-sort']);
       <span class="truncate text-start">{{ label }}</span>
       <span
         v-if="collapsible"
-        class="i-lucide-chevron-down size-3 shrink-0 transition-transform duration-100"
-        :class="{ '-rotate-90': !isExpanded }"
+        :class="[CHEVRON_GRUPO, { '-rotate-90': !isExpanded }]"
       />
     </component>
     <div

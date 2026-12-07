@@ -49,8 +49,7 @@ export const ABA_INATIVA =
   'border-transparent text-n-slate-10 hover:text-n-slate-12';
 
 // Abas da página da Intranet (faixa de 44 de AbasIntranet): sublinhado slate-12.
-export const ABA_PAGINA =
-  '-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5';
+// ABA_PAGINA (base) fica mais abaixo, depois do FOCO_ANEL.
 export const ABA_PAGINA_ATIVA =
   'border-n-slate-12 font-semibold text-n-slate-12';
 export const ABA_PAGINA_INATIVA =
@@ -133,18 +132,33 @@ export const ANEL =
 export const FOCO_ANEL =
   'focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-n-brand focus-visible:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-visible:ring-n-blue-11 dark:focus-visible:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
 
+// Aba da página da Intranet (declarada aqui por causa do FOCO_ANEL, acima).
+export const ABA_PAGINA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5 ${FOCO_ANEL}`;
+
 // Menu lateral (Conversas e Intranet): item, ícone, título de grupo, contador.
 // Vêm DEPOIS de FOCO_ANEL (template string avalia na carga do módulo).
 export const CONTADOR_MENU =
   'font-mono text-xs font-medium leading-4 tabular-nums text-n-slate-10';
 export const ITEM_LATERAL = `group flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-[13px] font-medium leading-5 ${FOCO_ANEL}`;
-export const ITEM_LATERAL_INATIVO = 'text-n-slate-11 hover:bg-n-alpha-1';
+export const ITEM_LATERAL_INATIVO = 'text-n-slate-11 hover:bg-n-hover';
 export const ITEM_LATERAL_ATIVO = 'active bg-n-alpha-2 text-n-slate-12';
 export const ICONE_LATERAL =
   'grid size-4 shrink-0 place-content-center text-n-slate-10 group-[.active]:text-n-slate-12';
-export const TITULO_GRUPO_LATERAL =
-  'mt-4 mb-1 flex h-6 w-full min-w-0 items-center gap-1 rounded-md px-2 text-xs font-medium leading-4 text-n-slate-10';
+export const TITULO_GRUPO_LATERAL = `mt-4 mb-1 flex h-6 w-full min-w-0 items-center gap-1 rounded-md px-2 text-xs font-medium leading-4 text-n-slate-10 ${FOCO_ANEL}`;
+// Chevron do título recolhível (gira -rotate-90 quando recolhido).
+export const CHEVRON_GRUPO =
+  'i-lucide-chevron-down size-3 shrink-0 transition-transform duration-100';
+// Monograma do time no lugar do ícone (mockup .mi-mono: 16 de largura, 10/16 semibold).
+export const MONOGRAMA_LATERAL =
+  'w-4 text-center text-[10px] font-semibold leading-4 text-n-slate-10';
+// Atalho só do celular (rail oculto): Conversas/Intranet/sino no topo do menu.
+export const ATALHO_CELULAR = `md:hidden flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg text-n-slate-11 border border-n-weak hover:bg-n-hover ${FOCO_ANEL}`;
 export const CONTADOR_LATERAL = `${CONTADOR_MENU} shrink-0 group-[.active]:font-semibold group-[.active]:text-n-slate-12`;
+
+// Trilho de mundos (WorldRail): rótulo de grupo e botão de atalho/"+".
+export const ROTULO_TRILHO =
+  'mt-2 text-[10px] font-semibold uppercase leading-4 tracking-[0.06em] text-n-slate-11';
+export const BOTAO_TRILHO = `flex h-10 w-14 items-center justify-center rounded-xl text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12 ${FOCO_ANEL}`;
 
 // Sombras: XS = cartão em repouso; POP = menu/popover; FLOAT = flutuante;
 // COMPOSER = moldura da caixa de resposta (P07) e do Assistente (P18).

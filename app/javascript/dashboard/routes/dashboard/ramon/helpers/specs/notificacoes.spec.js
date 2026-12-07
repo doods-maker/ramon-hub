@@ -44,6 +44,15 @@ describe('visualDaNotificacao', () => {
     ['ramon_meeting_cancelled', 'i-lucide-calendar-x', 'neutro'],
     ['ramon_fluxo_aviso', 'i-lucide-hourglass', 'alerta'],
     ['ramon_sla_breach', 'i-lucide-hourglass', 'alerta'],
+    ['sla_missed_first_response', 'i-lucide-hourglass', 'alerta'],
+    ['sla_missed_next_response', 'i-lucide-hourglass', 'alerta'],
+    ['sla_missed_resolution', 'i-lucide-hourglass', 'alerta'],
+    ['assigned_conversation_new_message', 'i-lucide-message-circle', 'neutro'],
+    [
+      'participating_conversation_new_message',
+      'i-lucide-message-circle',
+      'neutro',
+    ],
     ['ramon_meeting_reminder', 'i-lucide-calendar-clock', 'perigo'],
     ['ramon_fluxo_falhou', 'i-lucide-circle-alert', 'perigo'],
     ['ramon_contract_status', 'i-lucide-file-signature', 'ok'],
@@ -134,6 +143,14 @@ describe('trechosDoTitulo', () => {
       { texto: 'Paulo H. Lenz', nome: true },
       { texto: ' está parado há 72 h', nome: false },
     ]);
+  });
+  it('nome só de espaços não conta como nome', () => {
+    expect(
+      trechosDoTitulo({
+        push_message_title: 'Gasto da IA',
+        primary_actor: { name: '   ' },
+      })
+    ).toEqual([{ texto: 'Gasto da IA', nome: false }]);
   });
   it('sem nome conhecido: um trecho só, sem negrito', () => {
     expect(

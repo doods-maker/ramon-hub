@@ -305,7 +305,6 @@ watch(
             v-if="child.children"
             :name="`${name}:${child.name}`"
             :label="child.label"
-            :icon="child.icon"
             :children="child.children"
             :collapsible="child.collapsible"
             :is-expanded="isExpanded"

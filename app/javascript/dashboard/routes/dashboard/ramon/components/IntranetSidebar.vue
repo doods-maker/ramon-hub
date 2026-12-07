@@ -8,7 +8,8 @@ import { secoesIntranet, grupoDaRota, linkDaAba } from '../helpers/navIntranet';
 import { usePainelAgentes } from '../composables/usePainelAgentes';
 import { useJuridico } from '../composables/useJuridico';
 import {
-  FOCO_ANEL,
+  ATALHO_CELULAR,
+  CHEVRON_GRUPO,
   ICONE_LATERAL,
   ITEM_LATERAL,
   ITEM_LATERAL_ATIVO,
@@ -94,7 +95,8 @@ const destino = grupo => {
     <!-- Mobile: a rail de mundos fica oculta — atalhos pro outro mundo e pro sino -->
     <router-link
       :to="accountScopedRoute('home')"
-      class="md:hidden flex items-center gap-2 mx-2 mb-1 px-2 py-1.5 text-sm rounded-lg text-n-slate-11 border border-n-weak hover:bg-n-alpha-1"
+      class="mx-2 mb-1"
+      :class="[ATALHO_CELULAR]"
       @click="emit('closeMobileSidebar')"
     >
       <span class="i-lucide-messages-square size-4" />
@@ -102,7 +104,8 @@ const destino = grupo => {
     </router-link>
     <router-link
       :to="accountScopedRoute('inbox_view')"
-      class="md:hidden flex items-center gap-2 mx-2 mb-3 px-2 py-1.5 text-sm rounded-lg text-n-slate-11 border border-n-weak hover:bg-n-alpha-1"
+      class="mx-2 mb-3"
+      :class="[ATALHO_CELULAR]"
       @click="emit('closeMobileSidebar')"
     >
       <span class="i-lucide-bell size-4" />
@@ -111,17 +114,19 @@ const destino = grupo => {
     <div v-for="section in sections" :key="section.label" class="px-2">
       <button
         type="button"
-        :class="[TITULO_GRUPO_LATERAL, FOCO_ANEL]"
+        :class="TITULO_GRUPO_LATERAL"
         :aria-expanded="String(aberta(section))"
+        :aria-controls="`menu-${section.label}`"
         @click="alternar(section)"
       >
         {{ t(section.label) }}
-        <span
-          class="i-lucide-chevron-down size-3 transition-transform duration-100"
-          :class="{ '-rotate-90': !aberta(section) }"
-        />
+        <span :class="[CHEVRON_GRUPO, { '-rotate-90': !aberta(section) }]" />
       </button>
-      <nav v-show="aberta(section)" class="flex flex-col">
+      <nav
+        v-show="aberta(section)"
+        :id="`menu-${section.label}`"
+        class="flex flex-col"
+      >
         <router-link
           v-for="grupo in section.grupos"
           :key="grupo.key"

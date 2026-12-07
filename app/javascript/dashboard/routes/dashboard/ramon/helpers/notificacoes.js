@@ -4,8 +4,7 @@ import { format, isSameDay, subDays } from 'date-fns';
 // nomes em negrito no título. Notificação incompleta nunca quebra o painel.
 
 const ALERTA = { icone: 'i-lucide-hourglass', tom: 'alerta' };
-const NEUTRO = tom => icone => ({ icone: `i-lucide-${icone}`, tom });
-const neutro = NEUTRO('neutro');
+const neutro = icone => ({ icone: `i-lucide-${icone}`, tom: 'neutro' });
 
 const POR_TIPO = {
   conversation_assignment: neutro('user-round-plus'),
@@ -51,6 +50,7 @@ export const trechosDoTitulo = n => {
     n.primary_actor?.meta?.sender?.name,
     n.primary_actor?.name,
   ]
+    .map(s => s?.trim())
     .filter(Boolean)
     // mais longo primeiro: "Ana Paula" ganha de "Ana" na alternância
     .sort((a, b) => b.length - a.length);

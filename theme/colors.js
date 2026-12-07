@@ -234,6 +234,7 @@ export const colors = {
     selected: 'rgba(var(--alpha-2))',
     ia: 'rgb(var(--ramon-ia) / <alpha-value>)',
     whats: 'rgb(var(--ramon-whats) / <alpha-value>)',
+    hover: 'rgb(var(--ramon-hover))', // hover leve de item/botão (mockup --rh-hover)
     portal: 'var(--dynamic-portal-color)',
     'portal-soft': 'var(--dynamic-portal-color-soft)',
     'portal-faint': 'var(--dynamic-portal-color-faint)',

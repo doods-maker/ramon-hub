@@ -33,6 +33,14 @@ const abas = computed(() => {
   return lista.length > 1 ? lista : [];
 });
 
+// Cada aba já com `ativa` (abaBate roda 1x por aba, não 2x por render).
+const abasComEstado = computed(() =>
+  abas.value.map(aba => ({
+    aba,
+    ativa: abaBate(aba, route.name, route.query),
+  }))
+);
+
 const destino = aba => {
   const { name, params, query } = linkDaAba(aba);
   return accountScopedRoute(name, params, query);
@@ -43,20 +51,15 @@ const destino = aba => {
   <!-- Fundo sólido + borda: navegação da página, não se confunde com as abas
        internas das telas (Agenda, simulador), que ficam no fundo da página. -->
   <nav
-    v-if="abas.length"
+    v-if="abasComEstado.length"
     class="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-n-weak bg-n-solid-1 px-4"
   >
     <router-link
-      v-for="aba in abas"
+      v-for="{ aba, ativa } in abasComEstado"
       :key="aba.name"
       :to="destino(aba)"
-      :class="[
-        ABA_PAGINA,
-        abaBate(aba, route.name, route.query)
-          ? ABA_PAGINA_ATIVA
-          : ABA_PAGINA_INATIVA,
-      ]"
-      :aria-current="abaBate(aba, route.name, route.query) ? 'page' : undefined"
+      :class="[ABA_PAGINA, ativa ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA]"
+      :aria-current="ativa ? 'page' : undefined"
     >
       {{ t(aba.label) }}
     </router-link>

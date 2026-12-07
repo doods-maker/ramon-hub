@@ -8,7 +8,7 @@ import SidebarProfileMenu from 'next/sidebar/SidebarProfileMenu.vue';
 import SinoNotificacoes from './SinoNotificacoes.vue';
 import { DEFAULT_EXTERNAL_SHORTCUTS } from '../externalShortcutsDefaults';
 import { applyWorldChrome } from '../helpers/worldChrome';
-import { FOCO_ANEL } from '../helpers/ui';
+import { BOTAO_TRILHO, FOCO_ANEL, ROTULO_TRILHO } from '../helpers/ui';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -17,14 +17,6 @@ const { uiSettings } = useUISettings();
 
 // Servido pelo Rails em /public — binding evita o Vite tentar resolver no build.
 const monogramUrl = '/brand-assets/ramon-monogram.png';
-
-const ROTULO =
-  'mt-2 text-[10px] font-semibold uppercase leading-4 tracking-[0.06em] text-n-slate-11';
-// Pele comum dos atalhos externos e do "+" (hover leve sobre o #121212).
-const BOTAO_EXTERNO = [
-  'flex h-10 w-14 items-center justify-center rounded-xl text-n-slate-10 hover:bg-n-alpha-1 hover:text-n-slate-12',
-  FOCO_ANEL,
-];
 
 const isIntranet = computed(() => route.meta?.world === 'intranet');
 watch(isIntranet, applyWorldChrome, { immediate: true });
@@ -61,7 +53,7 @@ const worlds = computed(() => [
       class="mb-3 rounded-lg size-9"
     />
 
-    <p :class="ROTULO">
+    <p :class="ROTULO_TRILHO">
       {{ t('RAMON.RAIL.INTERNOS') }}
     </p>
     <nav class="flex flex-col items-center w-full gap-1">
@@ -77,7 +69,7 @@ const worlds = computed(() => [
           FOCO_ANEL,
           w.active
             ? 'bg-n-alpha-2 text-n-slate-12'
-            : 'text-n-slate-10 hover:bg-n-alpha-1 hover:text-n-slate-12',
+            : 'text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12',
         ]"
       >
         <span :class="w.icon" class="size-[22px]" />
@@ -85,7 +77,7 @@ const worlds = computed(() => [
     </nav>
 
     <template v-if="shortcuts.length">
-      <p :class="ROTULO">
+      <p :class="ROTULO_TRILHO">
         {{ t('RAMON.RAIL.EXTERNOS') }}
       </p>
       <nav class="flex flex-col items-center w-full gap-1">
@@ -97,7 +89,7 @@ const worlds = computed(() => [
           rel="noopener noreferrer"
           :title="s.label"
           :aria-label="s.label"
-          :class="BOTAO_EXTERNO"
+          :class="BOTAO_TRILHO"
         >
           <span
             :class="s.icon || 'i-lucide-external-link'"
@@ -111,7 +103,7 @@ const worlds = computed(() => [
       :to="accountScopedRoute('ramon_external_shortcuts')"
       :title="t('RAMON.RAIL.MANAGE')"
       :aria-label="t('RAMON.RAIL.MANAGE')"
-      :class="BOTAO_EXTERNO"
+      :class="BOTAO_TRILHO"
     >
       <span class="i-lucide-plus size-4" />
     </router-link>

@@ -48,10 +48,10 @@ describe('WorldRail.vue', () => {
     expect(intranet.attributes('aria-current')).toBe('page');
   });
 
-  it('mundo inativo: hover leve (hover:bg-n-alpha-1), sem aria-current', () => {
+  it('mundo inativo: hover leve (hover:bg-n-hover), sem aria-current', () => {
     const conversas = montar().find('a[aria-label="RAMON.RAIL.CONVERSAS"]');
     expect(conversas.classes()).toEqual(
-      expect.arrayContaining(['text-n-slate-10', 'hover:bg-n-alpha-1'])
+      expect.arrayContaining(['text-n-slate-10', 'hover:bg-n-hover'])
     );
     expect(conversas.attributes('aria-current')).toBeUndefined();
   });

@@ -42,7 +42,6 @@ const mountSubGroup = props => {
       attrs: {
         name: 'Conversation:Teams',
         label: 'Teams',
-        icon: 'i-lucide-users',
         children,
         isExpanded: true,
         collapsible: true,

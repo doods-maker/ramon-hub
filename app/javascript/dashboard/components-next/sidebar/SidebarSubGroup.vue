@@ -14,8 +14,6 @@ const props = defineProps({
   name: { type: String, required: true },
   isExpanded: { type: Boolean, default: false },
   label: { type: String, required: true },
-  // eslint-disable-next-line vue/no-unused-properties
-  icon: { type: [Object, String], required: true },
   children: { type: Array, default: undefined },
   activeChild: { type: Object, default: undefined },
   sortOptions: { type: Array, default: () => [] },

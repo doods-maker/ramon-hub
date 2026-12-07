@@ -22,7 +22,7 @@ import {
   TOM,
 } from '../helpers/ui';
 
-// Sino do canto superior direito (Eduardo, 20/10): todas as notificações do
+// Sino do trilho (Eduardo, 20/10): todas as notificações do
 // usuário — as do Chatwoot (conversa) e as do hub (primary_actor = Lead, texto
 // no push_message_title / meta.label). Notificação nova pelo cable vira um
 // toast discreto por 6 s. A chegada de cliente não passa por aqui (tem o
@@ -143,7 +143,7 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
         FOCO_ANEL,
         aberto
           ? 'bg-n-alpha-2 text-n-slate-12'
-          : 'hover:bg-n-alpha-1 hover:text-n-slate-12',
+          : 'hover:bg-n-hover hover:text-n-slate-12',
       ]"
       @click="alternar"
     >
@@ -151,7 +151,8 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
       <span
         v-if="contagem"
         data-testid="sino-contagem"
-        aria-hidden="true"
+        role="img"
+        :aria-label="contagem"
         class="absolute top-1 h-4 min-w-4 rounded-full bg-n-badge px-1 text-center font-mono text-[10px] font-semibold leading-4 tabular-nums text-white ring-2 ring-[rgb(var(--ramon-rail))] ltr:left-[23px] rtl:right-[23px]"
       >
         {{ contagem }}
@@ -180,7 +181,8 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
         <button
           type="button"
           data-testid="sino-marcar-todas"
-          class="px-2 text-xs font-medium text-n-blue-11 hover:underline disabled:opacity-50 disabled:no-underline"
+          class="rounded-md px-2 text-xs font-medium text-n-blue-11 hover:underline disabled:opacity-50 disabled:no-underline"
+          :class="[FOCO_ANEL]"
           :disabled="!unread"
           @click="marcarTodas"
         >
@@ -203,7 +205,8 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
             :key="item.notificacao.id"
             type="button"
             data-testid="sino-item"
-            class="mx-1 flex w-[calc(100%-8px)] items-start gap-3 rounded-lg px-3 py-2.5 text-start hover:bg-n-alpha-1"
+            class="mx-1 flex w-[calc(100%-8px)] items-start gap-3 rounded-lg px-3 py-2.5 text-start hover:bg-n-hover"
+            :class="[FOCO_ANEL]"
             @click="abrir(item.notificacao)"
           >
             <AvatarIniciais
@@ -221,8 +224,8 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
             />
             <span
               v-else
-              class="grid size-8 shrink-0 place-content-center rounded-lg"
-              :class="TOM_ICONE[item.visual.tom]"
+              class="grid size-8 shrink-0 place-content-center"
+              :class="[RAIO_MEDIO, TOM_ICONE[item.visual.tom]]"
             >
               <span class="size-4" :class="[item.visual.icone]" />
             </span>
@@ -279,7 +282,8 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
         <router-link
           :to="accountScopedRoute('inbox_view')"
           data-testid="sino-ver-todas"
-          class="inline-flex items-center gap-1 text-xs font-medium text-n-blue-11 hover:underline"
+          class="inline-flex items-center gap-1 rounded-md text-xs font-medium text-n-blue-11 hover:underline"
+          :class="[FOCO_ANEL]"
           @click="fechar"
         >
           {{ t('RAMON.SINO.VER_TODAS') }}
@@ -292,7 +296,8 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
       v-if="toast"
       type="button"
       data-testid="sino-toast"
-      class="fixed bottom-3 z-[60] flex w-80 max-w-[calc(100vw-2rem)] items-start gap-2 rounded-xl border border-n-weak bg-n-solid-2 px-3 py-2.5 text-start shadow-lg ltr:left-[86px] rtl:right-[86px]"
+      class="fixed bottom-3 z-[60] flex w-80 max-w-[calc(100vw-2rem)] items-start gap-2 rounded-xl border border-n-weak bg-n-solid-2 px-3 py-2.5 text-start ltr:left-[86px] rtl:right-[86px]"
+      :class="[SOMBRA_POP, FOCO_ANEL]"
       @click="abrir(toast)"
     >
       <span class="i-lucide-bell mt-0.5 size-4 shrink-0 text-n-blue-11" />

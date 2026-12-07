@@ -7,13 +7,16 @@ const props = defineProps({
   count: { type: [Number, String], default: null },
 });
 
-const isCounted = computed(
-  () => props.count !== null && props.count !== undefined && props.count !== ''
+// Só número finito mostra ('abc', '', null, undefined escondem); negativo vira 0.
+const numero = computed(() =>
+  props.count === null || props.count === undefined || props.count === ''
+    ? NaN
+    : Number(props.count)
 );
+const isCounted = computed(() => Number.isFinite(numero.value));
 
 const displayCount = computed(() => {
-  const count = Number(props.count);
-  const normalized = Number.isFinite(count) && count > 0 ? count : 0;
+  const normalized = Math.max(numero.value, 0);
   return normalized > 99 ? '99+' : String(normalized);
 });
 </script>

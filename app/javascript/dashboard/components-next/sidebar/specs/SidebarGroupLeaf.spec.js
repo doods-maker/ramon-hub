@@ -89,7 +89,7 @@ describe('SidebarGroupLeaf', () => {
   it('item inativo: hover do menu, sem linha de árvore', () => {
     const wrapper = mountLeaf({});
     expect(wrapper.find('a').classes()).toEqual(
-      expect.arrayContaining(['text-n-slate-11', 'hover:bg-n-alpha-1'])
+      expect.arrayContaining(['text-n-slate-11', 'hover:bg-n-hover'])
     );
     expect(wrapper.find('a').classes()).not.toContain(
       'dark:hover:bg-n-alpha-3'

@@ -196,7 +196,7 @@ describe('SinoNotificacoes.vue', () => {
     expect(sino.attributes('aria-expanded')).toBe('false');
     expect(sino.attributes('aria-label')).toBe('RAMON.SINO.ARIA'); // t mockado; o n vai no 2º argumento
     expect(wrapper.find('[data-testid="sino-contagem"]').text()).toBe('99+');
-    expect(sino.classes()).toContain('hover:bg-n-alpha-1');
+    expect(sino.classes()).toContain('hover:bg-n-hover');
     await sino.trigger('click');
     expect(sino.attributes('aria-expanded')).toBe('true');
     expect(wrapper.find('[data-testid="sino-painel"]').attributes('role')).toBe(
