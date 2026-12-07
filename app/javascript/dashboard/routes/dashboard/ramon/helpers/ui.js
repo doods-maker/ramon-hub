@@ -125,6 +125,19 @@ export const ANEL =
 export const FOCO_ANEL =
   'focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-n-brand focus-visible:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-visible:ring-n-blue-11 dark:focus-visible:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
 
+// Menu lateral (Conversas e Intranet): item, ícone, título de grupo, contador.
+// Vêm DEPOIS de FOCO_ANEL (template string avalia na carga do módulo).
+export const CONTADOR_MENU =
+  'font-mono text-xs font-medium leading-4 tabular-nums text-n-slate-10';
+export const ITEM_LATERAL = `group flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-[13px] font-medium leading-5 ${FOCO_ANEL}`;
+export const ITEM_LATERAL_INATIVO = 'text-n-slate-11 hover:bg-n-alpha-1';
+export const ITEM_LATERAL_ATIVO = 'active bg-n-alpha-2 text-n-slate-12';
+export const ICONE_LATERAL =
+  'grid size-4 shrink-0 place-content-center text-n-slate-10 group-[.active]:text-n-slate-12';
+export const TITULO_GRUPO_LATERAL =
+  'mt-4 mb-1 flex h-6 w-full min-w-0 items-center gap-1 rounded-md px-2 text-xs font-medium leading-4 text-n-slate-10';
+export const CONTADOR_LATERAL = `${CONTADOR_MENU} shrink-0 group-[.active]:font-semibold group-[.active]:text-n-slate-12`;
+
 // Sombras: XS = cartão em repouso; POP = menu/popover; FLOAT = flutuante;
 // COMPOSER = moldura da caixa de resposta (P07) e do Assistente (P18).
 // Arraste: só na .ramon-drag-lift (vuedraggable recebe nome de classe).

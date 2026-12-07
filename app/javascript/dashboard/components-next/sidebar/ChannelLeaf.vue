@@ -20,7 +20,7 @@ const props = defineProps({
   },
   badgeCount: {
     type: [Number, String],
-    default: 0,
+    default: null,
   },
 });
 

@@ -53,11 +53,8 @@ const mountSubGroup = props => {
           SidebarGroupLeaf: {
             props: {
               label: { type: String, required: true },
-              hideTreeLine: { type: Boolean, default: false },
-              thinTreeLine: { type: Boolean, default: false },
             },
-            template:
-              '<li class="sidebar-leaf" :data-hide-tree-line="String(hideTreeLine)" :data-thin-tree-line="String(thinTreeLine)">{{ label }}</li>',
+            template: '<li class="sidebar-leaf">{{ label }}</li>',
           },
         },
       },
@@ -96,37 +93,22 @@ describe('SidebarSubGroup', () => {
     expect(wrapper.find('.sidebar-leaf').isVisible()).toBe(true);
   });
 
-  it('renders the tree line on the separator, positioned relative to it', () => {
-    const wrapper = mountSubGroup({ showTreeLine: true });
-    const button = wrapper.find('button');
-
-    expect(button.classes()).toContain('relative');
-    expect(button.classes()).toContain('before:bg-n-slate-4');
-    expect(button.classes()).toContain('before:-bottom-1');
-  });
-
-  it('renders the end curve on the last separator', () => {
-    const wrapper = mountSubGroup({ showTreeLine: true, endTreeLine: true });
-    const button = wrapper.find('button');
-
-    expect(button.classes()).toContain('before:h-3');
-    expect(button.classes()).toContain('after:border-b-2');
-  });
-
-  it('draws nested item tree lines via the leaf connectors', () => {
-    const wrapper = mountSubGroup({ showTreeLine: true });
-
-    expect(
-      wrapper.find('.sidebar-leaf').attributes('data-hide-tree-line')
-    ).toBe('false');
-  });
-
-  it('marks nested item connectors as thin', () => {
-    const wrapper = mountSubGroup({ showTreeLine: true });
-
-    expect(
-      wrapper.find('.sidebar-leaf').attributes('data-thin-tree-line')
-    ).toBe('true');
+  it('título de grupo na pele LiderHub, sem ícone, sem linha de árvore nem recuo', () => {
+    const wrapper = mountSubGroup({});
+    const titulo = wrapper.find('button');
+    expect(titulo.classes()).toEqual(
+      expect.arrayContaining([
+        'text-xs',
+        'font-medium',
+        'text-n-slate-10',
+        'mt-4',
+      ])
+    );
+    expect(titulo.classes()).not.toContain('before:bg-n-slate-4');
+    expect(titulo.html()).not.toContain('i-lucide-users');
+    expect(titulo.find('.i-lucide-chevron-down').exists()).toBe(true);
+    expect(wrapper.findAll('button[aria-expanded]')).toHaveLength(1);
+    expect(wrapper.html()).not.toContain('ms-5');
   });
 
   it('minimizes the section and stores it by account and section name', async () => {

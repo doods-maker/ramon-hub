@@ -28,11 +28,19 @@ describe('ChannelLeaf', () => {
     expect(badge.text()).toBe('3');
   });
 
-  it('does not render unread badge when count is zero', () => {
-    const wrapper = mountChannelLeaf({ badgeCount: 0 });
+  it('mostra o zero quando o canal é contado', () => {
+    expect(
+      mountChannelLeaf({ badgeCount: 0 })
+        .find('[data-test-id="sidebar-unread-badge"]')
+        .text()
+    ).toBe('0');
+  });
 
-    expect(wrapper.find('[data-test-id="sidebar-unread-badge"]').exists()).toBe(
-      false
-    );
+  it('canal sem contagem não mostra número', () => {
+    expect(
+      mountChannelLeaf({})
+        .find('[data-test-id="sidebar-unread-badge"]')
+        .exists()
+    ).toBe(false);
   });
 });

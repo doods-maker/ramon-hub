@@ -1,25 +1,28 @@
 <script setup>
 import { computed } from 'vue';
+import { CONTADOR_LATERAL } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 
 const props = defineProps({
-  count: { type: [Number, String], default: 0 },
+  // null/undefined/'' = item sem contagem (não mostra); número (inclusive 0) mostra
+  count: { type: [Number, String], default: null },
 });
 
-const normalizedCount = computed(() => {
-  const count = Number(props.count);
-  return Number.isFinite(count) && count > 0 ? count : 0;
-});
-
-const displayCount = computed(() =>
-  normalizedCount.value > 99 ? '99+' : String(normalizedCount.value)
+const isCounted = computed(
+  () => props.count !== null && props.count !== undefined && props.count !== ''
 );
+
+const displayCount = computed(() => {
+  const count = Number(props.count);
+  const normalized = Number.isFinite(count) && count > 0 ? count : 0;
+  return normalized > 99 ? '99+' : String(normalized);
+});
 </script>
 
 <template>
   <span
-    v-if="normalizedCount > 0"
+    v-if="isCounted"
     data-test-id="sidebar-unread-badge"
-    class="inline-grid h-5 min-w-5 place-items-center rounded-full bg-n-slate-4 px-1 text-xxs font-medium leading-3 text-n-slate-12 dark:bg-n-slate-5 flex-shrink-0"
+    :class="CONTADOR_LATERAL"
   >
     {{ displayCount }}
   </span>
