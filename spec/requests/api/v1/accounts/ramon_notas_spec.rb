@@ -4,7 +4,7 @@ RSpec.describe 'Ramon notas API', type: :request do
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator, name: 'Eduardo Schlata') }
   let(:agent) { create(:user, account: account, role: :agent) }
-  let(:advogada) { create(:user, account: account, role: :agent, name: 'Tamires Souza', display_name: nil) }
+  let(:advogada) { create(:user, account: account, role: :agent, name: 'Tamires Souza', display_name: 'Tamires Souza', email: 'tamires@example.com') }
   let!(:peca) { create(:peca, account: account) }
   let!(:slot) { create(:conteudo_slot, account: account, inicio: Time.zone.parse('2026-12-10 12:00'), formato: 'reel') }
   let(:conteudo) { "/api/v1/accounts/#{account.id}/ramon_conteudo/#{peca.id}/notas" }
