@@ -12,6 +12,7 @@ import { useLinkRevisao } from './useLinkRevisao';
 import { rotuloFormato } from '../../helpers/calendario';
 import { mensagemErro } from '../../helpers/erro';
 import { TOM_FORMATO, formatarQuando } from '../../helpers/planner';
+import SeloNotas from './SeloNotas.vue';
 import { AVISO, CAMPO, CARTAO, CHIP, TOM } from '../../helpers/ui';
 
 const props = defineProps({ podeEditar: { type: Boolean, default: false } });
@@ -202,21 +203,7 @@ defineExpose({ carregar });
             >
               {{ rotuloFormato(t, formatoDe(peca)) }}
             </span>
-            <span
-              v-if="peca.notas"
-              data-testid="cartao-notas"
-              :class="[CHIP, TOM.slate]"
-            >
-              <span class="i-lucide-message-circle size-3" />
-              {{ peca.notas }}
-            </span>
-            <span
-              v-if="peca.notas_novas"
-              data-testid="cartao-nota-nova"
-              :class="[CHIP, TOM.blue]"
-            >
-              {{ t('RAMON.PLANNER.QUADRO.NOTA_NOVA') }}
-            </span>
+            <SeloNotas :notas="peca.notas" :novas="peca.notas_novas" />
             <span v-if="peca.publicado_fora" :class="[CHIP, TOM.slate]">
               {{ t('RAMON.CONTEUDO.PUBLICADA_FORA') }}
             </span>
@@ -263,6 +250,7 @@ defineExpose({ carregar });
               @click.stop="pedirAgendar(peca)"
             />
             <Button
+              v-if="coluna.key !== 'publicadas'"
               data-testid="cartao-link"
               ghost
               slate

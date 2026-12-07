@@ -224,7 +224,9 @@ onMounted(() => {
           class="max-sm:!size-11"
           icon="i-lucide-chevron-right"
           :title="
-            t(`RAMON.PLANNER.${visao === 'semana' ? 'SEMANA' : 'MES'}_PROXIMO`)
+            t(
+              `RAMON.PLANNER.${visao === 'semana' ? 'SEMANA_PROXIMA' : 'MES_PROXIMO'}`
+            )
           "
           @click="mudar(1)"
         />

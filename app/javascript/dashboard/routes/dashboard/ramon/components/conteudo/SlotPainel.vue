@@ -61,6 +61,8 @@ const rodar = async acao => {
     emit('changed', data);
   } catch (e) {
     useAlert(mensagemErro(e, t('RAMON.CALENDARIO.ERRO')));
+    // 409: o roteiro mudou no servidor; recarrega para a gaveta mostrar o texto novo.
+    if (e.response?.status === 409) emit('changed');
   } finally {
     ocupado.value = false;
   }
@@ -74,7 +76,10 @@ const aprovar = () =>
     if (form.value.roteiro !== (props.horario.roteiro || '')) {
       await RamonCalendarioAPI.atualizar(props.horario.id, form.value);
     }
-    return RamonCalendarioAPI.aprovarRoteiro(props.horario.id);
+    return RamonCalendarioAPI.aprovarRoteiro(
+      props.horario.id,
+      form.value.roteiro
+    );
   });
 const gravar = () =>
   rodar(() =>

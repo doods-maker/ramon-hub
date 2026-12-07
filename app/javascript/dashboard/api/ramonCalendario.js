@@ -14,8 +14,9 @@ class RamonCalendarioAPI extends ApiClient {
     return axios.patch(`${this.url}/${id}`, dados);
   }
 
-  aprovarRoteiro(id) {
-    return axios.post(`${this.url}/${id}/aprovar_roteiro`);
+  // roteiro: o texto mostrado na tela; se mudou no servidor, 409.
+  aprovarRoteiro(id, roteiro) {
+    return axios.post(`${this.url}/${id}/aprovar_roteiro`, { roteiro });
   }
 
   marcarGravado(id, gravado) {

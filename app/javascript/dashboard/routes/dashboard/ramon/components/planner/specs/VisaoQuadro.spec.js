@@ -175,6 +175,11 @@ describe('VisaoQuadro', () => {
     expect(botao(w, 'cartao-link').exists()).toBe(false);
   });
 
+  it('Publicadas não mostram o 🔗 (o link nasceria fechado)', async () => {
+    const w = await montar([peca(1, 'publicado')]);
+    expect(botao(w, 'cartao-link').exists()).toBe(false);
+  });
+
   it('🔗 gera e copia o link de revisão', async () => {
     RamonConteudoAPI.revisaoLink.mockResolvedValue({ data: { url: 'u' } });
     const writeText = vi.fn().mockResolvedValue();

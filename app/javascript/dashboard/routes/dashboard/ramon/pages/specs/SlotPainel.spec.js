@@ -50,6 +50,18 @@ describe('SlotPainel', () => {
     expect(w.emitted('changed')[0][0].tema).toBe('Novo');
   });
 
+  it('409 ao aprovar: mostra o aviso do servidor e pede recarga', async () => {
+    RamonCalendarioAPI.aprovarRoteiro.mockRejectedValue({
+      response: { status: 409, data: { error: 'O roteiro mudou' } },
+    });
+    const w = montar();
+    await w.find('[data-testid="aprovar-roteiro"]').trigger('click');
+    await flushPromises();
+    const { useAlert } = await import('dashboard/composables');
+    expect(useAlert).toHaveBeenCalledWith('O roteiro mudou');
+    expect(w.emitted('changed')).toHaveLength(1);
+  });
+
   it('aprova o roteiro', async () => {
     RamonCalendarioAPI.aprovarRoteiro.mockResolvedValue({
       data: slot({ roteiro_aprovado: true }),
@@ -57,7 +69,10 @@ describe('SlotPainel', () => {
     const w = montar();
     await w.find('[data-testid="aprovar-roteiro"]').trigger('click');
     await flushPromises();
-    expect(RamonCalendarioAPI.aprovarRoteiro).toHaveBeenCalledWith(5);
+    expect(RamonCalendarioAPI.aprovarRoteiro).toHaveBeenCalledWith(
+      5,
+      'Roteiro A'
+    );
     expect(w.emitted('changed')[0][0].roteiro_aprovado).toBe(true);
   });
 

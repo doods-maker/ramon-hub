@@ -9,12 +9,14 @@ import {
   ddmm,
   horaBr,
   mostraStory,
+  notasDoSlot,
   rotuloStatus,
   slotsDoFiltro,
   textoStory,
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
+import SeloNotas from './SeloNotas.vue';
 import { useSlotsDoDia } from './useSlotsDoDia';
 
 const props = defineProps({
@@ -100,6 +102,15 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
             class="h-24 w-full rounded-lg object-cover"
           />
           <span class="text-xs text-n-slate-12">{{ s.peca.gancho }}</span>
+          <span
+            v-if="notasDoSlot(s).notas"
+            class="flex flex-wrap items-center gap-1"
+          >
+            <SeloNotas
+              :notas="notasDoSlot(s).notas"
+              :novas="notasDoSlot(s).novas"
+            />
+          </span>
         </button>
         <button
           v-else
@@ -122,6 +133,15 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
           </span>
           <span class="text-n-slate-10">
             {{ t('RAMON.PLANNER.SEMANA.BURACO') }}
+          </span>
+          <span
+            v-if="notasDoSlot(s).notas"
+            class="flex flex-wrap items-center gap-1"
+          >
+            <SeloNotas
+              :notas="notasDoSlot(s).notas"
+              :novas="notasDoSlot(s).novas"
+            />
           </span>
         </button>
         <span

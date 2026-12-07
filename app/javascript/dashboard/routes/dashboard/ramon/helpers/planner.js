@@ -142,6 +142,12 @@ export const mostraStory = slot => slot.formato !== 'trial_reel';
 export const alvoDoSlot = s =>
   s.peca ? { tipo: 'peca', id: s.peca.id } : { tipo: 'slot', id: s.id };
 
+// Notas do cartão do horário: as do roteiro (slot) + as da peça ligada.
+export const notasDoSlot = s => ({
+  notas: (s.notas || 0) + (s.peca?.notas || 0),
+  novas: (s.notas_novas || 0) + (s.peca?.notas_novas || 0),
+});
+
 export const slotsDoFiltro = (dia, filtro) =>
   dia.slots.filter(s => !filtro || s.formato === filtro);
 
