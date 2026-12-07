@@ -11,6 +11,7 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import VisaoMes from '../components/planner/VisaoMes.vue';
 import VisaoSemana from '../components/planner/VisaoSemana.vue';
 import VisaoLista from '../components/planner/VisaoLista.vue';
+import VisaoQuadro from '../components/planner/VisaoQuadro.vue';
 import EventoJanela from '../components/planner/EventoJanela.vue';
 import IdeiaJanela from '../components/planner/IdeiaJanela.vue';
 import SubirPlano from '../components/planner/SubirPlano.vue';
@@ -52,6 +53,8 @@ const filtro = ref('');
 const alvo = ref(null);
 const eventoAberto = ref(null); // { data, evento | null }
 const ideiaAberta = ref(false);
+const quadro = ref(null);
+const noQuadro = computed(() => visao.value === 'quadro');
 
 const periodo = computed(() => periodoDaVisao(visao.value, ancora.value));
 const titulo = computed(() => {
@@ -94,6 +97,11 @@ const trocarVisao = v => {
   visao.value = v;
   router.replace({ query: { ...route.query, visao: v } });
   carregar();
+};
+// Mudou algo na gaveta: recarrega o planner e, se estiver na tela, o Quadro.
+const mudou = () => {
+  carregar();
+  quadro.value?.carregar();
 };
 
 const vinculando = ref(false);
@@ -177,6 +185,7 @@ onMounted(() => {
         </button>
       </nav>
       <div
+        v-if="!noQuadro"
         class="flex w-full items-center justify-between gap-2 sm:ms-auto sm:w-auto sm:justify-start"
       >
         <Button
@@ -210,6 +219,7 @@ onMounted(() => {
     </div>
 
     <div
+      v-if="!noQuadro"
       class="flex flex-wrap gap-1.5"
       role="group"
       :aria-label="t('RAMON.PLANNER.FILTRO')"
@@ -231,9 +241,15 @@ onMounted(() => {
       </button>
     </div>
 
-    <FaixaFila :fila="dados?.fila" />
+    <FaixaFila v-if="!noQuadro" :fila="dados?.fila" />
 
-    <div v-if="dados" class="grid items-start gap-4 lg:grid-cols-[1fr_260px]">
+    <VisaoQuadro
+      v-if="noQuadro"
+      ref="quadro"
+      :pode-editar="!!dados?.pode_editar"
+      @abrir="alvo = $event"
+    />
+    <div v-else-if="dados" class="grid items-start gap-4 lg:grid-cols-[1fr_260px]">
       <VisaoMes
         v-if="visao === 'mes'"
         :dias="dados.dias"
@@ -289,7 +305,7 @@ onMounted(() => {
       :dados="dados"
       :formatos="dados.formatos"
       :pode-editar="!!dados.pode_editar"
-      @changed="carregar"
+      @changed="mudou"
       @close="alvo = null"
     />
   </div>

@@ -3148,11 +3148,20 @@
         "LINK_FALHOU": "Não deu para copiar sozinho. Copie o link no campo abaixo.",
         "ERRO": "Não foi possível carregar ou salvar a revisão."
       },
+      "QUADRO": {
+        "APROVAR_PAUTA": "Aprovar pauta",
+        "APROVAR_AGENDAR": "Aprovar e agendar",
+        "CONFIRMAR_TITULO": "Agendar esta peça?",
+        "CONFIRMAR_MSG": "Agendar para {quando}",
+        "SEM_SUGESTAO": "Sem horário sugerido para esta peça. Abra-a para escolher.",
+        "NOTA_NOVA": "nova"
+      },
       "LOAD_ERROR": "Não deu para carregar o planner.",
       "VISAO": {
         "MES": "Mês",
         "SEMANA": "Semana",
-        "LISTA": "Lista"
+        "LISTA": "Lista",
+        "QUADRO": "Quadro"
       },
       "MES_ANTERIOR": "Mês anterior",
       "MES_PROXIMO": "Próximo mês",

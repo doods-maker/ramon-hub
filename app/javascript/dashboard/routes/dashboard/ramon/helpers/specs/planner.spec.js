@@ -55,7 +55,7 @@ describe('planner', () => {
   });
 
   it('visaoInicial', () => {
-    expect(VISOES).toEqual(['mes', 'semana', 'lista']);
+    expect(VISOES).toEqual(['mes', 'semana', 'lista', 'quadro']);
     expect(visaoInicial('xyz', 390)).toBe('lista');
     expect(visaoInicial('xyz', 1200)).toBe('mes');
     expect(visaoInicial('semana', 390)).toBe('semana');

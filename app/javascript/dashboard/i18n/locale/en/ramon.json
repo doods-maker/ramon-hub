@@ -3158,11 +3158,20 @@
         "LINK_FALHOU": "Could not copy automatically. Copy the link from the field below.",
         "ERRO": "Could not load or save the review."
       },
+      "QUADRO": {
+        "APROVAR_PAUTA": "Approve idea",
+        "APROVAR_AGENDAR": "Approve and schedule",
+        "CONFIRMAR_TITULO": "Schedule this post?",
+        "CONFIRMAR_MSG": "Schedule for {quando}",
+        "SEM_SUGESTAO": "No suggested time for this post. Open it to pick one.",
+        "NOTA_NOVA": "new"
+      },
       "LOAD_ERROR": "Could not load the planner.",
       "VISAO": {
         "MES": "Month",
         "SEMANA": "Week",
-        "LISTA": "List"
+        "LISTA": "List",
+        "QUADRO": "Board"
       },
       "MES_ANTERIOR": "Previous month",
       "MES_PROXIMO": "Next month",

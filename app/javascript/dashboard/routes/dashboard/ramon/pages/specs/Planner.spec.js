@@ -229,6 +229,22 @@ describe('Planner', () => {
     expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(9);
   });
 
+  it('?visao=quadro mostra o Quadro; clicar num cartão abre a gaveta da peça', async () => {
+    route.query = { visao: 'quadro' };
+    const w = mount(Planner, {
+      global: {
+        stubs: { SlotPainel: true, PecaPainel: true, VisaoQuadro: true },
+      },
+    });
+    await flushPromises();
+    const quadro = w.findComponent({ name: 'VisaoQuadro' });
+    expect(quadro.exists()).toBe(true);
+    expect(w.findComponent({ name: 'VisaoMes' }).exists()).toBe(false);
+    quadro.vm.$emit('abrir', { tipo: 'peca', id: 5 });
+    await flushPromises();
+    expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(5);
+  });
+
   it('?slot=1&dia=AAAA-MM-DD ancora no dia e abre o slot', async () => {
     route.query = { slot: '1', dia: '2027-02-02' };
     RamonPlannerAPI.periodo.mockResolvedValue(resposta());

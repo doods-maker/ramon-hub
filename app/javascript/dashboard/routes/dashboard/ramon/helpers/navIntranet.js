@@ -84,10 +84,6 @@ const SECOES = [
             adminOnly: true,
             soJuridico: true,
           }),
-          aba('ramon_conteudo', 'CONTEUDO', {
-            adminOnly: true,
-            soJuridico: true,
-          }),
           aba('ramon_marketing_temas', 'TEMAS', {
             adminOnly: true,
             soJuridico: true,

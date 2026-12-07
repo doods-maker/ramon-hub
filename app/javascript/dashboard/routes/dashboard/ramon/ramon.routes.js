@@ -117,8 +117,12 @@ export const routes = [
   {
     path: frontendURL('accounts/:accountId/ramon/conteudo'),
     name: 'ramon_conteudo',
-    component: () => import('./pages/Conteudo.vue'),
-    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
+    // O Conteúdo virou o Quadro dentro do Planner (links e favoritos antigos continuam valendo).
+    redirect: to => ({
+      name: 'ramon_marketing_planner',
+      params: to.params,
+      query: { visao: 'quadro' },
+    }),
   },
   {
     path: frontendURL('accounts/:accountId/ramon/marketing/planner'),

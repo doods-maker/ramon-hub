@@ -1,8 +1,8 @@
 // Regras puras do Planner. Datas ISO (YYYY-MM-DD) via Date.UTC, sem fuso nem lib.
-// ponytail: 'quadro' e 'grid' entram em VISOES nas tarefas 17/18.
+// ponytail: 'grid' entra em VISOES na tarefa 18.
 import { TOM } from './ui';
 
-export const VISOES = ['mes', 'semana', 'lista'];
+export const VISOES = ['mes', 'semana', 'lista', 'quadro'];
 
 const DIA = 86400000;
 const toMs = iso => {

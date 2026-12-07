@@ -1,11 +1,13 @@
 <script setup>
-// Story de Conteúdo + TV + Relatórios + Atalhos (aprovação visual por print,
+// Story do Quadro (Planner ?visao=quadro) + TV + Relatórios + Atalhos (aprovação visual por print,
 // claro/escuro). Sem rede: window.axios responde com dados FICTÍCIOS por URL;
 // imagens = caixas cinzas em SVG inline (nada externo).
+import { defineComponent, getCurrentInstance, h as criar, ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
-import Conteudo from './Conteudo.vue';
+import Planner from './Planner.vue';
 import TvBoard from './TvBoard.vue';
 import Relatorios from './Relatorios.vue';
 import ExternalShortcuts from './ExternalShortcuts.vue';
@@ -254,6 +256,13 @@ const METABASE = `data:text/html;charset=utf-8,${encodeURIComponent(
 
 const ERRO = Symbol('erro');
 const API = {
+  ramon_planner: {
+    pode_editar: true,
+    formatos: [],
+    dias: [],
+    sem_data: [],
+    ideias: [],
+  },
   ramon_conteudo: { payload: PECAS },
   ...Object.fromEntries(
     [...PECAS, ...EXTRAS].map(p => [`ramon_conteudo/${p.id}`, p])
@@ -275,6 +284,22 @@ window.axios = {
   put: responder,
   delete: responder,
 };
+
+// O Planner lê ?visao da URL no setup: o router de memória é posicionado ANTES de montá-lo.
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/', component: { render: () => null } }],
+});
+getCurrentInstance().appContext.app.use(router);
+const Conteudo = defineComponent({
+  setup() {
+    const pronto = ref(false);
+    router.replace({ path: '/', query: { visao: 'quadro' } }).then(() => {
+      pronto.value = true;
+    });
+    return () => (pronto.value ? criar(Planner) : null);
+  },
+});
 
 const store = useStore();
 // sem router: getCurrentAccountId lê a conta de rootState.route
