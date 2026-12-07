@@ -58,11 +58,13 @@ const quadro = ref(null);
 const noQuadro = computed(() => visao.value === 'quadro');
 // Token do IG e status das peças (índice do Conteúdo): o Quadro avisa a cada recarga; nas outras visões
 // busca uma vez ao abrir a primeira peça (e de novo quando algo muda na gaveta).
-const conteudo = ref({ carregado: false, tokenIg: true, status: {} });
+// Falha fechado: sem saber (busca pendente ou falha), assume sem token.
+const conteudo = ref({ tentou: false, tokenIg: false, status: {} });
 const aoCarregarQuadro = e => {
-  conteudo.value = { carregado: true, ...e };
+  conteudo.value = { tentou: true, ...e };
 };
 const carregarConteudo = async () => {
+  conteudo.value.tentou = true; // falha não repete a cada peça aberta; só no próximo `changed`
   try {
     const { data } = await RamonConteudoAPI.get();
     aoCarregarQuadro({
@@ -70,14 +72,14 @@ const carregarConteudo = async () => {
       status: Object.fromEntries(data.payload.map(p => [p.id, p.status])),
     });
   } catch {
-    // sem o índice: o painel assume token ligado e carrega o status por conta própria
+    // sem o índice: segue sem token e sem status (o painel carrega o status por conta própria)
   }
 };
 const statusDoAlvo = computed(() =>
   alvo.value?.tipo === 'peca' ? conteudo.value.status[alvo.value.id] || '' : ''
 );
 watch(alvo, a => {
-  if (a?.tipo === 'peca' && !noQuadro.value && !conteudo.value.carregado) {
+  if (a?.tipo === 'peca' && !noQuadro.value && !conteudo.value.tentou) {
     carregarConteudo();
   }
 });
@@ -128,7 +130,7 @@ const trocarVisao = v => {
 const mudou = () => {
   carregar();
   if (quadro.value) quadro.value.carregar();
-  else if (conteudo.value.carregado) carregarConteudo();
+  else if (conteudo.value.tentou) carregarConteudo();
 };
 
 const vinculando = ref(false);

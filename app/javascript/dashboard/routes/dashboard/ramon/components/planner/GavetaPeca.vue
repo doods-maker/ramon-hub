@@ -11,7 +11,7 @@ const props = defineProps({
   formatos: { type: Array, default: () => [] },
   podeEditar: { type: Boolean, default: false },
   // Do índice do Conteúdo: sem token o painel bloqueia agendar/publicar; o status faz o painel recarregar.
-  tokenIg: { type: Boolean, default: true },
+  tokenIg: { type: Boolean, default: false },
   status: { type: String, default: '' },
 });
 const emit = defineEmits(['changed', 'close']);

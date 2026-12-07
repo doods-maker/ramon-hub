@@ -280,6 +280,21 @@ describe('Planner', () => {
     expect(painel.props('status')).toBe('montado');
   });
 
+  it('sem saber o token (busca pendente ou falha), a gaveta assume sem token', async () => {
+    route.query = { peca: '9' };
+    RamonConteudoAPI.get.mockReturnValue(new Promise(() => {}));
+    let w = await montar();
+    expect(w.findComponent({ name: 'PecaPainel' }).props('tokenIg')).toBe(
+      false
+    );
+
+    RamonConteudoAPI.get.mockRejectedValue(new Error('x'));
+    w = await montar();
+    expect(w.findComponent({ name: 'PecaPainel' }).props('tokenIg')).toBe(
+      false
+    );
+  });
+
   it('?slot=1&dia=AAAA-MM-DD ancora no dia e abre o slot', async () => {
     route.query = { slot: '1', dia: '2027-02-02' };
     RamonPlannerAPI.periodo.mockResolvedValue(resposta());
