@@ -48,7 +48,7 @@ const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
     <div
       v-for="(semana, i) in semanas"
       :key="i"
-      class="grid grid-cols-[repeat(5,minmax(0,1fr))_5.5rem_5.5rem]"
+      class="grid grid-cols-[repeat(5,minmax(0,1fr))_6.5rem_6.5rem]"
     >
       <template v-if="i === 0">
         <div
@@ -100,7 +100,8 @@ const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
           type="button"
           data-testid="evento"
           :disabled="!podeEditar"
-          class="break-words rounded-md bg-n-ruby-9/10 px-1.5 py-0.5 text-left text-[10.5px] font-medium text-n-ruby-11"
+          class="line-clamp-3 break-words rounded-md bg-n-ruby-9/10 px-1.5 py-0.5 text-left text-[10.5px] font-medium text-n-ruby-11"
+          :title="e.titulo"
           @click="emit('evento', { data: dia.data, evento: e })"
         >
           {{ e.titulo }}

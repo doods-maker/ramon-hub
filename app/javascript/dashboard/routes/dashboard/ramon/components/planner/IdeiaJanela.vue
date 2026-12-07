@@ -12,7 +12,10 @@ const emit = defineEmits(['changed', 'close']);
 const { t } = useI18n();
 const texto = ref('');
 const tese = ref('');
+const salvando = ref(false);
 const salvar = async () => {
+  if (salvando.value) return;
+  salvando.value = true;
   try {
     await RamonTemasAPI.criar({
       texto: texto.value.trim(),
@@ -21,6 +24,8 @@ const salvar = async () => {
     emit('changed');
   } catch (e) {
     useAlert(mensagemErro(e, t('RAMON.PLANNER.GRAVAR_ERRO')));
+  } finally {
+    salvando.value = false;
   }
 };
 </script>
@@ -30,7 +35,7 @@ const salvar = async () => {
     :title="t('RAMON.PLANNER.IDEIA.TITULO')"
     :confirm-label="t('RAMON.PLANNER.IDEIA.SALVAR')"
     confirm-color="blue"
-    :confirm-disabled="!texto.trim()"
+    :confirm-disabled="!texto.trim() || salvando"
     @confirm="salvar"
     @cancel="emit('close')"
   >

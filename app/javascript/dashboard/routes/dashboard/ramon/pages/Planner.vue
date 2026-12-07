@@ -27,13 +27,16 @@ import {
   visaoInicial,
 } from '../helpers/planner';
 
+// `hojeFixo` só para a story/prints congelarem o dia.
+const props = defineProps({ hojeFixo: { type: String, default: '' } });
 defineOptions({ name: 'RamonPlanner' });
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const TZ = 'America/Sao_Paulo';
-const hoje = new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const hoje =
+  props.hojeFixo || new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 
 // ponytail: Quadro e Grid entram nas tarefas 17/18.
 const VISOES_PRONTAS = ['mes', 'semana', 'lista'];
@@ -57,11 +60,12 @@ const titulo = computed(() => {
     return `${ddmm(periodo.value.de)} – ${ddmm(periodo.value.ate)}`;
   }
   const [a, m] = ancora.value.split('-').map(Number);
-  return new Date(Date.UTC(a, m - 1, 15, 12)).toLocaleDateString('pt-BR', {
+  const mes = new Date(Date.UTC(a, m - 1, 15, 12)).toLocaleDateString('pt-BR', {
     month: 'long',
     year: 'numeric',
     timeZone: TZ,
   });
+  return mes.charAt(0).toUpperCase() + mes.slice(1);
 });
 
 // Trocar de período rápido: a resposta de um período que já não está na tela é descartada.
@@ -149,6 +153,7 @@ onMounted(() => {
         <Button
           data-testid="peca-nova"
           sm
+          class="max-sm:!h-11"
           :label="t('RAMON.PLANNER.PECA_NOVA')"
           @click="ideiaAberta = true"
         />
@@ -158,34 +163,36 @@ onMounted(() => {
       {{ t('RAMON.PLANNER.LOAD_ERROR') }}
     </p>
 
-    <div class="flex flex-wrap items-center gap-3">
-      <nav class="flex">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <nav class="flex w-full sm:w-auto">
         <button
           v-for="v in VISOES_PRONTAS"
           :key="v"
           type="button"
           :data-testid="`aba-${v}`"
           :class="[ABA, v === visao ? ABA_ATIVA : ABA_INATIVA]"
+          class="max-sm:flex-1 max-sm:justify-center max-sm:!py-3"
           @click="trocarVisao(v)"
         >
           {{ t(`RAMON.PLANNER.VISAO.${v.toUpperCase()}`) }}
         </button>
       </nav>
-      <div class="ms-auto flex items-center gap-2">
+      <div
+        class="flex w-full items-center justify-between gap-2 sm:ms-auto sm:w-auto sm:justify-start"
+      >
         <Button
           data-testid="mes-anterior"
           ghost
           slate
           sm
+          class="max-sm:!size-11"
           icon="i-lucide-chevron-left"
           :title="
             t(`RAMON.PLANNER.${visao === 'semana' ? 'SEMANA' : 'MES'}_ANTERIOR`)
           "
           @click="mudar(-1)"
         />
-        <h2
-          class="min-w-40 text-center text-base font-medium capitalize text-n-slate-12"
-        >
+        <h2 class="min-w-40 text-center text-base font-medium text-n-slate-12">
           {{ titulo }}
         </h2>
         <Button
@@ -193,6 +200,7 @@ onMounted(() => {
           ghost
           slate
           sm
+          class="max-sm:!size-11"
           icon="i-lucide-chevron-right"
           :title="
             t(`RAMON.PLANNER.${visao === 'semana' ? 'SEMANA' : 'MES'}_PROXIMO`)
@@ -250,8 +258,10 @@ onMounted(() => {
       <VisaoLista
         v-else
         :dias="dados.dias"
+        :pode-editar="!!dados.pode_editar"
         :filtro="filtro"
         @abrir="alvo = $event"
+        @evento="eventoAberto = $event"
       />
       <PainelLateral
         :sem-data="dados.sem_data"

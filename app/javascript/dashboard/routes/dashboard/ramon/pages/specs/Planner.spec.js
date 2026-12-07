@@ -310,6 +310,56 @@ describe('Planner', () => {
     expect(w.findComponent({ name: 'SlotPainel' }).exists()).toBe(true);
   });
 
+  it('título do mês só capitaliza a primeira letra', async () => {
+    route.query = { dia: '2027-01-05', visao: 'mes' };
+    porPeriodo([]);
+    const w = await montar();
+    expect(w.get('h2').text()).toBe('Janeiro de 2027');
+  });
+
+  it('Lista mostra as datas comemorativas e o admin abre a janela', async () => {
+    window.innerWidth = 390;
+    route.query = {};
+    const base = resposta([]);
+    base.data.dias.find(d => d.data === '2026-12-10').eventos = [
+      { id: 5, titulo: 'Dia X', nota: 'n' },
+    ];
+    RamonPlannerAPI.periodo.mockResolvedValue(base);
+    const w = await montar();
+    const linha = w.get('[data-testid="evento-lista"]');
+    expect(linha.text()).toContain('Dia X');
+    await linha.trigger('click');
+    expect(w.get('[data-testid="evento-titulo"]').element.value).toBe('Dia X');
+  });
+
+  it('IdeiaJanela não cria duas vezes com clique duplo', async () => {
+    let fim;
+    RamonTemasAPI.criar.mockReturnValue(
+      new Promise(resolve => {
+        fim = resolve;
+      })
+    );
+    const w = await montar();
+    await w.get('[data-testid="peca-nova"]').trigger('click');
+    await w.get('[data-testid="ideia-texto"]').setValue('Prazo do INSS');
+    const ok = w.get('[data-testid="confirm-modal-confirm"]');
+    await ok.trigger('click');
+    await ok.trigger('click');
+    expect(RamonTemasAPI.criar).toHaveBeenCalledTimes(1);
+    expect(ok.element.disabled).toBe(true);
+    fim({ data: {} });
+    await flushPromises();
+  });
+
+  it('botão "Subir plano" abre o seletor de arquivo escondido', async () => {
+    const w = await montar();
+    const input = w.get('[data-testid="subir-plano"]');
+    const click = vi.spyOn(input.element, 'click');
+    await w.get('[data-testid="subir-plano-botao"]').trigger('click');
+    expect(click).toHaveBeenCalled();
+    expect(input.classes()).toContain('hidden');
+  });
+
   it('admin cria evento no dia', async () => {
     route.query = { dia: '2027-01-24' };
     porPeriodo([]);

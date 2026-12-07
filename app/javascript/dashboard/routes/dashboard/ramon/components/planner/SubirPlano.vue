@@ -5,13 +5,14 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
+import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from '../ConfirmModal.vue';
-import { ARQUIVO } from '../../helpers/ui';
 import { mensagemErro } from '../../helpers/erro';
 
 const emit = defineEmits(['changed']);
 const { t } = useI18n();
 const pendente = ref(null);
+const input = ref(null);
 
 const enviar = async (texto, confirmar = false) => {
   try {
@@ -39,12 +40,21 @@ const sobrescrever = () => {
 </script>
 
 <template>
+  <Button
+    data-testid="subir-plano-botao"
+    slate
+    faded
+    sm
+    class="max-sm:!h-11"
+    :label="t('RAMON.PLANNER.PLANO.SUBIR')"
+    @click="input.click()"
+  />
   <input
+    ref="input"
     data-testid="subir-plano"
     type="file"
     accept=".json,application/json"
-    :class="ARQUIVO"
-    class="max-w-xs"
+    class="hidden"
     :aria-label="t('RAMON.PLANNER.PLANO.SUBIR')"
     @change="subir"
   />

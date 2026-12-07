@@ -173,7 +173,7 @@ const PlannerEm = defineComponent({
       .then(() => {
         pronto.value = true;
       });
-    return () => (pronto.value ? h(Planner) : null);
+    return () => (pronto.value ? h(Planner, { hojeFixo: '2027-01-05' }) : null);
   },
 });
 </script>
