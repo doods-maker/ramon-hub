@@ -86,6 +86,25 @@ RSpec.describe 'Public MCP (AdvBox) API', type: :request do
     end
   end
 
+  describe 'planner (v1.6)' do
+    it 'tools/list anuncia as ferramentas do planner' do
+      post_mcp(rpc('tools/list'))
+      names = response.parsed_body['result']['tools'].pluck('name')
+      expect(names).to include('planner_periodo', 'planner_slots_livres', 'planner_criar_rascunho', 'planner_gravar_roteiro', 'planner_nota')
+    end
+
+    it 'tools/call planner_slots_livres responde pelo MCP', :aggregate_failures do
+      conta = create(:account)
+      slot = create(:conteudo_slot, account: conta)
+      with_modified_env(RAMON_CONTEUDO_ACCOUNT_ID: conta.id.to_s) do
+        post_mcp(rpc('tools/call', { name: 'planner_slots_livres', arguments: {} }))
+      end
+      result = response.parsed_body['result']
+      expect(result['isError']).to be false
+      expect(JSON.parse(result['content'].first['text']).pluck('slot_id')).to eq([slot.id])
+    end
+  end
+
   describe 'tools/list' do
     it 'lista as ferramentas de leitura do AdvBox' do
       post_mcp(rpc('tools/list'))

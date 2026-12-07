@@ -9,16 +9,20 @@
 # (Ramon::ConversasDoCliente) — o Claude da recepção lê o WhatsApp do cliente no hub e grava o relatório pós-contato.
 # v1.5 (01/12/2026): zapsign_* (Ramon::ZapsignContratos) — contratos do ZapSign por pasta, busca por nome/telefone,
 # detalhe e cancelar contrato em curso. Mover contrato assinado de pasta a API do ZapSign não permite.
+# v1.6 (06/12/2026): planner_* (Ramon::PlannerMcp) — o agente lê o Planner de Marketing e cria rascunho, roteiro e nota;
+# nunca aprova nem agenda.
 class Ramon::AdvboxMcpService
   PROTOCOL_VERSIONS = %w[2025-06-18 2025-03-26 2024-11-05].freeze
-  SERVER_INFO = { name: 'ramon-hub-advbox', version: '1.5.0' }.freeze
+  SERVER_INFO = { name: 'ramon-hub-advbox', version: '1.6.0' }.freeze
   INSTRUCTIONS = 'Consulta e escrita na gestão processual (AdvBox) da banca Ramon Antônio Advogados. ' \
                  'Datas no formato YYYY-MM-DD. Resultados são JSON cru da API; pagine com "limite" quando a lista vier grande. ' \
                  'As ferramentas advbox_criar_*/advbox_editar_* gravam DE VERDADE no AdvBox: antes de usar, chame advbox_configuracoes ' \
                  'para obter os IDs (responsável, etapa, tipos, origem, contas) e confirme os dados com o usuário. ' \
                  'As ferramentas hub_* leem e anotam as conversas de WhatsApp do cliente no Ramon Hub. ' \
                  'As ferramentas zapsign_* leem os contratos do ZapSign (pasta, status, telefone e data da assinatura); ' \
-                 'zapsign_cancelar_documento cancela DE VERDADE: confirme com o usuário antes.'.freeze
+                 'zapsign_cancelar_documento cancela DE VERDADE: confirme com o usuário antes. ' \
+                 'As ferramentas planner_* leem o Planner de Marketing e criam só RASCUNHO, roteiro e nota ' \
+                 '— nunca aprovam, agendam nem publicam.'.freeze
 
   LIMITE = { type: 'integer', description: 'Máximo de registros (padrão razoável; use valores pequenos)' }.freeze
   TOOLS = [
@@ -222,7 +226,7 @@ class Ramon::AdvboxMcpService
       inputSchema: { type: 'object',
                      properties: { token: { type: 'string' }, motivo: { type: 'string', description: 'Por que está cancelando' } },
                      required: %w[token motivo] } }
-  ].each { |t| t[:inputSchema][:additionalProperties] = false }.freeze
+  ].each { |t| t[:inputSchema][:additionalProperties] = false }.concat(Ramon::PlannerMcp::TOOLS).freeze
 
   PROCESSO_FILTROS = { nome: :name, cpf: :identification, numero_processo: :process_number,
                        pasta: :folder, etapa: :stage, responsavel: :responsible }.freeze
@@ -307,6 +311,8 @@ class Ramon::AdvboxMcpService
   end
 
   def self.executar(name, args)
+    return Ramon::PlannerMcp.executar(name, args) if name.to_s.start_with?('planner_')
+
     fetcher = FETCHERS.fetch(name) { raise KeyError, "ferramenta desconhecida: #{name}" }
     # Só os NOMES dos campos no log — args carrega PII (CPF, nascimento, e-mail,
     # celular) em criar_cliente; interpolar o valor escaparia o filter_parameters
