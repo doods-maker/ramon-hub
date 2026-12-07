@@ -142,13 +142,19 @@ export const slotsDoFiltro = (dia, filtro) =>
 export const mencaoAtual = (texto, cursor) =>
   /(?:^|\s)@(\S*)$/.exec(texto.slice(0, cursor))?.[1] ?? null;
 
-// Prévia do grid do Instagram: peças dos horários e avulsas (sem reprovadas), data mais nova primeiro.
+// Prévia do grid do Instagram: peças dos horários e avulsas (sem reprovadas nem trial reel, que só não seguidores veem), data mais nova primeiro.
 // A data é a do agendamento; sem ela, a do dia em que a peça está.
 export const gradeInstagram = dias =>
   dias
     .flatMap(d =>
       [...d.slots.map(s => s.peca), ...d.avulsas]
-        .filter(p => p && p.status !== 'reprovado')
+        .filter(
+          p =>
+            p &&
+            p.status !== 'reprovado' &&
+            p.formato !== 'trial_reel' &&
+            !(p.tipo === 'reel' && p.trial)
+        )
         .map(peca => ({ peca, quando: peca.agendado_para || d.data }))
     )
     .sort((a, b) => (a.quando < b.quando ? 1 : -1))

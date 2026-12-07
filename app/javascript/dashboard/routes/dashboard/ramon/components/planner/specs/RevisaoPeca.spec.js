@@ -76,6 +76,20 @@ describe('RevisaoPeca', () => {
     expect(RamonConteudoAPI.notas).toHaveBeenCalledTimes(2);
   });
 
+  it('nota vinda do link mostra o selo; nota do hub não', async () => {
+    RamonConteudoAPI.notas.mockResolvedValue({
+      data: {
+        notas: [nota, { ...nota, id: 2, origem: 'link' }],
+        mencionaveis: [],
+      },
+    });
+    const w = montar();
+    await flushPromises();
+    const selos = w.findAll('[data-testid="nota-pelo-link"]');
+    expect(selos).toHaveLength(1);
+    expect(selos[0].text()).toBe('RAMON.PLANNER.REVISAO.PELO_LINK');
+  });
+
   it('usa a API do calendário quando é slot', async () => {
     RamonCalendarioAPI.notas.mockResolvedValue({
       data: { notas: [], mencionaveis: [] },

@@ -145,14 +145,23 @@ const quando = iso =>
       <p v-else-if="!notas.length" class="text-sm text-n-slate-10">
         {{ t('RAMON.PLANNER.REVISAO.SEM_NOTAS') }}
       </p>
-      <ul v-else class="flex flex-col gap-2">
+      <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
         <li
           v-for="n in notas"
           :key="n.id"
           class="rounded-lg bg-n-alpha-black2 px-3 py-2 text-sm"
         >
           <p class="text-xs text-n-slate-10">
-            {{ n.autor }} · {{ quando(n.created_at) }}
+            {{ n.autor }}
+            <span
+              v-if="n.origem === 'link'"
+              data-testid="nota-pelo-link"
+              class="ml-1 rounded px-1.5 py-0.5"
+              :class="TOM.amber"
+            >
+              {{ t('RAMON.PLANNER.REVISAO.PELO_LINK') }}
+            </span>
+            · {{ quando(n.created_at) }}
           </p>
           <p class="whitespace-pre-line text-n-slate-12">{{ n.texto }}</p>
         </li>

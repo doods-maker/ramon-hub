@@ -476,11 +476,13 @@ watch(
             v-model="linkFora"
             data-testid="marcar-publicada-link"
             type="url"
+            class="min-w-0 flex-1"
             :class="CAMPO"
             :placeholder="t('RAMON.CONTEUDO.LINK_POST_EXEMPLO')"
           />
           <Button
             data-testid="marcar-publicada"
+            class="shrink-0 whitespace-nowrap"
             slate
             faded
             :label="t('RAMON.CONTEUDO.REGISTRAR')"

@@ -278,7 +278,7 @@ const NOTAS = [
   },
   {
     id: 2,
-    autor: 'Dr. Ramon Antonio (pelo link)',
+    autor: 'Dr. Ramon Antonio',
     origem: 'link',
     texto:
       'Ficou claro. Só trocaria "negativa" por "indeferimento" na legenda.',

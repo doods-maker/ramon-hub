@@ -153,7 +153,11 @@ describe('planner', () => {
           { peca: null },
           { peca: p(3, 'agendado', '2026-12-09T15:00:00Z') },
         ],
-        avulsas: [p(4, 'montado')],
+        avulsas: [
+          p(4, 'montado'),
+          { ...p(5, 'montado'), formato: 'trial_reel' },
+          { ...p(6, 'montado'), tipo: 'reel', trial: true },
+        ],
       },
     ];
     expect(gradeInstagram(dias).map(g => [g.peca.id, g.planejada])).toEqual([
