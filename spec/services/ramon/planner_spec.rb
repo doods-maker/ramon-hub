@@ -92,11 +92,83 @@ RSpec.describe Ramon::Planner do
 
   it 'segunda peça no mesmo horário não some: uma no slot, a outra em sem_data', :aggregate_failures do
     s = slot(5)
-    a = peca(slot_id: s.id, status: 'rascunho')
+    a = peca(slot_id: s.id, status: 'aprovado')
     b = peca(slot_id: s.id, status: 'rascunho')
-    no_slot = dia(5)[:slots].first[:peca][:id]
-    expect([a.id, b.id]).to include(no_slot)
-    expect(resultado[:sem_data].pluck(:id)).to eq([a.id, b.id] - [no_slot])
+    expect(dia(5)[:slots].first[:peca][:id]).to eq(a.id)
+    expect(resultado[:sem_data].pluck(:id)).to eq([b.id])
+  end
+
+  describe 'opções (até 3 rascunhos no mesmo horário)' do
+    let(:s) { slot(5) }
+
+    def cartao = dia(5)[:slots].first
+
+    it 'três rascunhos ligados viram opções; a de menor id é a peça e nenhuma cai em sem_data', :aggregate_failures do
+      ids = Array.new(3) { peca(slot_id: s.id, status: 'rascunho').id }
+      expect(cartao[:opcoes].pluck(:id)).to eq(ids)
+      expect(cartao[:peca][:id]).to eq(ids.first)
+      expect(resultado[:sem_data].pluck(:id)).not_to include(*ids)
+    end
+
+    it 'um rascunho só não é opção', :aggregate_failures do
+      a = peca(slot_id: s.id, status: 'rascunho')
+      expect(cartao[:opcoes]).to eq([])
+      expect(cartao[:peca][:id]).to eq(a.id)
+    end
+
+    it 'peça aprovada ligada vence; o rascunho não vira opção e cai em sem_data', :aggregate_failures do
+      aprovada = peca(slot_id: s.id, status: 'aprovado')
+      rascunho = peca(slot_id: s.id, status: 'rascunho')
+      expect(cartao[:peca][:id]).to eq(aprovada.id)
+      expect(cartao[:opcoes]).to eq([])
+      expect(resultado[:sem_data].pluck(:id)).to eq([rascunho.id])
+    end
+
+    it 'reprovar opções até sobrar uma volta à peça normal', :aggregate_failures do
+      a = peca(slot_id: s.id, status: 'rascunho')
+      peca(slot_id: s.id, status: 'reprovado')
+      peca(slot_id: s.id, status: 'reprovado')
+      expect(cartao[:opcoes]).to eq([])
+      expect(cartao[:peca][:id]).to eq(a.id)
+    end
+
+    it 'desvincular uma das três a joga em sem_data', :aggregate_failures do
+      a, b, c = Array.new(3) { peca(slot_id: s.id, status: 'rascunho') }
+      described_class.desvincular!(c)
+      expect(cartao[:opcoes].pluck(:id)).to eq([a.id, b.id])
+      expect(resultado[:sem_data].pluck(:id)).to eq([c.id])
+    end
+  end
+
+  describe 'aceita_opcao?' do
+    let(:s) { slot(5) }
+
+    it 'horário vazio aceita' do
+      expect(described_class.aceita_opcao?(s)).to be(true)
+    end
+
+    it 'aceita com 2 rascunhos e recusa com 3', :aggregate_failures do
+      2.times { peca(slot_id: s.id, status: 'rascunho') }
+      expect(described_class.aceita_opcao?(s)).to be(true)
+      peca(slot_id: s.id, status: 'rascunho')
+      expect(described_class.aceita_opcao?(s)).to be(false)
+    end
+
+    it 'recusa com peça aprovada ligada' do
+      peca(slot_id: s.id, status: 'aprovado')
+      expect(described_class.aceita_opcao?(s)).to be(false)
+    end
+
+    it 'recusa com peça aprovada ligada mais rascunho antigo' do
+      peca(slot_id: s.id, status: 'aprovado')
+      peca(slot_id: s.id, status: 'rascunho')
+      expect(described_class.aceita_opcao?(s)).to be(false)
+    end
+
+    it 'recusa quando peça agendada do mesmo formato e dia casa sem slot_id' do
+      peca(status: 'agendado', agendado_para: s.inicio)
+      expect(described_class.aceita_opcao?(s)).to be(false)
+    end
   end
 
   it 'ideias: fila com pronto-para-pauta primeiro' do
@@ -140,6 +212,14 @@ RSpec.describe Ramon::Planner do
       solta = peca(status: 'rascunho')
       described_class.vincular!(solta, slot_b)
       expect(solta.reload.slot_id).to eq(slot_b.id)
+    end
+
+    it 'recusa horário que já tem opções', :aggregate_failures do
+      s = slot(5)
+      2.times { peca(slot_id: s.id, status: 'rascunho') }
+      solta = peca(status: 'rascunho')
+      expect { described_class.vincular!(solta, s) }.to raise_error(described_class::Ocupado, 'Horário já tem opções.')
+      expect(solta.reload.slot_id).to be_nil
     end
   end
 
