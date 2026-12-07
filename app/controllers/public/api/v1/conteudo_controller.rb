@@ -4,7 +4,7 @@
 class Public::Api::V1::ConteudoController < PublicController
   CAMPOS_DA_PECA = %i[slug rodada tipo gancho estilo tese notion_page_id video_url capa legenda trial story_imagem].freeze
 
-  LIMITE_MSG = 'Horário já tem 3 opções ou peça em andamento.'.freeze
+  FORMATOS_COM_OPCAO = %w[carrossel estatico].freeze
 
   before_action :verify_token
 
@@ -15,7 +15,7 @@ class Public::Api::V1::ConteudoController < PublicController
     return reenviar(peca) if peca
 
     peca = criar_respeitando_limite(dados)
-    return render_erro(LIMITE_MSG) unless peca
+    return render_erro(Ramon::Planner::MSG_LIMITE) unless peca
     return render_erro(peca.errors.full_messages.to_sentence) unless peca.persisted?
 
     render json: { id: peca.id, status: peca.status }, status: :created
@@ -116,7 +116,7 @@ class Public::Api::V1::ConteudoController < PublicController
 
   # Carrossel/estático com horário: trava o slot e confere o limite de opções; nil = horário cheio.
   def criar_respeitando_limite(dados)
-    slot = conta.conteudo_slots.find_by(id: dados[:slot_id]) if dados[:slot_id] && %w[carrossel estatico].include?(params[:tipo])
+    slot = conta.conteudo_slots.find_by(id: dados[:slot_id]) if dados[:slot_id] && FORMATOS_COM_OPCAO.include?(params[:tipo])
     return Ramon::NovaPeca.criar(conta, dados_completos(dados)) unless slot
 
     slot.with_lock do
@@ -136,8 +136,11 @@ class Public::Api::V1::ConteudoController < PublicController
     zona.parse(inicio.to_s).beginning_of_day..zona.parse(fim.to_s).end_of_day
   end
 
+  # ponytail: aceita_opcao? por horário (N+1, algumas consultas cada); a janela é curta (padrão 28 dias). Se pesar,
+  # tirar do Ramon::Planner.periodo (vazio + peça + opcoes), como o planner_slots_livres do MCP.
   def slot_json(slot)
-    slot.slice(:id, :inicio, :formato, :tema, :tese, :roteiro_aprovado, :gravado, :novidade).merge(tem_roteiro: slot.roteiro.present?)
+    slot.slice(:id, :inicio, :formato, :tema, :tese, :roteiro_aprovado, :gravado, :novidade)
+        .merge(tem_roteiro: slot.roteiro.present?, aceita_opcao: FORMATOS_COM_OPCAO.include?(slot.formato) && Ramon::Planner.aceita_opcao?(slot))
   end
 
   def recentes_json

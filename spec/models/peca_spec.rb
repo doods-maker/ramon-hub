@@ -68,6 +68,14 @@ RSpec.describe Peca do
       expect { b.aprovar! }.to raise_error(Peca::TransicaoInvalida)
     end
 
+    it 'com peça em outra etapa no horário, aprovar um rascunho não reprova o outro' do
+      slot = create(:conteudo_slot)
+      create(:peca, account: slot.account, slot: slot, status: 'aprovado')
+      a, b = create_list(:peca, 2, account: slot.account, slot: slot)
+      a.aprovar!
+      expect([a, b].map { |p| p.reload.status }).to eq %w[aprovado rascunho]
+    end
+
     it 'sem horário só aprova' do
       peca = create(:peca)
       peca.aprovar!

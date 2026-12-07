@@ -138,6 +138,22 @@ RSpec.describe Ramon::Planner do
       expect(cartao[:opcoes].pluck(:id)).to eq([a.id, b.id])
       expect(resultado[:sem_data].pluck(:id)).to eq([c.id])
     end
+
+    it 'opcoes_do_slot: rascunhos por id; nenhuma quando há peça em outra etapa ligada', :aggregate_failures do
+      a, b = Array.new(2) { peca(slot_id: s.id, status: 'rascunho') }
+      expect(described_class.opcoes_do_slot(s.id)).to eq([a, b])
+      peca(slot_id: s.id, status: 'aprovado')
+      expect(described_class.opcoes_do_slot(s.id)).to be_empty
+    end
+
+    it 'opcoes_das_pecas agrupa 2+ rascunhos por horário e ignora horário com peça em outra etapa' do
+      a, b = Array.new(2) { peca(slot_id: s.id, status: 'rascunho') }
+      outro = slot(6)
+      peca(slot_id: outro.id, status: 'montado')
+      c, d = Array.new(2) { peca(slot_id: outro.id, status: 'rascunho') }
+      solo = peca(slot_id: slot(7).id, status: 'rascunho')
+      expect(described_class.opcoes_das_pecas([b, a, c, d, solo, peca(status: 'rascunho')])).to eq(s.id => [a, b])
+    end
   end
 
   describe 'aceita_opcao?' do

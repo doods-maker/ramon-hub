@@ -125,13 +125,13 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
       expect(opcoes.map { |o| o.reload.status }).to eq %w[reprovado aprovado reprovado]
     end
 
-    it 'o Quadro mostra um cartão com opcoes: 3 e a peça comum com 0' do
+    it 'o Quadro mostra um cartão com n_opcoes: 3 e a peça comum com 0' do
       get base, headers: admin.create_new_auth_token
       linhas = response.parsed_body['payload']
       do_slot = linhas.select { |l| opcoes.map(&:id).include?(l['id']) }
       expect(do_slot.pluck('id')).to eq [opcoes.first.id]
-      expect(do_slot.first['opcoes']).to eq 3
-      expect(linhas.find { |l| l['id'] == peca.id }['opcoes']).to eq 0
+      expect(do_slot.first['n_opcoes']).to eq 3
+      expect(linhas.find { |l| l['id'] == peca.id }['n_opcoes']).to eq 0
     end
 
     it 'o detalhe lista as três opções' do
@@ -141,6 +141,23 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
 
     it 'o detalhe de peça sem irmãs traz opcoes vazio' do
       get "#{base}/#{peca.id}", headers: admin.create_new_auth_token
+      expect(response.parsed_body['opcoes']).to eq []
+    end
+  end
+
+  describe 'horário com peça aprovada e 2 rascunhos antigos' do
+    let(:slot) { create(:conteudo_slot, account: account, inicio: 3.days.from_now.change(usec: 0)) }
+    let!(:rascunhos) do
+      create(:peca, account: account, slot: slot, status: 'aprovado')
+      create_list(:peca, 2, account: account, slot: slot)
+    end
+
+    it 'não vira opções: dois cartões com n_opcoes 0 e detalhe sem opcoes', :aggregate_failures do
+      get base, headers: admin.create_new_auth_token
+      linhas = response.parsed_body['payload'].select { |l| rascunhos.map(&:id).include?(l['id']) }
+      expect(linhas.pluck('id')).to match_array(rascunhos.map(&:id))
+      expect(linhas.pluck('n_opcoes')).to eq [0, 0]
+      get "#{base}/#{rascunhos.first.id}", headers: admin.create_new_auth_token
       expect(response.parsed_body['opcoes']).to eq []
     end
   end

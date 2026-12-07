@@ -1,6 +1,7 @@
 <script setup>
 // Quadro do Planner (veio do Conteúdo): 5 colunas da produção; aprovar no cartão chama as mesmas rotas
-// do painel. "Aprovar e agendar" só agenda depois do clique em confirmar na janela com o horário sugerido.
+// do painel (cartão com opções só aprova pela gaveta, onde as outras aparecem). "Aprovar e agendar" só agenda
+// depois do clique em confirmar na janela com o horário sugerido.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -206,7 +207,7 @@ defineExpose({ carregar });
             <SeloNotas
               :notas="peca.notas"
               :novas="peca.notas_novas"
-              :opcoes="peca.opcoes"
+              :opcoes="peca.n_opcoes"
             />
             <span v-if="peca.publicado_fora" :class="[CHIP, TOM.slate]">
               {{ t('RAMON.CONTEUDO.PUBLICADA_FORA') }}
@@ -236,7 +237,7 @@ defineExpose({ carregar });
           </span>
           <div v-if="edita" class="flex items-center gap-1.5">
             <Button
-              v-if="coluna.key === 'pauta'"
+              v-if="coluna.key === 'pauta' && !peca.n_opcoes"
               data-testid="aprovar-pauta"
               sm
               class="max-sm:!h-11"

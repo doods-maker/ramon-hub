@@ -89,14 +89,26 @@ describe('VisaoQuadro', () => {
 
   it('cartão com várias opções mostra o selo; sem opções não', async () => {
     const w = await montar([
-      peca(1, 'rascunho', { opcoes: 3 }),
-      peca(2, 'rascunho', { opcoes: 0 }),
+      peca(1, 'rascunho', { n_opcoes: 3 }),
+      peca(2, 'rascunho', { n_opcoes: 0 }),
     ]);
     const [a, b] = w.findAll('[data-testid="peca-card"]');
     expect(a.find('[data-testid="cartao-opcoes"]').text()).toContain(
       'RAMON.PLANNER.OPCOES'
     );
     expect(b.find('[data-testid="cartao-opcoes"]').exists()).toBe(false);
+  });
+
+  it('cartão com opções não aprova no clique: sem "Aprovar pauta", o cartão abre a gaveta', async () => {
+    const w = await montar([
+      peca(1, 'rascunho', { n_opcoes: 3 }),
+      peca(2, 'rascunho', { n_opcoes: 0 }),
+    ]);
+    const [a, b] = w.findAll('[data-testid="peca-card"]');
+    expect(a.find('[data-testid="aprovar-pauta"]').exists()).toBe(false);
+    expect(b.find('[data-testid="aprovar-pauta"]').exists()).toBe(true);
+    await a.trigger('click');
+    expect(w.emitted('abrir')[0]).toEqual([{ tipo: 'peca', id: 1 }]);
   });
 
   it('Enter e Espaço no cartão também abrem a peça', async () => {

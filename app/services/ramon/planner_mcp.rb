@@ -16,14 +16,16 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
                      properties: { de: { type: 'string', description: 'YYYY-MM-DD' }, ate: { type: 'string', description: 'YYYY-MM-DD' } },
                      required: %w[de ate] } },
     { name: 'planner_slots_livres',
-      description: 'Horários futuros SEM peça (vazios), com formato, tema e tese. Padrão: próximos 14 dias (máx. 60).',
+      description: "Horários futuros com espaço: vazios ou, em carrossel/estático, com menos de #{Ramon::Planner::MAX_OPCOES} opções " \
+                   '(rascunhos concorrentes; `opcoes` diz quantas já há). Com formato, tema e tese. Padrão: próximos 14 dias (máx. 60).',
       inputSchema: { type: 'object',
                      properties: { formato: { type: 'string', enum: %w[carrossel estatico reel trial_reel] },
                                    dias: { type: 'integer', description: 'Quantos dias olhar (padrão 14, máx. 60)' } },
                      required: [] } },
     { name: 'planner_criar_rascunho',
-      description: 'Cria uma peça em RASCUNHO (carrossel ou estático) num horário vazio e futuro. Nunca aprova nem agenda: o Eduardo revisa ' \
-                   'no Planner. Reel continua pelo motor.',
+      description: 'Cria uma peça em RASCUNHO (carrossel ou estático) num horário futuro, vazio ou com menos de ' \
+                   "#{Ramon::Planner::MAX_OPCOES} opções (o Eduardo escolhe uma). Nunca aprova nem agenda: o Eduardo revisa no Planner. " \
+                   'Reel continua pelo motor.',
       inputSchema: { type: 'object',
                      properties: { slot_id: SLOT, gancho: { type: 'string' },
                                    conteudo: { type: 'object', description: 'Conteúdo da peça (legenda, slides…), como no motor-marketing' },
@@ -88,15 +90,25 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
   def slots_livres(conta, args)
     dias = args.fetch('dias', DIAS_PADRAO).to_i.clamp(1, DIAS_MAX)
     achados = Ramon::Planner.periodo(conta, de: hoje_sp, ate: hoje_sp + dias)[:dias].flat_map { |d| d[:slots] }
-    achados = achados.select { |s| s[:vazio] && s[:inicio] > Time.current && formato_ok?(s, args['formato']) }
-    achados.map { |s| { slot_id: s[:id], inicio: s[:inicio].iso8601, formato: s[:formato], tema: s[:tema], tese: s[:tese] } }
+    achados = achados.select { |s| s[:inicio] > Time.current && formato_ok?(s, args['formato']) && com_espaco?(s) }
+    achados.map { |s| { slot_id: s[:id], inicio: s[:inicio].iso8601, formato: s[:formato], tema: s[:tema], tese: s[:tese], opcoes: n_opcoes(s) } }
+  end
+
+  # Opções já no horário, lidas do hash do periodo (sem consulta por slot): vazio 0; rascunho sozinho 1; senão o tamanho de `opcoes`.
+  def n_opcoes(slot) = slot[:vazio] ? 0 : [slot[:opcoes].size, 1].max
+
+  # Reel/trial: só vazio. Carrossel/estático: também com rascunho(s) abaixo do limite; peça em outra etapa casa e fecha o horário.
+  def com_espaco?(slot)
+    return slot[:vazio] if slot[:vazio] || FORMATOS_RASCUNHO.exclude?(slot[:formato])
+
+    slot[:peca][:status] == 'rascunho' && n_opcoes(slot) < Ramon::Planner::MAX_OPCOES
   end
 
   def criar_rascunho(conta, args)
     slot = ConteudoSlot.find_by!(account_id: conta.id, id: args.fetch('slot_id'))
     validar_rascunho!(slot, args)
     peca = slot.with_lock do # duas chamadas no mesmo horário não criam dois rascunhos
-      raise ArgumentError, 'Horário já tem 3 opções ou peça em andamento.' unless Ramon::Planner.aceita_opcao?(slot)
+      raise ArgumentError, Ramon::Planner::MSG_LIMITE unless Ramon::Planner.aceita_opcao?(slot)
 
       Ramon::NovaPeca.criar(conta, dados_rascunho(slot, args))
     end
@@ -151,7 +163,8 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
 
   def hoje_sp = Time.find_zone(Ramon::GradeConteudo::FUSO).today
 
-  private_class_method :conta_conteudo, :periodo, :resumo, :fila_resumo, :slot_resumo, :slots_livres, :criar_rascunho, :dados_rascunho,
+  private_class_method :conta_conteudo, :periodo, :resumo, :fila_resumo, :slot_resumo, :slots_livres, :n_opcoes, :com_espaco?,
+                       :criar_rascunho, :dados_rascunho,
                        :validar_rascunho!, :validar_roteiro!, :alvo_da_nota, :formato_ok?,
                        :gravar_roteiro, :nota, :hoje_sp
 end

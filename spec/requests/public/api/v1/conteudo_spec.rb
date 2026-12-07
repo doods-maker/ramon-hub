@@ -256,6 +256,16 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(corpo['recentes'].first).to include('tese' => boa.tese, 'tipo' => 'carrossel', 'status' => 'rascunho')
     end
 
+    it 'calendario diz se o horário aceita mais uma opção (só carrossel/estático com espaço)' do
+      zona = Time.find_zone('America/Sao_Paulo')
+      cheio = create(:conteudo_slot, account: account, inicio: zona.parse('2026-12-20 09:00'))
+      livre = create(:conteudo_slot, account: account, inicio: zona.parse('2026-12-20 12:00'))
+      reel = create(:conteudo_slot, account: account, formato: 'reel', inicio: zona.parse('2026-12-20 18:00'))
+      create_list(:peca, 3, account: account, slot_id: cheio.id, status: 'rascunho')
+      get url_calendario, params: { de: '2026-12-20', ate: '2026-12-20' }, headers: headers
+      expect(response.parsed_body['slots'].to_h { |s| [s['id'], s['aceita_opcao']] }).to eq(cheio.id => false, livre.id => true, reel.id => false)
+    end
+
     it 'calendario com período inválido → 422' do
       get url_calendario, params: { de: 'xx' }, headers: headers
       expect(response).to have_http_status(:unprocessable_entity)
