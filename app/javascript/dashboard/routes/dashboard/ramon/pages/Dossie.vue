@@ -248,7 +248,7 @@ const abrirNoFunil = () => {
                   '--stage': pessoa.stage_color || DEFAULT_STAGE_COLOR,
                 }"
               >
-                <span class="size-1.5 rounded-full bg-current" />
+                <span class="size-1.5 rounded-full ramon-stage-dot" />
                 {{ pessoa.stage_name }}
               </span>
               <span v-if="origem.channel_label" :class="[CHIP, TOM.slate]">

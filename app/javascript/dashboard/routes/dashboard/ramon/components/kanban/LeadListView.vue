@@ -148,7 +148,7 @@ const columns = [
                   DEFAULT_STAGE_COLOR,
               }"
             >
-              <span class="rounded-full size-1.5 shrink-0 bg-current" />
+              <span class="rounded-full size-1.5 shrink-0 ramon-stage-dot" />
               {{ stageById.get(lead.lead_stage_id)?.name || '—' }}
             </span>
           </td>

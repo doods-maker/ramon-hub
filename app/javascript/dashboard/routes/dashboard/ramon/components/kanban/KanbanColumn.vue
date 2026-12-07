@@ -209,7 +209,7 @@ const toggleCollapsed = () => {
               class="ramon-stage-pill inline-flex items-center gap-1.5 min-w-0 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
               :style="{ '--stage': stage.color || DEFAULT_STAGE_COLOR }"
             >
-              <span class="rounded-full size-1.5 shrink-0 bg-current" />
+              <span class="rounded-full size-1.5 shrink-0 ramon-stage-dot" />
               <span class="truncate">{{ stage.name }}</span>
             </span>
             <span

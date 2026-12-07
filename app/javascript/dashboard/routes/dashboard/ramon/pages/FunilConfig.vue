@@ -263,7 +263,7 @@ const submitImport = async () => {
                 class="ramon-stage-pill inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
                 :style="{ '--stage': s.color || DEFAULT_STAGE_COLOR }"
               >
-                <span class="size-1.5 shrink-0 rounded-full bg-current" />
+                <span class="size-1.5 shrink-0 rounded-full ramon-stage-dot" />
                 <span class="truncate">{{ s.name }}</span>
               </span>
               <span
