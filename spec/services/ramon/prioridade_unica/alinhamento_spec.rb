@@ -1,8 +1,8 @@
 require 'rails_helper'
 
-RSpec.describe 'Ramon::PrioridadeUnica' do
+RSpec.describe 'Ramon::PrioridadeUnica::Alinhamento' do
   # Lição do Zeitwerk no CI: buscar o módulo na hora acha o recarregado.
-  def described_class = Ramon::PrioridadeUnica
+  def described_class = Ramon::PrioridadeUnica::Alinhamento
 
   describe '.alinhar!' do
     # A conta já vem semeada com Alta 3, Média 2, Baixa 1 (Leads::SeedDefaultConfigService). Os valores de hoje entram por
@@ -86,6 +86,27 @@ RSpec.describe 'Ramon::PrioridadeUnica' do
       expect([r[:pesos_invalidos], r[:aplicado], lead.reload.priority]).to eq([['Baixa'], false, nil])
     end
 
+    it 'peso repetido: lista os dois nomes e não grava nada' do
+      account.lead_priorities.find_by!(weight: 1).update_columns(weight: 2) # rubocop:disable Rails/SkipsModelValidations
+      lead = create(:lead, account: account, conversation: conversa)
+      com_legado(lead, 3)
+      r = described_class.alinhar!(account, aplicar: true)
+      expect(r[:pesos_invalidos]).to match_array(%w[Baixa Média])
+      expect([r[:aplicado], lead.reload.priority, conversa.reload.priority]).to eq([false, nil, nil])
+    end
+
+    it 'erro no meio do aplicar desfaz o que os passos anteriores gravaram e sobe' do
+      lead = create(:lead, account: account, conversation: conversa)
+      com_legado(lead, 3)
+      usuario = create(:user, account: account)
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 1, 'filters' => { 'leadPriorityId' => '999999' } }] })
+      # O 3º passo (quadros) falha ao logar o descarte, depois de os passos 1 e 2 terem gravado lead e conversa.
+      allow(Rails.logger).to receive(:warn).and_raise(RuntimeError, 'falha no 3º passo')
+      expect { described_class.alinhar!(account, aplicar: true) }.to raise_error(RuntimeError, 'falha no 3º passo')
+      expect([lead.reload.priority, conversa.reload.priority]).to eq([nil, nil])
+      expect(usuario.reload.ui_settings['ramon_lead_boards'].first['filters']).to eq('leadPriorityId' => '999999')
+    end
+
     it 'rodar duas vezes: a segunda não muda nada' do
       lead = create(:lead, account: account, conversation: conversa)
       com_legado(lead, 3)
@@ -123,6 +144,23 @@ RSpec.describe 'Ramon::PrioridadeUnica' do
       r = described_class.alinhar!(account, aplicar: true)
       expect([quadros_de(usuario).first['filters'], r[:filtros_descartados]]).to eq([{ 'source' => 'lp-meta' }, 1])
       expect(Rails.logger).to have_received(:warn).with(/quadro 9/)
+    end
+
+    it 'quadro sem id: o log aponta "legado" com a posição' do
+      allow(Rails.logger).to receive(:warn)
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'filters' => { 'leadPriorityId' => '999999' } }] })
+      described_class.alinhar!(account, aplicar: true)
+      expect(Rails.logger).to have_received(:warn).with(/quadro legado 0/)
+    end
+
+    it 'leadPriorityId que não é texto nem número: descarta com log, sem consultar o banco' do
+      allow(Rails.logger).to receive(:warn)
+      allow(LeadPriority).to receive(:unscoped).and_call_original
+      usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 4, 'filters' => { 'leadPriorityId' => { 'x' => 1 }, 'q' => 'ana' } }] })
+      r = described_class.alinhar!(account, aplicar: true)
+      expect([quadros_de(usuario).first['filters'], r[:filtros_descartados]]).to eq([{ 'q' => 'ana' }, 1])
+      expect(Rails.logger).to have_received(:warn).with(/quadro 4/)
+      expect(LeadPriority).not_to have_received(:unscoped)
     end
 
     it 'id da lista de OUTRA conta fica intocado: nem converte nem descarta (o rake daquela conta converte)' do
