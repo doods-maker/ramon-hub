@@ -570,6 +570,7 @@ describe('Planner', () => {
     });
     expect(w.find('[data-testid="ideia-texto"]').exists()).toBe(false);
     expect(RamonPlannerAPI.periodo).toHaveBeenCalledTimes(2);
+    expect(useAlert).toHaveBeenCalledWith('RAMON.PLANNER.IDEIA_ENVIADA');
   });
 
   it('subir plano com trabalho pede confirmação e reenvia com confirmar', async () => {

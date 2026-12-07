@@ -3179,6 +3179,7 @@
       "FILTRO": "Filtrar por formato",
       "SEM_DATA": "Sem data",
       "SEM_DATA_AJUDA": "Pauta aprovada sem horário. Arraste para um buraco tracejado do mesmo formato.",
+      "IDEIA_ENVIADA": "Ideia enviada para a aba Temas",
       "VAZIO_HORA": "vazio · {hora}",
       "STORY": "Story {hora} · {status}",
       "FORMATO_ERRADO": "Essa peça é de outro formato — solte num horário de {formato}.",

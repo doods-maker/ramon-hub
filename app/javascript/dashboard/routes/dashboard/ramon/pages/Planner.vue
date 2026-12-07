@@ -152,6 +152,7 @@ const salvarEvento = dadosEvento => {
 const apagarEvento = id => gravarEvento(() => RamonPlannerAPI.apagarEvento(id));
 const ideiaCriada = () => {
   ideiaAberta.value = false;
+  useAlert(t('RAMON.PLANNER.IDEIA_ENVIADA'));
   carregar();
 };
 

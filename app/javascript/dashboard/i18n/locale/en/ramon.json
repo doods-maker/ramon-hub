@@ -3189,6 +3189,7 @@
       "FILTRO": "Filter by format",
       "SEM_DATA": "No date",
       "SEM_DATA_AJUDA": "Approved topic with no slot. Drag it to a dashed slot of the same format.",
+      "IDEIA_ENVIADA": "Idea sent to the Topics tab",
       "VAZIO_HORA": "empty · {hora}",
       "STORY": "Story {hora} · {status}",
       "FORMATO_ERRADO": "That post is a different format — drop it on a {formato} slot.",
