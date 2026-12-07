@@ -101,4 +101,74 @@ RSpec.describe Ramon::Planner do
     create(:conteudo_evento, account: account, data: Date.new(2027, 1, 6), titulo: 'Dia de Reis', nota: 'post leve')
     expect(dia(6)[:eventos].pluck(:titulo, :nota)).to eq([['Dia de Reis', 'post leve']])
   end
+
+  describe 'fila' do
+    let(:fila) { resultado[:fila] }
+
+    def coberto(numero, formato = 'carrossel', story: 'montado')
+      s = slot(numero, formato)
+      mae = peca(slot_id: s.id, status: 'montado', tipo: formato == 'estatico' ? 'estatico' : 'carrossel')
+      create(:peca, account: account, tipo: 'story', status: story, mae: mae, slug: "story-#{mae.id}") if story
+      s
+    end
+
+    it 'conta dias cobertos seguidos e para no primeiro buraco' do
+      [5, 6, 7].each { |n| coberto(n) }
+      slot(8)
+      expect(fila).to include(dias_cobertos: 3, ate: Date.new(2027, 1, 7), aviso: true)
+    end
+
+    it 'story faltando quebra a fila' do
+      coberto(5, story: nil)
+      expect(fila).to include(dias_cobertos: 0, ate: nil)
+    end
+
+    it 'trial reel e publicada fora não exigem story', :aggregate_failures do
+      trial = slot(5, 'trial_reel')
+      peca(tipo: 'reel', trial: true, slot_id: trial.id, status: 'montado')
+      fora = slot(6)
+      peca(slot_id: fora.id, status: 'publicado', publicado_fora: true)
+      expect(fila).to include(dias_cobertos: 2, ate: Date.new(2027, 1, 6))
+    end
+
+    it 'aprovado e montando não cobrem', :aggregate_failures do
+      %w[aprovado montando].each_with_index do |status, i|
+        peca(slot_id: slot(5 + i).id, status: status)
+      end
+      expect(fila[:dias_cobertos]).to eq(0)
+    end
+
+    it 'dia sem slot é pulado' do
+      coberto(5)
+      coberto(7)
+      expect(fila).to include(dias_cobertos: 2, ate: Date.new(2027, 1, 7))
+    end
+
+    context 'with hoje à tarde' do
+      let(:agora) { Time.zone.parse('2027-01-05 13:00 -03:00') }
+
+      it 'hoje com slot já passado é pulado' do
+        slot(5, hora: 12)
+        coberto(6)
+        expect(fila[:dias_cobertos]).to eq(1)
+      end
+    end
+
+    it 'sem_plano quando os próximos 10 dias úteis não têm slot' do
+      expect(fila).to include(sem_plano: true, dias_cobertos: 0)
+    end
+
+    it 'faltam conta vazios por formato nos 10 dias úteis' do
+      slot(6)
+      slot(14)
+      slot(12, 'reel')
+      slot(19)
+      expect(fila).to include(faltam: { 'carrossel' => 2, 'reel' => 1 }, sem_plano: false)
+    end
+
+    it 'aviso some com 5 dias cobertos' do
+      [5, 6, 7, 8, 11].each { |n| coberto(n) }
+      expect(fila).to include(dias_cobertos: 5, aviso: false)
+    end
+  end
 end

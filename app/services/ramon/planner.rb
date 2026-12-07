@@ -1,23 +1,62 @@
 # Planner do Marketing: leitura do período (slots do Calendário + peças do quadro + sem data + ideias numa estrutura só).
 # Casa peça com slot por: 1) slot_id; 2) agendado_para == início e mesmo formato; 3) mesmo dia (São Paulo) e mesmo formato.
 # Uma peça casa um slot só; peça com data que não casa nenhum vira "avulsa" do dia.
-module Ramon::Planner
+module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do período + fila, um módulo só (API única do Planner)
   SEM_DATA = %w[rascunho aprovado montando montado].freeze
   LIMITE_SEM_DATA = 50
   LIMITE_IDEIAS = 30
+  LIMITE_AVISO = 5 # ponytail: calibrar com a grade de 2027
+  HORIZONTE_FILA = 60 # ponytail: olhar mais longe só se a fila passar disso (dias)
+  DIAS_UTEIS = 10
+  PECA_COBRE = %w[montado agendado publicando publicado].freeze
+  STORY_COBRE = %w[montado agendado publicado].freeze
 
   module_function
 
-  # rubocop:disable Lint/UnusedMethodArgument, Naming/MethodParameterName -- `de:`/`agora:` são a assinatura da API; a fila usa `agora`
+  # rubocop:disable Naming/MethodParameterName -- `de:`/`ate:` são a assinatura da API
   def periodo(account, de:, ate:, agora: Time.current)
     zona = Time.find_zone(Ramon::GradeConteudo::FUSO)
     ini = zona.local(de.year, de.month, de.day)
     fim = zona.local(ate.year, ate.month, ate.day) + 1.day
     slots = ConteudoSlot.where(account_id: account.id, inicio: ini...fim).order(:inicio, :formato).to_a
     dias = montar_dias(account, slots, pecas_do_periodo(account, slots, ini, fim), (de..ate), zona)
-    { dias: dias, sem_data: sem_data(account), ideias: ideias(account), fila: nil }
+    { dias: dias, sem_data: sem_data(account), ideias: ideias(account), fila: fila(account, agora, zona) }
   end
-  # rubocop:enable Lint/UnusedMethodArgument, Naming/MethodParameterName
+  # rubocop:enable Naming/MethodParameterName
+
+  # Fila de dias cobertos a partir de `agora` (independe de de/ate): reaproveita o casamento sobre [hoje, hoje + HORIZONTE_FILA].
+  def fila(account, agora, zona)
+    hoje = dia(agora, zona)
+    ini = zona.local(hoje.year, hoje.month, hoje.day)
+    fim = ini + (HORIZONTE_FILA + 1).days
+    slots = ConteudoSlot.where(account_id: account.id, inicio: ini...fim).order(:inicio, :formato).to_a
+    casadas = casar(slots, pecas_do_periodo(account, slots, ini, fim), zona)
+    cobertos = dias_cobertos(slots, casadas, zona, agora)
+    faltam, sem_plano = faltam_na_janela(slots, casadas, zona, agora)
+    { dias_cobertos: cobertos.size, ate: cobertos.last && dia(cobertos.last.first.inicio, zona), faltam: faltam,
+      aviso: cobertos.size < LIMITE_AVISO, sem_plano: sem_plano }
+  end
+
+  # Dias (listas de slots) seguidos e cobertos; dia sem slot não existe aqui e hoje já todo passado é pulado.
+  def dias_cobertos(slots, casadas, zona, agora)
+    dias = slots.group_by { |s| dia(s.inicio, zona) }.values.reject { |ss| ss.all? { |s| s.inicio < agora } }
+    dias.take_while { |ss| ss.all? { |s| coberto?(casadas[s.id]) } }
+  end
+
+  # [{ formato => n } dos slots vazios futuros, sem_plano] nos próximos DIAS_UTEIS dias úteis.
+  def faltam_na_janela(slots, casadas, zona, agora)
+    hoje = dia(agora, zona)
+    ultimo = (hoje..).lazy.select(&:on_weekday?).first(DIAS_UTEIS).last
+    futuros = slots.select { |s| s.inicio >= agora && dia(s.inicio, zona) <= ultimo }
+    [futuros.select { |s| vazio?(casadas[s.id]) }.map(&:formato).tally, futuros.empty?]
+  end
+
+  # Peça no ar/pronta e, salvo trial e publicada fora, com story montado/agendado/publicado.
+  def coberto?(peca)
+    return false unless peca && PECA_COBRE.include?(peca.status)
+
+    formato_da(peca) == 'trial_reel' || peca.publicado_fora || STORY_COBRE.include?(peca.story&.status)
+  end
 
   def pecas_do_periodo(account, slots, ini, fim)
     quando = Peca::QUANDO_SQL
@@ -100,6 +139,7 @@ module Ramon::Planner
 
   def dia(tempo, zona) = tempo.in_time_zone(zona).to_date
 
-  private_class_method :pecas_do_periodo, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
+  private_class_method :fila, :dias_cobertos, :faltam_na_janela, :coberto?,
+                       :pecas_do_periodo, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
                        :slot_hash, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
 end
