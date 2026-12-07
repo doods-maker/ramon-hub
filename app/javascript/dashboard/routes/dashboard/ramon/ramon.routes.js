@@ -121,10 +121,20 @@ export const routes = [
     meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
   },
   {
+    path: frontendURL('accounts/:accountId/ramon/marketing/planner'),
+    name: 'ramon_marketing_planner',
+    component: () => import('./pages/Planner.vue'),
+    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
+  },
+  {
     path: frontendURL('accounts/:accountId/ramon/marketing/calendario'),
     name: 'ramon_marketing_calendario',
-    component: () => import('./pages/Calendario.vue'),
-    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
+    // O Calendário virou o Planner em Mês (links e favoritos antigos continuam valendo).
+    redirect: to => ({
+      name: 'ramon_marketing_planner',
+      params: to.params,
+      query: { visao: 'mes' },
+    }),
   },
   {
     path: frontendURL('accounts/:accountId/ramon/marketing/temas'),

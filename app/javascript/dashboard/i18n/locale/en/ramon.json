@@ -923,20 +923,9 @@
       }
     },
     "CALENDARIO": {
-      "TITLE": "Calendar",
-      "LOAD_ERROR": "Could not load the calendar.",
       "ERRO": "Something went wrong — try again",
-      "SUBIR_PLANO": "Upload plan (.json)",
-      "OK": "Plan saved: {gravados} slots.",
-      "SOBRESCREVER_TITULO": "Overwrite slots?",
-      "SOBRESCREVER_MSG": "{n} upcoming slot(s) with work (hand-edited, with a script or recorded) will change or be removed by the plan.",
-      "SOBRESCREVER": "Overwrite",
-      "VAZIO": "No slots planned",
       "ROTEIRO": "Script",
       "APROVAR_ROTEIRO": "Approve script",
-      "ROTEIRO_APROVADO": "Script approved",
-      "GRAVADO": "Recorded",
-      "NOVIDADE": "New",
       "EDITADO": "Edited",
       "TEMA": "Topic",
       "TESE": "Thesis",
@@ -944,7 +933,6 @@
       "SALVAR": "Save",
       "MARCAR_GRAVADO": "Mark as recorded",
       "DESMARCAR_GRAVADO": "Unmark recorded",
-      "VER_NO_INSTAGRAM": "View on Instagram",
       "FORMATO": {
         "CARROSSEL": "Carousel",
         "ESTATICO": "Static",
@@ -2964,7 +2952,6 @@
       "CALCULOS": "Calculations",
       "REUNIOES": "Meetings",
       "CONTEUDO": "Content",
-      "CALENDARIO": "Calendar",
       "TEMAS": "Topics",
       "PORTAL": "Client portal",
       "CONFERENCIA_FASES": "Phase review",
@@ -3007,7 +2994,8 @@
       "REL_ATENDENTES": "Agents",
       "REL_ETIQUETAS": "Labels",
       "REL_CAIXAS": "Inboxes",
-      "REL_TIMES": "Teams"
+      "REL_TIMES": "Teams",
+      "PLANNER": "Planner"
     },
     "RAIL": {
       "INTERNOS": "Internal",
@@ -3150,6 +3138,89 @@
       "RETRY": "Try again",
       "DIAS_RESTANTES": "due today | {count} business day left | {count} business days left",
       "SEM_VALIDADOR": "Thesis without a fixed lawyer and no ADVBOX owner: choose who reviews."
+    },
+    "PLANNER": {
+      "TITLE": "Planner",
+      "LOAD_ERROR": "Could not load the planner.",
+      "VISAO": {
+        "MES": "Month",
+        "SEMANA": "Week",
+        "LISTA": "List"
+      },
+      "MES_ANTERIOR": "Previous month",
+      "MES_PROXIMO": "Next month",
+      "FILTRO": "Filter by format",
+      "SEM_DATA": "No date",
+      "SEM_DATA_AJUDA": "Approved topic with no slot. Drag it to a dashed slot of the same format.",
+      "IDEIAS": "Ideas",
+      "VAZIO_HORA": "empty · {hora}",
+      "STORY": "Story {hora} · {status}",
+      "FORMATO_ERRADO": "That post is a different format — drop it on a {formato} slot.",
+      "OUTRAS": "Other posts",
+      "VINCULAR_ERRO": "Could not link the post.",
+      "FILA": {
+        "SEM_PLANO": "No plan for the coming days.",
+        "NADA_COBERTO": "Nothing covered yet.",
+        "ACABANDO": "Queue running out: only {n} day(s) covered (until {ate}).",
+        "FALTAM": "Missing: {lista}."
+      },
+      "STATUS": {
+        "RASCUNHO": "Topic",
+        "APROVADO": "Approved",
+        "MONTANDO": "Building",
+        "MONTADO": "Awaiting approval",
+        "AGENDADO": "Scheduled",
+        "PUBLICANDO": "Publishing",
+        "FALHOU": "Failed",
+        "PUBLICADO": "Published"
+      },
+      "DIA_SEMANA": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      },
+      "SEMANA_ANTERIOR": "Previous week",
+      "SEMANA_PROXIMA": "Next week",
+      "SEMANA": {
+        "BURACO": "drag a post from No date"
+      },
+      "LISTA": {
+        "DIA": "Day",
+        "HORA": "Time",
+        "FORMATO": "Format",
+        "TEMA": "Topic",
+        "STATUS": "Status",
+        "VAZIO": "— empty slot —"
+      },
+      "EVENTO": {
+        "NOVO": "Commemorative date on this day",
+        "CRIAR": "New date on {data}",
+        "EDITAR": "Date on {data}",
+        "TITULO": "Title",
+        "NOTA": "Note",
+        "SALVAR": "Save",
+        "APAGAR": "Delete"
+      },
+      "PECA_NOVA": "+ Post",
+      "IDEIA": {
+        "TITULO": "New post idea",
+        "TEXTO": "Idea",
+        "TESE": "Thesis",
+        "SALVAR": "Create idea"
+      },
+      "GRAVAR_ERRO": "Something went wrong — try again",
+      "PLANO": {
+        "SUBIR": "Upload plan (.json)",
+        "OK": "Plan saved: {gravados} slots.",
+        "ERRO": "Something went wrong — try again",
+        "SOBRESCREVER_TITULO": "Overwrite slots?",
+        "SOBRESCREVER_MSG": "{n} future slot(s) with work (hand-edited, with script or recorded) will change or leave with the plan.",
+        "SOBRESCREVER": "Overwrite"
+      }
     }
   },
   "CAPTAIN_RAMON": {

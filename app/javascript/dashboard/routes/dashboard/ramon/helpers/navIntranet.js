@@ -80,11 +80,11 @@ const SECOES = [
         label: 'RAMON.NAV.MARKETING',
         icon: 'i-lucide-megaphone',
         abas: [
-          aba('ramon_conteudo', 'CONTEUDO', {
+          aba('ramon_marketing_planner', 'PLANNER', {
             adminOnly: true,
             soJuridico: true,
           }),
-          aba('ramon_marketing_calendario', 'CALENDARIO', {
+          aba('ramon_conteudo', 'CONTEUDO', {
             adminOnly: true,
             soJuridico: true,
           }),
