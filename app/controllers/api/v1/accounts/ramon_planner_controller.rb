@@ -1,0 +1,73 @@
+# Tela "Planner" do Marketing: período (horários + peças + sem data + ideias + fila), vincular peça a horário e datas comemorativas.
+class Api::V1::Accounts::RamonPlannerController < Api::V1::Accounts::BaseController
+  MAX_DIAS = 92
+
+  before_action :current_account
+  before_action :check_authorization
+  before_action :fetch_evento, only: %i[atualizar_evento apagar_evento]
+
+  rescue_from Ramon::Planner::Ocupado do |e|
+    render json: { error: e.message }, status: :conflict
+  end
+  rescue_from Ramon::Planner::Invalido do |e|
+    render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  def index
+    de, ate = intervalo
+    return render json: { error: 'Período inválido.' }, status: :unprocessable_entity unless de
+
+    render json: Ramon::Planner.periodo(Current.account, de: de, ate: ate)
+                               .merge(pode_editar: policy(:planner).vincular?, formatos: ConteudoSlot::FORMATOS)
+  end
+
+  def vincular
+    Ramon::Planner.vincular!(Current.account.pecas.find(params[:peca_id]), Current.account.conteudo_slots.find(params[:slot_id]))
+    render json: { ok: true }
+  end
+
+  def desvincular
+    Ramon::Planner.desvincular!(Current.account.pecas.find(params[:peca_id]))
+    render json: { ok: true }
+  end
+
+  def criar_evento
+    salvar(ConteudoEvento.new(account: Current.account))
+  end
+
+  def atualizar_evento
+    salvar(@evento)
+  end
+
+  def apagar_evento
+    @evento.destroy!
+    head :no_content
+  end
+
+  private
+
+  def check_authorization
+    authorize(:planner, :"#{action_name}?")
+  end
+
+  def fetch_evento
+    @evento = Current.account.conteudo_eventos.find(params[:evento_id])
+  end
+
+  def salvar(evento)
+    evento.assign_attributes(params.permit(:data, :titulo, :nota).to_h.merge(editado_em: Time.current))
+    return render json: { error: evento.errors.full_messages.to_sentence }, status: :unprocessable_entity unless evento.save
+
+    render json: { id: evento.id, data: evento.data, titulo: evento.titulo, nota: evento.nota }
+  end
+
+  # [de, ate] (padrão: semana atual em São Paulo); nil se inválido, invertido ou maior que MAX_DIAS.
+  def intervalo
+    hoje = ActiveSupport::TimeZone[Ramon::GradeConteudo::FUSO].today
+    de = params[:de].present? ? Date.iso8601(params[:de].to_s) : hoje.beginning_of_week
+    ate = params[:ate].present? ? Date.iso8601(params[:ate].to_s) : de.end_of_week
+    [de, ate] if ate >= de && (ate - de) < MAX_DIAS
+  rescue Date::Error
+    nil
+  end
+end

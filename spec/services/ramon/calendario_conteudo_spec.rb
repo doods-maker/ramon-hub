@@ -112,6 +112,60 @@ RSpec.describe Ramon::CalendarioConteudo do
     expect(described_class.importar(account, plano(linha('2026-12-12T12:00:00-03:00'), linha('2026-12-12T12:00:00-03:00', 'reel')))).to eq(2)
   end
 
+  describe 'plano com eventos' do
+    def plano_com(eventos, slots = [linha('2026-12-12T12:00:00-03:00')]) = { slots: slots, eventos: eventos }.to_json
+
+    it 'aceita objeto com slots e eventos', :aggregate_failures do
+      expect(described_class.importar(account, plano_com([{ data: '2027-01-24', titulo: 'Dia do Aposentado', nota: 'Postar' }]))).to eq(1)
+
+      expect(ConteudoEvento.find_by!(account: account)).to have_attributes(data: Date.new(2027, 1, 24), titulo: 'Dia do Aposentado', nota: 'Postar')
+    end
+
+    it 'eventos futuros fora do arquivo saem; passados ficam', :aggregate_failures do
+      passado = create(:conteudo_evento, account: account, data: Date.new(2026, 12, 1))
+      futuro = create(:conteudo_evento, account: account, data: Date.new(2026, 12, 20))
+      mantido = create(:conteudo_evento, account: account, data: Date.new(2026, 12, 25), titulo: 'Natal', editado_em: 1.day.ago)
+
+      described_class.importar(account, plano_com([{ data: '2026-12-25', titulo: 'Natal', nota: 'Nota nova' }]))
+
+      expect(ConteudoEvento.exists?(passado.id)).to be(true)
+      expect(ConteudoEvento.exists?(futuro.id)).to be(false)
+      expect(mantido.reload).to have_attributes(nota: 'Nota nova')
+      expect(mantido.editado_em).to be_present
+    end
+
+    it 'evento editado à mão que sairia pede confirmação junto com os slots', :aggregate_failures do
+      editado = create(:conteudo_evento, account: account, data: Date.new(2026, 12, 20), editado_em: Time.current)
+      create(:conteudo_slot, account: account, inicio: agora + 3.days, tema: 'Livre')
+
+      expect { described_class.importar(account, plano_com([], [linha('2026-12-12T12:00:00-03:00')])) }
+        .to raise_error(described_class::PrecisaConfirmar) { |e| expect(e.editados).to eq(1) }
+      expect(ConteudoEvento.exists?(editado.id)).to be(true)
+
+      described_class.importar(account, plano_com([]), confirmar: true)
+      expect(ConteudoEvento.exists?(editado.id)).to be(false)
+    end
+
+    it 'lista pura não mexe nos eventos' do
+      evento = create(:conteudo_evento, account: account, data: Date.new(2026, 12, 20))
+
+      described_class.importar(account, plano(linha('2026-12-12T12:00:00-03:00')))
+
+      expect(ConteudoEvento.exists?(evento.id)).to be(true)
+    end
+
+    it 'evento sem título ou com data inválida → Erro, nada gravado', :aggregate_failures do
+      existente = create(:conteudo_evento, account: account, data: Date.new(2026, 12, 20))
+
+      expect { described_class.importar(account, plano_com([{ data: '2027-01-24', titulo: ' ' }])) }
+        .to raise_error(described_class::Erro, 'título do evento obrigatório')
+      expect { described_class.importar(account, plano_com([{ data: '2027-13-40', titulo: 'X' }])) }
+        .to raise_error(described_class::Erro, 'data inválida: 2027-13-40')
+      expect(ConteudoEvento.where(account: account)).to contain_exactly(existente)
+      expect(ConteudoSlot.where(account: account)).to be_empty
+    end
+  end
+
   it 'mes traz slots e só peças agendadas, publicadas ou com falha do mês, sem stories' do
     dentro = create(:conteudo_slot, account: account, inicio: Time.zone.parse('2026-12-31 23:00 -03:00'))
     create(:conteudo_slot, account: account, inicio: Time.zone.parse('2027-01-01 00:30 -03:00'))

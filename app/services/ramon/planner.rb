@@ -1,0 +1,182 @@
+# Planner do Marketing: leitura do período (slots do Calendário + peças do quadro + sem data + ideias numa estrutura só).
+# Casa peça com slot por: 1) slot_id; 2) agendado_para == início e mesmo formato; 3) mesmo dia (São Paulo) e mesmo formato.
+# Uma peça casa um slot só; peça com data que não casa nenhum vira "avulsa" do dia.
+module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do período + fila, um módulo só (API única do Planner)
+  SEM_DATA = %w[rascunho aprovado montando montado].freeze
+  LIMITE_SEM_DATA = 50
+  LIMITE_IDEIAS = 30
+  LIMITE_AVISO = 5 # ponytail: calibrar com a grade de 2027
+  HORIZONTE_FILA = 60 # ponytail: olhar mais longe só se a fila passar disso (dias)
+  DIAS_UTEIS = 10
+  PECA_COBRE = %w[montado agendado publicando publicado].freeze
+  STORY_COBRE = %w[montado agendado publicado].freeze
+  TRAVADAS = %w[agendado publicando publicado].freeze
+
+  class Ocupado < StandardError; end
+  class Invalido < StandardError; end
+
+  module_function
+
+  # rubocop:disable Naming/MethodParameterName -- `de:`/`ate:` são a assinatura da API
+  def periodo(account, de:, ate:, agora: Time.current)
+    zona = Time.find_zone(Ramon::GradeConteudo::FUSO)
+    ini, fim = faixa_sp(de, ate, zona)
+    slots = slots_entre(account, ini, fim)
+    dias = montar_dias(account, slots, pecas_do_periodo(account, slots, ini, fim), (de..ate), zona)
+    { dias: dias, sem_data: sem_data(account), ideias: ideias(account), fila: fila(account, agora, zona) }
+  end
+  # rubocop:enable Naming/MethodParameterName
+
+  # Liga peça sem data a um horário vazio do mesmo formato; não muda status, agenda nem updated_at.
+  def vincular!(peca, slot)
+    slot.with_lock do
+      raise Invalido, 'Só peça sem data entra no horário.' unless SEM_DATA.include?(peca.status) && peca.agendado_para.nil?
+      raise Invalido, 'Formato diferente do horário.' unless formato_da(peca) == slot.formato
+      raise Ocupado, 'Horário já tem peça.' unless slot_vazio?(slot)
+
+      peca.update_columns(slot_id: slot.id) # rubocop:disable Rails/SkipsModelValidations -- sem tocar updated_at
+    end
+    peca
+  end
+
+  def desvincular!(peca)
+    raise Invalido, 'Peça agendada ou publicada não sai do horário.' if TRAVADAS.include?(peca.status)
+
+    peca.update_columns(slot_id: nil) # rubocop:disable Rails/SkipsModelValidations -- sem tocar updated_at
+    peca
+  end
+
+  # Mesma regra do periodo: casa o slot com as peças do seu dia e olha o vazio?.
+  def slot_vazio?(slot)
+    zona = Time.find_zone(Ramon::GradeConteudo::FUSO)
+    data = dia(slot.inicio, zona)
+    ini, fim = faixa_sp(data, data, zona)
+    slots = slots_entre(slot.account, ini, fim) # o dia todo, como o periodo: o mesmo casamento decide o vazio
+    vazio?(casar(slots, pecas_do_periodo(slot.account, slots, ini, fim), zona)[slot.id])
+  end
+
+  # Fila de dias cobertos a partir de `agora` (independe de de/ate): reaproveita o casamento sobre [hoje, hoje + HORIZONTE_FILA].
+  def fila(account, agora, zona)
+    hoje = dia(agora, zona)
+    ini, fim = faixa_sp(hoje, hoje + HORIZONTE_FILA, zona)
+    slots = slots_entre(account, ini, fim)
+    casadas = casar(slots, pecas_do_periodo(account, slots, ini, fim), zona)
+    cobertos = dias_cobertos(slots, casadas, zona, agora)
+    faltam, sem_plano = faltam_na_janela(slots, casadas, zona, agora)
+    { dias_cobertos: cobertos.size, ate: cobertos.last && dia(cobertos.last.first.inicio, zona), faltam: faltam,
+      aviso: cobertos.size < LIMITE_AVISO, sem_plano: sem_plano }
+  end
+
+  # Dias (listas de slots) seguidos e cobertos; dia sem slot não existe aqui e hoje só conta com os horários que ainda não passaram.
+  def dias_cobertos(slots, casadas, zona, agora)
+    dias = slots.select { |s| s.inicio >= agora }.group_by { |s| dia(s.inicio, zona) }.values
+    dias.take_while { |ss| ss.all? { |s| coberto?(casadas[s.id]) } }
+  end
+
+  # [{ formato => n } dos slots vazios futuros, sem_plano] nos próximos DIAS_UTEIS dias úteis.
+  def faltam_na_janela(slots, casadas, zona, agora)
+    hoje = dia(agora, zona)
+    ultimo = (hoje..).lazy.select(&:on_weekday?).first(DIAS_UTEIS).last
+    futuros = slots.select { |s| s.inicio >= agora && dia(s.inicio, zona) <= ultimo }
+    [futuros.select { |s| vazio?(casadas[s.id]) }.map(&:formato).tally, futuros.empty?]
+  end
+
+  # Peça no ar/pronta e, salvo trial e publicada fora, com story montado/agendado/publicado.
+  def coberto?(peca)
+    return false unless peca && PECA_COBRE.include?(peca.status)
+
+    formato_da(peca) == 'trial_reel' || peca.publicado_fora || STORY_COBRE.include?(peca.story&.status)
+  end
+
+  # [início do primeiro dia, início do dia seguinte ao último] em São Paulo.
+  def faixa_sp(de, ate, zona) # rubocop:disable Naming/MethodParameterName -- mesmo par de/ate da API
+    [zona.local(de.year, de.month, de.day), zona.local(ate.year, ate.month, ate.day) + 1.day]
+  end
+
+  def slots_entre(account, ini, fim) = ConteudoSlot.where(account_id: account.id, inicio: ini...fim).order(:inicio, :formato).to_a
+
+  def pecas_do_periodo(account, slots, ini, fim)
+    quando = Peca::QUANDO_SQL
+    Peca.do_quadro.where(account_id: account.id).where.not(status: 'reprovado').includes(:story)
+        .where("slot_id IN (?) OR (status IN (?) AND #{quando} >= ? AND #{quando} < ?)",
+               slots.map(&:id), Ramon::CalendarioConteudo::PECAS_NO_CALENDARIO, ini, fim)
+        .sort_by { |p| [p.quando, p.id] }.reverse # mais recente primeiro
+  end
+
+  def montar_dias(account, slots, pecas, datas, zona)
+    casadas = casar(slots, pecas, zona)
+    avulsas = avulsas_por_dia(pecas, casadas, zona)
+    eventos = ConteudoEvento.where(account_id: account.id, data: datas).order(:titulo).group_by(&:data)
+    por_dia = slots.group_by { |s| dia(s.inicio, zona) }
+    datas.map { |data| dia_hash(data, por_dia[data], casadas, avulsas[data], eventos[data]) }
+  end
+
+  def dia_hash(data, slots, casadas, avulsas, eventos)
+    { data: data,
+      slots: Array(slots).map { |s| slot_hash(s, casadas[s.id]) },
+      avulsas: Array(avulsas).reverse.map { |p| peca_hash(p) }, # dentro do dia, cronológico
+      eventos: Array(eventos).map { |e| { id: e.id, titulo: e.titulo, nota: e.nota } } }
+  end
+
+  # Peça com data que não casou slot nenhum, agrupada pelo dia de São Paulo.
+  def avulsas_por_dia(pecas, casadas, zona)
+    usadas = casadas.values.to_set(&:id)
+    pecas.select { |p| no_calendario?(p) && usadas.exclude?(p.id) }.group_by { |p| dia(p.quando, zona) }
+  end
+
+  # { slot.id => peça }. Três passadas, da regra mais forte à mais fraca; peças já usadas saem do jogo.
+  def casar(slots, pecas, zona)
+    casadas = {}
+    regras(zona).each do |regra|
+      slots.each do |s|
+        achada = casadas.key?(s.id) ? nil : pecas.find { |p| casadas.values.exclude?(p) && regra.call(s, p) }
+        casadas[s.id] = achada if achada
+      end
+    end
+    casadas
+  end
+
+  def regras(zona)
+    [
+      ->(s, p) { p.slot_id == s.id },
+      ->(s, p) { p.agendado_para == s.inicio && formato_da(p) == s.formato },
+      ->(s, p) { no_calendario?(p) && formato_da(p) == s.formato && dia(p.quando, zona) == dia(s.inicio, zona) }
+    ]
+  end
+
+  # Peça "sem data" do quadro: solta (sem slot e sem agendamento), ainda em preparo.
+  def sem_data(account)
+    Peca.do_quadro.where(account_id: account.id, slot_id: nil, agendado_para: nil, status: SEM_DATA).includes(:story)
+        .order(updated_at: :desc, id: :desc).limit(LIMITE_SEM_DATA).map { |p| peca_hash(p) }
+  end
+
+  def ideias(account)
+    primeiro = Arel.sql("CASE WHEN status = 'pronto-para-pauta' THEN 0 ELSE 1 END, created_at DESC, id DESC")
+    ConteudoTema.fila.where(account_id: account.id).order(primeiro).limit(LIMITE_IDEIAS)
+                .map { |t| { id: t.id, texto: t.texto, tese: t.tese, status: t.status } }
+  end
+
+  def slot_hash(slot, peca)
+    { id: slot.id, inicio: slot.inicio, formato: slot.formato, tema: slot.tema, tese: slot.tese, roteiro: slot.roteiro,
+      roteiro_aprovado: slot.roteiro_aprovado, gravado: slot.gravado, novidade: slot.novidade, editado: slot.editado_em.present?,
+      peca: peca && peca_hash(peca), vazio: vazio?(peca) }
+  end
+
+  def peca_hash(peca)
+    { id: peca.id, gancho: peca.gancho, formato: formato_da(peca), status: peca.status, capa: peca.imagens.first,
+      permalink: peca.permalink, agendado_para: peca.agendado_para, story: peca.story && { status: peca.story.status } }
+  end
+
+  # Slot sem peça, ou só com peça reprovada, está vazio (reaproveitável pelo vincular!).
+  def vazio?(peca) = peca.nil? || peca.status == 'reprovado'
+
+  def formato_da(peca) = Ramon::GradeConteudo.formato_da(peca)
+
+  def no_calendario?(peca) = Ramon::CalendarioConteudo::PECAS_NO_CALENDARIO.include?(peca.status)
+
+  def dia(tempo, zona) = tempo.in_time_zone(zona).to_date
+
+  private_class_method :slot_vazio?, :fila, :dias_cobertos, :faltam_na_janela, :coberto?,
+                       :pecas_do_periodo, :faixa_sp, :slots_entre, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
+                       :slot_hash, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
+end
