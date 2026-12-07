@@ -401,4 +401,19 @@ RSpec.describe Lead do
       expect(lead.update(lead_stage: perdido)).to be(false)
     end
   end
+
+  describe 'prioridade na escala da conversa' do
+    it 'usa a mesma escala da conversa' do
+      expect(described_class.priorities).to eq('low' => 0, 'medium' => 1, 'high' => 2, 'urgent' => 3)
+      expect(described_class.priorities).to eq(Conversation.priorities)
+    end
+
+    it 'valor fora da escala deixa o lead inválido, sem estourar' do
+      expect(build(:lead, priority: 'altissima')).not_to be_valid
+    end
+
+    it 'vazio é válido (Sem prioridade)' do
+      expect(build(:lead, priority: nil)).to be_valid
+    end
+  end
 end

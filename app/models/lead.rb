@@ -68,6 +68,7 @@ class Lead < ApplicationRecord
   # Aqui e não em concern: after_commit roda na ordem inversa e o update! aninhado do ganhou mexeria no saved_changes.
   after_update_commit -> { Ramon::MetaConversoes.registrar(self) }, if: -> { saved_change_to_lead_stage_id? || saved_change_to_won_at? }
   after_update_commit :enqueue_drive_export, if: -> { saved_change_to_won_at? || saved_change_to_custom_attributes? }
+  include LeadPrioridade # depois dos callbacks acima: ver ordem do after_commit (Task 3)
 
   # rubocop:disable Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/AbcSize, Metrics/PerceivedComplexity
   def push_event_data
