@@ -3154,7 +3154,8 @@
       "SEM_DATA_AJUDA": "Approved topic with no slot. Drag it to a dashed slot of the same format.",
       "IDEIAS": "Ideas",
       "VAZIO_HORA": "empty · {hora}",
-      "STORY": "Story 12h30 · {status}",
+      "STORY": "Story {hora} · {status}",
+      "FORMATO_ERRADO": "That post is a different format — drop it on a {formato} slot.",
       "OUTRAS": "Other posts",
       "VINCULAR_ERRO": "Could not link the post.",
       "FILA": {

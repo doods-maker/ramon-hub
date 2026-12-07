@@ -3,7 +3,14 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CHIP, TITULO, TOM } from '../../helpers/ui';
-import { TOM_FORMATO, horaBr, tomStatus } from '../../helpers/planner';
+import {
+  TOM_FORMATO,
+  alvoDoSlot,
+  ddmm,
+  horaBr,
+  rotuloStatus,
+  tomStatus,
+} from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
 
 const props = defineProps({
@@ -14,7 +21,6 @@ const props = defineProps({
 const emit = defineEmits(['abrir', 'evento']);
 const { t } = useI18n();
 
-const ddmm = data => `${data.slice(8)}/${data.slice(5, 7)}`;
 const linhas = computed(() =>
   props.dias.flatMap(dia => [
     ...(dia.eventos || []).map(e => ({
@@ -28,9 +34,7 @@ const linhas = computed(() =>
       hora: horaBr(s.inicio),
       formato: s.formato,
       peca: s.peca,
-      alvo: s.peca
-        ? { tipo: 'peca', id: s.peca.id }
-        : { tipo: 'slot', id: s.id },
+      alvo: alvoDoSlot(s),
     })),
     ...dia.avulsas.map(p => ({
       chave: `a${p.id}`,
@@ -113,7 +117,7 @@ const COLUNAS = ['DIA', 'HORA', 'FORMATO', 'TEMA', 'STATUS'];
           </td>
           <td v-if="!l.evento" class="p-2.5 max-sm:p-0">
             <span v-if="l.peca" :class="[CHIP, tomStatus(l.peca.status)]">
-              {{ t(`RAMON.PLANNER.STATUS.${l.peca.status.toUpperCase()}`) }}
+              {{ rotuloStatus(t, l.peca.status) }}
             </span>
           </td>
         </tr>

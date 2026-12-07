@@ -3144,7 +3144,8 @@
       "SEM_DATA_AJUDA": "Pauta aprovada sem horário. Arraste para um buraco tracejado do mesmo formato.",
       "IDEIAS": "Ideias",
       "VAZIO_HORA": "vazio · {hora}",
-      "STORY": "Story 12h30 · {status}",
+      "STORY": "Story {hora} · {status}",
+      "FORMATO_ERRADO": "Essa peça é de outro formato — solte num horário de {formato}.",
       "OUTRAS": "Outras peças",
       "VINCULAR_ERRO": "Não deu para ligar a peça.",
       "FILA": {

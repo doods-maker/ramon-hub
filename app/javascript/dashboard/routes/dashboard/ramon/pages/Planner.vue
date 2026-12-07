@@ -22,6 +22,8 @@ import { mensagemErro } from '../helpers/erro';
 import { rotuloFormato } from '../helpers/calendario';
 import {
   TOM_FORMATO,
+  VISOES,
+  ddmm,
   deslocar,
   periodoDaVisao,
   visaoInicial,
@@ -38,10 +40,8 @@ const TZ = 'America/Sao_Paulo';
 const hoje =
   props.hojeFixo || new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 
-// ponytail: Quadro e Grid entram nas tarefas 17/18.
-const VISOES_PRONTAS = ['mes', 'semana', 'lista'];
 const visaoDaUrl = visaoInicial(route.query.visao, window.innerWidth);
-const visao = ref(VISOES_PRONTAS.includes(visaoDaUrl) ? visaoDaUrl : 'mes');
+const visao = ref(VISOES.includes(visaoDaUrl) ? visaoDaUrl : 'mes');
 const ancora = ref(
   /^\d{4}-\d{2}-\d{2}$/.test(route.query.dia) ? route.query.dia : hoje
 );
@@ -54,7 +54,6 @@ const eventoAberto = ref(null); // { data, evento | null }
 const ideiaAberta = ref(false);
 
 const periodo = computed(() => periodoDaVisao(visao.value, ancora.value));
-const ddmm = d => `${d.slice(8)}/${d.slice(5, 7)}`;
 const titulo = computed(() => {
   if (visao.value === 'semana') {
     return `${ddmm(periodo.value.de)} – ${ddmm(periodo.value.ate)}`;
@@ -166,7 +165,7 @@ onMounted(() => {
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <nav class="flex w-full sm:w-auto">
         <button
-          v-for="v in VISOES_PRONTAS"
+          v-for="v in VISOES"
           :key="v"
           type="button"
           :data-testid="`aba-${v}`"

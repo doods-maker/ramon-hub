@@ -6,6 +6,12 @@ import {
   deslocar,
   semanas,
   textoFila,
+  alvoDoSlot,
+  slotsDoFiltro,
+  mostraStory,
+  textoStory,
+  rotuloStatus,
+  ddmm,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -98,5 +104,26 @@ describe('planner', () => {
       expect(TOM_FORMATO[f].cheio).toContain(`n-${c}-11`);
       expect(TOM_FORMATO[f].vazio).toContain(`border-n-${c}-9`);
     });
+  });
+
+  it('alvoDoSlot, slotsDoFiltro e mostraStory', () => {
+    expect(alvoDoSlot({ id: 1, peca: null })).toEqual({ tipo: 'slot', id: 1 });
+    expect(alvoDoSlot({ id: 1, peca: { id: 9 } })).toEqual({
+      tipo: 'peca',
+      id: 9,
+    });
+    const dia = { slots: [{ formato: 'reel' }, { formato: 'carrossel' }] };
+    expect(slotsDoFiltro(dia, '')).toHaveLength(2);
+    expect(slotsDoFiltro(dia, 'reel')).toEqual([{ formato: 'reel' }]);
+    expect(mostraStory({ formato: 'trial_reel' })).toBe(false);
+    expect(mostraStory({ formato: 'reel' })).toBe(true);
+  });
+
+  it('textoStory usa o horário do slot + 30 min; rotuloStatus e ddmm', () => {
+    expect(textoStory(t, { inicio: '2026-12-02T21:00:00Z' })).toBe(
+      'RAMON.PLANNER.STORY {"hora":"18h30","status":"—"}'
+    );
+    expect(rotuloStatus(t, 'agendado')).toBe('RAMON.PLANNER.STATUS.AGENDADO');
+    expect(ddmm('2027-01-07')).toBe('07/01');
   });
 });

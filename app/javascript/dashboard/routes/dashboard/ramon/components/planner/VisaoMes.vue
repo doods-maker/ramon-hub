@@ -7,11 +7,14 @@ import { CHIP, TITULO } from '../../helpers/ui';
 import {
   TOM_FORMATO,
   horaBr,
-  soltarNoSlot,
+  mostraStory,
+  rotuloStatus,
+  slotsDoFiltro,
   textoStory,
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
+import { useSlotsDoDia } from './useSlotsDoDia';
 
 const props = defineProps({
   dias: { type: Array, default: () => [] },
@@ -28,16 +31,12 @@ const semanas = computed(() =>
     props.dias.slice(i * 7, i * 7 + 7)
   )
 );
-const slotsVisiveis = dia =>
-  dia.slots.filter(s => !props.filtro || s.formato === props.filtro);
-const abrir = s =>
-  emit(
-    'abrir',
-    s.peca ? { tipo: 'peca', id: s.peca.id } : { tipo: 'slot', id: s.id }
-  );
-// Só buraco aceita drop, e só editor.
-const aceita = slot => props.podeEditar && !slot.peca;
-const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
+const slotsVisiveis = dia => slotsDoFiltro(dia, props.filtro);
+const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
+  props,
+  emit,
+  t
+);
 </script>
 
 <template>
@@ -86,7 +85,7 @@ const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
             v-if="podeEditar"
             type="button"
             data-testid="evento-novo"
-            class="rounded-md px-1 text-[11px] text-n-slate-10 hover:bg-n-alpha-2"
+            class="rounded-md px-1 text-[11px] text-n-slate-10 hover:bg-n-alpha-2 max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center max-sm:text-base"
             :title="t('RAMON.PLANNER.EVENTO.NOVO')"
             :aria-label="t('RAMON.PLANNER.EVENTO.NOVO')"
             @click="emit('evento', { data: dia.data, evento: null })"
@@ -117,10 +116,16 @@ const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
             :class="
               s.peca
                 ? TOM_FORMATO[s.formato]?.cheio
-                : [TOM_FORMATO[s.formato]?.vazio, 'border-dashed']
+                : [
+                    TOM_FORMATO[s.formato]?.vazio,
+                    'border-dashed',
+                    sobre === s.id && TOM_FORMATO[s.formato]?.alvo,
+                  ]
             "
             class="flex flex-col gap-0.5 rounded-lg px-1.5 py-1 text-left text-[11.5px] leading-tight"
             @click="abrir(s)"
+            @dragenter="entrar(s)"
+            @dragleave="sair($event, s)"
             @dragover="aceita(s) && $event.preventDefault()"
             @drop.prevent="aceita(s) && soltar($event, s)"
           >
@@ -133,7 +138,7 @@ const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
                 :class="[CHIP, tomStatus(s.peca.status)]"
                 class="ms-auto !px-1.5 !py-0 !text-[10px] normal-case"
               >
-                {{ t(`RAMON.PLANNER.STATUS.${s.peca.status.toUpperCase()}`) }}
+                {{ rotuloStatus(t, s.peca.status) }}
               </span>
             </span>
             <span v-if="s.peca" class="text-n-slate-12">
@@ -144,7 +149,7 @@ const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
             </span>
           </button>
           <span
-            v-if="s.formato !== 'trial_reel'"
+            v-if="mostraStory(s)"
             :class="
               s.peca?.story ? TOM_FORMATO.story.cheio : TOM_FORMATO.story.vazio
             "

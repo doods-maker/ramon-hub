@@ -6,12 +6,16 @@ import { useI18n } from 'vue-i18n';
 import { CHIP, TITULO } from '../../helpers/ui';
 import {
   TOM_FORMATO,
+  ddmm,
   horaBr,
-  soltarNoSlot,
+  mostraStory,
+  rotuloStatus,
+  slotsDoFiltro,
   textoStory,
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
+import { useSlotsDoDia } from './useSlotsDoDia';
 
 const props = defineProps({
   dias: { type: Array, default: () => [] },
@@ -22,16 +26,12 @@ const emit = defineEmits(['abrir', 'vincular', 'evento']);
 const { t } = useI18n();
 
 const uteis = computed(() => props.dias.slice(0, 5));
-const slotsVisiveis = dia =>
-  dia.slots.filter(s => !props.filtro || s.formato === props.filtro);
-const abrir = s =>
-  emit(
-    'abrir',
-    s.peca ? { tipo: 'peca', id: s.peca.id } : { tipo: 'slot', id: s.id }
-  );
-const aceita = slot => props.podeEditar && !slot.peca;
-const soltar = (evento, slot) => soltarNoSlot(evento, slot, emit);
-const ddmm = data => `${data.slice(8)}/${data.slice(5, 7)}`;
+const slotsVisiveis = dia => slotsDoFiltro(dia, props.filtro);
+const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
+  props,
+  emit,
+  t
+);
 </script>
 
 <template>
@@ -54,7 +54,7 @@ const ddmm = data => `${data.slice(8)}/${data.slice(5, 7)}`;
           v-if="podeEditar"
           type="button"
           data-testid="evento-novo"
-          class="rounded-md px-1 text-n-slate-10 hover:bg-n-alpha-2"
+          class="rounded-md px-1 text-n-slate-10 hover:bg-n-alpha-2 max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center max-sm:text-lg"
           :title="t('RAMON.PLANNER.EVENTO.NOVO')"
           :aria-label="t('RAMON.PLANNER.EVENTO.NOVO')"
           @click="emit('evento', { data: dia.data, evento: null })"
@@ -90,7 +90,7 @@ const ddmm = data => `${data.slice(8)}/${data.slice(5, 7)}`;
               {{ rotuloFormato(t, s.formato) }}
             </span>
             <span :class="[CHIP, tomStatus(s.peca.status)]" class="ms-auto">
-              {{ t(`RAMON.PLANNER.STATUS.${s.peca.status.toUpperCase()}`) }}
+              {{ rotuloStatus(t, s.peca.status) }}
             </span>
           </span>
           <img
@@ -105,9 +105,14 @@ const ddmm = data => `${data.slice(8)}/${data.slice(5, 7)}`;
           v-else
           type="button"
           data-testid="slot-vazio"
-          :class="TOM_FORMATO[s.formato]?.vazio"
+          :class="[
+            TOM_FORMATO[s.formato]?.vazio,
+            sobre === s.id && TOM_FORMATO[s.formato]?.alvo,
+          ]"
           class="flex flex-col items-center gap-0.5 rounded-xl px-2 py-4 text-center text-xs"
           @click="abrir(s)"
+          @dragenter="entrar(s)"
+          @dragleave="sair($event, s)"
           @dragover="aceita(s) && $event.preventDefault()"
           @drop.prevent="aceita(s) && soltar($event, s)"
         >
@@ -120,7 +125,7 @@ const ddmm = data => `${data.slice(8)}/${data.slice(5, 7)}`;
           </span>
         </button>
         <span
-          v-if="s.formato !== 'trial_reel'"
+          v-if="mostraStory(s)"
           :class="
             s.peca?.story ? TOM_FORMATO.story.cheio : TOM_FORMATO.story.vazio
           "

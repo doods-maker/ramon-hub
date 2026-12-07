@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import Planner from '../Planner.vue';
+import { useAlert } from 'dashboard/composables';
 import RamonPlannerAPI from 'dashboard/api/ramonPlanner';
 import RamonTemasAPI from 'dashboard/api/ramonTemas';
 import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
@@ -115,6 +116,7 @@ describe('Planner', () => {
     route.query = {};
     RamonPlannerAPI.periodo.mockReset();
     RamonPlannerAPI.vincular.mockReset();
+    useAlert.mockClear();
     RamonPlannerAPI.criarEvento.mockReset();
     RamonTemasAPI.criar.mockReset();
     RamonCalendarioAPI.importar.mockReset();
@@ -159,6 +161,45 @@ describe('Planner', () => {
     await flushPromises();
     expect(RamonPlannerAPI.vincular).toHaveBeenCalledWith(20, 1);
     expect(RamonPlannerAPI.periodo).toHaveBeenCalledTimes(2);
+  });
+
+  it('formato diferente mostra o aviso de recusa; mesmo formato não', async () => {
+    const w = await montar();
+    await soltar(w.get('[data-testid="slot-vazio"]'), 21, 'reel');
+    expect(useAlert).toHaveBeenCalledTimes(1);
+    expect(useAlert.mock.calls[0][0]).toContain('RAMON.PLANNER.FORMATO_ERRADO');
+    expect(RamonPlannerAPI.vincular).not.toHaveBeenCalled();
+    useAlert.mockClear();
+    await soltar(w.get('[data-testid="slot-vazio"]'), 20, 'carrossel');
+    await flushPromises();
+    expect(useAlert).not.toHaveBeenCalled();
+  });
+
+  it('erro do vincular (409/422) mostra a mensagem do servidor', async () => {
+    RamonPlannerAPI.vincular.mockRejectedValue({
+      response: { data: { error: 'Horário já ocupado' } },
+    });
+    const w = await montar();
+    await soltar(w.get('[data-testid="slot-vazio"]'), 20, 'carrossel');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith('Horário já ocupado');
+  });
+
+  it('destaca o buraco enquanto arrasta e limpa ao sair', async () => {
+    const w = await montar();
+    const el = w.get('[data-testid="slot-vazio"]');
+    await el.trigger('dragenter');
+    expect(el.classes()).toContain('ring-2');
+    await el.trigger('dragleave');
+    expect(el.classes()).not.toContain('ring-2');
+  });
+
+  it('Story segue o horário do slot (18h → 18h30)', async () => {
+    RamonPlannerAPI.periodo.mockResolvedValue(
+      resposta([{ ...vazio, inicio: '2026-12-02T21:00:00Z' }])
+    );
+    const w = await montar();
+    expect(w.text()).toContain('"hora":"18h30"');
   });
 
   it('advogada (pode_editar false) não arrasta', async () => {

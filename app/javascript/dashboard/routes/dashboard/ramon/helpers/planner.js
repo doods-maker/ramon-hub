@@ -47,7 +47,7 @@ export const semanas = (de, ate) => {
   return linhas;
 };
 
-const ddmm = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+export const ddmm = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export const textoFila = (t, fila, rotuloFormato = f => f) => {
   if (!fila || !fila.aviso) return null;
@@ -73,22 +73,27 @@ export const TOM_FORMATO = {
   carrossel: {
     cheio: 'bg-n-blue-9/10 text-n-blue-11',
     vazio: 'border border-dashed border-n-blue-9 text-n-blue-11',
+    alvo: 'bg-n-blue-9/20 ring-2 ring-n-blue-9',
   },
   estatico: {
     cheio: 'bg-n-slate-9/10 text-n-slate-11',
     vazio: 'border border-dashed border-n-slate-9 text-n-slate-11',
+    alvo: 'bg-n-slate-9/20 ring-2 ring-n-slate-9',
   },
   reel: {
     cheio: 'bg-n-violet-9/10 text-n-violet-11',
     vazio: 'border border-dashed border-n-violet-9 text-n-violet-11',
+    alvo: 'bg-n-violet-9/20 ring-2 ring-n-violet-9',
   },
   trial_reel: {
     cheio: 'bg-n-amber-9/10 text-n-amber-11',
     vazio: 'border border-dashed border-n-amber-9 text-n-amber-11',
+    alvo: 'bg-n-amber-9/20 ring-2 ring-n-amber-9',
   },
   story: {
     cheio: 'bg-n-teal-9/10 text-n-teal-11',
     vazio: 'border border-dashed border-n-teal-9 text-n-teal-11',
+    alvo: 'bg-n-teal-9/20 ring-2 ring-n-teal-9',
   },
 };
 
@@ -109,21 +114,27 @@ export const horaBr = iso =>
     timeZone: 'America/Sao_Paulo',
   });
 
-export const textoStory = (t, slot) => {
-  const st = slot.peca?.story?.status;
-  return t('RAMON.PLANNER.STORY', {
-    status: st ? t(`RAMON.PLANNER.STATUS.${st.toUpperCase()}`) : '—',
-  });
-};
+export const rotuloStatus = (t, status) =>
+  status ? t(`RAMON.PLANNER.STATUS.${status.toUpperCase()}`) : '—';
 
-// Soltar peça do "Sem data" num buraco: só vale se o formato for o mesmo do horário.
-export const soltarNoSlot = (evento, slot, emit) => {
-  try {
-    const { pecaId, formato } = JSON.parse(
-      evento.dataTransfer.getData('text/plain')
-    );
-    if (formato === slot.formato) emit('vincular', { pecaId, slotId: slot.id });
-  } catch {
-    // arrastou outra coisa: ignora
-  }
-};
+// O Story de chamada sai 30 min depois da peça (horário de São Paulo).
+export const horaStory = inicio =>
+  horaBr(new Date(Date.parse(inicio) + 30 * 60000).toISOString()).replace(
+    ':',
+    'h'
+  );
+
+export const textoStory = (t, slot) =>
+  t('RAMON.PLANNER.STORY', {
+    hora: horaStory(slot.inicio),
+    status: rotuloStatus(t, slot.peca?.story?.status),
+  });
+
+// Trial reel não tem Story de chamada.
+export const mostraStory = slot => slot.formato !== 'trial_reel';
+
+export const alvoDoSlot = s =>
+  s.peca ? { tipo: 'peca', id: s.peca.id } : { tipo: 'slot', id: s.id };
+
+export const slotsDoFiltro = (dia, filtro) =>
+  dia.slots.filter(s => !filtro || s.formato === filtro);
