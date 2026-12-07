@@ -294,7 +294,7 @@ const closeMobileSidebar = () => {
 const menuItems = computed(() => {
   return [
     // FORK(ramon): "Caixa de Entrada" (notificações) saiu do menu — virou o
-    // sino do canto superior direito (SinoNotificacoes, "Ver todas →").
+    // sino do trilho (SinoNotificacoes, "Ver todas →").
     {
       name: 'Conversation',
       label: t('SIDEBAR.CONVERSATIONS'),

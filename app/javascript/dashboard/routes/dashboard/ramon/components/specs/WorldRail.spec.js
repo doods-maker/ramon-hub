@@ -1,0 +1,72 @@
+import { mount } from '@vue/test-utils';
+import WorldRail from '../WorldRail.vue';
+
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ meta: { world: 'intranet' } }),
+}));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
+vi.mock('dashboard/composables/useUISettings', async () => {
+  const { ref } = await import('vue');
+  return { useUISettings: () => ({ uiSettings: ref({}) }) };
+});
+vi.mock('../../helpers/worldChrome', () => ({ applyWorldChrome: vi.fn() }));
+
+const montar = () =>
+  mount(WorldRail, {
+    global: {
+      stubs: {
+        SidebarProfileMenu: { template: '<div data-testid="perfil" />' },
+        SinoNotificacoes: { template: '<button data-testid="sino" />' },
+        'router-link': {
+          props: ['to'],
+          template: '<a><slot /></a>',
+        },
+      },
+    },
+  });
+
+describe('WorldRail.vue', () => {
+  it('o sino fica logo acima do perfil, no pé do trilho', () => {
+    const html = montar().html();
+    expect(html.indexOf('data-testid="sino"')).toBeGreaterThan(
+      html.indexOf('RAMON.RAIL.MANAGE')
+    );
+    expect(html.indexOf('data-testid="sino"')).toBeLessThan(
+      html.indexOf('data-testid="perfil"')
+    );
+  });
+
+  it('mundo ativo: fundo selecionado e ícone forte, sem iris, com aria-current', () => {
+    const intranet = montar().find('a[aria-label="RAMON.RAIL.INTRANET"]');
+    expect(intranet.classes()).toEqual(
+      expect.arrayContaining(['bg-n-alpha-2', 'text-n-slate-12'])
+    );
+    expect(intranet.classes()).not.toContain('text-n-iris-11');
+    expect(intranet.attributes('aria-current')).toBe('page');
+  });
+
+  it('mundo inativo: hover leve (hover:bg-n-alpha-1), sem aria-current', () => {
+    const conversas = montar().find('a[aria-label="RAMON.RAIL.CONVERSAS"]');
+    expect(conversas.classes()).toEqual(
+      expect.arrayContaining(['text-n-slate-10', 'hover:bg-n-alpha-1'])
+    );
+    expect(conversas.attributes('aria-current')).toBeUndefined();
+  });
+
+  it('rótulos INTERNOS/EXTERNOS em 10/600 caps com slate-11', () => {
+    const rotulo = montar()
+      .findAll('p')
+      .find(p => p.text() === 'RAMON.RAIL.INTERNOS');
+    expect(rotulo.classes()).toEqual(
+      expect.arrayContaining([
+        'text-[10px]',
+        'font-semibold',
+        'uppercase',
+        'text-n-slate-11',
+      ])
+    );
+  });
+});
