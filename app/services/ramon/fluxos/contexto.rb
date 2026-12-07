@@ -95,7 +95,7 @@ class Ramon::Fluxos::Contexto
       'etapa' => l&.lead_stage&.name, 'etapa_id' => l&.lead_stage_id,
       'tese' => l&.thesis&.name, 'tese_id' => l&.thesis_id,
       'origem' => l&.source, 'canal' => l&.channel, 'valor' => l&.value&.to_f,
-      'prioridade' => l&.lead_priority&.name
+      'prioridade' => Ramon::PrioridadeUnica.rotulo((l || conversa)&.priority)
     }
   end
 
