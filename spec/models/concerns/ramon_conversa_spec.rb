@@ -42,6 +42,19 @@ RSpec.describe RamonConversa do
       expect(leads.map { |l| l.reload.priority }).to eq(%w[urgent urgent])
     end
 
+    it 'erro num lead não para os outros nem sobe' do
+      leads = create_list(:lead, 2, account: account, conversation: conversation)
+      chamadas = 0
+      allow_any_instance_of(Lead).to receive(:update!).and_wrap_original do |original, *args, **kwargs| # rubocop:disable RSpec/AnyInstance
+        chamadas += 1
+        raise StandardError if chamadas == 1 # o 1º lead (find_each vai por id)
+
+        original.call(*args, **kwargs)
+      end
+      expect { conversation.update!(priority: :urgent) }.not_to raise_error
+      expect(leads.map { |l| l.reload.priority }).to eq([nil, 'urgent'])
+    end
+
     it 'conversa sem lead muda a prioridade sem erro' do
       expect { conversation.update!(priority: :urgent) }.not_to raise_error
     end

@@ -20,18 +20,29 @@ module Ramon::PrioridadeUnica
   end
 
   # after_commit do lead (mudou a prioridade ou a conversa): a conversa passa a ter a do lead. O lead vence.
+  # Erro aqui não sobe: o save do lead já está gravado, e uma exceção pularia os after_commit seguintes do lead (ganhou,
+  # Meta, Drive, histórico, evento). O lado desalinhado se corrige na próxima troca.
   def do_lead(lead)
     conversa = lead.conversation
     return if conversa.nil? || conversa.priority == lead.priority
 
     conversa.update!(priority: lead.priority)
+  rescue StandardError => e
+    ChatwootExceptionTracker.new(e, account: lead.account).capture_exception
   end
 
   # after_update_commit da conversa (mudou a prioridade): todos os leads dela acompanham.
   # ponytail: o laço termina por igualdade; nenhum lado grava valor igual.
+  # Erro num lead não para os outros nem sobe (mesmo motivo do do_lead).
   def da_conversa(conversation)
-    Lead.where(conversation_id: conversation.id).find_each do |lead|
-      lead.update!(priority: conversation.priority) unless lead.priority == conversation.priority
+    Lead.where(conversation_id: conversation.id).unscope(:order).find_each do |lead|
+      next if lead.priority == conversation.priority
+
+      begin
+        lead.update!(priority: conversation.priority)
+      rescue StandardError => e
+        ChatwootExceptionTracker.new(e, account: conversation.account).capture_exception
+      end
     end
   end
 end

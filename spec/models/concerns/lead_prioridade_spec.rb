@@ -53,6 +53,15 @@ RSpec.describe LeadPrioridade do
     expect(conversation.reload.priority).to eq('high')
   end
 
+  it 'erro ao propagar para a conversa não derruba o save nem os after_commit seguintes do lead' do
+    allow_any_instance_of(Conversation).to receive(:update!).and_raise(StandardError) # rubocop:disable RSpec/AnyInstance
+    allow(Ramon::Fluxos::LeadGanho).to receive(:ganhou)
+    lead = create(:lead, account: account, conversation: conversation)
+    expect { lead.update!(priority: 'high', won_at: Time.current) }.not_to raise_error
+    expect(Ramon::Fluxos::LeadGanho).to have_received(:ganhou)
+    expect(lead.reload.priority).to eq('high')
+  end
+
   it 'Urgente funciona sem nenhuma linha em lead_priorities' do
     account.lead_priorities.delete_all
     lead = create(:lead, account: account, conversation: conversation)
