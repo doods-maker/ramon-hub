@@ -23,6 +23,30 @@ RSpec.describe RamonConversa do
     expect(Conversations::EventDataPresenter.new(conversation.reload).push_data[:ramon_lead]).to include(stage_name: 'Reunião marcada')
   end
 
+  describe 'prioridade única' do
+    it 'mudar a da conversa muda a do lead' do
+      lead = create(:lead, account: account, conversation: conversation)
+      conversation.update!(priority: :high)
+      expect(lead.reload.priority).to eq('high')
+    end
+
+    it 'tirar a da conversa tira a do lead' do
+      lead = create(:lead, account: account, conversation: conversation, priority: 'high')
+      conversation.update!(priority: nil)
+      expect(lead.reload.priority).to be_nil
+    end
+
+    it 'conversa com dois leads: os dois acompanham' do
+      leads = create_list(:lead, 2, account: account, conversation: conversation)
+      conversation.update!(priority: :urgent)
+      expect(leads.map { |l| l.reload.priority }).to eq(%w[urgent urgent])
+    end
+
+    it 'conversa sem lead muda a prioridade sem erro' do
+      expect { conversation.update!(priority: :urgent) }.not_to raise_error
+    end
+  end
+
   describe 'na lista de conversas da API', type: :request do
     let(:agent) { create(:user, account: account, role: :administrator) }
 

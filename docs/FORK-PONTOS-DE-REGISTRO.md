@@ -231,6 +231,7 @@
 | `app/javascript/dashboard/store/modules/specs/leadTasks/{actions,getters,mutations}.spec.js` | specs vitest: merge por id no upsert, `getByLead` só abertas ordenadas, actions com axios mockado | cobertura do módulo leadTasks | PR-A t4 |
 | `app/javascript/dashboard/store/modules/specs/leadConfig/getters.spec.js` | specs vitest: `getLostReasons`, pass-through de probability/stalled_after_days | cobertura de leadConfig (novos campos) | PR-A t4 |
 | `app/javascript/dashboard/store/modules/specs/leads/filters.spec.js` (linha de changes) | +teste dos filtros de cadência (omite booleanos false) | cobertura dos filtros novos | PR-A t4 |
+| `app/services/ramon/prioridade_unica.rb` + `app/models/concerns/lead_prioridade.rb` + gancho em `RamonConversa` | prioridade única: `leads.priority` na escala da conversa, cópia nos dois sentidos, rótulo gravado, alinhamento | visual-liderhub P08a |
 
 | `db/migrate/20260703000003_create_ramon_triage.rb` + tabelas `triage_agents`/`lead_triages` | migração própria (não conflita com core) — colunas kit/kit_status já reservadas | dados da triagem/kit | F2.1b |
 | `app/models/{triage_agent,lead_triage}.rb` + `lib/ramon/llm_client.rb` + `app/services/leads/triage_service.rb` + `app/jobs/leads/triage_job.rb` | arquivos NOVOS em namespace próprio: agente de IA (provider/model/prompt/sensitive), triagem assíncrona via RubyLLM, trava LGPD | triagem IA nativa | F2.1b |
