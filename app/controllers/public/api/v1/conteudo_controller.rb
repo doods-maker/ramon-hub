@@ -2,20 +2,22 @@
 # montagem na VPS. Token no header X-Conteudo-Token; conta fixa por env.
 # Spec: docs/superpowers/specs/2026-10-02-conteudo-instagram-design.md §4.2
 class Public::Api::V1::ConteudoController < PublicController
+  CAMPOS_DA_PECA = %i[slug rodada tipo gancho estilo tese notion_page_id video_url capa legenda trial story_imagem].freeze
+
   before_action :verify_token
-  before_action :exigir_reel_completo, only: :criar
-  before_action :exigir_slot_da_conta, only: :criar
 
   def criar
+    dados = dados_da_peca
+    Ramon::NovaPeca.validar_pedido!(conta, dados)
     peca = conta.pecas.find_by(slug: params.require(:slug))
     return reenviar(peca) if peca
 
-    peca = Peca.transaction do
-      conta.pecas.create(peca_params).tap { |nova| nova.gravar_story!(params[:story_imagem]) if nova.reel? && nova.persisted? }
-    end
+    peca = Ramon::NovaPeca.criar(conta, dados_completos(dados))
     return render_erro(peca.errors.full_messages.to_sentence) unless peca.persisted?
 
     render json: { id: peca.id, status: peca.status }, status: :created
+  rescue Ramon::NovaPeca::Erro => e
+    render_erro(e.message)
   end
 
   def proxima
@@ -139,18 +141,6 @@ class Public::Api::V1::ConteudoController < PublicController
   # Pedido de criação de reel (decide pelo corpo; na peça já gravada vale Peca#reel?).
   def pedido_reel? = params[:tipo] == 'reel'
 
-  def exigir_reel_completo
-    return unless pedido_reel? && (params[:video_url].blank? || params[:capa].blank?)
-
-    render_erro('video_url e capa são obrigatórios no reel')
-  end
-
-  def exigir_slot_da_conta
-    return if params[:slot_id].blank? || conta.conteudo_slots.exists?(id: params[:slot_id])
-
-    render_erro('Horário do Calendário não encontrado.')
-  end
-
   # Decide pelo tipo GRAVADO. Carrossel/estático: idempotente. Reel: só troca o vídeo enquanto está em Prontas (montado).
   def reenviar(peca)
     return render json: { id: peca.id, status: peca.status }, status: :ok unless peca.reel?
@@ -183,16 +173,14 @@ class Public::Api::V1::ConteudoController < PublicController
     @conta ||= Account.find(ENV.fetch('RAMON_CONTEUDO_ACCOUNT_ID'))
   end
 
-  def peca_params
-    base = { slug: params[:slug], rodada: params.require(:rodada), tipo: params.require(:tipo), gancho: params.require(:gancho),
-             estilo: params[:estilo], tese: params[:tese], notion_page_id: params[:notion_page_id], slot_id: params[:slot_id].presence }
-    pedido_reel? ? base.merge(reel_params) : base.merge(conteudo: params.require(:conteudo).to_unsafe_h)
+  def dados_da_peca
+    params.to_unsafe_h.symbolize_keys.slice(*CAMPOS_DA_PECA).merge(slot_id: params[:slot_id].presence)
   end
 
-  # Reel nasce pronto (sem pauta/montagem): conteúdo vazio, direto em Prontas.
-  def reel_params
-    { conteudo: {}, status: 'montado', video_url: params[:video_url], imagens: [params[:capa]], legenda: params[:legenda],
-      trial: params[:trial] == true }
+  # Só aqui (peça nova) rodada/tipo/gancho e, fora do reel, conteudo são exigidos.
+  def dados_completos(dados)
+    dados = dados.merge(rodada: params.require(:rodada), tipo: params.require(:tipo), gancho: params.require(:gancho))
+    pedido_reel? ? dados : dados.merge(conteudo: params.require(:conteudo).to_unsafe_h)
   end
 
   def verify_token
