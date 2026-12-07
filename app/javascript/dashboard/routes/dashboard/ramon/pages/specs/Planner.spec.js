@@ -199,4 +199,36 @@ describe('Planner', () => {
     expect(w.text()).toContain('NOVO');
     expect(w.text()).not.toContain('VELHO');
   });
+
+  it('peça avulsa de sábado aparece e abre ao clicar', async () => {
+    const r = resposta();
+    r.data.dias.find(d => d.data === '2026-12-05').avulsas = [
+      peca({ id: 77, gancho: 'Avulsa de sábado' }),
+    ];
+    RamonPlannerAPI.periodo.mockResolvedValue(r);
+    const w = await montar();
+    const chip = w.get('[data-testid="peca-avulsa"]');
+    expect(chip.text()).toContain('Avulsa de sábado');
+    await chip.trigger('click');
+    expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(77);
+  });
+
+  it('recarga que falha mantém a tela e mostra o aviso de erro', async () => {
+    const w = await montar();
+    RamonPlannerAPI.periodo.mockRejectedValue(new Error('x'));
+    await w.get('[data-testid="slot-cheio"]').trigger('click');
+    w.findComponent({ name: 'PecaPainel' }).vm.$emit('changed');
+    await flushPromises();
+    expect(w.text()).toContain('RAMON.PLANNER.LOAD_ERROR');
+    expect(w.find('[data-testid="slot-cheio"]').exists()).toBe(true);
+    expect(w.findComponent({ name: 'PecaPainel' }).exists()).toBe(true);
+  });
+
+  it('segundo drop com o vincular em andamento é ignorado', async () => {
+    RamonPlannerAPI.vincular.mockReturnValue(new Promise(() => {}));
+    const w = await montar();
+    await soltar(w.get('[data-testid="slot-vazio"]'), 20, 'carrossel');
+    await soltar(w.get('[data-testid="slot-vazio"]'), 20, 'carrossel');
+    expect(RamonPlannerAPI.vincular).toHaveBeenCalledTimes(1);
+  });
 });

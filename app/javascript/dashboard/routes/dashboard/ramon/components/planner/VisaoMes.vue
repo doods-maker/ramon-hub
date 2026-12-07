@@ -1,5 +1,5 @@
 <script setup>
-// Mês do Planner: 7 colunas (sáb/dom estreitos, só datas comemorativas), buraco tracejado por horário
+// Mês do Planner: 7 colunas (sáb/dom estreitos, com o mesmo conteúdo), buraco tracejado por horário
 // vazio, slot cheio com status e a linha do Story. Soltar peça do "Sem data" no buraco liga os dois.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -112,7 +112,7 @@ const soltar = (evento, slot) => {
         >
           {{ e.titulo }}
         </p>
-        <template v-if="j < 5">
+        <template>
           <div
             v-for="s in slotsVisiveis(dia)"
             :key="s.id"

@@ -63,8 +63,7 @@ const carregar = async () => {
     if (atual()) dados.value = data;
   } catch {
     if (!atual()) return;
-    dados.value = null;
-    hasError.value = true;
+    hasError.value = true; // mantém o que já estava na tela
   }
 };
 const mudar = delta => {
@@ -78,12 +77,17 @@ const trocarVisao = v => {
   carregar();
 };
 
+const vinculando = ref(false);
 const vincular = async ({ pecaId, slotId }) => {
+  if (vinculando.value) return;
+  vinculando.value = true;
   try {
     await RamonPlannerAPI.vincular(pecaId, slotId);
     carregar();
   } catch (e) {
     useAlert(mensagemErro(e, t('RAMON.PLANNER.VINCULAR_ERRO')));
+  } finally {
+    vinculando.value = false;
   }
 };
 
