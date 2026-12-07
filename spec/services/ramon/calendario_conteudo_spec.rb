@@ -73,6 +73,16 @@ RSpec.describe Ramon::CalendarioConteudo do
     expect(ConteudoSlot.exists?(slot.id)).to be(true)
   end
 
+  it 'horário futuro com peça ligada pelo slot_id que sairia pede confirmação', :aggregate_failures do
+    slot = create(:conteudo_slot, account: account, inicio: agora + 1.day)
+    peca = create(:peca, account: account, slot_id: slot.id, status: 'rascunho')
+
+    expect { described_class.importar(account, plano(linha('2026-12-20T12:00:00-03:00'))) }
+      .to raise_error(described_class::PrecisaConfirmar) { |e| expect(e.editados).to eq(1) }
+    expect(ConteudoSlot.exists?(slot.id)).to be(true)
+    expect(peca.reload.slot_id).to eq(slot.id)
+  end
+
   it 'horário editado à mão cujo tema muda pede confirmação' do
     slot = create(:conteudo_slot, account: account, inicio: Time.zone.parse('2026-12-12T12:00:00-03:00'), tema: 'Meu tema',
                                   editado_em: Time.current)

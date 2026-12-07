@@ -25,7 +25,7 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     ini, fim = faixa_sp(de, ate, zona)
     slots = slots_entre(account, ini, fim)
     dias = montar_dias(account, slots, pecas_do_periodo(account, slots, ini, fim), (de..ate), zona)
-    sem = sem_data(account)
+    sem = sem_data(account, slots.map(&:id), dias.flat_map { |d| d[:slots] }.filter_map { |sl| sl[:peca]&.dig(:id) })
     anotar_notas(dias, sem)
     { dias: dias, sem_data: sem, ideias: ideias(account), fila: fila(account, agora, zona) }
   end
@@ -151,9 +151,11 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     ]
   end
 
-  # Peça "sem data" do quadro: solta (sem slot e sem agendamento), ainda em preparo.
-  def sem_data(account)
-    Peca.do_quadro.where(account_id: account.id, slot_id: nil, agendado_para: nil, status: SEM_DATA).includes(:story)
+  # Peça "sem data" do quadro: solta (sem slot e sem agendamento), ainda em preparo. Peça ligada a um horário do período
+  # que não casou (ex.: 2ª peça no mesmo horário) também cai aqui, para não sumir.
+  def sem_data(account, slot_ids = [], casadas_ids = [])
+    base = Peca.do_quadro.where(account_id: account.id, agendado_para: nil, status: SEM_DATA)
+    base.where(slot_id: nil).or(base.where(slot_id: slot_ids).where.not(id: casadas_ids)).includes(:story)
         .order(updated_at: :desc, id: :desc).limit(LIMITE_SEM_DATA).map { |p| peca_hash(p) }
   end
 

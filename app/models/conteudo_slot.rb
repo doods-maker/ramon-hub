@@ -29,5 +29,5 @@ class ConteudoSlot < ApplicationRecord
   def link_planner = "#{Ramon::Planner.url_base(account_id)}?slot=#{id}&dia=#{inicio.in_time_zone('America/Sao_Paulo').to_date}"
 
   # Trabalho que subir o plano não pode desfazer calado.
-  def com_trabalho? = editado_em.present? || roteiro.present? || gravado || notas.exists?
+  def com_trabalho? = editado_em.present? || roteiro.present? || gravado || notas.exists? || pecas.exists?
 end

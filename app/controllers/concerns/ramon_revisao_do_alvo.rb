@@ -6,7 +6,8 @@ module RamonRevisaoDoAlvo
   def notas
     lista = revisao_alvo.notas.order(:created_at, :id).to_a
     # Só o admin zera o "novo"; update_columns para não mexer no updated_at (Peca#quando cai nele).
-    revisao_alvo.update_columns(notas_lidas_em: Time.current) if Current.account_user.administrator? # rubocop:disable Rails/SkipsModelValidations
+    # Marca lida só até a nota mais nova devolvida: uma que chegue entre a listagem e aqui continua "nova".
+    revisao_alvo.update_columns(notas_lidas_em: lista.last.created_at) if Current.account_user.administrator? && lista.any? # rubocop:disable Rails/SkipsModelValidations
     render json: { notas: lista.map { |n| nota_json(n) }, mencionaveis: mencionaveis }
   end
 

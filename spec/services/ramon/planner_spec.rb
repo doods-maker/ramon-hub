@@ -90,6 +90,15 @@ RSpec.describe Ramon::Planner do
     expect(ids).not_to include(reprovado.id, agendado.id, com_slot.id, story.id)
   end
 
+  it 'segunda peça no mesmo horário não some: uma no slot, a outra em sem_data', :aggregate_failures do
+    s = slot(5)
+    a = peca(slot_id: s.id, status: 'rascunho')
+    b = peca(slot_id: s.id, status: 'rascunho')
+    no_slot = dia(5)[:slots].first[:peca][:id]
+    expect([a.id, b.id]).to include(no_slot)
+    expect(resultado[:sem_data].pluck(:id)).to eq([a.id, b.id] - [no_slot])
+  end
+
   it 'ideias: fila com pronto-para-pauta primeiro' do
     aguardando = create(:conteudo_tema, account: account, status: 'aguardando-fato')
     pronta = create(:conteudo_tema, account: account, status: 'pronto-para-pauta')

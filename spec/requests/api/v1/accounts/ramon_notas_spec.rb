@@ -52,6 +52,14 @@ RSpec.describe 'Ramon notas API', type: :request do
     expect(Ramon::Planner.notas_das_pecas([peca.id])[peca.id]).to eq [1, 0]
   end
 
+  it 'admin marca lida só até a nota mais nova listada (nota posterior continua nova)', :aggregate_failures do
+    visto = create(:peca_nota, peca: peca, user: nil, origem: 'link', created_at: 2.hours.ago)
+    get conteudo, headers: admin.create_new_auth_token
+    expect(peca.reload.notas_lidas_em).to be_within(1.second).of(visto.created_at)
+    create(:peca_nota, peca: peca, user: nil, origem: 'link')
+    expect(Ramon::Planner.notas_das_pecas([peca.id])[peca.id]).to eq [2, 1]
+  end
+
   it 'notas vêm da mais antiga para a mais nova' do
     create(:peca_nota, peca: peca, texto: 'nova', created_at: 1.hour.ago)
     create(:peca_nota, peca: peca, texto: 'velha', created_at: 1.day.ago)

@@ -34,6 +34,12 @@ RSpec.describe Ramon::Notas do
     expect(avisos(eduardo, tamires).size).to eq(2)
   end
 
+  it 'e-mail não é menção' do
+    described_class.criar(peca, texto: 'escreve para a@tamires.com', autor: eduardo)
+
+    expect(avisos(eduardo, tamires)).to be_empty
+  end
+
   it 'não avisa o próprio autor' do
     described_class.criar(peca, texto: 'lembrete @eduardo', autor: eduardo)
 

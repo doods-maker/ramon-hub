@@ -26,7 +26,7 @@ module Ramon::Notas
 
   # ponytail: homônimo recebe também; nome completo se incomodar.
   def mencionados(account, texto, autor)
-    tokens = texto.scan(/@(\p{L}+)/).flatten.map { |t| normalizar(t) }
+    tokens = texto.scan(/(?<![\p{L}\p{N}._])@(\p{L}+)/).flatten.map { |t| normalizar(t) }
     account.users.where.not(id: autor.id).select { |u| tokens.include?(normalizar(u.available_name.to_s.split.first)) }
   end
 

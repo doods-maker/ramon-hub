@@ -2,6 +2,8 @@
 class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseController
   include RamonRevisaoDoAlvo
 
+  MUDOU = 'O roteiro mudou desde que você abriu. Recarregue antes de aprovar.'.freeze
+
   before_action :current_account
   before_action :fetch_slot, except: %i[index importar]
   before_action :check_authorization
@@ -23,10 +25,11 @@ class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseCont
     render json: slot_json(@slot)
   end
 
+  # Aprova o roteiro que a tela mostrou: se o agente reescreveu no meio (`roteiro` diferente do gravado), 409.
   def aprovar_roteiro
-    return render json: { error: 'Escreva o roteiro antes de aprovar.' }, status: :unprocessable_entity if @slot.roteiro.blank?
+    erro = @slot.with_lock { erro_ao_aprovar.tap { |e| @slot.update!(roteiro_aprovado: true) unless e } }
+    return render json: erro[:corpo], status: erro[:status] if erro
 
-    @slot.update!(roteiro_aprovado: true)
     render json: slot_json(@slot)
   end
 
@@ -49,6 +52,12 @@ class Api::V1::Accounts::RamonCalendarioController < Api::V1::Accounts::BaseCont
   private
 
   def revisao_alvo = @slot
+
+  def erro_ao_aprovar
+    return { corpo: { error: 'Escreva o roteiro antes de aprovar.' }, status: :unprocessable_entity } if @slot.roteiro.blank?
+
+    { corpo: { error: MUDOU }, status: :conflict } if params.key?(:roteiro) && params[:roteiro].to_s != @slot.roteiro.to_s
+  end
 
   def fetch_slot
     @slot = Current.account.conteudo_slots.find(params[:id])
