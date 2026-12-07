@@ -1,4 +1,4 @@
-class ConversationFinder
+class ConversationFinder # rubocop:disable Metrics/ClassLength
   attr_reader :current_user, :current_account, :params
 
   DEFAULT_STATUS = 'open'.freeze
@@ -53,7 +53,8 @@ class ConversationFinder
         assigned_count: assigned_count,
         unassigned_count: unassigned_count,
         all_count: all_count
-      }
+      },
+      status_counts: contagem_por_status
     }
   end
 
@@ -69,7 +70,8 @@ class ConversationFinder
         assigned_count: assigned_count,
         unassigned_count: unassigned_count,
         all_count: all_count
-      }
+      },
+      status_counts: contagem_por_status
     }
   end
 
@@ -81,11 +83,12 @@ class ConversationFinder
     set_assignee_type
 
     find_all_conversations
-    filter_by_status unless params[:q]
     filter_by_team
     filter_by_labels
     filter_by_query
     filter_by_source_id
+    @recorte_sem_status = @conversations # ramon: recorte dos chips de status (D14)
+    filter_by_status unless params[:q]
   end
 
   def set_inboxes
@@ -164,7 +167,7 @@ class ConversationFinder
   def filter_by_status
     return if params[:status] == 'all'
 
-    @conversations = @conversations.where(status: params[:status] || DEFAULT_STATUS)
+    @conversations = @conversations.where('conversations.status': params[:status] || DEFAULT_STATUS)
   end
 
   def filter_by_team
@@ -203,6 +206,11 @@ class ConversationFinder
       @conversations.unassigned.count,
       @conversations.count
     ]
+  end
+
+  # ramon: chips de status (D14); sem busca (q) não há contagem
+  def contagem_por_status
+    Ramon::ContagemPorStatus.call(@recorte_sem_status) unless params[:q]
   end
 
   def current_page
