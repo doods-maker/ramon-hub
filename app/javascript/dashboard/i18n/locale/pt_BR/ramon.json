@@ -2472,7 +2472,9 @@
         "CONST_VALOR": "Constância: bônus (R$)",
         "SALVAR": "Salvar Programa",
         "SALVO": "Programa salvo",
-        "ERRO": "Não foi possível salvar o Programa"
+        "ERRO": "Não foi possível salvar o Programa",
+        "ERRO_NOTAS": "Não foi possível carregar as notas.",
+        "ERRO_VERSOES": "Não foi possível carregar as versões."
       },
       "FALTAM_META": "Falta {count} para a meta do mês | Falta {count} para a meta do mês | Faltam {count} para a meta do mês",
       "META_BATIDA": "Meta do mês batida: daqui pra frente cada unidade vale mais",

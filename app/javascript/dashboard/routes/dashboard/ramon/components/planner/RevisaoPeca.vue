@@ -1,6 +1,6 @@
 <script setup>
 // Notas, versões e link de revisão de uma peça ou de um horário (slot), dentro da gaveta.
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -28,6 +28,9 @@ const texto = ref('');
 const cursor = ref(0);
 const enviando = ref(false);
 const linkUrl = ref('');
+const campo = ref(null);
+const erroNotas = ref(false);
+const erroVersoes = ref(false);
 
 const diff = computed(() =>
   versao.value ? diffPalavras(versao.value.antes, versao.value.depois) : []
@@ -40,22 +43,36 @@ const sugestoes = computed(() => {
 });
 
 const carregarNotas = async () => {
-  const { data } = await api.value.notas(props.id);
+  const id = props.id;
+  const { data } = await api.value.notas(id);
+  if (id !== props.id) return; // resposta de uma peça que já saiu da gaveta
   notas.value = data.notas;
   mencionaveis.value = data.mencionaveis;
 };
-const carregar = async () => {
-  try {
-    const [, versoes] = await Promise.all([
-      carregarNotas(),
-      api.value.versoes(props.id),
-    ]);
-    versao.value = versoes.data[0] || null;
-  } catch {
-    useAlert(t('RAMON.PLANNER.REVISAO.ERRO'));
-  }
+const carregarVersoes = async () => {
+  const id = props.id;
+  const { data } = await api.value.versoes(id);
+  if (id === props.id) versao.value = data[0] || null;
 };
-onMounted(carregar);
+// Notas e versões carregam separadas: uma falha não esconde a outra.
+const carregar = async () => {
+  const [n, v] = await Promise.allSettled([carregarNotas(), carregarVersoes()]);
+  erroNotas.value = n.status === 'rejected';
+  erroVersoes.value = v.status === 'rejected';
+};
+watch(
+  () => [props.tipo, props.id],
+  () => {
+    notas.value = [];
+    mencionaveis.value = [];
+    versao.value = null;
+    texto.value = '';
+    cursor.value = 0;
+    linkUrl.value = '';
+    carregar();
+  },
+  { immediate: true }
+);
 
 const digitando = e => {
   texto.value = e.target.value;
@@ -66,16 +83,23 @@ const completar = m => {
   const depois = texto.value.slice(cursor.value);
   texto.value = `${antes}@${m.nome} ${depois}`;
   cursor.value = antes.length + m.nome.length + 2;
+  nextTick(() => {
+    campo.value?.focus();
+    campo.value?.setSelectionRange(cursor.value, cursor.value);
+  });
 };
 
 const enviar = async () => {
   if (!texto.value.trim() || enviando.value) return;
   enviando.value = true;
+  const id = props.id;
   try {
-    await api.value.criarNota(props.id, texto.value);
-    texto.value = '';
-    cursor.value = 0;
-    await carregarNotas();
+    await api.value.criarNota(id, texto.value);
+    if (id === props.id) {
+      texto.value = '';
+      cursor.value = 0;
+      await carregarNotas();
+    }
     emit('changed');
   } catch {
     useAlert(t('RAMON.PLANNER.REVISAO.ERRO'));
@@ -109,7 +133,10 @@ const quando = iso =>
   <div class="flex flex-col gap-4">
     <section :class="SECAO" class="flex flex-col gap-2">
       <h3 :class="TITULO">{{ t('RAMON.PLANNER.REVISAO.NOTAS') }}</h3>
-      <p v-if="!notas.length" class="text-sm text-n-slate-10">
+      <p v-if="erroNotas" class="text-sm text-n-ruby-11">
+        {{ t('RAMON.PLANNER.REVISAO.ERRO_NOTAS') }}
+      </p>
+      <p v-else-if="!notas.length" class="text-sm text-n-slate-10">
         {{ t('RAMON.PLANNER.REVISAO.SEM_NOTAS') }}
       </p>
       <ul v-else class="flex flex-col gap-2">
@@ -126,6 +153,7 @@ const quando = iso =>
       </ul>
       <div class="relative flex flex-col gap-2">
         <textarea
+          ref="campo"
           :value="texto"
           data-testid="nota-texto"
           rows="2"
@@ -165,7 +193,10 @@ const quando = iso =>
 
     <section :class="SECAO" class="flex flex-col gap-2">
       <h3 :class="TITULO">{{ t('RAMON.PLANNER.REVISAO.VERSOES') }}</h3>
-      <p v-if="!versao" class="text-sm text-n-slate-10">
+      <p v-if="erroVersoes" class="text-sm text-n-ruby-11">
+        {{ t('RAMON.PLANNER.REVISAO.ERRO_VERSOES') }}
+      </p>
+      <p v-else-if="!versao" class="text-sm text-n-slate-10">
         {{ t('RAMON.PLANNER.REVISAO.SEM_VERSOES') }}
       </p>
       <div v-else class="flex flex-col gap-1 text-sm">

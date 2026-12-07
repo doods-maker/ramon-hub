@@ -147,4 +147,70 @@ describe('RevisaoPeca', () => {
     );
     expect(useAlert).toHaveBeenCalledWith('RAMON.PLANNER.REVISAO.LINK_FALHOU');
   });
+
+  it('completa a menção no meio do texto e põe o cursor logo depois do nome', async () => {
+    const w = montar();
+    await flushPromises();
+    const campo = w.find('[data-testid="nota-texto"]');
+    campo.element.value = 'oi @Ta e mais';
+    campo.element.setSelectionRange(6, 6);
+    await campo.trigger('input');
+    await w.find('[data-testid="mencao"]').trigger('click');
+    await flushPromises();
+    expect(campo.element.value).toBe('oi @Tamires  e mais');
+    expect(campo.element.selectionStart).toBe(12);
+    expect(campo.element.selectionEnd).toBe(12);
+  });
+
+  it('trocar o id recarrega e descarta as notas da peça anterior', async () => {
+    RamonConteudoAPI.notas.mockImplementation(async id => ({
+      data: {
+        notas: [{ ...nota, id, texto: `nota da peça ${id}` }],
+        mencionaveis: [],
+      },
+    }));
+    const w = montar();
+    await flushPromises();
+    expect(w.text()).toContain('nota da peça 9');
+    await w.setProps({ id: 10 });
+    await flushPromises();
+    expect(RamonConteudoAPI.notas).toHaveBeenLastCalledWith(10);
+    expect(w.text()).toContain('nota da peça 10');
+    expect(w.text()).not.toContain('nota da peça 9');
+  });
+
+  it('resposta atrasada de peça antiga não sobrescreve a nova', async () => {
+    let soltar;
+    RamonConteudoAPI.notas.mockImplementation(id =>
+      id === 9
+        ? new Promise(r => {
+            soltar = () =>
+              r({
+                data: {
+                  notas: [{ ...nota, texto: 'velha' }],
+                  mencionaveis: [],
+                },
+              });
+          })
+        : Promise.resolve({
+            data: { notas: [{ ...nota, texto: 'nova' }], mencionaveis: [] },
+          })
+    );
+    const w = montar();
+    await w.setProps({ id: 10 });
+    await flushPromises();
+    soltar();
+    await flushPromises();
+    expect(w.text()).toContain('nova');
+    expect(w.text()).not.toContain('velha');
+  });
+
+  it('versões falham: notas continuam e a seção mostra o erro', async () => {
+    RamonConteudoAPI.versoes.mockRejectedValue(new Error('x'));
+    const w = montar();
+    await flushPromises();
+    expect(w.text()).toContain('Trocar o gancho');
+    expect(w.text()).toContain('RAMON.PLANNER.REVISAO.ERRO_VERSOES');
+    expect(w.text()).not.toContain('RAMON.PLANNER.REVISAO.SEM_VERSOES');
+  });
 });
