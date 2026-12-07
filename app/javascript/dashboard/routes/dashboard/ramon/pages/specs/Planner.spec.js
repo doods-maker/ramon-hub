@@ -209,6 +209,10 @@ describe('Planner', () => {
     const w = await montar();
     const chip = w.get('[data-testid="peca-avulsa"]');
     expect(chip.text()).toContain('Avulsa de sábado');
+    expect(chip.element.parentElement.tagName).not.toBe('TEMPLATE');
+    expect(
+      w.get('[data-testid="slot-cheio"]').element.closest('template')
+    ).toBe(null);
     await chip.trigger('click');
     expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(77);
   });
@@ -230,5 +234,14 @@ describe('Planner', () => {
     await soltar(w.get('[data-testid="slot-vazio"]'), 20, 'carrossel');
     await soltar(w.get('[data-testid="slot-vazio"]'), 20, 'carrossel');
     expect(RamonPlannerAPI.vincular).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha ao carregar OUTRO período limpa a tela', async () => {
+    const w = await montar();
+    RamonPlannerAPI.periodo.mockRejectedValue(new Error('x'));
+    await w.get('[data-testid="mes-proximo"]').trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('RAMON.PLANNER.LOAD_ERROR');
+    expect(w.find('[data-testid="slot-cheio"]').exists()).toBe(false);
   });
 });

@@ -112,67 +112,63 @@ const soltar = (evento, slot) => {
         >
           {{ e.titulo }}
         </p>
-        <template>
-          <div
-            v-for="s in slotsVisiveis(dia)"
-            :key="s.id"
-            class="flex flex-col gap-0.5"
-          >
-            <button
-              type="button"
-              :data-testid="s.peca ? 'slot-cheio' : 'slot-vazio'"
-              :class="
-                s.peca
-                  ? TOM_FORMATO[s.formato]?.cheio
-                  : [TOM_FORMATO[s.formato]?.vazio, 'border-dashed']
-              "
-              class="flex flex-col gap-0.5 rounded-lg px-1.5 py-1 text-left text-[11.5px] leading-tight"
-              @click="abrir(s)"
-              @dragover="aceita(s) && $event.preventDefault()"
-              @drop.prevent="aceita(s) && soltar($event, s)"
-            >
-              <span
-                class="flex items-center gap-1 text-[10.5px] font-semibold uppercase"
-              >
-                {{ rotuloFormato(t, s.formato) }}
-                <span
-                  v-if="s.peca"
-                  :class="[CHIP, tomStatus(s.peca.status)]"
-                  class="ms-auto !px-1.5 !py-0 !text-[10px] normal-case"
-                >
-                  {{ t(`RAMON.PLANNER.STATUS.${s.peca.status.toUpperCase()}`) }}
-                </span>
-              </span>
-              <span v-if="s.peca" class="text-n-slate-12">
-                {{ s.peca.gancho }}
-              </span>
-              <span v-else class="text-n-slate-10">
-                {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: hora(s.inicio) }) }}
-              </span>
-            </button>
-            <span
-              v-if="s.formato !== 'trial_reel'"
-              :class="
-                s.peca?.story
-                  ? TOM_FORMATO.story.cheio
-                  : TOM_FORMATO.story.vazio
-              "
-              class="rounded-md px-1.5 py-0.5 text-[10.5px]"
-            >
-              {{ textoStory(s) }}
-            </span>
-          </div>
+        <div
+          v-for="s in slotsVisiveis(dia)"
+          :key="s.id"
+          class="flex flex-col gap-0.5"
+        >
           <button
-            v-for="p in dia.avulsas"
-            :key="`a${p.id}`"
             type="button"
-            data-testid="peca-avulsa"
-            class="rounded-lg bg-n-alpha-black2 px-1.5 py-1 text-left text-[11px] text-n-slate-12"
-            @click="emit('abrir', { tipo: 'peca', id: p.id })"
+            :data-testid="s.peca ? 'slot-cheio' : 'slot-vazio'"
+            :class="
+              s.peca
+                ? TOM_FORMATO[s.formato]?.cheio
+                : [TOM_FORMATO[s.formato]?.vazio, 'border-dashed']
+            "
+            class="flex flex-col gap-0.5 rounded-lg px-1.5 py-1 text-left text-[11.5px] leading-tight"
+            @click="abrir(s)"
+            @dragover="aceita(s) && $event.preventDefault()"
+            @drop.prevent="aceita(s) && soltar($event, s)"
           >
-            {{ p.gancho }}
+            <span
+              class="flex items-center gap-1 text-[10.5px] font-semibold uppercase"
+            >
+              {{ rotuloFormato(t, s.formato) }}
+              <span
+                v-if="s.peca"
+                :class="[CHIP, tomStatus(s.peca.status)]"
+                class="ms-auto !px-1.5 !py-0 !text-[10px] normal-case"
+              >
+                {{ t(`RAMON.PLANNER.STATUS.${s.peca.status.toUpperCase()}`) }}
+              </span>
+            </span>
+            <span v-if="s.peca" class="text-n-slate-12">
+              {{ s.peca.gancho }}
+            </span>
+            <span v-else class="text-n-slate-10">
+              {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: hora(s.inicio) }) }}
+            </span>
           </button>
-        </template>
+          <span
+            v-if="s.formato !== 'trial_reel'"
+            :class="
+              s.peca?.story ? TOM_FORMATO.story.cheio : TOM_FORMATO.story.vazio
+            "
+            class="rounded-md px-1.5 py-0.5 text-[10.5px]"
+          >
+            {{ textoStory(s) }}
+          </span>
+        </div>
+        <button
+          v-for="p in dia.avulsas"
+          :key="`a${p.id}`"
+          type="button"
+          data-testid="peca-avulsa"
+          class="rounded-lg bg-n-alpha-black2 px-1.5 py-1 text-left text-[11px] text-n-slate-12"
+          @click="emit('abrir', { tipo: 'peca', id: p.id })"
+        >
+          {{ p.gancho }}
+        </button>
       </div>
     </div>
   </div>

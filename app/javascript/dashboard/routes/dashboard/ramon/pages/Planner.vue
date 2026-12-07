@@ -38,6 +38,7 @@ const ancora = ref(
   /^\d{4}-\d{2}-\d{2}$/.test(route.query.dia) ? route.query.dia : hoje
 );
 const dados = ref(null);
+const dadosChave = ref('');
 const hasError = ref(false);
 const filtro = ref('');
 const alvo = ref(null);
@@ -60,10 +61,14 @@ const carregar = async () => {
   hasError.value = false;
   try {
     const { data } = await RamonPlannerAPI.periodo(de, ate);
-    if (atual()) dados.value = data;
+    if (!atual()) return;
+    dados.value = data;
+    dadosChave.value = chave;
   } catch {
     if (!atual()) return;
-    hasError.value = true; // mantém o que já estava na tela
+    hasError.value = true;
+    // Recarga do mesmo período mantém a tela; outro período não fica sob o título novo.
+    if (dadosChave.value !== chave) dados.value = null;
   }
 };
 const mudar = delta => {
