@@ -4,6 +4,8 @@
 class Public::Api::V1::ConteudoController < PublicController
   CAMPOS_DA_PECA = %i[slug rodada tipo gancho estilo tese notion_page_id video_url capa legenda trial story_imagem].freeze
 
+  LIMITE_MSG = 'Horário já tem 3 opções ou peça em andamento.'.freeze
+
   before_action :verify_token
 
   def criar
@@ -12,7 +14,8 @@ class Public::Api::V1::ConteudoController < PublicController
     peca = conta.pecas.find_by(slug: params.require(:slug))
     return reenviar(peca) if peca
 
-    peca = Ramon::NovaPeca.criar(conta, dados_completos(dados))
+    peca = criar_respeitando_limite(dados)
+    return render_erro(LIMITE_MSG) unless peca
     return render_erro(peca.errors.full_messages.to_sentence) unless peca.persisted?
 
     render json: { id: peca.id, status: peca.status }, status: :created
@@ -110,6 +113,16 @@ class Public::Api::V1::ConteudoController < PublicController
   end
 
   private
+
+  # Carrossel/estático com horário: trava o slot e confere o limite de opções; nil = horário cheio.
+  def criar_respeitando_limite(dados)
+    slot = conta.conteudo_slots.find_by(id: dados[:slot_id]) if dados[:slot_id] && %w[carrossel estatico].include?(params[:tipo])
+    return Ramon::NovaPeca.criar(conta, dados_completos(dados)) unless slot
+
+    slot.with_lock do
+      Ramon::NovaPeca.criar(conta, dados_completos(dados)) if Ramon::Planner.aceita_opcao?(slot)
+    end
+  end
 
   def lista(chave)
     Array(params[chave]).map { |item| item.respond_to?(:to_unsafe_h) ? item.to_unsafe_h : item }

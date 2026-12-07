@@ -39,6 +39,33 @@ RSpec.describe 'Public Conteudo API', type: :request do
     expect(account.pecas.last.slot).to eq slot
   end
 
+  describe 'opções no mesmo horário' do
+    let(:slot) { create(:conteudo_slot, account: account, inicio: 3.days.from_now.change(hour: 12)) }
+    let(:erro) { 'Horário já tem 3 opções ou peça em andamento.' }
+
+    def enviar(slug) = post('/public/api/v1/conteudo/pecas', params: corpo.merge(slug: slug, slot_id: slot.id).to_json, headers: headers)
+
+    it 'aceita 3 slugs novos (201) e recusa o 4º (422); reenviar um existente segue 200', :aggregate_failures do
+      %w[a b c].each do |s|
+        enviar(s)
+        expect(response).to have_http_status(:created)
+      end
+      enviar('d')
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq erro
+      enviar('a')
+      expect(response).to have_http_status(:ok)
+      expect(account.pecas.where(slot_id: slot.id).count).to eq 3
+    end
+
+    it 'reel com slot_id não passa pelo limite' do
+      3.times { |i| create(:peca, account: account, slot_id: slot.id, status: 'rascunho', slug: "x#{i}") }
+      reel = { slug: 'r1', rodada: '2026-10-01', tipo: 'reel', gancho: 'G', slot_id: slot.id, video_url: 'https://x.test/v.mp4' }
+      post '/public/api/v1/conteudo/pecas', params: reel.to_json, headers: headers
+      expect(response.parsed_body['error']).not_to eq erro
+    end
+  end
+
   it 'slot de outra conta → 422' do
     slot = create(:conteudo_slot)
     post '/public/api/v1/conteudo/pecas', params: corpo.merge(slot_id: slot.id).to_json, headers: headers

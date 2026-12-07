@@ -32,7 +32,7 @@ RSpec.describe Ramon::PlannerMcp do
     ocupado = slot
     create(:peca, account: account, slot_id: ocupado.id, status: 'rascunho')
     expect { executar('planner_criar_rascunho', slot_id: ocupado.id, gancho: 'G', conteudo: conteudo) }
-      .to raise_error(ArgumentError, 'Horário já tem peça.')
+      .to raise_error(ArgumentError, 'Horário já tem 3 opções ou peça em andamento.')
     passado = slot(inicio: 2.days.ago)
     expect { executar('planner_criar_rascunho', slot_id: passado.id, gancho: 'G', conteudo: conteudo) }
       .to raise_error(ArgumentError, 'Horário já passou.')
@@ -41,12 +41,20 @@ RSpec.describe Ramon::PlannerMcp do
       .to raise_error(ArgumentError, 'conteudo obrigatório')
   end
 
-  it 'segunda chamada no mesmo horário não cria segundo rascunho', :aggregate_failures do
+  it 'aceita até 3 opções no mesmo horário e recusa a 4ª', :aggregate_failures do
     s = slot
-    executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G', conteudo: conteudo)
-    expect { executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G2', conteudo: conteudo) }
-      .to raise_error(ArgumentError, 'Horário já tem peça.')
-    expect(account.pecas.count).to eq(1)
+    3.times { |i| executar('planner_criar_rascunho', slot_id: s.id, gancho: "G#{i}", conteudo: conteudo) }
+    expect { executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G4', conteudo: conteudo) }
+      .to raise_error(ArgumentError, 'Horário já tem 3 opções ou peça em andamento.')
+    expect(account.pecas.where(slot_id: s.id, status: 'rascunho').count).to eq(3)
+    expect(account.pecas.count).to eq(3)
+  end
+
+  it 'recusa nova opção quando há peça aprovada ligada ao horário' do
+    s = slot
+    create(:peca, account: account, slot_id: s.id, status: 'aprovado')
+    expect { executar('planner_criar_rascunho', slot_id: s.id, gancho: 'G', conteudo: conteudo) }
+      .to raise_error(ArgumentError, 'Horário já tem 3 opções ou peça em andamento.')
   end
 
   it 'gravar_roteiro grava em Reel futuro e deixa o roteiro não aprovado', :aggregate_failures do

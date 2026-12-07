@@ -96,7 +96,7 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
     slot = ConteudoSlot.find_by!(account_id: conta.id, id: args.fetch('slot_id'))
     validar_rascunho!(slot, args)
     peca = slot.with_lock do # duas chamadas no mesmo horário não criam dois rascunhos
-      raise ArgumentError, 'Horário já tem peça.' unless slot_vazio?(conta, slot)
+      raise ArgumentError, 'Horário já tem 3 opções ou peça em andamento.' unless Ramon::Planner.aceita_opcao?(slot)
 
       Ramon::NovaPeca.criar(conta, dados_rascunho(slot, args))
     end
@@ -111,14 +111,6 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
     raise ArgumentError, 'Reel continua pelo motor.' unless FORMATOS_RASCUNHO.include?(slot.formato)
     raise ArgumentError, 'Horário já passou.' if slot.inicio <= Time.current
     raise ArgumentError, 'conteudo deve ser um objeto' unless args['conteudo'].is_a?(Hash)
-  end
-
-  def slot_vazio?(conta, slot)
-    dia = slot.inicio.in_time_zone(Ramon::GradeConteudo::FUSO).to_date
-    achado = Ramon::Planner.periodo(conta, de: dia, ate: dia)[:dias].flat_map { |d| d[:slots] }.find { |s| s[:id] == slot.id }
-    raise ArgumentError, 'Horário não encontrado no planner.' unless achado
-
-    achado[:vazio]
   end
 
   def dados_rascunho(slot, args)
@@ -159,7 +151,7 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
 
   def hoje_sp = Time.find_zone(Ramon::GradeConteudo::FUSO).today
 
-  private_class_method :conta_conteudo, :periodo, :resumo, :fila_resumo, :slot_resumo, :slots_livres, :criar_rascunho, :slot_vazio?, :dados_rascunho,
+  private_class_method :conta_conteudo, :periodo, :resumo, :fila_resumo, :slot_resumo, :slots_livres, :criar_rascunho, :dados_rascunho,
                        :validar_rascunho!, :validar_roteiro!, :alvo_da_nota, :formato_ok?,
                        :gravar_roteiro, :nota, :hoje_sp
 end
