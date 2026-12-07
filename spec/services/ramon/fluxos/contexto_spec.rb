@@ -34,6 +34,12 @@ RSpec.describe Ramon::Fluxos::Contexto do
     expect(Ramon::Fluxos::Condicao.teste({ 'campo' => 'prioridade', 'operador' => 'igual', 'valor' => 'alta' }, dados)).to be(true)
   end
 
+  it 'lead com prioridade vence a da conversa' do
+    lead.update!(priority: 'high')
+    conversa.update_columns(priority: 3) # rubocop:disable Rails/SkipsModelValidations -- conversa desalinhada (urgent) de propósito
+    expect(described_class.new(execucao(lead)).dados['prioridade']).to eq('Alta')
+  end
+
   it 'conversa sem lead também tem prioridade' do
     outra = create(:conversation, account: account, priority: :urgent)
     expect(described_class.new(execucao(outra)).dados['prioridade']).to eq('Urgente')

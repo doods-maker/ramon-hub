@@ -415,7 +415,10 @@ RSpec.describe Lead do
     end
 
     it 'valor fora da escala deixa o lead inválido, sem estourar' do
-      expect(build(:lead, priority: 'altissima')).not_to be_valid
+      expect { build(:lead, priority: 'altissima') }.not_to raise_error
+      lead = build(:lead, priority: 'altissima')
+      expect(lead).not_to be_valid
+      expect(lead.errors[:priority]).to be_present
     end
 
     it 'vazio é válido (Sem prioridade)' do

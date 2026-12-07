@@ -78,5 +78,6 @@ RSpec.describe LeadPrioridade do
   it 'lead sem conversa também registra o histórico uma vez' do
     lead = create(:lead, account: account)
     expect { lead.update!(priority: 'low') }.to change { lead.lead_activities.where(kind: 'priority_changed').count }.by(1)
+    expect(lead.lead_activities.where(kind: 'priority_changed').last.to_value).to eq('Baixa')
   end
 end
