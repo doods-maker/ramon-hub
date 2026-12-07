@@ -283,9 +283,9 @@ describe('Conteúdo para a advogada', () => {
       'ramon_marketing_planner',
       'ramon_marketing_temas',
     ]);
-    expect(grupoDaRota('ramon_marketing_planner', false, false, {}, true).key).toBe(
-      'marketing'
-    );
+    expect(
+      grupoDaRota('ramon_marketing_planner', false, false, {}, true).key
+    ).toBe('marketing');
   });
 
   it('agente sem jurídico não vê Marketing; admin segue vendo tudo', () => {
