@@ -369,6 +369,15 @@ Rails.application.routes.draw do
             end
           end
           resources :ramon_temas, only: [:index, :create, :update, :destroy], controller: 'ramon_temas'
+          resources :ramon_planner, only: [:index], controller: 'ramon_planner' do
+            collection do
+              post :vincular
+              post :desvincular
+              post :eventos, action: :criar_evento
+              patch 'eventos/:evento_id', action: :atualizar_evento
+              delete 'eventos/:evento_id', action: :apagar_evento
+            end
+          end
           resources :portal_clientes, only: [:index, :show, :create, :update, :destroy], controller: 'portal_clientes' do
             member do
               post :convidar

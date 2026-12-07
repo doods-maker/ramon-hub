@@ -10,6 +10,10 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
   DIAS_UTEIS = 10
   PECA_COBRE = %w[montado agendado publicando publicado].freeze
   STORY_COBRE = %w[montado agendado publicado].freeze
+  TRAVADAS = %w[agendado publicando publicado].freeze
+
+  class Ocupado < StandardError; end
+  class Invalido < StandardError; end
 
   module_function
 
@@ -23,6 +27,33 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     { dias: dias, sem_data: sem_data(account), ideias: ideias(account), fila: fila(account, agora, zona) }
   end
   # rubocop:enable Naming/MethodParameterName
+
+  # Liga peça sem data a um horário vazio do mesmo formato; não muda status, agenda nem updated_at.
+  def vincular!(peca, slot)
+    slot.with_lock do
+      raise Invalido, 'Só peça sem data entra no horário.' unless SEM_DATA.include?(peca.status) && peca.agendado_para.nil?
+      raise Invalido, 'Formato diferente do horário.' unless formato_da(peca) == slot.formato
+      raise Ocupado, 'Horário já tem peça.' unless slot_vazio?(slot)
+
+      peca.update_columns(slot_id: slot.id) # rubocop:disable Rails/SkipsModelValidations -- sem tocar updated_at
+    end
+    peca
+  end
+
+  def desvincular!(peca)
+    raise Invalido, 'Peça agendada ou publicada não sai do horário.' if TRAVADAS.include?(peca.status)
+
+    peca.update_columns(slot_id: nil) # rubocop:disable Rails/SkipsModelValidations -- sem tocar updated_at
+    peca
+  end
+
+  # Mesma regra do periodo: casa o slot com as peças do seu dia e olha o vazio?.
+  def slot_vazio?(slot)
+    zona = Time.find_zone(Ramon::GradeConteudo::FUSO)
+    ini = slot.inicio.in_time_zone(zona).beginning_of_day
+    pecas = pecas_do_periodo(slot.account, [slot], ini, ini + 1.day)
+    vazio?(casar([slot], pecas, zona)[slot.id])
+  end
 
   # Fila de dias cobertos a partir de `agora` (independe de de/ate): reaproveita o casamento sobre [hoje, hoje + HORIZONTE_FILA].
   def fila(account, agora, zona)
@@ -139,7 +170,7 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
 
   def dia(tempo, zona) = tempo.in_time_zone(zona).to_date
 
-  private_class_method :fila, :dias_cobertos, :faltam_na_janela, :coberto?,
+  private_class_method :slot_vazio?, :fila, :dias_cobertos, :faltam_na_janela, :coberto?,
                        :pecas_do_periodo, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
                        :slot_hash, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
 end
