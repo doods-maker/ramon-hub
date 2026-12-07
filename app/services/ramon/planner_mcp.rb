@@ -132,7 +132,7 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
     alvo = ConteudoSlot.find_by!(account_id: conta.id, id: args.fetch('slot_id'))
     alvo.with_lock do # aprovação concorrente não é sobrescrita: revalida com o registro recarregado
       validar_roteiro!(alvo)
-      Ramon::CalendarioConteudo.gravar_roteiro(conta, roteiro: args.fetch('roteiro'), slot_id: alvo.id, tema: args['tema'])
+      Ramon::CalendarioConteudo.gravar_roteiro(conta, roteiro: args.fetch('roteiro'), slot_id: alvo.id, tema: (args['tema'] unless alvo.editado_em))
     end
     { slot_id: alvo.id }
   end
@@ -145,6 +145,7 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
   def validar_roteiro!(slot)
     raise ArgumentError, 'Roteiro só em horário de Reel.' unless slot.reel?
     raise ArgumentError, 'Roteiro já aprovado — o agente não sobrescreve.' if slot.roteiro_aprovado
+    raise ArgumentError, 'Reel já gravado — o agente não mexe.' if slot.gravado
     raise ArgumentError, 'Horário já passou.' if slot.inicio <= Time.current
   end
 

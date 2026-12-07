@@ -55,6 +55,15 @@ RSpec.describe Ramon::PlannerMcp do
     expect(s.reload).to have_attributes(roteiro: 'Cena 1', roteiro_aprovado: false, tema: 'Novo tema')
   end
 
+  it 'gravar_roteiro recusa Reel já gravado e ignora tema de horário editado à mão', :aggregate_failures do
+    gravado = slot(formato: 'reel', gravado: true)
+    expect { executar('planner_gravar_roteiro', slot_id: gravado.id, roteiro: 'Novo') }
+      .to raise_error(ArgumentError, 'Reel já gravado — o agente não mexe.')
+    editado = slot(formato: 'reel', tema: 'Meu tema', editado_em: Time.current)
+    executar('planner_gravar_roteiro', slot_id: editado.id, roteiro: 'Cena', tema: 'Tema do agente')
+    expect(editado.reload).to have_attributes(roteiro: 'Cena', tema: 'Meu tema')
+  end
+
   it 'gravar_roteiro recusa não-Reel, roteiro aprovado e horário passado, sem alterar o slot', :aggregate_failures do
     aprovado = slot(formato: 'reel', roteiro: 'Original', roteiro_aprovado: true)
     {

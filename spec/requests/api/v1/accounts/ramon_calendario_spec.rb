@@ -103,6 +103,19 @@ RSpec.describe 'Ramon Calendario API', type: :request do
       expect(slot.reload.roteiro_aprovado).to be(true)
     end
 
+    it 'aprova quando o roteiro mostrado é o gravado' do
+      post "#{base}/#{slot.id}/aprovar_roteiro", params: { roteiro: slot.roteiro }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+      expect(slot.reload.roteiro_aprovado).to be(true)
+    end
+
+    it 'roteiro diferente do gravado devolve 409 e não aprova', :aggregate_failures do
+      post "#{base}/#{slot.id}/aprovar_roteiro", params: { roteiro: 'Texto antigo na tela' }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body['error']).to include('O roteiro mudou')
+      expect(slot.reload.roteiro_aprovado).to be(false)
+    end
+
     it 'roteiro vazio devolve 422' do
       slot.update!(roteiro: nil)
       post "#{base}/#{slot.id}/aprovar_roteiro", headers: admin.create_new_auth_token
