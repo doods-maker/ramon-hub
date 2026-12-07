@@ -48,11 +48,34 @@ const ROTACAO = {
   28: ['estatico'],
   29: ['reel'],
 };
+// dezembro/2026: já publicadas (alimentam o Grid, que olha 45 dias para trás)
+const ROTACAO_DEZ = {
+  14: ['carrossel', 'Aposentadoria especial: o que o PPP mostra', 'publicado'],
+  16: [
+    'reel',
+    'Auxílio por incapacidade: quando a perícia é remarcada',
+    'publicado',
+  ],
+  18: [
+    'estatico',
+    'Pensão por morte: documentos que costumam ser pedidos',
+    'publicado',
+  ],
+  21: ['carrossel', 'Revisão do benefício: o que conferir antes', 'publicado'],
+  23: ['reel', 'BPC/LOAS: quem pode pedir', 'publicado'],
+  28: ['estatico', 'Carência: como contar o tempo', 'publicado'],
+  30: ['carrossel', 'Tempo de contribuição: como conferir o CNIS', 'publicado'],
+};
 const TRIAL_DIAS = [6, 13, 20, 27];
 const EVENTOS = {
   '2027-01-01': 'Confraternização Universal',
   '2027-01-24': 'Dia do Aposentado e da Previdência Social',
 };
+
+// Capa fictícia (SVG embutido): a story não faz rede.
+const CAPA = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#1e3a5f"/><text x="200" y="260" fill="#fff" font-size="28" text-anchor="middle" font-family="sans-serif">Ramon Antonio</text></svg>'
+)}`;
 
 let seq = 100;
 const slot = (data, formato, gancho, status, id) => {
@@ -62,6 +85,12 @@ const slot = (data, formato, gancho, status, id) => {
         formato,
         gancho,
         status,
+        agendado_para: `${data}T15:00:00Z`,
+        capa: status === 'publicado' ? CAPA : undefined,
+        permalink:
+          status === 'publicado'
+            ? `https://www.instagram.com/p/demo${id}/`
+            : undefined,
         story:
           formato === 'trial_reel'
             ? undefined
@@ -73,8 +102,11 @@ const slot = (data, formato, gancho, status, id) => {
 
 const dia = data => {
   const n = Number(data.slice(8));
-  const jan = data.startsWith('2027-01');
-  const [formato, gancho, status, trial] = (jan && ROTACAO[n]) || [];
+  const tabela =
+    (data.startsWith('2027-01') && ROTACAO) ||
+    (data.startsWith('2026-12') && ROTACAO_DEZ) ||
+    {};
+  const [formato, gancho, status, trial] = tabela[n] || [];
   const slots = [];
   if (formato) {
     slots.push(slot(data, formato, gancho, status, (seq += 1)));
@@ -134,9 +166,178 @@ const periodo = (de, ate) => {
   };
 };
 
+const PLANEJA = '2027-01-05T15:00:00Z';
+const peca = (id, tipo, gancho, tese, status, extra = {}) => ({
+  id,
+  tipo,
+  gancho,
+  tese,
+  status,
+  capa: null,
+  trial: false,
+  agendado_para: null,
+  ...extra,
+});
+const PECAS = [
+  peca(
+    2101,
+    'carrossel',
+    'Auxílio-acidente: quem tem direito',
+    'Auxílio-acidente',
+    'rascunho'
+  ),
+  peca(
+    2102,
+    'reel',
+    'Isenção de IR por doença grave: o que pedir',
+    'Isenção de IR',
+    'rascunho',
+    { notas: 1 }
+  ),
+  peca(
+    2103,
+    'estatico',
+    'Horas extras: como conferir o holerite',
+    'Trabalhista',
+    'aprovado'
+  ),
+  peca(
+    2104,
+    'carrossel',
+    'Pensão por morte: quem recebe',
+    'Previdenciário',
+    'montando'
+  ),
+  peca(
+    2001,
+    'reel',
+    'Benefício negado: recurso ou ação?',
+    'Previdenciário',
+    'montado',
+    { notas: 2, notas_novas: 1 }
+  ),
+  peca(
+    2002,
+    'carrossel',
+    'Sequela de acidente: o que a lei prevê',
+    'Auxílio-acidente',
+    'montado',
+    { notas: 1 }
+  ),
+  peca(
+    2003,
+    'estatico',
+    'Carência: o que é e quanto falta',
+    'Previdenciário',
+    'montado'
+  ),
+  peca(
+    2201,
+    'reel',
+    'Afastado pelo INSS: posso ser demitido?',
+    'Trabalhista',
+    'agendado',
+    { agendado_para: PLANEJA }
+  ),
+  peca(
+    2202,
+    'carrossel',
+    'Revisão do benefício: quando vale a pena',
+    'Previdenciário',
+    'agendado',
+    { agendado_para: '2027-01-07T15:00:00Z', notas: 1 }
+  ),
+  peca(
+    2301,
+    'carrossel',
+    'Aposentadoria especial: o que o PPP mostra',
+    'Previdenciário',
+    'publicado',
+    { capa: CAPA, permalink: 'https://www.instagram.com/p/demo1/' }
+  ),
+  peca(
+    2302,
+    'reel',
+    'BPC/LOAS: quem pode pedir',
+    'Previdenciário',
+    'publicado',
+    { capa: CAPA, permalink: 'https://www.instagram.com/p/demo2/' }
+  ),
+];
+const LEGENDA_V1 =
+  'Recebeu a negativa do INSS? Entenda as duas vias possíveis: recurso administrativo ou ação judicial. Cada caso depende dos documentos e do motivo do indeferimento.';
+const LEGENDA_V2 =
+  'Recebeu a negativa do INSS? Entenda as duas vias possíveis: recurso administrativo ou ação judicial. Cada caso depende dos documentos, do motivo do indeferimento e do prazo para recorrer. Fale com a nossa equipe.';
+const NOTAS = [
+  {
+    id: 1,
+    autor: 'Tamires Silva',
+    origem: 'hub',
+    texto: '@Eduardo conferir o prazo citado no segundo card antes de agendar.',
+    created_at: '2027-01-04T13:10:00Z',
+  },
+  {
+    id: 2,
+    autor: 'Dr. Ramon Antonio (pelo link)',
+    origem: 'link',
+    texto:
+      'Ficou claro. Só trocaria "negativa" por "indeferimento" na legenda.',
+    created_at: '2027-01-04T18:42:00Z',
+  },
+];
+const VERSOES = [
+  {
+    id: 1,
+    campo: 'Legenda',
+    antes: LEGENDA_V1,
+    depois: LEGENDA_V2,
+    autor: 'Eduardo Schlata',
+    origem: 'hub',
+    created_at: '2027-01-04T20:05:00Z',
+  },
+];
+const detalhe = id => {
+  const p = PECAS.find(x => x.id === id) || PECAS[4];
+  return {
+    ...p,
+    legenda: LEGENDA_V2,
+    imagens: [CAPA],
+    colaboradores: [],
+    conteudo: { fields: {} },
+    nota_reprovacao: null,
+    story: null,
+    sugestao_horario: '2027-01-06T15:00:00Z',
+  };
+};
+
 const responder = async (url, config = {}) => {
   if (url.includes('ramon_planner') && config.params) {
     return { data: periodo(config.params.de, config.params.ate) };
+  }
+  const m = /ramon_conteudo(?:\/(\d+))?(?:\/(\w+))?$/.exec(url);
+  if (m) {
+    const [, id, acao] = m;
+    if (!id) {
+      return {
+        data: { payload: PECAS, token_ig: true, pode_editar: true },
+      };
+    }
+    if (acao === 'notas') {
+      return {
+        data: {
+          notas: NOTAS,
+          mencionaveis: [
+            { id: 1, nome: 'Eduardo' },
+            { id: 2, nome: 'Tamires' },
+          ],
+        },
+      };
+    }
+    if (acao === 'versoes') return { data: VERSOES };
+    if (acao === 'revisao_link') {
+      return { data: { url: 'https://hub.ramonantonio.com.br/revisao/demo' } };
+    }
+    return { data: detalhe(Number(id)) };
   }
   return { data: {} };
 };
@@ -165,11 +366,21 @@ const router = createRouter({
 getCurrentInstance().appContext.app.use(router);
 
 const PlannerEm = defineComponent({
-  props: { visao: { type: String, required: true } },
+  props: {
+    visao: { type: String, required: true },
+    peca: { type: Number, default: 0 },
+  },
   setup(props) {
     const pronto = ref(false);
     router
-      .replace({ path: '/', query: { dia: '2027-01-05', visao: props.visao } })
+      .replace({
+        path: '/',
+        query: {
+          dia: '2027-01-05',
+          visao: props.visao,
+          ...(props.peca ? { peca: props.peca } : {}),
+        },
+      })
       .then(() => {
         pronto.value = true;
       });
@@ -188,6 +399,15 @@ const PlannerEm = defineComponent({
     </Variant>
     <Variant title="Lista">
       <div class="h-screen"><PlannerEm visao="lista" /></div>
+    </Variant>
+    <Variant title="Quadro">
+      <div class="h-screen"><PlannerEm visao="quadro" /></div>
+    </Variant>
+    <Variant title="Grid">
+      <div class="h-screen"><PlannerEm visao="grid" /></div>
+    </Variant>
+    <Variant title="Gaveta">
+      <div class="h-screen"><PlannerEm visao="quadro" :peca="2001" /></div>
     </Variant>
   </Story>
 </template>
