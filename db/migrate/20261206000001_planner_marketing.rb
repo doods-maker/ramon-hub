@@ -1,6 +1,6 @@
 # Planner de Marketing: datas comemorativas, notas e histórico de versões das peças/slots, e link de revisão.
 class PlannerMarketing < ActiveRecord::Migration[7.1]
-  def change
+  def change # rubocop:disable Metrics/AbcSize, Metrics/MethodLength -- três create_table + colunas; precedente das migrações do repo
     create_table :ramon_conteudo_eventos do |t|
       t.references :account, null: false, foreign_key: { on_delete: :cascade }, index: false
       t.date :data, null: false

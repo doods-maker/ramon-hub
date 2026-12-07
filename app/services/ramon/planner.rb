@@ -8,7 +8,7 @@ module Ramon::Planner
 
   module_function
 
-  # rubocop:disable Lint/UnusedMethodArgument -- `agora` é da assinatura estável; a fila (dias cobertos) o usa
+  # rubocop:disable Lint/UnusedMethodArgument, Naming/MethodParameterName -- `de:`/`agora:` são a assinatura da API; a fila usa `agora`
   def periodo(account, de:, ate:, agora: Time.current)
     zona = Time.find_zone(Ramon::GradeConteudo::FUSO)
     ini = zona.local(de.year, de.month, de.day)
@@ -17,7 +17,7 @@ module Ramon::Planner
     dias = montar_dias(account, slots, pecas_do_periodo(account, slots, ini, fim), (de..ate), zona)
     { dias: dias, sem_data: sem_data(account), ideias: ideias(account), fila: nil }
   end
-  # rubocop:enable Lint/UnusedMethodArgument
+  # rubocop:enable Lint/UnusedMethodArgument, Naming/MethodParameterName
 
   def pecas_do_periodo(account, slots, ini, fim)
     quando = Peca::QUANDO_SQL
@@ -29,40 +29,43 @@ module Ramon::Planner
 
   def montar_dias(account, slots, pecas, datas, zona)
     casadas = casar(slots, pecas, zona)
-    usadas = casadas.values.to_set(&:id)
+    avulsas = avulsas_por_dia(pecas, casadas, zona)
     eventos = ConteudoEvento.where(account_id: account.id, data: datas).order(:titulo).group_by(&:data)
-    avulsas = pecas.select { |p| Ramon::CalendarioConteudo::PECAS_NO_CALENDARIO.include?(p.status) && usadas.exclude?(p.id) }
-                   .group_by { |p| p.quando.in_time_zone(zona).to_date }
-    por_dia = slots.group_by { |s| s.inicio.in_time_zone(zona).to_date }
-    datas.map do |data|
-      { data: data,
-        slots: Array(por_dia[data]).map { |s| slot_hash(s, casadas[s.id]) },
-        avulsas: Array(avulsas[data]).reverse.map { |p| peca_hash(p) }, # dentro do dia, cronológico
-        eventos: Array(eventos[data]).map { |e| { id: e.id, titulo: e.titulo, nota: e.nota } } }
-    end
+    por_dia = slots.group_by { |s| dia(s.inicio, zona) }
+    datas.map { |data| dia_hash(data, por_dia[data], casadas, avulsas[data], eventos[data]) }
+  end
+
+  def dia_hash(data, slots, casadas, avulsas, eventos)
+    { data: data,
+      slots: Array(slots).map { |s| slot_hash(s, casadas[s.id]) },
+      avulsas: Array(avulsas).reverse.map { |p| peca_hash(p) }, # dentro do dia, cronológico
+      eventos: Array(eventos).map { |e| { id: e.id, titulo: e.titulo, nota: e.nota } } }
+  end
+
+  # Peça com data que não casou slot nenhum, agrupada pelo dia de São Paulo.
+  def avulsas_por_dia(pecas, casadas, zona)
+    usadas = casadas.values.to_set(&:id)
+    pecas.select { |p| no_calendario?(p) && usadas.exclude?(p.id) }.group_by { |p| dia(p.quando, zona) }
   end
 
   # { slot.id => peça }. Três passadas, da regra mais forte à mais fraca; peças já usadas saem do jogo.
   def casar(slots, pecas, zona)
     casadas = {}
-    usadas = Set.new
-    regras = [
-      ->(s, p) { p.slot_id == s.id },
-      ->(s, p) { p.agendado_para == s.inicio && formato_da(p) == s.formato },
-      ->(s, p) { dia(p.quando, zona) == dia(s.inicio, zona) && formato_da(p) == s.formato && no_calendario?(p) }
-    ]
-    regras.each do |regra|
+    regras(zona).each do |regra|
       slots.each do |s|
-        next if casadas.key?(s.id)
-
-        achada = pecas.find { |p| usadas.exclude?(p.id) && regra.call(s, p) }
-        next unless achada
-
-        casadas[s.id] = achada
-        usadas << achada.id
+        achada = casadas.key?(s.id) ? nil : pecas.find { |p| casadas.values.exclude?(p) && regra.call(s, p) }
+        casadas[s.id] = achada if achada
       end
     end
     casadas
+  end
+
+  def regras(zona)
+    [
+      ->(s, p) { p.slot_id == s.id },
+      ->(s, p) { p.agendado_para == s.inicio && formato_da(p) == s.formato },
+      ->(s, p) { no_calendario?(p) && formato_da(p) == s.formato && dia(p.quando, zona) == dia(s.inicio, zona) }
+    ]
   end
 
   # Peça "sem data" do quadro: solta (sem slot e sem agendamento), ainda em preparo.
@@ -97,6 +100,6 @@ module Ramon::Planner
 
   def dia(tempo, zona) = tempo.in_time_zone(zona).to_date
 
-  private_class_method :pecas_do_periodo, :montar_dias, :casar, :sem_data, :ideias, :slot_hash, :peca_hash, :vazio?, :formato_da,
-                       :no_calendario?, :dia
+  private_class_method :pecas_do_periodo, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
+                       :slot_hash, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
 end
