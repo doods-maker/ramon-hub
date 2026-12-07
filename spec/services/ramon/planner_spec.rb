@@ -102,6 +102,17 @@ RSpec.describe Ramon::Planner do
     expect(dia(6)[:eventos].pluck(:titulo, :nota)).to eq([['Dia de Reis', 'post leve']])
   end
 
+  describe 'vincular!' do
+    it 'aceita o horário vazio mesmo com peça do outro slot do mesmo formato no dia' do
+      slot_a = slot(5, hora: 9)
+      slot_b = slot(5, hora: 18)
+      peca(status: 'agendado', agendado_para: slot_a.inicio)
+      solta = peca(status: 'rascunho')
+      described_class.vincular!(solta, slot_b)
+      expect(solta.reload.slot_id).to eq(slot_b.id)
+    end
+  end
+
   describe 'fila' do
     let(:fila) { resultado[:fila] }
 
@@ -110,6 +121,12 @@ RSpec.describe Ramon::Planner do
       mae = peca(slot_id: s.id, status: 'montado', tipo: formato == 'estatico' ? 'estatico' : 'carrossel')
       create(:peca, account: account, tipo: 'story', status: story, mae: mae, slug: "story-#{mae.id}") if story
       s
+    end
+
+    def coberto_as(numero, hora)
+      s = slot(numero, hora: hora)
+      mae = peca(slot_id: s.id, status: 'montado')
+      create(:peca, account: account, tipo: 'story', status: 'montado', mae: mae, slug: "story-#{mae.id}")
     end
 
     it 'conta dias cobertos seguidos e para no primeiro buraco' do
@@ -151,6 +168,17 @@ RSpec.describe Ramon::Planner do
         slot(5, hora: 12)
         coberto(6)
         expect(fila[:dias_cobertos]).to eq(1)
+      end
+    end
+
+    context 'with hoje com horário passado vazio' do
+      let(:agora) { Time.zone.parse('2027-01-05 13:00 -03:00') }
+
+      it 'hoje conta só os horários que ainda não passaram' do
+        slot(5, hora: 9)
+        coberto_as(5, 18)
+        coberto(6)
+        expect(fila[:dias_cobertos]).to eq(2)
       end
     end
 

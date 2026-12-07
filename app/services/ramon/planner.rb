@@ -20,9 +20,8 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
   # rubocop:disable Naming/MethodParameterName -- `de:`/`ate:` são a assinatura da API
   def periodo(account, de:, ate:, agora: Time.current)
     zona = Time.find_zone(Ramon::GradeConteudo::FUSO)
-    ini = zona.local(de.year, de.month, de.day)
-    fim = zona.local(ate.year, ate.month, ate.day) + 1.day
-    slots = ConteudoSlot.where(account_id: account.id, inicio: ini...fim).order(:inicio, :formato).to_a
+    ini, fim = faixa_sp(de, ate, zona)
+    slots = slots_entre(account, ini, fim)
     dias = montar_dias(account, slots, pecas_do_periodo(account, slots, ini, fim), (de..ate), zona)
     { dias: dias, sem_data: sem_data(account), ideias: ideias(account), fila: fila(account, agora, zona) }
   end
@@ -50,17 +49,17 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
   # Mesma regra do periodo: casa o slot com as peças do seu dia e olha o vazio?.
   def slot_vazio?(slot)
     zona = Time.find_zone(Ramon::GradeConteudo::FUSO)
-    ini = slot.inicio.in_time_zone(zona).beginning_of_day
-    pecas = pecas_do_periodo(slot.account, [slot], ini, ini + 1.day)
-    vazio?(casar([slot], pecas, zona)[slot.id])
+    data = dia(slot.inicio, zona)
+    ini, fim = faixa_sp(data, data, zona)
+    slots = slots_entre(slot.account, ini, fim) # o dia todo, como o periodo: o mesmo casamento decide o vazio
+    vazio?(casar(slots, pecas_do_periodo(slot.account, slots, ini, fim), zona)[slot.id])
   end
 
   # Fila de dias cobertos a partir de `agora` (independe de de/ate): reaproveita o casamento sobre [hoje, hoje + HORIZONTE_FILA].
   def fila(account, agora, zona)
     hoje = dia(agora, zona)
-    ini = zona.local(hoje.year, hoje.month, hoje.day)
-    fim = ini + (HORIZONTE_FILA + 1).days
-    slots = ConteudoSlot.where(account_id: account.id, inicio: ini...fim).order(:inicio, :formato).to_a
+    ini, fim = faixa_sp(hoje, hoje + HORIZONTE_FILA, zona)
+    slots = slots_entre(account, ini, fim)
     casadas = casar(slots, pecas_do_periodo(account, slots, ini, fim), zona)
     cobertos = dias_cobertos(slots, casadas, zona, agora)
     faltam, sem_plano = faltam_na_janela(slots, casadas, zona, agora)
@@ -68,9 +67,9 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
       aviso: cobertos.size < LIMITE_AVISO, sem_plano: sem_plano }
   end
 
-  # Dias (listas de slots) seguidos e cobertos; dia sem slot não existe aqui e hoje já todo passado é pulado.
+  # Dias (listas de slots) seguidos e cobertos; dia sem slot não existe aqui e hoje só conta com os horários que ainda não passaram.
   def dias_cobertos(slots, casadas, zona, agora)
-    dias = slots.group_by { |s| dia(s.inicio, zona) }.values.reject { |ss| ss.all? { |s| s.inicio < agora } }
+    dias = slots.select { |s| s.inicio >= agora }.group_by { |s| dia(s.inicio, zona) }.values
     dias.take_while { |ss| ss.all? { |s| coberto?(casadas[s.id]) } }
   end
 
@@ -88,6 +87,13 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
 
     formato_da(peca) == 'trial_reel' || peca.publicado_fora || STORY_COBRE.include?(peca.story&.status)
   end
+
+  # [início do primeiro dia, início do dia seguinte ao último] em São Paulo.
+  def faixa_sp(de, ate, zona) # rubocop:disable Naming/MethodParameterName -- mesmo par de/ate da API
+    [zona.local(de.year, de.month, de.day), zona.local(ate.year, ate.month, ate.day) + 1.day]
+  end
+
+  def slots_entre(account, ini, fim) = ConteudoSlot.where(account_id: account.id, inicio: ini...fim).order(:inicio, :formato).to_a
 
   def pecas_do_periodo(account, slots, ini, fim)
     quando = Peca::QUANDO_SQL
@@ -171,6 +177,6 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
   def dia(tempo, zona) = tempo.in_time_zone(zona).to_date
 
   private_class_method :slot_vazio?, :fila, :dias_cobertos, :faltam_na_janela, :coberto?,
-                       :pecas_do_periodo, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
+                       :pecas_do_periodo, :faixa_sp, :slots_entre, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
                        :slot_hash, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
 end
