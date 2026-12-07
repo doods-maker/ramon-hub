@@ -1,22 +1,31 @@
 <script setup>
-// Story da casca do mundo Conversas: trilho (com o sino) + coluna do menu
-// (a Task 5 acrescenta o menu de Conversas) + <main>. Repete o Dashboard.vue.
+// Story da casca do mundo Conversas: trilho (com o sino) + menu de Conversas
+// (NextSidebar, dados do mockup) + <main>. Repete o Dashboard.vue.
 // Sem rede: window.axios responde por URL; sem router: a rota entra por provide.
 // Só nomes fictícios; o único nome real é o do usuário logado.
-import { nextTick, onMounted, provide, reactive } from 'vue';
+import {
+  getCurrentInstance,
+  h,
+  nextTick,
+  onMounted,
+  provide,
+  reactive,
+} from 'vue';
+import { createPinia } from 'pinia';
 import { routeLocationKey, routerKey } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
+import NextSidebar from 'next/sidebar/Sidebar.vue';
 import WorldRail from './WorldRail.vue';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
 
-const hoje = (h, m, dias = 0) => {
+const hoje = (hora, m, dias = 0) => {
   const d = new Date();
   d.setDate(d.getDate() - dias);
-  d.setHours(h, m, 0, 0);
+  d.setHours(hora, m, 0, 0);
   return Math.floor(d.getTime() / 1000);
 };
 const aviso = (id, tipo, titulo, corpo, quando, extra = {}) => ({
@@ -98,9 +107,55 @@ const NOTIFICACOES = [
   ),
 ];
 
+const CONTAGENS = {
+  all_count: 40,
+  inboxes: { 1: 24, 2: 13, 3: 3 },
+  labels: { 1: 8, 2: 5, 3: 3, 4: 4 },
+  teams: { 1: 7, 2: 3, 3: 12, 4: 18 },
+};
+
+const CAIXAS = [
+  { id: 1, name: 'Comercial', channel_type: 'Channel::Whatsapp' },
+  { id: 2, name: 'Escritório', channel_type: 'Channel::Whatsapp' },
+  { id: 3, name: 'Instagram', channel_type: 'Channel::Instagram' },
+  { id: 4, name: 'Equipe', channel_type: 'Channel::Api', equipe: true },
+];
+const ETIQUETAS = [
+  ['acompanhar', '#F59E0B'],
+  ['follow-up-1', '#0EA5E9'],
+  ['follow-up-2', '#6366F1'],
+  ['sem-documentacao', '#E5484D'],
+].map(([title, color], i) => ({
+  id: i + 1,
+  title,
+  color,
+  show_on_sidebar: true,
+}));
+const TIMES = ['Recepção', 'Controladoria', 'Advogados', 'Comercial'].map(
+  (name, i) => ({ id: i + 1, name, is_member: true })
+);
+const PASTAS = ['Aguardando laudo', 'Reuniões da semana'].map((name, i) => ({
+  id: i + 1,
+  name,
+  filter_type: 'conversation',
+}));
+
 const vazio = async () => ({ data: { payload: [] } });
 window.axios = {
   get: async url => {
+    if (url.endsWith('/unread_counts')) return { data: { payload: CONTAGENS } };
+    if (url.endsWith('/cache_keys')) {
+      return { data: { cache_keys: { team: 1, inbox: 1, label: 1 } } };
+    }
+    if (url.endsWith('/teams')) return { data: TIMES };
+    if (url.endsWith('/inboxes')) return { data: { payload: CAIXAS } };
+    if (url.endsWith('/labels')) return { data: { payload: ETIQUETAS } };
+    if (url.includes('/custom_filters?filter_type=')) {
+      return { data: url.endsWith('=contact') ? [] : PASTAS };
+    }
+    if (url.endsWith('/ramon_equipe')) {
+      return { data: { inbox_id: 4, nao_lidas: 2 } };
+    }
     if (url.endsWith('/notifications/unread_count')) return { data: 4 };
     if (url.endsWith('/notifications')) {
       return {
@@ -120,6 +175,8 @@ window.axios = {
   delete: vazio,
 };
 
+// o menu usa Pinia (caixa Equipe); o harness não instala
+getCurrentInstance().appContext.app.use(createPinia());
 const store = useStore();
 // sem router: getCurrentAccountId lê a conta de rootState.route
 store.registerModule('route', { state: { params: { accountId: 1 } } });
@@ -129,9 +186,34 @@ store.commit(types.SET_CURRENT_USER, {
   accounts: [{ id: 1, role: 'administrator', permissions: ['administrator'] }],
 });
 
+store.commit('accounts/ADD_ACCOUNT', {
+  id: 1,
+  features: { conversation_unread_counts: true },
+});
+store.commit('inboxes/SET_INBOXES', CAIXAS);
+store.commit('labels/SET_LABELS', ETIQUETAS);
+store.commit('teams/SET_TEAMS', TIMES);
+store.commit('customViews/SET_CUSTOM_VIEW', {
+  filterType: 'conversation',
+  data: PASTAS,
+});
+store.dispatch('conversationUnreadCounts/get');
+
+// As duas Variants usam a mesma casca (nada de markup repetido).
+const Casca = () =>
+  h('div', { class: 'flex h-screen overflow-hidden text-n-slate-12' }, [
+    h(WorldRail),
+    // no celular o menu é o drawer: abre já aberto para o print
+    h(NextSidebar, { isMobileSidebarOpen: window.innerWidth < 768 }),
+    h('main', {
+      class: 'flex flex-1 h-full min-h-0 overflow-hidden bg-n-surface-1',
+    }),
+  ]);
+
 const rota = reactive({
-  name: 'home',
-  params: { accountId: 1 },
+  name: 'conversation_through_inbox', // caixa Comercial ativa, como no mockup
+  path: '/app/accounts/1/inbox/1',
+  params: { accountId: 1, inbox_id: 1 },
   query: {},
   meta: {},
 });
@@ -139,7 +221,15 @@ provide(routeLocationKey, rota);
 provide(routerKey, {
   push: () => Promise.resolve(),
   replace: () => Promise.resolve(),
-  resolve: () => ({ href: '#' }),
+  // path por nome (o menu compara com a rota ativa para abrir o grupo)
+  resolve: to => ({
+    href: '#',
+    path:
+      to?.name === 'inbox_dashboard'
+        ? `/app/accounts/1/inbox/${to.params.inbox_id}`
+        : `/app/accounts/1/${to?.name}`,
+    meta: {},
+  }),
   currentRoute: { value: rota },
 });
 
@@ -156,22 +246,7 @@ onMounted(() => {
     title="Ramon/Casca Conversas"
     :layout="{ type: 'single', iframe: true }"
   >
-    <Variant title="comercial">
-      <div class="flex h-screen overflow-hidden text-n-slate-12">
-        <WorldRail />
-        <!-- menu de Conversas entra na Task 5 -->
-        <main
-          class="flex flex-1 h-full min-h-0 overflow-hidden bg-n-surface-1"
-        />
-      </div>
-    </Variant>
-    <Variant title="notificacoes">
-      <div class="flex h-screen overflow-hidden text-n-slate-12">
-        <WorldRail />
-        <main
-          class="flex flex-1 h-full min-h-0 overflow-hidden bg-n-surface-1"
-        />
-      </div>
-    </Variant>
+    <Variant title="comercial"><Casca /></Variant>
+    <Variant title="notificacoes"><Casca /></Variant>
   </Story>
 </template>

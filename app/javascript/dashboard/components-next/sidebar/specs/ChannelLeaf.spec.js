@@ -43,4 +43,16 @@ describe('ChannelLeaf', () => {
         .exists()
     ).toBe(false);
   });
+
+  it('ícone do canal pela regra do hub (Instagram)', () => {
+    const wrapper = mountChannelLeaf({
+      inbox: {
+        reauthorization_required: false,
+        channel_type: 'Channel::Instagram',
+      },
+    });
+    expect(wrapper.find('icon-stub').attributes('icon')).toBe(
+      'i-lucide-instagram'
+    );
+  });
 });

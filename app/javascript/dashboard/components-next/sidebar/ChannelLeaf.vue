@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import Icon from 'next/icon/Icon.vue';
-import ChannelIcon from 'next/icon/ChannelIcon.vue';
+import { iconeDoCanal } from 'dashboard/routes/dashboard/ramon/helpers/menuConversas'; // FORK(ramon)
+import { ICONE_LATERAL } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 
 const props = defineProps({
@@ -30,8 +31,8 @@ const reauthorizationRequired = computed(() => {
 </script>
 
 <template>
-  <span class="size-4 grid place-content-center rounded-full">
-    <ChannelIcon :inbox="inbox" class="size-4" />
+  <span :class="ICONE_LATERAL">
+    <Icon :icon="iconeDoCanal(inbox)" class="size-4" />
   </span>
   <div class="flex-1 truncate min-w-0">{{ label }}</div>
   <SidebarUnreadBadge :count="badgeCount" />
