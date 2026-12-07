@@ -2997,7 +2997,8 @@
       "REL_ATENDENTES": "Atendentes",
       "REL_ETIQUETAS": "Etiquetas",
       "REL_CAIXAS": "Caixas",
-      "REL_TIMES": "Times"
+      "REL_TIMES": "Times",
+      "PLANNER": "Planner"
     },
     "RAIL": {
       "INTERNOS": "Internos",
@@ -3140,6 +3141,48 @@
       "RETRY": "Tentar novamente",
       "DIAS_RESTANTES": "vence hoje | falta {count} dia útil | faltam {count} dias úteis",
       "SEM_VALIDADOR": "Tese sem advogado fixo e sem responsável no ADVBOX: designe quem valida."
+    },
+    "PLANNER": {
+      "TITLE": "Planner",
+      "LOAD_ERROR": "Não deu para carregar o planner.",
+      "VISAO": {
+        "MES": "Mês"
+      },
+      "MES_ANTERIOR": "Mês anterior",
+      "MES_PROXIMO": "Próximo mês",
+      "FILTRO": "Filtrar por formato",
+      "SEM_DATA": "Sem data",
+      "SEM_DATA_AJUDA": "Pauta aprovada sem horário. Arraste para um buraco tracejado do mesmo formato.",
+      "IDEIAS": "Ideias",
+      "VAZIO_HORA": "vazio · {hora}",
+      "STORY": "Story 12h30 · {status}",
+      "OUTRAS": "Outras peças",
+      "VINCULAR_ERRO": "Não deu para ligar a peça.",
+      "FILA": {
+        "SEM_PLANO": "Sem plano para os próximos dias.",
+        "NADA_COBERTO": "Nada coberto ainda.",
+        "ACABANDO": "Fila acabando: só {n} dia(s) coberto(s) (até {ate}).",
+        "FALTAM": "Faltam: {lista}."
+      },
+      "STATUS": {
+        "RASCUNHO": "Pauta",
+        "APROVADO": "Aprovada",
+        "MONTANDO": "Montando",
+        "MONTADO": "Aguardando aprovação",
+        "AGENDADO": "Agendada",
+        "PUBLICANDO": "Publicando",
+        "FALHOU": "Falhou",
+        "PUBLICADO": "Publicada"
+      },
+      "DIA_SEMANA": {
+        "1": "Seg",
+        "2": "Ter",
+        "3": "Qua",
+        "4": "Qui",
+        "5": "Sex",
+        "6": "Sáb",
+        "7": "Dom"
+      }
     }
   },
   "CAPTAIN_RAMON": {

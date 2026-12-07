@@ -3007,7 +3007,8 @@
       "REL_ATENDENTES": "Agents",
       "REL_ETIQUETAS": "Labels",
       "REL_CAIXAS": "Inboxes",
-      "REL_TIMES": "Teams"
+      "REL_TIMES": "Teams",
+      "PLANNER": "Planner"
     },
     "RAIL": {
       "INTERNOS": "Internal",
@@ -3150,6 +3151,48 @@
       "RETRY": "Try again",
       "DIAS_RESTANTES": "due today | {count} business day left | {count} business days left",
       "SEM_VALIDADOR": "Thesis without a fixed lawyer and no ADVBOX owner: choose who reviews."
+    },
+    "PLANNER": {
+      "TITLE": "Planner",
+      "LOAD_ERROR": "Could not load the planner.",
+      "VISAO": {
+        "MES": "Month"
+      },
+      "MES_ANTERIOR": "Previous month",
+      "MES_PROXIMO": "Next month",
+      "FILTRO": "Filter by format",
+      "SEM_DATA": "No date",
+      "SEM_DATA_AJUDA": "Approved topic with no slot. Drag it to a dashed slot of the same format.",
+      "IDEIAS": "Ideas",
+      "VAZIO_HORA": "empty · {hora}",
+      "STORY": "Story 12h30 · {status}",
+      "OUTRAS": "Other posts",
+      "VINCULAR_ERRO": "Could not link the post.",
+      "FILA": {
+        "SEM_PLANO": "No plan for the coming days.",
+        "NADA_COBERTO": "Nothing covered yet.",
+        "ACABANDO": "Queue running out: only {n} day(s) covered (until {ate}).",
+        "FALTAM": "Missing: {lista}."
+      },
+      "STATUS": {
+        "RASCUNHO": "Topic",
+        "APROVADO": "Approved",
+        "MONTANDO": "Building",
+        "MONTADO": "Awaiting approval",
+        "AGENDADO": "Scheduled",
+        "PUBLICANDO": "Publishing",
+        "FALHOU": "Failed",
+        "PUBLICADO": "Published"
+      },
+      "DIA_SEMANA": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      }
     }
   },
   "CAPTAIN_RAMON": {
