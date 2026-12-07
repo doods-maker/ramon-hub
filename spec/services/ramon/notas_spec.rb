@@ -2,8 +2,8 @@ require 'rails_helper'
 
 RSpec.describe Ramon::Notas do
   let(:account) { create(:account) }
-  let!(:eduardo) { create(:user, account: account, name: 'Eduardo Schlata') }
-  let!(:tamires) { create(:user, account: account, name: 'Tamíres Souza') }
+  let!(:eduardo) { create(:user, account: account, name: 'Eduardo Schlata', display_name: nil) }
+  let!(:tamires) { create(:user, account: account, name: 'Tamíres Souza', display_name: nil) }
   let(:peca) { create(:peca, account: account, gancho: 'Quem tem direito') }
   let(:slot) { create(:conteudo_slot, account: account, formato: 'reel', tema: 'Perícia', inicio: Time.utc(2027, 1, 10, 2, 0)) }
 
