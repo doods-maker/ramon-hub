@@ -17,7 +17,17 @@ module RamonRevisaoDoAlvo
     render json: { error: e.record.errors.full_messages.to_sentence }, status: :unprocessable_entity
   end
 
+  def versoes
+    lista = revisao_alvo.versoes.includes(:user).order(created_at: :desc, id: :desc).limit(20)
+    render json: lista.map { |v| versao_json(v) }
+  end
+
   private
+
+  def versao_json(versao)
+    { id: versao.id, campo: versao.campo, antes: versao.antes, depois: versao.depois, autor: versao.user&.available_name,
+      origem: versao.origem, created_at: versao.created_at.iso8601 }
+  end
 
   def nota_json(nota)
     { id: nota.id, autor: nota.autor_nome, origem: nota.origem, texto: nota.texto, created_at: nota.created_at.iso8601 }

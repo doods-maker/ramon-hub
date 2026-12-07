@@ -167,10 +167,17 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     pecas = slots.filter_map { |s| s[:peca] } + dias.flat_map { |d| d[:avulsas] } + sem_data
     anotar(slots, contar_notas(:slot_id, :slot, slots.pluck(:id)))
     anotar(pecas, contar_notas(:peca_id, :peca, pecas.pluck(:id)))
+    versionar(pecas)
   end
 
   def anotar(cartoes, contagem)
     cartoes.each { |c| c[:notas], c[:notas_novas] = contagem.fetch(c[:id], [0, 0]) }
+  end
+
+  # `versao` = mudanças de legenda + 1 (a versão atual), numa consulta só.
+  def versionar(pecas)
+    n = PecaVersao.where(peca_id: pecas.pluck(:id), campo: 'legenda').group(:peca_id).count
+    pecas.each { |c| c[:versao] = n.fetch(c[:id], 0) + 1 }
   end
 
   def contar_notas(chave, assoc, ids)
@@ -203,5 +210,5 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
 
   private_class_method :slot_vazio?, :fila, :dias_cobertos, :faltam_na_janela, :coberto?,
                        :pecas_do_periodo, :faixa_sp, :slots_entre, :montar_dias, :avulsas_por_dia, :dia_hash, :casar, :regras, :sem_data, :ideias,
-                       :slot_hash, :anotar_notas, :anotar, :contar_notas, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
+                       :slot_hash, :anotar_notas, :anotar, :versionar, :contar_notas, :peca_hash, :vazio?, :formato_da, :no_calendario?, :dia
 end

@@ -64,4 +64,14 @@ RSpec.describe 'Ramon notas API', type: :request do
     get conteudo, headers: admin.create_new_auth_token
     expect(response.parsed_body['mencionaveis']).to include({ 'id' => advogada.id, 'nome' => 'Tamires' })
   end
+
+  it 'versões mais recentes primeiro; advogada lê', :aggregate_failures do
+    create(:team_member, team: create(:team, account: account, name: 'advogados'), user: advogada)
+    create(:peca_versao, peca: peca, antes: 'a', depois: 'b', created_at: 2.days.ago)
+    create(:peca_versao, peca: peca, antes: 'b', depois: 'c', user: advogada, created_at: 1.day.ago)
+    get "#{conteudo.delete_suffix('notas')}versoes", headers: advogada.create_new_auth_token
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.pluck('depois')).to eq %w[c b]
+    expect(response.parsed_body.first).to include('campo' => 'legenda', 'autor' => 'Tamires Souza', 'origem' => 'hub')
+  end
 end

@@ -1,6 +1,37 @@
 require 'rails_helper'
 
 RSpec.describe Peca do
+  describe 'versões da legenda', :aggregate_failures do
+    let(:admin) { create(:user) }
+
+    after { Current.reset }
+
+    it 'mudar a legenda grava antes e depois com origem hub' do
+      peca = create(:peca, legenda: 'velha')
+      Current.user = admin
+      peca.update!(legenda: 'nova')
+      expect(peca.versoes.last).to have_attributes(campo: 'legenda', antes: 'velha', depois: 'nova', origem: 'hub', user_id: admin.id)
+    end
+
+    it 'sem usuário a origem é motor' do
+      peca = create(:peca, legenda: 'velha')
+      peca.update!(legenda: 'nova')
+      expect(peca.versoes.last).to have_attributes(origem: 'motor', user_id: nil)
+    end
+
+    it 'criar peça e mudar status não gravam' do
+      peca = create(:peca)
+      peca.transicionar!(de: 'rascunho', para: 'aprovado')
+      expect(PecaVersao.count).to eq 0
+    end
+
+    it 'story não grava' do
+      story = create(:peca, :story, legenda: 'a')
+      story.update!(legenda: 'b')
+      expect(PecaVersao.count).to eq 0
+    end
+  end
+
   it 'monta a legenda inicial com as hashtags' do
     expect(create(:peca).legenda).to eq "Legenda base\n\n#inss #auxilioacidente"
   end

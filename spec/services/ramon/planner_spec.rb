@@ -117,6 +117,12 @@ RSpec.describe Ramon::Planner do
     expect(resultado[:sem_data].find { |h| h[:id] == solta.id }).to include(notas: 0, notas_novas: 0)
   end
 
+  it 'versao conta as mudanças de legenda' do
+    p1 = peca(status: 'rascunho')
+    p1.update!(legenda: 'nova')
+    expect(resultado[:sem_data].find { |h| h[:id] == p1.id }[:versao]).to eq 2
+  end
+
   describe 'vincular!' do
     it 'aceita o horário vazio mesmo com peça do outro slot do mesmo formato no dia' do
       slot_a = slot(5, hora: 9)

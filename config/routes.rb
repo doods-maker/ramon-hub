@@ -359,6 +359,7 @@ Rails.application.routes.draw do
               post :marcar_publicada
               get :notas
               post :notas, action: :criar_nota
+              get :versoes
             end
           end
           resources :ramon_calendario, only: [:index, :update], controller: 'ramon_calendario' do
@@ -367,6 +368,7 @@ Rails.application.routes.draw do
               post :marcar_gravado
               get :notas
               post :notas, action: :criar_nota
+              get :versoes
             end
             collection do
               post :importar

@@ -8,6 +8,10 @@ class ConteudoSlot < ApplicationRecord
   has_many :pecas, class_name: 'Peca', foreign_key: :slot_id, inverse_of: :slot, dependent: nil
   has_many :notas, class_name: 'PecaNota', foreign_key: :slot_id, inverse_of: :slot, dependent: nil
 
+  has_many :versoes, class_name: 'PecaVersao', foreign_key: :slot_id, inverse_of: :slot, dependent: nil
+
+  after_update -> { PecaVersao.registrar(self, 'roteiro') }, if: :saved_change_to_roteiro?
+
   validates :inicio, presence: true
   validates :formato, inclusion: { in: FORMATOS }
   validates :formato, uniqueness: { scope: %i[account_id inicio] }

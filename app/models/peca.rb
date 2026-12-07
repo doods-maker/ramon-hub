@@ -22,6 +22,7 @@ class Peca < ApplicationRecord
   belongs_to :mae, class_name: 'Peca', optional: true
   belongs_to :slot, class_name: 'ConteudoSlot', optional: true
   has_many :notas, class_name: 'PecaNota', inverse_of: :peca, dependent: nil
+  has_many :versoes, class_name: 'PecaVersao', inverse_of: :peca, dependent: nil
   has_one :story, -> { where(tipo: 'story') }, class_name: 'Peca', foreign_key: :mae_id, inverse_of: :mae, dependent: :destroy
 
   scope :do_quadro, -> { where(mae_id: nil) }
@@ -33,6 +34,7 @@ class Peca < ApplicationRecord
 
   before_validation :legenda_inicial, on: :create
   # Story é linha interna da mãe: sem espelho nem fluxo.
+  after_update -> { PecaVersao.registrar(self, 'legenda') }, if: -> { saved_change_to_legenda? && tipo != 'story' }
   after_update_commit :espelhar_notion, if: :saved_change_to_status?
 
   def self.link_instagram?(texto) = LINK_INSTAGRAM.match?(texto.to_s.strip)
