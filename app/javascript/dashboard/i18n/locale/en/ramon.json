@@ -250,8 +250,15 @@
     "SINO": {
       "TITULO": "Notifications",
       "MARCAR_TODAS": "Mark all as read",
-      "VER_TODAS": "See all →",
-      "VAZIO": "No notifications here."
+      "VER_TODAS": "See all",
+      "VAZIO": "No notifications here.",
+      "ARIA": "Notifications: {n} unread",
+      "NAO_LIDAS": "unread",
+      "HOJE": "Today",
+      "ONTEM": "Yesterday",
+      "ANTERIORES": "Earlier",
+      "NAO_LIDA": "Unread",
+      "IA": "AI"
     },
     "AGENDA": {
       "PESSOAS": "People",

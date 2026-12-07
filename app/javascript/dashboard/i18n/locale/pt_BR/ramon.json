@@ -250,8 +250,15 @@
     "SINO": {
       "TITULO": "Notificações",
       "MARCAR_TODAS": "Marcar todas como lidas",
-      "VER_TODAS": "Ver todas →",
-      "VAZIO": "Nenhuma notificação por aqui."
+      "VER_TODAS": "Ver todas",
+      "VAZIO": "Nenhuma notificação por aqui.",
+      "ARIA": "Notificações: {n} não lida | Notificações: {n} não lidas",
+      "NAO_LIDAS": "não lida | não lidas",
+      "HOJE": "Hoje",
+      "ONTEM": "Ontem",
+      "ANTERIORES": "Anteriores",
+      "NAO_LIDA": "Não lida",
+      "IA": "IA"
     },
     "AGENDA": {
       "PESSOAS": "Pessoas",

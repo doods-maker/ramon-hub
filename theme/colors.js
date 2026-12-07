@@ -227,6 +227,7 @@ export const colors = {
 
     black: '#000000',
     brand: '#2563eb', // azul de destaque do hub (03/10; era o bronze #8a5c33)
+    badge: '#dc2626', // contador do sino: vermelho cheio nos dois temas (07/12)
     // LiderHub (prompt 5.1–5.6): apelidos, sem valor novo de fundo (D2)
     canvas: 'rgb(var(--background-color) / <alpha-value>)',
     sunken: 'rgb(var(--ramon-sunken) / <alpha-value>)',
