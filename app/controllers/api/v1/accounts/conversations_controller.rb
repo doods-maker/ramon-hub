@@ -12,11 +12,13 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     result = conversation_finder.perform
     @conversations = result[:conversations]
     @conversations_count = result[:count]
+    @status_counts = result[:status_counts]
   end
 
   def meta
     result = conversation_finder.perform_meta_only
     @conversations_count = result[:count]
+    @status_counts = result[:status_counts]
   end
 
   def search

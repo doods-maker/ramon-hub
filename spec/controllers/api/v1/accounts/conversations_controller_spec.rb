@@ -68,6 +68,17 @@ RSpec.describe 'Conversations API', type: :request do
         expect(body[:data][:meta][:all_count]).to eq(2)
         expect(body[:data][:payload].count).to eq(2)
       end
+
+      it 'devolve status_counts junto das contagens de hoje' do
+        create(:conversation, account: account, inbox: conversation.inbox, status: :pending)
+        create(:conversation, account: account, inbox: conversation.inbox, status: :resolved)
+        get "/api/v1/accounts/#{account.id}/conversations", headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to conform_schema(200)
+        meta = JSON.parse(response.body, symbolize_names: true)[:data][:meta]
+        expect(meta[:status_counts]).to eq({ open: 1, pending: 1, snoozed: 0, resolved: 1 })
+        expect(meta[:all_count]).to eq(1)
+      end
     end
   end
 
@@ -97,6 +108,18 @@ RSpec.describe 'Conversations API', type: :request do
         body = JSON.parse(response.body, symbolize_names: true)
         expect(body[:meta].keys).to include(:all_count, :mine_count, :assigned_count, :unassigned_count)
         expect(body[:meta][:all_count]).to eq(1)
+      end
+
+      it 'devolve status_counts contando todos os status, com o all_count no status pedido' do
+        inbox = agent.inboxes.first
+        create(:conversation, account: account, inbox: inbox, status: :snoozed)
+        get "/api/v1/accounts/#{account.id}/conversations/meta",
+            headers: agent.create_new_auth_token, params: { status: 'snoozed' }, as: :json
+
+        meta = JSON.parse(response.body, symbolize_names: true)[:meta]
+        expect(meta[:status_counts]).to eq({ open: 1, pending: 0, snoozed: 1, resolved: 0 })
+        expect(meta[:all_count]).to eq(1)
+        expect(meta.keys).to include(:all_count, :mine_count, :assigned_count, :unassigned_count)
       end
     end
   end

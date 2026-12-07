@@ -110,6 +110,7 @@
 | `theme/colors.js` | `n.canvas/sunken/selected/ia/whats` (apelidos dos tokens LiderHub, sem valor novo de fundo) | fundação visual | visual-liderhub P01 |
 | `tailwind.config.js` | coleção `lucide` do `iconsPlugin` passa por `lucideTraco175()` (`stroke-width="2"` → `"1.75"`) | traço 1,75 dos ícones | visual-liderhub P01 |
 | `app/finders/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (open/pending/snoozed/resolved, COUNT FILTER numa consulta; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
+| app/controllers/api/v1/accounts/conversations_controller.rb (index, meta) + app/views/api/v1/accounts/conversations/{meta,index}.json.jbuilder | @status_counts = result[:status_counts]; json.status_counts no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 
 ### Decisão: Tipo NÃO exposto em Perfil → Notificações
 
