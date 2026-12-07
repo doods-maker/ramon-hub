@@ -1,0 +1,67 @@
+import { mount } from '@vue/test-utils';
+import { reactive } from 'vue';
+import AbasIntranet from '../AbasIntranet.vue';
+
+const rota = reactive({ name: 'ramon_funil', query: {} });
+
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+vi.mock('vue-router', () => ({ useRoute: () => rota }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { ref } = await import('vue');
+  return { useAdmin: () => ({ isAdmin: ref(true) }) };
+});
+vi.mock('../../composables/usePainelAgentes', async () => {
+  const { ref } = await import('vue');
+  return { usePainelAgentes: () => ({ url: ref('') }) };
+});
+vi.mock('../../composables/useJuridico', async () => {
+  const { ref } = await import('vue');
+  return { useJuridico: () => ref(false) };
+});
+
+const montar = () =>
+  mount(AbasIntranet, {
+    global: {
+      stubs: {
+        'router-link': {
+          props: ['to'],
+          template: '<a :data-to="to.name"><slot /></a>',
+        },
+      },
+    },
+  });
+
+describe('AbasIntranet.vue', () => {
+  beforeEach(() => {
+    rota.name = 'ramon_funil';
+  });
+
+  it('faixa de 44 com a aba ativa sublinhada em slate-12 (não azul)', () => {
+    const wrapper = montar();
+    expect(wrapper.find('nav').classes()).toEqual(
+      expect.arrayContaining(['h-11', 'bg-n-solid-1', 'border-b'])
+    );
+    const ativa = wrapper.find('a[aria-current="page"]');
+    expect(ativa.text()).toBe('RAMON.NAV.FUNIL');
+    expect(ativa.classes()).toEqual(
+      expect.arrayContaining([
+        'border-n-slate-12',
+        'font-semibold',
+        'text-n-slate-12',
+      ])
+    );
+    expect(ativa.classes()).not.toContain('border-n-blue-9');
+  });
+
+  it('some com uma aba só', () => {
+    rota.name = 'captain_automacoes_index';
+    expect(montar().find('nav').exists()).toBe(false);
+  });
+
+  it('não tem sino', () => {
+    expect(montar().find('[data-testid="sino"]').exists()).toBe(false);
+  });
+});

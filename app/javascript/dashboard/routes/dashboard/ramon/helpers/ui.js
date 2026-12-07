@@ -48,6 +48,14 @@ export const ABA_ATIVA = 'border-n-blue-9 font-semibold text-n-blue-11';
 export const ABA_INATIVA =
   'border-transparent text-n-slate-10 hover:text-n-slate-12';
 
+// Abas da página da Intranet (faixa de 44 de AbasIntranet): sublinhado slate-12.
+export const ABA_PAGINA =
+  '-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5';
+export const ABA_PAGINA_ATIVA =
+  'border-n-slate-12 font-semibold text-n-slate-12';
+export const ABA_PAGINA_INATIVA =
+  'border-transparent font-medium text-n-slate-11 hover:text-n-slate-12';
+
 // Chip/etiqueta: fundo SEMPRE translúcido. Etapa usa .ramon-stage-pill.
 export const CHIP =
   'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium';
