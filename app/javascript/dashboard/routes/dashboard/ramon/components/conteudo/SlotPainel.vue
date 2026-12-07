@@ -181,5 +181,6 @@ const gravar = () =>
         </dd>
       </div>
     </dl>
+    <slot />
   </aside>
 </template>

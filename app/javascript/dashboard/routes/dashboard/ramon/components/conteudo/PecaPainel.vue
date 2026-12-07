@@ -512,5 +512,6 @@ watch(
       @confirm="confirmar"
       @cancel="confirmacao = null"
     />
+    <slot />
   </aside>
 </template>

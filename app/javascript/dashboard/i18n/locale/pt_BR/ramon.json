@@ -3131,6 +3131,21 @@
     },
     "PLANNER": {
       "TITLE": "Planner",
+      "REVISAO": {
+        "TITLE": "Revisão",
+        "NOTAS": "Notas",
+        "SEM_NOTAS": "Nenhuma nota ainda.",
+        "NOTA_PLACEHOLDER": "Escreva uma nota. Use @ para marcar alguém.",
+        "NOTA_ENVIAR": "Adicionar nota",
+        "VERSOES": "Versões",
+        "SEM_VERSOES": "Nenhuma edição ainda.",
+        "LINK": "Link de revisão",
+        "LINK_AJUDA": "Quem abre só lê e comenta; aprovar continua sendo só o seu clique.",
+        "LINK_GERAR": "Gerar e copiar link",
+        "LINK_COPIADO": "Link copiado.",
+        "LINK_FALHOU": "Não deu para copiar sozinho. Copie o link no campo abaixo.",
+        "ERRO": "Não foi possível carregar ou salvar a revisão."
+      },
       "LOAD_ERROR": "Não deu para carregar o planner.",
       "VISAO": {
         "MES": "Mês",

@@ -29,6 +29,22 @@ class RamonCalendarioAPI extends ApiClient {
       ...(confirmar ? { confirmar: true } : {}),
     });
   }
+
+  notas(id) {
+    return axios.get(`${this.url}/${id}/notas`);
+  }
+
+  criarNota(id, texto) {
+    return axios.post(`${this.url}/${id}/notas`, { texto });
+  }
+
+  versoes(id) {
+    return axios.get(`${this.url}/${id}/versoes`);
+  }
+
+  revisaoLink(id) {
+    return axios.post(`${this.url}/${id}/revisao_link`);
+  }
 }
 
 export default new RamonCalendarioAPI();

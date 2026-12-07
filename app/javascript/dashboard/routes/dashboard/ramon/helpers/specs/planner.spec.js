@@ -12,6 +12,7 @@ import {
   textoStory,
   rotuloStatus,
   ddmm,
+  mencaoAtual,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -125,5 +126,11 @@ describe('planner', () => {
     );
     expect(rotuloStatus(t, 'agendado')).toBe('RAMON.PLANNER.STATUS.AGENDADO');
     expect(ddmm('2027-01-07')).toBe('07/01');
+  });
+
+  it('mencaoAtual', () => {
+    expect(mencaoAtual('oi @Tam', 7)).toBe('Tam');
+    expect(mencaoAtual('oi Tam', 6)).toBeNull();
+    expect(mencaoAtual('oi @', 4)).toBe('');
   });
 });

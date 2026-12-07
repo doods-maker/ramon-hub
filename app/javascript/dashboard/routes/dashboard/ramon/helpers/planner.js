@@ -138,3 +138,7 @@ export const alvoDoSlot = s =>
 
 export const slotsDoFiltro = (dia, filtro) =>
   dia.slots.filter(s => !filtro || s.formato === filtro);
+
+// Pedaço depois do "@" sob o cursor ('oi @Tam', 7 -> 'Tam'); sem menção, null.
+export const mencaoAtual = (texto, cursor) =>
+  /(?:^|\s)@(\S*)$/.exec(texto.slice(0, cursor))?.[1] ?? null;

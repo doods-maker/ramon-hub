@@ -3,6 +3,7 @@
 import { computed } from 'vue';
 import PecaPainel from '../conteudo/PecaPainel.vue';
 import SlotPainel from '../conteudo/SlotPainel.vue';
+import RevisaoPeca from './RevisaoPeca.vue';
 
 const props = defineProps({
   alvo: { type: Object, required: true }, // { tipo: 'peca' | 'slot', id }
@@ -10,7 +11,7 @@ const props = defineProps({
   formatos: { type: Array, default: () => [] },
   podeEditar: { type: Boolean, default: false },
 });
-defineEmits(['changed', 'close']);
+const emit = defineEmits(['changed', 'close']);
 
 const slot = computed(() =>
   (props.dados?.dias || [])
@@ -24,15 +25,29 @@ const slot = computed(() =>
     v-if="alvo.tipo === 'peca'"
     :peca-id="alvo.id"
     :pode-editar="podeEditar"
-    @changed="$emit('changed')"
-    @close="$emit('close')"
-  />
+    @changed="emit('changed')"
+    @close="emit('close')"
+  >
+    <RevisaoPeca
+      :id="alvo.id"
+      :tipo="alvo.tipo"
+      :pode-editar="podeEditar"
+      @changed="emit('changed')"
+    />
+  </PecaPainel>
   <SlotPainel
     v-else-if="slot"
     :horario="slot"
     :formatos="formatos"
     :pode-editar="podeEditar"
-    @changed="$emit('changed')"
-    @close="$emit('close')"
-  />
+    @changed="emit('changed')"
+    @close="emit('close')"
+  >
+    <RevisaoPeca
+      :id="alvo.id"
+      :tipo="alvo.tipo"
+      :pode-editar="podeEditar"
+      @changed="emit('changed')"
+    />
+  </SlotPainel>
 </template>

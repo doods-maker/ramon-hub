@@ -3141,6 +3141,21 @@
     },
     "PLANNER": {
       "TITLE": "Planner",
+      "REVISAO": {
+        "TITLE": "Review",
+        "NOTAS": "Notes",
+        "SEM_NOTAS": "No notes yet.",
+        "NOTA_PLACEHOLDER": "Write a note. Use @ to mention someone.",
+        "NOTA_ENVIAR": "Add note",
+        "VERSOES": "Versions",
+        "SEM_VERSOES": "No edits yet.",
+        "LINK": "Review link",
+        "LINK_AJUDA": "Whoever opens it can only read and comment; approving stays only your click.",
+        "LINK_GERAR": "Generate and copy link",
+        "LINK_COPIADO": "Link copied.",
+        "LINK_FALHOU": "Could not copy automatically. Copy the link from the field below.",
+        "ERRO": "Could not load or save the review."
+      },
       "LOAD_ERROR": "Could not load the planner.",
       "VISAO": {
         "MES": "Month",
