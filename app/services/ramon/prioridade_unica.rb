@@ -45,4 +45,76 @@ module Ramon::PrioridadeUnica
       end
     end
   end
+
+  # Peso de lead_priorities (lista antiga) → valor da escala. Usado só no alinhar!; sai no P08c, com a tabela.
+  ENUM_POR_PESO = { 1 => 'low', 2 => 'medium', 3 => 'high', 4 => 'urgent' }.freeze
+
+  # Alinha os dados de hoje (rake ramon:funil:prioridade_unica). Ensaio (aplicar: false) roda o mesmo código e desfaz.
+  # 1. lead sem priority e com a linha antiga recebe o valor pelo peso (o gravado depois do deploy vence);
+  # 2. por conversa: vale o lead com prioridade atualizado por último, senão a da conversa; conversa e leads acompanham.
+  # ponytail: update_columns de propósito (alinhamento não é troca de usuário: sem histórico, mensagem nem websocket).
+  # Limite: tela aberta só vê o valor alinhado depois de recarregar. Carrega os leads da conta em memória (centenas, ok).
+  def alinhar!(account, aplicar: false)
+    r = { pesos_invalidos: pesos_invalidos(account), leads: 0, conversas: 0, conflitos: 0, aplicado: false }
+    return r if r[:pesos_invalidos].any?
+
+    # requires_new: sem savepoint, o Rollback dentro de outra transação (a do RSpec) seria engolido sem desfazer nada.
+    ActiveRecord::Base.transaction(requires_new: true) do
+      leads = preencher_do_legado(account)
+      alinhar_conversas(account, r, leads)
+      r[:leads] = leads.size
+      raise ActiveRecord::Rollback unless aplicar
+    end
+    r.merge(aplicado: aplicar)
+  end
+
+  # Nome das linhas com peso fora da escala ou repetido: com alguma, o alinhar! não grava nada.
+  def pesos_invalidos(account)
+    linhas = account.lead_priorities.pluck(:name, :weight)
+    contagem = linhas.map(&:last).tally
+    linhas.filter_map { |nome, peso| nome if !ENUM_POR_PESO.key?(peso) || contagem[peso] > 1 }
+  end
+
+  # Devolve o Set dos ids gravados (o passo das conversas soma os dele sem contar duas vezes).
+  def preencher_do_legado(account)
+    valor_por_id = account.lead_priorities.pluck(:id, :weight).to_h.transform_values { |peso| ENUM_POR_PESO[peso] }
+    Lead.where(account_id: account.id, priority: nil, lead_priority_id: valor_por_id.keys).unscope(:order)
+        .find_each.with_object(Set.new) do |lead, gravados|
+      lead.update_columns(priority: valor_por_id[lead.lead_priority_id]) # rubocop:disable Rails/SkipsModelValidations
+      gravados << lead.id
+    end
+  end
+
+  def alinhar_conversas(account, resultado, leads_gravados)
+    por_conversa = Lead.where(account_id: account.id).where.not(conversation_id: nil).unscope(:order).group_by(&:conversation_id)
+    account.conversations.where(id: por_conversa.keys).find_each do |conversa|
+      alinhar_conversa(conversa, por_conversa[conversa.id], resultado, leads_gravados)
+    end
+  end
+
+  # Por conversa, não por lead: laço por lead deixaria o resultado na ordem do laço e a 2ª rodada mudaria de novo.
+  def alinhar_conversa(conversa, leads, resultado, leads_gravados)
+    resultado[:conflitos] += 1 if (leads.map(&:priority) << conversa.priority).compact.uniq.size > 1
+    valor = valor_que_vale(conversa, leads)
+    return if valor.nil?
+
+    if conversa.priority != valor
+      conversa.update_columns(priority: valor) # rubocop:disable Rails/SkipsModelValidations
+      resultado[:conversas] += 1
+    end
+    gravar_leads(leads.reject { |l| l.priority == valor }, valor, leads_gravados)
+  end
+
+  # O lead vence; entre leads que discordam, o atualizado por último (decisão de 07/12). Sem nenhum, o da conversa.
+  def valor_que_vale(conversa, leads)
+    leads.select(&:priority).max_by { |l| [l.updated_at, l.id] }&.priority || conversa.priority
+  end
+
+  def gravar_leads(leads, valor, leads_gravados)
+    leads.each do |lead|
+      lead.update_columns(priority: valor) # rubocop:disable Rails/SkipsModelValidations
+      leads_gravados << lead.id
+    end
+  end
+  private_class_method :pesos_invalidos, :preencher_do_legado, :alinhar_conversas, :alinhar_conversa, :valor_que_vale, :gravar_leads
 end

@@ -18,5 +18,11 @@ namespace :ramon do
         puts "#{s.position}. #{s.name} (#{s.label}) #{'ganho' if s.is_won}#{'perdido' if s.is_lost}"
       end
     end
+
+    desc 'Alinha a prioridade de leads e conversas (ensaio; grava so com aplicar). Uso: rake ramon:funil:prioridade_unica[account_id,aplicar]'
+    task :prioridade_unica, [:account_id, :aplicar] => :environment do |_task, args|
+      account = Account.find(args[:account_id].presence || raise(ArgumentError, 'informe o account_id'))
+      puts Ramon::PrioridadeUnica.alinhar!(account, aplicar: args[:aplicar] == 'aplicar').inspect
+    end
   end
 end
