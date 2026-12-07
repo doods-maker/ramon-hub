@@ -291,5 +291,79 @@ describe ConversationFinder do
         expect(result[:conversations].length).to eq 5
       end
     end
+
+    context 'with status_counts (chips de status, D14)' do
+      let(:team) { create(:team, account: account) }
+
+      before do
+        create(:conversation, account: account, inbox: inbox, status: :pending, team: team)
+        create(:conversation, account: account, inbox: inbox, status: :snoozed, assignee: user_2)
+        create(:conversation, account: account, inbox: inbox, status: :resolved, team: team).update_labels('vip')
+        inbox.conversations.open.first.update_labels('vip')
+      end
+
+      it 'conta os 4 status sem o filtro de status nem o de responsável' do
+        result = described_class.new(user_1, { status: 'open', assignee_type: 'me' }).perform
+        expect(result[:status_counts]).to eq({ open: 4, pending: 1, snoozed: 1, resolved: 2 })
+      end
+
+      it 'cada número bate com a lista daquele status, com e sem caixa, time e etiqueta' do
+        [{}, { inbox_id: inbox.id }, { team_id: team.id }, { labels: ['vip'] }].each do |recorte|
+          contagem = described_class.new(user_1, recorte).perform_meta_only[:status_counts]
+          described_class::STATUS_DOS_CHIPS.each do |status|
+            lista = described_class.new(user_1, recorte.merge(status: status, assignee_type: 'all')).perform[:conversations]
+            expect(contagem[status.to_sym]).to eq(lista.length), "#{recorte} #{status}"
+          end
+        end
+      end
+
+      it 'recorta por time e por etiqueta' do
+        expect(described_class.new(user_1, { team_id: team.id }).perform_meta_only[:status_counts])
+          .to eq({ open: 0, pending: 1, snoozed: 0, resolved: 1 })
+        expect(described_class.new(user_1, { labels: ['vip'] }).perform_meta_only[:status_counts])
+          .to eq({ open: 1, pending: 0, snoozed: 0, resolved: 1 })
+      end
+
+      it 'agente sem acesso à caixa não conta; a atribuída a ele conta (ADR 0004)' do
+        create(:conversation, account: account, inbox: restricted_inbox)
+        create(:conversation, account: account, inbox: restricted_inbox, status: :pending)
+        create(:conversation, account: account, inbox: restricted_inbox, status: :pending, assignee: user_1)
+
+        expect(described_class.new(user_1, {}).perform_meta_only[:status_counts])
+          .to eq({ open: 4, pending: 2, snoozed: 1, resolved: 2 })
+        expect(described_class.new(admin, {}).perform_meta_only[:status_counts])
+          .to eq({ open: 5, pending: 3, snoozed: 1, resolved: 2 })
+      end
+
+      it 'o número do status ativo é igual ao all_count (Todas do segmentado)' do
+        result = described_class.new(user_1, { status: 'pending' }).perform
+        expect(result[:status_counts][:pending]).to eq(result[:count][:all_count])
+        expect(result[:count][:all_count]).to eq(1)
+      end
+
+      it 'perform_meta_only devolve os mesmos status_counts que perform' do
+        finder_params = { inbox_id: inbox.id, status: 'snoozed' }
+        expect(described_class.new(user_1, finder_params).perform_meta_only[:status_counts])
+          .to eq(described_class.new(user_1, finder_params).perform[:status_counts])
+      end
+
+      it 'caixa sem conversas devolve zeros' do
+        vazia = create(:inbox, account: account)
+        expect(described_class.new(admin, { inbox_id: vazia.id }).perform_meta_only[:status_counts])
+          .to eq({ open: 0, pending: 0, snoozed: 0, resolved: 0 })
+      end
+
+      it 'com busca (q) não conta por status' do
+        expect(described_class.new(user_1, { q: 'oi' }).perform[:status_counts]).to be_nil
+      end
+
+      it 'conta os 4 status numa consulta só (nenhuma por status nem por linha)' do
+        sqls = []
+        ActiveSupport::Notifications.subscribed(->(*, payload) { sqls << payload[:sql] }, 'sql.active_record') do
+          described_class.new(user_1, { inbox_id: inbox.id }).perform_meta_only
+        end
+        expect(sqls.grep(/FILTER \(WHERE conversations\.status/).size).to eq(1)
+      end
+    end
   end
 end

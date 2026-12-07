@@ -1,7 +1,8 @@
-class ConversationFinder
+class ConversationFinder # rubocop:disable Metrics/ClassLength
   attr_reader :current_user, :current_account, :params
 
   DEFAULT_STATUS = 'open'.freeze
+  STATUS_DOS_CHIPS = %w[open pending snoozed resolved].freeze # ramon: chips de status (D14)
   SORT_OPTIONS = {
     'last_activity_at_asc' => %w[sort_on_last_activity_at asc],
     'last_activity_at_desc' => %w[sort_on_last_activity_at desc],
@@ -53,7 +54,8 @@ class ConversationFinder
         assigned_count: assigned_count,
         unassigned_count: unassigned_count,
         all_count: all_count
-      }
+      },
+      status_counts: contagem_por_status
     }
   end
 
@@ -69,7 +71,8 @@ class ConversationFinder
         assigned_count: assigned_count,
         unassigned_count: unassigned_count,
         all_count: all_count
-      }
+      },
+      status_counts: contagem_por_status
     }
   end
 
@@ -81,11 +84,12 @@ class ConversationFinder
     set_assignee_type
 
     find_all_conversations
-    filter_by_status unless params[:q]
     filter_by_team
     filter_by_labels
     filter_by_query
     filter_by_source_id
+    @recorte_sem_status = @conversations # ramon: recorte dos chips de status (D14)
+    filter_by_status unless params[:q]
   end
 
   def set_inboxes
@@ -164,7 +168,7 @@ class ConversationFinder
   def filter_by_status
     return if params[:status] == 'all'
 
-    @conversations = @conversations.where(status: params[:status] || DEFAULT_STATUS)
+    @conversations = @conversations.where('conversations.status': params[:status] || DEFAULT_STATUS)
   end
 
   def filter_by_team
@@ -203,6 +207,14 @@ class ConversationFinder
       @conversations.unassigned.count,
       @conversations.count
     ]
+  end
+
+  # ramon: Abertas · Pendentes · Adiadas · Resolvidas dos chips (D14), sem status nem responsável, numa consulta só
+  def contagem_por_status
+    return if params[:q]
+
+    filtros = STATUS_DOS_CHIPS.map { |s| Arel.sql("COUNT(*) FILTER (WHERE conversations.status = #{Conversation.statuses[s]})") }
+    STATUS_DOS_CHIPS.map(&:to_sym).zip(@recorte_sem_status.unscope(:order).pick(*filtros) || [0, 0, 0, 0]).to_h
   end
 
   def current_page
