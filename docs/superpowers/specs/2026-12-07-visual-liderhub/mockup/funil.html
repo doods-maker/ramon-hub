@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Funil — LiderHub no hub (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Inter:wght@100..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<script src="lucide.min.js"></script>
+<script src="mock.js"></script>
+<style>
+  /* Só desta tela (6.3 Funil). Só var(--rh-*); componentes vêm da base.css. */
+  body { background: var(--rh-canvas); }
+  .app { display: flex; height: 100vh; min-width: 1100px; }
+
+  .area { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--rh-canvas); }
+
+  /* Cabeçalho 52 */
+  .cab-pag .resumo { font: var(--rh-fw-regular) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-text-3); white-space: nowrap; }
+  /* Busca 224; encolhe até 160 e, abaixo disso, vira só ícone (botão 32) */
+  .area { container: area / inline-size; }
+  .cab-pag .busca { flex: 0 1 224px; min-width: 160px; }
+  .cab-pag .busca input { padding-right: 12px; }
+  .cab-pag .busca-ico { display: none; }
+  @container area (max-width: 1049px) {   /* ~1280 de tela: a busca de 160 não cabe com o resto */
+    .cab-pag .busca { display: none; }
+    .cab-pag .busca-ico { display: inline-flex; }
+  }
+
+  /* Quadro: rolagem horizontal, padding 12 16 (o topo fica 0: a faixa de quadros já dá o respiro), gap 12 */
+  .quadro { position: relative; flex: 1; min-height: 0; display: flex; align-items: stretch; gap: var(--rh-sp-3); padding: 0 16px 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  .quadro > .col { min-height: 0; }
+  .col-corpo { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding-bottom: 2px; margin: 0 -4px; padding-left: 4px; padding-right: 4px; }
+  .col-corpo::-webkit-scrollbar { display: none; }
+  .col-cab .col-t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .col-cab .botoes { display: flex; gap: 0; margin-right: -4px; }
+  .col-al { display: inline-flex; align-items: center; gap: 3px; font: var(--rh-fw-medium) 12px/16px var(--rh-num-font); font-variant-numeric: var(--rh-num); white-space: nowrap; }
+  .col-al svg.lucide { width: 14px; height: 14px; }
+  .col-al.perigo { color: var(--rh-danger-fg); }
+  .col-al.alerta { color: var(--rh-warning-fg); }
+  .soma-b { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 4px; margin-left: -4px; border-radius: var(--rh-radius-xs); font-size: 12px; line-height: 16px; color: var(--rh-text-2); }   /* sobre a coluna: text-2 */
+  .soma-b:hover { background: var(--rh-hover); color: var(--rh-text-1); }
+
+  /* D5 no cabeçalho da coluna: bolinha (padrão) · emoji/tinta trocam para o .chip-etapa da base */
+  html:not([data-d-etapa="bolinha"]) .so-etapa-bolinha,
+  html[data-d-etapa="bolinha"] .so-etapa-chip { display: none !important; }
+  /* D19: o que só existe em cada modo de arrasto */
+  html:not([data-d-arrasto="levantar"]) .so-arrasto-levantar,
+  html:not([data-d-arrasto="tracejado"]) .so-arrasto-tracejado { display: none !important; }
+
+  /* Cartão (LeadCard): anatomia 6.3 */
+  .lc { flex: none; }
+  .lc-l1 { display: flex; align-items: flex-start; gap: 10px; }
+  .lc-l1 > .av { margin-top: 2px; }
+  .lc-l1 > .btn { margin: -2px -4px 0 0; }
+  .lc-nome { display: flex; align-items: center; gap: 6px; min-width: 0; font: var(--rh-fw-semibold) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-text-1); }
+  .lc-l2 { display: flex; align-items: center; gap: 8px; margin-top: 10px; height: 20px; }
+  .lc-valor { font: var(--rh-fw-semibold) 13px/20px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-1); }
+  .lc-tempo { display: inline-flex; align-items: center; gap: 4px; font: 12px/16px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-3); }
+  .lc-l3 { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--rh-text-3); }
+  .lc-l3.atrasado { color: var(--rh-danger-fg); }
+  .lc-sin { display: flex; align-items: center; gap: 10px; margin-top: 8px; height: 20px; }
+  .sin { display: inline-flex; align-items: center; gap: 3px; color: var(--rh-icon); font: var(--rh-fw-medium) 11px/16px var(--rh-num-font); font-variant-numeric: var(--rh-num); }
+  .sin svg.lucide { width: 14px; height: 14px; }
+  .sin b { font-weight: var(--rh-fw-medium); color: var(--rh-text-2); }
+  .sin.prio { gap: 5px; font-family: var(--rh-font-sans); color: var(--rh-text-2); }   /* prioridade única: dot + nome, igual à linha Prioridade do painel */
+  .lc .prog { margin-top: 10px; }
+  .chip .av-ia { --s: 12px; border-radius: 3px !important; }
+  .chip .link { font-size: 12px; }
+  /* Pílula do SLA ao lado do nome: âmbar regressivo · rubi estourado */
+  .sla { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 5px; border-radius: var(--rh-radius-xs); font: var(--rh-fw-medium) 11px/1 var(--rh-num-font); font-variant-numeric: var(--rh-num); flex: none; }
+  .sla svg.lucide { width: 12px; height: 12px; }
+  .sla.restam { background: var(--rh-warning-bg); color: var(--rh-warning-fg); }
+  .sla.estourado { background: var(--rh-danger-bg); color: var(--rh-danger-fg); }
+  /* Filete de risco à esquerda (FILETE do hub): é alerta, continua */
+  .lc.risco-perigo { box-shadow: inset 3px 0 0 var(--rh-danger-fg), var(--rh-shadow-xs); }
+  .lc.risco-alerta { box-shadow: inset 3px 0 0 var(--rh-warning-fg), var(--rh-shadow-xs); }
+
+  /* Arrasto (D19). levantar: clone inclinado com sombra; a vaga de origem fica aberta (espaço vazio); destino sem marcação.
+     tracejado (hoje): imagem nativa do navegador seguindo o cursor + fantasma tracejado no destino. */
+  .flutua { position: absolute; z-index: 5; width: 264px; cursor: grabbing; }
+  .flutua.nativo { opacity: .7; }
+  /* Quadro parado do mockup: a inclinação é um estado, não animação; mantém mesmo com reduced-motion
+     (o Windows com "Mostrar animações" desligado faria a base tirar o giro e esconderia a D19). */
+  .lc.is-drag.flutua { transform: rotate(2deg); }
+  .vaga-origem { flex: none; }
+  .lc.is-drag.fantasma { flex: none; }
+
+  /* ===== Sub-rotas: #hover #recolhida #vazio #vazio-filtro #carregando #lista (sem hash = quadro em arraste) ===== */
+  .col { position: relative; }
+
+  /* #hover — ações do cartão: barra de ícones 28 ghost no canto (pele --rh-card + borda), sem azul cheio.
+     Aparece no hover E no foco de teclado; o checkbox de lote toma o lugar do avatar. */
+  .lc-av { position: relative; flex: none; width: 24px; height: 24px; margin-top: 2px; }
+  .lc-ck { position: absolute; inset: 4px; display: none; place-items: center; border-radius: 4px; border: 1.5px solid var(--rh-border-strong); background: var(--rh-card); }
+  .lc-acoes { position: absolute; top: 8px; right: 8px; z-index: 2; display: none; align-items: center; padding: 1px; background: var(--rh-card); border: 1px solid var(--rh-border); border-radius: var(--rh-radius-sm); box-shadow: var(--rh-shadow-xs); }
+  .lc-acoes .btn-ico { width: 28px; height: 28px; border-radius: var(--rh-radius-xs); }
+  .lc-acoes .btn-ico[aria-expanded="true"] { background: var(--rh-selected); color: var(--rh-text-1); }
+  .lc-acoes .btn-ico[aria-expanded="true"] svg.lucide { color: var(--rh-icon-strong); }
+  .lc:hover .lc-acoes, .lc:focus-within .lc-acoes, .lc.is-hover .lc-acoes, .lc.is-anel .lc-acoes { display: flex; }
+  .lc:hover .lc-ck, .lc:focus-within .lc-ck, .lc.is-hover .lc-ck, .lc.is-anel .lc-ck { display: grid; }
+  .lc:hover .lc-av > .av, .lc:focus-within .lc-av > .av, .lc.is-hover .lc-av > .av, .lc.is-anel .lc-av > .av { visibility: hidden; }
+  .lc.is-drag .lc-acoes, .lc.flutua .lc-acoes, .lc.is-drag .lc-ck, .lc.flutua .lc-ck { display: none !important; }
+  .lc.is-drag .lc-av > .av, .lc.flutua .lc-av > .av { visibility: visible !important; }
+  .lc.is-hover { border-color: var(--rh-border-strong); }
+  /* com as ações à vista, nome e tese truncam antes da barra (nada fica meio escondido embaixo dela) */
+  .lc:hover .lc-l1 > .grow, .lc:focus-within .lc-l1 > .grow, .lc.is-hover .lc-l1 > .grow, .lc.is-anel .lc-l1 > .grow { padding-right: 84px; }
+  /* Menus abertos do mockup (Mover etapa · ⋯ da etapa): .pop.lista da base */
+  .menu-ab { position: absolute; z-index: 6; width: 224px; }
+  .menu-ab .pop-cab { padding: 6px 8px 4px; color: var(--rh-text-3); }
+  .menu-ab .pop-item .dot { width: 8px; height: 8px; }
+  .menu-ab .pop-item .ok { margin-left: auto; color: var(--rh-icon-strong); }
+  .menu-ab .pop-item[aria-checked="true"] { font-weight: var(--rh-fw-semibold); }
+  .menu-ab .pop-item .pop-dica { margin-left: auto; font-size: 11px; color: var(--rh-text-3); }
+  .menu-ab .pop-sep { height: 1px; margin: 4px 0; background: var(--rh-border); }
+
+  /* #recolhida — faixa de 40 com bolinha, contagem e nome girado; clique (ou Enter) expande */
+  .col-rec { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0 12px; background: var(--rh-column); border: 1px solid var(--rh-border); border-radius: var(--rh-radius-lg); cursor: pointer; transition: border-color var(--rh-dur-xs) var(--rh-ease-out); }
+  .col-rec:hover { border-color: var(--rh-border-strong); background: var(--rh-hover); }
+  .col-rec .dot { width: 8px; height: 8px; background: var(--c); }
+  .col-rec-n { font: var(--rh-fw-regular) 12px/16px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-2); }
+  .col-rec-t { writing-mode: vertical-rl; white-space: nowrap; font: var(--rh-fw-semibold) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-text-1); }
+  .col-rec .col-al { writing-mode: horizontal-tb; }
+  .col-rec > .lucide:last-child { margin-top: auto; width: 14px; height: 14px; color: var(--rh-icon); }
+
+  /* #vazio — coluna sem leads (quando há leads em outras colunas): área tracejada leve que convida a arrastar */
+  .col-vazia { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 120px; padding: 16px 12px; border: 1px dashed var(--rh-border-strong); border-radius: var(--rh-radius-md); text-align: center; font-size: 12px; line-height: 16px; color: var(--rh-text-2); }
+  .col-vazia svg.lucide { color: var(--rh-icon); }
+  /* #vazio-filtro — o filtro não achou ninguém: colunas só com o fundo + cartão central com os filtros e "Limpar filtros" */
+  .vazio-filtro { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 400px; z-index: 3; box-shadow: var(--rh-shadow-pop); }
+  .vazio-filtro .vazio { padding: var(--rh-sp-6) var(--rh-sp-4) var(--rh-sp-4); }
+  .vazio-filtro .vazio-p { max-width: 320px; }
+  .filtros-at { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0 16px; }
+  .filtros-at .chip { gap: 4px; padding-right: 2px; }
+  .filtros-at .chip b { font-weight: var(--rh-fw-medium); color: var(--rh-text-1); }
+  .filtros-at .chip button { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; color: var(--rh-icon); }
+  .filtros-at .chip button:hover { background: var(--rh-hover); color: var(--rh-icon-strong); }
+  .filtro-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; border-radius: var(--rh-radius-pill); background: var(--rh-accent); color: var(--rh-on-accent); font: var(--rh-fw-semibold) 11px/1 var(--rh-num-font); }
+
+  /* #carregando — esqueletos com a anatomia do cartão (linha 1, 2, 3 e barra); a etapa já vem do quadro */
+  .esq-lc { flex: none; background: var(--rh-card); border: 1px solid var(--rh-border); border-radius: var(--rh-radius-lg); padding: var(--rh-sp-3); box-shadow: var(--rh-shadow-xs); }
+  .esq-lc .esq-l { display: flex; align-items: center; gap: 10px; }
+  .esq-lc .esq-l + .esq-l { margin-top: 12px; }
+  /* pulso: .esq-pulso da base */
+
+  /* #lista — tabela densa (LeadListView): cabeçalho fixo em --rh-column, linhas de 40, números à direita em --rh-num-font */
+  .lista-wrap { flex: 1; min-height: 0; margin: 0 16px 12px; overflow: auto; background: var(--rh-card); border: 1px solid var(--rh-border); border-radius: var(--rh-radius-lg); scrollbar-width: thin; }
+  .lista-wrap:focus-visible { box-shadow: none; border-color: var(--rh-border-strong); }   /* rolagem focável: o anel fica nas linhas */
+  .tl th { position: sticky; top: 0; z-index: 1; }   /* pele da tabela: .tabela da base */
+  .tl th .ord { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px; margin-left: -4px; border-radius: var(--rh-radius-xs); }
+  .tl th .ord:hover { background: var(--rh-hover); color: var(--rh-text-1); }
+  .tl th .ord[aria-sort] { color: var(--rh-text-1); font-weight: var(--rh-fw-semibold); }
+  .tl th .ord svg.lucide { width: 12px; height: 12px; color: var(--rh-icon-strong); }
+  .tl .dir .ord { margin-left: 0; margin-right: -4px; }
+  .tl .c-ck { width: 40px; padding: 0 0 0 14px; }
+  .tl td.risco-perigo { box-shadow: inset 3px 0 0 var(--rh-danger-fg); }
+  .tl td.risco-alerta { box-shadow: inset 3px 0 0 var(--rh-warning-fg); }
+  .tl .ck { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--rh-border-strong); background: var(--rh-card); }
+  .tl .lead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .tl .lead b { font-weight: var(--rh-fw-medium); color: var(--rh-text-1); overflow: hidden; text-overflow: ellipsis; }
+  .tl .resp { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tl .resp span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .tl .passo { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--rh-text-3); }
+  .tl .passo.atrasado { color: var(--rh-danger-fg); }
+  .tl .valor { font: var(--rh-fw-semibold) 13px/20px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-1); }
+  .tl .idade { font: 12px/16px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-3); }
+  .tl .chip-etapa { max-width: 100%; }
+  .tl .so-etapa-bolinha.lin { display: inline-flex; align-items: center; gap: 8px; color: var(--rh-text-1); }
+  .tl .so-etapa-bolinha.lin .dot { width: 8px; height: 8px; background: var(--c); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" aria-label="Trilho">
+    <span class="rail-logo" aria-label="Ramon Antonio">RA</span>
+    <span class="rail-rot">Internos</span>
+    <a href="#" class="rail-b" aria-label="Conversas"><i data-lucide="messages-square"></i></a>
+    <a href="#" class="rail-b is-ativo" aria-label="Intranet" aria-current="page"><i data-lucide="scale"></i></a>
+    <span class="rail-rot">Externos</span>
+    <a href="#" class="rail-b rail-b-sm" aria-label="AdvBox"><i data-lucide="building-2"></i></a>
+    <a href="#" class="rail-b rail-b-sm" aria-label="Google Agenda"><i data-lucide="calendar"></i></a>
+    <a href="#" class="rail-b rail-b-sm" aria-label="Google Drive"><i data-lucide="folder"></i></a>
+    <button type="button" class="rail-b rail-b-sm" aria-label="Gerenciar atalhos"><i data-lucide="plus" class="i16"></i></button>
+    <button type="button" class="rail-b rail-sino" data-acao="notificacoes" aria-label="Notificações: 4 não lidas" aria-haspopup="dialog" aria-expanded="false"><i data-lucide="bell"></i><span class="rail-cont" aria-hidden="true">4</span></button>
+    <span class="rail-perfil"><span class="av av-32" data-nome="Eduardo Schlata"></span></span>
+  </aside>
+
+  <nav class="menu intranet" aria-label="Intranet">
+    <h2 class="menu-tit">Intranet</h2>
+    <button type="button" class="mg" aria-expanded="true">Operação<i data-lucide="chevron-down"></i></button>
+    <div class="mg-corpo">
+      <a href="#" class="mi"><i data-lucide="layout-dashboard"></i><span class="mi-t">Hoje</span></a>
+      <a href="#" class="mi is-ativo" aria-current="page"><i data-lucide="filter"></i><span class="mi-t">Funil</span></a>
+      <a href="#" class="mi"><i data-lucide="calendar-days"></i><span class="mi-t">Agenda</span></a>
+      <a href="#" class="mi"><i data-lucide="heart-pulse"></i><span class="mi-t">Clientes</span></a>
+    </div>
+    <button type="button" class="mg" aria-expanded="true">Gestão<i data-lucide="chevron-down"></i></button>
+    <div class="mg-corpo">
+      <a href="#" class="mi"><i data-lucide="megaphone"></i><span class="mi-t">Marketing</span></a>
+      <a href="#" class="mi"><i data-lucide="chart-column"></i><span class="mi-t">Resultados</span></a>
+      <a href="#" class="mi"><i data-lucide="headset"></i><span class="mi-t">Atendimento</span></a>
+      <a href="#" class="mi"><i data-lucide="bot"></i><span class="mi-t">Painel dos agentes</span></a>
+      <a href="#" class="mi"><i data-lucide="sliders-horizontal"></i><span class="mi-t">Configurações</span></a>
+    </div>
+    <button type="button" class="mg" aria-expanded="true">Inteligência<i data-lucide="chevron-down"></i></button>
+    <div class="mg-corpo">
+      <a href="#" class="mi"><i data-lucide="sparkles"></i><span class="mi-t">Visão geral</span></a>
+      <a href="#" class="mi"><i data-lucide="route"></i><span class="mi-t">Como atende</span></a>
+      <a href="#" class="mi"><i data-lucide="book-open"></i><span class="mi-t">Teses</span></a>
+      <a href="#" class="mi"><i data-lucide="bot-message-square"></i><span class="mi-t">Assistentes</span></a>
+      <a href="#" class="mi"><i data-lucide="workflow"></i><span class="mi-t">Automações</span></a>
+      <a href="#" class="mi"><i data-lucide="flask-conical"></i><span class="mi-t">Testar</span></a>
+      <a href="#" class="mi"><i data-lucide="history"></i><span class="mi-t">Histórico</span></a>
+    </div>
+  </nav>
+
+  <main class="area">
+    <nav class="cab-comp abas-pag" aria-label="Abas do Funil">
+      <a href="#" class="aba-pag" aria-current="page">Funil</a>
+      <a href="#" class="aba-pag">Radar de prescrição</a>
+      <a href="#" class="aba-pag">Pós-venda</a>
+      <span class="grow"></span>
+      <span class="dados-exemplo"><i data-lucide="flask-conical"></i>Dados de exemplo</span>
+    </nav>
+
+    <header class="cab-pag">
+      <h1 class="t16">Funil</h1>
+      <span class="resumo" id="resumo" data-testid="pipeline-summary"></span>
+      <span class="grow"></span>
+      <label class="busca sm"><i data-lucide="search"></i><input placeholder="Buscar leads…" aria-label="Buscar no funil"></label>
+      <button type="button" class="btn btn-sec btn-ico busca-ico" aria-label="Buscar no funil" title="Buscar"><i data-lucide="search"></i></button>
+      <button type="button" class="btn btn-sec" id="filtros"><i data-lucide="list-filter"></i>Filtros<span class="filtro-n num" id="filtro-n" hidden aria-label="1 filtro ativo">1</span></button>
+      <div class="seg auto" role="group" aria-label="Visão">
+        <button type="button" class="seg-b" aria-pressed="true" data-testid="view-toggle-colunas">Colunas</button>
+        <button type="button" class="seg-b" aria-pressed="false" data-testid="view-toggle-raias">Raias</button>
+        <button type="button" class="seg-b" aria-pressed="false" data-testid="view-toggle-lista">Lista</button>
+      </div>
+      <button type="button" class="btn btn-sec"><i data-lucide="calendar"></i>Últimos 30 dias</button>
+      <button type="button" class="btn btn-ghost"><i data-lucide="download"></i>CSV</button>
+      <button type="button" class="btn btn-pri">Novo lead<i data-lucide="plus"></i></button>
+    </header>
+
+    <div class="quadros">
+      <nav class="fx" style="gap:4px" aria-label="Quadros salvos">
+        <button type="button" class="qd" aria-pressed="true">Todos</button>
+        <button type="button" class="qd" aria-pressed="false">Auxílio-acidente</button>
+        <button type="button" class="qd" aria-pressed="false">Isenção de IR</button>
+        <button type="button" class="qd" aria-pressed="false">Trabalhista</button>
+        <button type="button" class="qd" aria-pressed="false">BPC/LOAS</button>
+      </nav>
+      <span class="grow"></span>
+      <button type="button" class="fila"><i data-lucide="list-todo"></i>Fila do dia</button>
+    </div>
+
+    <div class="quadro" id="quadro" aria-label="Quadro do funil"></div>
+    <div class="lista-wrap" id="lista" hidden aria-label="Lista de leads"></div>
+  </main>
+</div>
+
+<script>
+/* Dados de exemplo. Hoje (no mockup) = 06/12/2026. Valor em R$ inteiros; v: null = "Sem valor".
+   Etapas = Desenho 2 (Eduardo, 07/12; proposta 2026-12-06-proposta-etapas-funil.md): quem atende (IA, SDR, Closer) é o
+   responsável do cartão, não coluna; reunião é próximo passo ("Reunião 10/12 14h · Bruno") e, depois de registrada, o sinal users.
+   r = responsável ('IA' ou nome; Larissa = SDR, Bruno = Closer) · p = próximo passo (null = sem) · atr = atrasado
+   s = sinais [ícone, número, rótulo] · sla = [classe, texto, título] · risco = 'perigo'|'alerta' · iaMoveu
+   pr = prioridade 'alta'|'urgente' (a mesma da linha Prioridade do painel e da conversa; média, baixa e sem prioridade não aparecem no cartão) */
+const ETAPAS = [
+  { id: 'novo', nome: 'Novo', conv: 62, al: [['perigo', 'timer', 1, '1 lead fora do SLA de 1º contato']], leads: [
+    { n: 'Cleber Machado', t: 'Auxílio-acidente · Joinville', v: null, d: 'agora', r: 'IA', p: null, sla: ['restam', '12 min', 'SLA · restam 12 min'] },
+    { n: 'Jéssica Kowalski', t: 'Isenção de IR · Blumenau', v: 4800, d: '1d', r: 'IA', p: 'Ligar 08/12', arrasta: true },
+    { n: 'Marli de Souza', t: 'BPC/LOAS · mãe 68 anos', v: null, d: '2d', r: 'Larissa Prado', p: 'Retomar 09/12' },
+    { n: 'Osmar Fernandes', t: 'Auxílio-doença · Tubarão', v: null, d: '3d', r: 'IA', p: 'Retomar 05/12', atr: true, risco: 'perigo', pr: 'urgente', sla: ['estourado', 'há 2h', 'SLA estourado há 2h'] },
+  ] },
+  { id: 'qualificacao', nome: 'Qualificação', conv: 48, al: [['alerta', 'clock', 1, '1 lead parado há mais de 3 dias']], leads: [
+    { n: 'Rosana Becker', t: 'Auxílio-acidente · Joinville', v: 7200, d: '2d', r: 'Larissa Prado', p: 'Retomar 09/12', pr: 'alta', s: [['file-check', '2/5', 'Documentos recebidos'], ['history', '2', 'Follow-ups feitos']] },
+    { vaga: true },
+    { n: 'Adriano Klein', t: 'Isenção de IR · Blumenau', v: 4800, d: '3d', r: 'Larissa Prado', p: 'Pedir laudo 08/12' },
+    { n: 'Patrícia Hoffmann', t: 'Aposentadoria · Tubarão', v: 6000, d: 'agora', r: 'IA', p: null, iaMoveu: true },
+    { n: 'Valdir Pereira', t: 'Trabalhista · Itajaí', v: null, d: '6d', r: 'IA', p: 'Retomar 04/12', atr: true, risco: 'alerta' },
+  ] },
+  { id: 'proposta', nome: 'Proposta', conv: 58, al: [], leads: [
+    { n: 'Gilmar Schmitt', t: 'Trabalhista · Joinville', v: 9600, d: '1d', r: 'Eduardo Schlata', p: 'Enviar proposta 08/12', s: [['history', '1', 'Follow-ups feitos'], ['users', '', 'Teve reunião (registrada em 05/12)']] },
+    { n: 'Sérgio Wagner', t: 'Isenção de IR · Joinville', v: 4800, d: '2d', r: 'Bruno Teixeira', p: 'Reunião 10/12 14h · Bruno' },
+    { n: 'Denise Rocha', t: 'BPC/LOAS · Tubarão', v: 6000, d: '5d', r: 'Larissa Prado', p: 'Retomar 10/12' },
+    { n: 'Rafael Medeiros', t: 'Trabalhista · Tubarão', v: 12000, d: '5d', r: 'IA', p: 'Retomar 07/12' },
+  ] },
+  { id: 'assinatura', nome: 'Assinatura', conv: 72, al: [], leads: [
+    { n: 'Ivone Bittencourt', t: 'Auxílio-acidente · Blumenau', v: 7200, d: '3d', r: 'IA', p: 'Assinatura no ZapSign', s: [['pen-line', '', 'Contrato enviado no ZapSign']] },
+    { n: 'Luciana Back', t: 'Auxílio-acidente · Itajaí', v: 7200, d: '2d', r: 'Bruno Teixeira', p: 'Ajudar com RG/CNH 09/12', s: [['user-round-check', '', 'Closer atribuído para ajudar com os documentos do contrato']] },
+  ] },
+  { id: 'ultima-chance', nome: 'Última chance', conv: 30, al: [['perigo', 'hourglass', 1, '1 lead com parcelas prescrevendo']], leads: [
+    { n: 'Marcos Hoffmann', t: 'Isenção de IR · Blumenau', v: null, d: '6d', r: 'Eduardo Schlata', p: 'Retomar 02/12', atr: true, risco: 'perigo', s: [['hourglass', '', 'Parcelas prescrevendo']] },
+    { n: 'Neusa Kuhn', t: 'Aposentadoria · Itajaí', v: 6000, d: '8d', r: 'IA', p: 'Retomar 09/12' },
+  ] },
+  { id: 'fechado', nome: 'Fechado', conv: 95, al: [], leads: [
+    { n: 'Edson Ramos', t: 'Auxílio-acidente · Joinville', v: 7200, d: '1d', r: 'Eduardo Schlata', p: 'Boas-vindas 08/12', s: [['badge-check', '', 'Contrato assinado']] },
+    { n: 'Cláudia Martins', t: 'BPC/LOAS · Tubarão', v: 6000, d: '2d', r: 'Eduardo Schlata', p: null },
+  ] },
+  { id: 'documentos', nome: 'Documentos', conv: 88, al: [], leads: [
+    { n: 'João Batista Vieira', t: 'Auxílio-acidente · Itajaí', v: 7200, d: '3d', r: 'IA', p: 'Cobrar laudo 09/12', s: [['file-check', '3/6', 'Documentos recebidos']] },
+    { n: 'Terezinha Luz', t: 'Isenção de IR · Blumenau', v: 4800, d: '4d', r: 'Bruno Teixeira', p: 'Senha gov.br 08/12', s: [['file-check', '4/5', 'Documentos recebidos'], ['user-round-check', '', 'Closer atribuído para ajudar com a senha do gov.br']] },
+  ] },
+  { id: 'juridico', nome: 'Jurídico', conv: null, al: [], leads: [
+    { n: 'Antônio Carlos Bez', t: 'Trabalhista · Tubarão', v: 9600, d: '2d', r: 'Camila Duarte', p: 'Protocolar 11/12' },
+  ] },
+  { id: 'perdido', nome: 'Perdido', conv: null, al: [], leads: [
+    { n: 'Roberto Furtado', t: 'Auxílio-doença · Joinville', v: null, d: '3d', r: 'IA', p: null },
+  ] },
+];
+/* Barra: 6 segmentos = 5 etapas abertas (Novo → Última chance) + Fechado. Documentos e Jurídico = cheia; Perdido = vazia. */
+const NSEG = 6;
+const SEG = { 'novo': 1, 'qualificacao': 2, 'proposta': 3, 'assinatura': 4, 'ultima-chance': 5, 'fechado': 6, 'documentos': 6, 'juridico': 6, 'perdido': 0 };
+
+const reais = (v, cent) => 'R$ ' + v.toLocaleString('pt-BR', cent ? { minimumFractionDigits: 2 } : {});
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const leadsDe = (e) => e.leads.filter((l) => !l.vaga && !l.arrasta);
+const total = () => ETAPAS.reduce((a, e) => a + e.leads.filter((l) => !l.vaga).length, 0);
+
+/* Sub-rotas pelo hash (o mock.js grava data-sub): sem hash = quadro em arraste (D19) · #solto = depois de soltar
+   #hover · #recolhida (Proposta e Assinatura recolhidas) · #vazio (Assinatura sem leads) · #vazio-filtro · #carregando · #lista. Fora do quadro em arraste, a Jéssica volta a ser cartão comum. */
+const SUB = document.documentElement.getAttribute('data-sub') || '';
+const ESTATICO = ['hover', 'recolhida', 'vazio', 'vazio-filtro', 'carregando', 'lista'].includes(SUB);
+if (ESTATICO) {
+  ETAPAS[1].leads = ETAPAS[1].leads.filter((l) => !l.vaga);
+  ETAPAS[0].leads.forEach((l) => { l.arrasta = false; });
+}
+if (SUB === 'hover') {
+  ETAPAS[1].leads[0].hover = true;   // Rosana: mouse em cima + "Mover etapa" aberto
+  ETAPAS[2].leads[0].foco = true;    // Gilmar: foco de teclado (Tab) mostra as mesmas ações
+}
+const RECOLHIDAS = SUB === 'recolhida' ? ['proposta', 'assinatura'] : [];   // as duas do meio, para caberem no print de 1440
+if (SUB === 'vazio') ETAPAS[3].leads = [];   // Assinatura vazia: área tracejada + só a contagem
+if (SUB === 'vazio-filtro') ETAPAS.forEach((e) => { e.leads = []; e.al = []; });
+
+function cartao(l, etapa, extra) {
+  const resp = l.r === 'IA'
+    ? '<span class="av av-20 av-ia" role="img" aria-label="Responsável: IA"><i data-lucide="bot"></i></span>'
+    : `<span class="av av-20" data-nome="${esc(l.r)}" aria-label="Responsável: ${esc(l.r)}"></span>`;
+  const sla = l.sla ? `<span class="sla ${l.sla[0]}" title="${l.sla[2]}" data-testid="sla-pill"><i data-lucide="timer"></i>${l.sla[1]}</span>` : '';
+  const PRIO = { alta: ['var(--rh-warning-fg)', 'Alta'], urgente: ['var(--rh-danger-fg)', 'Urgente'] };
+  const prio = l.pr ? `<span class="sin prio" title="Prioridade: ${PRIO[l.pr][1]}"><span class="dot" style="--c:${PRIO[l.pr][0]}"></span>${PRIO[l.pr][1]}</span>` : '';
+  const sinais = prio + (l.s || []).slice(0, 3).map(([ic, n, rot]) => `<span class="sin" title="${rot}" aria-label="${rot}${n ? ' ' + n : ''}"><i data-lucide="${ic}"></i>${n ? '<b>' + n + '</b>' : ''}</span>`).join('')
+    + (l.iaMoveu ? '<span class="chip"><span class="av av-ia" aria-hidden="true"><i data-lucide="bot"></i></span>IA moveu · <button type="button" class="link">Desfazer</button></span>' : '');
+  const segs = Array.from({ length: NSEG }, (_, i) => `<i${i < SEG[etapa] ? ' class="on"' : ''}></i>`).join('');
+  /* Ações no hover e no foco: Abrir conversa · Mover etapa · Atribuir · ⋯ (Responder agora, Agendar follow-up, Dossiê 30s, Copiar telefone) */
+  const acoes = `<div class="lc-acoes" role="toolbar" aria-label="Ações de ${esc(l.n)}">
+      <button type="button" class="btn btn-ghost btn-ico" aria-label="Abrir conversa" title="Abrir conversa"><i data-lucide="message-square"></i></button>
+      <button type="button" class="btn btn-ghost btn-ico" aria-label="Mover etapa" title="Mover etapa" aria-haspopup="menu" aria-expanded="${l.hover ? 'true' : 'false'}"><i data-lucide="arrow-right-left"></i></button>
+      <button type="button" class="btn btn-ghost btn-ico" aria-label="Atribuir" title="Atribuir" aria-haspopup="menu"><i data-lucide="user-round-plus"></i></button>
+      <button type="button" class="btn btn-ghost btn-ico" aria-label="Mais ações" title="Mais ações" aria-haspopup="menu"><i data-lucide="ellipsis"></i></button>
+    </div>`;
+  const mover = l.hover ? menuMover(etapa) : '';
+  return `<article class="lc${l.risco ? ' risco-' + l.risco : ''}${l.hover ? ' is-hover' : ''}${l.foco ? ' is-anel' : ''}${extra || ''}" tabindex="0" aria-label="${esc(l.n)}, ${esc(l.t)}">
+    <div class="lc-l1">
+      <span class="lc-av"><span class="av av-24" data-nome="${esc(l.n)}" aria-hidden="true"></span><span class="lc-ck" role="checkbox" aria-checked="false" aria-label="Selecionar ${esc(l.n)}"></span></span>
+      <div class="grow"><div class="lc-nome"><span class="trunc">${esc(l.n)}</span>${sla}</div><div class="t12 c3 trunc">${esc(l.t)}</div></div>
+      <button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Abrir conversa com ${esc(l.n)}"><i data-lucide="message-square"></i></button>
+    </div>
+    <div class="lc-l2">${l.v ? `<span class="lc-valor grow" data-testid="lead-value">${reais(l.v)}</span>` : '<span class="t12 c3 grow">Sem valor</span>'}<span class="lc-tempo" title="Tempo nesta etapa"><i data-lucide="clock" class="i12"></i>${l.d}</span>${resp}</div>
+    <div class="lc-l3${l.atr ? ' atrasado' : ''}"><i data-lucide="calendar" class="i12"></i>${l.p ? esc(l.p) + (l.atr ? ' · atrasado' : '') : 'Sem próximo passo'}</div>
+    ${sinais ? `<div class="lc-sin">${sinais}</div>` : ''}
+    <div class="prog" data-etapa="${etapa}" role="img" aria-label="Etapa ${SEG[etapa]} de ${NSEG}">${segs}</div>
+    ${acoes}${mover}
+  </article>`;
+}
+
+/* Menu "Mover etapa" do cartão = o mesmo "Mover etapa ▾" do lote (BulkActionsBar); Fechado, Documentos e Jurídico (ganho, vindo de etapa aberta) abrem a janela de valor; Perdido, a de motivo */
+function menuMover(atual) {
+  const item = (e) => `<button type="button" class="pop-item" role="menuitemradio" aria-checked="${e.id === atual}"><span class="dot" data-etapa="${e.id}"></span>${e.nome}${e.id === atual ? '<i data-lucide="check" class="ok"></i>' : ''}${e.id === 'perdido' ? '<span class="pop-dica">pede motivo</span>' : SEG[e.id] === NSEG ? '<span class="pop-dica">pede valor</span>' : ''}</button>`;
+  const abertas = ETAPAS.filter((e) => SEG[e.id] >= 1 && SEG[e.id] < NSEG);
+  const finais = ETAPAS.filter((e) => !(SEG[e.id] >= 1 && SEG[e.id] < NSEG));
+  return `<div class="pop lista menu-ab" role="menu" aria-label="Mover para" style="top:44px; right:8px">
+    <p class="pop-cab t11">Mover para</p>${abertas.map(item).join('')}<div class="pop-sep"></div>${finais.map(item).join('')}
+  </div>`;
+}
+
+/* Menu ⋯ da etapa (StageHeaderMenu): "Recolher coluna" entra aqui, porque o cabeçalho novo só tem + e ⋯ */
+const MENU_ETAPA = `<div class="pop lista menu-ab" role="menu" aria-label="Opções da etapa Novo" style="top:40px; right:4px">
+  <button type="button" class="pop-item is-ativo" role="menuitem"><i data-lucide="fold-horizontal"></i>Recolher coluna</button>
+  <button type="button" class="pop-item" role="menuitem"><i data-lucide="pencil"></i>Renomear</button>
+  <button type="button" class="pop-item" role="menuitem"><i data-lucide="user-round"></i>Nome para o cliente</button>
+  <div class="pop-sep"></div>
+  <button type="button" class="pop-item" role="menuitemradio" aria-checked="true"><i data-lucide="circle-dot"></i>Etapa normal<i data-lucide="check" class="ok"></i></button>
+  <button type="button" class="pop-item" role="menuitemradio" aria-checked="false"><i data-lucide="trophy"></i>Marcar como ganho</button>
+  <button type="button" class="pop-item" role="menuitemradio" aria-checked="false"><i data-lucide="circle-x"></i>Marcar como perda</button>
+  <div class="pop-sep"></div>
+  <button type="button" class="pop-item perigo" role="menuitem"><i data-lucide="trash-2"></i>Remover etapa</button>
+</div>`;
+
+function coluna(e) {
+  const n = e.leads.filter((l) => !l.vaga).length;
+  const soma = e.leads.reduce((a, l) => a + (l.vaga ? 0 : l.v || 0), 0);
+  const tot = total();
+  const fatia = tot ? Math.round((n / tot) * 100) : 0;
+  const conv = e.conv == null || !n ? '' : ' · ' + e.conv + '%';   // etapa final e coluna com 0 leads: só a contagem (P7: nada de "—")
+  const al = e.al.map(([cls, ic, num, rot]) => `<span class="col-al ${cls}" title="${rot}" aria-label="${rot}"><i data-lucide="${ic}"></i>${num}</span>`).join('');
+  if (RECOLHIDAS.includes(e.id)) {
+    return `<button type="button" class="col-rec" data-etapa="${e.id}" data-testid="stage-expand" title="Expandir coluna" aria-label="Expandir coluna ${e.nome}, ${n} ${n === 1 ? 'lead' : 'leads'}">
+      <span class="dot"></span><span class="col-rec-n" data-testid="stage-count">${n}</span><span class="col-rec-t">${e.nome}</span>${al}<i data-lucide="chevrons-left-right"></i>
+    </button>`;
+  }
+  const corpo = e.leads.map((l) => {
+    /* destino: levantar não marca nada; tracejado mostra o fantasma do hub de hoje */
+    if (l.vaga) return cartao(ETAPAS[0].leads.find((x) => x.arrasta), 'novo', ' is-drag fantasma so-arrasto-tracejado');
+    if (l.arrasta) return '<div class="vaga-origem so-arrasto-levantar" data-alt aria-hidden="true"></div>';
+    return cartao(l, e.id);
+  }).join('') || (SUB === 'vazio' && tot ? '<div class="col-vazia" data-testid="stage-empty"><i data-lucide="hand"></i>Arraste um lead para cá</div>' : '');
+  return `<section class="col" data-etapa="${e.id}" aria-label="${e.nome}">
+    <div class="col-cab">
+      <span class="dot so-etapa-bolinha"></span><span class="col-t so-etapa-bolinha">${e.nome}</span>
+      <span class="chip-etapa so-etapa-chip" data-etapa="${e.id}">${e.nome}</span>
+      <span class="col-n" data-testid="stage-count"><span class="so-pct-conversao" title="Conversão da etapa nos últimos 90 dias">${n}${conv}</span><span class="so-pct-fatia" title="Parte dos leads do quadro">${n}${n ? ' · ' + fatia + '%' : ''}</span></span>
+      <span class="grow"></span>${al}
+      <span class="botoes"><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Novo lead em ${e.nome}"><i data-lucide="plus" class="i14"></i></button><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções da etapa ${e.nome}" aria-haspopup="menu"${SUB === 'recolhida' && e.id === 'novo' ? ' aria-expanded="true" style="background:var(--rh-selected)"' : ''}><i data-lucide="ellipsis" class="i14"></i></button></span>
+    </div>
+    ${SUB === 'recolhida' && e.id === 'novo' ? MENU_ETAPA : ''}
+    <div class="col-corpo">${corpo}</div>
+    <div class="col-rod"><button type="button" class="soma-b" aria-label="Trocar entre Soma e Ponderado">Soma<i data-lucide="chevron-down" class="i12"></i></button><span class="col-soma" data-testid="stage-total">${reais(soma, true)}</span></div>
+  </section>`;
+}
+
+/* #carregando: o quadro (etapas e nomes) já veio; os leads ainda não. Contagem, soma e cartões em esqueleto. */
+const ESQ_N = [3, 2, 3, 2, 2, 2, 2, 1, 1];
+function colunaEsq(e, i) {
+  const card = (k) => `<div class="esq-lc" aria-hidden="true">
+      <div class="esq-l"><span class="esq circ" style="width:24px;height:24px"></span><span class="grow"><span class="esq" style="width:${[62, 48, 70][k % 3]}%"></span><span class="esq" style="width:${[44, 58, 36][k % 3]}%;height:8px;margin-top:6px"></span></span></div>
+      <div class="esq-l"><span class="esq" style="width:64px"></span><span class="grow"></span><span class="esq" style="width:28px"></span><span class="esq circ" style="width:20px;height:20px"></span></div>
+      <div class="esq-l"><span class="esq" style="width:${[52, 40, 60][k % 3]}%;height:8px"></span></div>
+      <div class="esq-l"><span class="esq" style="width:100%;height:4px"></span></div>
+    </div>`;
+  return `<section class="col" data-etapa="${e.id}" aria-label="${e.nome}" aria-busy="true">
+    <div class="col-cab">
+      <span class="dot so-etapa-bolinha"></span><span class="col-t so-etapa-bolinha">${e.nome}</span>
+      <span class="chip-etapa so-etapa-chip" data-etapa="${e.id}">${e.nome}</span>
+      <span class="esq" style="width:40px"></span><span class="grow"></span>
+      <span class="botoes"><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Novo lead em ${e.nome}"><i data-lucide="plus" class="i14"></i></button><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções da etapa ${e.nome}"><i data-lucide="ellipsis" class="i14"></i></button></span>
+    </div>
+    <div class="col-corpo">${Array.from({ length: ESQ_N[i] }, (_, k) => card(i + k)).join('')}</div>
+    <div class="col-rod"><span class="soma-b">Soma<i data-lucide="chevron-down" class="i12"></i></span><span class="esq" style="width:84px"></span></div>
+  </section>`;
+}
+
+/* #lista: mesmos leads, uma linha por lead, na ordem das etapas (ordenado por Etapa ↑) */
+function lista() {
+  const resp = (r) => r === 'IA'
+    ? '<span class="resp"><span class="av av-20 av-ia" aria-hidden="true"><i data-lucide="bot"></i></span><span>IA</span></span>'
+    : `<span class="resp"><span class="av av-20" data-nome="${esc(r)}" aria-hidden="true"></span><span>${esc(r)}</span></span>`;
+  const linhas = ETAPAS.flatMap((e) => e.leads.filter((l) => !l.vaga).map((l, k) => `<tr data-testid="list-row"${e.id === 'qualificacao' && k === 0 ? ' class="is-hover"' : ''}>
+      <td class="c-ck${l.risco ? ' risco-' + l.risco : ''}"><span class="ck" role="checkbox" aria-checked="false" aria-label="Selecionar ${esc(l.n)}" tabindex="0" data-testid="list-select-toggle"></span></td>
+      <td><span class="lead"><span class="av av-24" data-nome="${esc(l.n)}" aria-hidden="true"></span><b>${esc(l.n)}</b>${l.sla ? `<span class="sla ${l.sla[0]}" title="${l.sla[2]}"><i data-lucide="timer"></i>${l.sla[1]}</span>` : ''}</span></td>
+      <td><span class="so-etapa-bolinha lin" data-etapa="${e.id}"><span class="dot"></span>${e.nome}</span><span class="chip-etapa so-etapa-chip" data-etapa="${e.id}">${e.nome}</span></td>
+      <td title="${esc(l.t)}">${esc(l.t.split(' · ')[0])}</td>
+      <td class="dir" data-testid="list-value">${l.v ? `<span class="valor">${reais(l.v)}</span>` : '<span class="t12 c3">Sem valor</span>'}</td>
+      <td>${resp(l.r)}</td>
+      <td><span class="passo${l.atr ? ' atrasado' : ''}"><i data-lucide="calendar" class="i12"></i>${l.p ? esc(l.p) + (l.atr ? ' · atrasado' : '') : 'Sem próximo passo'}</span></td>
+      <td class="dir"><span class="idade">${l.d}</span></td>
+      <td class="c-acao"><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Abrir conversa com ${esc(l.n)}"><i data-lucide="message-square"></i></button></td>
+    </tr>`)).join('');
+  const th = (rot, dir, ord) => `<th${dir ? ' class="dir"' : ''}><button type="button" class="ord"${ord ? ' aria-sort="ascending"' : ''}>${rot}${ord ? '<i data-lucide="chevron-up"></i>' : ''}</button></th>`;
+  return `<table class="tl tabela" data-testid="lead-list">
+    <colgroup><col style="width:40px"><col style="width:240px"><col style="width:139px"><col><col style="width:96px"><col style="width:156px"><col style="width:196px"><col style="width:80px"><col style="width:44px"></colgroup>
+    <thead><tr><th class="c-ck"><span class="ck" role="checkbox" aria-checked="false" aria-label="Selecionar todos"></span></th>${th('Lead')}${th('Etapa', false, true)}${th('Tese')}${th('Valor', true)}${th('Responsável')}${th('Próximo passo')}${th('Na etapa', true)}<th class="c-acao"><span class="sr">Ações</span></th></tr></thead>
+    <tbody>${linhas}</tbody>
+  </table>`;
+}
+
+const quadro = document.getElementById('quadro');
+function desenhar() {
+  const n = total();
+  const soma = ETAPAS.reduce((a, e) => a + e.leads.reduce((b, l) => b + (l.vaga ? 0 : l.v || 0), 0), 0);
+  const resumo = document.getElementById('resumo');
+  if (SUB === 'carregando') {
+    resumo.innerHTML = '<span class="esq" style="display:inline-block;width:132px;vertical-align:middle"></span><span class="sr">Carregando o funil…</span>';
+    quadro.classList.add('carregando', 'esq-pulso');
+    quadro.setAttribute('aria-busy', 'true');
+    quadro.innerHTML = ETAPAS.map(colunaEsq).join('');
+    return;
+  }
+  resumo.innerHTML = SUB === 'vazio-filtro'
+    ? '<span class="num">0</span> de <span class="num">22</span> leads · <span class="num">R$ 0</span>'
+    : `<span class="num">${n}</span> leads · <span class="num">${reais(soma)}</span>`;
+  if (SUB === 'lista') {
+    quadro.hidden = true;
+    const el = document.getElementById('lista');
+    el.hidden = false;
+    el.innerHTML = lista();
+    document.querySelectorAll('.seg-b').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.testid === 'view-toggle-lista')));
+    return;
+  }
+  quadro.innerHTML = ETAPAS.map(coluna).join('');
+  if (SUB === 'vazio-filtro') {
+    quadro.insertAdjacentHTML('beforeend', `<div class="card vazio-filtro" role="status">
+      <div class="vazio">
+        <span class="vazio-ico"><i data-lucide="search-x"></i></span>
+        <p class="vazio-t">Nenhum lead com estes filtros</p>
+        <p class="vazio-p">Os 22 leads do funil ficaram de fora. Tire um filtro ou limpe todos.</p>
+        <div class="filtros-at">
+          <span class="chip">Quadro: <b>Trabalhista</b><button type="button" aria-label="Tirar o filtro Quadro"><i data-lucide="x" class="i12"></i></button></span>
+          <span class="chip">Responsável: <b>Bruno Teixeira</b><button type="button" aria-label="Tirar o filtro Responsável"><i data-lucide="x" class="i12"></i></button></span>
+          <span class="chip">Busca: <b>“Kowalski”</b><button type="button" aria-label="Limpar a busca"><i data-lucide="x" class="i12"></i></button></span>
+        </div>
+        <button type="button" class="btn btn-sec"><i data-lucide="filter-x"></i>Limpar filtros</button>
+      </div>
+    </div>`);
+    const busca = document.querySelector('.cab-pag .busca');
+    busca.querySelector('input').value = 'Kowalski';
+    document.getElementById('filtro-n').hidden = false;
+    document.querySelectorAll('.qd').forEach((q) => q.setAttribute('aria-pressed', String(q.textContent === 'Trabalhista')));
+  }
+  const jess = ETAPAS[0].leads.find((l) => l.arrasta);
+  if (jess) {
+    /* Clone em arraste: sobre a fronteira Novo → Qualificação, à altura do lugar reservado */
+    quadro.insertAdjacentHTML('beforeend',
+      cartao(jess, 'novo', ' is-drag flutua so-arrasto-levantar') + cartao(jess, 'novo', ' flutua nativo so-arrasto-tracejado'));
+    /* offsetTop/Left são relativos ao .quadro (position: relative); pega o que estiver visível no modo atual */
+    const visivel = (sel) => [...quadro.querySelectorAll(sel)].find((el) => el.offsetParent);
+    const fl = quadro.querySelectorAll('.flutua');
+    const alt = visivel('.flutua').offsetHeight || 132;
+    quadro.querySelectorAll('[data-alt]').forEach((el) => { el.style.height = alt + 'px'; });
+    const col2 = quadro.querySelector('.col[data-etapa="qualificacao"]');
+    /* ponto de soltura = logo abaixo do 1º cartão de Qualificação */
+    const ref = col2.querySelector('.col-corpo > .lc');
+    const alvo = ref.offsetTop + ref.offsetHeight + 8;
+    /* levantar: o clone paira sobre o ponto de soltura · tracejado: a imagem nativa fica com o cursor, mais atrás */
+    fl.forEach((f) => {
+      const nativo = f.classList.contains('nativo');
+      f.style.left = (col2.offsetLeft - (nativo ? 200 : 64)) + 'px';
+      f.style.top = (alvo + (nativo ? 260 : -30)) + 'px';
+    });
+    fl.forEach((f) => { f.title = 'Clique para soltar em Qualificação'; f.addEventListener('click', soltar); f.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); soltar(); } }); });
+  }
+}
+/* Soltar: contagem, %, soma e barra mudam na hora, troca seca (sem flash e sem contar número) */
+function soltar() {
+  const novo = ETAPAS[0], qual = ETAPAS[1];
+  const l = novo.leads.find((x) => x.arrasta);
+  novo.leads = novo.leads.filter((x) => x !== l);
+  qual.leads = qual.leads.map((x) => (x.vaga ? Object.assign({}, l, { arrasta: false, d: 'agora', solto: true }) : x));
+  desenhar();
+  if (window.mock) { mock.avatares(quadro); mock.icones(); }
+}
+desenhar();
+// funil.html#solto abre já depois de soltar (print do estado final)
+if (location.hash === '#solto') document.addEventListener('DOMContentLoaded', () => setTimeout(soltar, 0));
+// Trocar de sub-rota (index.html, links) redesenha a página do zero
+window.addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>

@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Automações — LiderHub no hub (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Inter:wght@100..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<script src="lucide.min.js"></script>
+<script src="mock.js"></script>
+<style>
+  /* Só desta tela (6.4). Toda cor/medida vem de --rh-*. */
+  body { min-width: 1100px; overflow-x: auto; }
+  .app { display: flex; height: 100vh; min-height: 640px; }
+  .principal { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .corpo { flex: 1; min-height: 0; display: flex; }
+
+  /* Menu da Intranet (pele do item, estrutura atual: Operação / Gestão / Inteligência) */
+  .menu .mg:first-of-type { margin-top: var(--rh-sp-2); }
+
+  /* Cabeçalho do editor (52) */
+  .cab-pag { padding-right: var(--rh-sp-4); }
+  .voltar { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 6px 0 2px; margin-left: -4px; border-radius: var(--rh-radius-xs); font: var(--rh-fw-medium) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-text-2); }
+  .voltar:hover { background: var(--rh-hover); color: var(--rh-text-1); }
+  .voltar svg.lucide { color: var(--rh-icon); }
+  .barra-v { width: 1px; height: 20px; background: var(--rh-border); flex: none; margin: 0 var(--rh-sp-1); }
+  .nome { flex: none; max-width: 380px; font: var(--rh-fw-semibold) var(--rh-fs-16) var(--rh-font-sans); color: var(--rh-text-1); padding: 2px 6px; margin-left: -6px; border-radius: var(--rh-radius-xs); border: 1px solid transparent; }
+  .nome:hover { border-color: var(--rh-border); }
+  .chip.mono { font-family: var(--rh-font-mono); font-weight: var(--rh-fw-medium); }
+  .chip .dot { background: var(--rh-text-3); }
+  .chip-ok { background: var(--rh-success-bg); color: var(--rh-success-fg); }
+  .ativa { display: inline-flex; align-items: center; gap: var(--rh-sp-2); font: var(--rh-fw-medium) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-text-1); }
+
+  /* Canvas */
+  .tela { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+  /* "Ajustar à tela" ao abrir: com o nó de 440 e padding 16, 5 passos + ramos passam de 900 de altura; o mockup abre a 90%. */
+  .fluxo { position: absolute; top: 24px; left: 50%; width: 676px; margin-left: -338px; transform: scale(.9); transform-origin: 50% 0; }
+  .passo { position: relative; width: 440px; }
+  .no { cursor: pointer; transition: border-color var(--rh-dur-xs) var(--rh-ease-out); }
+  .no:not(.is-sel):hover { border-color: var(--rh-border-strong); }
+  .no > .btn-ico { margin: -2px -4px 0 0; }
+  .no-corpo > p { display: flex; align-items: center; gap: var(--rh-sp-1-5); }
+  .no-corpo > p.txt { display: -webkit-box; }
+  .no-corpo .chip { height: 20px; }
+  /* Conector: seta esmaecida no fim (LiderHub) + rótulo da saída "sim" */
+  .conector::after { content: ""; position: absolute; bottom: 1px; left: 50%; width: 5px; height: 5px; margin-left: -3px; border-right: 1px solid var(--rh-border-strong); border-bottom: 1px solid var(--rh-border-strong); transform: rotate(45deg); }
+  .conector.fim { height: 40px; }
+  .conector.fim::before { bottom: 50%; }
+  .conector.fim::after { display: none; }
+  .saida { position: absolute; left: calc(50% + 20px); top: 50%; transform: translateY(-50%); font: var(--rh-fw-medium) 11px/16px var(--rh-font-mono); color: var(--rh-text-3); }
+  /* Ramo "não" do SE (o hub tem saída sim/não) */
+  .no-caixa { position: relative; }
+  .ramo { position: absolute; left: 440px; top: 50%; height: 0; width: 236px; display: flex; align-items: center; }
+  .ramo-linha { position: relative; width: 32px; height: 1px; background: var(--rh-border-strong); flex: none; }
+  .ramo-linha .saida { left: 6px; top: -18px; transform: none; }
+  .ramo-no { position: relative; flex: 1; display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--rh-card); border: 1px solid var(--rh-border); border-radius: var(--rh-radius-lg); box-shadow: var(--rh-shadow-xs); cursor: pointer; }
+  .ramo-no:hover { border-color: var(--rh-border-strong); }
+  .ramo-no .no-ico { width: 28px; height: 28px; border-radius: var(--rh-radius-sm); }
+  .ramo-no .no-ico svg.lucide { width: 16px; height: 16px; }
+  .ramo-no b { display: block; font: var(--rh-fw-medium) var(--rh-fs-13) var(--rh-font-sans); }
+  .ramo-no span.t12 { display: block; color: var(--rh-text-2); }
+  .ramo-no .no-rot { position: absolute; left: 0; bottom: 100%; }
+  /* Ramos do ESCOLHA (N casos + "outro"): o 1º caso desce pelo eixo; os demais saem do meio
+     do nó para a direita num tronco vertical, um nó compacto de 204 por saída. */
+  .ramos { --h: 54px; position: absolute; left: 440px; top: 50%; width: 236px; margin-top: calc(var(--h) / -2); padding-left: 32px; display: flex; flex-direction: column; gap: 28px; }
+  .ramos::before { content: ""; position: absolute; left: 16px; top: calc(var(--h) / 2); bottom: calc(var(--h) / 2); width: 1px; background: var(--rh-border-strong); }
+  .ramos::after { content: ""; position: absolute; left: 0; top: calc(var(--h) / 2); width: 16px; height: 1px; background: var(--rh-border-strong); }
+  .ramos-item { position: relative; }
+  .ramos-item::before { content: ""; position: absolute; left: -16px; top: 50%; width: 16px; height: 1px; background: var(--rh-border-strong); }
+  .ramos .ramo-no { min-height: var(--h); box-sizing: border-box; }
+  /* Salva sozinho (Editor.vue salvarSeguro + autosave): indicador no lugar do botão "Salvar" */
+  .salvo { display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--rh-sp-1); font-size: 12px; line-height: 16px; color: var(--rh-text-3); }
+  .salvo svg.lucide { color: var(--rh-text-3); }
+
+  /* Ferramentas flutuantes do canvas: pele --rh-surface + borda */
+  .flutua { position: absolute; display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--rh-surface); border: 1px solid var(--rh-border); border-radius: var(--rh-radius-sm); box-shadow: var(--rh-shadow-xs); }
+  .ferr { left: 16px; bottom: 16px; }
+  .ferr .btn { height: 28px; }
+  .ferr .btn-ico { width: 28px; }
+  .ferr .barra-v { height: 16px; }
+  .exemplo { position: absolute; top: 16px; right: 16px; background: var(--rh-surface); }
+  .mapa { right: 16px; bottom: 16px; width: 168px; height: 112px; padding: 0; display: block; overflow: hidden; }
+  .mapa-c { position: absolute; inset: 0; background: var(--rh-canvas); }
+  .mapa-c i { position: absolute; left: 50%; width: 48px; margin-left: -34px; height: 8px; border-radius: 2px; background: var(--rh-border-strong); }
+  .mapa-c i.sel { background: var(--rh-accent); }
+  .mapa-c i.r { margin-left: 18px; width: 22px; }
+  .mapa-v { position: absolute; left: 30px; top: 10px; width: 108px; height: 92px; border: 1px solid var(--rh-text-3); border-radius: 4px; background: var(--rh-accent-tint-weak); }
+
+  /* Painel do passo (340, a mesma coluna do painel lateral) */
+  .painel { width: var(--rh-col-painel); flex: none; display: flex; flex-direction: column; background: var(--rh-surface); border-left: 1px solid var(--rh-border); min-height: 0; }
+  .painel-cab { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--rh-border); flex: none; }
+  .painel-cab .no-ico { width: 32px; height: 32px; border-radius: var(--rh-radius-sm); }
+  .painel-cab .no-ico svg.lucide { width: 16px; height: 16px; }
+  .painel-corpo { flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .painel-rod { display: flex; align-items: center; gap: 4px; padding: 8px 12px; border-top: 1px solid var(--rh-border); flex: none; }
+  .perigo-txt { color: var(--rh-danger-fg) !important; }
+  .perigo-txt svg.lucide { color: var(--rh-danger-fg) !important; }
+  .trava { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--rh-radius-sm); background: var(--rh-warning-bg); font-size: 12px; line-height: 18px; color: var(--rh-text-1); }
+  .trava svg.lucide { color: var(--rh-warning-fg); margin-top: 1px; }
+  .rot { display: block; margin-bottom: 6px; font: var(--rh-fw-medium) var(--rh-fs-12) var(--rh-font-sans); color: var(--rh-text-2); }
+  .sel { display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
+  .sel span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .sel svg.lucide { color: var(--rh-icon); width: 14px; height: 14px; }
+  textarea.campo.texto { height: 172px; resize: none; }
+  .ajuda { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--rh-text-3); }
+  .vars { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .vars .chip { font-family: var(--rh-font-mono); font-weight: var(--rh-fw-regular); cursor: pointer; }
+  .vars .chip:hover { background: var(--rh-selected); color: var(--rh-text-1); }
+  .previa { padding: 12px 12px 0; border-radius: var(--rh-radius-lg); background: var(--rh-canvas); border: 1px solid var(--rh-border-subtle); }
+  .previa .msg { margin-bottom: 12px; }
+  .previa .msg-pilha { max-width: 236px; }
+  .previa .bolha { font-size: 13px; line-height: 20px; padding: 10px 12px; }
+  .previa .bolha-txt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .previa-acoes { display: flex; gap: 6px; margin-top: 6px; }
+
+  /* ===== Sub-rotas: #erro #desligada #executada #lista (sem hash = editor com o passo 3 selecionado) ===== */
+  .no-corpo > .no-erro { display: flex; align-items: flex-start; gap: 4px; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--rh-danger-fg); -webkit-line-clamp: unset; }
+  .no-corpo > .no-erro svg.lucide { margin-top: 2px; }
+  .ativa.is-bloq { color: var(--rh-text-disabled); }
+  /* o motivo fica no lugar do rótulo "Ativa": a chave bloqueada diz por quê, sem depender de tooltip */
+  .motivo { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font: var(--rh-fw-medium) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-danger-fg); }
+  .motivo svg.lucide { color: var(--rh-danger-fg); }
+  .motivo:hover { text-decoration: underline; }
+  html[data-sub="erro"] .nome { flex: 0 1 auto; min-width: 160px; }
+  /* Nenhum passo selecionado fora do editor padrão */
+  html[data-sub="erro"] .no.is-sel, html[data-sub="desligada"] .no.is-sel, html[data-sub="executada"] .no.is-sel { border-color: var(--rh-border); box-shadow: var(--rh-shadow-xs); }
+  html:is([data-sub="erro"], [data-sub="desligada"], [data-sub="executada"]) .mapa-c i.sel { background: var(--rh-border-strong); }
+
+  /* #erro — nó com erro de configuração (e selecionado): borda e anel na cor do erro, texto curto no nó */
+  html[data-sub="erro"] #no-atribuir { border-color: var(--rh-danger-fg); box-shadow: 0 0 0 4px var(--rh-danger-bg); }
+  html[data-sub="erro"] .mapa-c i.m-atribuir { background: var(--rh-danger-fg); }
+  .trava.erro { background: var(--rh-danger-bg); }
+  .trava.erro svg.lucide { color: var(--rh-danger-fg); }
+  .campo.is-erro, .campo.is-erro:hover { border-color: var(--rh-danger-fg); }
+  .ajuda.erro { display: flex; align-items: center; gap: 4px; color: var(--rh-danger-fg); }
+  .ajuda.erro svg.lucide { width: 12px; height: 12px; }
+
+  /* #desligada — chave desligada, nós esmaecidos e faixa "Desligada — nada vai rodar" (neutra: não é erro) */
+  .faixa-off { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 16px; flex: none; background: var(--rh-sunken); border-bottom: 1px solid var(--rh-border); font-size: 13px; line-height: 20px; color: var(--rh-text-2); }
+  .faixa-off svg.lucide { color: var(--rh-text-2); }
+  .faixa-off b { font-weight: var(--rh-fw-semibold); color: var(--rh-text-1); }
+  html[data-sub="desligada"] .fluxo, html[data-sub="desligada"] .mapa-c { opacity: .5; }
+  .execs { display: flex; flex-direction: column; margin: 0 -8px; }
+  .exec { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px; border-radius: var(--rh-radius-sm); }
+  .exec:hover { background: var(--rh-hover); }
+  .exec .grow > b { display: block; font: var(--rh-fw-medium) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-text-1); }
+  .exec .grow > span { display: block; font-size: 12px; line-height: 16px; color: var(--rh-text-3); }
+  .exec time { font: 12px/16px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-3); white-space: nowrap; }
+  .st-ok { color: var(--rh-success-fg); } .st-erro { color: var(--rh-danger-fg); }
+
+  /* #executada — histórico de uma execução: ✓/✗ + hora em cada nó, ramo seguido em --rh-success-fg (2 px), ramo não seguido apagado */
+  .ex { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font: var(--rh-fw-medium) 11px/16px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-3); white-space: nowrap; }
+  .ex.ok svg.lucide { color: var(--rh-success-fg); }
+  .ex.falhou, .ex.falhou svg.lucide { color: var(--rh-danger-fg); }
+  html[data-sub="executada"] .no > .btn-ico { display: none; }
+  html[data-sub="executada"] #no-atribuir { border-color: var(--rh-danger-fg); }
+  html[data-sub="executada"] .nao-seguido, html[data-sub="executada"] .conector.fim { opacity: .35; }
+  html[data-sub="executada"] .conector > button { display: none; }
+  html[data-sub="executada"] .conector.seguido::before { background: var(--rh-success-fg); width: 2px; margin-left: -1px; }
+  html[data-sub="executada"] .conector.seguido::after { border-color: var(--rh-success-fg); }
+  html[data-sub="executada"] .conector.seguido .saida { color: var(--rh-success-fg); font-weight: var(--rh-fw-semibold); }
+  html[data-sub="executada"] .so-editor { display: none !important; }
+  .painel-cab .no-ico.ok-ico { background: var(--rh-success-bg); color: var(--rh-success-fg); }
+  .lead-ex { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--rh-border); border-radius: var(--rh-radius-lg); }
+  .lead-ex .grow > b { display: block; font: var(--rh-fw-medium) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-text-1); }
+  .lead-ex .grow > span { display: block; font-size: 12px; line-height: 16px; color: var(--rh-text-3); }
+  .trilha li { position: relative; padding: 0 0 16px 24px; }
+  .trilha li:last-child { padding-bottom: 0; }
+  .trilha li::before { content: ""; position: absolute; left: 4px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--rh-success-fg); }
+  .trilha li.erro::before { background: var(--rh-danger-fg); }
+  .trilha li.pulou::before { background: var(--rh-card); box-shadow: inset 0 0 0 1.5px var(--rh-border-strong); }
+  .trilha li::after { content: ""; position: absolute; left: 8.5px; top: 19px; bottom: 1px; width: 1px; background: var(--rh-border-strong); }
+  .trilha li:last-child::after { display: none; }
+  .trilha time { float: right; margin-left: 8px; font: 12px/20px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-3); }
+  .trilha b { font: var(--rh-fw-medium) var(--rh-fs-13) var(--rh-font-sans); color: var(--rh-text-1); }
+  .trilha p { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--rh-text-2); }
+  .trilha li.erro p { color: var(--rh-danger-fg); }
+  .trilha li.pulou b, .trilha li.pulou p { color: var(--rh-text-3); }
+
+  /* #lista — Automações (Lista.vue): cabeçalho 52, abas Meus fluxos / Do sistema, 4 números e a tabela */
+  .abas-aut { background: var(--rh-canvas); }
+  .aba-pag .seg-n { margin-left: 6px; color: var(--rh-text-3); }
+  .lista-aut { flex: 1; min-height: 0; overflow: auto; padding: 16px; background: var(--rh-canvas); display: flex; flex-direction: column; gap: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; flex: none; }
+  .kpi { padding: 12px 14px; }
+  .kpi > span { display: block; font-size: 12px; line-height: 16px; color: var(--rh-text-3); }
+  .kpi > b { display: block; margin-top: 4px; font: var(--rh-fw-medium) 20px/28px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-1); }
+  .kpi > b small { font: var(--rh-fw-regular) 12px/16px var(--rh-font-sans); color: var(--rh-text-3); }
+  .kpi > b.perigo { color: var(--rh-danger-fg); }
+  .tab-wrap { flex: none; background: var(--rh-card); border: 1px solid var(--rh-border); border-radius: var(--rh-radius-lg); overflow: hidden; }
+  .ta td { height: 56px; }   /* pele da tabela: .tabela da base */
+  .ta .c-sw { width: 64px; padding-left: 16px; text-overflow: clip; }
+  .ta .fl b { display: block; font-weight: var(--rh-fw-medium); color: var(--rh-text-1); overflow: hidden; text-overflow: ellipsis; }
+  .ta .fl span { display: block; font-size: 12px; line-height: 16px; color: var(--rh-text-3); overflow: hidden; text-overflow: ellipsis; }
+  .ta .gat { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+  .ta .gat svg.lucide { color: var(--rh-node-gatilho); flex: none; }
+  .ta .gat span { overflow: hidden; text-overflow: ellipsis; }
+  .ta .quando { font: 12px/16px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-2); }
+  .ta .quando.perigo { color: var(--rh-danger-fg); }
+  .ta .quando.nunca { font-family: var(--rh-font-sans); color: var(--rh-text-3); }
+  .ta .hoje { font: var(--rh-fw-medium) 13px/20px var(--rh-num-font); font-variant-numeric: var(--rh-num); color: var(--rh-text-1); }
+  .ta .hoje.zero { color: var(--rh-text-3); font-weight: var(--rh-fw-regular); }
+  .st { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 6px; border-radius: var(--rh-radius-xs); font: var(--rh-fw-medium) 12px/16px var(--rh-font-sans); }
+  .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .st.ligada { background: var(--rh-success-bg); color: var(--rh-success-fg); }
+  .st.desligada { background: var(--rh-chip-bg); color: var(--rh-text-2); }
+  .st.erro { background: var(--rh-danger-bg); color: var(--rh-danger-fg); }
+
+  /* ===== Pergunta 8 (decidida em 07/12: no QUANDO; #limite-cabecalho é a alternativa reprovada, só registro) — onde fica o "Limite por dia" (Fluxo#limite_dia: coluna do fluxo, salva na hora, fora da versão) =====
+     #limite-quando: campo no painel do gatilho (QUANDO) + linha no nó. #limite-cabecalho: no cabeçalho, junto da chave. */
+  .no-lim { color: var(--rh-text-3); }
+  .no-lim svg.lucide { color: var(--rh-text-3); }
+  html[data-sub="limite-quando"] .no.is-sel { border-color: var(--rh-border); box-shadow: var(--rh-shadow-xs); }
+  html[data-sub="limite-quando"] #no-quando { border-color: var(--rh-accent); box-shadow: var(--rh-ring); }
+  html[data-sub="limite-quando"] .mapa-c i.sel { background: var(--rh-border-strong); }
+  html[data-sub="limite-quando"] .mapa-c i.m-quando { background: var(--rh-accent); }
+  .marcas { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; }
+  .marca { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: var(--rh-radius-xs); font-size: 13px; color: var(--rh-text-1); cursor: pointer; }
+  .marca:hover { background: var(--rh-hover); }
+  .marca input { width: 16px; height: 16px; margin: 0; accent-color: var(--rh-accent); }
+  .marca svg.lucide { color: var(--rh-icon); }
+  .div-h { height: 1px; background: var(--rh-border); margin: 0 -16px; flex: none; }
+  .lim-linha { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--rh-text-2); }
+  .lim-linha .campo { width: 72px; text-align: center; font-family: var(--rh-num-font); font-variant-numeric: var(--rh-num); }
+  .lim-hoje { margin-left: auto; font-size: 12px; line-height: 16px; color: var(--rh-text-2); white-space: nowrap; }
+  .lim-hoje b { font-weight: var(--rh-fw-medium); color: var(--rh-text-1); }
+  .ao-vivo { display: flex; gap: 8px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--rh-text-2); }
+  .ao-vivo svg.lucide { flex: none; margin-top: 2px; color: var(--rh-icon); }
+
+  /* #limite-cabecalho: chave + limite num grupo só ("vale na hora, sem publicar"). Para caber a 1440 com o menu aberto:
+     o nome encolhe e trunca (mín. 160, nome inteiro no title) e "Só admin" vira só o cadeado (rótulo no title e no aria-label). */
+  .cab-lim .nome { flex: 0 1 auto; min-width: 160px; }
+  .chip-ico { width: 20px; padding: 0; justify-content: center; }
+  .vivo { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 10px; flex: none; border: 1px solid var(--rh-border); border-radius: var(--rh-radius-sm); background: var(--rh-surface); }
+  .vivo .barra-v { height: 16px; margin: 0; }
+  .vivo-lim { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--rh-text-2); white-space: nowrap; }
+  .vivo-lim .campo { width: 44px; height: 24px; padding: 0 4px; text-align: center; font-family: var(--rh-num-font); font-variant-numeric: var(--rh-num); }
+  .lim-in::-webkit-inner-spin-button, .lim-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .lim-in { -moz-appearance: textfield; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Trilho (WorldRail): Intranet ativa -->
+  <aside class="rail" aria-label="Trilho">
+    <span class="rail-logo" aria-label="Ramon Antonio">RA</span>
+    <span class="rail-rot">Internos</span>
+    <a href="#" class="rail-b" aria-label="Conversas"><i data-lucide="messages-square"></i></a>
+    <a href="#" class="rail-b is-ativo" aria-label="Intranet" aria-current="page"><i data-lucide="scale"></i></a>
+    <span class="rail-rot">Externos</span>
+    <a href="#" class="rail-b rail-b-sm" aria-label="AdvBox"><i data-lucide="building-2"></i></a>
+    <a href="#" class="rail-b rail-b-sm" aria-label="Google Agenda"><i data-lucide="calendar"></i></a>
+    <a href="#" class="rail-b rail-b-sm" aria-label="Google Drive"><i data-lucide="folder"></i></a>
+    <button type="button" class="rail-b rail-b-sm" aria-label="Gerenciar atalhos"><i data-lucide="plus" class="i16"></i></button>
+    <button type="button" class="rail-b rail-sino" data-acao="notificacoes" aria-label="Notificações: 4 não lidas" aria-haspopup="dialog" aria-expanded="false"><i data-lucide="bell"></i><span class="rail-cont" aria-hidden="true">4</span></button>
+    <span class="rail-perfil"><span class="av av-32" data-nome="Eduardo Schlata"></span></span>
+  </aside>
+
+  <!-- Menu da Intranet: estrutura de hoje, só a pele muda -->
+  <nav class="menu intranet" aria-label="Intranet">
+    <h2 class="menu-tit">Intranet</h2>
+    <button type="button" class="mg" aria-expanded="false">Operação<i data-lucide="chevron-down"></i></button>
+    <div class="mg-corpo">
+      <a href="#" class="mi"><i data-lucide="layout-dashboard"></i><span class="mi-t">Hoje</span></a>
+      <a href="#" class="mi"><i data-lucide="filter"></i><span class="mi-t">Funil</span></a>
+      <a href="#" class="mi"><i data-lucide="calendar-days"></i><span class="mi-t">Agenda</span></a>
+      <a href="#" class="mi"><i data-lucide="heart-pulse"></i><span class="mi-t">Clientes</span></a>
+    </div>
+    <button type="button" class="mg" aria-expanded="false">Gestão<i data-lucide="chevron-down"></i></button>
+    <div class="mg-corpo">
+      <a href="#" class="mi"><i data-lucide="megaphone"></i><span class="mi-t">Marketing</span></a>
+      <a href="#" class="mi"><i data-lucide="chart-column"></i><span class="mi-t">Resultados</span></a>
+      <a href="#" class="mi"><i data-lucide="headset"></i><span class="mi-t">Atendimento</span></a>
+      <a href="#" class="mi"><i data-lucide="bot"></i><span class="mi-t">Painel dos agentes</span></a>
+      <a href="#" class="mi"><i data-lucide="sliders-horizontal"></i><span class="mi-t">Configurações</span></a>
+    </div>
+    <button type="button" class="mg" aria-expanded="true">Inteligência<i data-lucide="chevron-down"></i></button>
+    <div class="mg-corpo">
+      <a href="#" class="mi"><i data-lucide="sparkles"></i><span class="mi-t">Visão geral</span></a>
+      <a href="#" class="mi"><i data-lucide="route"></i><span class="mi-t">Como atende</span></a>
+      <a href="#" class="mi"><i data-lucide="book-open"></i><span class="mi-t">Teses</span></a>
+      <a href="#" class="mi"><i data-lucide="bot-message-square"></i><span class="mi-t">Assistentes</span></a>
+      <a href="#" class="mi is-ativo" aria-current="page"><i data-lucide="workflow"></i><span class="mi-t">Automações</span><span class="mi-n">12</span></a>
+      <a href="#" class="mi"><i data-lucide="flask-conical"></i><span class="mi-t">Testar</span></a>
+      <a href="#" class="mi"><i data-lucide="history"></i><span class="mi-t">Histórico</span></a>
+    </div>
+  </nav>
+
+  <main class="principal">
+    <!-- Cabeçalho do editor, 52 -->
+    <header class="cab-pag" data-telas="padrao erro desligada limite-quando">
+      <a href="#lista" class="voltar"><i data-lucide="chevron-left"></i>Automações</a>
+      <span class="barra-v" aria-hidden="true"></span>
+      <span class="nome trunc" role="textbox" tabindex="0" aria-label="Nome do fluxo">Contrato assinado: pedir documentos</span>
+      <span class="chip mono" title="Versão no ar" data-telas="padrao desligada limite-quando">v3</span>
+      <span class="chip" data-telas="padrao desligada limite-quando"><span class="dot"></span>Rascunho</span>
+      <span class="chip" data-telas="erro" title="Rascunho · nunca publicado"><span class="dot"></span>Nunca publicado</span>
+      <span class="chip" title="Só administradores editam automações"><i data-lucide="lock"></i>Só admin</span>
+      <span class="grow"></span>
+      <span class="ativa" data-telas="padrao limite-quando"><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Ativa"></button>Ativa</span>
+      <span class="ativa" data-telas="desligada"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Ativa"></button>Desligada</span>
+      <span class="ativa is-bloq" data-telas="erro"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Ativa" aria-describedby="motivo-ativar" disabled title="Corrija o passo com erro e publique para ativar"></button><button type="button" class="motivo" id="motivo-ativar" title="Para ativar, corrija 1 passo marcado em vermelho no quadro e publique. Clique para ir até ele."><i data-lucide="circle-alert" class="i14"></i>Corrija 1 passo</button></span>
+      <span class="barra-v" aria-hidden="true"></span>
+      <button type="button" class="btn btn-ghost btn-ico" aria-label="Versões"><i data-lucide="history"></i></button>
+      <button type="button" class="btn btn-ghost" title="Testar com um lead…"><i data-lucide="flask-conical"></i>Testar</button>
+      <span class="salvo" role="status" title="O editor salva sozinho a cada alteração"><i data-lucide="check" class="i12"></i>Salvo</span>
+      <button type="button" class="btn btn-pri" data-telas="padrao desligada limite-quando"><i data-lucide="upload"></i>Publicar v4</button>
+      <button type="button" class="btn btn-pri" data-telas="erro" disabled title="Antes de publicar, corrija: 1 passo marcado em vermelho no quadro."><i data-lucide="upload"></i>Publicar v1</button>
+    </header>
+
+    <!-- #limite-cabecalho (pergunta 8, opção "no cabeçalho"): o limite fica junto da chave, num grupo só.
+         Os dois valem na hora, sem publicar (Fluxo#ativo e Fluxo#limite_dia são colunas do fluxo, fora da versão). -->
+    <header class="cab-pag cab-lim" data-telas="limite-cabecalho">
+      <a href="#lista" class="voltar"><i data-lucide="chevron-left"></i>Automações</a>
+      <span class="barra-v" aria-hidden="true"></span>
+      <span class="nome trunc" role="textbox" tabindex="0" aria-label="Nome do fluxo" title="Contrato assinado: pedir documentos">Contrato assinado: pedir documentos</span>
+      <span class="chip mono" title="Versão no ar">v3</span>
+      <span class="chip"><span class="dot"></span>Rascunho</span>
+      <span class="chip chip-ico" role="img" aria-label="Só admin" title="Só admin: só administradores editam automações"><i data-lucide="lock"></i></span>
+      <span class="grow"></span>
+      <div class="vivo" role="group" aria-label="Valem na hora, sem publicar" title="Valem na hora, sem publicar">
+        <span class="ativa"><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Ativa"></button>Ativa</span>
+        <span class="barra-v" aria-hidden="true"></span>
+        <label class="vivo-lim" title="Limite por dia: no máximo 20 execuções por dia. Hoje: 7 de 20. Zera à meia-noite; testes com um lead não contam. Vazio = sem limite.">até<input class="campo lim-in" type="number" min="1" value="20" aria-label="Limite de execuções por dia (hoje: 7 de 20)">/dia</label>
+      </div>
+      <span class="barra-v" aria-hidden="true"></span>
+      <button type="button" class="btn btn-ghost btn-ico" aria-label="Versões"><i data-lucide="history"></i></button>
+      <button type="button" class="btn btn-ghost" title="Testar com um lead…"><i data-lucide="flask-conical"></i>Testar</button>
+      <span class="salvo" role="status" title="O editor salva sozinho a cada alteração"><i data-lucide="check" class="i12"></i>Salvo</span>
+      <button type="button" class="btn btn-pri"><i data-lucide="upload"></i>Publicar v4</button>
+    </header>
+
+    <!-- #executada: cabeçalho da execução (Execucao.vue) -->
+    <header class="cab-pag" data-telas="executada">
+      <a href="#lista" class="voltar"><i data-lucide="chevron-left"></i>Automações</a>
+      <span class="barra-v" aria-hidden="true"></span>
+      <h1 class="t16 trunc" style="flex:none">Execução #4821</h1>
+      <span class="chip chip-perigo mono"><i data-lucide="circle-x"></i>falhou</span>
+      <span class="chip mono" title="Versão que rodou">v3</span>
+      <span class="t12 c3 num">04/12 18:20:04 → 18:20:06</span>
+      <span class="chip" title="Histórico: nada aqui muda o fluxo"><i data-lucide="eye"></i>Só leitura</span>
+      <span class="grow"></span>
+      <span class="t12 c3 trunc">Contrato assinado: pedir documentos</span>
+      <a href="#" class="btn btn-sec"><i data-lucide="pencil"></i>Voltar a editar</a>
+    </header>
+
+    <!-- #lista: Automações (Lista.vue) -->
+    <header class="cab-pag" data-telas="lista">
+      <h1 class="t16" style="flex:none">Automações</h1>
+      <span class="t13 c3 trunc">o que o hub faz sozinho — tudo que chega ao cliente sai como rascunho</span>
+      <span class="grow"></span>
+      <label class="busca sm" style="flex:0 1 224px"><i data-lucide="search"></i><input placeholder="Buscar fluxo…" aria-label="Buscar fluxo"></label>
+      <button type="button" class="btn btn-pri">Novo fluxo<i data-lucide="plus"></i></button>
+    </header>
+    <nav class="cab-comp abas-pag abas-aut" data-telas="lista" aria-label="Fluxos">
+      <a href="#lista" class="aba-pag" aria-current="page">Meus fluxos<span class="seg-n">12</span></a>
+      <a href="#lista" class="aba-pag">Do sistema<span class="seg-n">9</span></a>
+      <span class="grow"></span>
+      <span class="dados-exemplo"><i data-lucide="flask-round"></i>Dados de exemplo</span>
+    </nav>
+
+    <!-- #desligada: faixa logo abaixo do cabeçalho -->
+    <div class="faixa-off" data-telas="desligada" role="status">
+      <i data-lucide="power-off"></i><b>Desligada — nada vai rodar.</b><span class="trunc">Contratos assinados enquanto ela estiver desligada não passam por este fluxo.</span>
+      <span class="grow"></span>
+      <button type="button" class="btn btn-sec btn-xs"><i data-lucide="power"></i>Ligar</button>
+    </div>
+
+    <div class="corpo" data-telas="padrao erro desligada executada limite-cabecalho limite-quando">
+      <!-- Canvas com grade de pontos de 24 -->
+      <section class="tela canvas-pontos" aria-label="Quadro do fluxo">
+        <span class="dados-exemplo exemplo"><i data-lucide="flask-round"></i>Dados de exemplo</span>
+
+        <div class="fluxo">
+          <!-- QUANDO -->
+          <div class="passo">
+            <p class="no-rot">Quando</p>
+            <div class="no" id="no-quando" tabindex="0">
+              <span class="no-ico" data-tipo="gatilho"><i data-lucide="signature"></i></span>
+              <div class="no-corpo"><b>Contrato assinado (ZapSign)</b><p>Só na caixa <span class="chip"><i data-lucide="inbox"></i>Comercial</span></p><p class="t12 no-lim" data-telas="limite-quando" title="Limite por dia: hoje 7 de 20"><i data-lucide="gauge" class="i12"></i><span>até <span class="num">20</span> por dia · <span class="num">7</span> hoje</span></p></div>
+              <button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções do passo"><i data-lucide="ellipsis" class="i14"></i></button><span class="ex ok" data-telas="executada" title="Rodou às 18:20:04"><span>18:20:04</span><i data-lucide="circle-check"></i></span>
+            </div>
+          </div>
+          <div class="conector seguido"><button type="button" aria-label="Adicionar passo"><i data-lucide="plus"></i></button></div>
+
+          <!-- SE (com saída "não") -->
+          <div class="passo">
+            <p class="no-rot">Se</p>
+            <div class="no-caixa">
+            <div class="no" tabindex="0">
+              <span class="no-ico" data-tipo="condicao"><i data-lucide="filter"></i></span>
+              <div class="no-corpo"><b>Etiqueta do lead</b><p>contém <span class="tag" style="--c:#EA580C">Auxílio-acidente</span></p></div>
+              <button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções do passo"><i data-lucide="ellipsis" class="i14"></i></button><span class="ex ok" data-telas="executada" title="Rodou às 18:20:04"><span>18:20:04</span><i data-lucide="circle-check"></i></span>
+            </div>
+            <div class="ramo nao-seguido">
+              <span class="ramo-linha" aria-hidden="true"><span class="saida">não</span></span>
+              <div class="ramo-no" tabindex="0" aria-label="Senão: parar">
+                <p class="no-rot">Senão</p>
+                <span class="no-ico" data-tipo="esperar"><i data-lucide="octagon-x"></i></span>
+                <span><b>Parar</b><span class="t12">Encerra a execução aqui.</span></span>
+              </div>
+            </div>
+            </div>
+          </div>
+          <div class="conector seguido"><span class="saida">sim</span><button type="button" aria-label="Adicionar passo"><i data-lucide="plus"></i></button></div>
+
+          <!-- ENTÃO · 1 (selecionado) -->
+          <div class="passo">
+            <p class="no-rot">Então · 1</p>
+            <div class="no is-sel" tabindex="0" aria-current="true">
+              <span class="no-ico" data-tipo="mensagem"><i data-lucide="send"></i></span>
+              <div class="no-corpo"><b>Pedir documentos do auxílio-acidente</b><p class="txt">Oi, {nome}! Aqui é da Ramon Antonio Advogados. Recebemos o seu contrato assinado, obrigado pela confiança. Para começarmos, precisamos destes documentos…</p><div class="no-aviso"><i data-lucide="file-pen-line" class="i12"></i>Vai como rascunho: alguém da equipe envia.</div></div>
+              <button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções do passo"><i data-lucide="ellipsis" class="i14"></i></button><span class="ex ok" data-telas="executada" title="Rodou às 18:20:05"><span>18:20:05</span><i data-lucide="circle-check"></i></span>
+            </div>
+          </div>
+          <div class="conector seguido"><button type="button" aria-label="Adicionar passo"><i data-lucide="plus"></i></button></div>
+
+          <!-- ESCOLHA por valor (fluxo.js: N casos + "outro"). 1º caso desce; os outros saem à direita -->
+          <div class="passo">
+            <p class="no-rot">Escolha</p>
+            <div class="no-caixa">
+            <div class="no" tabindex="0">
+              <span class="no-ico" data-tipo="condicao"><i data-lucide="git-fork"></i></span>
+              <div class="no-corpo"><b>Escolha por valor</b><p>pela <span class="chip"><i data-lucide="megaphone"></i>Origem</span> · 3 casos + outro</p></div>
+              <button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções do passo"><i data-lucide="ellipsis" class="i14"></i></button><span class="ex ok" data-telas="executada" title="Rodou às 18:20:05"><span>18:20:05</span><i data-lucide="circle-check"></i></span>
+            </div>
+            <div class="ramos nao-seguido">
+              <div class="ramos-item">
+                <div class="ramo-no" tabindex="0" aria-label="Caso Indicação: atribuir a Camila Rocha">
+                  <p class="no-rot">Caso · Indicação</p>
+                  <span class="no-ico" data-tipo="atribuir"><i data-lucide="user-plus"></i></span>
+                  <span><b>Atribuir a uma pessoa</b><span class="t12">Camila Rocha · advogada</span></span>
+                </div>
+              </div>
+              <div class="ramos-item">
+                <div class="ramo-no" tabindex="0" aria-label="Caso Balcão: mover etapa para Documentos">
+                  <p class="no-rot">Caso · Balcão</p>
+                  <span class="no-ico" data-tipo="etapa"><i data-lucide="kanban"></i></span>
+                  <span><b>Mover etapa</b><span class="t12">para Documentos</span></span>
+                </div>
+              </div>
+              <div class="ramos-item">
+                <div class="ramo-no" tabindex="0" aria-label="Outro: parar">
+                  <p class="no-rot">Outro</p>
+                  <span class="no-ico" data-tipo="esperar"><i data-lucide="octagon-x"></i></span>
+                  <span><b>Parar</b><span class="t12">Nenhum caso bateu.</span></span>
+                </div>
+              </div>
+            </div>
+            </div>
+          </div>
+          <div class="conector seguido"><span class="saida">anúncio</span><button type="button" aria-label="Adicionar passo"><i data-lucide="plus"></i></button></div>
+
+          <!-- ENTÃO · 2 -->
+          <div class="passo">
+            <p class="no-rot">Então · 2</p>
+            <div class="no" id="no-atribuir" tabindex="0">
+              <span class="no-ico" data-tipo="atribuir"><i data-lucide="user-plus"></i></span>
+              <div class="no-corpo"><b>Atribuir a uma pessoa</b>
+                <p data-telas="padrao desligada executada limite-cabecalho limite-quando"><span class="av av-20" data-nome="Larissa Prado"></span>Larissa Prado<span class="c3">· SDR</span></p>
+                <p data-telas="erro" class="c3">Ninguém escolhido</p>
+                <p class="no-erro" data-telas="erro"><i data-lucide="circle-alert" class="i12"></i>Falta preencher a pessoa.</p>
+                <p class="no-erro" data-telas="executada"><i data-lucide="circle-x" class="i12"></i>Não consegui atribuir: Larissa Prado não está na caixa Comercial.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções do passo"><i data-lucide="ellipsis" class="i14"></i></button><span class="ex falhou" data-telas="executada" title="Falhou às 18:20:06"><span>18:20:06</span><i data-lucide="circle-x"></i></span>
+            </div>
+          </div>
+          <div class="conector fim"><button type="button" aria-label="Adicionar passo no fim"><i data-lucide="plus"></i></button></div>
+        </div>
+
+        <!-- Ferramentas: adicionar + zoom (como hoje, pele nova) -->
+        <div class="flutua ferr" role="toolbar" aria-label="Ferramentas do quadro">
+          <button type="button" class="btn btn-ghost btn-xs so-editor"><i data-lucide="plus"></i>Adicionar passo</button>
+          <span class="barra-v so-editor" aria-hidden="true"></span>
+          <button type="button" class="btn btn-ghost btn-ico" aria-label="Afastar"><i data-lucide="minus"></i></button>
+          <span class="t12 c2 num" style="width:36px; text-align:center">90%</span>
+          <button type="button" class="btn btn-ghost btn-ico" aria-label="Aproximar"><i data-lucide="plus"></i></button>
+          <button type="button" class="btn btn-ghost btn-ico" aria-label="Ajustar à tela"><i data-lucide="maximize"></i></button>
+        </div>
+        <!-- Minimapa -->
+        <div class="flutua mapa" aria-label="Minimapa" role="img">
+          <div class="mapa-c">
+            <i class="m-quando" style="top:16px"></i><i style="top:32px"></i><i class="r" style="top:32px"></i>
+            <i class="sel" style="top:48px; height:11px"></i><i style="top:68px"></i><i class="r" style="top:66px; height:5px"></i><i class="r" style="top:73px; height:5px"></i><i class="r" style="top:80px; height:5px"></i><i class="m-atribuir" style="top:88px"></i>
+          </div>
+          <span class="mapa-v"></span>
+        </div>
+      </section>
+
+      <!-- Painel do passo selecionado -->
+      <aside class="painel" aria-label="Configurar passo" data-telas="padrao limite-cabecalho">
+        <div class="painel-cab">
+          <span class="no-ico" data-tipo="mensagem"><i data-lucide="send"></i></span>
+          <div class="grow">
+            <b class="t14 w6" style="display:block">Rascunho com texto fixo</b>
+            <span class="t12 c3">Mensagem ao cliente · passo 3</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-ico" aria-label="Fechar painel"><i data-lucide="x"></i></button>
+        </div>
+
+        <div class="painel-corpo">
+          <div class="trava" role="note">
+            <i data-lucide="shield-check"></i>
+            <span>Sai como nota <b>RASCUNHO</b> na conversa. Quem envia é uma pessoa.</span>
+          </div>
+
+          <label>
+            <span class="rot">Nome do passo (opcional)</span>
+            <input class="campo" value="Pedir documentos do auxílio-acidente">
+          </label>
+
+          <div>
+            <span class="rot" id="rot-onde">Onde o rascunho fica</span>
+            <button type="button" class="campo sel" aria-labelledby="rot-onde" aria-haspopup="listbox"><span>Na conversa (ou nas notas do lead, sem conversa)</span><i data-lucide="chevrons-up-down"></i></button>
+          </div>
+
+          <div>
+            <label class="rot" for="texto">Texto</label>
+            <textarea id="texto" class="campo texto">Oi, {nome}! Aqui é da Ramon Antonio Advogados. Recebemos o seu contrato assinado, obrigado pela confiança.
+
+Para começarmos, precisamos destes documentos:
+• RG ou CNH
+• Comprovante de residência
+• CAT, se você tiver
+• Laudos e atestados do acidente
+
+Pode mandar foto por aqui mesmo.</textarea>
+            <p class="ajuda">Clique numa variável para inserir no texto.</p>
+            <div class="vars">
+              <button type="button" class="chip">{nome}</button>
+              <button type="button" class="chip">{nome_completo}</button>
+              <button type="button" class="chip">{responsavel}</button>
+              <button type="button" class="chip">{tese}</button>
+              <button type="button" class="chip">{etapa}</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="rot">Como chega na conversa</span>
+            <div class="previa">
+              <div class="msg msg-out msg-nota">
+                <div class="msg-pilha">
+                  <div class="bolha"><span class="bolha-rot">Rascunho · Automação</span><span class="bolha-txt">Oi, Gilmar! Aqui é da Ramon Antonio Advogados. Recebemos o seu contrato assinado, obrigado pela confiança.</span><span class="bolha-meta num">09:12</span></div>
+                  <div class="previa-acoes"><button type="button" class="btn btn-sec btn-xs">Descartar</button><button type="button" class="btn btn-pri btn-xs" title="O texto entra na caixa de resposta para a pessoa revisar e enviar"><i data-lucide="text-cursor-input" class="i12"></i>Colocar na resposta</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="painel-rod">
+          <button type="button" class="btn btn-ghost btn-xs"><i data-lucide="copy"></i>Duplicar</button>
+          <span class="grow"></span>
+          <button type="button" class="btn btn-ghost btn-xs perigo-txt"><i data-lucide="trash-2"></i>Excluir passo</button>
+        </div>
+      </aside>
+
+      <!-- #erro: painel do passo com erro de configuração -->
+      <aside class="painel" aria-label="Configurar passo" data-telas="erro">
+        <div class="painel-cab">
+          <span class="no-ico" data-tipo="atribuir"><i data-lucide="user-plus"></i></span>
+          <div class="grow">
+            <b class="t14 w6" style="display:block">Atribuir a uma pessoa</b>
+            <span class="t12 c3">Responsável do lead · passo 5</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-ico" aria-label="Fechar painel"><i data-lucide="x"></i></button>
+        </div>
+        <div class="painel-corpo">
+          <div class="trava erro" role="alert">
+            <i data-lucide="circle-alert"></i>
+            <span><b>Falta preencher a pessoa.</b> Enquanto isso, o fluxo não pode ser publicado nem ligado.</span>
+          </div>
+          <label>
+            <span class="rot">Nome do passo (opcional)</span>
+            <input class="campo" placeholder="Atribuir a uma pessoa">
+          </label>
+          <div>
+            <span class="rot" id="rot-pessoa">Pessoa</span>
+            <button type="button" class="campo sel is-erro" aria-labelledby="rot-pessoa" aria-haspopup="listbox" aria-invalid="true" aria-describedby="err-pessoa"><span class="c3">Escolha quem recebe o lead</span><i data-lucide="chevrons-up-down"></i></button>
+            <p class="ajuda erro" id="err-pessoa"><i data-lucide="circle-alert"></i>Escolha uma pessoa.</p>
+          </div>
+        </div>
+        <div class="painel-rod">
+          <button type="button" class="btn btn-ghost btn-xs"><i data-lucide="copy"></i>Duplicar</button>
+          <span class="grow"></span>
+          <button type="button" class="btn btn-ghost btn-xs perigo-txt"><i data-lucide="trash-2"></i>Excluir passo</button>
+        </div>
+      </aside>
+
+      <!-- #limite-quando (pergunta 8, opção "no passo QUANDO"): painel do gatilho com o campo "Limite por dia".
+           Os campos de cima vão para o rascunho e só valem ao publicar; o limite é do fluxo e vale na hora (dito no campo). -->
+      <aside class="painel" aria-label="Configurar gatilho" data-telas="limite-quando">
+        <div class="painel-cab">
+          <span class="no-ico" data-tipo="gatilho"><i data-lucide="signature"></i></span>
+          <div class="grow">
+            <b class="t14 w6" style="display:block">Contrato assinado (ZapSign)</b>
+            <span class="t12 c3">Gatilho · passo 1</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-ico" aria-label="Fechar painel"><i data-lucide="x"></i></button>
+        </div>
+        <div class="painel-corpo">
+          <label>
+            <span class="rot">Nome do passo (opcional)</span>
+            <input class="campo" placeholder="Contrato assinado (ZapSign)">
+          </label>
+          <div>
+            <span class="rot" id="rot-quando">Quando roda</span>
+            <button type="button" class="campo sel" aria-labelledby="rot-quando" aria-haspopup="listbox"><span>Contrato assinado (ZapSign)</span><i data-lucide="chevrons-up-down"></i></button>
+          </div>
+          <div>
+            <span class="rot" id="rot-caixas">Só nestas caixas</span>
+            <div class="marcas" role="group" aria-labelledby="rot-caixas">
+              <label class="marca"><input type="checkbox" checked><i data-lucide="inbox" class="i14"></i>Comercial</label>
+              <label class="marca"><input type="checkbox"><i data-lucide="inbox" class="i14"></i>Escritório</label>
+            </div>
+            <p class="ajuda">Nenhuma marcada = todas as caixas.</p>
+          </div>
+          <div class="div-h" aria-hidden="true"></div>
+          <div>
+            <label class="rot" for="lim-quando">Limite por dia</label>
+            <div class="lim-linha">
+              <input id="lim-quando" class="campo lim-in" type="number" min="1" value="20" aria-describedby="lim-hoje lim-vivo">
+              <span>execuções por dia</span>
+              <span class="lim-hoje" id="lim-hoje">Hoje: <b class="num">7</b> de <span class="num">20</span></span>
+            </div>
+            <p class="ajuda">Chegou no limite, o fluxo não roda mais até a meia-noite. Testes com um lead não contam. Vazio = sem limite.</p>
+            <p class="ao-vivo" id="lim-vivo"><i data-lucide="zap" class="i12"></i><span>Vale para o fluxo inteiro e na hora, sem publicar (como a chave "Ativa").</span></p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- #desligada: nenhum passo selecionado → execuções recentes -->
+      <aside class="painel" aria-label="Execuções recentes" data-telas="desligada">
+        <div class="painel-cab">
+          <span class="no-ico"><i data-lucide="history" style="color:var(--rh-icon)"></i></span>
+          <div class="grow">
+            <b class="t14 w6" style="display:block">Execuções recentes</b>
+            <span class="t12 c3">Clique num passo para configurar.</span>
+          </div>
+        </div>
+        <div class="painel-corpo">
+          <ul class="execs">
+            <li><a href="#executada" class="exec"><i data-lucide="circle-x" class="st-erro"></i><span class="grow"><b>Gilmar Souza</b><span>Falhou em Atribuir a uma pessoa</span></span><time>04/12 18:20</time></a></li>
+            <li><a href="#executada" class="exec"><i data-lucide="circle-check" class="st-ok"></i><span class="grow"><b>João Batista Vieira</b><span>Concluída · 5 passos</span></span><time>04/12 15:02</time></a></li>
+            <li><a href="#executada" class="exec"><i data-lucide="circle-check" class="st-ok"></i><span class="grow"><b>Terezinha Luz</b><span>Concluída · parou no Senão</span></span><time>03/12 10:47</time></a></li>
+            <li><a href="#executada" class="exec"><i data-lucide="circle-check" class="st-ok"></i><span class="grow"><b>Edson Ramos</b><span>Concluída · 5 passos</span></span><time>02/12 16:31</time></a></li>
+          </ul>
+          <p class="aviso"><b>Desligada desde 04/12 às 18:22.</b> Ligue de novo quando o passo que falhou estiver certo.</p>
+        </div>
+      </aside>
+
+      <!-- #executada: log da execução (Execucao.vue → "Caminho percorrido") -->
+      <aside class="painel" aria-label="Caminho percorrido" data-telas="executada">
+        <div class="painel-cab">
+          <span class="no-ico ok-ico"><i data-lucide="route"></i></span>
+          <div class="grow">
+            <b class="t14 w6" style="display:block">Caminho percorrido</b>
+            <span class="t12 c3 num">v3 · 18:20:04 → 18:20:06</span>
+          </div>
+        </div>
+        <div class="painel-corpo">
+          <div class="lead-ex">
+            <span class="av av-28" data-nome="Gilmar Souza" aria-hidden="true"></span>
+            <span class="grow"><b>Gilmar Souza</b><span>Lead #2318 · Auxílio-acidente</span></span>
+            <a href="#" class="btn btn-sec btn-xs">Abrir</a>
+          </div>
+          <ol class="trilha" aria-label="Passos da execução">
+            <li><time>18:20:04</time><b>Contrato assinado (ZapSign)</b><p>Contrato e procuração assinados pelo cliente.</p></li>
+            <li><time>18:20:04</time><b>Etiqueta do lead</b><p>Tem Auxílio-acidente → seguiu pelo <span class="num">sim</span>.</p></li>
+            <li><time>18:20:05</time><b>Rascunho com texto fixo</b><p>Nota RASCUNHO criada na conversa. Ninguém enviou ainda.</p></li>
+            <li><time>18:20:05</time><b>Escolha por valor</b><p>Origem = anúncio → seguiu pelo eixo.</p></li>
+            <li class="erro"><time>18:20:06</time><b>Atribuir a uma pessoa</b><p>Não consegui atribuir: Larissa Prado não está na caixa Comercial.</p></li>
+            <li class="pulou"><b>Fim</b><p>Não chegou aqui.</p></li>
+          </ol>
+          <p class="aviso">O que rodou antes do erro continua valendo: o rascunho já está na conversa do Gilmar.</p>
+        </div>
+        <div class="painel-rod">
+          <a href="#" class="btn btn-ghost btn-xs"><i data-lucide="message-square"></i>Ver na conversa</a>
+        </div>
+      </aside>
+    </div>
+
+    <!-- #lista: números do dia + tabela de fluxos (Lista.vue) -->
+    <section class="lista-aut" data-telas="lista" aria-label="Meus fluxos">
+      <div class="kpis">
+        <div class="card kpi"><span>Ligados</span><b>9 <small>de 12</small></b></div>
+        <div class="card kpi"><span>Execuções hoje</span><b>40</b></div>
+        <div class="card kpi"><span>Esperando</span><b>6</b></div>
+        <div class="card kpi"><span>Falharam (24h)</span><b class="perigo">1</b></div>
+      </div>
+      <div class="tab-wrap">
+        <table class="ta tabela">
+          <colgroup><col style="width:64px"><col><col style="width:250px"><col style="width:132px"><col style="width:150px"><col style="width:96px"><col style="width:44px"></colgroup>
+          <thead><tr><th class="c-sw"><span class="sr">Ligada</span></th><th>Fluxo</th><th>Gatilho</th><th>Status</th><th>Última execução</th><th class="dir">Hoje</th><th class="c-acao"><span class="sr">Ações</span></th></tr></thead>
+          <tbody id="tb-fluxos"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  /* Dados de exemplo da lista. st = ligada | desligada | erro · sw = chave (null = bloqueada) · ir = sub-rota ao clicar */
+  const FLUXOS = [
+    { n: 'Contrato assinado: pedir documentos', v: 'v3 · publicada em 02/12', g: ['signature', 'Contrato assinado (ZapSign)'], st: 'ligada', u: 'há 4 min', h: 7, ir: '' },
+    { n: 'Boas-vindas ao lead novo', v: 'v6 · publicada em 28/11', g: ['user-plus', 'Lead criado'], st: 'ligada', u: 'há 12 min', h: 18 },
+    { n: 'Documento recebido: conferir o checklist', v: 'v2 · publicada em 30/11', g: ['file-check', 'Documento recebido (checklist)'], st: 'erro', u: '09:40 · falhou', h: 3, perigo: true, t: '1 execução falhou hoje', ir: 'executada' },
+    { n: 'Lead parado 3 dias: avisar o responsável', v: 'v1 · publicada em 20/11', g: ['hourglass', 'Lead parado na etapa'], st: 'ligada', u: '08:00', h: 5 },
+    { n: 'Reunião marcada: lembrete na véspera', v: 'v4 · publicada em 25/11', g: ['calendar-check', 'Reunião marcada'], st: 'ligada', u: 'há 1 h', h: 4 },
+    { n: 'Lead ganho: passar ao jurídico', v: 'Rascunho · nunca publicado', g: ['trophy', 'Lead ganho'], st: 'erro', u: 'Nunca rodou', h: 0, sw: null, nunca: true, t: 'Erro de configuração em 1 passo', ir: 'erro' },
+    { n: 'Chegada na recepção: avisar a advogada', v: 'v2 · publicada em 18/11', g: ['door-open', 'Recepção avisou a chegada de um cliente'], st: 'ligada', u: 'há 2 h', h: 2 },
+    { n: 'Reunião gravada: gerar a ata', v: 'v3 · publicada em 21/11', g: ['mic', 'Reunião gravada (ou Refazer ata)'], st: 'ligada', u: 'há 3 h', h: 1 },
+    { n: 'Contrato recusado: avisar o closer', v: 'v1 · publicada em 15/11', g: ['file-x', 'Contrato recusado (ZapSign)'], st: 'ligada', u: 'ontem 17:02', h: 0 },
+    { n: 'Resumo do dia às 18h', v: 'v2 · publicada em 10/11', g: ['clock', 'Todo dia, num horário'], st: 'ligada', u: 'ontem 18:00', h: 0 },
+    { n: 'Lead perdido: perguntar o motivo', v: 'v1 · publicada em 08/11', g: ['circle-x', 'Lead perdido'], st: 'desligada', u: '28/11 14:10', h: 0, ir: 'desligada' },
+    { n: 'Conversa resolvida: pedir avaliação', v: 'v2 · publicada em 01/11', g: ['check-check', 'Conversa resolvida'], st: 'desligada', u: '15/11 11:32', h: 0 },
+  ];
+  const ROT = { ligada: 'Ligada', desligada: 'Desligada', erro: 'Erro' };
+  const tb = document.getElementById('tb-fluxos');
+  tb.innerHTML = FLUXOS.map((f, i) => {
+    const sw = f.sw === null
+      ? '<span title="Corrija o passo com erro e publique para ligar"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Ligar ' + f.n + '" disabled></button></span>'
+      : `<button type="button" class="switch" role="switch" aria-checked="${f.st !== 'desligada'}" aria-label="Ligar ${f.n}"></button>`;
+    return `<tr data-ir="${f.ir == null ? '-' : f.ir}" data-testid="fluxo-linha"${i === 0 ? ' class="is-hover"' : ''}>
+      <td class="c-sw">${sw}</td>
+      <td class="fl"><b>${f.n}</b><span>${f.v}</span></td>
+      <td><span class="gat"><i data-lucide="${f.g[0]}" class="i14"></i><span>${f.g[1]}</span></span></td>
+      <td><span class="st ${f.st}"${f.t ? ` title="${f.t}"` : ''}>${ROT[f.st]}</span></td>
+      <td><span class="quando${f.perigo ? ' perigo' : ''}${f.nunca ? ' nunca' : ''}">${f.u}</span></td>
+      <td class="dir"><span class="hoje${f.h ? '' : ' zero'}">${f.h}</span></td>
+      <td class="c-acao"><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções de ${f.n}"><i data-lucide="ellipsis" class="i14"></i></button></td>
+    </tr>`;
+  }).join('');
+  tb.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr');
+    if (!tr || e.target.closest('.switch, .btn') || tr.dataset.ir === '-') return;
+    location.hash = tr.dataset.ir;
+  });
+
+  /* Sub-tela pelo hash (o mock.js grava data-sub). Sem hash = editor padrão. */
+  const SUBS = ['erro', 'desligada', 'executada', 'lista', 'limite-cabecalho', 'limite-quando'];
+  const marcar = () => {
+    const s = document.documentElement.getAttribute('data-sub');
+    const t = SUBS.includes(s) ? s : 'padrao';
+    document.querySelectorAll('[data-telas]').forEach((el) => { el.hidden = !el.dataset.telas.split(' ').includes(t); });
+  };
+  marcar();
+  window.addEventListener('hashchange', marcar);
+  document.getElementById('motivo-ativar').addEventListener('click', () => document.getElementById('no-atribuir').focus());
+</script>
+</body>
+</html>

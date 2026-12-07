@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Componentes — LiderHub no hub (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Inter:wght@100..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<script src="lucide.min.js"></script>
+<script src="mock.js"></script>
+<style>
+  /* Só desta página de catálogo */
+  body { background: var(--rh-canvas); }
+  .cat-topo { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--rh-surface); border-bottom: 1px solid var(--rh-border); }
+  .cat { display: grid; grid-template-columns: 1fr 1fr; }
+  .lado { padding: 8px 24px 40px; background: var(--rh-canvas); min-width: 0; }
+  .lado-rot { position: sticky; top: 0; z-index: 2; margin: 0 -24px 8px; padding: 10px 24px; background: var(--rh-canvas); border-bottom: 1px solid var(--rh-border); }
+  .cat-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 28px 0 10px; font: var(--rh-fw-semibold) var(--rh-fs-14) var(--rh-font-sans); }
+  .cat-h code { font: 11px/16px var(--rh-font-mono); color: var(--rh-text-3); }
+  .vitrine { background: var(--rh-surface); border: 1px solid var(--rh-border); border-radius: var(--rh-radius-lg); padding: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .vitrine.canvas { background: var(--rh-canvas); }
+  .vitrine.col-v { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+  .vitrine.sem-pad { padding: 0; overflow: hidden; }
+  .leg { width: 100%; font: 11px/16px var(--rh-font-mono); color: var(--rh-text-3); }
+</style>
+</head>
+<body>
+  <header class="cat-topo">
+    <span class="t16">Catálogo de componentes</span>
+    <span class="c2 t13">base.css + tokens.css · claro e escuro lado a lado · as decisões D1–D24 valem aqui também</span>
+    <span class="grow"></span>
+    <span class="dados-exemplo"><i data-lucide="flask-conical"></i>Dados de exemplo</span>
+  </header>
+  <div class="cat" id="cat"></div>
+
+<template id="tpl">
+  <!-- ============ CASCA ============ -->
+  <h3 class="cat-h">Casca: trilho + menu + topo da lista <code>.rail .menu .mi .mg .seg .busca .chip-st .conv</code></h3>
+  <div class="vitrine sem-pad" style="height: 560px; align-items: stretch; flex-wrap: nowrap; gap: 0">
+    <aside class="rail" aria-label="Trilho">
+      <span class="rail-logo" aria-label="Ramon Antonio">RA</span>
+      <span class="rail-rot">Internos</span>
+      <a href="#" class="rail-b is-ativo" aria-label="Conversas" aria-current="page"><i data-lucide="messages-square"></i></a>
+      <a href="#" class="rail-b" aria-label="Intranet"><i data-lucide="scale"></i></a>
+      <span class="rail-rot">Externos</span>
+      <a href="#" class="rail-b rail-b-sm" aria-label="AdvBox"><i data-lucide="building-2"></i></a>
+      <a href="#" class="rail-b rail-b-sm" aria-label="Google Agenda"><i data-lucide="calendar"></i></a>
+      <a href="#" class="rail-b rail-b-sm" aria-label="Google Drive"><i data-lucide="folder"></i></a>
+      <button type="button" class="rail-b rail-b-sm" aria-label="Gerenciar atalhos"><i data-lucide="plus" class="i16"></i></button>
+      <button type="button" class="rail-b rail-sino" data-acao="notificacoes" aria-label="Notificações: 4 não lidas" aria-haspopup="dialog" aria-expanded="false"><i data-lucide="bell"></i><span class="rail-cont" aria-hidden="true">4</span></button>
+      <span class="rail-perfil"><span class="av av-32" data-nome="Eduardo Schlata"></span></span>
+    </aside>
+    <nav class="menu" aria-label="Menu de Conversas">
+      <a href="#" class="mi is-ativo"><i data-lucide="inbox"></i><span class="mi-t">Todas as conversas</span><span class="mi-n">40</span></a>
+      <a href="#" class="mi"><i data-lucide="at-sign"></i><span class="mi-t">Menções</span><span class="mi-n">2</span></a>
+      <a href="#" class="mi"><i data-lucide="users-round"></i><span class="mi-t">Participantes</span><span class="mi-n">5</span></a>
+      <a href="#" class="mi"><i data-lucide="message-circle-dashed"></i><span class="mi-t">Não atendidas</span><span class="mi-n">0</span></a>
+      <button type="button" class="mg" aria-expanded="true">Times<i data-lucide="chevron-down"></i></button>
+      <div class="mg-corpo">
+        <a href="#" class="mi"><span class="mi-mono">R</span><span class="mi-t">Recepção</span><span class="mi-n">7</span></a>
+        <a href="#" class="mi"><span class="mi-mono">Co</span><span class="mi-t">Controladoria</span><span class="mi-n">3</span></a>
+        <a href="#" class="mi"><span class="mi-mono">A</span><span class="mi-t">Advogados</span><span class="mi-n">9</span></a>
+        <a href="#" class="mi"><span class="mi-mono">Cm</span><span class="mi-t">Comercial</span><span class="mi-n">21</span></a>
+      </div>
+      <button type="button" class="mg" aria-expanded="true">Etiquetas<i data-lucide="chevron-down"></i></button>
+      <div class="mg-corpo">
+        <a href="#" class="mi"><span class="mi-dot" style="--c:#F59E0B"></span><span class="mi-t">urgente</span><span class="mi-n">4</span></a>
+        <a href="#" class="mi"><span class="mi-dot" style="--c:#0EA5E9"></span><span class="mi-t">retorno</span><span class="mi-n">6</span></a>
+      </div>
+    </nav>
+    <section class="fy lista" style="flex:1; min-width:0; background: var(--rh-surface); border-left: 1px solid var(--rh-border)">
+      <div class="fx" style="height:44px; padding: 0 12px"><span class="t16">Conversas</span><span class="chip">Comercial</span><span class="grow"></span><button type="button" class="btn btn-ghost btn-ico btn-xs" aria-label="Ordenar"><i data-lucide="arrow-up-down"></i></button></div>
+      <div style="padding: 0 12px"><div class="seg" role="group" aria-label="Responsável">
+        <button type="button" class="seg-b">Minhas <span class="seg-n">6</span></button>
+        <button type="button" class="seg-b" aria-pressed="true">Não atribuídas <span class="seg-n">11</span></button>
+        <button type="button" class="seg-b">Todas <span class="seg-n">40</span></button>
+      </div></div>
+      <div class="fx" style="padding: 8px 12px 0">
+        <label class="busca"><i data-lucide="search"></i><input type="search" placeholder="Buscar conversas…" aria-label="Buscar conversas"><kbd>/</kbd></label>
+        <button type="button" class="btn btn-pri btn-ico btn-md" aria-label="Nova conversa" title="Nova conversa"><i data-lucide="plus"></i></button>
+      </div>
+      <div class="fx so-status-chips" style="gap:6px; padding: 8px 12px">
+        <button type="button" class="chip-st is-ativo" data-st="abertas"><i data-lucide="circle-dot"></i><span class="chip-st-t">Abertas</span><span class="num">24</span></button>
+        <button type="button" class="chip-st" data-st="pendentes" title="Pendentes"><i data-lucide="clock"></i><span class="chip-st-t">Pendentes</span><span class="num">15</span></button>
+        <button type="button" class="chip-st" data-st="adiadas" title="Adiadas"><i data-lucide="alarm-clock"></i><span class="chip-st-t">Adiadas</span><span class="num">3</span></button>
+        <button type="button" class="chip-st" data-st="resolvidas" title="Resolvidas"><i data-lucide="circle-check"></i><span class="chip-st-t">Resolvidas</span><span class="num">8</span></button>
+        <span class="grow"></span><button type="button" class="btn btn-ghost btn-ico btn-xs" aria-label="Filtro avançado"><i data-lucide="list-filter"></i></button>
+      </div>
+      <div class="fx so-status-dropdown" style="padding: 8px 12px"><button type="button" class="btn btn-sec btn-xs">Abertas<i data-lucide="chevron-down" class="i12"></i></button></div>
+      <div style="border-top: 1px solid var(--rh-border-subtle)">
+        <button type="button" class="conv nao-lida">
+          <span class="av av-40 av--lista" data-nome="Rosana Becker"><span class="selo-wa"></span></span>
+          <span class="conv-txt">
+            <span class="conv-l1"><b>Rosana Becker</b><time class="num">14:02</time></span>
+            <span class="conv-l2"><span>Mandei a foto da CAT agora há pouco</span><span class="naolida">2</span></span>
+            <span class="conv-l3"><span class="chip-etapa" data-etapa="proposta">Proposta</span><span class="trunc">Auxílio-acidente</span><span class="av av-20" data-nome="Bruno Teixeira"></span></span>
+          </span>
+        </button>
+        <button type="button" class="conv is-sel">
+          <span class="av av-40 av--lista" data-nome="Valdir Schmitz"><span class="selo-wa"></span></span>
+          <span class="conv-txt">
+            <span class="conv-l1"><b>Valdir Schmitz</b><time class="num">Ontem</time></span>
+            <span class="conv-l2"><span>Você: Combinado, seu Valdir. Até amanhã.</span></span>
+            <span class="conv-l3"><span class="chip-etapa" data-etapa="qualificacao">Qualificação</span><span class="trunc">Isenção de IR</span><span class="av av-20 av-ia" aria-label="IA"><i data-lucide="bot"></i></span></span>
+          </span>
+        </button>
+        <button type="button" class="conv">
+          <span class="av av-40 av--lista" data-nome="Jéssica Kowalski"><span class="selo-wa"></span></span>
+          <span class="conv-txt">
+            <span class="conv-l1"><b>Jéssica Kowalski</b><time class="num">Seg</time></span>
+            <span class="conv-l2"><span>Trabalho em Joinville desde 2019, na metalúrgica</span></span>
+            <span class="conv-l3"><span class="chip-etapa" data-etapa="novo">Novo</span><span class="trunc">Trabalhista</span></span>
+          </span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ BOTÕES ============ -->
+  <h3 class="cat-h">Botões <code>.btn + .btn-pri/.btn-sec/.btn-ghost · .btn-xs/.btn-md/.btn-lg · .btn-ico · .btn-div · .link · .switch</code></h3>
+  <div class="vitrine">
+    <button type="button" class="btn btn-pri">Publicar</button>
+    <button type="button" class="btn btn-sec"><i data-lucide="zap"></i>Macros</button>
+    <button type="button" class="btn btn-ghost">CSV</button>
+    <button type="button" class="btn btn-sec btn-ico" aria-label="Mais ações"><i data-lucide="ellipsis"></i></button>
+    <button type="button" class="btn btn-ghost btn-ico" aria-label="Abrir painel"><i data-lucide="panel-right"></i></button>
+    <button type="button" class="btn btn-pri btn-xs">Colocar na conversa</button>
+    <button type="button" class="btn btn-sec btn-xs">Descartar</button>
+    <button type="button" class="btn btn-pri btn-lg"><i data-lucide="phone"></i>Atender</button>
+    <button type="button" class="btn btn-pri" disabled>Enviar</button>
+    <button type="button" class="btn btn-sec" disabled>Salvar</button>
+    <span class="leg">botão dividido · seletor de etapa (D18) e Resolver</span>
+    <div class="btn-div so-avancar-com" data-etapa="proposta">
+      <button type="button" class="btn"><span class="dot dot-8"></span>Proposta<i data-lucide="chevron-down" class="i12" style="color:var(--rh-icon)"></i></button>
+      <button type="button" class="btn btn-ico" aria-label="Avançar para Assinatura" title="Avançar para Assinatura"><i data-lucide="chevron-right" class="i14"></i></button>
+    </div>
+    <div class="btn-div sup">
+      <button type="button" class="btn"><i data-lucide="circle-check"></i>Resolver</button>
+      <button type="button" class="btn btn-ico" aria-label="Mais opções de resolver"><i data-lucide="chevron-down" class="i12"></i></button>
+    </div>
+    <button type="button" class="link">Assumir</button>
+    <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Ativa"></button>
+    <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Ativa"></button>
+  </div>
+
+  <!-- ============ CAMPOS ============ -->
+  <h3 class="cat-h">Segmentado, busca e campo <code>.seg .seg-b .seg-n · .busca kbd · .campo (.is-foco) · textarea.campo</code></h3>
+  <div class="vitrine col-v">
+    <div class="seg auto" role="group" aria-label="Visão do funil" style="align-self:flex-start">
+      <button type="button" class="seg-b" aria-pressed="true">Colunas</button>
+      <button type="button" class="seg-b">Raias</button>
+      <button type="button" class="seg-b">Lista</button>
+    </div>
+    <div class="fx">
+      <label class="busca is-foco"><i data-lucide="search"></i><input type="search" value="rosângela" aria-label="Buscar"><kbd>/</kbd></label>
+      <input class="campo" placeholder="Nome do contato" aria-label="Nome do contato" style="width: 200px">
+    </div>
+    <textarea class="campo" placeholder="O que a IA deveria ter dito? (opcional)" aria-label="Comentário"></textarea>
+  </div>
+
+  <!-- ============ RÓTULOS ============ -->
+  <h3 class="cat-h">Chips, etiquetas, status <code>.chip-etapa[data-etapa] · .tag (--c) · .chip · .naolida · .pil-st[data-st] · .dot</code></h3>
+  <div class="vitrine">
+    <span class="chip-etapa" data-etapa="novo">Novo</span>
+    <span class="chip-etapa" data-etapa="qualificacao">Qualificação</span>
+    <span class="chip-etapa" data-etapa="proposta">Proposta</span>
+    <span class="chip-etapa" data-etapa="assinatura">Assinatura</span>
+    <span class="chip-etapa" data-etapa="ultima-chance">Última chance</span>
+    <span class="chip-etapa" data-etapa="fechado">Fechado</span>
+    <span class="chip-etapa" data-etapa="documentos">Documentos</span>
+    <span class="chip-etapa" data-etapa="juridico">Jurídico</span>
+    <span class="chip-etapa" data-etapa="perdido">Perdido</span>
+    <span class="leg">etiquetas com a cor do banco</span>
+    <span class="tag" style="--c:#0EA5E9">BPC/LOAS</span>
+    <span class="tag" style="--c:#14B8A6">cliente ativo</span>
+    <span class="tag" style="--c:#F59E0B">urgente</span>
+    <span class="tag" style="--c:#E5484D">prescrição</span>
+    <span class="tag" style="--c:#8B5CF6">perícia</span>
+    <span class="chip"><i data-lucide="scale"></i>Meu processo</span>
+    <span class="chip">v3</span>
+    <span class="naolida">2</span><span class="naolida">9+</span>
+    <span class="leg">pílula de status do cabeçalho</span>
+    <span class="pil-st" data-st="aberta"><i data-lucide="circle-dot"></i>Aberta</span>
+    <span class="pil-st" data-st="pendente"><i data-lucide="clock"></i>Pendente · Conferir andamento</span>
+    <span class="pil-st" data-st="adiada"><i data-lucide="alarm-clock"></i>Adiada até 14h</span>
+    <span class="pil-st" data-st="resolvida"><i data-lucide="circle-check"></i>Resolvida</span>
+    <span class="leg">avisos e marcadores do mockup</span>
+    <span class="aviso">Atribuída a <b>Larissa Prado</b> (Comercial) pela IA · <button type="button" class="link">Devolver</button></span>
+    <span class="aviso perigo">Não foi possível carregar o lead.</span>
+    <span class="aviso-ref"><i data-lucide="triangle-alert"></i>Não existe no hub: referência visual</span>
+    <span class="dados-exemplo"><i data-lucide="flask-conical"></i>Dados de exemplo</span>
+  </div>
+
+  <!-- ============ AVATARES ============ -->
+  <h3 class="cat-h">Avatares <code>.av .av-16…56 · .av-ia · .av-int · .av--lista · .selo-wa(.sm) · .av-halo</code></h3>
+  <div class="vitrine">
+    <span class="av av-16" data-nome="Larissa Prado"></span>
+    <span class="av av-20" data-nome="Bruno Teixeira"></span>
+    <span class="av av-22" data-nome="Camila Rocha"></span>
+    <span class="av av-24" data-nome="Marcos Hoffmann"></span>
+    <span class="av av-28" data-nome="Tereza Bittencourt"><span class="selo-wa sm"></span></span>
+    <span class="av av-36" data-nome="Valdir Schmitz"><span class="selo-wa"></span></span>
+    <span class="av av-40 av--lista" data-nome="Rosana Becker"><span class="selo-wa"></span></span>
+    <span class="av av-56 av-halo" data-nome="Osmar Pereira"></span>
+    <span class="av av-20 av-ia" aria-label="IA"><i data-lucide="bot"></i></span>
+    <span class="av av-28 av-ia" aria-label="IA"><i data-lucide="bot"></i></span>
+    <span class="av av-40 av-ia" aria-label="Assistente"><i data-lucide="sparkles"></i></span>
+    <span class="av av-20 av-int" aria-label="ADVBOX">A</span>
+    <span class="av av-28 av-int" aria-label="ZapSign">Z</span>
+  </div>
+
+  <!-- ============ CONVERSA ============ -->
+  <h3 class="cat-h">Conversa <code>.sep-dia .msg .msg-in/.msg-out/.msg-nota .agrupada .bolha .msg-meta .bolha-meta .evento .digitando</code></h3>
+  <div class="vitrine canvas col-v" style="padding: 8px 16px 16px; gap: 0">
+    <div class="sep-dia"><span>Hoje</span></div>
+    <div class="msg msg-in agrupada">
+      <span class="av av-28 av--lista" data-nome="Osmar Pereira" aria-hidden="true"></span>
+      <div class="msg-pilha"><div class="bolha">Boa tarde! Tem novidade do meu processo?<span class="bolha-meta">14:01</span></div><div class="msg-meta num">14:01</div></div>
+    </div>
+    <div class="msg msg-in">
+      <span class="av av-28 av--lista" data-nome="Osmar Pereira"><span class="selo-wa sm sobre-canvas"></span></span>
+      <div class="msg-pilha"><div class="bolha">Me ligaram do INSS e não entendi.<span class="bolha-meta">14:02</span></div><div class="msg-meta num">14:02</div></div>
+    </div>
+    <div class="evento"><span><span class="av av-ia" aria-hidden="true"><i data-lucide="bot"></i></span>IA leu a mensagem<i data-lucide="check" class="evento-ok"></i></span></div>
+    <div class="evento"><span><span class="spin"></span>Consultando o ADVBOX…</span></div>
+    <div class="evento"><span><span class="av av-int" aria-hidden="true">A</span>Consultou o ADVBOX · andamentos do processo<i data-lucide="check" class="evento-ok"></i></span></div>
+    <div class="msg msg-out">
+      <span class="av av-28 av-ia" aria-label="IA"><i data-lucide="bot"></i></span>
+      <div class="msg-pilha"><div class="bolha">Oi, seu Osmar! Tem novidade, sim: a perícia médica foi marcada para 12/01, às 9h, na Justiça Federal de Tubarão. Quer que eu mande a lista do que levar?<span class="bolha-meta">14:02 <i data-lucide="check-check" class="lido"></i></span></div><div class="msg-meta"><span class="num">14:02</span><i data-lucide="check-check" class="lido"></i></div></div>
+    </div>
+    <div class="msg msg-out msg-nota">
+      <span class="av av-28" data-nome="Larissa Prado"></span>
+      <div class="msg-pilha"><div class="bolha"><span class="bolha-rot">Nota privada</span>Conferir se o laudo do ortopedista já está na pasta.<span class="bolha-meta num"><i data-lucide="lock"></i>14:05 · <span class="autor">Larissa Prado</span></span></div><div class="msg-meta num"><i data-lucide="lock"></i>14:05 · <span class="autor">Larissa Prado</span></div></div>
+    </div>
+    <div class="msg msg-out" style="margin-bottom:0">
+      <span class="av av-28 av-ia" aria-label="IA"><i data-lucide="bot"></i></span>
+      <div class="digitando" role="status" aria-label="IA digitando"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <!-- ============ PAINEL ============ -->
+  <h3 class="cat-h">Painel do lead <code>.abas-ico .aba .aba-marca · .secao .secao-corpo · .kv .kv-r .kv-v .vazio-txt .kv-ed · .card</code></h3>
+  <div class="vitrine sem-pad col-v" style="width: 340px">
+    <div class="abas-ico" role="tablist" aria-label="Seções do painel">
+      <button type="button" class="aba" role="tab" aria-selected="true" aria-label="Resumo" title="Resumo"><i data-lucide="user"></i></button>
+      <button type="button" class="aba" role="tab" aria-label="Docs" title="Docs"><i data-lucide="file-check"></i><span class="aba-marca"></span></button>
+      <button type="button" class="aba" role="tab" aria-label="Scripts" title="Scripts"><i data-lucide="message-square-text"></i></button>
+      <button type="button" class="aba" role="tab" aria-label="Notas" title="Notas"><i data-lucide="sticky-note"></i><span class="aba-marca n">3</span></button>
+      <button type="button" class="aba" role="tab" aria-label="Simular" title="Simular"><i data-lucide="calculator"></i></button>
+      <button type="button" class="aba" role="tab" aria-label="Contrato" title="Contrato"><i data-lucide="file-signature"></i></button>
+      <button type="button" class="aba" role="tab" aria-label="Atividade" title="Atividade"><i data-lucide="history"></i></button>
+      <span class="grow"></span>
+      <button type="button" class="btn btn-ghost btn-ico" aria-label="Fechar painel"><i data-lucide="x"></i></button>
+    </div>
+    <div style="padding-bottom: 12px">
+      <button type="button" class="secao" aria-expanded="true"><i data-lucide="chevron-down"></i>Atendimento</button>
+      <div class="secao-corpo">
+        <div class="kv"><i data-lucide="ticket"></i><span class="kv-r">Protocolo</span><span class="kv-v mono">#212</span></div>
+        <button type="button" class="kv"><i data-lucide="user-check"></i><span class="kv-r">Atendente</span><span class="kv-v"><span class="av av-20 av-ia" aria-hidden="true"><i data-lucide="bot"></i></span>IA atendendo · <span class="link">Assumir</span></span><i data-lucide="chevron-down" class="kv-ed"></i></button>
+        <button type="button" class="kv"><i data-lucide="users"></i><span class="kv-r">Time</span><span class="kv-v">Comercial</span><i data-lucide="chevron-down" class="kv-ed"></i></button>
+        <button type="button" class="kv flash"><i data-lucide="signal"></i><span class="kv-r">Prioridade</span><span class="kv-v vazio-txt">Sem prioridade</span><i data-lucide="chevron-down" class="kv-ed"></i></button>
+        <button type="button" class="kv"><i data-lucide="headset"></i><span class="kv-r">SDR</span><span class="kv-v"><span class="av av-20" data-nome="Larissa Prado" aria-hidden="true"></span>Larissa Prado</span><i data-lucide="chevron-down" class="kv-ed"></i></button>
+      </div>
+      <button type="button" class="secao" aria-expanded="true"><i data-lucide="chevron-down"></i>Caso</button>
+      <div class="secao-corpo">
+        <button type="button" class="kv"><i data-lucide="scale"></i><span class="kv-r">Tese</span><span class="kv-v">Auxílio-acidente</span><i data-lucide="chevron-down" class="kv-ed"></i></button>
+        <div class="kv"><i data-lucide="calendar-x"></i><span class="kv-r">DCB</span><span class="kv-v num">14/03/2025</span></div>
+        <button type="button" class="kv alto"><i data-lucide="tag" style="margin-top:2px"></i><span class="kv-r">Etiquetas</span><span class="kv-v"><span class="tag" style="--c:#F59E0B">urgente</span><span class="tag" style="--c:#8B5CF6">perícia</span></span></button>
+        <div class="kv"><i data-lucide="hourglass"></i><span class="kv-r">Contato desde</span><span class="kv-v">26 out 2026</span></div>
+      </div>
+      <button type="button" class="secao" aria-expanded="false"><i data-lucide="chevron-down"></i>Dados do contato</button>
+      <div class="secao-corpo"><div class="kv"><i data-lucide="id-card"></i><span class="kv-r">CPF</span><span class="kv-v mono">•••.456.789-••</span></div></div>
+      <div style="padding: 12px 12px 0">
+        <div class="card">
+          <div class="fx" style="margin-bottom: 8px"><span class="av av-20 av-ia" aria-hidden="true"><i data-lucide="bot"></i></span><span class="t14 w6">Resumo da IA</span></div>
+          <p class="t13 c2" style="border-left: 2px solid var(--rh-border); padding-left: 10px">Operador de prensa em Joinville, acidente em 2024 com sequela na mão direita. Falta enviar o laudo e a CAT.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FUNIL ============ -->
+  <h3 class="cat-h">Funil <code>.col .col-cab .col-corpo .col-rod · .lc (.is-drag) · .vaga-origem (espaço vazio) · .prog</code></h3>
+  <div class="vitrine canvas" style="align-items:flex-start; gap: 12px; flex-wrap: nowrap; overflow: hidden">
+    <section class="col" data-etapa="proposta" aria-label="Proposta">
+      <div class="col-cab"><span class="dot"></span><span class="col-t">Proposta</span><span class="col-n"><span class="so-pct-conversao">2 · 58%</span><span class="so-pct-fatia">2 · 17%</span></span><span class="grow"></span><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Novo lead nesta etapa"><i data-lucide="plus" class="i14"></i></button><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções da etapa"><i data-lucide="ellipsis" class="i14"></i></button></div>
+      <div class="col-corpo">
+        <article class="lc" tabindex="0">
+          <div class="fx" style="gap:10px; align-items:flex-start">
+            <span class="av av-24" data-nome="Rosana Becker" style="margin-top:2px"></span>
+            <div class="grow"><div class="t13 w6 trunc">Rosana Becker</div><div class="t12 c3 trunc">Auxílio-acidente · Joinville</div></div>
+            <button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Abrir conversa"><i data-lucide="message-square"></i></button>
+          </div>
+          <div class="fx" style="margin-top:10px"><span class="t13 w6 num grow">R$ 7.200</span><span class="fx t12 c3" style="gap:4px"><i data-lucide="clock" class="i12"></i><span class="num">3d</span></span><span class="av av-20" data-nome="Bruno Teixeira"></span></div>
+          <div class="fx t12 c3" style="margin-top:8px; gap:6px"><i data-lucide="calendar" class="i12"></i>Reunião 10/12 14h · Bruno</div>
+          <div class="prog" data-etapa="proposta" style="margin-top:10px"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+        </article>
+        <div class="vaga-origem" aria-hidden="true"></div>
+      </div>
+      <div class="col-rod"><button type="button" class="fx t12 c2" style="gap:2px">Soma<i data-lucide="chevron-down" class="i12"></i></button><span class="col-soma">R$ 13.200,00</span></div>
+    </section>
+    <section class="col" data-etapa="ultima-chance" aria-label="Última chance">
+      <div class="col-cab"><span class="dot"></span><span class="col-t">Última chance</span><span class="col-n"><span class="so-pct-conversao">1 · 30%</span><span class="so-pct-fatia">1 · 8%</span></span></div>
+      <div class="col-corpo">
+        <article class="lc is-drag" tabindex="0">
+          <div class="fx" style="gap:10px; align-items:flex-start">
+            <span class="av av-24" data-nome="Marcos Hoffmann" style="margin-top:2px"></span>
+            <div class="grow"><div class="t13 w6 trunc">Marcos Hoffmann</div><div class="t12 c3 trunc">Isenção de IR · Blumenau</div></div>
+            <button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Abrir conversa"><i data-lucide="message-square"></i></button>
+          </div>
+          <div class="fx" style="margin-top:10px"><span class="t12 c3 grow">Sem valor</span><span class="fx t12 c3" style="gap:4px"><i data-lucide="clock" class="i12"></i><span class="num">6d</span></span></div>
+          <div class="fx t12" style="margin-top:8px; gap:6px; color: var(--rh-danger-fg)"><i data-lucide="calendar" class="i12"></i>Retomar 02/12</div>
+          <div class="prog" data-etapa="ultima-chance" style="margin-top:10px"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+        </article>
+      </div>
+      <div class="col-rod"><span class="t12 c2">Soma</span><span class="col-soma">R$ 0,00</span></div>
+    </section>
+  </div>
+
+  <!-- ============ AUTOMAÇÕES ============ -->
+  <h3 class="cat-h">Automações <code>.canvas-pontos .no-rot .no .no-ico[data-tipo] .no-corpo .no-aviso .no-erro .conector · .no.is-sel/.is-erro/.is-off</code></h3>
+  <div class="vitrine canvas-pontos col-v" style="align-items:center; padding: 20px 0">
+    <div><p class="no-rot">Quando</p>
+      <div class="no"><span class="no-ico" data-tipo="gatilho"><i data-lucide="zap"></i></span><div class="no-corpo"><b>Etiqueta adicionada</b><p>tem <span class="tag" style="--c:#0EA5E9">BPC/LOAS</span></p></div><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções do passo"><i data-lucide="ellipsis" class="i14"></i></button></div></div>
+    <div class="conector ok"><button type="button" aria-label="Adicionar passo"><i data-lucide="plus"></i></button></div>
+    <div><p class="no-rot">Então · 1</p>
+      <div class="no is-sel"><span class="no-ico" data-tipo="mensagem"><i data-lucide="send"></i></span><div class="no-corpo"><b>Enviar mensagem</b><p>Oi! Recebemos seu contato. Vou te mandar a lista de documentos.</p><div class="no-aviso"><i data-lucide="file-pen-line" class="i12"></i>Vai como rascunho: alguém da equipe envia.</div></div><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções do passo"><i data-lucide="ellipsis" class="i14"></i></button></div></div>
+    <div class="conector"><button type="button" aria-label="Adicionar passo"><i data-lucide="plus"></i></button></div>
+    <div><p class="no-rot">Então · 2</p>
+      <div class="no is-erro"><span class="no-ico" data-tipo="atribuir"><i data-lucide="user-plus"></i></span><div class="no-corpo"><b>Atribuir a um atendente</b><p class="fx" style="gap:6px"><span class="av av-20" data-nome="Larissa Prado"></span>Larissa Prado</p><div class="no-erro">Atendente sem acesso à caixa Comercial.</div></div><button type="button" class="btn btn-ghost btn-ico btn-24" aria-label="Opções do passo"><i data-lucide="ellipsis" class="i14"></i></button></div></div>
+    <div class="fx" style="gap:8px; margin-top: 16px">
+      <span class="no-ico" data-tipo="gatilho"><i data-lucide="zap"></i></span><span class="no-ico" data-tipo="condicao"><i data-lucide="filter"></i></span>
+      <span class="no-ico" data-tipo="mensagem"><i data-lucide="send"></i></span><span class="no-ico" data-tipo="etapa"><i data-lucide="tag"></i></span>
+      <span class="no-ico" data-tipo="atribuir"><i data-lucide="user-plus"></i></span><span class="no-ico" data-tipo="esperar"><i data-lucide="hourglass"></i></span>
+      <span class="no-ico" data-tipo="ia"><i data-lucide="bot"></i></span>
+    </div>
+  </div>
+
+  <!-- ============ POPOVER ============ -->
+  <h3 class="cat-h">Popover e menu <code>.pop · .pop.lista .pop-item · .notif (painel do sino) · .rail-sino .rail-cont</code></h3>
+  <div class="vitrine canvas" style="align-items:flex-start">
+    <div class="pop lista" role="menu" aria-label="Etapas">
+      <button type="button" class="pop-item" role="menuitem" data-etapa="qualificacao"><span class="dot dot-8"></span>Qualificação</button>
+      <button type="button" class="pop-item is-ativo" role="menuitem" data-etapa="proposta"><span class="dot dot-8"></span>Proposta<span class="grow"></span><i data-lucide="check" class="i14"></i></button>
+      <button type="button" class="pop-item" role="menuitem" data-etapa="assinatura"><span class="dot dot-8"></span>Assinatura</button>
+      <button type="button" class="pop-item" role="menuitem" data-etapa="ultima-chance"><span class="dot dot-8"></span>Última chance</button>
+      <button type="button" class="pop-item" role="menuitem" data-etapa="fechado"><span class="dot dot-8"></span>Fechado</button>
+    </div>
+    <div class="pop" style="width: 300px">
+      <p class="t13 w6" style="margin-bottom:10px">O que não funcionou?</p>
+      <div class="fx" style="flex-wrap:wrap; gap:6px; margin-bottom:10px">
+        <button type="button" class="chip-st is-ativo" data-st="abertas" style="height:24px; border:1px solid var(--rh-accent); border-radius: 9999px">Informação errada</button>
+        <button type="button" class="chip-st" style="height:24px; border:1px solid var(--rh-border); border-radius: 9999px">Tom inadequado</button>
+      </div>
+      <div class="fx" style="justify-content:flex-end"><button type="button" class="btn btn-sec btn-xs">Cancelar</button><button type="button" class="btn btn-pri btn-xs">Enviar</button></div>
+    </div>
+    <!-- Painel do sino (conversas.html#notificacoes): .notif .notif-cab .notif-i(.is-nova) .notif-ico(.alerta/.perigo/.ok) .notif-dot .rail-cont -->
+    <section class="notif pop is-estatico" aria-label="Notificações (amostra)">
+      <header class="notif-cab"><h2>Notificações</h2><span class="t12 c3"><span class="num">1</span> não lida</span><span class="grow"></span><button type="button" class="link">Marcar todas como lidas</button></header>
+      <div class="notif-corpo">
+        <a href="#" class="notif-i is-nova">
+          <span class="notif-ico alerta"><i data-lucide="hourglass"></i></span>
+          <span class="notif-txt"><span class="notif-t"><b>Paulo Henrique Lenz</b> está parado há 72&nbsp;h</span><span class="notif-m">Última chance · sem resposta desde 03/12</span></span>
+          <span class="notif-lado"><span class="notif-hora">09:00</span><span class="notif-dot" aria-label="Não lida"></span></span>
+        </a>
+        <a href="#" class="notif-i">
+          <span class="notif-ico ok"><i data-lucide="file-signature"></i></span>
+          <span class="notif-txt"><span class="notif-t"><b>Terezinha Moser</b> assinou o contrato</span><span class="notif-m">ZapSign · BPC/LOAS</span></span>
+          <span class="notif-lado"><span class="notif-hora">16:12</span><span class="notif-dot"></span></span>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ ESTADOS ============ -->
+  <h3 class="cat-h">Estados <code>.spin (.spin-16) · .vazio .vazio-ico .vazio-t .vazio-p · .esq · .flash · .entra</code></h3>
+  <div class="vitrine" style="align-items:flex-start; gap: 24px">
+    <div class="fx"><span class="spin"></span><span class="spin spin-16"></span><span class="t12 c3">Gerando o resumo da chamada…</span></div>
+    <div class="vazio" style="padding: 8px 0; width: 260px">
+      <span class="vazio-ico"><i data-lucide="message-square"></i></span>
+      <p class="vazio-t">Selecione uma conversa</p>
+      <p class="vazio-p">Escolha uma conversa na lista para ver as mensagens e responder.</p>
+    </div>
+    <div class="fx" style="width: 260px; gap: 12px" aria-label="Carregando">
+      <span class="esq circ" style="width:40px;height:40px;flex:none"></span>
+      <span class="fy grow" style="gap:8px"><span class="esq" style="width:60%"></span><span class="esq" style="width:90%"></span><span class="esq" style="width:40%"></span></span>
+    </div>
+  </div>
+</template>
+
+<script>
+{
+  // Monta o mesmo catálogo nas duas metades (claro | escuro) antes do mock.js desenhar ícones e avatares.
+  const tpl = document.getElementById('tpl');
+  const cat = document.getElementById('cat');
+  [['light', 'Claro'], ['dark', 'Escuro']].forEach(([tema, rot]) => {
+    const lado = document.createElement('section');
+    lado.className = 'lado';
+    lado.setAttribute('data-theme', tema);
+    lado.setAttribute('aria-label', 'Tema ' + rot.toLowerCase());
+    lado.innerHTML = '<div class="lado-rot t11">' + rot + '</div>';
+    lado.appendChild(tpl.content.cloneNode(true));
+    cat.appendChild(lado);
+  });
+}
+</script>
+</body>
+</html>
