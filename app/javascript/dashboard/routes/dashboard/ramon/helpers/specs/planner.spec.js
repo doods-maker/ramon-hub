@@ -15,11 +15,18 @@ import {
   mencaoAtual,
   gradeInstagram,
   formatarQuando,
+  opcoesDoSlot,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
 
 describe('planner', () => {
+  it('opcoesDoSlot conta as opções do horário (0 quando < 2)', () => {
+    expect(opcoesDoSlot({ opcoes: [{ id: 1 }, { id: 2 }, { id: 3 }] })).toBe(3);
+    expect(opcoesDoSlot({ opcoes: [] })).toBe(0);
+    expect(opcoesDoSlot({})).toBe(0);
+  });
+
   it('periodoDaVisao', () => {
     expect(periodoDaVisao('mes', '2027-01-05')).toEqual({
       de: '2026-12-28',

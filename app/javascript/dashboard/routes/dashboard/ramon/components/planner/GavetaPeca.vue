@@ -14,7 +14,7 @@ const props = defineProps({
   tokenIg: { type: Boolean, default: false },
   status: { type: String, default: '' },
 });
-const emit = defineEmits(['changed', 'close']);
+const emit = defineEmits(['changed', 'close', 'trocar']);
 
 const slot = computed(() =>
   (props.dados?.dias || [])
@@ -32,6 +32,7 @@ const slot = computed(() =>
     :status="status"
     @changed="emit('changed')"
     @close="emit('close')"
+    @trocar="emit('trocar', $event)"
   >
     <RevisaoPeca
       :id="alvo.id"

@@ -32,7 +32,7 @@ const props = defineProps({
   // Advogada só lê: sem nenhum botão de ação (index devolve pode_editar).
   podeEditar: { type: Boolean, default: true },
 });
-const emit = defineEmits(['changed', 'close']);
+const emit = defineEmits(['changed', 'close', 'trocar']);
 
 const { t } = useI18n();
 const peca = ref(null);
@@ -188,6 +188,26 @@ watch(
       </h2>
       <Button ghost slate sm icon="i-lucide-x" @click="emit('close')" />
     </header>
+    <div
+      v-if="peca.opcoes?.length"
+      data-testid="peca-opcoes"
+      class="flex flex-wrap items-center gap-2"
+    >
+      <span class="text-xs text-n-slate-11">
+        {{ t('RAMON.PLANNER.OPCOES_DO_HORARIO') }}
+      </span>
+      <Button
+        v-for="(o, i) in peca.opcoes"
+        :key="o.id"
+        sm
+        slate
+        :faded="o.id !== peca.id"
+        :label="String(i + 1)"
+        :title="o.gancho"
+        :aria-pressed="o.id === peca.id ? 'true' : 'false'"
+        @click="o.id !== peca.id && emit('trocar', o.id)"
+      />
+    </div>
     <p
       v-if="andamento"
       data-testid="peca-andamento"
@@ -233,7 +253,13 @@ watch(
       />
       <div v-if="podeEditar" class="flex gap-2">
         <Button
-          :label="t('RAMON.CONTEUDO.APROVAR')"
+          :label="
+            t(
+              peca.opcoes?.length
+                ? 'RAMON.CONTEUDO.ESCOLHER_APROVAR'
+                : 'RAMON.CONTEUDO.APROVAR'
+            )
+          "
           :is-loading="ocupado"
           data-testid="peca-aprovar"
           @click="agir(() => RamonConteudoAPI.aprovar(peca.id))"

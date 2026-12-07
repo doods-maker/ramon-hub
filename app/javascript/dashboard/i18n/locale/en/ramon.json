@@ -991,6 +991,7 @@
       "TRAVADA": "Build is taking long — check the worker",
       "FALHOU": "Publishing failed",
       "APROVAR": "Approve",
+      "ESCOLHER_APROVAR": "Choose this one and approve",
       "REPROVAR": "Reject",
       "NOTA_PLACEHOLDER": "Reason (optional)",
       "MONTANDO_INFO": "Queued for building. The preview shows up here when ready.",
@@ -3141,6 +3142,8 @@
     },
     "PLANNER": {
       "TITLE": "Planner",
+      "OPCOES": "{n} options",
+      "OPCOES_DO_HORARIO": "Options for this slot",
       "REVISAO": {
         "TITLE": "Review",
         "NOTAS": "Notes",

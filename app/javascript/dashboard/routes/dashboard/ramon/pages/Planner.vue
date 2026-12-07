@@ -334,6 +334,7 @@ onMounted(() => {
       :status="conteudo.statusDoAlvo.value"
       @changed="mudou"
       @close="alvo = null"
+      @trocar="alvo = { tipo: 'peca', id: $event }"
     />
   </div>
 </template>

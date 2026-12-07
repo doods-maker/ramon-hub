@@ -234,6 +234,14 @@ describe('Planner', () => {
     expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(9);
   });
 
+  it('trocar vindo da gaveta abre a outra opção', async () => {
+    route.query = { peca: '9' };
+    const w = await montar();
+    w.findComponent({ name: 'PecaPainel' }).vm.$emit('trocar', 10);
+    await flushPromises();
+    expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(10);
+  });
+
   it('?visao=quadro mostra o Quadro; clicar num cartão abre a gaveta da peça', async () => {
     route.query = { visao: 'quadro' };
     const w = mount(Planner, {

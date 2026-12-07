@@ -203,7 +203,11 @@ defineExpose({ carregar });
             >
               {{ rotuloFormato(t, formatoDe(peca)) }}
             </span>
-            <SeloNotas :notas="peca.notas" :novas="peca.notas_novas" />
+            <SeloNotas
+              :notas="peca.notas"
+              :novas="peca.notas_novas"
+              :opcoes="peca.opcoes"
+            />
             <span v-if="peca.publicado_fora" :class="[CHIP, TOM.slate]">
               {{ t('RAMON.CONTEUDO.PUBLICADA_FORA') }}
             </span>

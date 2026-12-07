@@ -87,6 +87,18 @@ describe('VisaoQuadro', () => {
     expect(b.find('[data-testid="cartao-nota-nova"]').exists()).toBe(false);
   });
 
+  it('cartão com várias opções mostra o selo; sem opções não', async () => {
+    const w = await montar([
+      peca(1, 'rascunho', { opcoes: 3 }),
+      peca(2, 'rascunho', { opcoes: 0 }),
+    ]);
+    const [a, b] = w.findAll('[data-testid="peca-card"]');
+    expect(a.find('[data-testid="cartao-opcoes"]').text()).toContain(
+      'RAMON.PLANNER.OPCOES'
+    );
+    expect(b.find('[data-testid="cartao-opcoes"]').exists()).toBe(false);
+  });
+
   it('Enter e Espaço no cartão também abrem a peça', async () => {
     const w = await montar([peca(7, 'montado')]);
     const card = w.find('[data-testid="peca-card"]');
