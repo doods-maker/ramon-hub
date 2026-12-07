@@ -111,7 +111,7 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
 
   def slot_vazio?(conta, slot)
     dia = slot.inicio.in_time_zone(Ramon::GradeConteudo::FUSO).to_date
-    Ramon::Planner.periodo(conta, de: dia, ate: dia)[:dias].flat_map { |d| d[:slots] }.find { |s| s[:id] == slot.id }[:vazio]
+    Ramon::Planner.periodo(conta, de: dia, ate: dia)[:dias].flat_map { |d| d[:slots] }.find { |s| s[:id] == slot.id }&.fetch(:vazio)
   end
 
   def dados_rascunho(slot, args)
@@ -122,6 +122,7 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
   end
 
   def gravar_roteiro(conta, args)
+    validar_roteiro!(ConteudoSlot.find_by!(account_id: conta.id, id: args.fetch('slot_id')))
     slot = Ramon::CalendarioConteudo.gravar_roteiro(conta, roteiro: args.fetch('roteiro'), slot_id: args.fetch('slot_id'), tema: args['tema'])
     { slot_id: slot.id }
   end
@@ -129,6 +130,12 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
   def nota(conta, args)
     alvo = alvo_da_nota(conta, args)
     { id: Ramon::Notas.criar(alvo, texto: args.fetch('texto'), autor: { nome: 'Agente', origem: 'hub' }).id }
+  end
+
+  def validar_roteiro!(slot)
+    raise ArgumentError, 'Roteiro só em horário de Reel.' unless slot.reel?
+    raise ArgumentError, 'Roteiro já aprovado — o agente não sobrescreve.' if slot.roteiro_aprovado
+    raise ArgumentError, 'Horário já passou.' if slot.inicio <= Time.current
   end
 
   def alvo_da_nota(conta, args)
@@ -142,6 +149,6 @@ module Ramon::PlannerMcp # rubocop:disable Metrics/ModuleLength -- catálogo de 
   def hoje_sp = Time.find_zone(Ramon::GradeConteudo::FUSO).today
 
   private_class_method :conta_conteudo, :periodo, :resumo, :slot_resumo, :slots_livres, :criar_rascunho, :slot_vazio?, :dados_rascunho,
-                       :validar_rascunho!, :alvo_da_nota, :formato_ok?,
+                       :validar_rascunho!, :validar_roteiro!, :alvo_da_nota, :formato_ok?,
                        :gravar_roteiro, :nota, :hoje_sp
 end

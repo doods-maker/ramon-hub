@@ -49,10 +49,29 @@ RSpec.describe Ramon::PlannerMcp do
     expect(account.pecas.count).to eq(1)
   end
 
-  it 'gravar_roteiro deixa o roteiro não aprovado', :aggregate_failures do
-    s = slot(formato: 'reel', roteiro_aprovado: true)
+  it 'gravar_roteiro grava em Reel futuro e deixa o roteiro não aprovado', :aggregate_failures do
+    s = slot(formato: 'reel')
     expect(executar('planner_gravar_roteiro', slot_id: s.id, roteiro: 'Cena 1', tema: 'Novo tema')).to eq(slot_id: s.id)
     expect(s.reload).to have_attributes(roteiro: 'Cena 1', roteiro_aprovado: false, tema: 'Novo tema')
+  end
+
+  it 'gravar_roteiro recusa não-Reel, roteiro aprovado e horário passado, sem alterar o slot', :aggregate_failures do
+    aprovado = slot(formato: 'reel', roteiro: 'Original', roteiro_aprovado: true)
+    {
+      slot(formato: 'carrossel') => 'Roteiro só em horário de Reel.',
+      aprovado => 'Roteiro já aprovado — o agente não sobrescreve.',
+      slot(formato: 'reel', inicio: 2.days.ago) => 'Horário já passou.'
+    }.each do |s, msg|
+      expect { executar('planner_gravar_roteiro', slot_id: s.id, roteiro: 'Novo') }.to raise_error(ArgumentError, msg)
+    end
+    expect(aprovado.reload).to have_attributes(roteiro: 'Original', roteiro_aprovado: true)
+  end
+
+  it 'slot e peça de outra conta viram ArgumentError', :aggregate_failures do
+    alheio = create(:conteudo_slot, account: create(:account), formato: 'reel')
+    peca = create(:peca, account: create(:account))
+    expect { executar('planner_gravar_roteiro', slot_id: alheio.id, roteiro: 'x') }.to raise_error(ArgumentError)
+    expect { executar('planner_nota', peca_id: peca.id, texto: 'x') }.to raise_error(ArgumentError)
   end
 
   it 'nota do agente não menciona ninguém', :aggregate_failures do
