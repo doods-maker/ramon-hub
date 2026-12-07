@@ -1,0 +1,87 @@
+import {
+  VISOES,
+  TOM_FORMATO,
+  visaoInicial,
+  periodoDaVisao,
+  deslocar,
+  semanas,
+  textoFila,
+} from '../planner';
+
+const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
+
+describe('planner', () => {
+  it('periodoDaVisao', () => {
+    expect(periodoDaVisao('mes', '2027-01-05')).toEqual({
+      de: '2026-12-28',
+      ate: '2027-01-31',
+    });
+    expect(periodoDaVisao('lista', '2027-01-05')).toEqual({
+      de: '2026-12-28',
+      ate: '2027-01-31',
+    });
+    expect(periodoDaVisao('quadro', '2027-01-05')).toEqual({
+      de: '2026-12-28',
+      ate: '2027-01-31',
+    });
+    expect(periodoDaVisao('semana', '2027-01-13')).toEqual({
+      de: '2027-01-11',
+      ate: '2027-01-17',
+    });
+    expect(periodoDaVisao('grid', '2027-01-05')).toEqual({
+      de: '2026-11-21',
+      ate: '2027-02-04',
+    });
+  });
+
+  it('deslocar', () => {
+    expect(deslocar('mes', '2027-01-31', 1)).toBe('2027-02-28');
+    expect(deslocar('mes', '2027-01-15', -1)).toBe('2026-12-15');
+    expect(deslocar('semana', '2027-01-13', 1)).toBe('2027-01-20');
+  });
+
+  it('semanas', () => {
+    const s = semanas('2026-12-28', '2027-01-31');
+    expect(s).toHaveLength(5);
+    expect(s[0]).toHaveLength(7);
+    expect(s[4][6]).toBe('2027-01-31');
+  });
+
+  it('visaoInicial', () => {
+    expect(VISOES).toEqual(['mes', 'semana', 'lista']);
+    expect(visaoInicial('xyz', 390)).toBe('lista');
+    expect(visaoInicial('xyz', 1200)).toBe('mes');
+    expect(visaoInicial('semana', 390)).toBe('semana');
+  });
+
+  it('textoFila', () => {
+    expect(textoFila(t, { aviso: false, sem_plano: false })).toBeNull();
+    expect(textoFila(t, { sem_plano: true, aviso: true })).toBe(
+      'RAMON.PLANNER.FILA.SEM_PLANO'
+    );
+    expect(textoFila(t, { aviso: true, dias_cobertos: 0, ate: null })).toBe(
+      'RAMON.PLANNER.FILA.NADA_COBERTO'
+    );
+    expect(
+      textoFila(
+        t,
+        {
+          aviso: true,
+          dias_cobertos: 3,
+          ate: '2027-01-07',
+          faltam: { carrossel: 2, reel: 1 },
+        },
+        f => f
+      )
+    ).toBe(
+      'RAMON.PLANNER.FILA.ACABANDO {"n":3,"ate":"07/01"} RAMON.PLANNER.FILA.FALTAM {"lista":"2 × carrossel · 1 × reel"}'
+    );
+  });
+
+  it('TOM_FORMATO', () => {
+    ['carrossel', 'estatico', 'reel', 'trial_reel', 'story'].forEach(f => {
+      expect(TOM_FORMATO[f].vazio).toContain('border-dashed');
+      expect(TOM_FORMATO[f].cheio).toBeTruthy();
+    });
+  });
+});
