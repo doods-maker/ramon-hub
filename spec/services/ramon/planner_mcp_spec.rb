@@ -105,9 +105,10 @@ RSpec.describe Ramon::PlannerMcp do
   end
 
   it 'slots_livres só traz futuros vazios do formato', :aggregate_failures do
-    livre = slot
-    slot(formato: 'estatico')
-    create(:peca, account: account, slot_id: slot.id, status: 'rascunho')
+    livre = slot(inicio: 2.days.from_now.change(hour: 12))
+    slot(formato: 'estatico', inicio: 3.days.from_now.change(hour: 12))
+    ocupado = slot(inicio: 4.days.from_now.change(hour: 12))
+    create(:peca, account: account, slot_id: ocupado.id, status: 'rascunho')
     slot(inicio: 1.day.ago)
     achados = executar('planner_slots_livres', formato: 'carrossel')
     expect(achados.pluck(:slot_id)).to include(livre.id)
