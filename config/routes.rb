@@ -360,6 +360,7 @@ Rails.application.routes.draw do
               get :notas
               post :notas, action: :criar_nota
               get :versoes
+              post :revisao_link
             end
           end
           resources :ramon_calendario, only: [:index, :update], controller: 'ramon_calendario' do
@@ -369,6 +370,7 @@ Rails.application.routes.draw do
               get :notas
               post :notas, action: :criar_nota
               get :versoes
+              post :revisao_link
             end
             collection do
               post :importar
@@ -898,6 +900,9 @@ Rails.application.routes.draw do
   get 'ramon_painel_agentes/peca', to: 'ramon/painel_agentes_peca#show'
   get 'portal/:token', to: 'public/portal#show', as: :ramon_portal
   post 'portal/:token/upload', to: 'public/portal#upload', as: :ramon_portal_upload
+  # Revisão pública de peça/roteiro: só ver e comentar (token = credencial). Nenhuma outra rota em /r/.
+  get 'r/:token', to: 'public/ramon_revisao#show', as: :ramon_revisao
+  post 'r/:token/comentar', to: 'public/ramon_revisao#comentar', as: :ramon_revisao_comentar
 
   # Painel do Cliente (cliente.ramonantonio.adv.br → Caddy redir / → /cliente).
   # Fora do namespace :public (força JSON) e fora de Portal:: (help center).

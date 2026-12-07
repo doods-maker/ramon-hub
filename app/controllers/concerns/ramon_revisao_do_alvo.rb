@@ -1,5 +1,5 @@
 # Revisão de uma peça ou de um roteiro (slot): notas da equipe. O controller que inclui define `revisao_alvo` (@peca ou @slot)
-# e a autorização (`notas?`, `criar_nota?`) vem do check_authorization dele. Versões e link de revisão entram nas próximas tarefas.
+# e a autorização (`notas?`, `criar_nota?`) vem do check_authorization dele.
 module RamonRevisaoDoAlvo
   extend ActiveSupport::Concern
 
@@ -20,6 +20,10 @@ module RamonRevisaoDoAlvo
   def versoes
     lista = revisao_alvo.versoes.includes(:user).order(created_at: :desc, id: :desc).limit(20)
     render json: lista.map { |v| versao_json(v) }
+  end
+
+  def revisao_link
+    render json: { url: Ramon::RevisaoLink.gerar(revisao_alvo) }
   end
 
   private
