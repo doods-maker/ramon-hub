@@ -19,16 +19,23 @@ module Ramon::CalendarioConteudo # rubocop:disable Metrics/ModuleLength -- plano
 
   module_function
 
-  # Devolve quantos horários futuros gravou.
+  # Devolve quantos horários futuros gravou. Aceita a lista de horários ou { slots: [...], eventos: [...] }; só com a chave
+  # `eventos` as datas comemorativas futuras são substituídas.
   def importar(account, texto, confirmar: false)
-    linhas = JSON.parse(texto.to_s)
-    raise Erro, 'esperava uma lista de horários' unless linhas.is_a?(Array) && linhas.all?(Hash)
-
+    linhas, eventos = separar(JSON.parse(texto.to_s))
     registros = registros(account, linhas)
-    aplicar(account, registros, confirmar)
+    aplicar(account, registros, confirmar, eventos && registros_eventos(account, eventos))
     registros.size
   rescue JSON::ParserError
     raise Erro, 'arquivo não é JSON'
+  end
+
+  def separar(json)
+    linhas, eventos = json.is_a?(Hash) ? [json['slots'], json['eventos']] : [json, nil]
+    raise Erro, 'esperava uma lista de horários' unless linhas.is_a?(Array) && linhas.all?(Hash)
+    raise Erro, 'esperava uma lista de eventos' unless eventos.nil? || (eventos.is_a?(Array) && eventos.all?(Hash))
+
+    [linhas, eventos]
   end
 
   # Slots do mês (fuso de São Paulo) + peças do quadro agendadas/publicadas/com falha que caem nele.
@@ -95,18 +102,63 @@ module Ramon::CalendarioConteudo # rubocop:disable Metrics/ModuleLength -- plano
 
   # Casa cada linha do arquivo com o futuro do mesmo (inicio, formato). Conflitos contados antes de gravar; na escrita,
   # apaga primeiro e insere por último, para o índice único nunca ver dois iguais.
-  def aplicar(account, registros, confirmar)
+  def aplicar(account, registros, confirmar, eventos = nil)
     sobra = ConteudoSlot.where(account_id: account.id, inicio: Time.current..).index_by { |s| [s.inicio.to_i, s.formato] }
     pares = registros.map { |r| [sobra.delete([r[:inicio].to_i, r[:formato]]), r] } # [slot casado ou nil, registro]
-    conflitos = conflitos(sobra.values, pares)
+    plano = eventos && plano_eventos(account, eventos)
+    conflitos = conflitos(sobra.values, pares, plano)
     raise PrecisaConfirmar, conflitos if conflitos.positive? && !confirmar
 
-    gravar(sobra.values, pares)
+    ConteudoSlot.transaction do
+      gravar(sobra.values, pares)
+      gravar_eventos(plano) if plano
+    end
+  end
+
+  # Eventos futuros (data em SP): casa por (data, titulo); os futuros fora do arquivo saem, passados ficam.
+  def plano_eventos(account, registros)
+    hoje = Time.current.in_time_zone(Ramon::GradeConteudo::FUSO).to_date
+    sobra = account.conteudo_eventos.where(data: hoje..).index_by { |e| [e.data, e.titulo] }
+    pares = registros.select { |r| r[:data] >= hoje }.map { |r| [sobra.delete([r[:data], r[:titulo]]), r] }
+    { apagar: sobra.values, pares: pares }
+  end
+
+  def gravar_eventos(plano)
+    ConteudoEvento.where(id: plano[:apagar].map(&:id)).delete_all
+    plano[:pares].each do |evento, r|
+      if evento.nil? then ConteudoEvento.create!(r)
+      elsif evento.nota.blank? && r[:nota] then evento.update!(nota: r[:nota])
+      end
+    end
+  end
+
+  # Valida todos os eventos antes de gravar qualquer coisa.
+  def registros_eventos(account, itens)
+    registros = itens.map do |e|
+      { account_id: account.id, data: data_evento(e['data']), titulo: titulo_evento(e['titulo']), nota: e['nota'].presence }
+    end
+    registros.uniq { |r| [r[:data], r[:titulo]] }
+  end
+
+  def data_evento(texto)
+    Date.iso8601(texto.to_s)
+  rescue ArgumentError
+    raise Erro, "data inválida: #{texto}"
+  end
+
+  def titulo_evento(texto)
+    titulo = texto.to_s.strip
+    raise Erro, 'título do evento obrigatório' if titulo.empty?
+    raise Erro, 'título do evento longo demais' if titulo.size > 120
+
+    titulo
   end
 
   # Futuro que sai com trabalho + casado editado à mão cujo tema/tese o arquivo mudaria.
-  def conflitos(apagar, pares)
-    apagar.count(&:com_trabalho?) + pares.count { |slot, r| slot&.editado_em && muda_tema?(slot, r) }
+  # Evento futuro editado à mão que sairia também conta.
+  def conflitos(apagar, pares, plano = nil)
+    apagar.count(&:com_trabalho?) + pares.count { |slot, r| slot&.editado_em && muda_tema?(slot, r) } +
+      (plano ? plano[:apagar].count(&:editado_em) : 0)
   end
 
   def gravar(apagar, pares)
