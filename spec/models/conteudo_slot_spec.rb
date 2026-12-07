@@ -23,6 +23,14 @@ RSpec.describe ConteudoSlot do
     expect(build(:conteudo_slot, gravado: true)).to be_com_trabalho
   end
 
+  it 'métodos de revisão: título, link do planner e nunca fechado', :aggregate_failures do
+    slot = create(:conteudo_slot, tema: 'Tema X', inicio: Time.utc(2026, 12, 7, 1, 0))
+
+    expect(slot.titulo_revisao).to eq 'Tema X'
+    expect(slot.revisao_fechada?).to be false
+    expect(slot.link_planner).to end_with("/app/accounts/#{slot.account_id}/ramon/marketing/planner?slot=#{slot.id}&dia=2026-12-06")
+  end
+
   it 'apagar o slot solta a peça' do
     slot = create(:conteudo_slot)
     peca = create(:peca, account: slot.account, slot: slot)

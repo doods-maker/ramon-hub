@@ -174,4 +174,14 @@ RSpec.describe Peca do
       expect(described_class.do_quadro).not_to include(story)
     end
   end
+
+  it 'métodos de revisão: título, link do planner e fechada por status', :aggregate_failures do
+    peca = create(:peca, gancho: 'Gancho X', status: 'rascunho')
+
+    expect(peca.titulo_revisao).to eq 'Gancho X'
+    expect(peca.link_planner).to end_with("/app/accounts/#{peca.account_id}/ramon/marketing/planner?peca=#{peca.id}")
+    expect(peca.revisao_fechada?).to be false
+    expect(build(:peca, status: 'publicado').revisao_fechada?).to be true
+    expect(build(:peca, status: 'reprovado').revisao_fechada?).to be true
+  end
 end

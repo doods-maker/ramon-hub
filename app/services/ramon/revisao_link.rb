@@ -3,7 +3,6 @@ module Ramon::RevisaoLink
   module_function
 
   VALIDADE = 14.days
-  FECHADAS = %w[publicado reprovado].freeze
 
   # Gerar de novo troca o token (o link antigo morre). update_columns: não mexe no updated_at (Peca#quando cai nele).
   def gerar(alvo)
@@ -15,11 +14,11 @@ module Ramon::RevisaoLink
   def achar(token)
     return if token.blank?
 
-    alvo = Peca.find_by(revisao_token: token.to_s) || ConteudoSlot.find_by(revisao_token: token.to_s)
+    alvo = Peca.where.not(tipo: 'story').find_by(revisao_token: token.to_s) || ConteudoSlot.find_by(revisao_token: token.to_s)
     alvo if alvo && vivo?(alvo)
   end
 
   def vivo?(alvo)
-    alvo.revisao_expira_em.present? && alvo.revisao_expira_em > Time.current && !(alvo.is_a?(Peca) && FECHADAS.include?(alvo.status))
+    alvo.revisao_expira_em.present? && alvo.revisao_expira_em > Time.current && !alvo.revisao_fechada?
   end
 end

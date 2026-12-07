@@ -10,7 +10,7 @@ module Ramon::Notas
 
   def gravacao(alvo, texto, autor)
     quem = autor.is_a?(User) ? { user: autor, autor_nome: autor.available_name, origem: 'hub' } : { autor_nome: autor[:nome], origem: autor[:origem] }
-    chave = alvo.is_a?(Peca) ? { peca: alvo } : { slot: alvo }
+    chave = { alvo.chave_revisao => alvo }
     { account_id: alvo.account_id, texto: texto.to_s.strip }.merge(quem, chave)
   end
 
@@ -33,10 +33,6 @@ module Ramon::Notas
   def normalizar(palavra) = I18n.transliterate(palavra.to_s).downcase
 
   def mensagem(nota, alvo)
-    base = "#{ENV.fetch('FRONTEND_URL', '')}/app/accounts/#{alvo.account_id}/ramon/marketing/planner"
-    return "💬 Nota na peça «#{alvo.gancho}»: #{nota.texto} — #{base}?peca=#{alvo.id}" if alvo.is_a?(Peca)
-
-    dia = alvo.inicio.in_time_zone('America/Sao_Paulo').to_date
-    "💬 Nota no roteiro «#{alvo.tema}»: #{nota.texto} — #{base}?slot=#{alvo.id}&dia=#{dia}"
+    "💬 Nota #{alvo.rotulo_revisao} «#{alvo.titulo_revisao}»: #{nota.texto} — #{alvo.link_planner}"
   end
 end

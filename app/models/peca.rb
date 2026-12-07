@@ -100,6 +100,17 @@ class Peca < ApplicationRecord
   # FluxoExecucao#alvo_nome
   def nome_de_alvo = "Peça: #{gancho}"
 
+  # Revisão (Ramon::Notas / Ramon::RevisaoLink / página pública): mesmos nomes em ConteudoSlot.
+  def titulo_revisao = gancho
+
+  def chave_revisao = :peca
+
+  def rotulo_revisao = 'na peça'
+
+  def revisao_fechada? = %w[publicado reprovado].include?(status)
+
+  def link_planner = "#{Ramon::Planner.url_base(account_id)}?peca=#{id}"
+
   def publicacao_ambigua?
     status == 'falhou' && AMBIGUA.match?(erro.to_s)
   end

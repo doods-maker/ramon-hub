@@ -1,28 +1,20 @@
 <% content_for :title, 'Revisão de conteúdo' %>
 <% content_for :sem_rodape_caso, true %>
-<% peca = @alvo.is_a?(Peca) %>
 <p class="eyebrow">Revisão</p>
-<h1><%= peca ? @alvo.gancho : @alvo.tema %></h1>
+<h1><%= @alvo.titulo_revisao %></h1>
 <div class="divider"></div>
 
 <% if flash[:portal_notice] %>
   <p class="flash flash-notice"><%= flash[:portal_notice] %></p>
 <% end %>
 
-<% if peca %>
-  <% @alvo.imagens.to_a.select { |u| u.to_s.start_with?('https://') }.each do |url| %>
-    <img src="<%= url %>" alt="" style="width:100%;border-radius:12px;margin-bottom:8px" loading="lazy">
-  <% end %>
-  <div class="neutral-card" style="white-space:pre-wrap"><%= @alvo.legenda %></div>
-<% else %>
-  <div class="neutral-card" style="white-space:pre-wrap"><%= @alvo.roteiro.presence || 'Roteiro ainda não escrito.' %></div>
-<% end %>
+<%= render "public/ramon_revisao/#{@alvo.chave_revisao}", alvo: @alvo %>
 
 <h2 class="label">Comentários</h2>
 <% @notas.each do |nota| %>
   <div class="neutral-card">
     <strong><%= nota.autor_nome %></strong> · <span class="num"><%= l(nota.created_at.in_time_zone('America/Sao_Paulo'), format: '%d/%m %H:%M') %></span>
-    <p style="white-space:pre-wrap"><%= nota.texto %></p>
+    <p class="texto-livre"><%= nota.texto %></p>
   </div>
 <% end %>
 

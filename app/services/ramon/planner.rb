@@ -13,6 +13,8 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
   TRAVADAS = %w[agendado publicando publicado].freeze
 
   class Ocupado < StandardError; end
+
+  def self.url_base(account_id) = "#{ENV.fetch('FRONTEND_URL', '')}/app/accounts/#{account_id}/ramon/marketing/planner"
   class Invalido < StandardError; end
 
   module_function

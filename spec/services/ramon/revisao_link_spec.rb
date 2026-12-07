@@ -45,6 +45,13 @@ RSpec.describe Ramon::RevisaoLink do
     expect(described_class.achar(token)).to be_nil
   end
 
+  it 'achar ignora o story (peça tipo story)' do
+    story = create(:peca, account: account, tipo: 'story')
+    token = described_class.gerar(story).split('/').last
+
+    expect(described_class.achar(token)).to be_nil
+  end
+
   it 'gerar não mexe no updated_at da peça' do
     antes = peca.reload.updated_at
 
