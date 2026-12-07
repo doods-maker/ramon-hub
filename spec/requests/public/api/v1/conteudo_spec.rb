@@ -256,6 +256,17 @@ RSpec.describe 'Public Conteudo API', type: :request do
       expect(corpo['recentes'].first).to include('tese' => boa.tese, 'tipo' => 'carrossel', 'status' => 'rascunho')
     end
 
+    it 'calendario traz só as teses ativas, em ordem; sem teses → []', :aggregate_failures do
+      get url_calendario, headers: headers
+      expect(response.parsed_body['teses']).to eq []
+      create(:conteudo_tese, account: account, nome: 'B', foco: 'fb', peso: 40, position: 2)
+      create(:conteudo_tese, account: account, nome: 'A', foco: 'fa', peso: 60, position: 1)
+      create(:conteudo_tese, account: account, nome: 'Off', ativa: false)
+      create(:conteudo_tese, nome: 'Outra conta')
+      get url_calendario, headers: headers
+      expect(response.parsed_body['teses']).to eq [{ 'nome' => 'A', 'foco' => 'fa', 'peso' => 60 }, { 'nome' => 'B', 'foco' => 'fb', 'peso' => 40 }]
+    end
+
     it 'calendario diz se o horário aceita mais uma opção (só carrossel/estático com espaço)' do
       zona = Time.find_zone('America/Sao_Paulo')
       cheio = create(:conteudo_slot, account: account, inicio: zona.parse('2026-12-20 09:00'))

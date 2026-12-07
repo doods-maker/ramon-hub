@@ -69,7 +69,7 @@ class Public::Api::V1::ConteudoController < PublicController
   # A rotina lê os horários do período + o que já saiu (anti-repetição) ...
   def calendario
     slots = conta.conteudo_slots.where(inicio: janela).order(:inicio)
-    render json: { slots: slots.map { |slot| slot_json(slot) }, recentes: recentes_json }
+    render json: { slots: slots.map { |slot| slot_json(slot) }, recentes: recentes_json, teses: teses_json }
   rescue Date::Error, TypeError
     render_erro('Período inválido.')
   end
@@ -141,6 +141,10 @@ class Public::Api::V1::ConteudoController < PublicController
   def slot_json(slot)
     slot.slice(:id, :inicio, :formato, :tema, :tese, :roteiro_aprovado, :gravado, :novidade)
         .merge(tem_roteiro: slot.roteiro.present?, aceita_opcao: FORMATOS_COM_OPCAO.include?(slot.formato) && Ramon::Planner.aceita_opcao?(slot))
+  end
+
+  def teses_json
+    conta.conteudo_teses.ativas.map { |t| t.json.slice(:nome, :foco, :peso) }
   end
 
   def recentes_json

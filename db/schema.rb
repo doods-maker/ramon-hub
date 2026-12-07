@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_06_000001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_07_000001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1600,6 +1600,18 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_000001) do
     t.index ["account_id", "tipo", "data"], name: "index_ramon_conteudo_temas_on_account_id_and_tipo_and_data"
   end
 
+  create_table "ramon_conteudo_teses", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "nome", null: false
+    t.text "foco"
+    t.integer "peso", default: 0, null: false
+    t.boolean "ativa", default: true, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "nome"], name: "index_ramon_conteudo_teses_on_account_id_and_nome", unique: true
+  end
+
   create_table "ramon_extratos_fechados", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "user_id", null: false
@@ -2311,6 +2323,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_06_000001) do
   add_foreign_key "ramon_conteudo_eventos", "accounts", on_delete: :cascade
   add_foreign_key "ramon_conteudo_slots", "accounts", on_delete: :cascade
   add_foreign_key "ramon_conteudo_temas", "accounts", on_delete: :cascade
+  add_foreign_key "ramon_conteudo_teses", "accounts", on_delete: :cascade
   add_foreign_key "ramon_funil_acoes", "leads", on_delete: :cascade
   add_foreign_key "ramon_funil_acoes", "users", column: "desfeita_por_id", on_delete: :nullify
   add_foreign_key "ramon_google_agendas", "accounts", on_delete: :cascade
