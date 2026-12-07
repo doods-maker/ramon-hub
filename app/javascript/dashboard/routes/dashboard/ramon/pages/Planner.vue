@@ -1,12 +1,13 @@
 <script setup>
 // Planner do Marketing (substitui Conteúdo + Calendário): mês/semana/lista com buracos a preencher, faixa da
 // fila, "Sem data" arrastável, datas comemorativas, "+ Peça" (ideia), subir plano e gaveta da peça/horário. Deep links: ?peca=<id> e ?slot=<id>&dia=AAAA-MM-DD.
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPlannerAPI from 'dashboard/api/ramonPlanner';
+import RamonConteudoAPI from 'dashboard/api/ramonConteudo';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import VisaoMes from '../components/planner/VisaoMes.vue';
 import VisaoSemana from '../components/planner/VisaoSemana.vue';
@@ -55,6 +56,31 @@ const eventoAberto = ref(null); // { data, evento | null }
 const ideiaAberta = ref(false);
 const quadro = ref(null);
 const noQuadro = computed(() => visao.value === 'quadro');
+// Token do IG e status das peças (índice do Conteúdo): o Quadro avisa a cada recarga; nas outras visões
+// busca uma vez ao abrir a primeira peça (e de novo quando algo muda na gaveta).
+const conteudo = ref({ carregado: false, tokenIg: true, status: {} });
+const aoCarregarQuadro = e => {
+  conteudo.value = { carregado: true, ...e };
+};
+const carregarConteudo = async () => {
+  try {
+    const { data } = await RamonConteudoAPI.get();
+    aoCarregarQuadro({
+      tokenIg: data.token_ig !== false,
+      status: Object.fromEntries(data.payload.map(p => [p.id, p.status])),
+    });
+  } catch {
+    // sem o índice: o painel assume token ligado e carrega o status por conta própria
+  }
+};
+const statusDoAlvo = computed(() =>
+  alvo.value?.tipo === 'peca' ? conteudo.value.status[alvo.value.id] || '' : ''
+);
+watch(alvo, a => {
+  if (a?.tipo === 'peca' && !noQuadro.value && !conteudo.value.carregado) {
+    carregarConteudo();
+  }
+});
 
 const periodo = computed(() => periodoDaVisao(visao.value, ancora.value));
 const titulo = computed(() => {
@@ -101,7 +127,8 @@ const trocarVisao = v => {
 // Mudou algo na gaveta: recarrega o planner e, se estiver na tela, o Quadro.
 const mudou = () => {
   carregar();
-  quadro.value?.carregar();
+  if (quadro.value) quadro.value.carregar();
+  else if (conteudo.value.carregado) carregarConteudo();
 };
 
 const vinculando = ref(false);
@@ -248,8 +275,12 @@ onMounted(() => {
       ref="quadro"
       :pode-editar="!!dados?.pode_editar"
       @abrir="alvo = $event"
+      @carregado="aoCarregarQuadro"
     />
-    <div v-else-if="dados" class="grid items-start gap-4 lg:grid-cols-[1fr_260px]">
+    <div
+      v-else-if="dados"
+      class="grid items-start gap-4 lg:grid-cols-[1fr_260px]"
+    >
       <VisaoMes
         v-if="visao === 'mes'"
         :dias="dados.dias"
@@ -305,6 +336,8 @@ onMounted(() => {
       :dados="dados"
       :formatos="dados.formatos"
       :pode-editar="!!dados.pode_editar"
+      :token-ig="conteudo.tokenIg"
+      :status="statusDoAlvo"
       @changed="mudou"
       @close="alvo = null"
     />

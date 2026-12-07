@@ -10,6 +10,9 @@ const props = defineProps({
   dados: { type: Object, default: null },
   formatos: { type: Array, default: () => [] },
   podeEditar: { type: Boolean, default: false },
+  // Do índice do Conteúdo: sem token o painel bloqueia agendar/publicar; o status faz o painel recarregar.
+  tokenIg: { type: Boolean, default: true },
+  status: { type: String, default: '' },
 });
 const emit = defineEmits(['changed', 'close']);
 
@@ -25,6 +28,8 @@ const slot = computed(() =>
     v-if="alvo.tipo === 'peca'"
     :peca-id="alvo.id"
     :pode-editar="podeEditar"
+    :token-ig="tokenIg"
+    :status="status"
     @changed="emit('changed')"
     @close="emit('close')"
   >

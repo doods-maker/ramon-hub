@@ -5,6 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import RamonPlannerAPI from 'dashboard/api/ramonPlanner';
 import RamonTemasAPI from 'dashboard/api/ramonTemas';
 import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
+import RamonConteudoAPI from 'dashboard/api/ramonConteudo';
 import { routes } from '../../ramon.routes';
 import { periodoDaVisao, semanas } from '../../helpers/planner';
 
@@ -21,6 +22,7 @@ vi.mock('dashboard/api/ramonTemas', () => ({ default: { criar: vi.fn() } }));
 vi.mock('dashboard/api/ramonCalendario', () => ({
   default: { importar: vi.fn() },
 }));
+vi.mock('dashboard/api/ramonConteudo', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('@vueuse/core', () => ({ onKeyStroke: vi.fn() }));
 const route = { query: {} };
@@ -123,6 +125,9 @@ describe('Planner', () => {
     replace.mockReset();
     RamonPlannerAPI.periodo.mockResolvedValue(resposta());
     RamonPlannerAPI.vincular.mockResolvedValue({ data: { ok: true } });
+    RamonConteudoAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 9, status: 'montado' }], token_ig: false },
+    });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -243,6 +248,36 @@ describe('Planner', () => {
     quadro.vm.$emit('abrir', { tipo: 'peca', id: 5 });
     await flushPromises();
     expect(w.findComponent({ name: 'PecaPainel' }).props('pecaId')).toBe(5);
+  });
+
+  it('gaveta aberta no Quadro recebe token e status, e acompanha a recarga', async () => {
+    route.query = { visao: 'quadro' };
+    const w = mount(Planner, {
+      global: {
+        stubs: { SlotPainel: true, PecaPainel: true, VisaoQuadro: true },
+      },
+    });
+    await flushPromises();
+    const quadro = w.findComponent({ name: 'VisaoQuadro' });
+    quadro.vm.$emit('carregado', { tokenIg: false, status: { 5: 'montado' } });
+    quadro.vm.$emit('abrir', { tipo: 'peca', id: 5 });
+    await flushPromises();
+    const painel = () => w.findComponent({ name: 'PecaPainel' });
+    expect(painel().props('tokenIg')).toBe(false);
+    expect(painel().props('status')).toBe('montado');
+    quadro.vm.$emit('carregado', { tokenIg: false, status: { 5: 'agendado' } });
+    await flushPromises();
+    expect(painel().props('status')).toBe('agendado');
+    expect(RamonConteudoAPI.get).not.toHaveBeenCalled();
+  });
+
+  it('peça aberta fora do Quadro busca token e status uma vez', async () => {
+    route.query = { peca: '9' };
+    const w = await montar();
+    const painel = w.findComponent({ name: 'PecaPainel' });
+    expect(RamonConteudoAPI.get).toHaveBeenCalledTimes(1);
+    expect(painel.props('tokenIg')).toBe(false);
+    expect(painel.props('status')).toBe('montado');
   });
 
   it('?slot=1&dia=AAAA-MM-DD ancora no dia e abre o slot', async () => {

@@ -87,6 +87,24 @@ describe('VisaoQuadro', () => {
     expect(b.find('[data-testid="cartao-nota-nova"]').exists()).toBe(false);
   });
 
+  it('Enter e Espaço no cartão também abrem a peça', async () => {
+    const w = await montar([peca(7, 'montado')]);
+    const card = w.find('[data-testid="peca-card"]');
+    await card.trigger('keydown', { key: 'Enter' });
+    await card.trigger('keydown', { key: ' ' });
+    expect(w.emitted('abrir')).toEqual([
+      [{ tipo: 'peca', id: 7 }],
+      [{ tipo: 'peca', id: 7 }],
+    ]);
+  });
+
+  it('avisa o token e o status das peças a cada carga', async () => {
+    const w = await montar([peca(7, 'montado')], { token_ig: false });
+    expect(w.emitted('carregado')[0]).toEqual([
+      { tokenIg: false, status: { 7: 'montado' } },
+    ]);
+  });
+
   it('clicar no cartão emite abrir com a peça', async () => {
     const w = await montar([peca(7, 'montado')]);
     await w.find('[data-testid="peca-card"]').trigger('click');
@@ -147,10 +165,9 @@ describe('VisaoQuadro', () => {
   });
 
   it('advogada vê o quadro sem botões nem link', async () => {
-    const w = await montar(
-      [peca(1, 'rascunho'), peca(2, 'montado')],
-      { pode_editar: false }
-    );
+    const w = await montar([peca(1, 'rascunho'), peca(2, 'montado')], {
+      pode_editar: false,
+    });
     await w.setProps({ podeEditar: false });
     expect(w.findAll('[data-testid="peca-card"]')).toHaveLength(2);
     expect(botao(w, 'aprovar-pauta').exists()).toBe(false);
@@ -175,15 +192,11 @@ describe('VisaoQuadro', () => {
 
   it('recarrega a cada 30s enquanto houver peça agendada e para sem nenhuma', async () => {
     vi.useFakeTimers();
-    RamonConteudoAPI.get.mockResolvedValue(
-      indice([peca(1, 'agendado')])
-    );
+    RamonConteudoAPI.get.mockResolvedValue(indice([peca(1, 'agendado')]));
     const w = mount(VisaoQuadro, { props: { podeEditar: true } });
     await flushPromises();
     expect(RamonConteudoAPI.get).toHaveBeenCalledTimes(1);
-    RamonConteudoAPI.get.mockResolvedValue(
-      indice([peca(1, 'publicado')])
-    );
+    RamonConteudoAPI.get.mockResolvedValue(indice([peca(1, 'publicado')]));
     await vi.advanceTimersByTimeAsync(30 * 1000);
     expect(RamonConteudoAPI.get).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(90 * 1000);

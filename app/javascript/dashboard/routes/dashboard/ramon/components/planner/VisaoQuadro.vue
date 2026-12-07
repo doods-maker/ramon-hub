@@ -13,7 +13,8 @@ import { TOM_FORMATO } from '../../helpers/planner';
 import { AVISO, CARTAO, CHIP, TOM } from '../../helpers/ui';
 
 const props = defineProps({ podeEditar: { type: Boolean, default: false } });
-const emit = defineEmits(['abrir']);
+// `carregado`: token do IG e status de cada peça, para a gaveta (que o Planner abre) ficar em dia com a recarga.
+const emit = defineEmits(['abrir', 'carregado']);
 
 const { t } = useI18n();
 
@@ -49,6 +50,10 @@ const carregar = async () => {
     pecas.value = data.payload;
     tokenIg.value = data.token_ig !== false;
     editaApi.value = data.pode_editar !== false;
+    emit('carregado', {
+      tokenIg: tokenIg.value,
+      status: Object.fromEntries(data.payload.map(p => [p.id, p.status])),
+    });
   } catch {
     hasError.value = true;
   }
@@ -165,6 +170,9 @@ defineExpose({ carregar });
           class="flex cursor-pointer flex-col gap-1.5 border-solid text-left hover:border-n-strong"
           @click="emit('abrir', { tipo: 'peca', id: peca.id })"
           @keydown.enter.self="emit('abrir', { tipo: 'peca', id: peca.id })"
+          @keydown.space.self.prevent="
+            emit('abrir', { tipo: 'peca', id: peca.id })
+          "
         >
           <img
             v-if="peca.capa"
@@ -197,16 +205,10 @@ defineExpose({ carregar });
             >
               {{ t('RAMON.PLANNER.QUADRO.NOTA_NOVA') }}
             </span>
-            <span
-              v-if="peca.publicado_fora"
-              :class="[CHIP, TOM.slate]"
-            >
+            <span v-if="peca.publicado_fora" :class="[CHIP, TOM.slate]">
               {{ t('RAMON.CONTEUDO.PUBLICADA_FORA') }}
             </span>
-            <span
-              v-if="peca.status === 'publicando'"
-              :class="[CHIP, TOM.blue]"
-            >
+            <span v-if="peca.status === 'publicando'" :class="[CHIP, TOM.blue]">
               <span class="i-lucide-loader-circle size-3 animate-spin" />
               {{ t('RAMON.CONTEUDO.PUBLICANDO') }}
             </span>
