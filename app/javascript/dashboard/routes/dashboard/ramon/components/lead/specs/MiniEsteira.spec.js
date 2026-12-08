@@ -46,4 +46,13 @@ describe('MiniEsteira', () => {
     expect(raiz.attributes('aria-label')).toBe('Etapa 3 de 6');
     expect(raiz.classes()).toContain('ramon-prog');
   });
+
+  it('em perda ou etapa desconhecida não lê "Etapa 0 de N"', () => {
+    [9, 99].forEach(id => {
+      const raiz = montar(id).get('[data-testid="mini-esteira"]');
+      expect(raiz.attributes('aria-label')).toBeUndefined();
+      expect(raiz.attributes('role')).toBeUndefined();
+      expect(raiz.attributes('aria-hidden')).toBe('true');
+    });
+  });
 });

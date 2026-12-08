@@ -4,7 +4,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
-import { CHIP_NEUTRO } from '../../helpers/ui';
+import { CHIP_NEUTRO, FOCO_ANEL } from '../../helpers/ui';
 import { chavePrioridade } from '../../helpers/prioridade';
 
 const props = defineProps({
@@ -111,6 +111,7 @@ const rotuloTirar = chip =>
       class="!gap-1 !ps-1.5 !pe-0.5"
       :class="CHIP_NEUTRO"
     >
+      <!-- eslint-disable-next-line @intlify/vue-i18n/no-raw-text -->
       <span>{{ chip.rotulo }}{{ chip.valor ? ': ' : '' }}</span>
       <span v-if="chip.valor" class="font-medium text-n-slate-12">{{
         chip.valor
@@ -118,7 +119,8 @@ const rotuloTirar = chip =>
       <button
         type="button"
         :data-testid="`filter-chip-remove-${chip.key}`"
-        class="grid place-items-center size-4 p-0 rounded text-n-slate-10 hover:bg-n-alpha-1 hover:text-n-slate-12"
+        class="grid place-items-center size-4 p-0 rounded text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12"
+        :class="FOCO_ANEL"
         :aria-label="rotuloTirar(chip)"
         :title="rotuloTirar(chip)"
         @click="tirar(chip)"

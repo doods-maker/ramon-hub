@@ -194,31 +194,40 @@ const confirmRemove = () => {
 <template>
   <div
     v-on-click-outside="close"
-    class="relative flex items-center gap-1"
+    class="relative flex items-center gap-1 min-w-0"
     data-testid="saved-views"
   >
+    <!-- abas roláveis; o ⋯ e o menu ficam fora (overflow cortaria o menu). -m-1 p-1: o anel de foco não é cortado -->
+    <div class="flex items-center gap-1 min-w-0 overflow-x-auto -m-1 p-1">
+      <button
+        type="button"
+        data-testid="board-item-all"
+        :aria-pressed="!activeBoard"
+        :class="[
+          ABA_QUADRO,
+          activeBoard ? ABA_QUADRO_INATIVA : ABA_QUADRO_ATIVA,
+        ]"
+        @click="applyBoard(null)"
+      >
+        {{ $t('RAMON.FUNIL.BOARDS.TODOS') }}
+      </button>
+      <button
+        v-for="board in boards"
+        :key="board.id"
+        type="button"
+        data-testid="board-item"
+        :aria-pressed="board.id === activeBoardId"
+        :class="[
+          ABA_QUADRO,
+          board.id === activeBoardId ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
+        ]"
+        @click="applyBoard(board)"
+      >
+        {{ board.name }}
+      </button>
+    </div>
     <button
-      data-testid="board-item-all"
-      :aria-pressed="!activeBoard"
-      :class="[ABA_QUADRO, activeBoard ? ABA_QUADRO_INATIVA : ABA_QUADRO_ATIVA]"
-      @click="applyBoard(null)"
-    >
-      {{ $t('RAMON.FUNIL.BOARDS.TODOS') }}
-    </button>
-    <button
-      v-for="board in boards"
-      :key="board.id"
-      data-testid="board-item"
-      :aria-pressed="board.id === activeBoardId"
-      :class="[
-        ABA_QUADRO,
-        board.id === activeBoardId ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
-      ]"
-      @click="applyBoard(board)"
-    >
-      {{ board.name }}
-    </button>
-    <button
+      type="button"
       data-testid="board-dropdown-toggle"
       class="grid size-7 shrink-0 place-items-center rounded-lg text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12"
       :class="FOCO_ANEL"

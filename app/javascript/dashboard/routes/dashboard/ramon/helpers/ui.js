@@ -302,8 +302,8 @@ export const FILETE_RISCO = {
 
 // Arrasto do cartão (D19): clone girado pelo CSS (.ramon-drag-lift), vaga invisível
 // na origem, reflow de 340 ms. fallbackOnBody: sem ele o clone nasce dentro da
-// coluna (overflow-hidden) e é cortado; fallbackTolerance: 1 px de tremida no
-// clique não vira arrasto (senão engole o "abrir lead").
+// coluna (overflow-hidden) e é cortado; fallbackTolerance: até 3 px de tremida
+// no clique não vira arrasto (senão engole o "abrir lead").
 export const opcoesDeArrasto = reduzido => ({
   animation: reduzido ? 0 : 340,
   easing: 'cubic-bezier(.55,.05,.35,1)',

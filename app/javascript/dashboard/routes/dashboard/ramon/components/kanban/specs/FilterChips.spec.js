@@ -87,6 +87,14 @@ describe('FilterChips', () => {
     );
   });
 
+  it('o ✕ do chip tem o hover e o anel de foco do kit', () => {
+    const x = mountChips({ agentId: 3 }).find(
+      '[data-testid="filter-chip-remove-agentId"]'
+    );
+    expect(x.classes()).toContain('hover:bg-n-hover');
+    expect(x.classes()).toContain('focus-visible:ring-n-brand');
+  });
+
   it('o ✕ do chip emite update zerando SÓ aquele filtro', async () => {
     const wrapper = mountChips({ agentId: 3, channel: 'whatsapp' });
     await wrapper

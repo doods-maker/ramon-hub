@@ -186,6 +186,7 @@ describe('LeadCard.vue', () => {
     const docs = byId(w, 'docs-badge');
     expect(docs.text()).toBe('2/5');
     expect(docs.attributes('title')).toBe(docs.attributes('aria-label'));
+    expect(docs.attributes('role')).toBe('img');
     expect(docs.attributes('title')).toBeTruthy();
   });
 

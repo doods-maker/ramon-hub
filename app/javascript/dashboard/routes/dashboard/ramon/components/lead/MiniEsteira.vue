@@ -11,8 +11,11 @@ defineOptions({ name: 'MiniEsteira' });
 
 const { t } = useI18n();
 const seg = computed(() => segmentosDaEsteira(props.stages, props.currentId));
+// Perda ou etapa desconhecida (0 feitos): barra vazia, nada a ler.
 const rotulo = computed(() =>
-  t('RAMON.FUNIL.ETAPA_DE', { n: seg.value.feitos, total: seg.value.total })
+  seg.value.feitos
+    ? t('RAMON.FUNIL.ETAPA_DE', { n: seg.value.feitos, total: seg.value.total })
+    : null
 );
 </script>
 
@@ -20,8 +23,9 @@ const rotulo = computed(() =>
   <div
     class="ramon-prog"
     data-testid="mini-esteira"
-    role="img"
+    :role="rotulo ? 'img' : null"
     :aria-label="rotulo"
+    :aria-hidden="rotulo ? null : 'true'"
   >
     <i
       v-for="n in seg.total"

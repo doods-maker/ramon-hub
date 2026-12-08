@@ -26,6 +26,8 @@ import {
   FILETE_RISCO,
   FOCO_ANEL,
   AVATAR_IA,
+  CHIP_NEUTRO,
+  TEXTO_UI,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -96,11 +98,17 @@ const rotuloResponsavel = computed(() =>
 );
 const passo = computed(() => proximoPasso(props.lead, t, agora.value));
 const prioridade = computed(() => prioridadeNoCartao(props.lead));
+const rotuloPrioridade = computed(
+  () =>
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys -- chave nativa CONVERSATION.PRIORITY.OPTIONS.* (chavePrioridade)
+    prioridade.value && t(prioridade.value.rotulo)
+);
 
 const sla = computed(() => {
   const estado = estadoSla(props.lead, stages.value, agora.value);
   if (!estado) return null;
   const { n, unidade } = duracaoCurta(estado.ms);
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys -- só DURACAO_MIN ou DURACAO_H, as duas literais
   const texto = t(
     unidade === 'min'
       ? 'RAMON.KANBAN.CARD.DURACAO_MIN'
@@ -174,6 +182,7 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
     <!-- Linha 1: avatar (ou checkbox de lote) + nome + SLA + subtítulo + conversa -->
     <div class="flex items-start gap-2.5">
       <div class="relative size-6 shrink-0 mt-0.5">
+        <!-- [.ramon-drag-lift_&] fica no class estático: o eslint --fix o quebra dentro de :class em array -->
         <AvatarIniciais
           :nome="lead.name"
           :tamanho="24"
@@ -208,7 +217,8 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
             @click.stop="emit('openLead', lead)"
           >
             <p
-              class="mb-0 pe-0 text-[13px] leading-5 font-semibold truncate text-n-slate-12"
+              class="mb-0 pe-0 font-semibold truncate text-n-slate-12"
+              :class="TEXTO_UI"
             >
               {{ lead.name }}
             </p>
@@ -253,7 +263,8 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
       <span
         v-if="temValor"
         data-testid="lead-value"
-        class="flex-1 font-mono tabular-nums text-[13px] leading-5 font-semibold text-n-slate-12"
+        class="flex-1 font-mono tabular-nums font-semibold text-n-slate-12"
+        :class="TEXTO_UI"
       >
         {{ brlInteiro(lead.value) }}
       </span>
@@ -316,9 +327,7 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
       <span
         v-if="prioridade"
         data-testid="sinal-prioridade"
-        :title="
-          $t('RAMON.KANBAN.CARD.PRIORIDADE', { nome: $t(prioridade.rotulo) })
-        "
+        :title="$t('RAMON.KANBAN.CARD.PRIORIDADE', { nome: rotuloPrioridade })"
         class="inline-flex items-center gap-[5px] text-[11px] font-medium text-n-slate-11"
       >
         <span
@@ -329,12 +338,13 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
               : 'bg-[rgb(var(--ramon-atencao-texto))]'
           "
         />
-        {{ $t(prioridade.rotulo) }}
+        {{ rotuloPrioridade }}
       </span>
       <span
         v-for="sinal in sinais.itens"
         :key="sinal.chave"
         :data-testid="sinal.testid"
+        role="img"
         :title="sinal.texto"
         :aria-label="sinal.texto"
         class="inline-flex items-center gap-[3px]"
@@ -369,7 +379,7 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
         :title="
           $t('RAMON.FUNIL_AUTO.IA_MOVEU', { texto: lead.funil_acao.texto })
         "
-        class="inline-flex items-center gap-[5px] h-5 px-1.5 rounded-md bg-n-sunken text-xs font-medium text-n-slate-11"
+        :class="CHIP_NEUTRO"
       >
         <span
           class="size-3 !rounded-[3px] inline-grid place-items-center"

@@ -24,6 +24,7 @@ import {
   SEGMENTADO_BOTAO,
   SOMBRA_XS,
   TEXTO_TITULO,
+  TEXTO_UI,
   TOM,
 } from '../../helpers/ui';
 import { brlInteiro } from '../../helpers/currency';
@@ -550,10 +551,14 @@ const exportCsv = () => {
       </h1>
       <span
         data-testid="pipeline-summary"
-        class="text-[13px] leading-5 text-n-slate-10 whitespace-nowrap"
+        class="text-n-slate-10 whitespace-nowrap"
+        :class="TEXTO_UI"
       >
         <template v-if="initialLoading">
-          <span class="h-2.5 w-[132px] align-middle" :class="ESQUELETO" />
+          <span
+            class="!inline-block h-2.5 w-[132px] align-middle"
+            :class="ESQUELETO"
+          />
           <span class="sr-only">{{ $t('RAMON.FUNIL.RESUMO_CARREGANDO') }}</span>
         </template>
         <I18nT

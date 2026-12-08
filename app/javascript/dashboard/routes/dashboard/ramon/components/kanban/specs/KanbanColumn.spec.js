@@ -138,6 +138,15 @@ describe('KanbanColumn.vue', () => {
       expect(find(w, 'stage-soma-menu').exists()).toBe(false);
     });
 
+    it('Esc com o foco num item do menu Soma fecha o menu', async () => {
+      const w = mountFull();
+      await find(w, 'stage-soma-toggle').trigger('click');
+      await find(w, 'stage-soma-ponderado').trigger('keydown', {
+        key: 'Escape',
+      });
+      expect(find(w, 'stage-soma-menu').exists()).toBe(false);
+    });
+
     it('sem filete no topo e sem pílula tingida no nome', () => {
       const w = mountFull();
       expect(w.find('.h-0\\.5').exists()).toBe(false);
@@ -205,6 +214,7 @@ describe('KanbanColumn.vue', () => {
       });
       const a = find(w, 'column-alert-stalled');
       expect(a.text()).toBe('1');
+      expect(a.attributes('role')).toBe('img');
       expect(a.attributes('aria-label')).toBe(
         '1 lead parado há mais de 3 dias'
       );
@@ -371,6 +381,7 @@ describe('KanbanColumn.vue', () => {
       );
       expect(find(w, 'stage-count').classes()).toContain('text-n-slate-11');
       expect(faixa.classes()).toContain('w-10');
+      expect(faixa.classes()).toContain('hover:bg-n-hover');
     });
   });
 

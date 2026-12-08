@@ -17,7 +17,9 @@ import {
   ITEM_POP,
   FOCO_ANEL,
   ESQUELETO,
+  RAIO_MEDIO,
   SOMBRA_XS,
+  TEXTO_UI,
   opcoesDeArrasto,
   movimentoReduzido,
 } from '../../helpers/ui';
@@ -182,7 +184,7 @@ const toggleCollapsed = () => {
   <button
     v-if="collapsed"
     data-testid="stage-expand"
-    class="flex flex-col items-center gap-2 w-10 shrink-0 h-full pt-3.5 pb-3 ramon-column border border-solid border-n-weak rounded-xl cursor-pointer hover:border-n-strong hover:bg-n-alpha-1 transition-colors"
+    class="flex flex-col items-center gap-2 w-10 shrink-0 h-full pt-3.5 pb-3 ramon-column border border-solid border-n-weak rounded-xl cursor-pointer hover:border-n-strong hover:bg-n-hover transition-colors"
     :class="FOCO_ANEL"
     :title="$t('RAMON.KANBAN.COLUMN.EXPAND')"
     :aria-label="
@@ -226,6 +228,7 @@ const toggleCollapsed = () => {
           ? 'text-[rgb(var(--ramon-perigo-texto))]'
           : 'text-[rgb(var(--ramon-atencao-texto))]'
       "
+      role="img"
       :title="alerta.texto"
       :aria-label="alerta.texto"
     >
@@ -253,8 +256,8 @@ const toggleCollapsed = () => {
       />
       <span
         v-else
-        class="text-[13px] leading-5 font-semibold text-n-slate-12 truncate min-w-0 stage-drag-handle"
-        :class="{ 'cursor-grab': editable }"
+        class="font-semibold text-n-slate-12 truncate min-w-0 stage-drag-handle"
+        :class="[TEXTO_UI, { 'cursor-grab': editable }]"
       >
         {{ stage.name }}
       </span>
@@ -267,7 +270,8 @@ const toggleCollapsed = () => {
       <span
         v-else
         data-testid="stage-count"
-        class="font-mono tabular-nums text-[13px] leading-5 text-n-slate-11 whitespace-nowrap"
+        class="font-mono tabular-nums text-n-slate-11 whitespace-nowrap"
+        :class="TEXTO_UI"
         :title="
           contagem.comTaxa ? $t('RAMON.KANBAN.COLUMN.CONVERSION_TIP') : null
         "
@@ -285,6 +289,7 @@ const toggleCollapsed = () => {
             ? 'text-[rgb(var(--ramon-perigo-texto))]'
             : 'text-[rgb(var(--ramon-atencao-texto))]'
         "
+        role="img"
         :title="alerta.texto"
         :aria-label="alerta.texto"
       >
@@ -377,15 +382,18 @@ const toggleCollapsed = () => {
         <div
           v-if="!localLeads.length && quadroTemLeads"
           data-testid="column-empty"
-          class="flex flex-col items-center justify-center gap-1.5 min-h-[120px] px-3 py-4 border border-dashed border-n-strong rounded-[10px] text-center text-xs leading-4 text-n-slate-11"
+          class="flex flex-col items-center justify-center gap-1.5 min-h-[120px] px-3 py-4 border border-dashed border-n-strong text-center text-xs leading-4 text-n-slate-11"
+          :class="RAIO_MEDIO"
         >
           <span class="i-lucide-hand size-4 text-n-slate-10" />
           {{ $t('RAMON.KANBAN.COLUMN.VAZIA') }}
         </div>
       </template>
     </Draggable>
+    <!-- Esc no rodapé: fecha o menu Soma com o foco no botão ou num item -->
     <div
       class="relative flex items-center justify-between h-9 mt-2 px-1 border-t border-n-weak shrink-0"
+      @keydown.esc="somaMenuAberto = false"
     >
       <span
         v-if="carregando"
@@ -403,7 +411,6 @@ const toggleCollapsed = () => {
         aria-haspopup="menu"
         :aria-expanded="somaMenuAberto"
         @click="somaMenuAberto = !somaMenuAberto"
-        @keydown.esc="somaMenuAberto = false"
       >
         {{ rotuloModo[modoSoma] }}
         <span class="i-lucide-chevron-down size-3" />
@@ -439,7 +446,8 @@ const toggleCollapsed = () => {
       <span
         v-else
         data-testid="stage-total"
-        class="font-mono tabular-nums text-[13px] leading-5 font-semibold text-n-slate-12"
+        class="font-mono tabular-nums font-semibold text-n-slate-12"
+        :class="TEXTO_UI"
       >
         {{ formatBrl(totalRodape) }}
       </span>

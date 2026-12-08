@@ -1,7 +1,7 @@
 <script setup>
 // Cartão central do Funil quando filtro ou quadro não deixam nenhum lead.
 // O P13 reusa na Lista no lugar de RAMON.KANBAN.LIST.EMPTY.
-import { BOTAO_CABECALHO, SOMBRA_POP } from '../../helpers/ui';
+import { BOTAO_CABECALHO, SOMBRA_POP, TEXTO_UI } from '../../helpers/ui';
 import EstadoVazio from '../EstadoVazio.vue';
 import FilterChips from './FilterChips.vue';
 
@@ -26,7 +26,7 @@ const emit = defineEmits(['update', 'removerQuadro', 'limpar']);
       :titulo="$t('RAMON.FUNIL.SEM_RESULTADO.TITULO')"
       class="!pt-6 !px-4 !pb-4"
     >
-      <p class="max-w-[320px] text-[13px] leading-5 text-n-slate-11">
+      <p class="max-w-[320px] text-n-slate-11" :class="TEXTO_UI">
         <template v-if="total">
           {{ $t('RAMON.FUNIL.SEM_RESULTADO.TEXTO', { n: total }, total) }}
         </template>
