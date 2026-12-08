@@ -106,6 +106,13 @@ RSpec.describe Ramon::FunilObservador do
     expect(described_class::SYSTEM_PROMPT).not_to include('"laudo", "CNIS"')
   end
 
+  it 'o system prompt libera ultima_chance depois da proposta, com ou sem reunião' do
+    expect(described_class::SYSTEM_PROMPT).to include(
+      '"ultima_chance" só depois da proposta (etapa Proposta ou Assinatura), com objeção ("vou pensar", preço, família), com ou sem reunião.'
+    )
+    expect(described_class::SYSTEM_PROMPT).not_to include('só depois da reunião')
+  end
+
   describe 'colheita na pausa' do
     before do
       lead
