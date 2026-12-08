@@ -1,19 +1,37 @@
 <script setup>
 // Texto com variáveis clicáveis (mockup .vars): insere {chave} onde está o cursor.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ROTULO, TEXTAREA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  CHIP_20,
+  FOCO_ANEL,
+  ROTULO_CAMPO,
+  TEXTAREA,
+  TEXTO_META,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { VARIAVEIS } from './fluxo';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
   rotulo: { type: String, required: true },
   linhas: { type: Number, default: 4 },
+  grande: { type: Boolean, default: false }, // textarea de 172
+  invalido: { type: Boolean, default: false },
+  idAjuda: { type: String, default: undefined },
 });
 const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
 const area = ref(null);
-const fichas = VARIAVEIS.map(v => ({ v, texto: `{${v}}` }));
+// as 5 do mockup; o resto atrás do +N
+const PRINCIPAIS = ['nome', 'nome_completo', 'responsavel', 'tese', 'etapa'];
+const verTodas = ref(false);
+const fichas = computed(() =>
+  (verTodas.value
+    ? [...PRINCIPAIS, ...VARIAVEIS.filter(v => !PRINCIPAIS.includes(v))]
+    : PRINCIPAIS
+  ).map(v => ({ v, texto: `{${v}}` }))
+);
+const restantes = VARIAVEIS.length - PRINCIPAIS.length;
 
 const inserir = token => {
   const el = area.value;
@@ -26,30 +44,47 @@ const inserir = token => {
 
 <template>
   <div>
-    <label :class="ROTULO">
+    <label :class="ROTULO_CAMPO">
       {{ rotulo }}
       <textarea
         ref="area"
-        :class="TEXTAREA"
+        :class="[
+          TEXTAREA,
+          grande ? 'h-[172px] resize-none' : '',
+          invalido ? '!outline-[rgb(var(--ramon-perigo-texto))]' : '',
+        ]"
         :rows="linhas"
         :value="modelValue"
+        :aria-invalid="invalido || undefined"
+        :aria-describedby="idAjuda"
         @input="emit('update:modelValue', $event.target.value)"
       />
     </label>
-    <div class="mt-2 flex flex-wrap gap-1">
+    <p :class="TEXTO_META" class="mt-2 text-n-slate-10">
+      {{ t('CAPTAIN_RAMON.FLUXOS.PAINEL.VARIAVEIS_AJUDA') }}
+    </p>
+    <div class="mt-1.5 flex flex-wrap gap-1.5">
       <button
         v-for="ficha in fichas"
         :key="ficha.v"
         type="button"
         :data-testid="`var-${ficha.v}`"
-        class="rounded-md bg-n-alpha-2 px-1.5 py-0.5 font-mono text-[11.5px] text-n-slate-11 hover:bg-n-blue-9/[0.08] hover:text-n-blue-11"
+        :class="[CHIP_20, FOCO_ANEL]"
+        class="bg-n-sunken font-mono font-normal text-n-slate-11 hover:bg-n-selected hover:text-n-slate-12"
         @click="inserir(ficha.texto)"
       >
         {{ ficha.texto }}
       </button>
+      <button
+        v-if="!verTodas"
+        type="button"
+        data-testid="mais-variaveis"
+        :class="[CHIP_20, FOCO_ANEL]"
+        class="bg-n-sunken text-n-slate-11 hover:bg-n-selected hover:text-n-slate-12"
+        @click="verTodas = true"
+      >
+        {{ t('CAPTAIN_RAMON.FLUXOS.PAINEL.MAIS_VARIAVEIS', { n: restantes }) }}
+      </button>
     </div>
-    <p class="mt-1.5 text-xs text-n-slate-10">
-      {{ t('CAPTAIN_RAMON.FLUXOS.PAINEL.VARIAVEIS_AJUDA') }}
-    </p>
   </div>
 </template>

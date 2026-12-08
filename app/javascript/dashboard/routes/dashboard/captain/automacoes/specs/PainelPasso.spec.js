@@ -1,6 +1,9 @@
 import { mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import en from 'dashboard/i18n/locale/en/ramon.json';
 import PainelPasso from '../PainelPasso.vue';
+
+const F = en.CAPTAIN_RAMON.FLUXOS;
 
 const store = createStore({
   modules: {
@@ -42,7 +45,102 @@ const montar = no =>
     global: { plugins: [store] },
   });
 
+const montarCom = props =>
+  mount(PainelPasso, {
+    props: { erros: [], ...props },
+    global: { plugins: [store] },
+  });
+
 describe('PainelPasso', () => {
+  it('cabeçalho: bloco 32 na cor do tipo, nome do tipo, "categoria · passo N" e X que fecha', async () => {
+    const w = montarCom({
+      no: {
+        id: 'n3',
+        data: { tipo: 'rascunho_texto', config: { texto: 'Oi' } },
+      },
+    });
+    expect(w.text()).toContain(F.PASSOS.rascunho_texto);
+    expect(w.text()).toContain(`${F.CABECALHO.rascunho_texto} · step 3`);
+    expect(w.get('[data-testid="painel-icone"]').classes()).toEqual(
+      expect.arrayContaining(['size-8', 'rounded-lg'])
+    );
+    await w.get('[data-testid="painel-fechar"]').trigger('click');
+    expect(w.emitted('fechar')).toHaveLength(1);
+  });
+
+  it('variáveis: as 5 do mockup e "+22 variáveis" mostra o resto; a ajuda vem antes dos chips', async () => {
+    const w = montarCom({
+      no: { id: 'n3', data: { tipo: 'rascunho_texto', config: { texto: '' } } },
+    });
+    ['nome', 'nome_completo', 'responsavel', 'tese', 'etapa'].forEach(v =>
+      expect(w.find(`[data-testid="var-${v}"]`).exists()).toBe(true)
+    );
+    expect(w.find('[data-testid="var-telefone"]').exists()).toBe(false);
+    expect(w.get('[data-testid="mais-variaveis"]').text()).toBe(
+      '+22 variables'
+    );
+    await w.get('[data-testid="mais-variaveis"]').trigger('click');
+    expect(w.find('[data-testid="var-telefone"]').exists()).toBe(true);
+    expect(w.html().indexOf(F.PAINEL.VARIAVEIS_AJUDA)).toBeLessThan(
+      w.html().indexOf('data-testid="var-nome"')
+    );
+  });
+
+  it('prévia "Como chega na conversa": só no rascunho com texto fixo, com o texto e os botões inertes', () => {
+    const w = montarCom({
+      no: {
+        id: 'n3',
+        data: { tipo: 'rascunho_texto', config: { texto: 'Oi, {nome}!' } },
+      },
+    });
+    const p = w.get('[data-testid="previa-rascunho"]');
+    expect(p.text()).toContain('Draft · Automation');
+    expect(p.text()).toContain('Oi, {nome}!');
+    const botoes = p.findAll('button');
+    expect(botoes.map(b => b.text())).toEqual(['Discard', 'Put in reply']);
+    botoes.forEach(b => expect(b.attributes('tabindex')).toBe('-1'));
+    expect(
+      montarCom({
+        no: {
+          id: 'n4',
+          data: { tipo: 'nota_privada', config: { texto: 'x' } },
+        },
+      })
+        .find('[data-testid="previa-rascunho"]')
+        .exists()
+    ).toBe(false);
+  });
+
+  it('erro: caixa vermelha (role alert) com o 1º erro em negrito + frase; o campo com erro fica inválido com ajuda', () => {
+    const w = montarCom({
+      no: { id: 'n5', data: { tipo: 'mover_etapa', config: {} } },
+      erros: ['Missing the stage.'],
+      camposComErro: new Set(['etapa_id']),
+      publicado: false,
+    });
+    const alerta = w.get('[role="alert"]');
+    expect(alerta.get('b').text()).toBe('Missing the stage.');
+    expect(alerta.text()).toContain(
+      'Meanwhile the flow cannot be published or turned on.'
+    );
+    const select = w.get('select');
+    expect(select.attributes('aria-invalid')).toBe('true');
+    expect(w.get(`#${select.attributes('aria-describedby')}`).text()).toBe(
+      'Choose the stage.'
+    );
+  });
+
+  it('erro num fluxo publicado: a frase fala só do rascunho', () => {
+    const w = montarCom({
+      no: { id: 'n5', data: { tipo: 'mover_etapa', config: {} } },
+      erros: ['Missing the stage.'],
+      publicado: true,
+    });
+    expect(w.get('[role="alert"]').text()).toContain(
+      'Meanwhile the draft cannot be published.'
+    );
+  });
+
   it('rascunho: avisa que sai como rascunho e edita o texto', async () => {
     const wrapper = montar({
       id: 'n2',

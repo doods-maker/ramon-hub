@@ -7,7 +7,8 @@ import { useMapGetter } from 'dashboard/composables/store';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import {
   CAMPO,
-  ROTULO,
+  AJUDA_CAMPO,
+  ROTULO_CAMPO,
   SELECT,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { GATILHOS, REGRAS_ADVBOX, gatilhoInfo } from './fluxo';
@@ -65,7 +66,7 @@ const trocaTipo = tipo =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <label :class="ROTULO">
+    <label :class="ROTULO_CAMPO">
       {{ t(`${K}.GATILHO_TIPO`) }}
       <select
         :class="SELECT"
@@ -78,18 +79,18 @@ const trocaTipo = tipo =>
       </select>
     </label>
 
-    <div v-if="alvo === 'conversa'" :class="ROTULO">
+    <div v-if="alvo === 'conversa'" :class="ROTULO_CAMPO">
       {{ t(`${K}.CAIXAS`) }}
       <ListaMarcar
         :opcoes="opcoesCaixas"
         :model-value="config.caixa_ids || []"
         @update:model-value="v => muda('caixa_ids', v)"
       />
-      <span>{{ t(`${K}.CAIXAS_AJUDA`) }}</span>
+      <span :class="AJUDA_CAMPO">{{ t(`${K}.CAIXAS_AJUDA`) }}</span>
     </div>
 
     <template v-if="config.tipo === 'lead_mudou_etapa'">
-      <div :class="ROTULO">
+      <div :class="ROTULO_CAMPO">
         {{ t(`${K}.DE_ETAPAS`) }}
         <ListaMarcar
           :opcoes="opcoesEtapas"
@@ -97,18 +98,18 @@ const trocaTipo = tipo =>
           @update:model-value="v => muda('de_etapa_ids', v)"
         />
       </div>
-      <div :class="ROTULO">
+      <div :class="ROTULO_CAMPO">
         {{ t(`${K}.PARA_ETAPAS`) }}
         <ListaMarcar
           :opcoes="opcoesEtapas"
           :model-value="config.para_etapa_ids || []"
           @update:model-value="v => muda('para_etapa_ids', v)"
         />
-        <span>{{ t(`${K}.ETAPAS_AJUDA`) }}</span>
+        <span :class="AJUDA_CAMPO">{{ t(`${K}.ETAPAS_AJUDA`) }}</span>
       </div>
     </template>
 
-    <label v-if="relogio" :class="ROTULO">
+    <label v-if="relogio" :class="ROTULO_CAMPO">
       {{ t(`${K}.HORA`) }}
       <input
         data-testid="gatilho-hora"
@@ -119,7 +120,7 @@ const trocaTipo = tipo =>
       />
     </label>
 
-    <label v-if="config.tipo === 'lead_parado'" :class="ROTULO">
+    <label v-if="config.tipo === 'lead_parado'" :class="ROTULO_CAMPO">
       {{ t(`${K}.DIAS_PARADO`) }}
       <input
         :class="CAMPO"
@@ -133,7 +134,7 @@ const trocaTipo = tipo =>
           )
         "
       />
-      <span>{{ t(`${K}.DIAS_PARADO_AJUDA`) }}</span>
+      <span :class="AJUDA_CAMPO">{{ t(`${K}.DIAS_PARADO_AJUDA`) }}</span>
     </label>
 
     <template v-if="config.tipo === 'lead_parado'">
@@ -151,7 +152,7 @@ const trocaTipo = tipo =>
     </template>
 
     <template v-if="config.tipo === 'relogio'">
-      <div :class="ROTULO">
+      <div :class="ROTULO_CAMPO">
         {{ t(`${K}.GRUPO_ETAPAS`) }}
         <ListaMarcar
           :opcoes="opcoesEtapas"
@@ -159,7 +160,7 @@ const trocaTipo = tipo =>
           @update:model-value="v => muda('etapa_ids', v)"
         />
       </div>
-      <div :class="ROTULO">
+      <div :class="ROTULO_CAMPO">
         {{ t(`${K}.GRUPO_TESES`) }}
         <ListaMarcar
           :opcoes="opcoesTeses"
@@ -167,25 +168,25 @@ const trocaTipo = tipo =>
           @update:model-value="v => muda('tese_ids', v)"
         />
       </div>
-      <div :class="ROTULO">
+      <div :class="ROTULO_CAMPO">
         {{ t(`${K}.GRUPO_RESPONSAVEIS`) }}
         <ListaMarcar
           :opcoes="opcoesPessoas"
           :model-value="config.responsavel_ids || []"
           @update:model-value="v => muda('responsavel_ids', v)"
         />
-        <span>{{ t(`${K}.GRUPO_AJUDA`) }}</span>
+        <span :class="AJUDA_CAMPO">{{ t(`${K}.GRUPO_AJUDA`) }}</span>
       </div>
     </template>
 
-    <div v-if="config.tipo === 'evento_advbox'" :class="ROTULO">
+    <div v-if="config.tipo === 'evento_advbox'" :class="ROTULO_CAMPO">
       {{ t(`${K}.REGRAS`) }}
       <ListaMarcar
         :opcoes="opcoesRegras"
         :model-value="config.regras || []"
         @update:model-value="v => muda('regras', v)"
       />
-      <span>{{ t(`${K}.REGRAS_AJUDA`) }}</span>
+      <span :class="AJUDA_CAMPO">{{ t(`${K}.REGRAS_AJUDA`) }}</span>
     </div>
 
     <p

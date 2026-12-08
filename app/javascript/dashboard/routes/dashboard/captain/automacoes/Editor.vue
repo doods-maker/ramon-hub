@@ -174,6 +174,18 @@ const errosDoNo = computed(() => {
     ...errosServidor.value.filter(m => idDoErro(m) === id),
   ];
 });
+const camposComErro = computed(
+  () =>
+    new Set(
+      !mostrarErros.value || !noSelecionado.value
+        ? []
+        : errosFront.value
+            .filter(
+              e => e.no === noSelecionado.value.id && e.codigo === 'FALTA'
+            )
+            .map(e => e.params.campo)
+    )
+);
 // Quadro: o 1º texto de erro de cada passo (mesmo cálculo do errosDoNo)
 const textosErro = computed(() => {
   const mapa = new Map();
@@ -700,6 +712,9 @@ const resumoExec = ex => {
           :no="noSelecionado"
           :erros="errosDoNo"
           :alvo="alvoGatilho"
+          :campos-com-erro="camposComErro"
+          :publicado="Boolean(fluxo.versao)"
+          @fechar="selecionado = null"
           @update:config="mudarConfig"
           @duplicar="duplicar"
           @excluir="excluirPasso"
