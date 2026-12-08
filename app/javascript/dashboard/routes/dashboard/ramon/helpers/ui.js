@@ -220,17 +220,18 @@ export const ANEL_PERIGO =
 
 // Linha chave–valor: seções ATENDIMENTO/CASO do painel do lead e painel de
 // cliente ADVBOX. Valor vazio por extenso em text-n-slate-10 (sem "—").
-export const LINHA_DADO =
-  'mx-1 grid h-8 w-[calc(100%-8px)] grid-cols-[16px_88px_minmax(0,1fr)_auto] items-center gap-x-2 rounded-md px-2 text-[13px] leading-5';
-// Linha "alta" (Etiquetas): soma ao LINHA_DADO; o LinhaDado tira o h-8 e o
-// items-center dele (Tailwind não resolve conflito de classe).
-export const LINHA_DADO_ALTA = 'h-auto min-h-8 items-start py-1.5';
+const LINHA_DADO_BASE =
+  'mx-1 grid w-[calc(100%-8px)] grid-cols-[16px_88px_minmax(0,1fr)_auto] gap-x-2 rounded-md px-2 text-[13px] leading-5';
+export const LINHA_DADO = `${LINHA_DADO_BASE} h-8 items-center`;
+// Linha "alta" (Etiquetas): cresce com o valor, que quebra.
+export const LINHA_DADO_ALTA = `${LINHA_DADO_BASE} h-auto min-h-8 items-start py-1.5`;
 // Título recolhível de seção do painel do lead (ATENDIMENTO, CASO).
 export const SECAO_TITULO = `${SOBRESCRITO} mt-6 flex h-7 w-full items-center gap-1 rounded-md px-3 text-n-slate-10 hover:text-n-slate-11 ${FOCO_ANEL}`;
 export const ICONE_DADO = 'size-4 text-n-slate-10';
 export const ROTULO_DADO = 'truncate text-n-slate-11';
-export const VALOR_DADO =
-  'flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-n-slate-12';
+const VALOR_BASE = 'flex min-w-0 items-center gap-1.5 overflow-hidden';
+export const VALOR_DADO = `${VALOR_BASE} whitespace-nowrap`;
+export const VALOR_DADO_ALTO = `${VALOR_BASE} flex-wrap gap-y-1 whitespace-normal`;
 
 // Avatar da IA: forma e cor do quadrado; tamanho e robô (i-lucide-bot) por
 // quem usa. Usado por AvatarIniciais tipo="ia", sino/notificações e Assistente.

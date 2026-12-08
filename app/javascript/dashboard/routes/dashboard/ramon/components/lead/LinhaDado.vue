@@ -9,6 +9,7 @@ import {
   MENU_FLUTUANTE,
   ROTULO_DADO,
   VALOR_DADO,
+  VALOR_DADO_ALTO,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -19,9 +20,14 @@ const props = defineProps({
   alta: { type: Boolean, default: false },
 });
 
+// Envoltório relative: o popover (role=menu) é irmão da linha (role=button);
+// os attrs do pai (class, testid, onClick) vão para a linha.
+defineOptions({ inheritAttrs: false });
+
 const slots = useSlots();
 const attrs = useAttrs();
 const raiz = ref(null);
+const envoltorio = ref(null);
 const aberto = ref(false);
 
 const comMenu = computed(() => Boolean(slots.menu));
@@ -31,23 +37,16 @@ const comSeta = computed(() => comMenu.value || props.seta);
 const focavel = computed(() => comMenu.value || clicavel.value);
 const interativa = computed(() => comSeta.value || clicavel.value);
 
-// ponytail: troca de classe por replace; upgrade = tailwind-merge se virar 3º caso.
 const classeLinha = computed(() => [
-  props.alta
-    ? LINHA_DADO.replace(' h-8', '').replace(' items-center', '')
-    : LINHA_DADO,
-  props.alta && LINHA_DADO_ALTA,
-  'group relative',
+  props.alta ? LINHA_DADO_ALTA : LINHA_DADO,
+  'group',
   interativa.value && 'cursor-pointer hover:bg-n-hover',
   focavel.value && FOCO_ANEL,
 ]);
-const classeValor = computed(() => {
-  let c = VALOR_DADO;
-  if (props.vazio) c = c.replace('text-n-slate-12', 'text-n-slate-10');
-  if (props.alta)
-    c = c.replace('whitespace-nowrap', 'flex-wrap gap-y-1 whitespace-normal');
-  return c;
-});
+const classeValor = computed(() => [
+  props.alta ? VALOR_DADO_ALTO : VALOR_DADO,
+  props.vazio ? 'text-n-slate-10' : 'text-n-slate-12',
+]);
 
 const fechar = () => {
   aberto.value = false;
@@ -70,36 +69,40 @@ onKeyStroke(
   },
   { target: document }
 );
-onClickOutside(raiz, () => {
+onClickOutside(envoltorio, () => {
   aberto.value = false;
 });
 </script>
 
 <template>
-  <div
-    ref="raiz"
-    :class="classeLinha"
-    :tabindex="focavel ? 0 : undefined"
-    :role="focavel ? 'button' : undefined"
-    :aria-haspopup="comMenu ? 'menu' : undefined"
-    :aria-expanded="comMenu ? String(aberto) : undefined"
-    @click="aoClicar"
-    @keydown.enter.self.prevent="aoTeclar"
-    @keydown.space.self.prevent="aoTeclar"
-  >
-    <span v-if="icone" :class="[icone, ICONE_DADO]" aria-hidden="true" />
-    <span v-else />
-    <span :class="ROTULO_DADO">{{ rotulo }}</span>
-    <div data-testid="linha-dado-valor" :class="classeValor">
-      <slot />
+  <div ref="envoltorio" class="relative">
+    <div
+      ref="raiz"
+      data-testid="linha-dado"
+      v-bind="attrs"
+      :class="classeLinha"
+      :tabindex="focavel ? 0 : undefined"
+      :role="focavel ? 'button' : undefined"
+      :aria-haspopup="comMenu ? 'menu' : undefined"
+      :aria-expanded="comMenu ? String(aberto) : undefined"
+      @click="aoClicar"
+      @keydown.enter.self.prevent="aoTeclar"
+      @keydown.space.self.prevent="aoTeclar"
+    >
+      <span v-if="icone" :class="[icone, ICONE_DADO]" aria-hidden="true" />
+      <span v-else />
+      <span :class="ROTULO_DADO">{{ rotulo }}</span>
+      <div data-testid="linha-dado-valor" :class="classeValor">
+        <slot />
+      </div>
+      <span
+        v-if="comSeta"
+        data-testid="linha-dado-seta"
+        class="i-lucide-chevron-down size-3 text-n-slate-10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+        aria-hidden="true"
+      />
+      <span v-else />
     </div>
-    <span
-      v-if="comSeta"
-      data-testid="linha-dado-seta"
-      class="i-lucide-chevron-down size-3 text-n-slate-10 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-      aria-hidden="true"
-    />
-    <span v-else />
     <Transition
       enter-active-class="transition-opacity duration-100"
       leave-active-class="transition-opacity duration-100"
@@ -111,7 +114,6 @@ onClickOutside(raiz, () => {
         role="menu"
         :class="MENU_FLUTUANTE"
         class="absolute right-1 top-full mt-1 w-[248px]"
-        @click.stop
       >
         <slot name="menu" :fechar="fechar" />
       </div>

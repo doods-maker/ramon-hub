@@ -3,6 +3,7 @@ import { nextTick } from 'vue';
 import LinhaDado from '../LinhaDado.vue';
 import SecaoRecolhivel from '../SecaoRecolhivel.vue';
 
+const linha = w => w.find('[data-testid="linha-dado"]');
 const MENU = '<p data-testid="pop">x</p>';
 const montaComMenu = (props = {}, slots = {}) =>
   mount(LinhaDado, {
@@ -22,7 +23,7 @@ describe('LinhaDado', () => {
       props: { icone: 'i-lucide-users', rotulo: 'Time' },
       slots: { default: 'Comercial' },
     });
-    expect(w.attributes('tabindex')).toBeUndefined();
+    expect(linha(w).attributes('tabindex')).toBeUndefined();
     expect(w.find('[data-testid="linha-dado-seta"]').exists()).toBe(false);
     expect(w.text()).toBe('TimeComercial');
   });
@@ -39,26 +40,26 @@ describe('LinhaDado', () => {
 
   it('com menu: Enter abre, Esc fecha e devolve o foco à linha', async () => {
     const w = montaComMenu();
-    expect(w.attributes('tabindex')).toBe('0');
-    expect(w.attributes('aria-haspopup')).toBe('menu');
-    await w.trigger('keydown', { key: 'Enter' });
+    expect(linha(w).attributes('tabindex')).toBe('0');
+    expect(linha(w).attributes('aria-haspopup')).toBe('menu');
+    await linha(w).trigger('keydown', { key: 'Enter' });
     expect(w.find('[data-testid="pop"]').exists()).toBe(true);
-    expect(w.attributes('aria-expanded')).toBe('true');
+    expect(linha(w).attributes('aria-expanded')).toBe('true');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await nextTick();
     expect(w.find('[data-testid="pop"]').exists()).toBe(false);
-    expect(document.activeElement).toBe(w.element);
+    expect(document.activeElement).toBe(linha(w).element);
   });
 
   it('Espaço e clique também abrem; clique fora fecha', async () => {
     const w = montaComMenu();
-    await w.trigger('keydown', { key: ' ' });
+    await linha(w).trigger('keydown', { key: ' ' });
     expect(w.find('[data-testid="pop"]').exists()).toBe(true);
     document.body.click();
     await nextTick();
     expect(w.find('[data-testid="pop"]').exists()).toBe(false);
-    await w.trigger('click');
-    expect(w.attributes('aria-expanded')).toBe('true');
+    await linha(w).trigger('click');
+    expect(linha(w).attributes('aria-expanded')).toBe('true');
   });
 
   it('fechar() do slot fecha o popover', async () => {
@@ -68,17 +69,17 @@ describe('LinhaDado', () => {
         menu: '<template #menu="{ fechar }"><button data-testid="ok" @click="fechar">ok</button></template>',
       }
     );
-    await w.trigger('click');
-    expect(w.attributes('aria-expanded')).toBe('true');
+    await linha(w).trigger('click');
+    expect(linha(w).attributes('aria-expanded')).toBe('true');
     await w.find('[data-testid="ok"]').trigger('click');
-    expect(w.attributes('aria-expanded')).toBe('false');
+    expect(linha(w).attributes('aria-expanded')).toBe('false');
   });
 
   it('clique dentro do popover não o fecha nem reabre', async () => {
     const w = montaComMenu();
-    await w.trigger('click');
+    await linha(w).trigger('click');
     await w.find('[data-testid="pop"]').trigger('click');
-    expect(w.attributes('aria-expanded')).toBe('true');
+    expect(linha(w).attributes('aria-expanded')).toBe('true');
   });
 
   it('clique num link dentro do valor (@click.stop) não abre o popover', async () => {
@@ -87,16 +88,18 @@ describe('LinhaDado', () => {
       { default: '<a data-testid="lnk" @click.stop>Assumir</a>' }
     );
     await w.find('[data-testid="lnk"]').trigger('click');
-    expect(w.attributes('aria-expanded')).toBe('false');
+    expect(linha(w).attributes('aria-expanded')).toBe('false');
   });
 
   it('o popover usa a pele do MENU_FLUTUANTE ancorada à direita (não passa dos 340)', async () => {
     const w = montaComMenu();
-    await w.trigger('click');
+    await linha(w).trigger('click');
     expect(w.find('[role="menu"]').classes()).toEqual(
       expect.arrayContaining(['right-1', 'w-[248px]', 'bg-n-solid-2'])
     );
     expect(w.find('[role="menu"]').classes()).not.toContain('z-20');
+    // o popover é irmão da linha (role=button não pode conter role=menu)
+    expect(linha(w).find('[role="menu"]').exists()).toBe(false);
     expect(w.classes()).toContain('relative');
   });
 
@@ -107,28 +110,28 @@ describe('LinhaDado', () => {
       attrs: { onClick },
       attachTo: document.body,
     });
-    expect(p.classes()).toContain('hover:bg-n-hover');
-    expect(p.classes()).not.toContain('hover:bg-n-alpha-1');
-    expect(p.attributes('tabindex')).toBe('0');
+    expect(linha(p).classes()).toContain('hover:bg-n-hover');
+    expect(linha(p).classes()).not.toContain('hover:bg-n-alpha-1');
+    expect(linha(p).attributes('tabindex')).toBe('0');
     expect(p.find('[data-testid="linha-dado-seta"]').exists()).toBe(false);
-    await p.trigger('keydown', { key: 'Enter' });
+    await linha(p).trigger('keydown', { key: 'Enter' });
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('seta: chevron sem tornar a linha focável', () => {
     const w = mount(LinhaDado, { props: { rotulo: 'Tese', seta: true } });
     expect(w.find('[data-testid="linha-dado-seta"]').exists()).toBe(true);
-    expect(w.classes()).toContain('hover:bg-n-hover');
-    expect(w.attributes('tabindex')).toBeUndefined();
+    expect(linha(w).classes()).toContain('hover:bg-n-hover');
+    expect(linha(w).attributes('tabindex')).toBeUndefined();
   });
 
   it('alta: linha cresce e o valor quebra', () => {
     const w = mount(LinhaDado, { props: { rotulo: 'Etiquetas', alta: true } });
-    expect(w.classes()).toEqual(
+    expect(linha(w).classes()).toEqual(
       expect.arrayContaining(['h-auto', 'min-h-8', 'items-start'])
     );
-    expect(w.classes()).not.toContain('h-8');
-    expect(w.classes()).not.toContain('items-center');
+    expect(linha(w).classes()).not.toContain('h-8');
+    expect(linha(w).classes()).not.toContain('items-center');
     expect(w.find('[data-testid="linha-dado-valor"]').classes()).toEqual(
       expect.arrayContaining(['flex-wrap', 'whitespace-normal'])
     );
