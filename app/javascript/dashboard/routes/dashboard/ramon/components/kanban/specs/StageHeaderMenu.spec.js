@@ -11,12 +11,41 @@ const stage = {
 
 const stub = (props = {}) =>
   mount(StageHeaderMenu, {
-    props: { stage, ...props },
+    props: { stage, editable: true, ...props },
     // o menu é teleportado pro body; o stub o mantém no wrapper p/ os finds
     global: { mocks: { $t: k => k }, stubs: { teleport: true } },
   });
 
 describe('StageHeaderMenu', () => {
+  it('"Recolher coluna" é o 1º item e emite collapse', async () => {
+    const wrapper = stub();
+    await wrapper.find('[data-testid="stage-menu-toggle"]').trigger('click');
+    const itens = wrapper.findAll('[data-testid="stage-menu"] button');
+    expect(itens[0].attributes('data-testid')).toBe('stage-collapse-toggle');
+    await itens[0].trigger('click');
+    expect(wrapper.emitted().collapse).toHaveLength(1);
+    expect(wrapper.find('[data-testid="stage-menu"]').exists()).toBe(false);
+  });
+
+  it('sem editable só aparece "Recolher coluna"', async () => {
+    const wrapper = stub({ editable: false });
+    await wrapper.find('[data-testid="stage-menu-toggle"]').trigger('click');
+    expect(wrapper.find('[data-testid="stage-collapse-toggle"]').exists()).toBe(
+      true
+    );
+    [
+      'stage-rename',
+      'stage-client-name',
+      'stage-type-normal',
+      'stage-type-won',
+      'stage-type-lost',
+      'stage-remove',
+      'stage-color',
+    ].forEach(id =>
+      expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(false)
+    );
+  });
+
   it('emite remove com a etapa ao clicar em remover', async () => {
     const wrapper = stub();
     await wrapper.find('[data-testid="stage-menu-toggle"]').trigger('click');

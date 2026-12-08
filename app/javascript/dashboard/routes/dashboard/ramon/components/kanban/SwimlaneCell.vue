@@ -11,6 +11,7 @@ const props = defineProps({
   stageId: { type: Number, required: true },
   laneKey: { type: [String, Number], required: true },
   selectedLeadIds: { type: Array, default: () => [] },
+  lote: { type: Boolean, default: false },
 });
 const emit = defineEmits([
   'move',
@@ -56,6 +57,7 @@ const onChange = evt => {
         :lead="element"
         selectable
         :selected="selectedLeadIds.includes(element.id)"
+        :lote="lote"
         @open-conversation="id => emit('openConversation', id)"
         @open-lead="lead => emit('openLead', lead)"
         @open-dossie="lead => emit('openDossie', lead)"

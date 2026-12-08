@@ -42,6 +42,7 @@ const buildStore = ({
   leads = [{ id: 10, lead_stage_id: 1, position: 0 }],
   stages = STAGES,
   etapaDocumentos = false,
+  porEtapa = () => [],
 } = {}) =>
   createStore({
     getters: { getCurrentRole: () => role },
@@ -49,7 +50,7 @@ const buildStore = ({
       leads: {
         namespaced: true,
         getters: {
-          getLeadsByStage: () => () => [],
+          getLeadsByStage: () => porEtapa,
           getLeads: () => leads,
           getSelectedIds: () => [],
           getDockConversationId: () => null,
@@ -375,13 +376,44 @@ describe('KanbanBoard.vue', () => {
     );
   });
 
-  it('agente não vê + Etapa nem o menu da etapa e não reordena colunas', () => {
+  it('agente não vê + Etapa, vê o ⋯ só com Recolher coluna e não reordena colunas', async () => {
     const wrapper = mountBoard({ role: 'agent' });
     expect(wrapper.find('[data-testid="add-stage"]').exists()).toBe(false);
     expect(wrapper.findComponent(KanbanColumn).props('editable')).toBe(false);
-    expect(wrapper.find('[data-testid="stage-menu-toggle"]').exists()).toBe(
-      false
-    );
+    const toggle = wrapper.find('[data-testid="stage-menu-toggle"]');
+    expect(toggle.exists()).toBe(true);
+    await toggle.trigger('click');
+    expect(
+      document.body.querySelector('[data-testid="stage-collapse-toggle"]')
+    ).not.toBeNull();
+    expect(
+      document.body.querySelector('[data-testid="stage-rename"]')
+    ).toBeNull();
+    wrapper.unmount();
+  });
+
+  it('"+" da coluna emite newLead com a etapa', async () => {
+    const wrapper = mountBoard();
+    await wrapper.findAll('[data-testid="stage-new-lead"]')[1].trigger('click');
+    expect(wrapper.emitted('newLead')[0]).toEqual([2]);
+    const topo = wrapper
+      .findAll('button')
+      .find(b => b.text().includes('RAMON.FUNIL.NEW_LEAD'));
+    await topo.trigger('click');
+    expect(wrapper.emitted('newLead')[1]).toEqual([null]);
+  });
+
+  it('a coluna recebe quadroTemLeads, modoSoma e lote; trocarSoma vale para todas', async () => {
+    const wrapper = mountBoard({
+      porEtapa: id => (id === 1 ? [{ id: 10, lead_stage_id: 1 }] : []),
+    });
+    const colunas = () => wrapper.findAllComponents(KanbanColumn);
+    expect(colunas()[0].props('quadroTemLeads')).toBe(true);
+    expect(colunas()[0].props('lote')).toBe(false);
+    expect(colunas()[0].props('modoSoma')).toBe('soma');
+    colunas()[0].vm.$emit('trocarSoma', 'ponderado');
+    await wrapper.vm.$nextTick();
+    colunas().forEach(c => expect(c.props('modoSoma')).toBe('ponderado'));
   });
 
   it('admin edita etapas', () => {

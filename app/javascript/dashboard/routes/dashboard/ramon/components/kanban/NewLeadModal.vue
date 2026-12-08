@@ -21,6 +21,10 @@ import {
   RODAPE_JANELA,
 } from '../../helpers/ui';
 
+const props = defineProps({
+  // Etapa de destino (o "+" da coluna); null = a 1ª etapa, como o botão do topo.
+  stageId: { type: Number, default: null },
+});
 const emit = defineEmits(['close', 'created']);
 const store = useStore();
 const getters = useStoreGetters();
@@ -140,8 +144,9 @@ const isValueInvalid = computed(
 const submitting = ref(false);
 
 const submit = async () => {
-  const firstStage = stages.value[0];
-  if (!name.value.trim() || !firstStage) return;
+  const destino =
+    stages.value.find(s => s.id === props.stageId) || stages.value[0];
+  if (!name.value.trim() || !destino) return;
   if (submitting.value || isValueInvalid.value) return;
   submitting.value = true;
 
@@ -153,7 +158,7 @@ const submit = async () => {
     try {
       const lead = await store.dispatch('leads/create', {
         name: name.value.trim(),
-        lead_stage_id: firstStage.id,
+        lead_stage_id: destino.id,
         thesis_id: thesisId.value,
         priority: priority.value || null,
         source: source.value.trim() || null,

@@ -33,7 +33,7 @@ import ConfirmModal from '../ConfirmModal.vue';
 import RamonPageHeader from '../RamonPageHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
-const emit = defineEmits(['new-lead']);
+const emit = defineEmits(['newLead']);
 const store = useStore();
 const getters = useStoreGetters();
 const { t } = useI18n();
@@ -247,6 +247,8 @@ const onOpenDossie = lead =>
 const selectedIds = computed(
   () => getters['leads/getSelectedIds']?.value ?? []
 );
+// Soma × Ponderado do rodapé das colunas: um só para o quadro, não persiste.
+const modoSoma = ref('soma');
 const onToggleSelect = lead => store.dispatch('leads/toggleSelection', lead.id);
 
 // Toggle Colunas / Raias / Lista + agrupador das raias, persistidos por
@@ -525,7 +527,7 @@ const exportCsv = () => {
             sm
             icon="i-lucide-plus"
             :label="$t('RAMON.FUNIL.NEW_LEAD')"
-            @click="emit('new-lead')"
+            @click="emit('newLead', null)"
           />
         </template>
       </RamonPageHeader>
@@ -667,6 +669,11 @@ const exportCsv = () => {
             :selected-lead-ids="selectedIds"
             :conversion-rate="rateFor(element.id)"
             :editable="isAdmin"
+            :quadro-tem-leads="allLeads.length > 0"
+            :modo-soma="modoSoma"
+            :lote="selectedIds.length > 0"
+            @novo-lead="stageId => emit('newLead', stageId)"
+            @trocar-soma="modo => (modoSoma = modo)"
             @move="onMove"
             @open-conversation="onOpenConversation"
             @open-lead="onOpenLead"
@@ -698,6 +705,7 @@ const exportCsv = () => {
       :leads="allLeads"
       :group-by="groupBy"
       :selected-lead-ids="selectedIds"
+      :lote="selectedIds.length > 0"
       @move="onMove"
       @open-conversation="onOpenConversation"
       @open-lead="onOpenLead"

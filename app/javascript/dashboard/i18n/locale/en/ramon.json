@@ -778,19 +778,27 @@
         "CONFIRM": "Schedule"
       },
       "SLA": {
-        "COL_BREACHED": "{count} outside SLA",
         "RESPOND_NOW": "Reply now",
         "REMAINING": "SLA · {time} left",
         "OVERDUE_SINCE": "SLA breached {time} ago",
         "HA": "{tempo} ago"
       },
       "COLUMN": {
-        "CONVERSION_TIP": "% of leads that advance from this stage (90d)",
+        "CONVERSION_TIP": "Stage conversion over the last 90 days",
+        "ALERTA_SLA": "1 lead outside the first-contact SLA | {count} leads outside the first-contact SLA",
+        "ALERTA_PARADO": "1 lead stalled for more than {dias} days | {count} leads stalled for more than {dias} days",
+        "ALERTA_PRESCREVENDO": "1 lead with installments about to lapse | {count} leads with installments about to lapse",
+        "NOVO_LEAD": "New lead in {etapa}",
+        "OPCOES": "Options for stage {etapa}",
+        "EXPANDIR_ROTULO": "Expand column {etapa}, 1 lead | Expand column {etapa}, {count} leads",
+        "VAZIA": "Drag a lead here",
+        "SOMA": "Sum",
+        "PONDERADO": "Weighted",
+        "SOMA_TROCAR": "Switch between Sum and Weighted",
         "STALLED": "{count} stalled",
         "PRESCRIBING": "{value}/mo prescribing",
         "COLLAPSE": "Collapse column",
-        "EXPAND": "Expand column",
-        "EMPTY": "No leads here — drag a card or create one."
+        "EXPAND": "Expand column"
       },
       "MOVE_DONE": "Stage updated",
       "MOVE_UNDO": "Undo",

@@ -4,11 +4,14 @@ import NewLeadModal from '../NewLeadModal.vue';
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
-const mountModal = ({ theses } = {}) => {
+const mountModal = ({ theses, props = {} } = {}) => {
   const dispatch = vi.fn().mockResolvedValue({ id: 99 });
   const store = {
     getters: {
-      'leadConfig/getStages': [{ id: 1, name: 'Novo' }],
+      'leadConfig/getStages': [
+        { id: 1, name: 'Novo' },
+        { id: 2, name: 'Proposta' },
+      ],
       'leadConfig/getSources': [],
       'leadConfig/getChannels': [],
       'theses/getTheses': theses ?? [
@@ -19,6 +22,7 @@ const mountModal = ({ theses } = {}) => {
     dispatch,
   };
   const wrapper = mount(NewLeadModal, {
+    props,
     global: {
       mocks: { $t: k => k },
       plugins: [
@@ -68,6 +72,30 @@ describe('NewLeadModal — tese', () => {
     expect(dispatch).toHaveBeenCalledWith(
       'leads/create',
       expect.objectContaining({ thesis_id: null })
+    );
+  });
+});
+
+describe('NewLeadModal — etapa', () => {
+  it('cria na etapa recebida por stageId', async () => {
+    const { wrapper, dispatch } = mountModal({ props: { stageId: 2 } });
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-save"]').trigger('click');
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith(
+      'leads/create',
+      expect.objectContaining({ lead_stage_id: 2 })
+    );
+  });
+
+  it('sem stageId cria na 1ª etapa, como o botão do topo', async () => {
+    const { wrapper, dispatch } = mountModal();
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-save"]').trigger('click');
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith(
+      'leads/create',
+      expect.objectContaining({ lead_stage_id: 1 })
     );
   });
 });

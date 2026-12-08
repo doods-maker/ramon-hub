@@ -918,6 +918,20 @@ const naoAdmin = () => {
     accounts: [{ id: 1, role: 'agent' }],
   });
 };
+
+// Faixas recolhidas (Proposta, Assinatura) e o menu ⋯ da 1ª etapa aberto. O estado()
+// zera ramon_kanban_collapsed, então a chave entra depois dele e antes de montar.
+const recolhida = () => {
+  estado();
+  localStorage.setItem('ramon_kanban_collapsed', JSON.stringify([3, 4]));
+  semResize();
+  clicar('[data-testid="stage-menu-toggle"]');
+};
+// Assinatura sem nenhum lead: tracejado "Arraste um lead para cá" e R$ 0,00.
+const vazio = () => {
+  estado();
+  LEADS.splice(0, LEADS.length, ...LEADS.filter(l => l.lead_stage_id !== 4));
+};
 </script>
 
 <template>
@@ -1048,6 +1062,16 @@ const naoAdmin = () => {
           :stages="STAGES"
           :leads-count="2"
         />
+      </div>
+    </Variant>
+    <Variant title="recolhida" :init-state="recolhida">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="vazio" :init-state="vazio">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
       </div>
     </Variant>
   </Story>

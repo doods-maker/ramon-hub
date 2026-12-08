@@ -3,12 +3,20 @@ import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue';
 import { vOnClickOutside } from '@vueuse/components';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CAMPO, LINHA, MENU } from '../../helpers/ui';
+import {
+  CAMPO,
+  MENU_FLUTUANTE,
+  ITEM_POP,
+  DIVISOR_MENU,
+} from '../../helpers/ui';
 
 const props = defineProps({
   stage: { type: Object, required: true },
+  // Sem editable (agente) o menu só tem "Recolher coluna".
+  editable: { type: Boolean, default: false },
 });
 const emit = defineEmits([
+  'collapse',
   'rename',
   'recolor',
   'setType',
@@ -139,6 +147,10 @@ const setType = type => {
   emit('setType', type);
   close();
 };
+const collapse = () => {
+  emit('collapse');
+  close();
+};
 const remove = () => {
   emit('remove', props.stage);
   close();
@@ -155,7 +167,9 @@ const remove = () => {
         xs
         ghost
         slate
-        icon="i-lucide-ellipsis-vertical"
+        icon="i-lucide-ellipsis"
+        :class="{ '!bg-n-alpha-2': open }"
+        :aria-label="$t('RAMON.KANBAN.COLUMN.OPCOES', { etapa: stage.name })"
         @click="toggle"
       />
     </span>
@@ -164,8 +178,8 @@ const remove = () => {
         v-if="open"
         v-on-click-outside="[close, { ignore: [toggleRef] }]"
         data-testid="stage-menu"
-        class="fixed z-50 w-48"
-        :class="MENU"
+        class="fixed w-48"
+        :class="MENU_FLUTUANTE"
         :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
       >
         <template v-if="renaming">
@@ -215,96 +229,117 @@ const remove = () => {
         </template>
         <template v-else>
           <button
-            data-testid="stage-rename"
-            class="block text-n-slate-12"
-            :class="LINHA"
-            @click="startRename"
+            data-testid="stage-collapse-toggle"
+            :class="ITEM_POP"
+            @click="collapse"
           >
-            {{ $t('RAMON.FUNIL.STAGE.RENAME') }}
-          </button>
-          <button
-            data-testid="stage-client-name"
-            class="flex flex-col items-start text-n-slate-12"
-            :class="LINHA"
-            @click="startClientName"
-          >
-            {{ $t('RAMON.FUNIL.STAGE.CLIENT_NAME') }}
             <span
-              v-if="stage.nome_cliente"
-              class="max-w-full truncate text-[11px] text-n-slate-10"
-            >
-              {{ stage.nome_cliente }}
-            </span>
+              class="i-lucide-fold-horizontal size-4 shrink-0 text-n-slate-10"
+            />
+            {{ $t('RAMON.KANBAN.COLUMN.COLLAPSE') }}
           </button>
-          <div class="flex flex-wrap gap-1 px-2 py-2">
+          <template v-if="editable">
+            <div :class="DIVISOR_MENU" />
             <button
-              v-for="color in PALETTE"
-              :key="color"
-              data-testid="stage-color"
-              :title="color"
-              class="p-0 rounded-full size-5 border border-solid border-n-weak"
-              :class="{
-                'ring-2 ring-n-blue-9 ring-offset-1 ring-offset-n-solid-2':
-                  color === currentColor,
-              }"
-              :style="{ backgroundColor: color }"
-              @click="pickColor(color)"
-            />
-          </div>
-          <button
-            data-testid="stage-type-normal"
-            class="flex items-center justify-between text-n-slate-12"
-            :class="LINHA"
-            @click="setType('normal')"
-          >
-            {{ $t('RAMON.FUNIL.STAGE.TYPE_NORMAL') }}
-            <span
-              v-if="currentType === 'normal'"
-              class="i-lucide-check size-3.5 text-n-blue-11"
-            />
-          </button>
-          <button
-            data-testid="stage-type-won"
-            class="flex items-center justify-between text-n-slate-12"
-            :class="LINHA"
-            @click="setType('won')"
-          >
-            {{ $t('RAMON.FUNIL.STAGE.TYPE_WON') }}
-            <span
-              v-if="currentType === 'won'"
-              class="i-lucide-check size-3.5 text-n-blue-11"
-            />
-          </button>
-          <button
-            data-testid="stage-type-lost"
-            class="flex items-center justify-between text-n-slate-12"
-            :class="LINHA"
-            @click="setType('lost')"
-          >
-            {{ $t('RAMON.FUNIL.STAGE.TYPE_LOST') }}
-            <span
-              v-if="currentType === 'lost'"
-              class="i-lucide-check size-3.5 text-n-blue-11"
-            />
-          </button>
-          <!-- etapa das automações (quiz): o código a
+              data-testid="stage-rename"
+              :class="ITEM_POP"
+              @click="startRename"
+            >
+              <span class="i-lucide-pencil size-4 shrink-0 text-n-slate-10" />
+              {{ $t('RAMON.FUNIL.STAGE.RENAME') }}
+            </button>
+            <button
+              data-testid="stage-client-name"
+              :class="ITEM_POP"
+              @click="startClientName"
+            >
+              <span
+                class="i-lucide-user-round size-4 shrink-0 text-n-slate-10"
+              />
+              <span class="flex min-w-0 flex-col items-start">
+                {{ $t('RAMON.FUNIL.STAGE.CLIENT_NAME') }}
+                <span
+                  v-if="stage.nome_cliente"
+                  class="max-w-full truncate text-[11px] text-n-slate-10"
+                >
+                  {{ stage.nome_cliente }}
+                </span>
+              </span>
+            </button>
+            <div class="flex flex-wrap gap-1 px-2 py-2">
+              <button
+                v-for="color in PALETTE"
+                :key="color"
+                data-testid="stage-color"
+                :title="color"
+                class="p-0 rounded-full size-5 border border-solid border-n-weak"
+                :class="{
+                  'ring-2 ring-n-blue-9 ring-offset-1 ring-offset-n-solid-2':
+                    color === currentColor,
+                }"
+                :style="{ backgroundColor: color }"
+                @click="pickColor(color)"
+              />
+            </div>
+            <button
+              data-testid="stage-type-normal"
+              :class="ITEM_POP"
+              @click="setType('normal')"
+            >
+              <span
+                class="i-lucide-circle-dot size-4 shrink-0 text-n-slate-10"
+              />
+              {{ $t('RAMON.FUNIL.STAGE.TYPE_NORMAL') }}
+              <span
+                v-if="currentType === 'normal'"
+                class="i-lucide-check size-3.5 ms-auto text-n-slate-12"
+              />
+            </button>
+            <button
+              data-testid="stage-type-won"
+              :class="ITEM_POP"
+              @click="setType('won')"
+            >
+              <span class="i-lucide-trophy size-4 shrink-0 text-n-slate-10" />
+              {{ $t('RAMON.FUNIL.STAGE.TYPE_WON') }}
+              <span
+                v-if="currentType === 'won'"
+                class="i-lucide-check size-3.5 ms-auto text-n-slate-12"
+              />
+            </button>
+            <button
+              data-testid="stage-type-lost"
+              :class="ITEM_POP"
+              @click="setType('lost')"
+            >
+              <span class="i-lucide-circle-x size-4 shrink-0 text-n-slate-10" />
+              {{ $t('RAMON.FUNIL.STAGE.TYPE_LOST') }}
+              <span
+                v-if="currentType === 'lost'"
+                class="i-lucide-check size-3.5 ms-auto text-n-slate-12"
+              />
+            </button>
+            <!-- etapa das automações (quiz): o código a
                acha pelo label, então não pode sumir — o servidor também recusa -->
-          <button
-            data-testid="stage-remove"
-            class="block text-n-ruby-11"
-            :class="LINHA"
-            :disabled="stage.automacao"
-            @click="remove"
-          >
-            {{ $t('RAMON.FUNIL.STAGE.REMOVE') }}
-          </button>
-          <p
-            v-if="stage.automacao"
-            data-testid="stage-remove-locked"
-            class="m-0 px-2 pb-1 text-[11px] leading-snug text-n-slate-10"
-          >
-            {{ $t('RAMON.FUNIL.STAGE.REMOVE_LOCKED') }}
-          </p>
+            <div :class="DIVISOR_MENU" />
+            <button
+              data-testid="stage-remove"
+              class="text-[rgb(var(--ramon-perigo-texto))] disabled:opacity-50"
+              :class="ITEM_POP"
+              :disabled="stage.automacao"
+              @click="remove"
+            >
+              <span class="i-lucide-trash-2 size-4 shrink-0" />
+              {{ $t('RAMON.FUNIL.STAGE.REMOVE') }}
+            </button>
+            <p
+              v-if="stage.automacao"
+              data-testid="stage-remove-locked"
+              class="m-0 px-2 pb-1 text-[11px] leading-snug text-n-slate-10"
+            >
+              {{ $t('RAMON.FUNIL.STAGE.REMOVE_LOCKED') }}
+            </p>
+          </template>
         </template>
       </div>
     </Teleport>

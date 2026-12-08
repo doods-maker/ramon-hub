@@ -769,19 +769,27 @@
         "CONFIRM": "Agendar"
       },
       "SLA": {
-        "COL_BREACHED": "{count} fora do SLA",
         "RESPOND_NOW": "Responder agora",
         "REMAINING": "SLA · restam {time}",
         "OVERDUE_SINCE": "SLA estourado há {time}",
         "HA": "há {tempo}"
       },
       "COLUMN": {
-        "CONVERSION_TIP": "% de leads que avançam desta etapa (90d)",
+        "CONVERSION_TIP": "Conversão da etapa nos últimos 90 dias",
+        "ALERTA_SLA": "1 lead fora do SLA de 1º contato | {count} leads fora do SLA de 1º contato",
+        "ALERTA_PARADO": "1 lead parado há mais de {dias} dias | {count} leads parados há mais de {dias} dias",
+        "ALERTA_PRESCREVENDO": "1 lead com parcelas prescrevendo | {count} leads com parcelas prescrevendo",
+        "NOVO_LEAD": "Novo lead em {etapa}",
+        "OPCOES": "Opções da etapa {etapa}",
+        "EXPANDIR_ROTULO": "Expandir coluna {etapa}, 1 lead | Expandir coluna {etapa}, {count} leads",
+        "VAZIA": "Arraste um lead para cá",
+        "SOMA": "Soma",
+        "PONDERADO": "Ponderado",
+        "SOMA_TROCAR": "Trocar entre Soma e Ponderado",
         "STALLED": "{count} parados",
         "PRESCRIBING": "{value}/mês prescrevendo",
         "COLLAPSE": "Recolher coluna",
-        "EXPAND": "Expandir coluna",
-        "EMPTY": "Sem leads aqui — arraste um card ou crie um novo."
+        "EXPAND": "Expandir coluna"
       },
       "MOVE_DONE": "Etapa alterada",
       "MOVE_UNDO": "Desfazer",

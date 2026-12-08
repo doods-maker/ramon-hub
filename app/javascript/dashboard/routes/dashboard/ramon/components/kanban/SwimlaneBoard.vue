@@ -16,6 +16,7 @@ const props = defineProps({
   leads: { type: Array, default: () => [] },
   groupBy: { type: String, default: 'thesis' },
   selectedLeadIds: { type: Array, default: () => [] },
+  lote: { type: Boolean, default: false },
 });
 const emit = defineEmits([
   'move',
@@ -162,6 +163,7 @@ const gridStyle = computed(() => ({
             :stage-id="stage.id"
             :lane-key="lane.key"
             :selected-lead-ids="selectedLeadIds"
+            :lote="lote"
             @move="payload => emit('move', payload)"
             @open-conversation="id => emit('openConversation', id)"
             @open-lead="lead => emit('openLead', lead)"

@@ -1,11 +1,13 @@
 <script setup>
 import { ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { vOnClickOutside } from '@vueuse/components';
 import Draggable from 'vuedraggable';
 import { useStore } from 'dashboard/composables/store';
 import { DEFAULT_STAGE_COLOR, slaApplies } from '../../helpers/stage';
-import { brlCompact } from '../../helpers/currency';
-import { prescriptionInfo } from '../../helpers/prescription';
+import { formatBrl } from '../../helpers/currency';
+import { rotuloContagem, alertasDaColuna } from '../../helpers/quadroFunil';
+import { MENU_FLUTUANTE, ITEM_POP, FOCO_ANEL } from '../../helpers/ui';
 import { useRelogio } from '../../composables/useRelogio';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LeadCard from './LeadCard.vue';
@@ -19,8 +21,19 @@ const props = defineProps({
   selectable: { type: Boolean, default: false },
   selectedLeadIds: { type: Array, default: () => [] },
   conversionRate: { type: Number, default: null },
-  // Etapas são do admin (LeadStagePolicy): só ele vê o menu e arrasta a coluna.
+  // Etapas são do admin (LeadStagePolicy): só ele renomeia, recolore, troca o
+  // tipo, remove e arrasta a coluna. Recolher vale para todos.
   editable: { type: Boolean, default: false },
+  // Há leads em outra coluna: liga o tracejado "Arraste um lead para cá".
+  quadroTemLeads: { type: Boolean, default: false },
+  modoSoma: { type: String, default: 'soma' },
+  // Reservadas para o esqueleto de carga (Task 9).
+  // eslint-disable-next-line vue/no-unused-properties
+  carregando: { type: Boolean, default: false },
+  // eslint-disable-next-line vue/no-unused-properties
+  indice: { type: Number, default: 0 },
+  // Há seleção ativa no quadro: o checkbox do cartão fica à vista.
+  lote: { type: Boolean, default: false },
 });
 const emit = defineEmits([
   'move',
@@ -33,6 +46,8 @@ const emit = defineEmits([
   'setStageType',
   'setStageClientName',
   'removeStage',
+  'novoLead',
+  'trocarSoma',
 ]);
 
 // vuedraggable precisa de um array GRAVÁVEL (v-model) para mover o card de fato.
@@ -59,76 +74,66 @@ const onChange = evt => {
   });
 };
 
-const totalValue = computed(() =>
-  props.leads.reduce((sum, lead) => sum + (Number(lead.value) || 0), 0)
-);
-
-// Forecast ponderado = soma × probabilidade da etapa. Só faz sentido quando a
-// etapa tem probabilidade > 0 (some p/ etapas de perda, que ficam em 0).
-const stageProbability = computed(() => Number(props.stage.probability) || 0);
-const showWeighted = computed(() => stageProbability.value > 0);
-const weightedValue = computed(
-  () => totalValue.value * (stageProbability.value / 100)
-);
-
 const { t } = useI18n();
 // useStore devolve undefined em teste sem store: leitura defensiva.
 const store = useStore();
 
-// Alertas agregados do header — prioridade: prescrevendo (ruby) > fora do
-// SLA (ruby) > parados (âmbar); mostramos até 2.
-const stalledCount = computed(
-  () => props.leads.filter(lead => lead.stalled).length
-);
-const prescribingMonthly = computed(() =>
-  props.leads.reduce((sum, lead) => {
-    const p = prescriptionInfo(lead);
-    return p?.lostInstallments > 0
-      ? sum + (Number(lead.benefit_monthly_value) || 0)
-      : sum;
-  }, 0)
+const corEtapa = computed(() => props.stage.color || DEFAULT_STAGE_COLOR);
+const contagem = computed(() =>
+  rotuloContagem(localLeads.value.length, props.conversionRate)
 );
 
 // Relógio do quadro: o "fora do SLA" atravessa o due_at sem re-fetch.
 const agora = useRelogio();
 
-// Mesma regra do card: só a etapa de entrada conta "fora do SLA".
-const slaBreachedCount = computed(() => {
+// Alertas do cabeçalho (ícone + número): prescrevendo > SLA > parado, até 2.
+// Só a etapa de entrada conta "fora do SLA" (mesma regra do cartão).
+const alertas = computed(() => {
   const stages = store?.getters?.['leadConfig/getStages'];
-  if (!slaApplies(props.stage.id, stages)) return 0;
-  return props.leads.filter(
-    lead =>
-      lead.sla?.due_at &&
-      !lead.sla.replied_at &&
-      new Date(lead.sla.due_at).getTime() < agora.value
-  ).length;
+  const lista = alertasDaColuna(props.leads, {
+    aplicaSla: slaApplies(props.stage.id, stages),
+    agora: agora.value,
+  });
+  return lista.map(a => {
+    const chaveI18n = {
+      prescribing: 'ALERTA_PRESCREVENDO',
+      sla: 'ALERTA_SLA',
+      stalled: 'ALERTA_PARADO',
+    }[a.chave];
+    return {
+      ...a,
+      texto: t(
+        `RAMON.KANBAN.COLUMN.${chaveI18n}`,
+        { count: a.n, dias: props.stage.stalled_after_days ?? '' },
+        a.n
+      ),
+    };
+  });
 });
 
-const alerts = computed(() =>
-  [
-    prescribingMonthly.value > 0 && {
-      key: 'prescribing',
-      class: 'text-n-ruby-11',
-      label: t('RAMON.KANBAN.COLUMN.PRESCRIBING', {
-        value: brlCompact(prescribingMonthly.value),
-      }),
-    },
-    slaBreachedCount.value > 0 && {
-      key: 'sla',
-      class: 'text-n-ruby-11',
-      label: t('RAMON.KANBAN.SLA.COL_BREACHED', {
-        count: slaBreachedCount.value,
-      }),
-    },
-    stalledCount.value > 0 && {
-      key: 'stalled',
-      class: 'text-n-amber-11',
-      label: t('RAMON.KANBAN.COLUMN.STALLED', { count: stalledCount.value }),
-    },
-  ]
-    .filter(Boolean)
-    .slice(0, 2)
+// "+" só em etapa aberta: em ganho/perda o lead nasceria por fora do gate de
+// valor e motivo (WonValueModal/LostReasonModal).
+const podeCriar = computed(() => !props.stage.is_won && !props.stage.is_lost);
+
+// Rodapé: Soma (todos os cartões) ou Ponderado (soma × probabilidade).
+const soma = computed(() =>
+  props.leads.reduce((sum, lead) => sum + (Number(lead.value) || 0), 0)
 );
+const totalRodape = computed(() =>
+  props.modoSoma === 'ponderado'
+    ? soma.value * ((Number(props.stage.probability) || 0) / 100)
+    : soma.value
+);
+const somaMenuAberto = ref(false);
+const trocarSoma = modo => {
+  somaMenuAberto.value = false;
+  emit('trocarSoma', modo);
+};
+
+// ponytail: o miolo `.ramon-drag-item` é o invólucro do arrasto (visual do
+// arrasto na Task 7); aqui só serve para o rodapé "Arraste um lead para cá"
+// não virar item arrastável do Sortable.
+const OPCOES_ARRASTO = { draggable: '.ramon-drag-item' };
 
 // Persistência do colapso por etapa (mesmo padrão do FILTERS_KEY em leads.js).
 const COLLAPSED_KEY = 'ramon_kanban_collapsed';
@@ -153,162 +158,219 @@ const toggleCollapsed = () => {
 </script>
 
 <template>
-  <!-- faixa colapsada: só nome vertical + contador; clique expande -->
+  <!-- faixa recolhida: bolinha, contagem, nome girado e alertas; clique expande -->
   <button
     v-if="collapsed"
     data-testid="stage-expand"
-    class="flex flex-col items-center gap-2 w-10 flex-shrink-0 p-0 pb-3 rounded-xl ramon-column border border-solid border-n-weak cursor-pointer overflow-hidden"
+    class="flex flex-col items-center gap-2 w-10 shrink-0 h-full pt-3.5 pb-3 ramon-column border border-solid border-n-weak rounded-xl cursor-pointer hover:border-n-strong hover:bg-n-alpha-1 transition-colors"
+    :class="FOCO_ANEL"
     :title="$t('RAMON.KANBAN.COLUMN.EXPAND')"
+    :aria-label="
+      $t(
+        'RAMON.KANBAN.COLUMN.EXPANDIR_ROTULO',
+        { etapa: stage.name, count: localLeads.length },
+        localLeads.length
+      )
+    "
     @click="toggleCollapsed"
   >
-    <!-- acento estrutural: a cor da etapa marca o topo da coluna -->
     <span
-      class="h-0.5 w-full flex-shrink-0"
-      :style="{ backgroundColor: stage.color || DEFAULT_STAGE_COLOR }"
+      class="rounded-full size-2 shrink-0"
+      :style="{ backgroundColor: corEtapa }"
     />
     <span
-      class="rounded-full size-2.5 flex-shrink-0"
-      :style="{ backgroundColor: stage.color || DEFAULT_STAGE_COLOR }"
-    />
-    <span data-testid="stage-count" class="font-mono text-xs text-n-slate-10">
+      data-testid="stage-count"
+      class="font-mono tabular-nums text-xs text-n-slate-11"
+    >
       {{ localLeads.length }}
     </span>
     <span
-      class="text-sm text-n-slate-12 [writing-mode:vertical-rl] whitespace-nowrap overflow-hidden"
+      class="[writing-mode:vertical-rl] whitespace-nowrap text-[13px] font-semibold text-n-slate-12"
     >
       {{ stage.name }}
     </span>
+    <span
+      v-for="alerta in alertas"
+      :key="alerta.chave"
+      :data-testid="`column-alert-${alerta.chave}`"
+      class="inline-flex flex-col items-center gap-[3px] text-xs font-medium font-mono tabular-nums"
+      :class="
+        alerta.perigo
+          ? 'text-[rgb(var(--ramon-perigo-texto))]'
+          : 'text-[rgb(var(--ramon-atencao-texto))]'
+      "
+      :title="alerta.texto"
+      :aria-label="alerta.texto"
+    >
+      <span :class="alerta.icone" class="size-3.5" />
+      {{ alerta.n }}
+    </span>
+    <span
+      class="i-lucide-chevrons-left-right size-3.5 text-n-slate-10 mt-auto"
+    />
   </button>
   <div
     v-else
-    class="flex flex-col w-72 max-h-full flex-shrink-0 rounded-xl ramon-column border border-n-weak overflow-hidden"
+    class="flex flex-col w-[280px] max-h-full shrink-0 rounded-xl ramon-column border border-n-weak px-2 overflow-hidden"
   >
-    <!-- acento estrutural: a cor da etapa marca o topo da coluna -->
-    <div
-      class="h-0.5 flex-shrink-0"
-      :style="{ backgroundColor: stage.color || DEFAULT_STAGE_COLOR }"
-    />
-    <!-- cabeça em 2 linhas: 1 = etapa + alertas + botões; 2 = números -->
-    <div class="flex flex-col gap-1 px-3 py-2">
-      <div class="flex items-start gap-1">
-        <!-- alertas à direita da etapa; sem espaço, quebram pra linha de baixo -->
-        <div
-          class="flex flex-wrap items-center flex-1 min-w-0 gap-x-2 gap-y-1 min-h-6"
-        >
-          <span
-            class="flex items-center gap-1.5 max-w-full text-sm font-medium text-n-slate-12 stage-drag-handle"
-            :class="{ 'cursor-grab': editable }"
-          >
-            <span
-              class="ramon-stage-pill inline-flex items-center gap-1.5 min-w-0 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
-              :style="{ '--stage': stage.color || DEFAULT_STAGE_COLOR }"
-            >
-              <span class="rounded-full size-1.5 shrink-0 ramon-stage-dot" />
-              <span class="truncate">{{ stage.name }}</span>
-            </span>
-            <span
-              v-if="stage.is_won"
-              class="i-lucide-trophy size-3 shrink-0 text-n-amber-11"
-            />
-            <span
-              v-if="stage.is_lost"
-              class="i-lucide-x-circle size-3 shrink-0 text-n-ruby-11"
-            />
-          </span>
-          <span
-            v-if="alerts.length"
-            class="flex flex-wrap items-center gap-x-2 ms-auto"
-          >
-            <span
-              v-for="alert in alerts"
-              :key="alert.key"
-              :data-testid="`column-alert-${alert.key}`"
-              class="text-[10.5px]"
-              :class="alert.class"
-            >
-              {{ alert.label }}
-            </span>
-          </span>
-        </div>
-        <span class="flex items-center gap-0.5 shrink-0">
-          <Button
-            data-testid="stage-collapse-toggle"
-            :title="$t('RAMON.KANBAN.COLUMN.COLLAPSE')"
-            xs
-            ghost
-            slate
-            icon="i-lucide-chevrons-left-right"
-            class="[&>span]:rotate-90"
-            @click="toggleCollapsed"
-          />
-          <StageHeaderMenu
-            v-if="editable"
-            :stage="stage"
-            @rename="name => emit('renameStage', { id: stage.id, name })"
-            @recolor="color => emit('recolorStage', { id: stage.id, color })"
-            @set-type="type => emit('setStageType', { id: stage.id, type })"
-            @set-client-name="
-              nomeCliente =>
-                emit('setStageClientName', { id: stage.id, nomeCliente })
-            "
-            @remove="s => emit('removeStage', s)"
-          />
-        </span>
-      </div>
-      <!-- "N · R$ X mil · ~R$ Y ponderado ↳ Z%" inteiro, quebrando se precisar -->
-      <div
-        class="flex flex-wrap items-center gap-x-1 font-mono text-[11px] text-n-slate-10"
+    <div class="flex items-center gap-2 h-11 px-1 shrink-0">
+      <span
+        class="size-2 rounded-full shrink-0"
+        :style="{ backgroundColor: corEtapa }"
+      />
+      <span
+        class="text-[13px] leading-5 font-semibold text-n-slate-12 truncate min-w-0 stage-drag-handle"
+        :class="{ 'cursor-grab': editable }"
       >
-        <span data-testid="stage-count">{{ localLeads.length }}</span>
-        <span v-if="totalValue" data-testid="stage-total">
-          {{ `· ${brlCompact(totalValue)}` }}
-        </span>
-        <span
-          v-if="showWeighted"
-          data-testid="stage-weighted"
-          class="text-n-blue-11"
-        >
-          {{ `· ~${brlCompact(weightedValue)}` }}
-        </span>
-        <span
-          v-if="conversionRate != null"
-          data-testid="stage-conversion"
-          :title="$t('RAMON.KANBAN.COLUMN.CONVERSION_TIP')"
-          class="inline-flex items-center gap-0.5"
-        >
-          <span class="i-lucide-corner-down-right size-3" />{{
-            `${conversionRate}%`
-          }}
-        </span>
-      </div>
+        {{ stage.name }}
+      </span>
+      <span
+        data-testid="stage-count"
+        class="font-mono tabular-nums text-[13px] leading-5 text-n-slate-11 whitespace-nowrap"
+        :title="
+          contagem.comTaxa ? $t('RAMON.KANBAN.COLUMN.CONVERSION_TIP') : null
+        "
+      >
+        {{ contagem.texto }}
+      </span>
+      <span class="flex-1 -ms-2" />
+      <span
+        v-for="alerta in alertas"
+        :key="alerta.chave"
+        :data-testid="`column-alert-${alerta.chave}`"
+        class="inline-flex items-center gap-[3px] text-xs font-medium font-mono tabular-nums whitespace-nowrap"
+        :class="
+          alerta.perigo
+            ? 'text-[rgb(var(--ramon-perigo-texto))]'
+            : 'text-[rgb(var(--ramon-atencao-texto))]'
+        "
+        :title="alerta.texto"
+        :aria-label="alerta.texto"
+      >
+        <span :class="alerta.icone" class="size-3.5" />
+        {{ alerta.n }}
+      </span>
+      <span class="flex -me-1">
+        <Button
+          v-if="podeCriar"
+          data-testid="stage-new-lead"
+          xs
+          ghost
+          slate
+          icon="i-lucide-plus"
+          :title="$t('RAMON.KANBAN.COLUMN.NOVO_LEAD', { etapa: stage.name })"
+          :aria-label="
+            $t('RAMON.KANBAN.COLUMN.NOVO_LEAD', { etapa: stage.name })
+          "
+          @click="emit('novoLead', stage.id)"
+        />
+        <StageHeaderMenu
+          :stage="stage"
+          :editable="editable"
+          @collapse="toggleCollapsed"
+          @rename="name => emit('renameStage', { id: stage.id, name })"
+          @recolor="color => emit('recolorStage', { id: stage.id, color })"
+          @set-type="type => emit('setStageType', { id: stage.id, type })"
+          @set-client-name="
+            nomeCliente =>
+              emit('setStageClientName', { id: stage.id, nomeCliente })
+          "
+          @remove="s => emit('removeStage', s)"
+        />
+      </span>
     </div>
-    <p
-      v-if="!localLeads.length"
-      data-testid="column-empty"
-      class="px-3 pt-3 text-xs text-center text-n-slate-10"
-    >
-      {{ $t('RAMON.KANBAN.COLUMN.EMPTY') }}
-    </p>
     <Draggable
       v-model="localLeads"
       group="leads"
       item-key="id"
       ghost-class="ramon-drag-ghost"
-      class="flex-1 px-2 pb-2 min-h-[120px] overflow-y-auto"
+      v-bind="OPCOES_ARRASTO"
+      class="flex flex-col gap-2 flex-1 min-h-[120px] overflow-y-auto overflow-x-hidden -mx-1 px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       @change="onChange"
     >
       <template #item="{ element }">
-        <LeadCard
-          :lead="element"
-          :focused="element.id === focusedLeadId"
-          :selectable="selectable"
-          :selected="selectedLeadIds.includes(element.id)"
-          @open-conversation="id => emit('openConversation', id)"
-          @open-lead="lead => emit('openLead', lead)"
-          @open-dossie="lead => emit('openDossie', lead)"
-          @toggle-select="lead => emit('toggleSelect', lead)"
-        />
+        <div class="ramon-drag-item">
+          <LeadCard
+            :lead="element"
+            :focused="element.id === focusedLeadId"
+            :selectable="selectable"
+            :selected="selectedLeadIds.includes(element.id)"
+            :lote="lote"
+            @open-conversation="id => emit('openConversation', id)"
+            @open-lead="lead => emit('openLead', lead)"
+            @open-dossie="lead => emit('openDossie', lead)"
+            @toggle-select="lead => emit('toggleSelect', lead)"
+          />
+        </div>
+      </template>
+      <template #footer>
+        <div
+          v-if="!localLeads.length && quadroTemLeads"
+          data-testid="column-empty"
+          class="flex flex-col items-center justify-center gap-1.5 min-h-[120px] px-3 py-4 border border-dashed border-n-strong rounded-[10px] text-center text-xs leading-4 text-n-slate-11"
+        >
+          <span class="i-lucide-hand size-4 text-n-slate-10" />
+          {{ $t('RAMON.KANBAN.COLUMN.VAZIA') }}
+        </div>
       </template>
     </Draggable>
+    <div
+      class="relative flex items-center justify-between h-9 mt-2 px-1 border-t border-n-weak shrink-0"
+    >
+      <button
+        data-testid="stage-soma-toggle"
+        class="inline-flex items-center gap-0.5 h-6 px-1 -ms-1 rounded-md text-xs text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12"
+        :class="FOCO_ANEL"
+        :aria-label="$t('RAMON.KANBAN.COLUMN.SOMA_TROCAR')"
+        aria-haspopup="menu"
+        :aria-expanded="somaMenuAberto"
+        @click="somaMenuAberto = !somaMenuAberto"
+        @keydown.esc="somaMenuAberto = false"
+      >
+        {{
+          modoSoma === 'ponderado'
+            ? $t('RAMON.KANBAN.COLUMN.PONDERADO')
+            : $t('RAMON.KANBAN.COLUMN.SOMA')
+        }}
+        <span class="i-lucide-chevron-down size-3" />
+      </button>
+      <div
+        v-if="somaMenuAberto"
+        v-on-click-outside="[
+          () => (somaMenuAberto = false),
+          { ignore: ['[data-testid=stage-soma-toggle]'] },
+        ]"
+        role="menu"
+        data-testid="stage-soma-menu"
+        class="absolute bottom-full mb-1 start-0 w-40"
+        :class="MENU_FLUTUANTE"
+      >
+        <button
+          v-for="modo in ['soma', 'ponderado']"
+          :key="modo"
+          role="menuitem"
+          :data-testid="`stage-soma-${modo}`"
+          class="justify-between"
+          :class="ITEM_POP"
+          @click="trocarSoma(modo)"
+        >
+          {{
+            modo === 'soma'
+              ? $t('RAMON.KANBAN.COLUMN.SOMA')
+              : $t('RAMON.KANBAN.COLUMN.PONDERADO')
+          }}
+          <span
+            v-if="modoSoma === modo"
+            class="i-lucide-check size-3.5 text-n-slate-12"
+          />
+        </button>
+      </div>
+      <span
+        data-testid="stage-total"
+        class="font-mono tabular-nums text-[13px] leading-5 font-semibold text-n-slate-12"
+      >
+        {{ formatBrl(totalRodape) }}
+      </span>
+    </div>
   </div>
 </template>
