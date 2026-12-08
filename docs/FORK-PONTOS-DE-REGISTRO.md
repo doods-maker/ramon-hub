@@ -363,7 +363,7 @@ Tudo ramifica em `inbox.equipe`; fora da caixa Equipe o comportamento nativo nã
 | `app/views/api/v1/conversations/partials/_conversation.json.jbuilder` + `app/presenters/conversations/ramon_event_data.rb` | `equipe_marcado`, `equipe_tipo`, `equipe_pessoas` por pessoa; fora do push_data | lista/cabeçalho e selo @ | equipe-whatsapp 02/11 |
 | `config/locales/{en,pt_BR}.yml` | textos de servidor da marcação | notificação | equipe-whatsapp 02/11 |
 | `components-next/message/Message.vue` | lado/autor/marcação, citação, reações (`EquipeReacoes`), toque abre o menu; mensagem de atividade não aparece | bolhas de WhatsApp | equipe-whatsapp 02/11 |
-| `components-next/message/MessageList.vue` | blocos por autor e dia, separador de dia, margem da caixa | idem | equipe-whatsapp 02/11 |
+| `components-next/message/MessageList.vue` | blocos por autor e dia e separador de dia (pílula `PILULA_DIA`) em toda caixa, pelo helper `fio.js`; fio de 760 centrado fora da Equipe, margem da caixa na Equipe | idem | equipe-whatsapp 02/11; visual-liderhub P06 |
 | `components-next/message/MessageMeta.vue` + `MessageStatus.vue` + `assets/scss/_ramon-brand.scss` (`.ramon-tooltip-equipe`) | só a hora; ✓/✓✓ por `last_seen_at`, sem ✓ para admin de fora; tooltip "Visto por" legível nos dois temas | vistos | equipe-whatsapp 02/11 |
 | `components-next/message/bubbles/Base.vue` + `bubbles/Text/Index.vue` + `bubbles/Audio.vue` | @ azul, fundo da marcação, nome do autor, hora na última linha, padding do mockup, player dentro da bolha | bolhas de WhatsApp | equipe-whatsapp 02/11 |
 | `components-next/message/provider.js` | +`isEquipe`, `mostrarAutor`, `marcadoEquipe`, `primeiroDoAutor` no contexto | repasse às bolhas | equipe-whatsapp 02/11 |

@@ -23,14 +23,21 @@ export const nomesDaHora = t => ({
   ],
 });
 
+// Dias de calendário (fuso de SP) entre a mensagem e agora; <= 0 = hoje ou relógio adiantado.
+// Um lugar só para a hora da lista e o separador de dia do fio.
+export const diasAtras = (segundos, agoraMs) => {
+  const [a, m, d] = dia(segundos * 1000).split('-');
+  const [ha, hm, hd] = dia(agoraMs).split('-');
+  return Math.round(
+    (Date.UTC(ha, hm - 1, hd) - Date.UTC(a, m - 1, d)) / 86400000
+  );
+};
+
 // Hora da linha: hoje "HH:mm"; ontem; 2 a 6 dias atrás o dia da semana; 7+ "dd/MM".
 // ponytail: "Seg" = últimos 6 dias, como o WhatsApp (Eduardo confirma no print)
 export const horaDaLista = (segundos, agoraMs, nomes) => {
   const [a, m, d] = dia(segundos * 1000).split('-');
-  const [ha, hm, hd] = dia(agoraMs).split('-');
-  const atras = Math.round(
-    (Date.UTC(ha, hm - 1, hd) - Date.UTC(a, m - 1, d)) / 86400000
-  );
+  const atras = diasAtras(segundos, agoraMs);
   if (atras <= 0) return HORA.format(new Date(segundos * 1000));
   if (atras === 1) return nomes.ontem;
   if (atras < 7) return nomes.dias[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];

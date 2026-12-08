@@ -125,6 +125,10 @@ export const TEXTO_DESTAQUE =
 export const RAIO_MEDIO = 'rounded-[10px]';
 export const RAIO_BOLHA = 'rounded-[20px]';
 
+// Pílula do separador de dia do fio e da "não lidas" (a cor do texto vai junto, por quem usa).
+export const PILULA_DIA =
+  'inline-flex items-center h-6 px-2.5 rounded-full bg-n-sunken text-xs font-medium';
+
 // Anel de seleção/foco (item ativo de lista, cartão selecionado).
 export const ANEL =
   'ring-[1.5px] ring-n-brand shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:ring-n-blue-11 dark:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
