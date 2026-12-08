@@ -94,6 +94,8 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   has_many :conteudo_slots, class_name: 'ConteudoSlot', dependent: :destroy_async
   has_many :conteudo_temas, class_name: 'ConteudoTema', dependent: :destroy_async
   has_many :conteudo_teses, class_name: 'ConteudoTese', dependent: :destroy_async
+  has_many :ig_comentarios, class_name: 'IgComentario', dependent: :destroy_async
+  has_many :ig_regras_dm, class_name: 'IgRegraDm', dependent: :destroy_async
   has_many :conteudo_eventos, class_name: 'ConteudoEvento', dependent: :destroy_async
   has_many :portal_clientes, dependent: :destroy_async
   has_many :ramon_conferencias_fase, class_name: 'RamonConferenciaFase', dependent: :delete_all

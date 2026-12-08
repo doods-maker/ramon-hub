@@ -378,6 +378,14 @@ Rails.application.routes.draw do
           end
           resources :ramon_temas, only: [:index, :create, :update, :destroy], controller: 'ramon_temas'
           resources :ramon_conteudo_teses, only: [:index, :create, :update, :destroy], controller: 'ramon_conteudo_teses'
+          resources :ramon_ig_comentarios, only: [:index], controller: 'ramon_ig_comentarios' do
+            member do
+              post :responder
+              post :direct
+              post :esconder
+            end
+          end
+          resources :ramon_ig_regras_dm, only: [:create, :update, :destroy], controller: 'ramon_ig_regras_dm'
           resources :ramon_planner, only: [:index], controller: 'ramon_planner' do
             collection do
               get :instagram

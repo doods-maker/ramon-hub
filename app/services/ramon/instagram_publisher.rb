@@ -67,6 +67,27 @@ class Ramon::InstagramPublisher
     nil
   end
 
+  # --- Comentários (Ramon::IgComentarios) ---
+
+  def midias(limite)
+    Array(get('me/media', fields: 'id,permalink,thumbnail_url,media_url,media_type', limit: limite)['data'])
+  end
+
+  def comentarios(media_id)
+    Array(get("#{media_id}/comments", fields: 'id,text,username,timestamp,hidden,replies{id,username,text,timestamp}', limit: 50)['data'])
+  end
+
+  def usuario = get('me', fields: 'username')['username']
+
+  def responder_comentario(id, texto) = post("#{id}/replies", message: texto)
+
+  def esconder_comentario(id, esconder) = post(id, hide: esconder ? 'true' : 'false')
+
+  # Private reply: uma por comentário, até 7 dias depois dele.
+  def resposta_privada(comment_id, texto)
+    post('me/messages', recipient: { comment_id: comment_id }.to_json, message: { text: texto }.to_json)
+  end
+
   private
 
   def normalizar_link(link)
