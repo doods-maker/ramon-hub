@@ -10,6 +10,7 @@ import { useEquipeStore } from 'dashboard/stores/equipe';
 import ReplyBox from './ReplyBox.vue';
 import MessageList from 'next/message/MessageList.vue';
 import DigitandoNoFio from 'dashboard/routes/dashboard/ramon/components/conversation/DigitandoNoFio.vue';
+import FioCarregando from 'dashboard/routes/dashboard/ramon/components/conversation/FioCarregando.vue';
 import { PILULA_DIA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import ConversationLabelSuggestion from './conversation/LabelSuggestion.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
@@ -47,6 +48,7 @@ export default {
     Banner,
     ConversationLabelSuggestion,
     DigitandoNoFio,
+    FioCarregando,
     Spinner,
     ResizableEditorWrapper,
   },
@@ -168,6 +170,10 @@ export default {
         this.getMessages,
         this.currentChat.agent_last_seen_at
       );
+    },
+    // FORK(ramon): primeira carga = esqueleto do fio (mesma regra do ReplyBox)
+    carregandoFio() {
+      return !this.equipe && this.currentChat?.dataFetched === undefined;
     },
     shouldShowSpinner() {
       return (
@@ -536,13 +542,15 @@ export default {
       :first-unread-id="unReadMessages[0]?.id"
       :is-an-email-channel="isAnEmailChannel"
       :inbox-supports-reply-to="inboxSupportsReplyTo"
-      :messages="getMessages"
+      :messages="carregandoFio ? [] : getMessages"
       @retry="handleMessageRetry"
     >
       <template #beforeAll>
+        <FioCarregando v-if="carregandoFio" />
         <transition name="slide-up">
           <!-- eslint-disable-next-line vue/require-toggle-inside-transition -->
           <li
+            v-if="!carregandoFio"
             class="min-h-[4rem] flex flex-shrink-0 flex-grow-0 items-center flex-auto justify-center max-w-full mt-0 mr-0 mb-1 ml-0 relative first:mt-auto last:mb-0"
           >
             <Spinner v-if="shouldShowSpinner" class="text-n-brand" />

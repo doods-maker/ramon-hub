@@ -9,6 +9,7 @@ import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
 import MessageList from 'next/message/MessageList.vue';
 import DigitandoNoFio from 'dashboard/routes/dashboard/ramon/components/conversation/DigitandoNoFio.vue';
+import FioCarregando from 'dashboard/routes/dashboard/ramon/components/conversation/FioCarregando.vue';
 import { fioComercial } from '../fixtures/fioComercial.js';
 
 const { locale } = useI18n({ useScope: 'global' });
@@ -113,6 +114,15 @@ const mensagensDe = x => x.equipe || fioComercial(agora, x.opcoes);
             />
           </template>
         </MessageList>
+      </div>
+    </Variant>
+    <Variant title="carregando" :init-state="() => semear(COMERCIAL, [])">
+      <div
+        class="bg-n-surface-1 overflow-hidden flex flex-col justify-end h-[712px] w-[502px]"
+      >
+        <ul class="flex flex-col px-4 py-4">
+          <FioCarregando />
+        </ul>
       </div>
     </Variant>
   </Story>
