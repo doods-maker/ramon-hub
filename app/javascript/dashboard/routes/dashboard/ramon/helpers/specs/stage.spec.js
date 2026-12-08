@@ -1,4 +1,12 @@
-import { ASSINATURA, DOCUMENTOS, entraNoGanho, pulaDocumentos } from '../stage';
+import {
+  ASSINATURA,
+  DOCUMENTOS,
+  entraNoGanho,
+  entradaNoGanho,
+  proximaEtapa,
+  pulaDocumentos,
+  tipoDaTroca,
+} from '../stage';
 
 describe('entraNoGanho', () => {
   it('de etapa aberta (ou desconhecida) para ganho é entrar no ganho', () => {
@@ -83,5 +91,132 @@ describe('etapa Assinatura (aberta, entre Proposta e Última chance)', () => {
     expect(pulaDocumentos(documentos, assinatura, lead, etapas, true)).toBe(
       false
     );
+  });
+});
+
+describe('troca de etapa (tipoDaTroca, proximaEtapa)', () => {
+  const mk = (id, label, extra = {}) => ({
+    id,
+    name: `Etapa ${id}`,
+    label,
+    position: id,
+    ...extra,
+  });
+  const novo = mk(1, 'fase-novo');
+  const qualif = mk(2, 'fase-qualificacao');
+  const proposta = mk(3, 'fase-negociacao');
+  const assinatura = mk(4, 'fase-assinatura');
+  const ultimaChance = mk(5, 'fase-ultima-chance');
+  const fechado = mk(6, 'fase-fechado', { is_won: true });
+  const documentos = mk(7, 'fase-documentos', { is_won: true });
+  const juridico = mk(8, 'fase-juridico', { is_won: true });
+  const perdido = mk(9, 'fase-perdido', { is_lost: true });
+  const etapas = [
+    novo,
+    qualif,
+    proposta,
+    assinatura,
+    ultimaChance,
+    fechado,
+    documentos,
+    juridico,
+    perdido,
+  ];
+  const leadSemDocs = {};
+  const leadComDocs = { thesis_passa_documentos: true, docs_total: 2 };
+
+  describe('tipoDaTroca', () => {
+    it('perda quando entra no Perdido; reordenar dentro do Perdido é direto', () => {
+      expect(tipoDaTroca(perdido, proposta)).toBe('perda');
+      expect(tipoDaTroca(perdido, perdido)).toBe('direto');
+    });
+
+    it('ganho só vindo de aberta (ou de etapa desconhecida); ganho → ganho é direto', () => {
+      expect(tipoDaTroca(fechado, assinatura)).toBe('ganho');
+      expect(tipoDaTroca(fechado, undefined)).toBe('ganho');
+      expect(tipoDaTroca(juridico, documentos)).toBe('direto');
+      expect(tipoDaTroca(qualif, novo)).toBe('direto');
+    });
+  });
+
+  describe('entradaNoGanho', () => {
+    it('Documentos só com chave ligada, tese, checklist e a etapa existente', () => {
+      expect(entradaNoGanho(leadComDocs, etapas, true)).toBe(documentos);
+      expect(entradaNoGanho(leadComDocs, etapas, false)).toBe(fechado);
+      expect(entradaNoGanho(leadSemDocs, etapas, true)).toBe(fechado);
+      const semDocs = etapas.filter(e => e !== documentos);
+      expect(entradaNoGanho(leadComDocs, semDocs, true)).toBe(fechado);
+    });
+
+    it('sem Fechado cai na primeira etapa de ganho; sem ganho, null', () => {
+      const semFechado = etapas.filter(e => e !== fechado);
+      expect(entradaNoGanho(leadSemDocs, semFechado, true)).toBe(documentos);
+      expect(entradaNoGanho(leadSemDocs, [novo, perdido], true)).toBeNull();
+    });
+  });
+
+  describe('proximaEtapa', () => {
+    it('Novo → Qualificação → Proposta → Assinatura', () => {
+      expect(proximaEtapa(novo, etapas, leadSemDocs, true).id).toBe(2);
+      expect(proximaEtapa(qualif, etapas, leadSemDocs, true).id).toBe(3);
+      expect(proximaEtapa(proposta, etapas, leadSemDocs, true).id).toBe(4);
+    });
+
+    it('Assinatura e Última chance vão ao ganho (Fechado), pulando Última chance', () => {
+      expect(proximaEtapa(assinatura, etapas, leadSemDocs, true)).toBe(fechado);
+      expect(proximaEtapa(ultimaChance, etapas, leadSemDocs, true)).toBe(
+        fechado
+      );
+    });
+
+    it('tese que passa por Documentos, com checklist e chave ligada: o ganho entra em Documentos', () => {
+      expect(proximaEtapa(assinatura, etapas, leadComDocs, true)).toBe(
+        documentos
+      );
+      expect(proximaEtapa(assinatura, etapas, leadComDocs, false)).toBe(
+        fechado
+      );
+    });
+
+    it('funil de hoje (com Assinatura do P14): Qualificação → Reunião agendada; Negociação → Assinatura → Fechado', () => {
+      const reuniao = mk(10, 'fase-reuniao-agendada', { position: 2.5 });
+      const realizada = mk(11, 'fase-reuniao-realizada', { position: 2.6 });
+      const hoje = [...etapas, reuniao, realizada];
+      expect(proximaEtapa(qualif, hoje, leadSemDocs, true)).toBe(reuniao);
+      expect(proximaEtapa(realizada, hoje, leadSemDocs, true)).toBe(proposta);
+      expect(proximaEtapa(proposta, hoje, leadSemDocs, true)).toBe(assinatura);
+      expect(proximaEtapa(assinatura, hoje, leadSemDocs, true)).toBe(fechado);
+    });
+
+    it('conta sem Assinatura: Negociação vai direto ao ganho', () => {
+      const sem = etapas.filter(e => e !== assinatura);
+      expect(proximaEtapa(proposta, sem, leadSemDocs, true)).toBe(fechado);
+    });
+
+    it('entre ganhos avança pela posição; Jurídico é a última (null); Perdido não tem próxima (null)', () => {
+      expect(proximaEtapa(fechado, etapas, leadSemDocs, true)).toBe(documentos);
+      expect(proximaEtapa(documentos, etapas, leadSemDocs, true)).toBe(
+        juridico
+      );
+      expect(proximaEtapa(juridico, etapas, leadSemDocs, true)).toBeNull();
+      expect(proximaEtapa(perdido, etapas, leadSemDocs, true)).toBeNull();
+    });
+
+    it('acha pelo label, nunca pelo nome; ordena cópia e desempata por id', () => {
+      const semFechado = etapas.filter(e => e !== fechado);
+      const renomeado = { ...fechado, name: 'Ganhou' };
+      expect(
+        proximaEtapa(assinatura, [...semFechado, renomeado], leadSemDocs, true)
+          .label
+      ).toBe('fase-fechado');
+      const embaralhada = [juridico, novo, qualif];
+      proximaEtapa(novo, embaralhada, leadSemDocs, true);
+      expect(embaralhada[0]).toBe(juridico);
+      const empate = [
+        mk(20, 'a', { position: 1 }),
+        mk(19, 'b', { position: 1 }),
+      ];
+      expect(proximaEtapa(empate[1], empate, leadSemDocs, true).id).toBe(20);
+    });
   });
 });
