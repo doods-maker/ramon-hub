@@ -9,14 +9,7 @@ import { formatBrl, parseBrlInput } from '../../helpers/currency';
 import { formatCpf, stripCpf } from '../../helpers/cpf';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LinhaDado from './LinhaDado.vue';
-import {
-  SECAO,
-  TITULO,
-  TOM,
-  AVISO,
-  CONTROLE_NU,
-  FOCO_ANEL,
-} from '../../helpers/ui';
+import { SECAO, TITULO, TOM, AVISO, CONTROLE_NU } from '../../helpers/ui';
 
 // "Dados do contato": só o que o Resumo NÃO edita. Etapa, valor, caso
 // (tese/benefício/DCB/canal) e responsáveis (campos rotulados), tarefas
@@ -243,7 +236,7 @@ const toggleConsent = () =>
         v-model="name"
         data-testid="field-name"
         :aria-label="$t('RAMON.DRAWER.NAME')"
-        :class="[CONTROLE_NU, FOCO_ANEL]"
+        :class="CONTROLE_NU"
         @blur="saveName"
       />
     </LinhaDado>
@@ -253,7 +246,7 @@ const toggleConsent = () =>
         v-model="source"
         data-testid="field-source"
         :aria-label="$t('RAMON.DRAWER.SOURCE')"
-        :class="[CONTROLE_NU, FOCO_ANEL]"
+        :class="CONTROLE_NU"
         @blur="saveSource"
       />
     </LinhaDado>
@@ -266,7 +259,7 @@ const toggleConsent = () =>
         inputmode="decimal"
         :aria-label="$t('RAMON.DRAWER.BENEFIT_MONTHLY_LABEL')"
         class="font-mono"
-        :class="[CONTROLE_NU, FOCO_ANEL]"
+        :class="CONTROLE_NU"
         @blur="saveBenefitMonthlyValue"
       />
     </LinhaDado>
@@ -277,7 +270,7 @@ const toggleConsent = () =>
         :value="lead.lost_reason"
         :aria-label="$t('RAMON.DRAWER.LOST_REASON')"
         class="cursor-pointer"
-        :class="[CONTROLE_NU, FOCO_ANEL]"
+        :class="CONTROLE_NU"
         @change="e => saveSelect('lost_reason', e.target.value)"
       >
         <!-- perdido sem motivo não existe: o vazio não é escolha -->
@@ -306,14 +299,14 @@ const toggleConsent = () =>
           inputmode="numeric"
           :aria-label="$t('RAMON.NPS.LABEL')"
           class="font-mono"
-          :class="[CONTROLE_NU, FOCO_ANEL]"
+          :class="CONTROLE_NU"
           @blur="saveNps"
         />
       </LinhaDado>
       <p
         v-if="npsRecordedAt"
         data-testid="nps-recorded-at"
-        class="mx-3 mb-2 text-xs text-n-slate-9"
+        class="mx-3 mb-2 text-xs text-n-slate-10"
       >
         {{ $t('RAMON.NPS.RECORDED_AT', { date: npsRecordedAt }) }}
       </p>
@@ -379,7 +372,7 @@ const toggleConsent = () =>
             :aria-label="$t('RAMON.DRAWER.PESSOA.CPF')"
             :placeholder="$t('RAMON.DRAWER.PESSOA.CPF_PLACEHOLDER')"
             class="font-mono"
-            :class="[CONTROLE_NU, FOCO_ANEL]"
+            :class="CONTROLE_NU"
             @blur="saveContactCpf"
           />
         </LinhaDado>
@@ -391,7 +384,7 @@ const toggleConsent = () =>
             type="date"
             :aria-label="$t('RAMON.DRAWER.PESSOA.BIRTHDATE')"
             class="font-mono"
-            :class="[CONTROLE_NU, FOCO_ANEL]"
+            :class="CONTROLE_NU"
             @change="saveContactNascimento"
           />
         </LinhaDado>
@@ -402,7 +395,7 @@ const toggleConsent = () =>
             data-testid="field-contact-sexo"
             :aria-label="$t('RAMON.DRAWER.PESSOA.SEX')"
             class="cursor-pointer"
-            :class="[CONTROLE_NU, FOCO_ANEL]"
+            :class="CONTROLE_NU"
             @change="saveContactSexo"
           >
             <option value="">—</option>

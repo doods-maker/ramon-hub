@@ -11,6 +11,7 @@ import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import LeadsAPI from 'dashboard/api/leads';
 import MotivoPulaDocumentos from '../../MotivoPulaDocumentos.vue';
+import { CONTROLE_40 } from '../../../helpers/ui';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p?.date ? `${k} ${p.date}` : k) }),
@@ -1161,6 +1162,19 @@ describe('LeadPanelBody', () => {
       await input.setValue(texto);
       return input;
     };
+
+    it('o input da edição tem a mesma caixa de 40 do chip (CONTROLE_40), em mono e sem a pele global', async () => {
+      const wrapper = mountBody();
+      await wrapper.find('[data-testid="panel-value-chip"]').trigger('click');
+      const classes = wrapper.find('[data-testid="field-value"]').classes();
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          ...CONTROLE_40.split(' '),
+          'font-mono',
+          'reset-base',
+        ])
+      );
+    });
 
     it('clicar no chip abre o input já com o valor; Enter salva o número', async () => {
       const update = vi.fn();

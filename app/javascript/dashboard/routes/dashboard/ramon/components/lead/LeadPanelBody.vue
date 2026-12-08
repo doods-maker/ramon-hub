@@ -61,7 +61,6 @@ import {
   TOM,
   LINHA,
   MENU,
-  CAMPO_GRANDE,
   SOBRESCRITO,
   SOMBRA_XS,
   BOTAO_SEC_28,
@@ -1157,8 +1156,8 @@ const discard = async () => {
               type="text"
               inputmode="decimal"
               :aria-label="$t('RAMON.DRAWER.VALUE')"
-              class="font-mono"
-              :class="CAMPO_GRANDE"
+              class="reset-base font-mono"
+              :class="CONTROLE_40"
               @blur="saveValue"
               @keyup.enter="saveValue"
               @keyup.esc="valueEditing = false"

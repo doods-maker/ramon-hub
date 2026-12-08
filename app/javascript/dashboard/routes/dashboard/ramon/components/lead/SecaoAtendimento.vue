@@ -12,7 +12,7 @@ import LinhaDado from './LinhaDado.vue';
 import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { useQuemAtende } from '../../composables/useQuemAtende';
-import { ITEM_POP } from '../../helpers/ui';
+import { CONTROLE_NU, ITEM_POP } from '../../helpers/ui';
 import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 
 const props = defineProps({
@@ -291,26 +291,10 @@ const escolherPrioridade = async (priority, fechar) => {
       :data-testid="`lead-row-${o.campo}`"
       :icone="o.icone"
       :rotulo="t(`RAMON.LEAD_PANEL.LINHA.${o.campo.toUpperCase()}`)"
-      :vazio="isAdmin ? !idDe(o.campo) : !nomeDe(o.campo)"
+      :vazio="!nomeDe(o.campo)"
       :seta="isAdmin"
     >
-      <select
-        v-if="isAdmin"
-        :data-testid="`field-${o.campo}`"
-        :value="idDe(o.campo) ?? ''"
-        :aria-label="t(`RAMON.LEAD_PANEL.LINHA.${o.campo.toUpperCase()}`)"
-        class="min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent text-inherit focus-visible:outline-none"
-        @change="e => salvarResponsavel(o.campo, e.target.value)"
-      >
-        <option value="">
-          {{ t(`RAMON.LEAD_PANEL.VAZIO.${o.campo.toUpperCase()}`) }}
-        </option>
-        <option v-for="a in agents" :key="a.id" :value="a.id">
-          {{ a.name }}
-        </option>
-      </select>
       <span
-        v-else
         :data-testid="`panel-${o.campo}`"
         class="flex min-w-0 items-center gap-1.5"
       >
@@ -327,6 +311,23 @@ const escolherPrioridade = async (priority, fechar) => {
           }}
         </span>
       </span>
+      <!-- admin: select transparente sobre a linha inteira (o envoltório relative do LinhaDado) -->
+      <select
+        v-if="isAdmin"
+        :data-testid="`field-${o.campo}`"
+        :value="idDe(o.campo) ?? ''"
+        :aria-label="t(`RAMON.LEAD_PANEL.LINHA.${o.campo.toUpperCase()}`)"
+        class="absolute inset-0 size-full cursor-pointer opacity-0"
+        :class="CONTROLE_NU"
+        @change="e => salvarResponsavel(o.campo, e.target.value)"
+      >
+        <option value="">
+          {{ t(`RAMON.LEAD_PANEL.VAZIO.${o.campo.toUpperCase()}`) }}
+        </option>
+        <option v-for="a in agents" :key="a.id" :value="a.id">
+          {{ a.name }}
+        </option>
+      </select>
     </LinhaDado>
   </SecaoRecolhivel>
 </template>

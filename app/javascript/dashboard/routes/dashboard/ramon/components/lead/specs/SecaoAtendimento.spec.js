@@ -4,6 +4,7 @@ import { createStore } from 'vuex';
 import SecaoAtendimento from '../SecaoAtendimento.vue';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { useAlert } from 'dashboard/composables';
+import { CONTROLE_NU } from '../../../helpers/ui';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -219,6 +220,19 @@ describe('SecaoAtendimento', () => {
     adm.unmount();
   });
 
+  it('admin: select sem a pele global (CONTROLE_NU + bg-none) cobrindo a linha inteira; mostra avatar e nome', () => {
+    const adm = montar({ role: 'administrator' });
+    const sel = adm.find('[data-testid="field-sdr"]');
+    CONTROLE_NU.split(' ').forEach(c => expect(sel.classes()).toContain(c));
+    expect(sel.classes()).toEqual(
+      expect.arrayContaining(['bg-none', 'absolute', 'inset-0', 'opacity-0'])
+    );
+    const linha = adm.find('[data-testid="lead-row-sdr"]');
+    expect(linha.findComponent({ name: 'AvatarIniciais' }).exists()).toBe(true);
+    expect(linha.text()).toContain('Larissa Prado');
+    adm.unmount();
+  });
+
   it('admin: erro ao salvar só avisa', async () => {
     update.mockRejectedValueOnce(new Error('x'));
     const adm = montar({ role: 'administrator' });
@@ -340,6 +354,20 @@ describe('SecaoAtendimento: linha Prioridade', () => {
     await w.find('[data-testid="lead-opcao-prioridade-low"]').trigger('click');
     await flushPromises();
     expect(useAlert).toHaveBeenCalledWith('RAMON.FUNIL.SAVE_ERROR');
+  });
+
+  it('sem prioridade: "Nenhuma" marcada (aria-checked) e as 4 não', async () => {
+    await linha(w).trigger('keydown', { key: 'Enter' });
+    expect(
+      w
+        .find('[data-testid="lead-opcao-prioridade-nenhuma"]')
+        .attributes('aria-checked')
+    ).toBe('true');
+    expect(
+      w
+        .find('[data-testid="lead-opcao-prioridade-high"]')
+        .attributes('aria-checked')
+    ).toBe('false');
   });
 
   it('sem prioridade: "Sem prioridade" cinza', () => {

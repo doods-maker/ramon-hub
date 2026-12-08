@@ -10,7 +10,7 @@ import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { dataCurta } from '../../helpers/dataLocal';
 import { prescriptionInfo } from '../../helpers/prescription';
 import { semEtiquetasDoLead } from '../../helpers/leadNaConversa';
-import { CHIP_TAG, CONTROLE_NU, FOCO_ANEL, ITEM_POP } from '../../helpers/ui';
+import { CHIP_TAG, CONTROLE_NU, ITEM_POP } from '../../helpers/ui';
 
 const props = defineProps({
   lead: { type: Object, required: true },
@@ -131,7 +131,7 @@ onMounted(() => {
         data-testid="field-thesis"
         :value="lead.thesis_id ?? ''"
         :aria-label="t('RAMON.LEAD_PANEL.LINHA.TESE')"
-        class="cursor-pointer focus-visible:outline-none"
+        class="cursor-pointer"
         :class="CONTROLE_NU"
         @change="e => salvarSelect('thesis_id', e.target.value)"
       >
@@ -170,7 +170,7 @@ onMounted(() => {
           type="date"
           :value="lead.dcb_em || ''"
           :aria-label="t('RAMON.LEAD_PANEL.LINHA.DCB')"
-          class="cursor-pointer font-mono focus-visible:outline-none"
+          class="cursor-pointer font-mono"
           :class="[
             CONTROLE_NU,
             sangrando ? '!text-n-ruby-11' : '',
@@ -199,7 +199,8 @@ onMounted(() => {
           data-testid="field-channel"
           :value="lead.channel ?? ''"
           :aria-label="t('RAMON.LEAD_PANEL.LINHA.ORIGEM')"
-          class="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 focus-visible:outline-none"
+          class="absolute inset-0 size-full cursor-pointer opacity-0"
+          :class="CONTROLE_NU"
           @change="e => salvarSelect('channel', e.target.value, false)"
         >
           <option value="">{{ t('RAMON.LEAD_PANEL.VAZIO.ORIGEM') }}</option>
@@ -250,7 +251,6 @@ onMounted(() => {
         :aria-label="t('RAMON.LEAD_PANEL.ETIQUETA_ADICIONAR')"
         tabindex="-1"
         class="grid size-5 shrink-0 place-items-center rounded-md hover:bg-n-hover"
-        :class="FOCO_ANEL"
       >
         <span class="i-lucide-plus size-3" aria-hidden="true" />
       </button>
