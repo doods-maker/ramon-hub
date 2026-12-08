@@ -12,6 +12,13 @@ vi.mock('dashboard/api/ramonTemas', () => ({
     remover: vi.fn(),
   },
 }));
+vi.mock('dashboard/api/ramonConteudoTeses', () => ({
+  default: {
+    lista: vi
+      .fn()
+      .mockResolvedValue({ data: { payload: [], pode_editar: false } }),
+  },
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key }),

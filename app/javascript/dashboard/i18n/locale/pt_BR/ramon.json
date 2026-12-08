@@ -908,6 +908,19 @@
       "REMOVER": "Remover",
       "REMOVER_TITULO": "Remover sugestão?",
       "REMOVER_MSG": "Ela sai da fila de vez.",
+      "TESES": {
+        "TITULO": "Teses do conteúdo",
+        "AJUDA": "A varredura só propõe pauta ligada a uma tese ativa, dividida pelo peso.",
+        "NOME": "Nome",
+        "FOCO": "Foco",
+        "PESO": "Peso",
+        "ATIVA": "Ativa",
+        "ADICIONAR": "Adicionar tese",
+        "REMOVER": "Remover",
+        "SOMA": "Pesos ativos: {soma}",
+        "SOMA_AVISO": "Os pesos deveriam somar 100.",
+        "VAZIO": "Nenhuma tese ainda — a varredura não roda."
+      },
       "STATUS_ROTULO": {
         "AGUARDANDO_FATO": "Aguardando fato",
         "PRONTO_PARA_PAUTA": "Pronto para pauta"
