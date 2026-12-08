@@ -129,6 +129,10 @@ export const RAIO_BOLHA = 'rounded-[20px]';
 export const PILULA_DIA =
   'inline-flex items-center h-6 px-2.5 rounded-full bg-n-sunken text-xs font-medium';
 
+// Primeira linha do rastro da IA no fio (RamonEvent); o P17 estende com os tipos de tool.
+export const EVENTO_IA =
+  'inline-flex min-h-5 max-w-full items-center justify-center gap-1.5 text-center text-xs leading-4 text-n-slate-11';
+
 // Anel de seleção/foco (item ativo de lista, cartão selecionado).
 export const ANEL =
   'ring-[1.5px] ring-n-brand shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:ring-n-blue-11 dark:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
