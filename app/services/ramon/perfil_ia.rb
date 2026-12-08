@@ -86,9 +86,9 @@ class Ramon::PerfilIa
     cfg ? ["#{prefixo}:#{id}", cfg] : ['padrao', cfg_salvo(account, 'padrao') || INICIAL]
   end
 
-  # ponytail: marcador salvo numa etapa de reunião (tiradas no E3, P15) é lido como a etapa que ficou no lugar.
-  # Apagar quando o levantamento (P15, Task 1) não achar mais perfil salvo com elas: salvar na tela já grava o novo.
-  MARCADORES_TIRADOS = { 'fase-reuniao-agendada' => 'fase-negociacao', 'fase-reuniao-realizada' => 'fase-negociacao' }.freeze
+  # ponytail: as duas etapas de reunião saíram no E3; o marcador vai para Proposta (resposta A do Eduardo, 07/12).
+  # Apagar quando nenhum perfil salvo tiver esses marcadores.
+  MARCADORES_TIRADOS = %w[fase-reuniao-agendada fase-reuniao-realizada].index_with { Ramon::EtapaAssinatura::PROPOSTA }.freeze
 
   # Descarta chave e valor fora da lista: o que sobra vem da base.
   def self.normalizar(cfg)

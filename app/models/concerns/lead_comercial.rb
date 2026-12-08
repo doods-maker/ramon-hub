@@ -6,7 +6,7 @@ module LeadComercial
 
   REUNIAO_RESULTADOS = %w[qualificada nao_qualificada].freeze
   # Proposta; o label ficou no E1
-  ETAPA_DEPOIS_DA_REUNIAO = 'fase-negociacao'.freeze
+  ETAPA_DEPOIS_DA_REUNIAO = Ramon::EtapaAssinatura::PROPOSTA
 
   included do
     before_create :assign_sdr
