@@ -12,7 +12,7 @@ const stubStore = {
   getters: {
     'leadConfig/getChannels': [{ key: 'whatsapp', label: 'WhatsApp' }],
     'leadConfig/getStages': [],
-    getCurrentRole: 'agent', // o LeadCard usa o useAdmin
+    getCurrentRole: 'agent', // o LeadCard lê o papel
   },
   dispatch: vi.fn(),
 };

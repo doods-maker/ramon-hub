@@ -63,7 +63,7 @@ watch(
 
 const { t } = useI18n();
 
-// O cartão precisa de um store; as leituras daqui
+// As leituras do store daqui
 // ficam defensivas para testes com store mínimo (só alguns getters).
 const store = useStore();
 const stages = computed(() => store?.getters?.['leadConfig/getStages'] || []);

@@ -11,7 +11,7 @@ const leads = [{ id: 10, name: 'João', lead_stage_id: 5, position: 0 }];
 // A i18n global do vitest é `en`: a coluna fala PT, então monta com pt_BR.
 const i18nPt = () =>
   createI18n({ legacy: false, locale: 'pt_BR', messages: i18nMessages });
-// o LeadCard usa o useAdmin: todo store leva getCurrentRole
+// o LeadCard lê getCurrentRole (quem pode atribuir o SDR)
 const comEtapas = (etapas = []) => ({
   install: app => {
     app.config.globalProperties.$store = {

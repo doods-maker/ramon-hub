@@ -48,7 +48,7 @@ const mountCard = (props = {}, { stages, store } = {}) =>
           locale: 'pt_BR',
           messages: i18nMessages,
         }),
-        // o useAdmin exige um store com getCurrentRole: sem um, vai o mínimo
+        // sem store próprio, vai o mínimo (o cartão lê getCurrentRole)
         {
           install: app => {
             app.config.globalProperties.$store = store ?? {
