@@ -1,5 +1,10 @@
 <script setup>
 import Avatar from 'next/avatar/Avatar.vue';
+import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
+import {
+  POP_MENCAO,
+  TITULO,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { ref, computed, watch, nextTick } from 'vue';
 import { useStoreGetters, useMapGetter } from 'dashboard/composables/store';
 import { useKeyboardNavigableList } from 'dashboard/composables/useKeyboardNavigableList';
@@ -68,9 +73,10 @@ const items = computed(() => {
         search ? item.displayName.toLowerCase().includes(search) : true
       );
 
+  // FORK(ramon): na nota, o título "Mencionar" faz o papel do cabeçalho "Agentes".
   const categories = [
     {
-      title: t('CONVERSATION.MENTION.AGENTS'),
+      title: '',
       data: buildItems(agents.value, 'user', 'email'),
     },
     {
@@ -82,7 +88,9 @@ const items = computed(() => {
   return categories.flatMap(({ title, data }) =>
     data.length
       ? [
-          { type: 'header', title, id: `${title.toLowerCase()}-header` },
+          ...(title
+            ? [{ type: 'header', title, id: `${title.toLowerCase()}-header` }]
+            : []),
           ...data,
         ]
       : []
@@ -145,75 +153,123 @@ const onAgentSelect = index => {
 
 <template>
   <div>
-    <ul
-      v-if="items.length"
-      ref="tagAgentsRef"
-      class="vertical dropdown menu mention--box bg-n-solid-1 p-1 rounded-xl text-sm overflow-auto absolute w-full z-20 shadow-md left-0 leading-[1.2] bottom-full border border-solid border-n-strong"
-      :class="itens ? 'max-w-[18.75rem] mb-2 max-h-[18rem]' : 'max-h-[12.5rem]'"
-      role="listbox"
+    <!-- ponytail: medida fixa até a moldura; com a citação (ReplyToMessage) aberta na nota a lista cobre a citação, aceito -->
+    <div
+      v-if="itens || items.length"
+      :data-testid="itens ? undefined : 'mencao-pop'"
+      :class="
+        itens
+          ? ''
+          : `absolute bottom-full -start-px mb-[45px] z-20 ${POP_MENCAO}`
+      "
     >
-      <li
-        v-for="item in items"
-        :id="
-          item.type === 'header'
-            ? undefined
-            : `mention-item-${getSelectableIndex(item)}`
+      <p v-if="!itens" :class="TITULO" class="px-2 pt-2 pb-1">
+        {{ t('RAMON.CAIXA.MENCIONAR') }}
+      </p>
+      <ul
+        v-if="items.length"
+        ref="tagAgentsRef"
+        class="vertical dropdown menu mention--box text-sm overflow-auto leading-[1.2]"
+        :class="
+          itens
+            ? 'bg-n-solid-1 p-1 rounded-xl absolute w-full z-20 shadow-md left-0 bottom-full border border-solid border-n-strong max-w-[18.75rem] mb-2 max-h-[18rem]'
+            : 'max-h-[12.5rem]'
         "
-        :key="`${item.type}-${item.id}`"
+        role="listbox"
       >
-        <!-- Section Header -->
-        <div
-          v-if="item.type === 'header'"
-          class="px-2 py-2 text-xs font-medium tracking-wide text-n-slate-11"
-          :class="itens ? 'uppercase' : 'capitalize'"
+        <li
+          v-for="item in items"
+          :id="
+            item.type === 'header'
+              ? undefined
+              : `mention-item-${getSelectableIndex(item)}`
+          "
+          :key="`${item.type}-${item.id}`"
         >
-          {{ item.title }}
-        </div>
-        <!-- Selectable Item -->
-        <div
-          v-else
-          :class="{
-            'bg-n-alpha-black2': getSelectableIndex(item) === selectedIndex,
-          }"
-          class="flex items-center px-2 py-1 rounded-md cursor-pointer"
-          role="option"
-          @click="onAgentSelect(getSelectableIndex(item))"
-          @mouseover="onHover(getSelectableIndex(item))"
-        >
-          <div class="ltr:mr-2 rtl:ml-2">
-            <Avatar
-              :src="item.thumbnail"
-              :name="item.displayName"
-              :icon-name="
-                item.type === 'todos' ? 'i-lucide-at-sign' : undefined
-              "
-              rounded-full
-            />
-          </div>
+          <!-- Section Header -->
           <div
-            class="overflow-hidden flex-1 max-w-full whitespace-nowrap text-ellipsis"
+            v-if="item.type === 'header'"
+            class="px-2 text-xs font-medium tracking-wide text-n-slate-11"
+            :class="itens ? 'py-2 uppercase' : `${TITULO} pt-2 pb-1`"
           >
+            {{ item.title }}
+          </div>
+          <!-- Selectable Item (Equipe) -->
+          <div
+            v-else-if="itens"
+            :class="{
+              'bg-n-alpha-black2': getSelectableIndex(item) === selectedIndex,
+            }"
+            class="flex items-center px-2 py-1 rounded-md cursor-pointer"
+            role="option"
+            @click="onAgentSelect(getSelectableIndex(item))"
+            @mouseover="onHover(getSelectableIndex(item))"
+          >
+            <div class="ltr:mr-2 rtl:ml-2">
+              <Avatar
+                :src="item.thumbnail"
+                :name="item.displayName"
+                :icon-name="
+                  item.type === 'todos' ? 'i-lucide-at-sign' : undefined
+                "
+                rounded-full
+              />
+            </div>
+            <div
+              class="overflow-hidden flex-1 max-w-full whitespace-nowrap text-ellipsis"
+            >
+              <h5
+                class="overflow-hidden mb-0 text-sm whitespace-nowrap text-n-slate-12 text-ellipsis"
+                :class="{ capitalize: item.type !== 'todos' }"
+              >
+                {{ item.displayName }}
+              </h5>
+              <div
+                class="overflow-hidden text-xs whitespace-nowrap text-ellipsis text-n-slate-10"
+                :class="{
+                  'text-n-slate-11': getSelectableIndex(item) === selectedIndex,
+                }"
+              >
+                {{ item.displayInfo }}
+              </div>
+            </div>
+          </div>
+          <!-- Selectable Item (nota) -->
+          <div
+            v-else
+            :class="
+              getSelectableIndex(item) === selectedIndex ? 'bg-n-alpha-2' : ''
+            "
+            class="flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] cursor-pointer hover:bg-n-hover"
+            role="option"
+            @click="onAgentSelect(getSelectableIndex(item))"
+            @mouseover="onHover(getSelectableIndex(item))"
+          >
+            <AvatarIniciais :nome="item.displayName" :tamanho="24" />
             <h5
-              class="overflow-hidden mb-0 text-sm whitespace-nowrap text-n-slate-11 text-ellipsis"
-              :class="{
-                capitalize: item.type !== 'todos',
-                'text-n-slate-12':
-                  !!itens || getSelectableIndex(item) === selectedIndex,
-              }"
+              class="mb-0 flex-1 truncate text-[13px] capitalize text-n-slate-12"
             >
               {{ item.displayName }}
             </h5>
-            <div
-              class="overflow-hidden text-xs whitespace-nowrap text-ellipsis text-n-slate-10"
-              :class="{
-                'text-n-slate-11': getSelectableIndex(item) === selectedIndex,
-              }"
+            <span
+              class="ms-auto max-w-[45%] truncate whitespace-nowrap text-xs"
+              :class="
+                getSelectableIndex(item) === selectedIndex
+                  ? 'text-n-slate-11'
+                  : 'text-n-slate-10'
+              "
             >
               {{ item.displayInfo }}
-            </div>
+            </span>
           </div>
-        </div>
-      </li>
-    </ul>
+        </li>
+      </ul>
+      <p
+        v-if="!itens"
+        class="-mx-1 -mb-1 mt-1 border-t border-n-weak px-3 py-2 text-xs text-n-slate-10"
+      >
+        {{ t('RAMON.CAIXA.MENCAO_RODAPE') }}
+      </p>
+    </div>
   </div>
 </template>
