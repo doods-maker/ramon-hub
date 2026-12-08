@@ -224,6 +224,7 @@
         "FALTA": "First reply deadline: {min} min {seg} s left | First reply deadline: {min} min {seg} s left",
         "VENCIDO": "First reply deadline passed {min} min {seg} s ago"
       },
+      "VOCE_PREFIXO": "You: {texto}",
       "SEM_MENSAGEM": "No messages yet",
       "VAZIO": {
         "TITULO": "No conversations match these filters",

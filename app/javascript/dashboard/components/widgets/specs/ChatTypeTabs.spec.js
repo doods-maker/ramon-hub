@@ -1,6 +1,11 @@
 import { mount } from '@vue/test-utils';
 import ChatTypeTabs from '../ChatTypeTabs.vue';
 
+vi.mock('vue-i18n', async original => ({
+  ...(await original()),
+  useI18n: () => ({ t: k => k }),
+}));
+
 const items = [
   { key: 'me', count: 0 },
   { key: 'unassigned', count: 8 },

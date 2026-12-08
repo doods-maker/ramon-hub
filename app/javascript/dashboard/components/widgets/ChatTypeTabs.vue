@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { formatNumber } from '@chatwoot/utils';
 import wootConstants from 'dashboard/constants/globals';
@@ -22,6 +23,14 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['chatTabChange']);
+
+// FORK(ramon): rótulos do segmentado (o core pt_BR diz "Todos"; o mockup, "Todas")
+const { t } = useI18n();
+const ROTULOS = computed(() => ({
+  me: t('RAMON.LISTA.SEGMENTO.me'),
+  unassigned: t('RAMON.LISTA.SEGMENTO.unassigned'),
+  all: t('RAMON.LISTA.SEGMENTO.all'),
+}));
 
 const activeTabIndex = computed(() => {
   return props.items.findIndex(item => item.key === props.activeTab);
@@ -71,15 +80,7 @@ useKeyboardEvents(keyboardEvents);
       ]"
       @click="onTabChange(index)"
     >
-      <span class="truncate">
-        {{
-          item.key === 'me'
-            ? $t('RAMON.LISTA.SEGMENTO.me')
-            : item.key === 'unassigned'
-              ? $t('RAMON.LISTA.SEGMENTO.unassigned')
-              : $t('RAMON.LISTA.SEGMENTO.all')
-        }}
-      </span>
+      <span class="truncate">{{ ROTULOS[item.key] }}</span>
       <span
         class="shrink-0 font-mono text-xs leading-4 tabular-nums text-n-slate-11"
       >

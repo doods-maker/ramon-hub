@@ -3,7 +3,11 @@ import LinhaConversa from '../LinhaConversa.vue';
 import SeloPrazo from '../SeloPrazo.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+// I18nT real (i18n en do vitest.setup) para o "Você: {texto}"; o t() devolve a chave.
+vi.mock('vue-i18n', async original => ({
+  ...(await original()),
+  useI18n: () => ({ t: k => k }),
+}));
 
 const AGORA = Date.UTC(2026, 11, 7, 17, 5, 0); // 14:05 em São Paulo
 const AVATAR = {
@@ -75,8 +79,10 @@ describe('LinhaConversa', () => {
     expect(w.classes()).toContain('conversation');
     const a = linha({}, WA, { ativa: true });
     expect(a.classes()).toEqual(
-      expect.arrayContaining(['active', 'bg-n-alpha-2'])
+      expect.arrayContaining(['active', 'bg-n-selected'])
     );
+    expect(a.classes().some(c => c.startsWith('hover:'))).toBe(false);
+    expect(w.classes()).toContain('hover:bg-n-hover');
     expect(a.classes().some(c => c.startsWith('shadow-[inset'))).toBe(false);
   });
 
@@ -119,7 +125,7 @@ describe('LinhaConversa', () => {
     const previa = ultima =>
       tid(linha({ last_non_activity_message: ultima }), 'linha-previa');
     expect(previa({ message_type: 1, content: 'Pode mandar' }).text()).toBe(
-      'RAMON.EQUIPE.VOCE: Pode mandar'
+      'You: Pode mandar'
     );
     const nota = previa({
       private: true,
@@ -127,7 +133,7 @@ describe('LinhaConversa', () => {
       content: 'Ligar de novo',
     });
     expect(nota.find('.i-lucide-lock').exists()).toBe(true);
-    expect(nota.text()).not.toContain('VOCE');
+    expect(nota.text()).not.toContain('You:');
     expect(previa({ message_type: 0, content: 'Oi' }).text()).toBe('Oi');
     expect(tid(linha(), 'linha-previa').text()).toBe(
       'RAMON.LISTA.SEM_MENSAGEM'
@@ -262,7 +268,14 @@ describe('LinhaConversa', () => {
     expect(w.emitted('selectConversation')[0]).toEqual([10, 3]);
     const m = linha({}, WA, { marcada: true });
     expect(m.findComponent(Checkbox).exists()).toBe(true);
-    expect(m.classes()).toContain('selected');
+    expect(m.classes()).toEqual(
+      expect.arrayContaining(['selected', 'bg-n-slate-2'])
+    );
+    const am = linha({}, WA, { marcada: true, ativa: true });
+    expect(am.classes()).toEqual(
+      expect.arrayContaining(['active', 'selected', 'bg-n-selected'])
+    );
+    expect(am.classes()).not.toContain('bg-n-slate-2');
     await w.trigger('contextmenu');
     expect(w.emitted('contextmenu')).toHaveLength(1);
   });

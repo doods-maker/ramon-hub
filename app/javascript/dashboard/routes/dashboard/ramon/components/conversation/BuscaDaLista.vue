@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { ANEL_DENTRO } from '../../helpers/ui';
 
 const router = useRouter();
 const input = ref(null);
@@ -29,7 +30,9 @@ useKeyboardEvents({
 <template>
   <div class="flex items-center gap-2">
     <div
-      class="group relative flex h-[34px] min-w-0 flex-1 items-center rounded-lg border border-n-weak bg-n-alpha-black2 hover:border-n-strong focus-within:!border-n-brand focus-within:ring-[1.5px] focus-within:ring-n-brand focus-within:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-within:ring-n-blue-11 dark:focus-within:shadow-[0_0_0_4px_rgba(96,165,250,.25)]"
+      data-testid="lista-busca-campo"
+      class="group relative flex h-[34px] min-w-0 flex-1 items-center rounded-lg border border-n-weak bg-n-alpha-black2 hover:border-n-strong focus-within:!border-n-brand"
+      :class="ANEL_DENTRO"
     >
       <span
         class="i-lucide-search pointer-events-none absolute start-[11px] size-4 text-n-slate-10"
@@ -41,7 +44,7 @@ useKeyboardEvents({
         data-testid="lista-busca"
         :placeholder="$t('RAMON.LISTA.BUSCA')"
         :aria-label="$t('RAMON.LISTA.BUSCA_ROTULO')"
-        class="reset-base !mb-0 h-full w-full min-w-0 border-0 bg-transparent !ps-[34px] !pe-[34px] text-[13px] text-n-slate-12 outline-none placeholder:text-n-slate-10"
+        class="reset-base !mb-0 h-full w-full min-w-0 border-0 bg-transparent !ps-[34px] !pe-[34px] text-[13px] text-n-slate-12 outline-none placeholder:text-n-slate-11"
         @keydown.enter="buscar"
       />
       <span

@@ -294,9 +294,11 @@ describe('ConversationCard', () => {
     expect(w.findComponent({ name: 'LinhaConversaFalsa' }).exists()).toBe(
       false
     );
-    ausentes.forEach(name => {
-      expect(w.findComponent({ name }).exists()).toBe(name !== 'CaixaSelecao');
+    // no cartão antigo ficam prioridade, linha do lead e etiquetas; só a seleção em lote some
+    ['Prioridade', 'LinhaLead', 'Etiquetas'].forEach(name => {
+      expect(w.findComponent({ name }).exists()).toBe(true);
     });
+    expect(w.findComponent({ name: 'CaixaSelecao' }).exists()).toBe(false);
     expect(w.text()).toContain('Fulano');
     expect(selo(w).exists()).toBe(false);
     expect(w.find('.contador').text()).toBe('1');

@@ -37,6 +37,12 @@ describe('ChipsStatus', () => {
     expect(chip(w, 'open').attributes('aria-pressed')).toBe('false');
   });
 
+  it('inativo sem fundo, com o hover leve do kit (n-hover)', () => {
+    const cls = chip(montar(), 'open').classes();
+    expect(cls).toEqual(expect.arrayContaining(['hover:bg-n-hover']));
+    expect(cls.some(c => c.startsWith('bg-'))).toBe(false);
+  });
+
   it('Pendentes ativo é neutro (resposta 14)', () => {
     const cls = chip(montar(), 'pending').classes();
     expect(cls).toEqual(

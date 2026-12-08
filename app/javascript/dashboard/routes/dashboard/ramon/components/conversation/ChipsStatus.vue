@@ -38,7 +38,7 @@ const numero = status =>
       :class="
         chip.status === ativo
           ? [chip.ativo, 'px-2']
-          : 'px-1.5 text-n-slate-11 hover:bg-n-alpha-1'
+          : 'px-1.5 text-n-slate-11 hover:bg-n-hover'
       "
       @click="trocar(chip.status)"
     >

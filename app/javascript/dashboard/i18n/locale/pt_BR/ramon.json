@@ -224,6 +224,7 @@
         "FALTA": "Prazo da 1ª resposta: falta {min} min {seg} s | Prazo da 1ª resposta: faltam {min} min {seg} s",
         "VENCIDO": "Prazo da 1ª resposta vencido há {min} min {seg} s"
       },
+      "VOCE_PREFIXO": "Você: {texto}",
       "SEM_MENSAGEM": "Sem mensagens",
       "VAZIO": {
         "TITULO": "Nenhuma conversa com esses filtros",

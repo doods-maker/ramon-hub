@@ -66,4 +66,16 @@ describe('BuscaDaLista', () => {
     expect(b.exists()).toBe(true);
     expect(b.attributes('aria-label')).toBe('RAMON.LISTA.NOVA_CONVERSA');
   });
+
+  it('foco dentro do campo acende o anel do kit; placeholder em slate-11', () => {
+    expect(w.find('[data-testid="lista-busca-campo"]').classes()).toEqual(
+      expect.arrayContaining([
+        'focus-within:ring-n-brand',
+        'dark:focus-within:ring-n-blue-11',
+      ])
+    );
+    expect(w.find('[data-testid="lista-busca"]').classes()).toContain(
+      'placeholder:text-n-slate-11'
+    );
+  });
 });

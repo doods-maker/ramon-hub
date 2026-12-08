@@ -16,8 +16,6 @@ defineProps({
   foldersId: { type: [String, Number], default: 0 },
   conversationType: { type: String, default: '' },
   showAssignee: { type: Boolean, default: false },
-  // eslint-disable-next-line vue/no-unused-properties
-  isOnExpandedLayout: { type: Boolean, default: false }, // FORK(ramon): sem uso desde o P04 (o ChatList ainda passa)
 });
 
 const emit = defineEmits(['loadMore']);

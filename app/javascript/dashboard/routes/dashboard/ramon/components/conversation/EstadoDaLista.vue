@@ -30,8 +30,10 @@ const ESQUELETOS = [
 ];
 const BARRA =
   'block h-2.5 shrink-0 rounded bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';
+// p-0: o _base.scss dá px-2.5 py-1 a todo <button>; com ele o aviso quebrava em 3 linhas a 296 px (mockup: 2).
+// Sublinha só no hover, como o mockup (exceção registrada em docs/regras-de-design.md).
 const LINK =
-  'whitespace-nowrap text-xs font-medium leading-4 text-n-blue-11 hover:underline';
+  'p-0 whitespace-nowrap text-xs font-medium leading-4 text-n-blue-11 hover:underline';
 </script>
 
 <template>

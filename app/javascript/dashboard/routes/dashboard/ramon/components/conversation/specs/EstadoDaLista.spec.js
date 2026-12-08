@@ -51,6 +51,10 @@ describe('EstadoDaLista', () => {
     expect(hora.text()).toBe('14:06');
     const botao = raiz.find('button');
     expect(botao.text()).toBe('RAMON.LISTA.ERRO.TENTAR');
+    // sem o padding global do <button>: o aviso cabe em 2 linhas a 296 px
+    expect(botao.classes()).toEqual(
+      expect.arrayContaining(['p-0', 'hover:underline'])
+    );
     await botao.trigger('click');
     expect(w.emitted('tentar')).toHaveLength(1);
   });
