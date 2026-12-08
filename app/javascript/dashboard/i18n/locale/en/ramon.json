@@ -694,7 +694,6 @@
         }
       },
       "FILTERS": {
-        "SEARCH": "Search name or contact…",
         "PRIORITY": "Priority",
         "AGENT": "Owner",
         "SOURCE": "Source",
@@ -733,8 +732,6 @@
         "LIMPAR": "Clear filters"
       },
       "BOARDS": {
-        "LABEL": "Board",
-        "ALL": "All leads",
         "TODOS": "All",
         "TITLE": "My boards",
         "NEW": "New board (from current filters)",

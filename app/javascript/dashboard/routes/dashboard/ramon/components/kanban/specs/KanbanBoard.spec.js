@@ -353,6 +353,11 @@ describe('KanbanBoard.vue', () => {
     expect(dispatch).toHaveBeenCalledWith('leadConfig/reorderStages', [2, 1]);
   });
 
+  it('arrastar coluna deixa a vaga com ramon-drag-vaga (sem o ghost iris)', () => {
+    const draggable = mountBoard().findComponent({ name: 'draggable' });
+    expect(draggable.vm.$attrs['ghost-class']).toBe('ramon-drag-vaga');
+  });
+
   it('pedido de ganho do Ctrl K abre o modal de valor e grava no confirmar', async () => {
     const wrapper = mountBoard({
       // a etapa 5 precisa existir (e ser de ganho) para o useTrocaEtapa pedir o valor

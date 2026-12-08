@@ -685,7 +685,6 @@
         }
       },
       "FILTERS": {
-        "SEARCH": "Buscar nome ou contato…",
         "PRIORITY": "Prioridade",
         "AGENT": "Responsável",
         "SOURCE": "Origem",
@@ -724,8 +723,6 @@
         "LIMPAR": "Limpar filtros"
       },
       "BOARDS": {
-        "LABEL": "Quadro",
-        "ALL": "Todos os leads",
         "TODOS": "Todos",
         "TITLE": "Meus quadros",
         "NEW": "Novo quadro (a partir dos filtros atuais)",

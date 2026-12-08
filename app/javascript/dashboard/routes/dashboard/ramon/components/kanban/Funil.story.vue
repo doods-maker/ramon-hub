@@ -890,11 +890,6 @@ const menuEtapa = () => {
   semResize();
   clicar('[data-testid="stage-menu-toggle"]');
 };
-const sino = () => {
-  estado();
-  semResize();
-  clicar('[data-testid="task-bell-toggle"]');
-};
 const gaveta = () => {
   estado();
   store.dispatch('leads/select', 4);
@@ -1028,11 +1023,6 @@ const carregando = () => {
       </div>
     </Variant>
     <Variant title="Menu da etapa" :init-state="menuEtapa">
-      <div class="h-screen flex flex-col bg-n-background">
-        <KanbanBoard />
-      </div>
-    </Variant>
-    <Variant title="Sino" :init-state="sino">
       <div class="h-screen flex flex-col bg-n-background">
         <KanbanBoard />
       </div>
