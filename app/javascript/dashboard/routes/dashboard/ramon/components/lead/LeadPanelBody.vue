@@ -67,6 +67,8 @@ import {
   BOTAO_SEC_28,
   CONTROLE_40,
   CHIP_NEUTRO,
+  TEXTO_UI,
+  TITULO_CARTAO,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -1248,7 +1250,7 @@ const discard = async () => {
           <p class="text-n-slate-10" :class="[SOBRESCRITO]">
             {{ $t('RAMON.LEAD_PANEL.MOTIVO_PERDA') }}
           </p>
-          <p class="mt-1.5 text-[13px] leading-5 text-n-slate-12">
+          <p class="mt-1.5 text-n-slate-12" :class="TEXTO_UI">
             {{ lead.lost_reason }}
           </p>
           <p
@@ -1302,7 +1304,7 @@ const discard = async () => {
               class="i-lucide-file-check size-4 shrink-0 text-n-slate-10"
               aria-hidden="true"
             />
-            <p class="text-[13px] font-semibold leading-5 text-n-slate-12">
+            <p :class="TITULO_CARTAO">
               {{ $t('RAMON.DOCS.TITLE') }}
             </p>
             <span

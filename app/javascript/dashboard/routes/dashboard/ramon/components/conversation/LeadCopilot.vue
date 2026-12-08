@@ -15,7 +15,7 @@ import { dynamicTime } from 'shared/helpers/timeHelper';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
-import { CARTAO, SOMBRA_XS } from '../../helpers/ui';
+import { CARTAO, SOMBRA_XS, TITULO_CARTAO } from '../../helpers/ui';
 
 // Linha "Resumo da IA" do Resumo (o "Sugerir resposta" fica no cabeçalho).
 const props = defineProps({
@@ -89,7 +89,7 @@ const generate = async () => {
     <template v-else>
       <div class="flex items-center gap-2">
         <AvatarIniciais nome="IA" :tamanho="20" tipo="ia" />
-        <p class="text-[13px] font-semibold leading-5 text-n-slate-12">
+        <p :class="TITULO_CARTAO">
           {{ $t('RAMON.COPILOT.SUMMARY_TITLE') }}
         </p>
         <span

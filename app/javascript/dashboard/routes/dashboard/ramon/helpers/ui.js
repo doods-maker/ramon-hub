@@ -111,6 +111,8 @@ export const TEXTO_CORPO = 'text-sm leading-[22px]'; // corpo da bolha
 export const TEXTO_TITULO = 'text-base leading-6 font-semibold';
 export const TEXTO_DESTAQUE =
   'text-2xl leading-8 font-semibold tracking-[-0.01em]';
+// Título de cartão do painel do lead (Resumo da IA, Documentos): 13/20 600.
+export const TITULO_CARTAO = `${TEXTO_UI} font-semibold text-n-slate-12`;
 
 // Raios fora do Tailwind padrão (6 rounded-md, 8 rounded-lg, 12 rounded-xl,
 // 16 rounded-2xl, pílula rounded-full são direto).

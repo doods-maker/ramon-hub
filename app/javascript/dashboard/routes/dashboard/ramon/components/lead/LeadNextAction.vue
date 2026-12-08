@@ -16,6 +16,7 @@ import {
   JANELA,
   RODAPE_JANELA,
   SOBRESCRITO,
+  TEXTO_UI,
   TITULO_JANELA,
   TOM,
 } from '../../helpers/ui';
@@ -258,9 +259,7 @@ const reschedule = ({ dueAt }) =>
     </p>
     <p
       class="text-n-slate-12"
-      :class="
-        isMeeting ? 'text-xs text-n-slate-11' : 'mt-1.5 text-[13px] leading-5'
-      "
+      :class="isMeeting ? 'text-xs text-n-slate-11' : ['mt-1.5', TEXTO_UI]"
     >
       {{ task.title }}
     </p>

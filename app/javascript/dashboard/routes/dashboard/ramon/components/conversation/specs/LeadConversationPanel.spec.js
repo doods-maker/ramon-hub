@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { shallowMount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import LeadConversationPanel from '../LeadConversationPanel.vue';
@@ -143,7 +144,7 @@ describe('LeadConversationPanel', () => {
 
     it('devolve o foco ao X quando o lead carrega', async () => {
       let resolve;
-      const lead$ = { value: null };
+      const lead$ = ref(null);
       const w = shallowMount(LeadConversationPanel, {
         attachTo: document.body,
         props: { conversationId: 42 },
@@ -170,8 +171,6 @@ describe('LeadConversationPanel', () => {
       w.find('[data-testid="lead-panel-close"]').element.focus();
       lead$.value = lead;
       resolve(lead);
-      await flushPromises();
-      w.vm.$forceUpdate();
       await flushPromises();
       expect(document.activeElement?.dataset.testid).toBe('lead-panel-close');
       w.unmount();

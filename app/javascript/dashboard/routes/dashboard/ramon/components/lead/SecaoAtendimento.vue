@@ -9,12 +9,13 @@ import { getReadableInboxByType } from 'dashboard/helper/inbox';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import FaixaQuemAtende from '../conversation/FaixaQuemAtende.vue';
+import ItemPop from './ItemPop.vue';
 import LinhaDado from './LinhaDado.vue';
 import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 import { useSalvarCampoLead } from '../../composables/useTrocaEtapa';
-import { CONTROLE_NU, ITEM_POP } from '../../helpers/ui';
+import { CONTROLE_NU } from '../../helpers/ui';
 import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 
 const props = defineProps({
@@ -148,23 +149,14 @@ const escolherPrioridade = (priority, fechar) => {
           <FaixaQuemAtende />
         </span>
         <template #menu="{ fechar }">
-          <button
+          <ItemPop
             v-for="a in agentsList"
             :key="a.id"
-            type="button"
-            role="menuitemradio"
-            :aria-checked="(assignee?.id || 0) === a.id"
+            :rotulo="a.name"
+            :marcado="(assignee?.id || 0) === a.id"
             :data-testid="`lead-opcao-atendente-${a.id}`"
-            :class="ITEM_POP"
             @click="escolherAgente(a, fechar)"
-          >
-            <span class="min-w-0 flex-1 truncate">{{ a.name }}</span>
-            <span
-              v-if="(assignee?.id || 0) === a.id"
-              class="i-lucide-check size-4 shrink-0"
-              aria-hidden="true"
-            />
-          </button>
+          />
         </template>
       </LinhaDado>
 
@@ -179,23 +171,14 @@ const escolherPrioridade = (priority, fechar) => {
           {{ team?.name || t('RAMON.LEAD_PANEL.VAZIO.TIME') }}
         </span>
         <template #menu="{ fechar }">
-          <button
+          <ItemPop
             v-for="item in teamsList"
             :key="item.id"
-            type="button"
-            role="menuitemradio"
-            :aria-checked="(team?.id || 0) === item.id"
+            :rotulo="item.name"
+            :marcado="(team?.id || 0) === item.id"
             :data-testid="`lead-opcao-time-${item.id}`"
-            :class="ITEM_POP"
             @click="escolherTime(item, fechar)"
-          >
-            <span class="min-w-0 flex-1 truncate">{{ item.name }}</span>
-            <span
-              v-if="(team?.id || 0) === item.id"
-              class="i-lucide-check size-4 shrink-0"
-              aria-hidden="true"
-            />
-          </button>
+          />
         </template>
       </LinhaDado>
     </template>
@@ -223,14 +206,12 @@ const escolherPrioridade = (priority, fechar) => {
         </span>
       </span>
       <template #menu="{ fechar }">
-        <button
+        <ItemPop
           v-for="p in PRIORIDADES"
           :key="p"
-          type="button"
-          role="menuitemradio"
-          :aria-checked="lead.priority === p"
+          :rotulo="t(chavePrioridade(p))"
+          :marcado="lead.priority === p"
           :data-testid="`lead-opcao-prioridade-${p}`"
-          :class="ITEM_POP"
           @click="escolherPrioridade(p, fechar)"
         >
           <span
@@ -238,32 +219,13 @@ const escolherPrioridade = (priority, fechar) => {
             :class="corPrioridade(p)"
             aria-hidden="true"
           />
-          <span class="min-w-0 flex-1 truncate">{{
-            t(chavePrioridade(p))
-          }}</span>
-          <span
-            v-if="lead.priority === p"
-            class="i-lucide-check size-4 shrink-0"
-            aria-hidden="true"
-          />
-        </button>
-        <button
-          type="button"
-          role="menuitemradio"
-          :aria-checked="!lead.priority"
+        </ItemPop>
+        <ItemPop
+          :rotulo="t('CONVERSATION.PRIORITY.OPTIONS.NONE')"
+          :marcado="!lead.priority"
           data-testid="lead-opcao-prioridade-nenhuma"
-          :class="ITEM_POP"
           @click="escolherPrioridade(null, fechar)"
-        >
-          <span class="min-w-0 flex-1 truncate">
-            {{ t('CONVERSATION.PRIORITY.OPTIONS.NONE') }}
-          </span>
-          <span
-            v-if="!lead.priority"
-            class="i-lucide-check size-4 shrink-0"
-            aria-hidden="true"
-          />
-        </button>
+        />
       </template>
     </LinhaDado>
 

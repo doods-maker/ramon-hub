@@ -6,12 +6,13 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { useSalvarCampoLead } from '../../composables/useTrocaEtapa';
+import ItemPop from './ItemPop.vue';
 import LinhaDado from './LinhaDado.vue';
 import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { dataCurta } from '../../helpers/dataLocal';
 import { prescriptionInfo } from '../../helpers/prescription';
 import { semEtiquetasDoLead } from '../../helpers/leadNaConversa';
-import { CHIP_TAG, CONTROLE_NU, ITEM_POP } from '../../helpers/ui';
+import { CHIP_TAG, CONTROLE_NU } from '../../helpers/ui';
 
 const props = defineProps({
   lead: { type: Object, required: true },
@@ -251,14 +252,13 @@ onMounted(() => {
       </button>
       <template #menu>
         <div role="presentation" class="max-h-72 overflow-y-auto">
-          <button
+          <ItemPop
             v-for="l in visiveis"
             :key="l.title"
-            type="button"
-            role="menuitemcheckbox"
-            :aria-checked="marcada(l.title)"
+            papel="menuitemcheckbox"
+            :rotulo="l.title"
+            :marcado="marcada(l.title)"
             :data-testid="`lead-opcao-etiqueta-${l.title}`"
-            :class="ITEM_POP"
             @click="alternar(l)"
           >
             <span
@@ -266,13 +266,7 @@ onMounted(() => {
               :style="{ '--stage': l.color }"
               aria-hidden="true"
             />
-            <span class="min-w-0 flex-1 truncate">{{ l.title }}</span>
-            <span
-              v-if="marcada(l.title)"
-              class="i-lucide-check size-4 shrink-0"
-              aria-hidden="true"
-            />
-          </button>
+          </ItemPop>
         </div>
       </template>
     </LinhaDado>

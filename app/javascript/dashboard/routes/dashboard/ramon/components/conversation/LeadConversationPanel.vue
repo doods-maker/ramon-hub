@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import LeadPanelBody from 'dashboard/routes/dashboard/ramon/components/lead/LeadPanelBody.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -15,6 +16,7 @@ const props = defineProps({
 const emit = defineEmits(['discarded', 'close']);
 
 defineOptions({ name: 'LeadConversationPanel' });
+const { t } = useI18n();
 const store = useStore();
 const leadByConv = useMapGetter('leads/getLeadByConversationId');
 const theses = useMapGetter('theses/getTheses');
@@ -73,6 +75,18 @@ watch(lead, async (novo, antigo) => {
   }
 });
 
+// X do painel declarado uma vez: no slot #fechar da barra do LeadPanelBody e na barra sem lead.
+const botaoFechar = computed(() => ({
+  'data-testid': 'lead-panel-close',
+  sm: true,
+  ghost: true,
+  slate: true,
+  icon: 'i-lucide-x',
+  'aria-label': t('RAMON.LEAD_PANEL.CLOSE'),
+  title: t('RAMON.LEAD_PANEL.CLOSE'),
+  onClick: () => emit('close'),
+}));
+
 onMounted(() => {
   if (!theses.value.length) store.dispatch('theses/get');
 });
@@ -94,16 +108,7 @@ onMounted(() => {
       @discarded="emit('discarded')"
     >
       <template #fechar>
-        <Button
-          data-testid="lead-panel-close"
-          sm
-          ghost
-          slate
-          icon="i-lucide-x"
-          :aria-label="$t('RAMON.LEAD_PANEL.CLOSE')"
-          :title="$t('RAMON.LEAD_PANEL.CLOSE')"
-          @click="emit('close')"
-        />
+        <Button v-bind="botaoFechar" />
       </template>
     </LeadPanelBody>
     <template v-else>
@@ -122,16 +127,7 @@ onMounted(() => {
           />
         </template>
         <span class="grow" />
-        <Button
-          data-testid="lead-panel-close"
-          sm
-          ghost
-          slate
-          icon="i-lucide-x"
-          :aria-label="$t('RAMON.LEAD_PANEL.CLOSE')"
-          :title="$t('RAMON.LEAD_PANEL.CLOSE')"
-          @click="emit('close')"
-        />
+        <Button v-bind="botaoFechar" />
       </div>
       <div v-if="ensureFailed" class="flex-1 p-3 text-sm">
         <p :class="[AVISO, TOM.ruby]">
