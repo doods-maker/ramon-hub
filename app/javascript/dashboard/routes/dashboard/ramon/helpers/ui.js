@@ -219,6 +219,11 @@ export const ANEL_PERIGO =
 // cliente ADVBOX. Valor vazio por extenso em text-n-slate-10 (sem "—").
 export const LINHA_DADO =
   'mx-1 grid h-8 w-[calc(100%-8px)] grid-cols-[16px_88px_minmax(0,1fr)_auto] items-center gap-x-2 rounded-md px-2 text-[13px] leading-5';
+// Linha "alta" (Etiquetas): soma ao LINHA_DADO; o LinhaDado tira o h-8 e o
+// items-center dele (Tailwind não resolve conflito de classe).
+export const LINHA_DADO_ALTA = 'h-auto min-h-8 items-start py-1.5';
+// Título recolhível de seção do painel do lead (ATENDIMENTO, CASO).
+export const SECAO_TITULO = `${SOBRESCRITO} mt-6 flex h-7 w-full items-center gap-1 rounded-md px-3 text-n-slate-10 hover:text-n-slate-11 ${FOCO_ANEL}`;
 export const ICONE_DADO = 'size-4 text-n-slate-10';
 export const ROTULO_DADO = 'truncate text-n-slate-11';
 export const VALOR_DADO =
