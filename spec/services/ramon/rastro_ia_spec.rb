@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe Ramon::RastroIa do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account, portaria_enabled: true) }
-  let(:conversa) { create(:conversation, account: account, inbox: inbox) }
+  let!(:conversa) { create(:conversation, account: account, inbox: inbox) }
   # Processos fictícios (números do mockup).
   let(:pericia) do
     { numero: '5004321-18.2025.4.04.7207', protocolo: nil, assunto: 'Auxílio-acidente', fase: 'Justiça', delicado: false,
@@ -33,9 +33,15 @@ RSpec.describe Ramon::RastroIa do
     expect do
       described_class.leu(conversa)
       described_class.leu(nil)
-      expect(described_class.consultando_advbox(conversa) { :valor }).to eq(:valor)
-      expect(described_class.consultando_advbox(nil) { :valor }).to eq(:valor)
+      described_class.consultando_advbox(conversa) { :valor }
+      described_class.consultando_advbox(nil) { :valor }
     end.not_to change(Message, :count)
+  end
+
+  it 'caixa comercial e conversa nil: a consulta devolve o valor do bloco', :aggregate_failures do
+    inbox.update!(portaria_enabled: false)
+    expect(described_class.consultando_advbox(conversa) { :valor }).to eq(:valor)
+    expect(described_class.consultando_advbox(nil) { :valor }).to eq(:valor)
   end
 
   it 'durante a consulta o fio mostra Consultando o ADVBOX… em andamento' do
@@ -110,6 +116,17 @@ RSpec.describe Ramon::RastroIa do
   it 'falha ao gravar o rastro não derruba a consulta' do
     allow(conversa.messages).to receive(:create!).and_raise(ActiveRecord::RecordInvalid)
     expect(described_class.consultando_advbox(conversa) { :valor }).to eq(:valor)
+  end
+
+  it 'falha ao trocar o evento: devolve o valor do bloco, nada sobe, warn no log', :aggregate_failures do
+    allow(Rails.logger).to receive(:warn)
+    allow(conversa.messages).to receive(:create!).and_wrap_original do |original, **args|
+      original.call(**args).tap { |evento| allow(evento).to receive(:update!).and_raise(ActiveRecord::RecordInvalid) }
+    end
+    r = resultado(:ok, processos: [pericia])
+    expect(described_class.consultando_advbox(conversa) { r }).to be(r)
+    expect(Rails.logger).to have_received(:warn).with(/Ramon::RastroIa: ActiveRecord::RecordInvalid/)
+    expect(ultimo.content_attributes['estado']).to eq('andamento')
   end
 
   it 'não mexe em waiting_since nem em first_reply_created_at' do
