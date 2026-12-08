@@ -16,6 +16,8 @@ import { useEquipeStore } from 'dashboard/stores/equipe'; // FORK(ramon)
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
+import { useRoute } from 'vue-router'; // FORK(ramon)
+import { isAConversationRoute } from 'dashboard/helper/routeHelpers'; // FORK(ramon)
 import { useI18n } from 'vue-i18n';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { vOnClickOutside } from '@vueuse/components';
@@ -64,6 +66,11 @@ const isACustomBrandedInstance = useMapGetter(
 const isRTL = useMapGetter('accounts/isRTL');
 
 const { width: windowWidth } = useWindowSize();
+// FORK(ramon): busca e "+" ficam no topo da lista (visual LiderHub P04)
+const route = useRoute();
+const naListaDeConversas = computed(() =>
+  isAConversationRoute(route.name, true)
+);
 const isMobile = computed(() => windowWidth.value < 768);
 
 const accountId = useMapGetter('getCurrentAccountId');
@@ -714,6 +721,7 @@ const menuItems = computed(() => {
         </template>
       </div>
       <div
+        v-if="!naListaDeConversas"
         class="flex gap-2"
         :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
       >

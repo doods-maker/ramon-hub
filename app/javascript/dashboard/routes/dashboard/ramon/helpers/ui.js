@@ -192,3 +192,12 @@ export const CHIP_ETAPA =
   'inline-flex h-5 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-md bg-n-sunken px-1.5 text-xs font-medium text-n-slate-11';
 // Selo de não lidas (D12): verde translúcido do WhatsApp.
 export const SELO_NAO_LIDA = `${TOM.verde} inline-grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-[5px] font-mono text-[11px] font-semibold leading-none tabular-nums`;
+
+// Segmentado (Minhas / Não atribuídas / Todas): trilho cinza com o ativo em
+// superfície. O P12 (funil) importa daqui; na lista o botão ganha ainda
+// `min-w-0 flex-auto justify-center gap-1.5 px-2`.
+export const SEGMENTADO = 'flex h-8 gap-0.5 rounded-lg bg-n-sunken p-0.5';
+export const SEGMENTADO_BOTAO =
+  'inline-flex items-center rounded-md text-[13px] leading-5 font-medium text-n-slate-11 hover:text-n-slate-12';
+export const SEGMENTADO_ATIVO =
+  'bg-n-surface-1 dark:bg-n-alpha-2 font-semibold text-n-slate-12';

@@ -141,11 +141,13 @@ const handleSortChange = value => {
 <template>
   <div class="relative flex">
     <NextButton
-      v-tooltip.right="$t('CHAT_LIST.SORT_TOOLTIP_LABEL')"
+      v-tooltip.right="$t('RAMON.LISTA.ORDENAR')"
+      :aria-label="$t('RAMON.LISTA.ORDENAR')"
       icon="i-lucide-arrow-up-down"
       slate
-      faded
+      ghost
       xs
+      class="!size-7"
       @click="toggleDropdown()"
     />
     <div

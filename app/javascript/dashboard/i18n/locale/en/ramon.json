@@ -191,6 +191,19 @@
       }
     },
     "LISTA": {
+      "RESPONSAVEL": "Assignee",
+      "SEGMENTO": {
+        "me": "Mine",
+        "unassigned": "Unassigned",
+        "all": "All"
+      },
+      "BUSCA": "Search conversations…",
+      "BUSCA_ROTULO": "Search conversations",
+      "ATALHO_BUSCA": "/",
+      "NOVA_CONVERSA": "New conversation",
+      "ORDENAR": "Sort",
+      "TROCAR_LAYOUT": "Switch layout",
+      "FILTRO_AVANCADO": "Advanced filter",
       "DIAS": {
         "0": "Sun",
         "1": "Mon",

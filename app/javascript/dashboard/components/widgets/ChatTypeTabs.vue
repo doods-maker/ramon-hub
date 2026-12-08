@@ -1,7 +1,14 @@
 <script setup>
 import { computed } from 'vue';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { formatNumber } from '@chatwoot/utils';
 import wootConstants from 'dashboard/constants/globals';
+import {
+  SEGMENTADO,
+  SEGMENTADO_BOTAO,
+  SEGMENTADO_ATIVO,
+  SOMBRA_XS,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 
 const props = defineProps({
   items: {
@@ -46,19 +53,38 @@ useKeyboardEvents(keyboardEvents);
 </script>
 
 <template>
-  <woot-tabs
-    :index="activeTabIndex"
-    class="w-full px-3 -mt-1 py-0 [&_ul]:p-0 h-10"
-    @change="onTabChange"
+  <div
+    role="group"
+    :aria-label="$t('RAMON.LISTA.RESPONSAVEL')"
+    :class="SEGMENTADO"
   >
-    <woot-tabs-item
+    <button
       v-for="(item, index) in items"
       :key="item.key"
-      class="text-sm [&_a]:font-medium"
-      :index="index"
-      :name="item.name"
-      :count="item.count"
-      is-compact
-    />
-  </woot-tabs>
+      type="button"
+      :data-testid="`lista-segmento-${item.key}`"
+      :aria-pressed="item.key === activeTab"
+      class="min-w-0 flex-auto justify-center gap-1.5 px-2"
+      :class="[
+        SEGMENTADO_BOTAO,
+        item.key === activeTab ? [SEGMENTADO_ATIVO, SOMBRA_XS] : '',
+      ]"
+      @click="onTabChange(index)"
+    >
+      <span class="truncate">
+        {{
+          item.key === 'me'
+            ? $t('RAMON.LISTA.SEGMENTO.me')
+            : item.key === 'unassigned'
+              ? $t('RAMON.LISTA.SEGMENTO.unassigned')
+              : $t('RAMON.LISTA.SEGMENTO.all')
+        }}
+      </span>
+      <span
+        class="shrink-0 font-mono text-xs leading-4 tabular-nums text-n-slate-11"
+      >
+        {{ formatNumber(item.count || 0) }}
+      </span>
+    </button>
+  </div>
 </template>

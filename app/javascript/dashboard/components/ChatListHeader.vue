@@ -1,11 +1,15 @@
 <script setup>
 import { computed } from 'vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useStore, useMapGetter } from 'dashboard/composables/store';
+import { useI18n } from 'vue-i18n';
 import { formatNumber } from '@chatwoot/utils';
 import wootConstants from 'dashboard/constants/globals';
+import { CHIP_ETAPA } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
+import BuscaDaLista from 'dashboard/routes/dashboard/ramon/components/conversation/BuscaDaLista.vue'; // FORK(ramon)
+import ChipsStatus from 'dashboard/routes/dashboard/ramon/components/conversation/ChipsStatus.vue'; // FORK(ramon)
 
 import ConversationBasicFilter from './widgets/conversation/ConversationBasicFilter.vue';
-import SwitchLayout from 'dashboard/routes/dashboard/conversation/search/SwitchLayout.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
@@ -27,6 +31,26 @@ const emit = defineEmits([
 ]);
 
 const { uiSettings, updateUISettings } = useUISettings();
+const store = useStore();
+const { t } = useI18n();
+const chatSortFilter = useMapGetter('getChatSortFilter');
+
+// Chip dos filtros de status: mesmo efeito do ConversationBasicFilter.
+const onStatusChip = status => {
+  store.dispatch('setChatStatusFilter', status);
+  updateUISettings({
+    conversations_filter_by: {
+      status,
+      order_by:
+        chatSortFilter.value ||
+        wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC,
+    },
+  });
+  emit('basicFilterChange', status, 'status');
+};
+const mostraChipDaCaixa = computed(
+  () => props.pageTitle !== t('CHAT_LIST.TAB_HEADING')
+);
 
 const onBasicFilterChange = (value, type) => {
   emit('basicFilterChange', value, type);
@@ -56,70 +80,97 @@ const toggleConversationLayout = () => {
 </script>
 
 <template>
-  <div
-    class="flex items-center justify-between gap-2 px-3 h-[3.25rem]"
-    :class="{
-      'border-b border-n-strong': hasAppliedFiltersOrActiveFolders,
-    }"
-  >
-    <div class="flex items-center justify-center min-w-0">
+  <div class="flex flex-col gap-2 px-3 pb-2">
+    <div class="flex h-11 items-center gap-2">
       <h1
-        class="text-[15px] font-semibold truncate text-n-slate-12"
+        class="min-w-0 truncate text-n-slate-12 text-base leading-6 font-semibold"
+        :title="t('CHAT_LIST.TAB_HEADING')"
+      >
+        {{ t('CHAT_LIST.TAB_HEADING') }}
+      </h1>
+      <span
+        v-if="mostraChipDaCaixa"
+        :class="CHIP_ETAPA"
+        class="min-w-0 truncate"
         :title="pageTitle"
       >
         {{ pageTitle }}
-      </h1>
+      </span>
       <span
         v-if="
           allCount > 0 && hasAppliedFiltersOrActiveFolders && !isListLoading
         "
-        class="px-2 py-0.5 mx-1.5 rounded-full font-mono font-medium bg-n-slate-9/10 text-[11px] text-n-slate-11 shrink-0"
+        class="px-2 py-0.5 rounded-full font-mono font-medium bg-n-slate-9/10 text-[11px] text-n-slate-11 shrink-0"
         :title="allCount"
       >
         {{ formattedAllCount }}
       </span>
-      <span
-        v-if="!hasAppliedFiltersOrActiveFolders"
-        class="px-2 py-0.5 mx-1.5 rounded-full capitalize font-medium bg-n-slate-9/10 text-[11px] text-n-slate-11 shrink-0"
-      >
-        {{ $t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${activeStatus}.TEXT`) }}
-      </span>
-    </div>
-    <div class="flex items-center gap-1">
-      <template v-if="hasAppliedFilters && !hasActiveFolders">
-        <div class="relative">
+      <div class="ms-auto flex shrink-0 items-center gap-1">
+        <template v-if="hasAppliedFilters && !hasActiveFolders">
+          <div class="relative">
+            <NextButton
+              v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.ADD.SAVE_BUTTON')"
+              icon="i-lucide-save"
+              slate
+              xs
+              ghost
+              class="!size-7"
+              @click="emit('addFolders')"
+            />
+            <div
+              id="saveFilterTeleportTarget"
+              class="absolute z-50 mt-2"
+              :class="{ 'ltr:right-0 rtl:left-0': isOnExpandedLayout }"
+            />
+          </div>
           <NextButton
-            v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.ADD.SAVE_BUTTON')"
-            icon="i-lucide-save"
-            slate
+            v-tooltip.top-end="$t('FILTER.CLEAR_BUTTON_LABEL')"
+            icon="i-lucide-circle-x"
+            ruby
+            ghost
             xs
-            faded
-            @click="emit('addFolders')"
+            class="!size-7"
+            @click="emit('resetFilters')"
           />
-          <div
-            id="saveFilterTeleportTarget"
-            class="absolute z-50 mt-2"
-            :class="{ 'ltr:right-0 rtl:left-0': isOnExpandedLayout }"
+        </template>
+        <template v-if="hasActiveFolders">
+          <div class="relative">
+            <NextButton
+              id="toggleConversationFilterButton"
+              v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.EDIT.EDIT_BUTTON')"
+              icon="i-lucide-pen-line"
+              slate
+              xs
+              ghost
+              class="!size-7"
+              @click="emit('filtersModal')"
+            />
+            <div
+              id="conversationFilterTeleportTarget"
+              class="absolute z-50 mt-2"
+              :class="{ 'ltr:right-0 rtl:left-0': isOnExpandedLayout }"
+            />
+          </div>
+          <NextButton
+            v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.DELETE.DELETE_BUTTON')"
+            icon="i-lucide-trash-2"
+            ruby
+            xs
+            ghost
+            class="!size-7"
+            @click="emit('deleteFolders')"
           />
-        </div>
-        <NextButton
-          v-tooltip.top-end="$t('FILTER.CLEAR_BUTTON_LABEL')"
-          icon="i-lucide-circle-x"
-          ruby
-          faded
-          xs
-          @click="emit('resetFilters')"
-        />
-      </template>
-      <template v-if="hasActiveFolders">
-        <div class="relative">
+        </template>
+        <div v-else-if="hasAppliedFilters" class="relative">
           <NextButton
             id="toggleConversationFilterButton"
-            v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.EDIT.EDIT_BUTTON')"
-            icon="i-lucide-pen-line"
+            v-tooltip.right="$t('RAMON.LISTA.FILTRO_AVANCADO')"
+            :aria-label="$t('RAMON.LISTA.FILTRO_AVANCADO')"
+            icon="i-lucide-list-filter"
             slate
             xs
-            faded
+            ghost
+            class="!size-7"
             @click="emit('filtersModal')"
           />
           <div
@@ -128,24 +179,44 @@ const toggleConversationLayout = () => {
             :class="{ 'ltr:right-0 rtl:left-0': isOnExpandedLayout }"
           />
         </div>
-        <NextButton
-          id="toggleConversationFilterButton"
-          v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.DELETE.DELETE_BUTTON')"
-          icon="i-lucide-trash-2"
-          ruby
-          xs
-          faded
-          @click="emit('deleteFolders')"
+        <ConversationBasicFilter
+          v-if="!hasAppliedFiltersOrActiveFolders"
+          :is-on-expanded-layout="isOnExpandedLayout"
+          @change-filter="onBasicFilterChange"
         />
-      </template>
-      <div v-else class="relative">
+        <NextButton
+          v-tooltip.top="$t('RAMON.LISTA.TROCAR_LAYOUT')"
+          :aria-label="$t('RAMON.LISTA.TROCAR_LAYOUT')"
+          icon="i-lucide-layout-list"
+          slate
+          xs
+          ghost
+          class="!size-7 hidden md:inline-flex"
+          @click="toggleConversationLayout"
+        />
+      </div>
+    </div>
+    <slot />
+    <BuscaDaLista />
+    <div
+      v-if="!hasAppliedFiltersOrActiveFolders"
+      class="flex h-7 items-center gap-1.5"
+    >
+      <ChipsStatus
+        :ativo="activeStatus"
+        :contagens="conversationStats.statusCounts"
+        @trocar="onStatusChip"
+      />
+      <div class="relative ms-auto shrink-0">
         <NextButton
           id="toggleConversationFilterButton"
-          v-tooltip.right="$t('FILTER.TOOLTIP_LABEL')"
+          v-tooltip.right="$t('RAMON.LISTA.FILTRO_AVANCADO')"
+          :aria-label="$t('RAMON.LISTA.FILTRO_AVANCADO')"
           icon="i-lucide-list-filter"
           slate
           xs
-          faded
+          ghost
+          class="!size-7"
           @click="emit('filtersModal')"
         />
         <div
@@ -154,15 +225,6 @@ const toggleConversationLayout = () => {
           :class="{ 'ltr:right-0 rtl:left-0': isOnExpandedLayout }"
         />
       </div>
-      <ConversationBasicFilter
-        v-if="!hasAppliedFiltersOrActiveFolders"
-        :is-on-expanded-layout="isOnExpandedLayout"
-        @change-filter="onBasicFilterChange"
-      />
-      <SwitchLayout
-        :is-on-expanded-layout="isOnExpandedLayout"
-        @toggle="toggleConversationLayout"
-      />
     </div>
   </div>
 </template>

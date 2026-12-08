@@ -191,6 +191,19 @@
       }
     },
     "LISTA": {
+      "RESPONSAVEL": "Responsável",
+      "SEGMENTO": {
+        "me": "Minhas",
+        "unassigned": "Não atribuídas",
+        "all": "Todas"
+      },
+      "BUSCA": "Buscar conversas…",
+      "BUSCA_ROTULO": "Buscar conversas",
+      "ATALHO_BUSCA": "/",
+      "NOVA_CONVERSA": "Nova conversa",
+      "ORDENAR": "Ordenar",
+      "TROCAR_LAYOUT": "Trocar layout",
+      "FILTRO_AVANCADO": "Filtro avançado",
       "DIAS": {
         "0": "Dom",
         "1": "Seg",
