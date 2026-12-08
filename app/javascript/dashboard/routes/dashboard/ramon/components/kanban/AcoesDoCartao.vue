@@ -296,7 +296,7 @@ const sinoFechou = () => {
           v-else-if="menu === 'atribuir'"
           data-testid="assign-menu"
           role="menu"
-          class="max-h-80 overflow-y-auto"
+          class="max-h-80 overflow-y-auto overflow-x-hidden"
         >
           <template v-for="(secao, i) in secoes" :key="secao.campo">
             <div v-if="i" :class="DIVISOR_MENU" role="separator" />

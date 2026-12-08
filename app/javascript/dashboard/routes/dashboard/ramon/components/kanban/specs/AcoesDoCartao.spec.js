@@ -145,6 +145,14 @@ describe('AcoesDoCartao', () => {
     expect(w.emitted().menuChange).toBeUndefined();
   });
 
+  it('a lista do Atribuir não rola na horizontal (o divisor com -mx-1 passava 4 px)', async () => {
+    const w = montar();
+    await abrir(w, 'card-action-assign');
+    expect(por(w, 'assign-menu').classes()).toEqual(
+      expect.arrayContaining(['overflow-y-auto', 'overflow-x-hidden'])
+    );
+  });
+
   it('Atribuir com permissão tem duas seções (SDR e Closer), cada uma com todos os agentes e a pessoa atual marcada', async () => {
     const w = montar();
     await abrir(w, 'card-action-assign');
