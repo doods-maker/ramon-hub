@@ -63,7 +63,7 @@ RSpec.describe LeadPrioridade do
   end
 
   it 'Urgente funciona sem nenhuma linha em lead_priorities' do
-    account.lead_priorities.delete_all
+    LeadPriority.where(account: account).delete_all
     lead = create(:lead, account: account, conversation: conversation)
     lead.update!(priority: 'urgent')
     expect(conversation.reload.priority).to eq('urgent')
