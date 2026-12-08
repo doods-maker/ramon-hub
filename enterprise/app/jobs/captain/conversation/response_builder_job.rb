@@ -48,6 +48,8 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
   end
 
   def generate_response_with_v2
+    # ponytail: retry_on (FileNotFound/BadRequest) repete o "IA leu"; raro, aceito. Idempotente por message_id se incomodar.
+    Ramon::RastroIa.leu(@conversation) # ramon (P17): rastro da IA na caixa do escritório
     @response = Captain::Assistant::AgentRunnerService.new(assistant: @assistant, conversation: @conversation).generate_response(
       message_history: collect_previous_messages
     )

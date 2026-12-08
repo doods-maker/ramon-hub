@@ -267,6 +267,16 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
         account.reload
         expect(account.usage_limits[:captain][:responses][:consumed]).to eq(1)
       end
+
+      # ramon (P17): content_attributes é json duplamente codificado, o ->> do SQL dá NULL; filtro em Ruby
+      it 'na caixa do escritório, IA leu a mensagem antes da resposta' do
+        inbox.update!(portaria_enabled: true)
+
+        described_class.perform_now(conversation, assistant)
+
+        leu = conversation.messages.activity.find { |m| m.content_attributes['ramon_event'] == 'tool_lida' }
+        expect(leu.id).to be < conversation.messages.outgoing.last.id
+      end
     end
 
     # ramon: agente de atendimento com humano no meio (Fatia 2 da area de IA)
