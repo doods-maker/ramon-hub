@@ -3394,7 +3394,14 @@
       "GRID": {
         "PLANEJADA": "planned",
         "VAZIO": "No pieces in this period.",
-        "ABRIR_POST": "Open the post on Instagram"
+        "ABRIR_POST": "Open the post on Instagram",
+        "OPCOES": "{n} options",
+        "NAO_CONECTADO": "Instagram not connected: the real posts show up here once the token is pasted in Super Admin (Instagram).",
+        "ERRO": "Could not read Instagram right now: {motivo}",
+        "CURTIDAS": "Likes",
+        "COMENTARIOS": "Comments",
+        "ALCANCE": "Reach",
+        "SALVOS": "Saves"
       },
       "MES_ANTERIOR": "Previous month",
       "MES_PROXIMO": "Next month",

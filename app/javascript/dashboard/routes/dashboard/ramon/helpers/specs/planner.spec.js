@@ -146,70 +146,104 @@ describe('planner', () => {
     expect(mencaoAtual('oi @', 4)).toBe('');
   });
 
-  it('gradeInstagram: mais nova no topo, planejadas marcadas, sem reprovadas', () => {
+  it('gradeInstagram: próximos horários tracejados (rascunho, andamento e vazio), publicadas embaixo', () => {
     const p = (id, status, agendado_para = null) => ({
       id,
       status,
       agendado_para,
     });
+    const s = (id, inicio, formato, peca = null, opcoes = []) => ({
+      id,
+      inicio,
+      formato,
+      peca,
+      opcoes,
+    });
     const dias = [
       {
         data: '2026-12-01',
-        slots: [{ peca: p(1, 'publicado', '2026-12-01T15:00:00Z') }],
-        avulsas: [p(2, 'reprovado')],
+        slots: [
+          s(10, '2026-12-01T15:00:00Z', 'carrossel', p(1, 'publicado')),
+          s(11, '2026-12-01T15:00:00Z', 'reel'),
+        ],
+        avulsas: [p(2, 'reprovado'), p(7, 'montado')],
       },
       {
         data: '2026-12-09',
         slots: [
-          { peca: null },
-          { peca: p(3, 'agendado', '2026-12-09T15:00:00Z') },
+          s(12, '2026-12-09T15:00:00Z', 'reel'),
+          s(13, '2026-12-09T15:00:00Z', 'trial_reel'),
+          s(14, '2026-12-09T15:30:00Z', 'story'),
         ],
         avulsas: [
-          p(4, 'montado'),
           { ...p(5, 'montado'), formato: 'trial_reel' },
           { ...p(6, 'montado'), tipo: 'reel', trial: true },
         ],
       },
-    ];
-    expect(
-      gradeInstagram(dias, '2026-12-06').map(g => [g.peca.id, g.planejada])
-    ).toEqual([
-      [3, true],
-      [4, true],
-      [1, false],
-    ]);
-  });
-
-  it('gradeInstagram: planejada é o que vem (passada, falhou e rascunho ficam de fora)', () => {
-    const p = (id, status, agendado_para = null) => ({
-      id,
-      status,
-      agendado_para,
-    });
-    const dias = [
-      {
-        data: '2026-12-01',
-        slots: [{ peca: p(1, 'montado') }, { peca: p(2, 'publicado') }],
-        avulsas: [],
-      },
       {
         data: '2026-12-10',
         slots: [
-          { peca: p(3, 'falhou', '2026-12-10T15:00:00Z') },
-          { peca: p(4, 'rascunho') },
-          { peca: p(5, 'agendado', '2026-12-10T15:00:00Z') },
-          { peca: p(6, 'montado') },
+          s(15, '2026-12-10T15:00:00Z', 'carrossel', p(3, 'rascunho'), [
+            { id: 3 },
+            { id: 8 },
+            { id: 9 },
+          ]),
+          s(16, '2026-12-10T15:00:00Z', 'estatico', p(4, 'reprovado')),
         ],
         avulsas: [],
       },
     ];
+    const g = gradeInstagram(dias, '2026-12-06');
     expect(
-      gradeInstagram(dias, '2026-12-06').map(g => [g.peca.id, g.planejada])
+      g.map(i => [i.tipo, (i.peca || i.slot).id, i.planejada, i.opcoes])
     ).toEqual([
-      [5, true],
-      [6, true],
-      [2, false],
+      ['peca', 3, true, 3],
+      ['slot', 16, true, 0],
+      ['slot', 12, true, 0],
+      ['peca', 1, false, 0],
     ]);
+  });
+
+  it('gradeInstagram: posts reais entram pela data e o publicado pelo hub não repete', () => {
+    const dias = [
+      {
+        data: '2026-12-01',
+        slots: [],
+        avulsas: [
+          {
+            id: 1,
+            status: 'publicado',
+            agendado_para: '2026-12-01T15:00:00Z',
+            permalink: 'https://www.instagram.com/p/a/?igsh=x',
+          },
+        ],
+      },
+    ];
+    const posts = [
+      {
+        id: 'm1',
+        permalink: 'https://www.instagram.com/p/a/',
+        quando: '2026-12-01T15:00:00+0000',
+        alcance: 611,
+      },
+      {
+        id: 'm2',
+        permalink: 'https://www.instagram.com/p/b/',
+        quando: '2026-12-03T15:00:00+0000',
+      },
+      {
+        id: 'm3',
+        permalink: 'https://www.instagram.com/p/c/',
+        quando: '2026-11-20T15:00:00+0000',
+      },
+    ];
+    const g = gradeInstagram(dias, '2026-12-06', posts);
+    expect(g.map(i => [i.tipo, (i.peca || i.post).id])).toEqual([
+      ['post', 'm2'],
+      ['peca', 1],
+      ['post', 'm3'],
+    ]);
+    expect(g[1].post.alcance).toBe(611);
   });
 
   it('formatarQuando: data e hora curtas de São Paulo', () => {

@@ -3,7 +3,9 @@ import { describe, it, expect, vi } from 'vitest';
 import VisaoGrid from '../VisaoGrid.vue';
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key }),
+  useI18n: () => ({
+    t: (key, args) => (args ? `${key}:${JSON.stringify(args)}` : key),
+  }),
 }));
 
 const dias = [
@@ -54,6 +56,81 @@ describe('VisaoGrid', () => {
     });
     await plan.trigger('click');
     expect(w.emitted('abrir')[0][0]).toEqual({ tipo: 'peca', id: 3 });
+  });
+
+  it('rascunho mostra gancho e opções; horário vazio abre o horário', async () => {
+    const futuro = [
+      {
+        data: '2026-12-10',
+        slots: [
+          {
+            id: 20,
+            inicio: '2026-12-10T15:00:00Z',
+            formato: 'carrossel',
+            peca: {
+              id: 7,
+              status: 'rascunho',
+              formato: 'carrossel',
+              gancho: 'Gancho 1',
+            },
+            opcoes: [{ id: 7 }, { id: 8 }, { id: 9 }],
+          },
+          {
+            id: 21,
+            inicio: '2026-12-10T15:00:00Z',
+            formato: 'reel',
+            tema: 'BPC',
+            peca: null,
+            opcoes: [],
+          },
+        ],
+        avulsas: [],
+      },
+    ];
+    const w = mount(VisaoGrid, { props: { dias: futuro, hoje: '2026-12-08' } });
+    const peca = w.get('[data-testid="grid-peca"]');
+    expect(peca.text()).toContain('Gancho 1');
+    expect(peca.text()).toContain('RAMON.PLANNER.GRID.OPCOES:{"n":3}');
+    const slot = w.get('[data-testid="grid-slot"]');
+    expect(slot.text()).toContain('BPC');
+    await slot.trigger('click');
+    expect(w.emitted('abrir')[0][0]).toEqual({ tipo: 'slot', id: 21 });
+  });
+
+  it('post real abre o Instagram e mostra os números; sem token, faixa', () => {
+    const instagram = {
+      conectado: true,
+      posts: [
+        {
+          id: 'm1',
+          permalink: 'https://www.instagram.com/p/x/',
+          capa: 'x.jpg',
+          quando: '2026-12-02T15:00:00+0000',
+          curtidas: 12,
+          alcance: 611,
+          salvamentos: null,
+        },
+      ],
+    };
+    const w = mount(VisaoGrid, { props: { dias: [], instagram } });
+    const post = w.get('[data-testid="grid-post"]');
+    expect(post.attributes()).toMatchObject({
+      href: 'https://www.instagram.com/p/x/',
+      target: '_blank',
+    });
+    expect(post.text()).toContain('02/12');
+    const nums = w.get('[data-testid="grid-numeros"]').text();
+    expect(nums).toContain('12');
+    expect(nums).toContain('611');
+    expect(nums).not.toContain('GRID.SALVOS');
+    expect(w.find('[data-testid="grid-faixa"]').exists()).toBe(false);
+
+    const sem = mount(VisaoGrid, {
+      props: { dias: [], instagram: { conectado: false, posts: [] } },
+    });
+    expect(sem.get('[data-testid="grid-faixa"]').text()).toBe(
+      'RAMON.PLANNER.GRID.NAO_CONECTADO'
+    );
   });
 
   it('sem peças mostra o aviso', () => {

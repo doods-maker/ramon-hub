@@ -21,6 +21,11 @@ class Api::V1::Accounts::RamonPlannerController < Api::V1::Accounts::BaseControl
                                .merge(pode_editar: policy(:planner).vincular?, formatos: ConteudoSlot::FORMATOS)
   end
 
+  # Grid: últimos posts reais do Instagram (Ramon::InstagramFeed).
+  def instagram
+    render json: Ramon::InstagramFeed.recentes
+  end
+
   def vincular
     Ramon::Planner.vincular!(Current.account.pecas.find(params[:peca_id]), Current.account.conteudo_slots.find(params[:slot_id]))
     render json: { ok: true }

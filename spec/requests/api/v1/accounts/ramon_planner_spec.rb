@@ -57,6 +57,17 @@ RSpec.describe 'Ramon Planner API', type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  describe 'instagram' do
+    it 'devolve o feed real para quem lê o Planner; agente fora do time → 401', :aggregate_failures do
+      allow(Ramon::InstagramFeed).to receive(:recentes).and_return(conectado: false, posts: [])
+      get "#{base}/instagram", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('conectado' => false, 'posts' => [])
+      get "#{base}/instagram", headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
   describe 'vincular' do
     let!(:peca) { create(:peca, account: account, status: 'aprovado') }
 

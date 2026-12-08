@@ -164,32 +164,61 @@ export const hojeBr = () =>
 // Prévia do grid do Instagram, data mais nova primeiro: publicadas + planejadas (o que vem: data de hoje em diante
 // e fora de rascunho/reprovada/falhou). Sem trial reel, que só não seguidores veem.
 // A data é a do agendamento (dia de São Paulo); sem ela, a do dia em que a peça está.
-const FORA_DO_GRID = ['rascunho', 'reprovado', 'falhou'];
-export const gradeInstagram = (dias, hoje = hojeBr()) =>
-  dias
-    .flatMap(d =>
-      [...d.slots.map(s => s.peca), ...d.avulsas]
-        .filter(
-          p =>
-            p && p.formato !== 'trial_reel' && !(p.tipo === 'reel' && p.trial)
-        )
-        .map(peca => ({
-          peca,
-          quando: peca.agendado_para || d.data,
-          dia: peca.agendado_para
-            ? new Date(peca.agendado_para).toLocaleDateString('en-CA', {
-                timeZone: 'America/Sao_Paulo',
-              })
-            : d.data,
-        }))
-        .filter(
-          ({ peca, dia }) =>
-            peca.status === 'publicado' ||
-            (!FORA_DO_GRID.includes(peca.status) && dia >= hoje)
-        )
-    )
-    .sort((a, b) => (a.quando < b.quando ? 1 : -1))
-    .map(({ peca }) => ({ peca, planejada: peca.status !== 'publicado' }));
+// Grid: o que vem (horários de dia >= hoje, tracejados: rascunho com opções, peça em andamento ou horário vazio)
+// sobre o feed (publicadas pelo hub + posts reais do Instagram, sem repetir pelo link). Trial Reel e Story não vão
+// ao feed. Mais nova no topo.
+const FORA_DO_FEED = ['trial_reel', 'story'];
+const AVULSA_FORA = ['rascunho', 'reprovado', 'falhou'];
+const linkLimpo = link => (link || '').split('?')[0].replace(/\/$/, '');
+const diaSp = iso =>
+  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const vaiAoFeed = p =>
+  !FORA_DO_FEED.includes(p.formato) && !(p.tipo === 'reel' && p.trial);
+
+export const gradeInstagram = (dias, hoje = hojeBr(), posts = []) => {
+  const doFeed = new Map(posts.map(p => [linkLimpo(p.permalink), p]));
+  const item = (tipo, quando, extra) => ({
+    tipo,
+    quando,
+    planejada: tipo !== 'post' && extra.peca?.status !== 'publicado',
+    opcoes: 0,
+    ...extra,
+  });
+  const publicada = (peca, quando) => {
+    const chave = linkLimpo(peca.permalink);
+    const post = chave ? doFeed.get(chave) : undefined;
+    if (post) doFeed.delete(chave);
+    return item('peca', quando, { peca, post });
+  };
+  const doDia = d => [
+    ...d.slots
+      .filter(s => !FORA_DO_FEED.includes(s.formato))
+      .map(s => {
+        const peca = s.peca?.status === 'reprovado' ? null : s.peca;
+        const quando = peca?.agendado_para || s.inicio;
+        if (peca?.status === 'publicado') return publicada(peca, quando);
+        if (d.data < hoje) return null;
+        return peca
+          ? item('peca', quando, { peca, opcoes: opcoesDoSlot(s) })
+          : item('slot', quando, { slot: s });
+      }),
+    ...d.avulsas.filter(vaiAoFeed).map(peca => {
+      const quando = peca.agendado_para || d.data;
+      if (peca.status === 'publicado') return publicada(peca, quando);
+      const dia = peca.agendado_para ? diaSp(peca.agendado_para) : d.data;
+      return AVULSA_FORA.includes(peca.status) || dia < hoje
+        ? null
+        : item('peca', quando, { peca });
+    }),
+  ];
+  const doHub = dias.flatMap(doDia).filter(Boolean);
+  const reais = [...doFeed.values()].map(post =>
+    item('post', post.quando, { post })
+  );
+  return [...doHub, ...reais].sort(
+    (a, b) => new Date(b.quando) - new Date(a.quando)
+  );
+};
 
 // Horário sem peça: o tema vira título do cartão (a "Pauta livre" não diz nada).
 export const tituloDoSlot = slot => {

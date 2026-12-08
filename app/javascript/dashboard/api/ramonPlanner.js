@@ -10,6 +10,10 @@ class RamonPlannerAPI extends ApiClient {
     return axios.get(this.url, { params: { de, ate } });
   }
 
+  instagram() {
+    return axios.get(`${this.url}/instagram`);
+  }
+
   vincular(pecaId, slotId) {
     return axios.post(`${this.url}/vincular`, {
       peca_id: pecaId,
