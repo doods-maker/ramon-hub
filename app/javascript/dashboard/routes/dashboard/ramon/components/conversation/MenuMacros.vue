@@ -98,6 +98,7 @@ onMounted(() => {
 <template>
   <div data-testid="macros-conteudo">
     <div class="relative mb-1">
+      <!-- lupa a 11 e texto a 34: base.css .busca do mockup -->
       <span
         class="i-lucide-search pointer-events-none absolute start-[11px] top-2 size-4 text-n-slate-10"
       />
@@ -127,7 +128,11 @@ onMounted(() => {
         :to="accountScopedUrl('settings/macros')"
         class="mt-1 inline-block"
       >
-        <span class="font-medium text-n-blue-11" :class="TEXTO_META">
+        <!-- .link do mockup: sublinha no hover -->
+        <span
+          class="font-medium text-n-blue-11 hover:underline"
+          :class="TEXTO_META"
+        >
           {{ t('MACROS.HEADER_BTN_TXT') }}
         </span>
       </router-link>
@@ -170,7 +175,10 @@ onMounted(() => {
       class="-mx-1 -mb-1 mt-1 flex justify-end border-t border-n-weak px-3 py-2"
     >
       <router-link :to="accountScopedUrl('settings/macros')">
-        <span class="font-medium text-n-blue-11" :class="TEXTO_META">
+        <span
+          class="font-medium text-n-blue-11 hover:underline"
+          :class="TEXTO_META"
+        >
           {{ t('RAMON.CABECALHO.MACROS.GERENCIAR') }}
         </span>
       </router-link>

@@ -225,6 +225,7 @@ onBeforeUnmount(() => clearTimeout(timer));
       :class="MENU_FLUTUANTE"
     >
       <div class="relative mb-1">
+        <!-- lupa a 11 e texto a 34: base.css .busca do mockup -->
         <span
           class="i-lucide-search pointer-events-none absolute start-[11px] top-2 size-4 text-n-slate-10"
         />

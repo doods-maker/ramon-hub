@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils';
+import { shallowMount, flushPromises } from '@vue/test-utils';
 import LeadPanelToggle from '../LeadPanelToggle.vue';
 
 const updateSpy = vi.fn();
@@ -30,6 +30,17 @@ describe('LeadPanelToggle.vue', () => {
       is_contact_sidebar_open: true,
       is_copilot_panel_open: false,
     });
+  });
+
+  it('ao abrir, o foco vai para o X do painel', async () => {
+    const x = document.createElement('button');
+    x.dataset.testid = 'lead-panel-close';
+    document.body.appendChild(x);
+    const wrapper = mountToggle();
+    await botao(wrapper).trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(x);
+    x.remove();
   });
 
   it('com o painel aberto o botão some (quem fecha é o X do painel)', () => {

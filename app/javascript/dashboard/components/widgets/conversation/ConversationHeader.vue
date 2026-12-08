@@ -221,6 +221,7 @@ const copyConversationId = async () => {
         rounded-full
       />
       <AvatarIniciais v-else :nome="nomeTopo" :tamanho="36" tipo="pessoa" />
+      <!-- selo a -3px do canto: base.css .selo-wa do mockup -->
       <SeloWhats
         v-if="isAWhatsAppChannel"
         :tamanho="16"

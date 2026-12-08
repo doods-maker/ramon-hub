@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick } from 'vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { ICONE_CABECALHO } from '../../helpers/ui';
 
@@ -16,12 +16,15 @@ const isOpen = computed(() =>
   Boolean(uiSettings.value.is_contact_sidebar_open)
 );
 
-// Só abre: com o painel aberto quem fecha é o X da barra do painel.
-const abrir = () => {
+// Só abre: com o painel aberto quem fecha é o X da barra do painel, que leva o
+// foco (este botão some ao abrir).
+const abrir = async () => {
   updateUISettings({
     is_contact_sidebar_open: true,
     is_copilot_panel_open: false,
   });
+  await nextTick();
+  document.querySelector('[data-testid="lead-panel-close"]')?.focus();
 };
 </script>
 
