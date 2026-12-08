@@ -12,12 +12,13 @@ const MARIA = { id: 1, nome: 'Maria', cidade: 'Tubarão' };
 describe('useBuscaClienteAdvbox', () => {
   let busca;
   let aoFalhar;
+  let wrapper;
 
   beforeEach(() => {
     vi.useFakeTimers();
     AndamentoAPI.clientes.mockReset();
     aoFalhar = vi.fn();
-    mount(
+    wrapper = mount(
       defineComponent({
         setup() {
           busca = useBuscaClienteAdvbox(() => 318, { aoFalhar });
@@ -96,5 +97,21 @@ describe('useBuscaClienteAdvbox', () => {
     expect(busca.termo.value).toBe('');
     expect(busca.clientes.value).toEqual([]);
     expect(busca.buscou.value).toBe(false);
+  });
+
+  it('limpar com busca pendente não busca', async () => {
+    await digita('maria');
+    busca.limpar();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(AndamentoAPI.clientes).not.toHaveBeenCalled();
+  });
+
+  it('desmontar com busca pendente não busca nem avisa', async () => {
+    AndamentoAPI.clientes.mockRejectedValue(new Error('rede'));
+    await digita('maria');
+    wrapper.unmount();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(AndamentoAPI.clientes).not.toHaveBeenCalled();
+    expect(aoFalhar).not.toHaveBeenCalled();
   });
 });

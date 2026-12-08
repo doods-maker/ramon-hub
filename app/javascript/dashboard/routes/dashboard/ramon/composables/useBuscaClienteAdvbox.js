@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue';
+import { onScopeDispose, ref, watch } from 'vue';
 import AndamentoAPI from 'dashboard/api/ramonAndamento';
 
 export const BUSCA_MIN = 3;
@@ -16,6 +16,7 @@ export function useBuscaClienteAdvbox(conversaId, { aoFalhar }) {
   let ultima = '';
 
   const limpar = () => {
+    clearTimeout(espera);
     termo.value = '';
     clientes.value = [];
     buscou.value = false;
@@ -46,6 +47,9 @@ export function useBuscaClienteAdvbox(conversaId, { aoFalhar }) {
       }
     }, BUSCA_ESPERA_MS);
   });
+
+  // Desmontou com busca pendente: não gasta cota do ADVBOX nem avisa numa tela que já saiu.
+  onScopeDispose(() => clearTimeout(espera));
 
   return { termo, clientes, buscou, limpar };
 }
