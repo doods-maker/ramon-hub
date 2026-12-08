@@ -363,16 +363,18 @@ const STAGES_HOJE = [
     name: 'Novo',
     label: 'fase-novo',
     color: '#6b7280',
-    position: 1,
+    position: 0,
     probability: 10,
+    stalled_after_days: 2,
   },
   {
     id: 22,
     name: 'Qualificação',
     label: 'fase-qualificacao',
     color: '#3b82f6',
-    position: 2,
+    position: 1,
     probability: 20,
+    stalled_after_days: 3,
     automacao: true,
   },
   {
@@ -380,7 +382,7 @@ const STAGES_HOJE = [
     name: 'Reunião agendada',
     label: 'fase-reuniao-agendada',
     color: '#8b5cf6',
-    position: 3,
+    position: 2,
     probability: 40,
     automacao: true,
   },
@@ -389,8 +391,9 @@ const STAGES_HOJE = [
     name: 'Reunião realizada',
     label: 'fase-reuniao-realizada',
     color: '#06b6d4',
-    position: 4,
+    position: 3,
     probability: 60,
+    stalled_after_days: 5,
     automacao: true,
   },
   {
@@ -398,23 +401,25 @@ const STAGES_HOJE = [
     name: 'Negociação',
     label: 'fase-negociacao',
     color: '#f59e0b',
-    position: 5,
+    position: 4,
     probability: 75,
+    stalled_after_days: 5,
   },
   {
     id: 27,
     name: 'Última chance',
     label: 'fase-ultima-chance',
     color: '#ef4444',
-    position: 6,
+    position: 5,
     probability: 50,
+    stalled_after_days: 7,
   },
   {
     id: 28,
     name: 'Fechado',
     label: 'fase-fechado',
     color: '#22c55e',
-    position: 7,
+    position: 6,
     probability: 100,
     is_won: true,
   },
@@ -422,8 +427,8 @@ const STAGES_HOJE = [
     id: 29,
     name: 'Documentos',
     label: 'fase-documentos',
-    color: '#d946ef',
-    position: 8,
+    color: '#14b8a6',
+    position: 7,
     probability: 100,
     is_won: true,
   },
@@ -431,8 +436,8 @@ const STAGES_HOJE = [
     id: 30,
     name: 'Jurídico',
     label: 'fase-juridico',
-    color: '#0f766e',
-    position: 9,
+    color: '#0ea5e9',
+    position: 8,
     probability: 100,
     is_won: true,
   },
@@ -441,7 +446,7 @@ const STAGES_HOJE = [
     name: 'Perdido',
     label: 'fase-perdido',
     color: '#71717a',
-    position: 10,
+    position: 9,
     probability: 0,
     is_lost: true,
   },
@@ -497,7 +502,7 @@ const STAGES_E2 = [
     label: 'fase-assinatura',
     color: '#8b5cf6',
     position: 6,
-    probability: 85,
+    probability: 75,
   },
   {
     id: 27,
@@ -549,7 +554,7 @@ const LEADS_ETAPAS = [
   {
     ...base,
     id: 41,
-    name: 'Lúcio Farias',
+    name: 'Cleber Machado',
     lead_stage_id: 21,
     position: 1,
     value: null,
@@ -559,7 +564,7 @@ const LEADS_ETAPAS = [
   {
     ...base,
     id: 42,
-    name: 'Marta Pires',
+    name: 'Rosana Becker',
     lead_stage_id: 22,
     position: 1,
     value: null,
@@ -730,6 +735,17 @@ store.commit(types.SET_CURRENT_USER, {
 store.dispatch('leadConfig/get');
 store.dispatch('ramonDashboard/fetch');
 
+// Banco original da story; as Variants de etapas trocam e o estado() restaura (Histoire não mistura Variants).
+const ORIGINAL = {
+  stages: API.lead_config.stages,
+  conversion: API.ramon_dashboard.conversion,
+  leads: [...LEADS],
+};
+const restaurarFunil = () => {
+  API.lead_config.stages = ORIGINAL.stages;
+  API.ramon_dashboard.conversion = ORIGINAL.conversion;
+  LEADS.splice(0, LEADS.length, ...ORIGINAL.leads);
+};
 // Estado salvo por variante: visualização, filtros, quadro ativo, colapso.
 const estado = ({
   view = 'columns',
@@ -737,6 +753,7 @@ const estado = ({
   filtros = {},
   quadro = null,
 } = {}) => {
+  restaurarFunil();
   localStorage.setItem('ramon_kanban_view', JSON.stringify({ view, groupBy }));
   localStorage.setItem('ramon_lead_filters', JSON.stringify(filtros));
   localStorage.setItem('ramon_lead_board_active', JSON.stringify(quadro));
@@ -752,26 +769,26 @@ const semResize = () => {
     tipo === 'resize' ? undefined : original(tipo, ...resto);
 };
 
-// Troca o banco da story pelo das Variants de etapas (antes de o estado ler o store).
-const trocarFunil = (stages, conversao) => {
-  API.lead_config.stages = stages;
-  LEADS.splice(0, LEADS.length, ...LEADS_ETAPAS);
-  API.ramon_dashboard.conversion = conversao;
+// Troca o banco da story pelo das Variants de etapas, com cópias (antes de o estado ler o store).
+const trocarFunil = (stages, conversao, leads) => {
+  API.lead_config.stages = stages.map(e => ({ ...e }));
+  LEADS.splice(0, LEADS.length, ...leads.map(l => ({ ...l })));
+  API.ramon_dashboard.conversion = conversao.map(c => ({ ...c }));
 };
 const etapasAntes = () => {
+  estado();
   // Assinatura no mockup é Negociação hoje: os dois leads somam 6 · R$ 46.800,00.
   trocarFunil(
     STAGES_HOJE,
-    CONVERSAO_ETAPAS.filter(c => c.stage_id !== 26)
+    CONVERSAO_ETAPAS.filter(c => c.stage_id !== 26),
+    LEADS_ETAPAS.map(l =>
+      l.lead_stage_id === 26 ? { ...l, lead_stage_id: 25 } : l
+    )
   );
-  LEADS.filter(l => l.lead_stage_id === 26).forEach(l => {
-    l.lead_stage_id = 25;
-  });
-  estado();
 };
 const etapasE2 = () => {
-  trocarFunil(STAGES_E2, CONVERSAO_ETAPAS);
   estado();
+  trocarFunil(STAGES_E2, CONVERSAO_ETAPAS, LEADS_ETAPAS);
 };
 const colunas = () => estado();
 const raias = () => estado({ view: 'lanes' });
