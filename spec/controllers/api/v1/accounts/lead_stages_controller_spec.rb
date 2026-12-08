@@ -142,6 +142,23 @@ RSpec.describe 'Lead Stages API', type: :request do
       expect(account.lead_stages.exists?(protegida.id)).to be(true)
     end
 
+    it 'recusa remover etapa usada por fluxo ativo, diz quais e não enfileira nada', :aggregate_failures do
+      origem = account.lead_stages.create!(name: 'Origem', position: 0)
+      destino = account.lead_stages.create!(name: 'Destino', position: 1)
+      ['Reunião marcada', 'Eventos do ADVBOX'].each do |nome|
+        fluxo_publicado(account, grafo_linear({ 'tipo' => 'manual' }, ['mover_etapa', { 'etapa_id' => origem.id }]), nome: nome)
+      end
+
+      delete "/api/v1/accounts/#{account.id}/lead_stages/#{origem.id}",
+             params: { move_to_stage_id: destino.id },
+             headers: admin.create_new_auth_token
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error'])
+        .to eq('Etapa usada por automação ativa: Eventos do ADVBOX, Reunião marcada. Edite esses fluxos antes de remover.')
+      expect(Ramon::StageMergeJob).not_to have_been_enqueued
+    end
+
     it 'recusa sem destino válido' do
       s = account.lead_stages.create!(name: 'S', position: 0)
       account.lead_stages.create!(name: 'T', position: 1)

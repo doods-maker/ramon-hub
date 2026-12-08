@@ -281,6 +281,25 @@ describe('KanbanBoard.vue', () => {
     });
   });
 
+  it('remover etapa usada por fluxo ativo mostra a recusa do servidor e mantém o modal', async () => {
+    const wrapper = mountBoard();
+    const recusa =
+      'Etapa usada por automação ativa: Reunião marcada. Edite esses fluxos antes de remover.';
+    dispatch.mockRejectedValueOnce({ response: { data: { error: recusa } } });
+    wrapper
+      .findComponent(KanbanColumn)
+      .vm.$emit('removeStage', { id: 1, name: 'Novo' });
+    await wrapper.vm.$nextTick();
+
+    wrapper
+      .findComponent(RemoveStageModal)
+      .vm.$emit('confirm', { id: 1, moveToStageId: 2 });
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith(recusa);
+    expect(wrapper.findComponent(RemoveStageModal).exists()).toBe(true);
+  });
+
   it('removeStage cancel fecha o modal sem dispatch de deleteStage', async () => {
     const wrapper = mountBoard();
     wrapper

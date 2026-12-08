@@ -25,10 +25,10 @@ class Api::V1::Accounts::LeadStagesController < Api::V1::Accounts::BaseControlle
 
   def destroy
     authorize @stage
-    error = destroy_error
+    error = Ramon::RemoverEtapa.erro(@stage, params[:move_to_stage_id])
     return render_error(error) if error
 
-    enqueue_stage_merge(Current.account.lead_stages.find(params[:move_to_stage_id]))
+    Ramon::RemoverEtapa.remover!(@stage, Current.account.lead_stages.find(params[:move_to_stage_id]), Current.user)
     head :ok
   rescue ActiveRecord::RecordNotFound
     render_error('etapa destino inválida')
@@ -49,20 +49,6 @@ class Api::V1::Accounts::LeadStagesController < Api::V1::Accounts::BaseControlle
 
   def fetch_stage
     @stage = Current.account.lead_stages.find(params[:id])
-  end
-
-  def destroy_error
-    return 'etapa usada pelas automações (quiz) — não pode ser removida' if @stage.automacao?
-    return 'destino obrigatório' if params[:move_to_stage_id].blank?
-    return 'destino não pode ser a própria etapa' if params[:move_to_stage_id].to_s == @stage.id.to_s
-
-    'não é possível remover a última etapa' if Current.account.lead_stages.count <= 1
-  end
-
-  # Mover N leads é trabalho de fundo (com centenas, travava o request);
-  # a etapa some do config na hora e os cards migram via broadcast.
-  def enqueue_stage_merge(target)
-    Ramon::StageMergeJob.perform_later(@stage.id, target.id, Current.user&.id)
   end
 
   def next_position
