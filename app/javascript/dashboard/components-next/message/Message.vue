@@ -55,7 +55,10 @@ import { useInbox } from 'dashboard/composables/useInbox';
 import { useBranding } from 'shared/composables/useBranding';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { marcaUsuario } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
-import { tipoDoAutor } from 'dashboard/routes/dashboard/ramon/helpers/fio';
+import {
+  pendenteLocal,
+  tipoDoAutor,
+} from 'dashboard/routes/dashboard/ramon/helpers/fio';
 
 /**
  * @typedef {Object} Attachment
@@ -677,13 +680,10 @@ const avatarInfo = computed(() => {
   };
 });
 
-// Mensagem em envio ou com falha local não tem autor gravado: é do usuário atual.
+// A pendente local (em envio ou falha local) não tem autor gravado: é do usuário atual.
 const autorDoAvatar = computed(() => {
-  const local =
-    tipoAutor.value === 'pessoa' &&
-    !props.sender &&
-    [MESSAGE_STATUS.PROGRESS, MESSAGE_STATUS.FAILED].includes(props.status);
-  if (!local) return avatarInfo.value;
+  if (tipoAutor.value !== 'pessoa' || !pendenteLocal(props))
+    return avatarInfo.value;
   return {
     name: currentUser.value?.name ?? '',
     src: currentUser.value?.avatar_url ?? '',

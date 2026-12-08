@@ -1,5 +1,10 @@
 import { dia } from './equipe';
 import { diasAtras } from './listaConversas';
+import {
+  MESSAGE_STATUS,
+  MESSAGE_TYPES,
+  SENDER_TYPES,
+} from 'dashboard/components-next/message/constants';
 
 // Rótulo do separador de dia: HOJE, ONTEM, SEMANA_<0-6>, 'dd/MM' ou 'dd/MM/aaaa'.
 const tokenDoDia = (segundos, agoraMs) => {
@@ -12,23 +17,30 @@ const tokenDoDia = (segundos, agoraMs) => {
   return a === dia(agoraMs).slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${a}`;
 };
 
-const AUTOR_IA = ['agent_bot', 'captain_assistant'];
+const AUTOR_IA = [SENDER_TYPES.AGENT_BOT, SENDER_TYPES.CAPTAIN_ASSISTANT];
 
-// 'contato' | 'pessoa' | 'ia'. Sem autor e em envio/falha local = o usuário atual (createPendingMessage não grava autor).
-export const tipoDoAutor = ({
-  messageType,
-  sender,
-  senderType,
-  status,
-  additionalAttributes,
-  contentAttributes,
-}) => {
-  if (messageType === 0) return 'contato';
-  if (contentAttributes?.externalEcho) return 'pessoa';
+// A pendente do createPendingMessage (em envio ou falha local): sem autor gravado e sem
+// externalError. É do usuário atual. Falha do canal (externalError) fica com o autor real.
+export const pendenteLocal = ({ sender, status, contentAttributes }) =>
+  !sender &&
+  [MESSAGE_STATUS.PROGRESS, MESSAGE_STATUS.FAILED].includes(status) &&
+  !contentAttributes?.externalError;
+
+// 'contato' | 'pessoa' | 'ia'.
+export const tipoDoAutor = mensagem => {
+  const { messageType, sender, senderType, additionalAttributes } = mensagem;
+  if (messageType === MESSAGE_TYPES.INCOMING) return 'contato';
+  if (mensagem.contentAttributes?.externalEcho) return 'pessoa';
   if (AUTOR_IA.includes(sender?.type ?? senderType)) return 'ia';
-  if (!sender && ['progress', 'failed'].includes(status)) return 'pessoa';
+  if (pendenteLocal(mensagem)) return 'pessoa';
   if (!sender && !additionalAttributes?.senderName) return 'ia';
   return 'pessoa';
+};
+
+// Quem digita (payload do typing_on: `type` 'contact' | 'user' | 'agent_bot'…).
+export const tipoDaPessoa = ({ type }) => {
+  if (type === SENDER_TYPES.CONTACT.toLowerCase()) return 'contato';
+  return AUTOR_IA.includes(type) ? 'ia' : 'pessoa';
 };
 
 const chaveDoBloco = (m, d) =>
@@ -45,9 +57,11 @@ export const blocosDoFio = (mensagens, agoraMs) => {
   const dias = mensagens.map(m => dia(m.createdAt * 1000));
   const junta = i => {
     const [a, b] = [mensagens[i], mensagens[i + 1]];
-    if (!b || a.messageType === 2 || b.messageType === 2) return false;
-    if (b.status === 'failed') return false;
-    if (a.messageType === 3 && b.messageType === 3) return false;
+    const { ACTIVITY, TEMPLATE } = MESSAGE_TYPES;
+    if (!b || a.messageType === ACTIVITY || b.messageType === ACTIVITY)
+      return false;
+    if (b.status === MESSAGE_STATUS.FAILED) return false;
+    if (a.messageType === TEMPLATE && b.messageType === TEMPLATE) return false;
     return chaveDoBloco(a, dias[i]) === chaveDoBloco(b, dias[i + 1]);
   };
   return mensagens.map((m, i) => ({

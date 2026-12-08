@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { tipoDoAutor } from '../../helpers/fio';
+import { tipoDaPessoa } from '../../helpers/fio';
 import AvatarDaMensagem from './AvatarDaMensagem.vue';
 
 const props = defineProps({
@@ -9,12 +9,7 @@ const props = defineProps({
   selo: { type: Boolean, default: false },
 });
 
-const lado = computed(() =>
-  tipoDoAutor({
-    messageType: props.pessoa.type === 'contact' ? 0 : 1,
-    sender: props.pessoa,
-  })
-);
+const lado = computed(() => tipoDaPessoa(props.pessoa));
 const doContato = computed(() => lado.value === 'contato');
 </script>
 

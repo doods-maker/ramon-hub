@@ -1,4 +1,4 @@
-import { blocosDoFio, tipoDoAutor } from '../fio';
+import { blocosDoFio, tipoDaPessoa, tipoDoAutor } from '../fio';
 
 // 07/12/2026, 14:00 em São Paulo.
 const AGORA = Date.UTC(2026, 11, 7, 17, 0, 0);
@@ -153,7 +153,37 @@ describe('tipoDoAutor', () => {
     ],
     ['pessoa', { messageType: 1, sender: null, status: 'progress' }],
     ['pessoa', { messageType: 1, sender: null, status: 'failed' }],
+    // Falha do canal (automação/IA fora da janela de 24 h) não é a pendente local.
+    [
+      'ia',
+      {
+        messageType: 1,
+        sender: null,
+        status: 'failed',
+        contentAttributes: { externalError: 'Janela de 24 h fechada' },
+      },
+    ],
+    [
+      'ia',
+      {
+        messageType: 1,
+        sender: null,
+        status: 'progress',
+        contentAttributes: { externalError: 'Janela de 24 h fechada' },
+      },
+    ],
   ])('%s', (esperado, mensagem) => {
     expect(tipoDoAutor(mensagem)).toBe(esperado);
+  });
+});
+
+describe('tipoDaPessoa (quem digita)', () => {
+  it.each([
+    ['contato', { type: 'contact', name: 'Valdir Rosa' }],
+    ['pessoa', { type: 'user', name: 'Larissa Prado' }],
+    ['ia', { type: 'agent_bot', name: 'IA' }],
+    ['ia', { type: 'captain_assistant' }],
+  ])('%s', (esperado, pessoa) => {
+    expect(tipoDaPessoa(pessoa)).toBe(esperado);
   });
 });

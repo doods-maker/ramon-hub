@@ -578,6 +578,25 @@ describe('Message na caixa Equipe', () => {
         });
       });
     });
+    it('falha do canal (externalError) sem autor: autor real, nunca quem está olhando', () => {
+      const falhaDoCanal = {
+        ...cliente,
+        ...semAutor,
+        status: 'failed',
+        contentAttributes: { externalError: 'Janela de 24 h fechada' },
+      };
+      const ia = montar(falhaDoCanal).findComponent(AvatarDaMensagem);
+      expect(ia.props('tipo')).toBe('ia');
+      expect(ia.props('nome')).not.toBe('Eduardo Schlata');
+      const integracao = montar({
+        ...falhaDoCanal,
+        additionalAttributes: { senderName: 'Slack' },
+      }).findComponent(AvatarDaMensagem);
+      expect(integracao.props()).toMatchObject({
+        tipo: 'pessoa',
+        nome: 'Slack',
+      });
+    });
     it('agrupada: sem avatar e sem hora, 4 px até a próxima; última a 16', () => {
       const agrupada = montar({ ...contato, groupWithNext: true });
       expect(agrupada.findComponent(AvatarDaMensagem).exists()).toBe(false);
