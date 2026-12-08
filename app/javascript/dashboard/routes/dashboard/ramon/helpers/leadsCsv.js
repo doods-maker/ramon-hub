@@ -1,11 +1,13 @@
 // Export do funil (item 14 do 4b). Separador ';' + BOM = abre certo no
 // Excel pt-BR sem assistente de importacao.
+import { ROTULO_PRIORIDADE } from './prioridade';
+
 const buildColumns = channelLabels => [
   ['nome', l => l.name],
   ['telefone', l => l.contact_phone],
   ['etapa', l => l.stage_name],
   ['tese', l => l.thesis_name],
-  ['prioridade', l => l.lead_priority_name],
+  ['prioridade', l => ROTULO_PRIORIDADE[l.priority]],
   ['valor', l => l.value],
   ['origem', l => l.source],
   ['canal', l => channelLabels[l.channel] || l.channel || ''],

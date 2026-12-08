@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import { brlCompact } from '../../helpers/currency';
+import { chavePrioridade } from '../../helpers/prioridade';
 import { prescriptionInfo } from '../../helpers/prescription';
 import SwimlaneCell from './SwimlaneCell.vue';
 
@@ -41,7 +42,10 @@ const groupOf = lead => {
       return [lead.channel || 'none', channel?.label || lead.channel || none];
     }
     case 'priority':
-      return [lead.lead_priority_id ?? 'none', lead.lead_priority_name || none];
+      return [
+        lead.priority ?? 'none',
+        lead.priority ? t(chavePrioridade(lead.priority)) : none,
+      ];
     default:
       return [lead.thesis_id ?? 'none', lead.thesis_name || none];
   }

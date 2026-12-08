@@ -57,7 +57,7 @@ const buildStore = ({
           getUIFlags: () => ({ isFetching: false }),
           getFilters: () => ({
             q: '',
-            leadPriorityId: null,
+            priority: null,
             agentId: null,
             source: '',
           }),
@@ -69,7 +69,6 @@ const buildStore = ({
           getStages: () => stages,
           getEtapaDocumentos: () => etapaDocumentos,
           getLostReasons: () => [],
-          getPriorities: () => [],
           getSources: () => [],
           getChannels: () => [],
         },

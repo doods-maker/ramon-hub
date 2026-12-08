@@ -77,7 +77,7 @@ const close = () => {
 // Snapshot completo → o merge do setFilters equivale a substituir tudo,
 // zerando o que o quadro não define.
 const EMPTY_FILTERS = {
-  leadPriorityId: null,
+  priority: null,
   agentId: null,
   source: '',
   channel: '',

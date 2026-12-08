@@ -128,7 +128,7 @@ watch(
 const filtersOpen = ref(false);
 const FILTER_KEYS = [
   'q',
-  'leadPriorityId',
+  'priority',
   'agentId',
   'source',
   'channel',

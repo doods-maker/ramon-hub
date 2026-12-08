@@ -10,7 +10,6 @@ vi.mock('vue-i18n', () => ({
 
 const stubStore = {
   getters: {
-    'leadConfig/getPriorities': [],
     'leadConfig/getChannels': [{ key: 'whatsapp', label: 'WhatsApp' }],
     'leadConfig/getStages': [
       { id: 1, name: 'Novo', probability: 50 },
@@ -31,7 +30,7 @@ const stubStore = {
 
 const emptyFilters = {
   q: '',
-  leadPriorityId: null,
+  priority: null,
   agentId: null,
   source: '',
   channel: '',
@@ -132,5 +131,16 @@ describe('FilterChips', () => {
     expect(summary).toContain('"count":2');
     expect(summary).toContain('140');
     expect(summary).toContain('82');
+  });
+
+  it('chip de prioridade com o rótulo e o ✕ que limpa só ele', async () => {
+    const wrapper = mountChips({ priority: 'urgent' });
+    expect(
+      wrapper.find('[data-testid="filter-chip-priority"]').text()
+    ).toContain('CONVERSATION.PRIORITY.OPTIONS.URGENT');
+    await wrapper
+      .find('[data-testid="filter-chip-remove-priority"]')
+      .trigger('click');
+    expect(wrapper.emitted().update[0][0]).toEqual({ priority: null });
   });
 });

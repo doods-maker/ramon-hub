@@ -8,7 +8,7 @@ const FILTERS_KEY = 'ramon_lead_filters';
 
 export const toParams = (filters = {}) => {
   const map = {
-    lead_priority_id: filters.leadPriorityId,
+    priority: filters.priority,
     agent_id: filters.agentId,
     source: filters.source,
     channel: filters.channel,
@@ -37,7 +37,7 @@ export const toParams = (filters = {}) => {
 // Funil sem filtro nenhum: base do "Limpar" e dos atalhos do Centro (que
 // zeram os filtros persistidos e ligam só o do KPI clicado).
 export const EMPTY_FILTERS = {
-  leadPriorityId: null,
+  priority: null,
   agentId: null,
   source: '',
   channel: '',
