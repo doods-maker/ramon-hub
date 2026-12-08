@@ -1,9 +1,12 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import LeadPanelBody from 'dashboard/routes/dashboard/ramon/components/lead/LeadPanelBody.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ClientePanel from './ClientePanel.vue';
+import { naTriagem } from '../../helpers/clienteAdvbox';
 import {
   AVISO,
   TOM,
@@ -21,6 +24,7 @@ const store = useStore();
 const leadByConv = useMapGetter('leads/getLeadByConversationId');
 const theses = useMapGetter('theses/getTheses');
 const currentChat = useMapGetter('getSelectedChat');
+const inboxGetter = useMapGetter('inboxes/getInbox');
 const lead = computed(() => leadByConv.value(Number(props.conversationId)));
 
 // Caixa do escritório: conversa fora do funil. O botão de encaminhar só
@@ -28,10 +32,11 @@ const lead = computed(() => leadByConv.value(Number(props.conversationId)));
 // time) — decisões do Eduardo 28/08 e 02/10/2026 (ADR 0004).
 const semLead = ref(false);
 const encaminhando = ref(false);
-const naRecepcao = computed(() => {
-  const meta = currentChat.value?.meta || {};
-  return !meta.team && !meta.assignee;
-});
+const naRecepcao = computed(() => naTriagem(currentChat.value?.meta));
+// Mesma regra do BotaoAndamento; o ?.() porque nem toda store (testes) tem inboxes.
+const escritorio = computed(
+  () => !!inboxGetter.value?.(currentChat.value?.inbox_id)?.portaria_enabled
+);
 
 const ensureFailed = ref(false);
 const ensure = async () => {
@@ -48,6 +53,12 @@ const ensure = async () => {
 };
 watch(() => props.conversationId, ensure, { immediate: true });
 
+// Escritório sem lead (ou com falha do ensure): o painel de cliente ADVBOX ocupa o painel todo.
+// Só monta depois do ensure, para não gastar a cota do ADVBOX em conversa encaminhada (A14).
+const mostraCliente = computed(
+  () => escritorio.value && !lead.value && (semLead.value || ensureFailed.value)
+);
+
 const encaminhar = async () => {
   encaminhando.value = true;
   try {
@@ -57,15 +68,18 @@ const encaminhar = async () => {
     semLead.value = false;
   } catch (e) {
     ensureFailed.value = true;
+    // no Escritório o ClientePanel continua na tela: sem o aviso a falha fica muda
+    if (escritorio.value) useAlert(t('RAMON.CLIENTE_PANEL.ERRO_ENCAMINHAR'));
   } finally {
     encaminhando.value = false;
   }
 };
 
 // O X da barra de carregamento tinha o foco (o botão do P05 foca o X ao abrir);
-// quando o lead chega, o X do slot herda o foco.
+// quando o lead (ou o painel de cliente) chega, o X do slot herda o foco.
 const painel = ref(null);
-watch(lead, async (novo, antigo) => {
+const temConteudo = computed(() => !!lead.value || mostraCliente.value);
+watch(temConteudo, async (novo, antigo) => {
   if (!novo || antigo) return;
   const tinhaFoco =
     document.activeElement?.dataset?.testid === 'lead-panel-close';
@@ -75,7 +89,7 @@ watch(lead, async (novo, antigo) => {
   }
 });
 
-// X do painel declarado uma vez: no slot #fechar da barra do LeadPanelBody e na barra sem lead.
+// X do painel declarado uma vez: no slot #fechar do LeadPanelBody e do ClientePanel, e na barra sem lead.
 const botaoFechar = computed(() => ({
   'data-testid': 'lead-panel-close',
   sm: true,
@@ -100,8 +114,19 @@ onMounted(() => {
     class="flex flex-col flex-1 h-full min-w-0 max-w-full overflow-x-hidden"
     data-testid="lead-conversation-panel"
   >
+    <ClientePanel
+      v-if="mostraCliente"
+      :conversation-id="conversationId"
+      :encaminhando="encaminhando"
+      @close="emit('close')"
+      @encaminhar="encaminhar"
+    >
+      <template #fechar>
+        <Button v-bind="botaoFechar" />
+      </template>
+    </ClientePanel>
     <LeadPanelBody
-      v-if="lead"
+      v-else-if="lead"
       :lead="lead"
       context="conversation"
       :conversation-id="conversationId"

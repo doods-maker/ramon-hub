@@ -1422,6 +1422,74 @@
       "HISTORY_MORE": "Ver mais ({count})",
       "OPEN_FUNIL": "Ver no funil"
     },
+    "CARTAO_PROCESSO": {
+      "PROCESSO": "Processo {numero}",
+      "REQUERIMENTO": "Requerimento {protocolo}",
+      "FASE": "Fase: {fase}",
+      "COMPROMISSO": {
+        "PERICIA": "Perícia médica designada",
+        "AUDIENCIA": "Audiência designada",
+        "OUTRO": "Compromisso marcado"
+      },
+      "SEM_COMPROMISSO": "Nenhum compromisso marcado",
+      "QUANDO": "{data}, às {hora}",
+      "FORMATO": {
+        "PRESENCIAL": "presencial",
+        "POR_VIDEO": "por vídeo"
+      },
+      "ATUALIZADO_HOJE": "Atualizado hoje, {hora}",
+      "ATUALIZADO_HOJE_SEM_HORA": "Atualizado hoje",
+      "ATUALIZADO_EM": "Atualizado em {dia}",
+      "VER_ADVBOX": "Ver no ADVBOX",
+      "ARIA_PROCESSO": "Processo no ADVBOX",
+      "ARIA_REQUERIMENTO": "Requerimento no ADVBOX",
+      "CONSULTADO": "Processo consultado no ADVBOX"
+    },
+    "CLIENTE_PANEL": {
+      "ABAS": {
+        "ROTULO": "Seções do cliente",
+        "CLIENTE": "Cliente",
+        "PROCESSOS": "Processos",
+        "CONVERSAS": "Conversas",
+        "ARQUIVOS": "Arquivos"
+      },
+      "DESDE": "Cliente desde {data} · ADVBOX",
+      "SECOES": {
+        "CLIENTE": "Cliente",
+        "PROCESSOS": "Processos"
+      },
+      "LINHAS": {
+        "ATRIBUIDA": "Atribuída a",
+        "STATUS": "Status",
+        "CPF": "CPF",
+        "ADVOGADA": "Advogada",
+        "CIDADE": "Cidade",
+        "CLIENTE_DESDE": "Cliente desde"
+      },
+      "SEM_RESPONSAVEL": "Sem responsável",
+      "SEM_CPF": "Sem CPF",
+      "SEM_ADVOGADA": "Sem advogada",
+      "SEM_CIDADE": "Sem cidade",
+      "SEM_DATA": "Sem data",
+      "NAO_ENCONTRADO": "Cliente não encontrado no ADVBOX",
+      "BUSCAR": "Buscar por CPF ou nome",
+      "CACHE": "Dados do ADVBOX de {quando}. Atualiza no próximo horário de expediente.",
+      "SEM_CACHE": "Fora do expediente o ADVBOX não é consultado. Os dados do cliente aparecem no próximo horário.",
+      "SEM_PROCESSOS": "Nenhum processo no ADVBOX.",
+      "ERRO": "Não foi possível carregar o cliente.",
+      "MAIS_ACOES": "Mais ações do cliente",
+      "AVISO_ATRIBUIDA_A": "Atribuída a",
+      "AVISO_MENU": "menu {menu}",
+      "DEVOLVER": "Devolver",
+      "ATRIBUIR": "Atribuir a…",
+      "ABRIR_ADVBOX": "Abrir no ADVBOX",
+      "DO_PROCESSO": "do processo",
+      "CONTROLADORIA": "Controladoria",
+      "ERRO_ATRIBUIR": "Não consegui atribuir. Tente de novo.",
+      "ERRO_ENCAMINHAR": "Não consegui encaminhar ao comercial. Tente de novo.",
+      "SUGESTAO": "do processo: {nome}",
+      "ATRIBUIR_SUGESTAO": "Atribuir"
+    },
     "LEAD_PANEL": {
       "ABA_FORA": {
         "CONTRATO": "Contrato: só em etapa aberta ou no ganho",

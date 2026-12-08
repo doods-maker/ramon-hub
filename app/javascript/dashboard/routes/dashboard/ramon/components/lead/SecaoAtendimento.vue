@@ -5,7 +5,6 @@ import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAgentsList } from 'dashboard/composables/useAgentsList';
-import { getReadableInboxByType } from 'dashboard/helper/inbox';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import FaixaQuemAtende from '../conversation/FaixaQuemAtende.vue';
@@ -15,6 +14,7 @@ import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 import { useSalvarCampoLead } from '../../composables/useTrocaEtapa';
+import { canalDaCaixa } from '../../helpers/canal';
 import { CONTROLE_NU } from '../../helpers/ui';
 import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 
@@ -51,16 +51,9 @@ const teamsList = computed(() => [
   ...(teams.value || []),
 ]);
 
-const canal = computed(() => {
-  const inbox = inboxById.value?.(chat.value?.inbox_id);
-  if (!inbox) return '';
-  const whats =
-    getReadableInboxByType(inbox.channel_type, inbox.phone_number) ===
-    'whatsapp';
-  return whats
-    ? `${t('RAMON.LEAD_PANEL.CANAL_WHATSAPP')} · ${inbox.name}`
-    : inbox.name;
-});
+const canal = computed(() =>
+  canalDaCaixa(inboxById.value?.(chat.value?.inbox_id), t)
+);
 
 const copiarProtocolo = async () => {
   try {
