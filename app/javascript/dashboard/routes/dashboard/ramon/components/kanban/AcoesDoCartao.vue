@@ -188,7 +188,7 @@ const sinoFechou = () => {
     data-testid="card-actions"
     role="toolbar"
     :aria-label="t('RAMON.KANBAN.CARD_ACOES.TOOLBAR', { name: lead.name })"
-    class="hidden group-hover:flex group-focus-within:flex [.ramon-drag-lift_&]:!hidden absolute top-2 end-2 z-[2] items-center p-px bg-n-solid-1 border border-n-weak rounded-lg"
+    class="flex absolute top-2 end-2 z-[2] items-center p-px bg-n-solid-1 border border-n-weak rounded-lg"
     :class="SOMBRA_XS"
     @click.stop
   >

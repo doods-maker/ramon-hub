@@ -895,7 +895,7 @@ describe('KanbanBoard.vue', () => {
         );
       });
 
-      it('Fila: mover para ganho vindo de aberta abre a janela de valor; para perda, a de motivo', async () => {
+      it('Fila: mover para ganho vindo de aberta abre a janela de valor', async () => {
         const aberto = {
           id: 56,
           name: 'Gilmar',
@@ -919,6 +919,40 @@ describe('KanbanBoard.vue', () => {
         expect(dispatch).not.toHaveBeenCalledWith(
           'leads/move',
           expect.anything()
+        );
+      });
+
+      it('Fila: confirmar o ganho com sucesso recarrega a fila; com falha, não', async () => {
+        const aberto = {
+          id: 56,
+          name: 'Gilmar',
+          lead_stage_id: 1,
+          position: 0,
+        };
+        const wrapper = await abrirFila(aberto);
+        wrapper
+          .find('[data-testid="fila-lista"]')
+          .findComponent(LeadCard)
+          .vm.$emit('move', {
+            id: 56,
+            leadStageId: 7,
+            newIndex: 0,
+            lead: aberto,
+          });
+        await flushPromises();
+        LeadsAPI.get.mockClear();
+        dispatch.mockRejectedValueOnce(new Error('falhou'));
+        wrapper
+          .findComponent(WonValueModal)
+          .vm.$emit('confirmValue', { value: 900 });
+        await flushPromises();
+        expect(LeadsAPI.get).not.toHaveBeenCalled();
+        wrapper
+          .findComponent(WonValueModal)
+          .vm.$emit('confirmValue', { value: 900 });
+        await flushPromises();
+        expect(LeadsAPI.get).toHaveBeenCalledWith(
+          expect.objectContaining({ ordem: 'fila' })
         );
       });
 

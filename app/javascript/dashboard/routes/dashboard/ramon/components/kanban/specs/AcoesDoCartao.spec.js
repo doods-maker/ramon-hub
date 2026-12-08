@@ -302,6 +302,12 @@ describe('AcoesDoCartao', () => {
       expect(document.querySelector('[data-testid="card-menu"]')).toBeNull();
     });
 
+    it('a visibilidade da barra é do wrapper do cartão: a raiz é sempre flex', () => {
+      const c = por(montar(), 'card-actions').classes();
+      expect(c).toContain('flex');
+      expect(c).not.toContain('hidden');
+    });
+
     it('desabilitados não têm o hover que sugere clique', () => {
       const w = montar({
         lead: { ...lead, conversation_id: null },

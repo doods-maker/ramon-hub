@@ -314,6 +314,12 @@ describe('LeadCard.vue', () => {
       );
     });
 
+    it('Enter no checkbox não abre o lead', async () => {
+      const w = mountCard({ selectable: true });
+      await byId(w, 'select-toggle').trigger('keydown.enter');
+      expect(w.emitted('openLead')).toBeFalsy();
+    });
+
     it('emite toggleSelect sem abrir o lead; marcado = bg-n-brand', async () => {
       const w = mountCard({ selectable: true, selected: true });
       expect(byId(w, 'select-toggle').classes()).toContain('bg-n-brand');
@@ -520,14 +526,14 @@ describe('LeadCard.vue', () => {
       expect(byId(w, 'card-actions-wrap').classes()).not.toContain('!flex');
     });
 
-    it('sem menu aberto: barra e pe-[84px] só no group-hover/group-focus-within', () => {
+    it('sem menu aberto: barra e pe-[84px] só no group-hover/group-has-[:focus-visible]', () => {
       const w = mountCard();
       const wrap = byId(w, 'card-actions-wrap');
       expect(wrap.classes()).toEqual(
         expect.arrayContaining([
           'hidden',
           'group-hover:flex',
-          'group-focus-within:flex',
+          'group-has-[:focus-visible]:flex',
         ])
       );
       expect(wrap.classes()).toContain('[.ramon-drag-lift_&]:!hidden');
@@ -535,7 +541,7 @@ describe('LeadCard.vue', () => {
       expect(col).toEqual(
         expect.arrayContaining([
           'group-hover:pe-[84px]',
-          'group-focus-within:pe-[84px]',
+          'group-has-[:focus-visible]:pe-[84px]',
         ])
       );
       expect(col).not.toContain('pe-[84px]');
