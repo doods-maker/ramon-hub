@@ -752,6 +752,11 @@
       "CONVERSATION_ERROR": "Couldn't load the conversation"
     },
     "KANBAN": {
+      "MOVER_PARA": {
+        "TITULO": "Move to",
+        "PEDE_VALOR": "asks for value",
+        "PEDE_MOTIVO": "asks for reason"
+      },
       "CARD": {
         "NEXT_OVERDUE": "overdue: {title}",
         "NEXT_TODAY": "today: {title}",

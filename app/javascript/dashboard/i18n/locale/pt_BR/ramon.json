@@ -743,6 +743,11 @@
       "CONVERSATION_ERROR": "Não foi possível carregar a conversa"
     },
     "KANBAN": {
+      "MOVER_PARA": {
+        "TITULO": "Mover para",
+        "PEDE_VALOR": "pede valor",
+        "PEDE_MOTIVO": "pede motivo"
+      },
       "CARD": {
         "NEXT_OVERDUE": "venceu: {title}",
         "NEXT_TODAY": "hoje: {title}",
