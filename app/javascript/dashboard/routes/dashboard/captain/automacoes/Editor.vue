@@ -27,6 +27,7 @@ import {
   duplicarPasso,
   gatilhoInfo,
   idDoErro,
+  inserirNaSeta,
   ligar,
   podarSetas,
   quando,
@@ -71,6 +72,8 @@ const {
 
 const selecionado = ref(null);
 const paleta = ref(false);
+const setaInserir = ref(null); // "+" no meio de uma seta: a paleta insere ali
+const entrou = ref(null); // passo recém-criado (animação de entrada)
 const versoesAbertas = ref(false);
 const versoesRef = ref(null);
 const testando = ref(false);
@@ -169,6 +172,15 @@ const errosDoNo = computed(() => {
     ...errosServidor.value.filter(m => idDoErro(m) === id),
   ];
 });
+// Quadro: o 1º texto de erro de cada passo (mesmo cálculo do errosDoNo)
+const textosErro = computed(() => {
+  const mapa = new Map();
+  const poe = (id, texto) => id && !mapa.has(id) && mapa.set(id, texto);
+  if (mostrarErros.value)
+    errosFront.value.forEach(e => poe(e.no, textoErro(e)));
+  errosServidor.value.forEach(m => poe(idDoErro(m), m));
+  return mapa;
+});
 const errosGerais = computed(() => [
   ...(mostrarErros.value
     ? errosFront.value.filter(e => !e.no).map(textoErro)
@@ -183,14 +195,24 @@ const conectar = conexao => {
 };
 const abrirPaleta = id => {
   selecionado.value = id;
+  setaInserir.value = null;
+  paleta.value = true;
+};
+const abrirPaletaNaSeta = id => {
+  setaInserir.value = id;
   paleta.value = true;
 };
 const adicionar = item => {
-  const r = adicionarPasso(nodes.value, edges.value, item, selecionado.value);
+  const r = setaInserir.value
+    ? inserirNaSeta(nodes.value, edges.value, item, setaInserir.value)
+    : adicionarPasso(nodes.value, edges.value, item, selecionado.value);
+  setaInserir.value = null;
+  paleta.value = false;
+  if (!r) return;
   nodes.value = r.nodes;
   edges.value = r.edges;
   selecionado.value = r.id;
-  paleta.value = false;
+  entrou.value = r.id;
 };
 const mudarConfig = config => {
   const id = selecionado.value;
@@ -213,6 +235,14 @@ const excluirPasso = () => {
   nodes.value = nodes.value.filter(n => n.id !== id);
   edges.value = edges.value.filter(e => e.source !== id && e.target !== id);
   selecionado.value = null;
+};
+const duplicarNo = id => {
+  selecionado.value = id;
+  duplicar();
+};
+const excluirNo = id => {
+  selecionado.value = id;
+  excluirPasso();
 };
 
 // barra
@@ -485,24 +515,25 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
           v-model:edges="edges"
           :somente-leitura="somenteLeitura"
           :selecionado="selecionado"
-          :erros="nosComErro"
+          :erros="textosErro"
+          :limite="
+            fluxo.limite_dia
+              ? { limite: fluxo.limite_dia, hoje: fluxo.hoje ?? 0 }
+              : null
+          "
+          :entrou="entrou"
           @selecionar="id => (selecionado = somenteLeitura ? null : id)"
           @conectar="conectar"
           @adicionar="abrirPaleta"
-        />
-        <Button
-          v-if="fluxo && !somenteLeitura"
-          class="!absolute left-3.5 top-3.5 z-10"
-          faded
-          blue
-          sm
-          icon="i-lucide-plus"
-          :label="t(`${K}.EDITOR.ADICIONAR`)"
-          @click="paleta = true"
+          @adicionar-solto="abrirPaleta(selecionado)"
+          @inserir="abrirPaletaNaSeta"
+          @duplicar="duplicarNo"
+          @excluir="excluirNo"
         />
         <Paleta
           v-if="paleta"
           :alvo="alvoGatilho"
+          :so-com-saida="Boolean(setaInserir)"
           @escolher="adicionar"
           @fechar="paleta = false"
         />

@@ -573,7 +573,7 @@ const escolher = fn => {
 
     <!-- "+" do fim: passo que ainda não leva a nada -->
     <div
-      v-if="folha && saidas.length && !somenteLeitura"
+      v-if="folha && saidas.length && !somenteLeitura && !compacto"
       class="absolute left-1/2 top-full flex h-10 w-6 -translate-x-1/2 flex-col items-center"
     >
       <span class="h-5 w-px bg-n-strong" />

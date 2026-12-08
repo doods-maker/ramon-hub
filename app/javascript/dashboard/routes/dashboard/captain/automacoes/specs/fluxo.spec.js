@@ -443,6 +443,10 @@ describe('inserir passo numa seta', () => {
     expect(inserirNaSeta(nodes, edges, { tipo: 'webhook' }, 'g:s')).toBeNull();
     expect(inserirNaSeta(nodes, edges, { tipo: 'esperar' }, 'x:s')).toBeNull();
   });
+  it('nunca cria um 2º gatilho no meio', () => {
+    const { nodes, edges } = linha();
+    expect(inserirNaSeta(nodes, edges, { tipo: 'gatilho' }, 'g:s')).toBeNull();
+  });
 });
 
 it('saída lateral livre: o passo entra à direita (x + 472), centrado no meio do pai', () => {

@@ -3833,7 +3833,10 @@
         "SEM_EXECUCOES": "Nenhuma execução ainda. Use Testar com um lead… para ver o caminho.",
         "SELECIONE": "Clique num passo para configurar.",
         "COMO_RODA": "Como roda no código (detalhes técnicos)",
-        "TESTAR_CONTA": "Testar na conta…"
+        "TESTAR_CONTA": "Testar na conta…",
+        "ZOOM_N": "{n}%",
+        "FERRAMENTAS": "Ferramentas do quadro",
+        "MINIMAPA": "Minimapa"
       },
       "NO": {
         "SAI_RASCUNHO": "Vai como rascunho: alguém da equipe envia.",
@@ -3859,7 +3862,8 @@
         "CASOS": "{n} casos + outro",
         "OPCOES": "Opções do passo",
         "CONFIGURAR": "Configurar",
-        "ADICIONAR_FIM": "Adicionar passo no fim"
+        "ADICIONAR_FIM": "Adicionar passo no fim",
+        "ADICIONAR_AQUI": "Adicionar passo aqui"
       },
       "SECAO": {
         "QUANDO": "Quando",

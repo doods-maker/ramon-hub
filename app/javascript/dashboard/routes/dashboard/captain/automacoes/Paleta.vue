@@ -4,23 +4,34 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onClickOutside } from '@vueuse/core';
 import { MENU, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import { PALETA, PASSOS, PASSOS_CONTA, semLead } from './fluxo';
+import { PALETA, PASSOS, PASSOS_CONTA, saidasDe, semLead } from './fluxo';
 
-const props = defineProps({ alvo: { type: String, default: 'lead' } });
+const props = defineProps({
+  alvo: { type: String, default: 'lead' },
+  soComSaida: { type: Boolean, default: false }, // "+" na seta: só passo que continua o fluxo
+});
 const emit = defineEmits(['escolher', 'fechar']);
 const { t } = useI18n();
 const raiz = ref(null);
 onClickOutside(raiz, () => emit('fechar'));
 
 // B5: no Horário da conta e nos gatilhos de fora do funil só os passos que rodam sem lead (grupo vazio some)
-const grupos = computed(() =>
-  semLead(props.alvo)
+const grupos = computed(() => {
+  const base = semLead(props.alvo)
     ? PALETA.map(g => ({
         ...g,
         itens: g.itens.filter(i => PASSOS_CONTA.includes(i.tipo)),
-      })).filter(g => g.itens.length)
-    : PALETA
-);
+      }))
+    : PALETA;
+  return base
+    .map(g => ({
+      ...g,
+      itens: props.soComSaida
+        ? g.itens.filter(i => saidasDe(i.tipo, i.config).length)
+        : g.itens,
+    }))
+    .filter(g => g.itens.length);
+});
 
 const iconeDo = item =>
   item.chave === 'atribuir' ? 'i-lucide-user-check' : PASSOS[item.tipo].icone;
@@ -30,7 +41,7 @@ const iconeDo = item =>
   <div
     ref="raiz"
     :class="MENU"
-    class="absolute left-3.5 top-14 z-10 max-h-[calc(100%-120px)] w-[270px] overflow-y-auto"
+    class="absolute bottom-[60px] left-4 z-10 max-h-[calc(100%-120px)] w-[270px] overflow-y-auto"
     data-testid="fluxo-paleta"
   >
     <template v-for="grupo in grupos" :key="grupo.grupo">

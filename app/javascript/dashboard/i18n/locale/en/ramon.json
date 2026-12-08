@@ -3843,7 +3843,10 @@
         "SEM_EXECUCOES": "No runs yet. Use Test with a lead… to see the path.",
         "SELECIONE": "Click a step to configure it.",
         "COMO_RODA": "How it runs in code (technical details)",
-        "TESTAR_CONTA": "Test on the account…"
+        "TESTAR_CONTA": "Test on the account…",
+        "ZOOM_N": "{n}%",
+        "FERRAMENTAS": "Board tools",
+        "MINIMAPA": "Minimap"
       },
       "NO": {
         "SAI_RASCUNHO": "Goes as a draft: someone on the team sends it.",
@@ -3869,7 +3872,8 @@
         "CASOS": "{n} cases + other",
         "OPCOES": "Step options",
         "CONFIGURAR": "Configure",
-        "ADICIONAR_FIM": "Add step at the end"
+        "ADICIONAR_FIM": "Add step at the end",
+        "ADICIONAR_AQUI": "Add step here"
       },
       "SECAO": {
         "QUANDO": "When",

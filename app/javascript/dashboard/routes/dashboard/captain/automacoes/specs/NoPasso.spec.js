@@ -327,4 +327,20 @@ describe('NoPasso — pele LiderHub', () => {
     expect(ro.find('[data-testid="no-n1-opcoes"]').exists()).toBe(false);
     expect(ro.find('[data-testid="no-n1-mais"]').exists()).toBe(false);
   });
+  it('nó compacto (ramo lateral) não tem o "+" do fim; o cheio tem', () => {
+    const props = {
+      tipo: 'nota_privada',
+      config: { texto: 'x' },
+      folha: true,
+      somenteLeitura: false,
+    };
+    expect(
+      montar({ ...props, secao: { secao: 'SENAO', compacto: true } })
+        .find('[data-testid="no-n1-mais"]')
+        .exists()
+    ).toBe(false);
+    expect(montar(props).find('[data-testid="no-n1-mais"]').exists()).toBe(
+      true
+    );
+  });
 });

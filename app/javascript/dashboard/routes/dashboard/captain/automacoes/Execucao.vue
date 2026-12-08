@@ -33,10 +33,12 @@ const caminho = computed(() =>
   caminhoAceso(exec.value?.trilha, exec.value?.grafo)
 );
 const errosTrilha = computed(
-  () => new Set((exec.value?.trilha || []).filter(l => l.erro).map(l => l.no))
-);
-const saidasTomadas = computed(() =>
-  Object.fromEntries((exec.value?.trilha || []).map(l => [l.no, l.saida]))
+  () =>
+    new Map(
+      (exec.value?.trilha || [])
+        .filter(l => l.erro)
+        .map(l => [l.no, l.resumo || String(l.erro)])
+    )
 );
 const atual = computed(() =>
   exec.value?.status === 'esperando' ? exec.value.no_atual : null
@@ -179,7 +181,6 @@ const verConversa = () =>
           :acesos="caminho.nos"
           :atual="atual"
           :erros="errosTrilha"
-          :saidas-tomadas="saidasTomadas"
         />
       </div>
 

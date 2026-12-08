@@ -736,6 +736,20 @@ const executada = () => {
     <Variant title="PosContrato" :init-state="posContrato()">
       <div class="h-screen"><Editor /></div>
     </Variant>
+    <Variant
+      title="AntigoAlto"
+      :init-state="
+        () => {
+          posContrato(passo => {
+            passo('n2').config.texto = '';
+          })();
+          Object.assign(FLUXO, { versao: null, ativo: false });
+          clicarEm('Publicar')();
+        }
+      "
+    >
+      <div class="h-screen"><Editor /></div>
+    </Variant>
     <Variant title="PaletaB2b" :init-state="paletaAoFim">
       <div class="h-screen"><Editor /></div>
     </Variant>

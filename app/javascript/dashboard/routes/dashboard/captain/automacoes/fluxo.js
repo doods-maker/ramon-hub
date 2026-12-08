@@ -546,6 +546,7 @@ export const adicionarPasso = (nodes, edges, item, selecionadoId) => {
 // ponytail: desce tudo que B alcança; ramo que reencontra o eixo desce junto (aceito)
 export const inserirNaSeta = (nodes, edges, item, setaId) => {
   const seta = edges.find(e => e.id === setaId);
+  if (item.tipo === 'gatilho') return null; // o gatilho é único
   const alvo = seta && nodes.find(n => n.id === seta.target);
   if (!alvo) return null;
   const config = item.config ?? configInicial(item.tipo);

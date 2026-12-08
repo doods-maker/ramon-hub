@@ -35,4 +35,11 @@ describe('Paleta', () => {
       'paleta-parar',
     ]);
   });
+
+  it('soComSaida tira os passos sem saída (Parar, Webhook)', () => {
+    const w = mount(Paleta, { props: { soComSaida: true } });
+    expect(w.find('[data-testid="paleta-parar"]').exists()).toBe(false);
+    expect(w.find('[data-testid="paleta-webhook"]').exists()).toBe(false);
+    expect(w.find('[data-testid="paleta-esperar"]').exists()).toBe(true);
+  });
 });
