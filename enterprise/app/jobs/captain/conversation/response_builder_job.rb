@@ -253,3 +253,4 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
     status == 'pending' || status == Conversation.statuses[:pending]
   end
 end
+Captain::Conversation::ResponseBuilderJob.prepend(Ramon::IaDigitando) # FORK(ramon): IA digitando só para a equipe

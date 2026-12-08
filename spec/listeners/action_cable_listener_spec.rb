@@ -189,6 +189,40 @@ describe ActionCableListener do
     end
   end
 
+  # ramon (R8): "IA digitando" só para a equipe — o contato (widget) nunca recebe
+  describe '#ia_digitando' do
+    let!(:assistant) { create(:captain_assistant, account: account) }
+
+    it 'liga: manda typing_on com o assistente aos agentes e admins, sem o contato' do
+      expect(conversation.inbox.reload.inbox_members.count).to eq(1)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
+        'conversation.typing_on', { conversation: conversation.push_event_data,
+                                    user: assistant.push_event_data,
+                                    account_id: account.id,
+                                    is_private: false }
+      )
+      listener.ia_digitando(conversation, assistant, true)
+    end
+
+    it 'o usuário do evento é o assistente (o front põe à direita)' do
+      expect(ActionCableBroadcastJob).to receive(:perform_later) do |tokens, _evento, payload|
+        expect(tokens).not_to include(conversation.contact_inbox.pubsub_token)
+        expect(payload[:user][:type]).to eq('captain_assistant')
+      end
+      listener.ia_digitando(conversation, assistant, true)
+    end
+
+    it 'desliga: manda typing_off aos mesmos destinatários' do
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
+        'conversation.typing_off',
+        hash_including(user: assistant.push_event_data)
+      )
+      listener.ia_digitando(conversation, assistant, false)
+    end
+  end
+
   describe '#contact_deleted' do
     let(:event_name) { :'contact.deleted' }
     let!(:contact) { create(:contact, account: account) }

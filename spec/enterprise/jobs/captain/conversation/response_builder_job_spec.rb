@@ -277,6 +277,49 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
         leu = conversation.messages.activity.find { |m| m.content_attributes['ramon_event'] == 'tool_lida' }
         expect(leu.id).to be < conversation.messages.outgoing.last.id
       end
+
+      # ramon (R8): "IA digitando" só para a equipe, do começo ao fim do turno v2
+      describe 'IA digitando' do
+        let(:ordem) { [] }
+
+        before do
+          allow(ActionCableListener.instance).to receive(:ia_digitando) { |_c, _a, ligado| ordem << (ligado ? :on : :off) }
+          allow(Ramon::RastroIa).to receive(:leu) { ordem << :leu }
+          allow(mock_agent_runner_service).to receive(:generate_response) do
+            ordem << :runner
+            { 'response' => 'Hey, welcome to Captain V2' }
+          end
+        end
+
+        it 'liga antes do rastro e do runner e desliga depois, com o assistente' do
+          described_class.perform_now(conversation, assistant)
+
+          expect(ordem).to eq(%i[on leu runner off])
+          expect(ActionCableListener.instance).to have_received(:ia_digitando).with(conversation, assistant, true)
+        end
+
+        it 'runner falhou: ainda desliga e a conversa vai para a pessoa (handle_error)' do
+          allow(mock_agent_runner_service).to receive(:generate_response) do
+            ordem << :runner
+            raise StandardError, 'LLM fora'
+          end
+
+          described_class.perform_now(conversation, assistant)
+
+          expect(ordem).to eq(%i[on leu runner off])
+          expect(conversation.reload.status).to eq('open')
+        end
+
+        it 'nem o dispatcher nem webhook algum recebem o typing (n8n, pontes de canal)' do
+          allow(ActionCableListener.instance).to receive(:ia_digitando).and_call_original
+          allow(Rails.configuration.dispatcher).to receive(:dispatch).and_call_original
+          expect(Rails.configuration.dispatcher).not_to receive(:dispatch).with(Events::Types::CONVERSATION_TYPING_ON, any_args)
+          expect_any_instance_of(WebhookListener).not_to receive(:conversation_typing_on) # rubocop:disable RSpec/AnyInstance
+          expect_any_instance_of(WebhookListener).not_to receive(:conversation_typing_off) # rubocop:disable RSpec/AnyInstance
+
+          described_class.perform_now(conversation, assistant)
+        end
+      end
     end
 
     # ramon: agente de atendimento com humano no meio (Fatia 2 da area de IA)
