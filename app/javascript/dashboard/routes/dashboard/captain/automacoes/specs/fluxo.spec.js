@@ -10,6 +10,8 @@ import {
   ESPACO_Y,
   estadoDaChave,
   formatoUltima,
+  horaSegundos,
+  intervaloExecucao,
   GATILHOS,
   geometriaSeta,
   idDoErro,
@@ -892,5 +894,19 @@ describe('lista: status e última execução', () => {
       data: '28/11',
       hora: '14:10',
     });
+  });
+
+  it('horas da execução com segundos; intervalo com e sem data', () => {
+    expect(horaSegundos('2026-12-04T18:20:04Z')).toBe('18:20:04');
+    expect(
+      intervaloExecucao('2026-12-04T18:20:04Z', '2026-12-04T18:20:06Z')
+    ).toEqual({
+      comData: { inicio: '04/12 18:20:04', fim: '18:20:06' },
+      soHora: { inicio: '18:20:04', fim: '18:20:06' },
+    });
+    const dias = { inicio: '02/10 17:31:00', fim: '04/10 17:32:00' };
+    expect(
+      intervaloExecucao('2026-10-02T17:31:00Z', '2026-10-04T17:32:00Z')
+    ).toEqual({ comData: dias, soHora: dias });
   });
 });

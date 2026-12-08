@@ -4258,6 +4258,13 @@
         "CANCELADO": "Cancelled",
         "ESPERANDO_ATE": "Waiting until {quando}",
         "ERRO": "Error: {erro}",
+        "PERIODO": "{inicio} → {fim}",
+        "VERSAO_DICA": "Version that ran",
+        "SO_LEITURA": "Read only",
+        "SO_LEITURA_DICA": "History: nothing here changes the flow",
+        "FIM": "End",
+        "NAO_CHEGOU": "Did not get here.",
+        "NAO_DESFAZ": "What ran before the error still stands: the engine does not undo earlier steps.",
         "NAO_ACHEI": "Could not find this run."
       },
       "EXEC_RESUMO": {

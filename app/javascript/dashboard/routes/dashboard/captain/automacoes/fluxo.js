@@ -629,6 +629,33 @@ const FORMATO = new Intl.DateTimeFormat('pt-BR', {
 export const quando = iso =>
   iso ? FORMATO.format(new Date(iso)).replace(',', '') : '';
 
+const FORMATO_HORA = new Intl.DateTimeFormat('pt-BR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+export const horaSegundos = iso =>
+  iso ? FORMATO_HORA.format(new Date(iso)) : '';
+
+// Início e fim da execução; em dias diferentes todos levam a data.
+export const intervaloExecucao = (inicio, fim) => {
+  const dia = iso =>
+    new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+    }).format(new Date(iso));
+  const outroDia = dia(inicio) !== dia(fim);
+  const com = iso => `${dia(iso)} ${horaSegundos(iso)}`;
+  const soHora = outroDia
+    ? { inicio: com(inicio), fim: com(fim) }
+    : { inicio: horaSegundos(inicio), fim: horaSegundos(fim) };
+  return {
+    comData: { inicio: com(inicio), fim: outroDia ? com(fim) : soHora.fim },
+    soHora,
+  };
+};
+
 // Uma linha de resumo para a lista de execuções (painel sem passo selecionado).
 export const resumoDaExecucao = ex => {
   const trilha = ex.trilha || [];

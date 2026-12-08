@@ -122,4 +122,66 @@ describe('Execução de fluxo', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('Error: boom');
   });
+
+  it('cabeçalho: "‹ Automações" volta à lista; Execução #id, vN, intervalo com segundos e Só leitura', async () => {
+    const w = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    ['Run #412', 'v3', '02/10 17:31:00 → 04/10 17:32:00', 'Read only'].forEach(
+      txt => expect(w.text()).toContain(txt)
+    );
+    await w.get('[data-testid="voltar-lista"]').trigger('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'captain_automacoes_index',
+      params: {},
+    });
+  });
+
+  it('falhou no meio: trilha termina em "Fim · Não chegou aqui." e vem o aviso de que o motor não desfaz', async () => {
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: {
+        ...base,
+        ensaio: false,
+        status: 'falhou',
+        erro: 'n2: boom',
+        trilha: [
+          base.trilha[0],
+          { ...base.trilha[1], erro: true, resumo: 'erro: boom' },
+        ],
+      },
+    });
+    const w = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    const fim = w.get('[data-testid="trilha-fim"]');
+    expect(fim.text()).toContain('End');
+    expect(fim.text()).toContain('Did not get here.');
+    expect(w.text()).toContain(
+      'What ran before the error still stands: the engine does not undo earlier steps.'
+    );
+    expect(w.text()).not.toContain('Error: n2: boom');
+  });
+
+  it('ensaio que falhou não mostra o aviso do motor (nada rodou de verdade)', async () => {
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: { ...base, status: 'falhou', erro: 'boom' },
+    });
+    const w = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    expect(w.text()).not.toContain('the engine does not undo');
+  });
+
+  it('o quadro recebe as horas de cada passo e as setas percorridas', async () => {
+    const w = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    const q = w.findComponent({ name: 'Quadro' });
+    expect(q.props('horas').get('n1')).toEqual({
+      em: '2026-10-02T17:31:00Z',
+      falhou: false,
+    });
+    expect(q.props('edges').find(e => e.id === 'n1:s')).toMatchObject({
+      class: 'aceso',
+      data: { seguido: true },
+    });
+  });
 });

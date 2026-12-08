@@ -4248,6 +4248,13 @@
         "CANCELADO": "Cancelado",
         "ESPERANDO_ATE": "Esperando até {quando}",
         "ERRO": "Erro: {erro}",
+        "PERIODO": "{inicio} → {fim}",
+        "VERSAO_DICA": "Versão que rodou",
+        "SO_LEITURA": "Só leitura",
+        "SO_LEITURA_DICA": "Histórico: nada aqui muda o fluxo",
+        "FIM": "Fim",
+        "NAO_CHEGOU": "Não chegou aqui.",
+        "NAO_DESFAZ": "O que rodou antes do erro continua valendo: o motor não desfaz os passos anteriores.",
         "NAO_ACHEI": "Não achei esta execução."
       },
       "EXEC_RESUMO": {

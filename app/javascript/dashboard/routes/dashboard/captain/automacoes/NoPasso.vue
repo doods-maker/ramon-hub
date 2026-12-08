@@ -29,6 +29,7 @@ import {
   SEM_VALOR,
   chaveDoTipo,
   corDoPasso,
+  horaSegundos,
   iconeDoPasso,
   ladoDaSaida,
   saidasDe,
@@ -283,15 +284,7 @@ const cor = computed(() => corDoPasso(props.tipo, props.config));
 const icone = computed(() => iconeDoPasso(props.tipo, props.config));
 const rascunho = computed(() => !!PASSOS[props.tipo]?.rascunho);
 
-const FORMATO_HORA = new Intl.DateTimeFormat('pt-BR', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-});
-const hora = computed(() =>
-  props.rodou?.em ? FORMATO_HORA.format(new Date(props.rodou.em)) : ''
-);
+const hora = computed(() => horaSegundos(props.rodou?.em));
 
 // alças laterais empilhadas a 12 px em volta de 50% da altura
 const topoLateral = saida =>
