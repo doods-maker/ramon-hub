@@ -8,6 +8,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import RamonTemasAPI from 'dashboard/api/ramonTemas';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
+import TesesConteudo from '../components/temas/TesesConteudo.vue';
 import { AVISO, CAMPO, CARTAO, CHIP, ROTULO, SELECT, TOM } from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 
@@ -110,6 +111,8 @@ onMounted(carregar);
     <p v-if="hasError" :class="[AVISO, TOM.ruby]" class="self-start">
       {{ t('RAMON.TEMAS.LOAD_ERROR') }}
     </p>
+
+    <TesesConteudo />
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section :class="CARTAO" class="flex flex-col gap-3">

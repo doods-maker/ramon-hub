@@ -924,6 +924,19 @@
       "REMOVER": "Remove",
       "REMOVER_TITULO": "Remove suggestion?",
       "REMOVER_MSG": "It leaves the queue for good.",
+      "TESES": {
+        "TITULO": "Content theses",
+        "AJUDA": "The weekly sweep only proposes posts tied to an active thesis, split by weight.",
+        "NOME": "Name",
+        "FOCO": "Focus",
+        "PESO": "Weight",
+        "ATIVA": "Active",
+        "ADICIONAR": "Add thesis",
+        "REMOVER": "Remove",
+        "SOMA": "Active weights: {soma}",
+        "SOMA_AVISO": "Weights should add up to 100.",
+        "VAZIO": "No thesis yet — the sweep will not run."
+      },
       "STATUS_ROTULO": {
         "AGUARDANDO_FATO": "Awaiting fact",
         "PRONTO_PARA_PAUTA": "Ready for the agenda"

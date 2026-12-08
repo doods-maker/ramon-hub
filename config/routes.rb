@@ -377,6 +377,7 @@ Rails.application.routes.draw do
             end
           end
           resources :ramon_temas, only: [:index, :create, :update, :destroy], controller: 'ramon_temas'
+          resources :ramon_conteudo_teses, only: [:index, :create, :update, :destroy], controller: 'ramon_conteudo_teses'
           resources :ramon_planner, only: [:index], controller: 'ramon_planner' do
             collection do
               post :vincular
