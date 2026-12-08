@@ -5,6 +5,7 @@ RSpec.describe Ramon::FunilTempoJob do
   let(:negociacao) { account.lead_stages.find_by(label: 'fase-negociacao') }
   let(:ultima_chance) { account.lead_stages.find_by(label: 'fase-ultima-chance') }
   let(:qualificacao) { account.lead_stages.find_by(label: 'fase-qualificacao') }
+  let(:assinatura) { account.lead_stages.find_by!(label: 'fase-assinatura') }
 
   # `escreveu`: quando o cliente mandou a última mensagem (cria a conversa do lead antes de fixar o tempo na etapa).
   def lead_parado(etapa, dias, escreveu: nil)
@@ -22,6 +23,29 @@ RSpec.describe Ramon::FunilTempoJob do
   before do
     Ramon::FunilAutomatico.mudar!(account, 'tempo_ultima_chance', 'on')
     Ramon::FunilAutomatico.mudar!(account, 'tempo_perdido', 'on')
+  end
+
+  it 'Assinatura parada vai para Última chance, com o desfazer' do
+    lead = lead_parado(assinatura, assinatura.stalled_after_days + 1)
+    described_class.perform_now
+    expect(lead.reload.lead_stage).to eq(ultima_chance)
+    acao = FunilAcao.find_by(lead: lead, peca: 'tempo_ultima_chance')
+    expect(acao.desfazer).to eq('etapa_id' => assinatura.id, 'etapa_produzida_id' => ultima_chance.id)
+    expect(acao.motivo).to eq('Assinatura parada sem resposta')
+  end
+
+  it 'Assinatura sem prazo de parado (nil) nunca anda' do
+    assinatura.update!(stalled_after_days: nil)
+    lead = lead_parado(assinatura, 90)
+    described_class.perform_now
+    expect(lead.reload.lead_stage).to eq(assinatura)
+  end
+
+  it 'o motivo usa o nome atual da etapa (Negociação renomeada para Proposta)' do
+    negociacao.update!(name: 'Proposta')
+    lead = lead_parado(negociacao, negociacao.stalled_after_days + 1)
+    described_class.perform_now
+    expect(FunilAcao.find_by(lead: lead, peca: 'tempo_ultima_chance').motivo).to eq('Proposta parada sem resposta')
   end
 
   it 'Negociação parada vai para Última chance' do

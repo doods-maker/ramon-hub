@@ -1,15 +1,16 @@
-# Regras de tempo do funil (1x/dia): Última chance parada → Perdido 'Sumiu / não respondeu'; Negociação parada → Última chance.
+# Regras de tempo do funil (1x/dia): Última chance parada → Perdido 'Sumiu / não respondeu'; Proposta ou Assinatura parada → Última chance.
 # Perdido primeiro, para o lead não andar duas etapas no mesmo dia. Cada regra passa pela chave da sua peça.
 # "Parado" = na etapa além do prazo E sem mensagem do cliente nesse prazo (ruling 16/10: quem conversa todo dia não "sumiu").
 class Ramon::FunilTempoJob < ApplicationJob
   queue_as :low
 
   MOTIVO_PERDA = 'Sumiu / não respondeu'.freeze
+  ORIGENS_ULTIMA_CHANCE = ['fase-negociacao', Ramon::EtapaAssinatura::LABEL].freeze
 
   def perform
     Account.find_each do |account|
       perder_sumidos(account) if Ramon::FunilAutomatico.modo(account, 'tempo_perdido') != 'off'
-      avancar_negociacao(account) if Ramon::FunilAutomatico.modo(account, 'tempo_ultima_chance') != 'off'
+      avancar_para_ultima_chance(account) if Ramon::FunilAutomatico.modo(account, 'tempo_ultima_chance') != 'off'
     end
   end
 
@@ -27,10 +28,12 @@ class Ramon::FunilTempoJob < ApplicationJob
     end
   end
 
-  def avancar_negociacao(account)
-    cada_parado(account, 'fase-negociacao') do |lead|
-      Ramon::FunilRegras.mover_para_frente(lead, 'fase-ultima-chance', peca: 'tempo_ultima_chance',
-                                                                       motivo: 'Negociação parada sem resposta')
+  def avancar_para_ultima_chance(account)
+    ORIGENS_ULTIMA_CHANCE.each do |label|
+      cada_parado(account, label) do |lead|
+        Ramon::FunilRegras.mover_para_frente(lead, 'fase-ultima-chance', peca: 'tempo_ultima_chance',
+                                                                         motivo: "#{lead.lead_stage.name} parada sem resposta")
+      end
     end
   end
 
