@@ -601,11 +601,13 @@ describe('KanbanBoard.vue', () => {
       expect(wrapper.find('.animate-spin').exists()).toBe(false);
     });
 
-    it('sem etapas ainda: área vazia com aria-busy', () => {
+    it('sem etapas ainda: colunas-esqueleto padrão com aria-busy', () => {
       const { wrapper } = montarComEstado({ isFetching: true }, { stages: [] });
       const quadro = wrapper.find('[data-testid="board-skeleton"]');
       expect(quadro.attributes('aria-busy')).toBe('true');
-      expect(quadro.findAllComponents(KanbanColumn)).toHaveLength(0);
+      const colunas = quadro.findAllComponents(KanbanColumn);
+      expect(colunas.length).toBeGreaterThan(0);
+      expect(colunas.every(c => c.props('carregando'))).toBe(true);
     });
 
     describe('filtro sem resultado', () => {

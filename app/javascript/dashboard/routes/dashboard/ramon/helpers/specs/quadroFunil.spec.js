@@ -9,6 +9,7 @@ import {
   temFiltro,
   periodoDoFiltro,
   ESQUELETOS_POR_COLUNA,
+  colunasDoCarregando,
 } from '../quadroFunil';
 
 const agora = new Date(2026, 11, 6, 10, 0).getTime();
@@ -121,6 +122,17 @@ describe('temFiltro', () => {
 describe('ESQUELETOS_POR_COLUNA', () => {
   it('9 colunas conhecidas; o resto usa 1 pelo índice', () => {
     expect(ESQUELETOS_POR_COLUNA).toEqual([3, 2, 3, 2, 2, 2, 2, 1, 1]);
+  });
+});
+
+describe('colunasDoCarregando', () => {
+  it('com etapas, as próprias; sem etapas, colunas-esqueleto sem nome', () => {
+    const etapas = [{ id: 1, name: 'Novo' }];
+    expect(colunasDoCarregando(etapas)).toBe(etapas);
+    const esq = colunasDoCarregando([]);
+    expect(esq).toHaveLength(ESQUELETOS_POR_COLUNA.length);
+    expect(new Set(esq.map(e => e.id)).size).toBe(esq.length);
+    expect(esq.every(e => !e.name)).toBe(true);
   });
 });
 

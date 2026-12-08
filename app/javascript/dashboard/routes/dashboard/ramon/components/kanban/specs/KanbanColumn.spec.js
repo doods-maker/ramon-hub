@@ -445,6 +445,27 @@ describe('KanbanColumn.vue', () => {
       );
     });
 
+    it('coluna-esqueleto (etapa ainda sem nome): nome em esqueleto, sem + e ⋯', () => {
+      const w = mountFull({
+        carregando: true,
+        indice: 0,
+        leads: [],
+        stage: { id: 'esqueleto-0' },
+      });
+      expect(find(w, 'stage-name-skeleton').exists()).toBe(true);
+      expect(find(w, 'stage-new-lead').exists()).toBe(false);
+      expect(find(w, 'stage-menu-toggle').exists()).toBe(false);
+    });
+
+    it('coluna recolhida salva continua recolhida, com a contagem em esqueleto', () => {
+      localStorage.setItem('ramon_kanban_collapsed', JSON.stringify([5]));
+      const w = mountFull({ carregando: true, indice: 0, leads: [] });
+      expect(find(w, 'stage-expand').exists()).toBe(true);
+      expect(find(w, 'stage-count').exists()).toBe(false);
+      expect(find(w, 'stage-count-skeleton').exists()).toBe(true);
+      localStorage.clear();
+    });
+
     it('as larguras das barras variam com (índice + posição) % 3', () => {
       const nome = (indice, k) =>
         mountFull({ carregando: true, indice, leads: [] })

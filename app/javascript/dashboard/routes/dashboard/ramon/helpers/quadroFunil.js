@@ -4,6 +4,13 @@ import { estadoSla, prescrevendo } from './cartaoLead';
 // Esqueletos por coluna enquanto o quadro carrega (índice da coluna; fora = 1).
 export const ESQUELETOS_POR_COLUNA = [3, 2, 3, 2, 2, 2, 2, 1, 1];
 
+// Colunas do carregando: as etapas; se elas ainda não vieram, colunas-esqueleto
+// sem nome (uma por entrada de ESQUELETOS_POR_COLUNA), nunca a área em branco.
+export const colunasDoCarregando = etapas =>
+  etapas.length
+    ? etapas
+    : ESQUELETOS_POR_COLUNA.map((_, i) => ({ id: `esqueleto-${i}` }));
+
 // "4 · 62%": contagem + conversão da etapa. Sem leads ou sem taxa, só a contagem.
 export const rotuloContagem = (n, taxa) => {
   const comTaxa = n > 0 && taxa != null;

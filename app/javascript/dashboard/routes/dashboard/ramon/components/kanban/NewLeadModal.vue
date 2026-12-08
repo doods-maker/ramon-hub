@@ -143,9 +143,13 @@ const isValueInvalid = computed(
 // Guard contra duplo-clique: o segundo submit espera o primeiro terminar.
 const submitting = ref(false);
 
+// Trava (A1): o lead nunca nasce em ganho/perda por fora do gate de valor e
+// motivo; etapa recebida fechada (ou nenhuma) = a 1ª etapa aberta.
+const aberta = s => !s.is_won && !s.is_lost;
 const submit = async () => {
   const destino =
-    stages.value.find(s => s.id === props.stageId) || stages.value[0];
+    stages.value.find(s => s.id === props.stageId && aberta(s)) ||
+    stages.value.find(aberta);
   if (!name.value.trim() || !destino) return;
   if (submitting.value || isValueInvalid.value) return;
   submitting.value = true;

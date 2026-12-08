@@ -120,6 +120,8 @@ const alertas = computed(() => {
 // "+" só em etapa aberta: em ganho/perda o lead nasceria por fora do gate de
 // valor e motivo (WonValueModal/LostReasonModal).
 const podeCriar = computed(() => !props.stage.is_won && !props.stage.is_lost);
+// Coluna-esqueleto (as etapas ainda não vieram): nome em esqueleto, sem botões.
+const semEtapa = computed(() => props.carregando && !props.stage.name);
 
 // Rodapé: Soma (todos os cartões) ou Ponderado (soma × probabilidade).
 const soma = computed(() => somaDosValores(props.leads));
@@ -178,7 +180,7 @@ const toggleCollapsed = () => {
 <template>
   <!-- faixa recolhida: bolinha, contagem, nome girado e alertas; clique expande -->
   <button
-    v-if="collapsed && !carregando"
+    v-if="collapsed"
     data-testid="stage-expand"
     class="flex flex-col items-center gap-2 w-10 shrink-0 h-full pt-3.5 pb-3 ramon-column border border-solid border-n-weak rounded-xl cursor-pointer hover:border-n-strong hover:bg-n-alpha-1 transition-colors"
     :class="FOCO_ANEL"
@@ -197,6 +199,13 @@ const toggleCollapsed = () => {
       :style="{ backgroundColor: corEtapa }"
     />
     <span
+      v-if="carregando"
+      data-testid="stage-count-skeleton"
+      class="h-2.5 w-4"
+      :class="ESQUELETO"
+    />
+    <span
+      v-else
       data-testid="stage-count"
       class="font-mono tabular-nums text-xs text-n-slate-11"
     >
@@ -237,6 +246,13 @@ const toggleCollapsed = () => {
         :style="{ backgroundColor: corEtapa }"
       />
       <span
+        v-if="semEtapa"
+        data-testid="stage-name-skeleton"
+        class="h-2.5 w-20"
+        :class="ESQUELETO"
+      />
+      <span
+        v-else
         class="text-[13px] leading-5 font-semibold text-n-slate-12 truncate min-w-0 stage-drag-handle"
         :class="{ 'cursor-grab': editable }"
       >
@@ -275,7 +291,7 @@ const toggleCollapsed = () => {
         <span :class="alerta.icone" class="size-3.5" />
         {{ alerta.n }}
       </span>
-      <span class="flex -me-1">
+      <span v-if="!semEtapa" class="flex -me-1">
         <Button
           v-if="podeCriar"
           data-testid="stage-new-lead"

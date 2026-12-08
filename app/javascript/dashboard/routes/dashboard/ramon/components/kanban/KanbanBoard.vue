@@ -29,6 +29,7 @@ import {
 import { brlInteiro } from '../../helpers/currency';
 import {
   buscaCompacta,
+  colunasDoCarregando,
   contaFiltros,
   periodoDoFiltro,
   resumoDoQuadro,
@@ -756,7 +757,7 @@ const exportCsv = () => {
         @click="loadLeads"
       />
     </div>
-    <!-- primeiro fetch: as colunas reais com esqueleto (as etapas chegam antes, leadConfig/get) -->
+    <!-- primeiro fetch: as colunas reais com esqueleto; sem etapas ainda, colunas-esqueleto -->
     <div
       v-else-if="initialLoading"
       data-testid="board-skeleton"
@@ -764,7 +765,7 @@ const exportCsv = () => {
       class="flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-hidden"
     >
       <KanbanColumn
-        v-for="(element, indice) in orderedStages"
+        v-for="(element, indice) in colunasDoCarregando(orderedStages)"
         :key="element.id"
         :stage="element"
         :indice="indice"

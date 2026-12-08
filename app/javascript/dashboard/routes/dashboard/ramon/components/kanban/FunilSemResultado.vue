@@ -6,7 +6,7 @@ import EstadoVazio from '../EstadoVazio.vue';
 import FilterChips from './FilterChips.vue';
 
 defineProps({
-  // Leads do funil sem filtro; null = ainda sem número (nada de inventar um).
+  // Leads do funil sem filtro; null ou 0 = sem número (nada de "Os 0 leads").
   total: { type: Number, default: null },
   filters: { type: Object, required: true },
   quadro: { type: Object, default: null },
@@ -27,7 +27,7 @@ const emit = defineEmits(['update', 'removerQuadro', 'limpar']);
       class="!pt-6 !px-4 !pb-4"
     >
       <p class="max-w-[320px] text-[13px] leading-5 text-n-slate-11">
-        <template v-if="total != null">
+        <template v-if="total">
           {{ $t('RAMON.FUNIL.SEM_RESULTADO.TEXTO', { n: total }, total) }}
         </template>
         {{ $t('RAMON.FUNIL.SEM_RESULTADO.DICA') }}

@@ -66,6 +66,13 @@ describe('FunilSemResultado.vue', () => {
     expect(texto).not.toContain('ficou de fora');
   });
 
+  it('total 0 também mostra só a dica (nada de "Os 0 leads")', () => {
+    const texto = mountCard({ total: 0 }).text();
+    expect(texto).toContain('Tire um filtro ou limpe todos.');
+    expect(texto).not.toContain('0 leads');
+    expect(texto).not.toContain('de fora');
+  });
+
   it('chips Quadro: Trabalhista, Responsável: Bruno Teixeira, Busca: “Kowalski”, nessa ordem', () => {
     const chips = mountCard()
       .findAll('[data-testid^="filter-chip-"]')
