@@ -382,12 +382,8 @@ describe('Message na caixa Equipe', () => {
       expect(bolha(w)).not.toContain('after:inline-block');
     });
 
-    it('fora da Equipe a hora segue abaixo do texto', () => {
-      const w = montar({ inboxId: CAIXA_CLIENTE });
-      expect(hora(w)).not.toContain('absolute');
-      expect(hora(w)).toContain('mt-2');
-      expect(bolha(w)).not.toContain('after:inline-block');
-    });
+    // P06 A3: a hora saiu do Base (Task 3); a grade do Message a recoloca na Task 4.
+    it.todo('fora da Equipe a hora fica na grade, abaixo da bolha (Task 4)');
   });
 
   describe('áudio', () => {
@@ -489,10 +485,8 @@ describe('Message na caixa Equipe', () => {
     expect(w.find('time').text()).toMatch(/^\d{2}:\d{2}$/);
   });
 
-  it('fora da Equipe a hora segue no formato nativo', () => {
-    const w = montar({ inboxId: CAIXA_CLIENTE });
-    expect(w.find('time').text()).not.toMatch(/^\d{2}:\d{2}$/);
-  });
+  // P06 A3: sem <time> até a Task 4 (grade); a Task 5 troca por "também sai em HH:mm".
+  it.todo('fora da Equipe a hora também sai em HH:mm (Tasks 4/5)');
 
   it('colega não mostra status de envio', () => {
     const status = w => w.findComponent({ name: 'MessageStatus' }).exists();

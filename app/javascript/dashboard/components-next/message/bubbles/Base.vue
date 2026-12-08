@@ -14,6 +14,10 @@ import {
   autorCitacao,
   textoCitacao,
 } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
+import {
+  RAIO_BOLHA,
+  TEXTO_CORPO,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const props = defineProps({
   hideMeta: { type: Boolean, default: false },
@@ -38,6 +42,10 @@ const { t } = useI18n();
 // Hub: o que o escritório envia (agente, automação, modelo) fica no verde do
 // WhatsApp; nota privada em âmbar translúcido com rótulo (05/10/2026).
 const ENVIADA = 'bg-[rgb(var(--ramon-enviada))] text-n-slate-12';
+// FORK(ramon): visual LiderHub fora da Equipe (recebida branca com borda; falha em tinta de perigo).
+const RECEBIDA =
+  'bg-[rgb(var(--ramon-recebida))] border border-[rgb(var(--ramon-recebida-borda))] text-n-slate-12';
+const FALHOU = 'bg-n-ruby-9/[.12] dark:bg-n-ruby-9/[.18] text-n-slate-12';
 
 // FORK(ramon): Equipe: @ em azul; marcação minha com fundo azul translúcido e fileta
 // (.marcado do mockup). O áudio não tem padding próprio para o nome e a hora.
@@ -57,20 +65,27 @@ const varaintBaseMap = {
   [MESSAGE_VARIANTS.PRIVATE]:
     'bg-n-amber-9/15 text-n-slate-12 [&_.prosemirror-mention-node]:font-semibold',
   [MESSAGE_VARIANTS.USER]: 'bg-n-slate-4 text-n-slate-12',
-  [MESSAGE_VARIANTS.ACTIVITY]: 'bg-n-alpha-1 text-n-slate-11 text-sm',
+  [MESSAGE_VARIANTS.ACTIVITY]: 'text-n-slate-11 text-xs',
   [MESSAGE_VARIANTS.BOT]: ENVIADA,
   [MESSAGE_VARIANTS.TEMPLATE]: ENVIADA,
-  [MESSAGE_VARIANTS.ERROR]: 'bg-n-ruby-4 text-n-ruby-12',
+  [MESSAGE_VARIANTS.ERROR]: FALHOU,
   [MESSAGE_VARIANTS.EMAIL]: 'w-full',
   [MESSAGE_VARIANTS.UNSUPPORTED]:
     'bg-n-amber-9/10 border border-dashed border-n-amber-9 text-n-slate-12',
 };
 
+// Só a Equipe mantém o rabicho de hoje; fora dela vale o raio 20 nos quatro cantos.
 const orientationMap = {
   [ORIENTATION.LEFT]:
     'left-bubble rounded-xl ltr:rounded-bl-sm rtl:rounded-br-sm',
   [ORIENTATION.RIGHT]:
     'right-bubble rounded-xl ltr:rounded-br-sm rtl:rounded-bl-sm',
+  [ORIENTATION.CENTER]: 'rounded-md',
+};
+
+const orientationMapCliente = {
+  [ORIENTATION.LEFT]: `${RAIO_BOLHA} [overflow-wrap:anywhere]`,
+  [ORIENTATION.RIGHT]: `${RAIO_BOLHA} [overflow-wrap:anywhere]`,
   [ORIENTATION.CENTER]: 'rounded-md',
 };
 
@@ -92,12 +107,25 @@ const horaNaLinha = computed(
 
 const messageClass = computed(() => {
   const classToApply = [varaintBaseMap[variant.value]];
+  const ehAtividade = variant.value === MESSAGE_VARIANTS.ACTIVITY;
 
-  if (variant.value !== MESSAGE_VARIANTS.ACTIVITY) {
-    classToApply.push(orientationMap[orientation.value]);
+  if (!isEquipe.value && variant.value === MESSAGE_VARIANTS.USER) {
+    classToApply[0] = RECEBIDA;
+  }
+
+  if (!ehAtividade) {
+    classToApply.push(
+      (isEquipe.value ? orientationMap : orientationMapCliente)[
+        orientation.value
+      ]
+    );
   } else {
     classToApply.push('rounded-lg');
   }
+
+  // O text-sm fixo da raiz vencia o text-xs da atividade; agora o tamanho vem daqui.
+  if (isEquipe.value) classToApply.push('text-sm');
+  else if (!ehAtividade) classToApply.push(TEXTO_CORPO);
 
   if (isEquipe.value) classToApply.push(EQUIPE_BOLHA);
   if (marcadoEquipe.value) classToApply.push(EQUIPE_MARCADO);
@@ -117,6 +145,8 @@ const shouldShowMeta = computed(
     !props.hideMeta &&
     // FORK(ramon): na Equipe toda bolha mostra a hora, mesmo agrupada
     (!shouldGroupWithNext.value || isEquipe.value) &&
+    // FORK(ramon): fora da Equipe a hora vai para a grade do Message (só o e-mail a mantém dentro)
+    (isEquipe.value || variant.value === MESSAGE_VARIANTS.EMAIL) &&
     variant.value !== MESSAGE_VARIANTS.ACTIVITY
 );
 
@@ -145,7 +175,7 @@ const autorDaCitacao = computed(() =>
 
 <template>
   <div
-    class="text-sm min-w-0"
+    class="min-w-0"
     :class="[
       messageClass,
       {
@@ -185,7 +215,7 @@ const autorDaCitacao = computed(() =>
     </div>
     <p
       v-if="variant === MESSAGE_VARIANTS.PRIVATE"
-      class="mb-1 text-[11px] font-semibold text-n-amber-11"
+      class="mb-0.5 text-[11px] font-semibold text-[rgb(var(--ramon-atencao-texto))]"
       data-testid="nota-privada-rotulo"
     >
       {{ t('RAMON.NOTA_PRIVADA_ROTULO') }}
