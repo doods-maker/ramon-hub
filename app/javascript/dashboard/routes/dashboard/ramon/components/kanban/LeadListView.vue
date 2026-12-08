@@ -12,7 +12,7 @@ import {
   responsavelDoLead,
   riscoDoCartao,
 } from '../../helpers/cartaoLead';
-import { FILETE_CELULA } from '../../helpers/ui';
+import { FILETE_CELULA, TEXTO_META, TEXTO_UI } from '../../helpers/ui';
 import { useRelogio } from '../../composables/useRelogio';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import PilulaSla from './PilulaSla.vue';
@@ -91,7 +91,7 @@ const sorted = computed(() =>
     if (principal) return principal;
     // desempate: posição no quadro e nome (sempre ↑)
     return (
-      ((a.position ?? 0) - (b.position ?? 0)) * sortDir.value ||
+      (a.position ?? 0) - (b.position ?? 0) ||
       String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR')
     );
   })
@@ -101,7 +101,8 @@ const linhas = computed(() =>
   sorted.value.map(lead => ({
     lead,
     etapa: stageById.value.get(lead.lead_stage_id),
-    resp: responsavelDoLead(lead),
+    // nome já traduzido ("IA" quando ninguém responde)
+    resp: { ...responsavelDoLead(lead), nome: nomeDoResponsavel(lead) },
     risco: riscoDoCartao(lead, props.stages, agora.value),
     sla: estadoSla(lead, props.stages, agora.value),
     passo: proximoPasso(lead, t, agora.value),
@@ -141,6 +142,9 @@ const columns = [
 
 const CAIXA =
   'grid size-4 place-items-center rounded-[4px] border-[1.5px] border-solid p-0';
+// Foco da linha por outline: o FOCO_ANEL é box-shadow, que não pinta em <tr>.
+const FOCO_LINHA =
+  'focus-visible:outline focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-n-brand dark:focus-visible:outline-n-blue-11';
 </script>
 
 <template>
@@ -166,14 +170,14 @@ const CAIXA =
       <thead>
         <tr>
           <th
-            class="ramon-column sticky top-0 z-[1] h-9 ps-3.5 pe-0 border-b border-n-weak"
+            class="ramon-column sticky top-0 z-[1] h-9 ps-3 pe-0 whitespace-nowrap border-b border-n-weak"
           >
             <button
               type="button"
               role="checkbox"
               data-testid="list-select-all"
               :aria-checked="estadoTodos"
-              :aria-label="$t('RAMON.KANBAN.LIST.SELECT_ALL')"
+              :aria-label="t('RAMON.KANBAN.LIST.SELECT_ALL')"
               :class="[
                 CAIXA,
                 estadoTodos === 'false'
@@ -201,7 +205,7 @@ const CAIXA =
                   : 'descending'
                 : 'none'
             "
-            class="ramon-column sticky top-0 z-[1] h-9 px-3 border-b border-n-weak text-xs leading-4 font-medium text-n-slate-11"
+            class="ramon-column sticky top-0 z-[1] h-9 px-3 whitespace-nowrap border-b border-n-weak"
             :class="column.right ? 'text-right' : 'text-left'"
           >
             <button
@@ -209,12 +213,15 @@ const CAIXA =
               :data-testid="`list-sort-${column.key}`"
               class="inline-flex h-6 items-center gap-1 px-1 rounded-md hover:bg-n-hover hover:text-n-slate-12"
               :class="[
+                TEXTO_META,
                 column.right ? '-me-1' : '-ms-1',
-                sortKey === column.key && 'font-semibold text-n-slate-12',
+                sortKey === column.key
+                  ? 'font-semibold text-n-slate-12'
+                  : 'font-medium text-n-slate-11',
               ]"
               @click="setSort(column.key)"
             >
-              {{ $t(column.label) }}
+              {{ t(column.label) }}
               <span
                 v-if="sortKey === column.key"
                 class="size-3 text-n-slate-12"
@@ -227,9 +234,9 @@ const CAIXA =
             </button>
           </th>
           <th
-            class="ramon-column sticky top-0 z-[1] h-9 px-2 border-b border-n-weak"
+            class="ramon-column sticky top-0 z-[1] h-9 px-2 whitespace-nowrap border-b border-n-weak"
           >
-            <span class="sr-only">{{ $t('RAMON.KANBAN.LIST.ACTIONS') }}</span>
+            <span class="sr-only">{{ t('RAMON.KANBAN.LIST.ACTIONS') }}</span>
           </th>
         </tr>
       </thead>
@@ -239,18 +246,19 @@ const CAIXA =
           :key="lead.id"
           data-testid="list-row"
           tabindex="0"
-          class="group h-10 cursor-pointer text-[13px] leading-5 text-n-slate-11 hover:bg-n-hover focus-visible:outline focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-n-brand dark:focus-visible:outline-n-blue-11 [&:last-child>td]:border-b-0"
+          class="group h-10 cursor-pointer text-n-slate-11 hover:bg-n-hover [&:last-child>td]:border-b-0"
+          :class="[TEXTO_UI, FOCO_LINHA]"
           @click="emit('openLead', lead)"
           @keydown.enter.self="emit('openLead', lead)"
         >
           <td
-            class="ps-3.5 pe-0 border-b border-n-weak"
+            class="ps-3 pe-0 whitespace-nowrap border-b border-n-weak"
             :class="risco && FILETE_CELULA[risco]"
           >
             <button
               type="button"
               data-testid="list-select-toggle"
-              :aria-label="$t('RAMON.KANBAN.LIST.SELECT', { name: lead.name })"
+              :aria-label="t('RAMON.KANBAN.LIST.SELECT', { name: lead.name })"
               :class="[
                 CAIXA,
                 selectedLeadIds.includes(lead.id)
@@ -315,7 +323,7 @@ const CAIXA =
             {{
               lead.value
                 ? brlInteiro(lead.value)
-                : $t('RAMON.KANBAN.CARD.SEM_VALOR')
+                : t('RAMON.KANBAN.CARD.SEM_VALOR')
             }}
           </td>
           <td
@@ -326,13 +334,13 @@ const CAIXA =
               class="inline-flex items-center gap-2 max-w-full"
             >
               <AvatarIniciais
-                :nome="resp.ia ? $t('RAMON.KANBAN.LIST.IA') : resp.nome"
+                :nome="resp.nome"
                 :tamanho="20"
                 :tipo="resp.ia ? 'ia' : 'pessoa'"
                 aria-hidden="true"
               />
               <span class="truncate">
-                {{ resp.ia ? $t('RAMON.KANBAN.LIST.IA') : resp.nome }}
+                {{ resp.nome }}
               </span>
             </span>
           </td>
@@ -341,12 +349,13 @@ const CAIXA =
           >
             <span
               data-testid="list-passo"
-              class="inline-flex items-center gap-1.5 max-w-full text-xs leading-4"
-              :class="
+              class="inline-flex items-center gap-1.5 max-w-full"
+              :class="[
+                TEXTO_META,
                 passo.atrasado
                   ? 'text-[rgb(var(--ramon-perigo-texto))]'
-                  : 'text-n-slate-10'
-              "
+                  : 'text-n-slate-10',
+              ]"
             >
               <span class="i-lucide-calendar size-3 shrink-0" />
               <span class="truncate">{{ passo.texto }}</span>
@@ -354,17 +363,18 @@ const CAIXA =
           </td>
           <td
             data-testid="list-age"
-            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak text-right font-mono tabular-nums text-xs leading-4 text-n-slate-10"
+            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak text-right font-mono tabular-nums text-n-slate-10"
+            :class="TEXTO_META"
           >
             <template v-if="dias != null">
               {{
                 dias === 0
-                  ? $t('RAMON.KANBAN.CARD.AGE_NOW')
-                  : $t('RAMON.KANBAN.CARD.AGE', { days: dias })
+                  ? t('RAMON.KANBAN.CARD.AGE_NOW')
+                  : t('RAMON.KANBAN.CARD.AGE', { days: dias })
               }}
             </template>
           </td>
-          <td class="px-2 border-b border-n-weak">
+          <td class="px-2 whitespace-nowrap border-b border-n-weak">
             <Button
               v-if="lead.conversation_id"
               data-testid="open-conversation"
@@ -374,10 +384,10 @@ const CAIXA =
               icon="i-lucide-message-square"
               class="invisible group-hover:visible group-focus-within:visible !size-6 !p-0 !rounded-md !text-n-slate-10"
               :aria-label="
-                $t('RAMON.KANBAN.CARD.ABRIR_CONVERSA', { nome: lead.name })
+                t('RAMON.KANBAN.CARD.ABRIR_CONVERSA', { nome: lead.name })
               "
               :title="
-                $t('RAMON.KANBAN.CARD.ABRIR_CONVERSA', { nome: lead.name })
+                t('RAMON.KANBAN.CARD.ABRIR_CONVERSA', { nome: lead.name })
               "
               @click.stop="emit('openConversation', lead.conversation_id)"
             />
@@ -390,7 +400,7 @@ const CAIXA =
       data-testid="list-empty"
       class="pt-6 text-xs text-center text-n-slate-10"
     >
-      {{ $t('RAMON.KANBAN.LIST.EMPTY') }}
+      {{ t('RAMON.KANBAN.LIST.EMPTY') }}
     </p>
   </div>
 </template>

@@ -275,4 +275,47 @@ describe('LeadListView', () => {
     const w = mountList({ leads: [] });
     expect(w.find('[data-testid="list-empty"]').exists()).toBe(true);
   });
+
+  it('cabeçalho 12/16/500 numa linha: o botão não herda o text-sm do _base.scss; nowrap em todo th e td', () => {
+    const w = mountList();
+    w.findAll('th').forEach(th =>
+      expect(th.classes()).toContain('whitespace-nowrap')
+    );
+    w.findAll('td').forEach(td =>
+      expect(td.classes()).toContain('whitespace-nowrap')
+    );
+    const solto = sort(w, 'age').classes();
+    expect(solto).toEqual(
+      expect.arrayContaining([
+        'text-xs',
+        'leading-4',
+        'font-medium',
+        'text-n-slate-11',
+      ])
+    );
+    const ordenado = sort(w, 'stage').classes();
+    expect(ordenado).toEqual(
+      expect.arrayContaining([
+        'text-xs',
+        'leading-4',
+        'font-semibold',
+        'text-n-slate-12',
+      ])
+    );
+    expect(ordenado).not.toContain('font-medium');
+    expect(ordenado).not.toContain('text-n-slate-11');
+  });
+
+  it('desempate pela posição no quadro sempre ↑, também com a ordem principal ↓', async () => {
+    const empate = [
+      { id: 1, name: 'Zé', lead_stage_id: 1, position: 2, value: 100 },
+      { id: 2, name: 'Yara', lead_stage_id: 1, position: 1, value: 100 },
+      { id: 3, name: 'Xavier', lead_stage_id: 1, position: 0, value: 50 },
+    ];
+    const w = mountList({ leads: empate, selectedLeadIds: [] });
+    await sort(w, 'value').trigger('click');
+    expect(nomes(w)).toEqual(['Xavier', 'Yara', 'Zé']);
+    await sort(w, 'value').trigger('click');
+    expect(nomes(w)).toEqual(['Yara', 'Zé', 'Xavier']);
+  });
 });
