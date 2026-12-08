@@ -16,7 +16,9 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
   SITUACAO_BOTAO = { ok: 'ok', nao_identificado: 'escolher', varios_clientes: 'escolher', sem_processo: 'sem_processo',
                      advbox_fora: 'advbox_fora' }.freeze
   # Links do ADVBOX web (format com id:). nil até o Eduardo passar as URLs (07/12): aí o P11 esconde os botões.
-  BUSCA_PROCESSOS = 100 # a ficha busca mais que o LIMITE_PROCESSOS: o limite é dos ativos, aplicado depois de filtrar
+  # A ficha busca mais que o LIMITE_PROCESSOS: o limite é dos ativos, aplicado depois de filtrar. 100 = ConferenciaFases::PAGINA
+  # (ponto de smoke: limit 100 no ADVBOX real).
+  BUSCA_PROCESSOS = 100
   ADVBOX_WEB_CLIENTE = nil
   ADVBOX_WEB_PROCESSO = nil
 
@@ -75,8 +77,10 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
       return ficha_vazia('escolher') unless clientes.size == 1
 
       lawsuits = processos_por_cpf(advbox, digitos(clientes.first['identification']))
-      # O limite vale para os ativos (filtrados antes): cliente com muitos arquivados não perde processo ativo.
-      ativos = lawsuits.lazy.map { |l| [l, processo(advbox, l)] }.reject { |_l, p| T.encerrado?(p) }.first(SYNC::LIMITE_PROCESSOS)
+      # Filtra os encerrados pela listagem (step/stage), sem gastar chamada, e só então limita: cliente com muitos
+      # arquivados não perde processo ativo nem gasta a cota do ADVBOX. O 'desde' usa todos os lawsuits.
+      ativos = lawsuits.reject { |l| T.encerrado?('fase' => l['step'], 'etapa' => l['stage']) }
+                       .first(SYNC::LIMITE_PROCESSOS).map { |l| [l, processo(advbox, l)] }
       { situacao: 'ok', cliente: cartao_cliente(account, clientes.first, lawsuits, ativos.map(&:first)),
         processos: ativos.map { |l, p| cartao_processo(l, p) } }
     rescue Ramon::AdvboxClient::UnavailableError, Ramon::AdvboxClient::RequestError

@@ -361,6 +361,12 @@ RSpec.describe Ramon::Andamento do
       it 'o limite é dos ativos: o ativo não se perde' do
         expect(ficha(customer_id: 1)[:processos].map { |p| p[:id] }).to eq([50])
       end
+
+      it 'só o ativo gasta chamada de andamento e tarefa', :aggregate_failures do
+        ficha(customer_id: 1)
+        expect(advbox.chamadas.count(:movements)).to eq(1)
+        expect(advbox.chamadas.count(:posts)).to eq(1)
+      end
     end
 
     context 'with processo arquivado (step ARQUIVAMENTO)' do
