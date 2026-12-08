@@ -32,6 +32,13 @@ RSpec.describe Ramon::PerfilIa do
     expect(described_class.de(conversa.reload).alvo).to eq('padrao') # tese que segue o padrão não cai na caixa
   end
 
+  it 'marcador em Proposta: na Assinatura a IA só rascunha; marcador na Assinatura: envia sozinha', :aggregate_failures do
+    gravar('padrao' => { 'base' => 'cautelosa', 'marcador' => 'fase-negociacao' })
+    expect(described_class.de(conversa).estado(etapa['fase-assinatura'])).to eq(:rascunho)
+    gravar('padrao' => { 'base' => 'cautelosa', 'marcador' => 'fase-assinatura' })
+    expect(described_class.de(conversa).estado(etapa['fase-assinatura'])).to eq(:sozinha)
+  end
+
   it 'estado da Etapa pelo Marcador; Fechado = :fechado; Perdido e Pausa = :pausada' do
     gravar('padrao' => { 'base' => 'equilibrada' }) # marcador depois de Reunião agendada
     perfil = described_class.de(conversa)

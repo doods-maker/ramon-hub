@@ -355,6 +355,294 @@ const LEADS = [
   },
 ];
 
+// Quadro do P14 (etapa Assinatura): ids 21-31, nomes fictícios do mockup.
+// STAGES_HOJE = banco de hoje (Negociação, sem Assinatura); STAGES_E2 = depois do E1 e do E2.
+const STAGES_HOJE = [
+  {
+    id: 21,
+    name: 'Novo',
+    label: 'fase-novo',
+    color: '#6b7280',
+    position: 0,
+    probability: 10,
+    stalled_after_days: 2,
+  },
+  {
+    id: 22,
+    name: 'Qualificação',
+    label: 'fase-qualificacao',
+    color: '#3b82f6',
+    position: 1,
+    probability: 20,
+    stalled_after_days: 3,
+    automacao: true,
+  },
+  {
+    id: 23,
+    name: 'Reunião agendada',
+    label: 'fase-reuniao-agendada',
+    color: '#8b5cf6',
+    position: 2,
+    probability: 40,
+    automacao: true,
+  },
+  {
+    id: 24,
+    name: 'Reunião realizada',
+    label: 'fase-reuniao-realizada',
+    color: '#06b6d4',
+    position: 3,
+    probability: 60,
+    stalled_after_days: 5,
+    automacao: true,
+  },
+  {
+    id: 25,
+    name: 'Negociação',
+    label: 'fase-negociacao',
+    color: '#f59e0b',
+    position: 4,
+    probability: 75,
+    stalled_after_days: 5,
+  },
+  {
+    id: 27,
+    name: 'Última chance',
+    label: 'fase-ultima-chance',
+    color: '#ef4444',
+    position: 5,
+    probability: 50,
+    stalled_after_days: 7,
+  },
+  {
+    id: 28,
+    name: 'Fechado',
+    label: 'fase-fechado',
+    color: '#22c55e',
+    position: 6,
+    probability: 100,
+    is_won: true,
+  },
+  {
+    id: 29,
+    name: 'Documentos',
+    label: 'fase-documentos',
+    color: '#14b8a6',
+    position: 7,
+    probability: 100,
+    is_won: true,
+  },
+  {
+    id: 30,
+    name: 'Jurídico',
+    label: 'fase-juridico',
+    color: '#0ea5e9',
+    position: 8,
+    probability: 100,
+    is_won: true,
+  },
+  {
+    id: 31,
+    name: 'Perdido',
+    label: 'fase-perdido',
+    color: '#71717a',
+    position: 9,
+    probability: 0,
+    is_lost: true,
+  },
+];
+
+const STAGES_E2 = [
+  {
+    id: 21,
+    name: 'Novo',
+    label: 'fase-novo',
+    color: '#737373',
+    position: 1,
+    probability: 10,
+  },
+  {
+    id: 22,
+    name: 'Qualificação',
+    label: 'fase-qualificacao',
+    color: '#0ea5e9',
+    position: 2,
+    probability: 25,
+    automacao: true,
+  },
+  {
+    id: 23,
+    name: 'Reunião agendada',
+    label: 'fase-reuniao-agendada',
+    color: '#6366f1',
+    position: 3,
+    probability: 40,
+    automacao: true,
+  },
+  {
+    id: 24,
+    name: 'Reunião realizada',
+    label: 'fase-reuniao-realizada',
+    color: '#6366f1',
+    position: 4,
+    probability: 60,
+    automacao: true,
+  },
+  {
+    id: 25,
+    name: 'Proposta',
+    label: 'fase-negociacao',
+    color: '#f59e0b',
+    position: 5,
+    probability: 75,
+  },
+  {
+    id: 26,
+    name: 'Assinatura',
+    label: 'fase-assinatura',
+    color: '#8b5cf6',
+    position: 6,
+    probability: 75,
+  },
+  {
+    id: 27,
+    name: 'Última chance',
+    label: 'fase-ultima-chance',
+    color: '#f97316',
+    position: 7,
+    probability: 50,
+  },
+  {
+    id: 28,
+    name: 'Fechado',
+    label: 'fase-fechado',
+    color: '#14b8a6',
+    position: 8,
+    probability: 100,
+    is_won: true,
+  },
+  {
+    id: 29,
+    name: 'Documentos',
+    label: 'fase-documentos',
+    color: '#d946ef',
+    position: 9,
+    probability: 100,
+    is_won: true,
+  },
+  {
+    id: 30,
+    name: 'Jurídico',
+    label: 'fase-juridico',
+    color: '#0f766e',
+    position: 10,
+    probability: 100,
+    is_won: true,
+  },
+  {
+    id: 31,
+    name: 'Perdido',
+    label: 'fase-perdido',
+    color: '#e5484d',
+    position: 11,
+    probability: 0,
+    is_lost: true,
+  },
+];
+
+const LEADS_ETAPAS = [
+  {
+    ...base,
+    id: 41,
+    name: 'Cleber Machado',
+    lead_stage_id: 21,
+    position: 1,
+    value: null,
+    thesis_id: 2,
+    thesis_name: 'BPC/LOAS',
+  },
+  {
+    ...base,
+    id: 42,
+    name: 'Rosana Becker',
+    lead_stage_id: 22,
+    position: 1,
+    value: null,
+    thesis_id: 3,
+    thesis_name: 'Auxílio-acidente',
+  },
+  {
+    ...base,
+    id: 43,
+    name: 'Gilmar Schmitt',
+    lead_stage_id: 25,
+    position: 1,
+    value: 9600,
+    thesis_id: 4,
+    thesis_name: 'Trabalhista · Joinville',
+  },
+  {
+    ...base,
+    id: 44,
+    name: 'Sérgio Wagner',
+    lead_stage_id: 25,
+    position: 2,
+    value: 4800,
+    thesis_id: 5,
+    thesis_name: 'Isenção de IR · Joinville',
+  },
+  {
+    ...base,
+    id: 45,
+    name: 'Denise Rocha',
+    lead_stage_id: 25,
+    position: 3,
+    value: 6000,
+    thesis_id: 2,
+    thesis_name: 'BPC/LOAS · Tubarão',
+  },
+  {
+    ...base,
+    id: 46,
+    name: 'Rafael Medeiros',
+    lead_stage_id: 25,
+    position: 4,
+    value: 12000,
+    thesis_id: 4,
+    thesis_name: 'Trabalhista · Tubarão',
+  },
+  {
+    ...base,
+    id: 47,
+    name: 'Ivone Bittencourt',
+    lead_stage_id: 26,
+    position: 1,
+    value: 7200,
+    thesis_id: 3,
+    thesis_name: 'Auxílio-acidente · Blumenau',
+  },
+  {
+    ...base,
+    id: 48,
+    name: 'Luciana Back',
+    lead_stage_id: 26,
+    position: 2,
+    value: 7200,
+    thesis_id: 3,
+    thesis_name: 'Auxílio-acidente · Itajaí',
+  },
+];
+
+const CONVERSAO_ETAPAS = [
+  { stage_id: 21, entered: 40, rate: 62 },
+  { stage_id: 22, entered: 30, rate: 48 },
+  { stage_id: 25, entered: 20, rate: 58 },
+  { stage_id: 26, entered: 12, rate: 72 },
+  { stage_id: 27, entered: 6, rate: 30 },
+  { stage_id: 28, entered: 9, rate: 95 },
+  { stage_id: 29, entered: 8, rate: 88 },
+];
+
 const API = {
   lead_config: {
     stages: STAGES,
@@ -447,6 +735,17 @@ store.commit(types.SET_CURRENT_USER, {
 store.dispatch('leadConfig/get');
 store.dispatch('ramonDashboard/fetch');
 
+// Banco original da story; as Variants de etapas trocam e o estado() restaura (Histoire não mistura Variants).
+const ORIGINAL = {
+  stages: API.lead_config.stages,
+  conversion: API.ramon_dashboard.conversion,
+  leads: [...LEADS],
+};
+const restaurarFunil = () => {
+  API.lead_config.stages = ORIGINAL.stages;
+  API.ramon_dashboard.conversion = ORIGINAL.conversion;
+  LEADS.splice(0, LEADS.length, ...ORIGINAL.leads);
+};
 // Estado salvo por variante: visualização, filtros, quadro ativo, colapso.
 const estado = ({
   view = 'columns',
@@ -454,6 +753,7 @@ const estado = ({
   filtros = {},
   quadro = null,
 } = {}) => {
+  restaurarFunil();
   localStorage.setItem('ramon_kanban_view', JSON.stringify({ view, groupBy }));
   localStorage.setItem('ramon_lead_filters', JSON.stringify(filtros));
   localStorage.setItem('ramon_lead_board_active', JSON.stringify(quadro));
@@ -469,6 +769,27 @@ const semResize = () => {
     tipo === 'resize' ? undefined : original(tipo, ...resto);
 };
 
+// Troca o banco da story pelo das Variants de etapas, com cópias (antes de o estado ler o store).
+const trocarFunil = (stages, conversao, leads) => {
+  API.lead_config.stages = stages.map(e => ({ ...e }));
+  LEADS.splice(0, LEADS.length, ...leads.map(l => ({ ...l })));
+  API.ramon_dashboard.conversion = conversao.map(c => ({ ...c }));
+};
+const etapasAntes = () => {
+  estado();
+  // Assinatura no mockup é Negociação hoje: os dois leads somam 6 · R$ 46.800,00.
+  trocarFunil(
+    STAGES_HOJE,
+    CONVERSAO_ETAPAS.filter(c => c.stage_id !== 26),
+    LEADS_ETAPAS.map(l =>
+      l.lead_stage_id === 26 ? { ...l, lead_stage_id: 25 } : l
+    )
+  );
+};
+const etapasE2 = () => {
+  estado();
+  trocarFunil(STAGES_E2, CONVERSAO_ETAPAS, LEADS_ETAPAS);
+};
 const colunas = () => estado();
 const raias = () => estado({ view: 'lanes' });
 const raiasSdr = () => estado({ view: 'lanes', groupBy: 'sdr' });
@@ -541,6 +862,16 @@ const naoAdmin = () => {
 <template>
   <Story title="Ramon/Funil" :layout="{ type: 'single', iframe: true }">
     <Variant title="Colunas" :init-state="colunas">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="etapas-antes" :init-state="etapasAntes">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="etapas-e2" :init-state="etapasE2">
       <div class="h-screen flex flex-col bg-n-background">
         <KanbanBoard />
       </div>

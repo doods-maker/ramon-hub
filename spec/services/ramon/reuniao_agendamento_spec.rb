@@ -70,6 +70,14 @@ RSpec.describe Ramon::ReuniaoAgendamento do
     expect(lead.reload.lead_stage).to eq negociacao
   end
 
+  it 'lead em Assinatura que marca reunião continua em Assinatura' do
+    assinatura = account.lead_stages.find_by!(label: 'fase-assinatura')
+    lead.update!(lead_stage: assinatura)
+
+    agendar
+    expect(lead.reload.lead_stage).to eq assinatura
+  end
+
   it 'atribui o Closer do time closer quando o lead está sem Closer' do
     closer = create(:user, account: account, role: :agent)
     create(:team_member, team: create(:team, account: account, name: 'closer'), user: closer)

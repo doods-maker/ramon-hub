@@ -1,4 +1,4 @@
-import { entraNoGanho, pulaDocumentos } from '../stage';
+import { ASSINATURA, DOCUMENTOS, entraNoGanho, pulaDocumentos } from '../stage';
 
 describe('entraNoGanho', () => {
   it('de etapa aberta (ou desconhecida) para ganho é entrar no ganho', () => {
@@ -50,6 +50,37 @@ describe('pulaDocumentos', () => {
       false
     );
     expect(pulaDocumentos(fechado, novo, marcado, [novo, fechado], true)).toBe(
+      false
+    );
+  });
+});
+
+describe('etapa Assinatura (aberta, entre Proposta e Última chance)', () => {
+  const assinatura = {
+    id: 6,
+    label: ASSINATURA,
+    is_won: false,
+    is_lost: false,
+  };
+  const fechado = { id: 8, label: 'fase-fechado', is_won: true };
+  const documentos = { id: 9, label: DOCUMENTOS, is_won: true };
+  const etapas = [assinatura, fechado, documentos];
+  const lead = { thesis_passa_documentos: true, docs_total: 3 };
+
+  it('ASSINATURA é o mesmo label do Ruby (Ramon::EtapaAssinatura::LABEL)', () => {
+    expect(ASSINATURA).toBe('fase-assinatura');
+  });
+
+  it('sair de Assinatura para Fechado é ganho (pede valor)', () => {
+    expect(entraNoGanho(fechado, assinatura)).toBe(true);
+  });
+
+  it('de Assinatura para Fechado com a tese em Documentos pede o motivo de pular', () => {
+    expect(pulaDocumentos(fechado, assinatura, lead, etapas, true)).toBe(true);
+  });
+
+  it('de Assinatura para Documentos não pede motivo de pular', () => {
+    expect(pulaDocumentos(documentos, assinatura, lead, etapas, true)).toBe(
       false
     );
   });

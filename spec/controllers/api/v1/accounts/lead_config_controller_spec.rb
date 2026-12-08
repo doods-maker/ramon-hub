@@ -9,7 +9,7 @@ RSpec.describe 'Lead Config API', type: :request do
         headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:success)
     body = response.parsed_body
-    expect(body['stages'].size).to eq(8)
+    expect(body['stages'].size).to eq(9)
     expect(body['priorities'].size).to eq(3)
   end
 

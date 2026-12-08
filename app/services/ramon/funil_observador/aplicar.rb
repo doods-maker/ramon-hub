@@ -1,9 +1,10 @@
 # Aplica a decisão (Hash) do observador do funil: cada efeito passa pela chave da peça em Ramon::FunilAutomatico.
 # Um método privado por efeito, para as próximas peças (reunião, promessas, pendências) entrarem na sequência de perform.
 class Ramon::FunilObservador::Aplicar
+  ULTIMA_CHANCE_ORIGENS = ['fase-reuniao-realizada', Ramon::EtapaAssinatura::PROPOSTA, Ramon::EtapaAssinatura::LABEL].freeze
   # etapa decidida → [label destino, labels de origem permitidos]
   ETAPAS = { 'qualificacao' => ['fase-qualificacao', %w[fase-novo]],
-             'ultima_chance' => ['fase-ultima-chance', %w[fase-reuniao-realizada fase-negociacao]] }.freeze
+             'ultima_chance' => ['fase-ultima-chance', ULTIMA_CHANCE_ORIGENS] }.freeze
   TEMPERATURAS = %w[quente morno frio].freeze
 
   def initialize(lead, decisao)

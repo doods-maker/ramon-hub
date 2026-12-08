@@ -23,6 +23,8 @@ export const entraNoGanho = (destino, origem) =>
 // lead tem checklist de documentos. A coluna escolhida vale, mas pede o motivo
 // (vai para as notas do lead). Chave desligada: nada muda.
 export const DOCUMENTOS = 'fase-documentos';
+// label da etapa Assinatura, igual a `Ramon::EtapaAssinatura::LABEL`
+export const ASSINATURA = 'fase-assinatura';
 export const pulaDocumentos = (destino, origem, lead, etapas, ligada) =>
   Boolean(ligada) &&
   entraNoGanho(destino, origem) &&

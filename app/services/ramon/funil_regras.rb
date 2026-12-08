@@ -2,9 +2,10 @@
 # Conferência e update sob lead.with_lock (relê o lead): um lead velho em memória nunca regrava won_at nem passa por
 # cima de um Ganho/Perdido que outro processo acabou de gravar.
 class Ramon::FunilRegras
-  # Contrato criado no ZapSign → Negociação (só avança, nunca volta).
+  # Contrato criado no ZapSign → Assinatura (Desenho 2; só avança, nunca volta). Sem a etapa, nada muda.
+  # ponytail: sem cair na Proposta quando a Assinatura não existe; o deploy roda a rake logo depois do up.
   def self.contrato_criado(lead)
-    seguro(lead) { mover_para_frente(lead, 'fase-negociacao', peca: 'zapsign_negociacao', motivo: 'contrato enviado pelo ZapSign') }
+    seguro(lead) { mover_para_frente(lead, Ramon::EtapaAssinatura::LABEL, peca: 'zapsign_negociacao', motivo: 'contrato enviado pelo ZapSign') }
   end
 
   # Contrato assinado → Ganho, até saindo de Perdido (assinatura vale mais que tudo). O value estimado congela sozinho.

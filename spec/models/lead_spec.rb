@@ -374,6 +374,13 @@ RSpec.describe Lead do
       expect(lead.errors[:base]).to include('Escolha o motivo da perda para marcar o lead como perdido.')
     end
 
+    it 'pessoa marcando perdido saindo de Assinatura sem motivo é recusada', :aggregate_failures do
+      Current.user = human
+      lead.update!(lead_stage: account.lead_stages.find_by!(label: 'fase-assinatura'))
+      expect(lead.update(lead_stage: perdido)).to be(false)
+      expect(lead.errors[:base]).to include('Escolha o motivo da perda para marcar o lead como perdido.')
+    end
+
     it 'aceita a pessoa com motivo' do
       Current.user = human
       lead.update!(lead_stage: perdido, lost_reason: 'Honorário')
