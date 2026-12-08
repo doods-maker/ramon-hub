@@ -914,7 +914,6 @@
     },
     "DRAWER": {
       "NAME": "Name",
-      "PRIORITY": "Lead priority",
       "SDR": "SDR",
       "CLOSER": "Closer",
       "VALUE": "Value (R$)",
@@ -1532,7 +1531,8 @@
       },
       "CONTACT_DATA": "Contact data",
       "FIELDS": {
-        "STAGE": "Funnel stage"
+        "STAGE": "Funnel stage",
+        "ETAPA": "Stage"
       },
       "DISCARD": "Not a lead",
       "CLOSE": "Close panel",
@@ -1948,8 +1948,8 @@
       "WORKING": "Generating…",
       "SUMMARY_TITLE": "AI summary",
       "GENERATE": "generate →",
-      "SEE_ALL": "…See more",
-      "SEE_LESS": "See less",
+      "SEE_ALL": "see more",
+      "SEE_LESS": "see less",
       "DRAFT_READY": "Draft inserted into the editor — review before sending",
       "ERROR": "Could not generate. Try again."
     },
@@ -2485,15 +2485,6 @@
       "PAUSA_FALHOU": "Couldn't pause — try again.",
       "PERFIL": "Profile: {perfil} ({origem})",
       "DEVOLVER": "Give back to AI",
-      "ESTADO": {
-        "PESSOA": "{nome} handling · AI stopped"
-      },
-      "FAIXA": {
-        "ia": "AI is handling this conversation",
-        "rascunho": "AI is writing drafts only",
-        "pausada": "AI paused in this conversation",
-        "equipe": "Nobody handling · AI stopped"
-      },
       "CHIP": {
         "IA": "AI handling",
         "IA_ANDAMENTO": "Case-status AI",

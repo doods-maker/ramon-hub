@@ -905,7 +905,6 @@
     },
     "DRAWER": {
       "NAME": "Nome",
-      "PRIORITY": "Prioridade do lead",
       "SDR": "SDR",
       "CLOSER": "Closer",
       "VALUE": "Valor (R$)",
@@ -1523,7 +1522,8 @@
       },
       "CONTACT_DATA": "Dados do contato",
       "FIELDS": {
-        "STAGE": "Etapa do funil"
+        "STAGE": "Etapa do funil",
+        "ETAPA": "Etapa"
       },
       "DISCARD": "Não é lead",
       "CLOSE": "Fechar painel",
@@ -1939,8 +1939,8 @@
       "WORKING": "Gerando…",
       "SUMMARY_TITLE": "Resumo da IA",
       "GENERATE": "gerar →",
-      "SEE_ALL": "…Ver mais",
-      "SEE_LESS": "Ver menos",
+      "SEE_ALL": "ver mais",
+      "SEE_LESS": "ver menos",
       "DRAFT_READY": "Rascunho inserido no editor — revise antes de enviar",
       "ERROR": "Não foi possível gerar. Tente de novo."
     },
@@ -2476,15 +2476,6 @@
       "PAUSA_FALHOU": "Não consegui pausar — tente de novo.",
       "PERFIL": "Perfil: {perfil} ({origem})",
       "DEVOLVER": "Devolver à IA",
-      "ESTADO": {
-        "PESSOA": "{nome} atendendo · IA parada"
-      },
-      "FAIXA": {
-        "ia": "IA atendendo esta conversa",
-        "rascunho": "IA escrevendo só rascunhos",
-        "pausada": "IA pausada nesta conversa",
-        "equipe": "Ninguém atendendo · IA parada"
-      },
       "CHIP": {
         "IA": "IA atendendo",
         "IA_ANDAMENTO": "IA de andamento",

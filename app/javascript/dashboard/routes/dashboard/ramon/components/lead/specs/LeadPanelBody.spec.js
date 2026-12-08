@@ -366,7 +366,7 @@ describe('LeadPanelBody', () => {
       const wrapper = mountBody();
       const texto = campos(wrapper).text();
       const ordem = [
-        'RAMON.LEAD_PANEL.FIELDS.STAGE',
+        'RAMON.LEAD_PANEL.FIELDS.ETAPA',
         'RAMON.DRAWER.VALUE',
         'RAMON.LEAD_PANEL.SECAO.ATENDIMENTO',
         'RAMON.LEAD_PANEL.SECAO.CASO',

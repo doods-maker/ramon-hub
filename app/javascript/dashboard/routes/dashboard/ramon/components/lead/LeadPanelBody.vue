@@ -1111,7 +1111,7 @@ const discard = async () => {
         >
           <div class="min-w-0">
             <p class="mb-1.5" :class="TITULO">
-              {{ $t('RAMON.LEAD_PANEL.FIELDS.STAGE') }}
+              {{ $t('RAMON.LEAD_PANEL.FIELDS.ETAPA') }}
             </p>
             <div class="relative">
               <span
