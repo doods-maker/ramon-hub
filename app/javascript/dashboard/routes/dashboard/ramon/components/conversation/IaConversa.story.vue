@@ -68,7 +68,7 @@ const fio = [
     ramon_event: 'tool_lida',
     estado: 'ok',
   }),
-  rastro(hoje(14, 4), 'Consultou o ADVBOX · andamentos do processo', {
+  rastro(hoje(14, 4), 'Consultou o ADVBOX · Ver andamentos', {
     ramon_event: 'tool_advbox',
     estado: 'ok',
     processo: {
