@@ -34,8 +34,6 @@ const SECTIONS = [
 const STAGE_SECTION = {
   'fase-novo': 'qualificacao',
   'fase-qualificacao': 'qualificacao',
-  'fase-reuniao-agendada': 'roteiro',
-  'fase-reuniao-realizada': 'roteiro',
   'fase-negociacao': 'objecao',
   'fase-ultima-chance': 'objecao',
   'fase-fechado': 'documento',

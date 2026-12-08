@@ -665,7 +665,7 @@
         "REMOVE_COUNT": "{count} visible lead(s) in this stage will be moved to the target stage.",
         "REMOVE_EMPTY": "No visible leads in this stage — any leads outside the current filter will be moved to the target stage.",
         "REMOVE_NO_TARGET": "There's no other stage to receive the leads — create one before removing.",
-        "REMOVE_LOCKED": "Used by automations (quiz, scheduling, contract) — cannot be removed",
+        "REMOVE_LOCKED": "Used by automations (quiz) — cannot be removed",
         "CONFIRM_WON_TITLE": "Mark \"{name}\" as the won stage?",
         "CONFIRM_WON_EFFECT": "Leads entering this stage open a case in AdvBox, export to Drive, generate NPS and the handoff note.",
         "CONFIRM_LOST_TITLE": "Mark \"{name}\" as the lost stage?",
@@ -676,8 +676,6 @@
         "CLIENT_SUGGEST": {
           "NOVO": "Contact received",
           "QUALIFICACAO": "Understanding your case",
-          "REUNIAO_AGENDADA": "Meeting scheduled",
-          "REUNIAO_REALIZADA": "Meeting held",
           "NEGOCIACAO": "Proposal under review"
         }
       },
@@ -830,8 +828,8 @@
       "KIND_MEETING": "Meeting",
       "MEETING_TITLE_PLACEHOLDER": "Meeting title (optional)",
       "MEETING_DATE_HINT": "Meeting date and time (required)",
-      "MEETING_HINT": "The lead moves to Meeting scheduled, gets a Closer and a confirmation draft in the notes — nothing is sent to the client.",
-      "MEETING_SCHEDULED": "Meeting scheduled — the lead moved to Meeting scheduled and the confirmation draft is in the notes.",
+      "MEETING_HINT": "The lead stays in its stage, gets a Closer and a confirmation draft in the notes — nothing is sent to the client.",
+      "MEETING_SCHEDULED": "Meeting scheduled — the confirmation draft is in the notes.",
       "MEETING_ERROR": "Could not schedule the meeting — try again",
       "MEETING_CONFLICT_TITLE": "There is an open meeting",
       "MEETING_CONFLICT": "There is already an open meeting on {quando} — book another one anyway?",
@@ -1836,7 +1834,7 @@
         "QUALIFICACAO": "Shown in: panel Scripts · lead Qualification checklist · agent",
         "OBJECAO": "Shown in: Queue (first 2) · panel Scripts · objection coach · Dossier · agent",
         "DOCUMENTO": "Shown in: document checklist · panel Scripts · client portal link · Drive export · agent",
-        "ROTEIRO": "Shown in: panel Scripts (highlighted in meeting stages) · agent",
+        "ROTEIRO": "Shown in: panel Scripts · agent",
         "COLHEITA": "Shown in: AI extraction after the meeting (harvest checklist) · agent"
       },
       "SECTIONS": {

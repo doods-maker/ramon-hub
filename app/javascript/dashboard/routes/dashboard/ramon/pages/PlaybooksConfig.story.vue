@@ -156,20 +156,9 @@ const ETAPAS = [
     stalled_after_days: 5,
   },
   {
-    id: 4,
-    position: 4,
-    name: 'Reunião marcada',
-    label: 'fase-reuniao-agendada',
-    automacao: true,
-    nome_cliente: 'Reunião com o advogado marcada',
-    color: '#14b8a6',
-    probability: 60,
-    stalled_after_days: 2,
-  },
-  {
     id: 5,
-    position: 5,
-    name: 'Proposta enviada',
+    position: 4,
+    name: 'Proposta',
     label: 'fase-negociacao',
     color: '#ec4899',
     probability: 75,
@@ -177,7 +166,7 @@ const ETAPAS = [
   },
   {
     id: 6,
-    position: 6,
+    position: 5,
     name: 'Contrato assinado',
     label: 'fase-fechado',
     color: '#22c55e',
@@ -187,7 +176,7 @@ const ETAPAS = [
   },
   {
     id: 7,
-    position: 7,
+    position: 6,
     name: 'Perdido',
     label: 'fase-perdido',
     color: null,
@@ -254,13 +243,13 @@ const store = useStore();
 // sem router: getCurrentAccountId lê a conta de rootState.route
 store.registerModule('route', { state: { params: { accountId: 1 } } });
 
-// Lead fictício na etapa "Reunião marcada" (label fase-reuniao-agendada).
+// Lead fictício na etapa "Proposta" (label fase-negociacao).
 const LEAD = {
   id: 41,
   name: 'Maria Aparecida Souza',
   contact_name: 'Maria Aparecida Souza',
   thesis_id: 1,
-  lead_stage_id: 4,
+  lead_stage_id: 5,
 };
 const scriptsDoLead = () => {
   store.dispatch('leadConfig/get');

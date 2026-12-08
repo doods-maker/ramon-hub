@@ -243,7 +243,7 @@ API.ramon_esteira = {
       lead_id: 7,
       name: 'João Carlos Pereira',
       value: 38400,
-      stage_name: 'Reunião agendada',
+      stage_name: 'Qualificação',
       suggested_action: 'task',
       conversation_id: 101,
       task_id: 70,

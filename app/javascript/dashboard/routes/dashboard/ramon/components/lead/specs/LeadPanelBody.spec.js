@@ -1135,9 +1135,21 @@ describe('LeadPanelBody', () => {
         .findComponent(LeadReuniao)
         .exists();
 
-    it('aparece em etapa de reunião (pelo label)', () => {
+    it('não aparece só pela etapa (reunião é compromisso)', () => {
       expect(
         reuniaoVisivel({ props: { lead: { ...lead, lead_stage_id: 4 } } })
+      ).toBe(false);
+    });
+
+    it('aparece em Proposta quando a reunião (tarefa) já passou', () => {
+      const tasks = [
+        { id: 1, kind: 'meeting', due_at: '2020-01-01T10:00:00Z' },
+      ];
+      expect(
+        reuniaoVisivel({
+          props: { lead: { ...lead, lead_stage_id: 4 } },
+          spies: { tasks },
+        })
       ).toBe(true);
     });
 

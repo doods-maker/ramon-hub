@@ -111,7 +111,7 @@ const RADAR = {
       name: 'Sebastião Pereira Nunes',
       thesis_name: null,
       dcb_em: '2021-01-20',
-      stage_name: 'Reunião agendada',
+      stage_name: 'Qualificação',
       is_lost: false,
       monthly_value: null,
       lost_installments: 2,

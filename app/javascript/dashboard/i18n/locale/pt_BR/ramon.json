@@ -656,7 +656,7 @@
         "REMOVE_COUNT": "{count} lead(s) visíveis nesta etapa serão movidos para a etapa destino.",
         "REMOVE_EMPTY": "Nenhum lead visível nesta etapa — se houver leads fora do filtro atual, serão movidos para a etapa destino.",
         "REMOVE_NO_TARGET": "Não há outra etapa para receber os leads — crie uma antes de remover.",
-        "REMOVE_LOCKED": "Usada pelas automações (quiz, agendamento, contrato) — não pode ser removida",
+        "REMOVE_LOCKED": "Usada pelas automações (quiz) — não pode ser removida",
         "CONFIRM_WON_TITLE": "Marcar \"{name}\" como etapa de ganho?",
         "CONFIRM_WON_EFFECT": "Leads que entrarem nesta etapa abrem caso no AdvBox, exportam para o Drive, geram NPS e a nota de passagem.",
         "CONFIRM_LOST_TITLE": "Marcar \"{name}\" como etapa de perda?",
@@ -667,8 +667,6 @@
         "CLIENT_SUGGEST": {
           "NOVO": "Contato recebido",
           "QUALIFICACAO": "Entendendo o seu caso",
-          "REUNIAO_AGENDADA": "Reunião marcada",
-          "REUNIAO_REALIZADA": "Reunião realizada",
           "NEGOCIACAO": "Proposta em análise"
         }
       },
@@ -821,8 +819,8 @@
       "KIND_MEETING": "Reunião",
       "MEETING_TITLE_PLACEHOLDER": "Título da reunião (opcional)",
       "MEETING_DATE_HINT": "Data e hora da reunião (obrigatório)",
-      "MEETING_HINT": "O lead vai para Reunião agendada, ganha Closer e um rascunho de confirmação nas notas — nada é enviado ao cliente.",
-      "MEETING_SCHEDULED": "Reunião marcada — o lead foi para Reunião agendada e o rascunho de confirmação está nas notas.",
+      "MEETING_HINT": "O lead continua na etapa em que está, ganha Closer e um rascunho de confirmação nas notas — nada é enviado ao cliente.",
+      "MEETING_SCHEDULED": "Reunião marcada — o rascunho de confirmação está nas notas.",
       "MEETING_ERROR": "Não foi possível marcar a reunião — tente de novo",
       "MEETING_CONFLICT_TITLE": "Já existe reunião aberta",
       "MEETING_CONFLICT": "Já existe reunião aberta em {quando} — marcar outra mesmo assim?",
@@ -1827,7 +1825,7 @@
         "QUALIFICACAO": "Aparece em: Scripts do painel · checklist de Qualificação do lead · agente",
         "OBJECAO": "Aparece em: Esteira (2 primeiros) · Scripts do painel · coach de objeções · Dossiê · agente",
         "DOCUMENTO": "Aparece em: checklist de documentos · Scripts do painel · link do portal do cliente · exportação ao Drive · agente",
-        "ROTEIRO": "Aparece em: Scripts do painel (em destaque nas etapas de reunião) · agente",
+        "ROTEIRO": "Aparece em: Scripts do painel · agente",
         "COLHEITA": "Aparece em: extração da IA depois da reunião (checklist da colheita) · agente"
       },
       "SECTIONS": {
