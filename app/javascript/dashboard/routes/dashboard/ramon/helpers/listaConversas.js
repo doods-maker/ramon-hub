@@ -25,7 +25,7 @@ export const nomesDaHora = t => ({
 
 // Dias de calendário (fuso de SP) entre a mensagem e agora; <= 0 = hoje ou relógio adiantado.
 // Um lugar só para a hora da lista e o separador de dia do fio.
-export const diasAtras = (segundos, agoraMs) => {
+const diasAtras = (segundos, agoraMs) => {
   const [a, m, d] = dia(segundos * 1000).split('-');
   const [ha, hm, hd] = dia(agoraMs).split('-');
   return Math.round(

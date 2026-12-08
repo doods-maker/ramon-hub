@@ -281,7 +281,7 @@
   background-color: rgba(96, 165, 250, 0.3);
 }
 
-// Digitando no fio (prompt 6.1.5 / mockup base.css .digitando): onda de 150 ms, defasagem 110 ms.
+// Digitando no fio (prompt 6.1.5 / mockup base.css .digitando): onda de 990 ms com pico em 15 %, defasagem 110 ms.
 .ramon-digitando-ponto {
   animation: ramon-digitando 990ms ease-in-out infinite;
 }
