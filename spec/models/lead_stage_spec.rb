@@ -35,8 +35,9 @@ RSpec.describe LeadStage do
     expect(b.reload.is_lost).to be(true)
   end
 
-  it 'marca as etapas usadas pelas automações pelo label', :aggregate_failures do
-    expect(described_class.new(label: 'fase-reuniao-agendada')).to be_automacao
+  it 'só a Qualificação é protegida pelo label (as etapas de reunião saíram no E3)', :aggregate_failures do
+    expect(described_class.new(label: 'fase-qualificacao')).to be_automacao
+    expect(described_class.new(label: 'fase-reuniao-agendada')).not_to be_automacao
     expect(described_class.new(label: 'fase-negociacao')).not_to be_automacao
   end
 

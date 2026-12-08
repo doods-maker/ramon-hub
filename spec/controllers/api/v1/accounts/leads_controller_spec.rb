@@ -886,7 +886,7 @@ RSpec.describe 'Leads API', type: :request do
     let(:closer) { create(:user, account: account, role: :agent) }
     let(:outro) { create(:user, account: account, role: :agent) }
     let(:lead) { create(:lead, account: account, lead_stage: novo) }
-    let(:realizada) { account.lead_stages.find_by(label: 'fase-reuniao-realizada') }
+    let(:proposta) { account.lead_stages.find_by(label: 'fase-negociacao') }
 
     def registrar(user, resultado = 'qualificada')
       post "/api/v1/accounts/#{account.id}/leads/#{lead.id}/reuniao",
@@ -945,7 +945,7 @@ RSpec.describe 'Leads API', type: :request do
       expect(lead.reload.reuniao_pela_ia).to be(false)
     end
 
-    it 'Closer do lead marca: grava, anda pra Reunião realizada e registra a atividade', :aggregate_failures do
+    it 'Closer do lead marca: grava, anda pra Proposta e registra a atividade', :aggregate_failures do
       lead.update!(closer: closer)
       na_agenda
       registrar(closer)
@@ -954,8 +954,18 @@ RSpec.describe 'Leads API', type: :request do
       lead.reload
       expect(lead.reuniao_resultado).to eq('qualificada')
       expect(lead.reuniao_registrada_em).to be_present
-      expect(lead.lead_stage).to eq(realizada)
+      expect(lead.lead_stage).to eq(proposta)
       expect(lead.lead_activities.find_by(kind: 'reuniao_registrada').to_value).to eq('qualificada')
+    end
+
+    it 'registrar com o lead em Assinatura não volta para Proposta', :aggregate_failures do
+      assinatura = account.lead_stages.find_by!(label: 'fase-assinatura')
+      lead.update!(closer: closer, lead_stage: assinatura)
+      na_agenda
+      registrar(closer)
+
+      expect(response).to have_http_status(:success)
+      expect(lead.reload).to have_attributes(lead_stage: assinatura, reuniao_resultado: 'qualificada', closer: closer)
     end
 
     it 'membro do time closer marca lead sem Closer e vira o Closer dele' do
