@@ -7,7 +7,7 @@ class PecaPolicy < ApplicationPolicy
   def revisao_link? = @account_user.administrator?
 
   %i[aprovar? reprovar? atualizar_legenda? refazer? agendar? publicar_agora?
-     cancelar_agendamento? tentar_de_novo? voltar_prontas? marcar_publicada?].each do |acao|
+     cancelar_agendamento? tentar_de_novo? voltar_prontas? marcar_publicada? pedir_blog? cancelar_blog?].each do |acao|
     define_method(acao) { @account_user.administrator? }
   end
 end

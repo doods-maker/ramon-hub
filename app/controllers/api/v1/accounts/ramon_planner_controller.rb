@@ -1,6 +1,7 @@
 # Tela "Planner" do Marketing: período (horários + peças + sem data + ideias + fila), vincular peça a horário e datas comemorativas.
 class Api::V1::Accounts::RamonPlannerController < Api::V1::Accounts::BaseController
   MAX_DIAS = 92
+  LEAD_POST_SQL = "custom_attributes->'instagram_post'->>'media_id'".freeze
 
   before_action :current_account
   before_action :check_authorization
@@ -23,7 +24,8 @@ class Api::V1::Accounts::RamonPlannerController < Api::V1::Accounts::BaseControl
 
   # Grid: últimos posts reais do Instagram (Ramon::InstagramFeed).
   def instagram
-    render json: Ramon::InstagramFeed.recentes
+    feed = Ramon::InstagramFeed.recentes
+    render json: feed.merge(posts: com_leads(feed[:posts]))
   end
 
   def vincular
@@ -50,6 +52,14 @@ class Api::V1::Accounts::RamonPlannerController < Api::V1::Accounts::BaseControl
   end
 
   private
+
+  # Leads que cada post trouxe (Ramon::OrigemPostInstagram): fora do cache de 15 min do feed, numa consulta só.
+  def com_leads(posts)
+    return posts if posts.blank?
+
+    contagem = Current.account.leads.where("#{LEAD_POST_SQL} IN (?)", posts.map { |p| p[:id].to_s }).group(Arel.sql(LEAD_POST_SQL)).count
+    posts.map { |p| p.merge(leads: contagem.fetch(p[:id].to_s, 0)) }
+  end
 
   def check_authorization
     authorize(:planner, :"#{action_name}?")

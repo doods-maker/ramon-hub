@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_08_100001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_200001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1775,7 +1775,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_100001) do
     t.bigint "regra_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "dm_recipient_id"
     t.index ["account_id", "comentado_em"], name: "index_ramon_ig_comentarios_on_account_id_and_comentado_em"
+    t.index ["account_id", "dm_recipient_id"], name: "index_ramon_ig_comentarios_on_account_id_and_dm_recipient_id"
     t.index ["account_id", "ig_id"], name: "index_ramon_ig_comentarios_on_account_id_and_ig_id", unique: true
   end
 
@@ -1962,6 +1964,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_100001) do
     t.datetime "notas_lidas_em"
     t.string "revisao_token"
     t.datetime "revisao_expira_em"
+    t.datetime "blog_pedido_em"
+    t.string "blog_url"
+    t.datetime "blog_feito_em"
     t.index ["account_id", "slug"], name: "index_ramon_pecas_on_account_id_and_slug", unique: true
     t.index ["account_id"], name: "index_ramon_pecas_on_account_id"
     t.index ["mae_id"], name: "index_ramon_pecas_on_mae_id"

@@ -28,6 +28,8 @@ class Peca < ApplicationRecord
   has_one :story, -> { where(tipo: 'story') }, class_name: 'Peca', foreign_key: :mae_id, inverse_of: :mae, dependent: :destroy
 
   scope :do_quadro, -> { where(mae_id: nil) }
+  # Pedido de blog que a rotina de quinta ainda não devolveu (spec 2026-12-08-blog-e-origem-post).
+  scope :blog_pendente, -> { where.not(blog_pedido_em: nil).where(blog_url: nil) }
 
   validates :slug, presence: true, uniqueness: { scope: :account_id }
   validates :gancho, :rodada, presence: true
@@ -104,6 +106,9 @@ class Peca < ApplicationRecord
   end
 
   def video? = video_url.present?
+
+  # Carrossel que passou da aprovação pode virar artigo do site.
+  def pode_virar_blog? = tipo == 'carrossel' && !story? && %w[rascunho reprovado].exclude?(status)
 
   def quando = agendado_para || updated_at
 

@@ -357,6 +357,8 @@ Rails.application.routes.draw do
               post :tentar_de_novo
               post :voltar_prontas
               post :marcar_publicada
+              post :pedir_blog
+              delete :pedir_blog, action: :cancelar_blog
               get :notas
               post :notas, action: :criar_nota
               get :versoes
@@ -893,6 +895,8 @@ Rails.application.routes.draw do
         post 'conteudo/roteiros',   to: 'conteudo#roteiro'
         post 'conteudo/slots/temas', to: 'conteudo#reservar_temas'
         get  'conteudo/temas',      to: 'conteudo#temas'
+        get  'conteudo/blogs',      to: 'conteudo#blogs'
+        patch 'conteudo/pecas/:slug/blog', to: 'conteudo#blog'
         post 'conteudo/temas',      to: 'conteudo#registrar_temas'
         # Hook da esteira: pedidos de permissão (ADR 0014).
         post 'esteira/aprovacoes', to: 'esteira_aprovacoes#create'

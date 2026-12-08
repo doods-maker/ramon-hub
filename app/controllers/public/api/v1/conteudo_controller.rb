@@ -6,6 +6,8 @@ class Public::Api::V1::ConteudoController < PublicController
 
   FORMATOS_COM_OPCAO = %w[carrossel estatico].freeze
 
+  CAMPOS_DO_BLOG = %i[slug gancho tese legenda conteudo imagens permalink].freeze
+
   before_action :verify_token
 
   def criar
@@ -110,6 +112,26 @@ class Public::Api::V1::ConteudoController < PublicController
     render json: resultado.slice(:gravados, :removidos), status: :created
   rescue Ramon::MemoriaTemas::Erro => e
     render_erro(e.message)
+  end
+
+  # Rotina de quinta: carrosséis com "Virar post de blog" pedido e ainda sem rascunho no site.
+  def blogs
+    pecas = conta.pecas.blog_pendente.order(:blog_pedido_em)
+    render json: { blogs: pecas.map { |p| p.slice(*CAMPOS_DO_BLOG).merge(blog_pedido_em: p.blog_pedido_em.iso8601) } }
+  end
+
+  # ... e devolve o link do PR (draft) do artigo.
+  def blog
+    peca = conta.pecas.find_by!(slug: params[:slug])
+    url = params[:url].to_s.strip
+    return render_erro('url deve ser um link http(s)') unless url.match?(%r{\Ahttps?://\S+\z})
+
+    peca.with_lock do # Eduardo pode estar cancelando o pedido agora
+      next render json: { error: 'O blog desta peça não foi pedido (ou foi cancelado).' }, status: :conflict if peca.blog_pedido_em.nil?
+
+      peca.update!(blog_url: url, blog_feito_em: Time.current)
+      head :no_content
+    end
   end
 
   private

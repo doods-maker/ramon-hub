@@ -233,6 +233,48 @@ RSpec.describe 'Public Conteudo API', type: :request do
     end
   end
 
+  describe 'rotina: post de blog' do
+    let!(:pedida) do
+      create(:peca, account: account, status: 'publicado', tese: 'auxilio-acidente', legenda: 'Legenda', imagens: ['https://m/1.png'],
+                    permalink: 'https://www.instagram.com/p/abc/', blog_pedido_em: 1.hour.ago)
+    end
+
+    it 'blogs lista só os pedidos sem link, com o que o artigo precisa', :aggregate_failures do
+      create(:peca, account: account, status: 'publicado', blog_pedido_em: 2.hours.ago, blog_url: 'https://github.com/x/pull/1')
+      create(:peca, account: account, status: 'publicado')
+      create(:peca, status: 'publicado', blog_pedido_em: 1.hour.ago)
+
+      get '/public/api/v1/conteudo/blogs', headers: headers
+      expect(response).to have_http_status(:ok)
+      blogs = response.parsed_body['blogs']
+      expect(blogs.pluck('slug')).to eq [pedida.slug]
+      expect(blogs.first).to include('gancho' => pedida.gancho, 'tese' => 'auxilio-acidente', 'legenda' => 'Legenda',
+                                     'imagens' => ['https://m/1.png'], 'permalink' => 'https://www.instagram.com/p/abc/',
+                                     'conteudo' => pedida.conteudo)
+      expect(blogs.first['blog_pedido_em']).to be_present
+    end
+
+    it 'blog grava o link do PR e a peça sai da lista', :aggregate_failures do
+      patch "/public/api/v1/conteudo/pecas/#{pedida.slug}/blog", params: { url: 'https://github.com/x/pull/9' }.to_json, headers: headers
+      expect(response).to have_http_status(:no_content)
+      expect(pedida.reload.blog_url).to eq 'https://github.com/x/pull/9'
+      expect(pedida.blog_feito_em).to be_present
+      get '/public/api/v1/conteudo/blogs', headers: headers
+      expect(response.parsed_body['blogs']).to eq []
+    end
+
+    it 'blog recusa url inválida, slug inexistente e pedido cancelado', :aggregate_failures do
+      patch "/public/api/v1/conteudo/pecas/#{pedida.slug}/blog", params: { url: 'nada' }.to_json, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+      patch '/public/api/v1/conteudo/pecas/nao-existe/blog', params: { url: 'https://github.com/x/pull/9' }.to_json, headers: headers
+      expect(response).to have_http_status(:not_found)
+      pedida.update!(blog_pedido_em: nil)
+      patch "/public/api/v1/conteudo/pecas/#{pedida.slug}/blog", params: { url: 'https://github.com/x/pull/9' }.to_json, headers: headers
+      expect(response).to have_http_status(:conflict)
+      expect(pedida.reload.blog_url).to be_nil
+    end
+  end
+
   describe 'rotina: calendário e roteiros' do
     let(:url_calendario) { '/public/api/v1/conteudo/calendario' }
     let(:url_roteiros) { '/public/api/v1/conteudo/roteiros' }
