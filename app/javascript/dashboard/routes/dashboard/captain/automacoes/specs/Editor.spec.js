@@ -2,6 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import { useRoute } from 'vue-router';
 import Editor from '../Editor.vue';
+import PainelPasso from '../PainelPasso.vue';
 
 vi.mock('vue-router', async () => {
   const { reactive } = await import('vue');
@@ -359,5 +360,74 @@ describe('Editor — fluxo do usuário (pele LiderHub)', () => {
     await flushPromises();
     expect(RamonFluxosAPI.update).toHaveBeenCalledWith(5, { limite_dia: 30 });
     expect(w.get('[data-testid="limite-dia"]').element.value).toBe('20');
+  });
+  it('Limite por dia: falha ao salvar não remonta o painel (só o campo)', async () => {
+    RamonFluxosAPI.update.mockReset();
+    RamonFluxosAPI.update.mockRejectedValue(new Error('422'));
+    const w = await montarEditor(USUARIO);
+    w.findComponent({ name: 'Quadro' }).vm.$emit('selecionar', 'n1');
+    await flushPromises();
+    const uid = w.findComponent(PainelPasso).vm.$.uid;
+    await w.get('[data-testid="limite-dia"]').setValue('30');
+    await flushPromises();
+    expect(w.findComponent(PainelPasso).vm.$.uid).toBe(uid);
+  });
+  it('ao desligar o fluxo o editor fica sem passo selecionado', async () => {
+    RamonFluxosAPI.update.mockReset();
+    RamonFluxosAPI.update.mockResolvedValue({ data: { ativo: false } });
+    const w = await montarEditor({
+      ...USUARIO,
+      gatilho_tipo: 'contrato_assinado',
+    });
+    w.findComponent({ name: 'Quadro' }).vm.$emit('selecionar', 'n1');
+    await flushPromises();
+    expect(w.findComponent(PainelPasso).exists()).toBe(true);
+    w.findComponent({ name: 'Chave' }).vm.$emit('update:modelValue', false);
+    await flushPromises();
+    expect(w.find('[data-testid="faixa-desligada"]').exists()).toBe(true);
+    expect(w.findComponent(PainelPasso).exists()).toBe(false);
+  });
+  it('execução que falhou: o resumo usa o nome do nó no quadro (nome dado ou campo da condição)', async () => {
+    RamonFluxosAPI.execucoes.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            id: 1,
+            status: 'falhou',
+            trilha: [{ no: 'n2', tipo: 'se', erro: true }],
+          },
+          {
+            id: 2,
+            status: 'falhou',
+            trilha: [{ no: 'n3', tipo: 'se', erro: true }],
+          },
+        ],
+      },
+    });
+    const campo = { campo: 'etapa', operador: 'igual', valor: 'x' };
+    const w = await montarEditor({
+      ...USUARIO,
+      rascunho: {
+        nos: [
+          ...USUARIO.rascunho.nos,
+          {
+            id: 'n2',
+            tipo: 'se',
+            config: { rotulo: 'Cadastro ok?', condicoes: [campo] },
+            posicao: { x: 0, y: 0 },
+          },
+          {
+            id: 'n3',
+            tipo: 'se',
+            config: { condicoes: [campo] },
+            posicao: { x: 0, y: 0 },
+          },
+        ],
+        setas: [],
+      },
+    });
+    const [nomeDado, doCampo] = w.findAll('[data-testid="execucao-recente"]');
+    expect(nomeDado.text()).toContain('Failed at Cadastro ok?');
+    expect(doCampo.text()).toContain('Failed at Stage');
   });
 });

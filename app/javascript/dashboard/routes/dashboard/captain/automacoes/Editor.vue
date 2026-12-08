@@ -15,6 +15,7 @@ import {
   AVISO,
   CHIP,
   CHIP_20,
+  CHIP_NEUTRO,
   FOCO_ANEL,
   MENU,
   TEXTO_META,
@@ -23,7 +24,6 @@ import {
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
   adicionarPasso,
-  chaveDoTipo,
   duplicarPasso,
   estadoDaChave,
   gatilhoInfo,
@@ -33,6 +33,7 @@ import {
   podarSetas,
   quando,
   resumoDaExecucao,
+  tituloDoPasso,
   trocarConfig,
 } from './fluxo';
 import { useFluxoEditor } from './useFluxoEditor';
@@ -212,6 +213,10 @@ const abrirPaleta = id => {
   setaInserir.value = null;
   paleta.value = true;
 };
+const fecharPaleta = () => {
+  paleta.value = false;
+  setaInserir.value = null;
+};
 const abrirPaletaNaSeta = id => {
   setaInserir.value = id;
   paleta.value = true;
@@ -288,7 +293,7 @@ const irAoPrimeiroErro = () => {
   quadro.value?.centralizar?.(id);
 };
 // re-render devolve ao campo (nome) o valor salvo
-// (o contador remonta o painel: limite/hoje chegam como os mesmos primitivos e o :value do campo não se reaplicaria)
+// (o contador remonta só o LimitePorDia: limite/hoje chegam como os mesmos primitivos e o :value do campo não se reaplicaria)
 const desfeitos = ref(0);
 const desfazerCampos = () => {
   fluxo.value = { ...fluxo.value };
@@ -356,6 +361,10 @@ const desligada = computed(
   () =>
     !somenteLeitura.value && Boolean(fluxo.value?.versao) && !fluxo.value?.ativo
 );
+// ao entrar em Desligada o quadro apaga (50%): nada fica selecionado (prompt-v7:2105)
+watch(desligada, v => {
+  if (v) selecionado.value = null;
+});
 
 // Execuções recentes: ícone por status e resumo de uma linha
 const ICONE_EXEC = {
@@ -365,19 +374,14 @@ const ICONE_EXEC = {
 };
 const iconeExec = status =>
   ICONE_EXEC[status] || 'i-lucide-circle-dashed text-n-slate-10';
-// mesma regra do título do NoPasso; passo que não existe mais cai no nome do tipo
-const tituloDoPasso = (id, tipo) => {
-  const no = nodes.value.find(n => n.id === id);
-  return (
-    no?.data.config?.rotulo ||
-    t(`${K}.${chaveDoTipo(tipo, no?.data.config || {})}`)
-  );
-};
+// mesma regra do título do NoPasso (fluxo.js); passo que não existe mais cai no nome do tipo
+const nomeDoPasso = (id, tipo) =>
+  tituloDoPasso(tipo, nodes.value.find(n => n.id === id)?.data.config, t);
 const resumoExec = ex => {
   const r = resumoDaExecucao(ex);
   const texto = {
     FALHOU_EM: () =>
-      t(`${K}.EXEC_RESUMO.FALHOU_EM`, { passo: tituloDoPasso(r.no, r.tipo) }),
+      t(`${K}.EXEC_RESUMO.FALHOU_EM`, { passo: nomeDoPasso(r.no, r.tipo) }),
     CONCLUIDA: () => t(`${K}.EXEC_RESUMO.CONCLUIDA`, { n: r.n }),
     ESPERANDO: () =>
       t(`${K}.EXECUCAO.ESPERANDO_ATE`, { quando: quando(r.quando) }),
@@ -418,7 +422,7 @@ const resumoExec = ex => {
           @change="mudarNome($event.target.value)"
         />
         <template v-if="somenteLeitura">
-          <span :class="[CHIP_20, TOM.slate]">
+          <span :class="CHIP_NEUTRO">
             {{ t(`${K}.EDITOR.SOMENTE_LEITURA`) }}
           </span>
           <span
@@ -432,7 +436,7 @@ const resumoExec = ex => {
           <span
             v-if="fluxo.fixa"
             data-testid="sistema-fixa"
-            :class="[CHIP_20, TOM.slate]"
+            :class="CHIP_NEUTRO"
             :title="t(`${K}.SISTEMA.FIXA_DICA`)"
           >
             {{ t(`${K}.SELO.REGRA_FIXA`) }}
@@ -448,8 +452,8 @@ const resumoExec = ex => {
         <template v-else>
           <span
             v-if="fluxo.versao"
-            :class="CHIP_20"
-            class="bg-n-sunken font-mono text-n-slate-11"
+            :class="CHIP_NEUTRO"
+            class="font-mono"
             :title="t(`${K}.EDITOR.SELO_VERSAO`)"
           >
             {{ `v${fluxo.versao}` }}
@@ -462,8 +466,7 @@ const resumoExec = ex => {
           </span>
           <span
             v-else
-            :class="CHIP_20"
-            class="bg-n-sunken text-n-slate-11"
+            :class="CHIP_NEUTRO"
             :title="
               estadoRascunho === 'nunca'
                 ? t(`${K}.EDITOR.SELO_NUNCA_TITULO`)
@@ -477,11 +480,7 @@ const resumoExec = ex => {
               )
             }}
           </span>
-          <span
-            :class="CHIP_20"
-            class="bg-n-sunken text-n-slate-11"
-            :title="t(`${K}.EDITOR.SO_ADMIN_TITULO`)"
-          >
+          <span :class="CHIP_NEUTRO" :title="t(`${K}.EDITOR.SO_ADMIN_TITULO`)">
             <i class="i-lucide-lock size-3" />
             {{ t(`${K}.EDITOR.SO_ADMIN`) }}
           </span>
@@ -677,11 +676,7 @@ const resumoExec = ex => {
           :somente-leitura="somenteLeitura"
           :selecionado="selecionado"
           :erros="textosErro"
-          :limite="
-            fluxo.limite_dia
-              ? { limite: fluxo.limite_dia, hoje: fluxo.hoje ?? 0 }
-              : null
-          "
+          :limite="limitePainel"
           :entrou="entrou"
           @selecionar="id => (selecionado = somenteLeitura ? null : id)"
           @conectar="conectar"
@@ -696,7 +691,7 @@ const resumoExec = ex => {
           :alvo="alvoGatilho"
           :so-com-saida="Boolean(setaInserir)"
           @escolher="adicionar"
-          @fechar="paleta = false"
+          @fechar="fecharPaleta"
         />
         <div
           v-if="errosGerais.length || (mostrarErros && nosComErro.size)"
@@ -716,13 +711,14 @@ const resumoExec = ex => {
       >
         <PainelPasso
           v-if="noSelecionado"
-          :key="`${noSelecionado.id}-${desfeitos}`"
+          :key="noSelecionado.id"
           :no="noSelecionado"
           :erros="errosDoNo"
           :alvo="alvoGatilho"
           :campos-com-erro="camposComErro"
           :publicado="Boolean(fluxo.versao)"
           :limite="limitePainel"
+          :desfeitos="desfeitos"
           @fechar="selecionado = null"
           @update:limite="mudarLimite"
           @update:config="mudarConfig"
@@ -763,7 +759,7 @@ const resumoExec = ex => {
                 type="button"
                 data-testid="execucao-recente"
                 :class="FOCO_ANEL"
-                class="flex min-h-12 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-n-alpha-1"
+                class="flex min-h-12 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-n-hover"
                 @click="abrirExecucao(ex.id)"
               >
                 <i class="size-4 shrink-0" :class="iconeExec(ex.status)" />
@@ -778,6 +774,7 @@ const resumoExec = ex => {
                   </span>
                 </span>
                 <time
+                  :datetime="ex.created_at"
                   class="whitespace-nowrap font-mono text-xs tabular-nums text-n-slate-10"
                 >
                   {{ quando(ex.created_at) }}

@@ -13,6 +13,7 @@ import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIn
 import {
   AVISO,
   CHIP_20,
+  CHIP_NEUTRO,
   FOCO_ANEL,
   TEXTO_META,
   TEXTO_TITULO,
@@ -25,6 +26,7 @@ import {
   intervaloExecucao,
   paraVueFlow,
   quando,
+  tituloDoPasso,
 } from './fluxo';
 import Quadro from './Quadro.vue';
 
@@ -84,8 +86,8 @@ onMounted(async () => {
     nodes.value = vf.nodes;
     edges.value = vf.edges.map(ed =>
       acesas.has(ed.id)
-        ? { ...ed, class: 'aceso', data: { ...ed.data, seguido: true } }
-        : { ...ed, class: 'apagado', data: { ...ed.data, apagado: true } }
+        ? { ...ed, data: { ...ed.data, seguido: true } }
+        : { ...ed, data: { ...ed.data, apagado: true } }
     );
   } catch (err) {
     erro.value = true;
@@ -103,10 +105,8 @@ const noDe = id => (exec.value?.grafo?.nos || []).find(n => n.id === id);
 const tituloLinha = linha => {
   if (linha.no === 'cancelado') return t(`${K}.EXECUCAO.CANCELADO`);
   const no = noDe(linha.no);
-  if (no?.config?.rotulo) return no.config.rotulo;
-  if (linha.tipo === 'gatilho')
-    return t(`${K}.GATILHOS.${no?.config?.tipo}`, t(`${K}.PASSOS.gatilho`));
-  return PASSOS[linha.tipo] ? t(`${K}.PASSOS.${linha.tipo}`) : linha.tipo;
+  if (!PASSOS[linha.tipo] && !no?.config?.rotulo) return linha.tipo;
+  return tituloDoPasso(linha.tipo, no?.config, t);
 };
 // gatilho: o resumo é a chave do gatilho — traduz, e some se repete o título
 const resumoLinha = linha => {
@@ -188,19 +188,15 @@ const verConversa = () =>
           {{ t(`${K}.STATUS.${exec.status}`) }}
         </span>
         <span
-          :class="CHIP_20"
-          class="bg-n-sunken font-mono text-n-slate-11"
+          :class="CHIP_NEUTRO"
+          class="font-mono"
           :title="t(`${K}.EXECUCAO.VERSAO_DICA`)"
           >{{ versaoRotulo }}</span
         >
         <span class="font-mono text-xs tabular-nums text-n-slate-10">{{
           periodo
         }}</span>
-        <span
-          :class="CHIP_20"
-          class="bg-n-sunken text-n-slate-11"
-          :title="t(`${K}.EXECUCAO.SO_LEITURA_DICA`)"
-        >
+        <span :class="CHIP_NEUTRO" :title="t(`${K}.EXECUCAO.SO_LEITURA_DICA`)">
           <i class="i-lucide-eye size-3" />
           {{ t(`${K}.EXECUCAO.SO_LEITURA`) }}
         </span>

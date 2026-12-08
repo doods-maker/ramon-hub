@@ -180,8 +180,45 @@ describe('Execução de fluxo', () => {
       falhou: false,
     });
     expect(q.props('edges').find(e => e.id === 'n1:s')).toMatchObject({
-      class: 'aceso',
       data: { seguido: true },
     });
+  });
+
+  it('seta fora da trilha recebe data.apagado (e só ela)', async () => {
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: {
+        ...base,
+        grafo: {
+          nos: [
+            ...GRAFO.nos,
+            { id: 'n3', tipo: 'parar', config: {}, posicao: { x: 0, y: 280 } },
+          ],
+          setas: [...GRAFO.setas, { de: 'n2', saida: 's', para: 'n3' }],
+        },
+      },
+    });
+    const w = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    const edges = w.findComponent({ name: 'Quadro' }).props('edges');
+    expect(edges.find(e => e.id === 'n2:s').data).toEqual({ apagado: true });
+    expect(edges.find(e => e.id === 'n1:s').data.apagado).toBeUndefined();
+  });
+
+  it('falhou com trilha vazia: a trilha mostra só o "Fim"', async () => {
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: {
+        ...base,
+        ensaio: false,
+        status: 'falhou',
+        erro: 'boom',
+        trilha: [],
+      },
+    });
+    const w = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    expect(w.findAll('[data-testid="trilha-item"]')).toHaveLength(0);
+    expect(w.find('[data-testid="trilha-fim"]').exists()).toBe(true);
   });
 });
