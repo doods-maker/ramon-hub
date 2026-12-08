@@ -1,5 +1,5 @@
 <script setup>
-// Mês do Planner: 7 colunas (sáb/dom com metade da largura), buraco tracejado por horário
+// Mês do Planner: 7 colunas (sáb/dom com metade da largura, nunca abaixo de 3.5rem), buraco tracejado por horário
 // vazio, slot cheio com status e a linha do Story. Soltar peça do "Sem data" no buraco liga os dois.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -50,7 +50,7 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
     <div
       v-for="(semana, i) in semanas"
       :key="i"
-      class="grid grid-cols-[repeat(5,minmax(0,2fr))_repeat(2,minmax(0,1fr))]"
+      class="grid grid-cols-[repeat(5,minmax(0,2fr))_repeat(2,minmax(3.5rem,1fr))]"
     >
       <template v-if="i === 0">
         <div

@@ -18,6 +18,7 @@ import {
   opcoesDoSlot,
   tituloDoSlot,
   estadoRoteiro,
+  temTemaOuRoteiro,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -219,6 +220,13 @@ describe('planner', () => {
 });
 
 describe('titulo e estado do roteiro do horario', () => {
+  it('temTemaOuRoteiro: tema próprio, roteiro ou gravado', () => {
+    expect(temTemaOuRoteiro({ tema: 'BPC' })).toBe(true);
+    expect(temTemaOuRoteiro({ roteiro: 'R' })).toBe(true);
+    expect(temTemaOuRoteiro({ gravado: true })).toBe(true);
+    expect(temTemaOuRoteiro({ tema: 'Pauta livre', roteiro: ' ' })).toBe(false);
+  });
+
   it('tituloDoSlot devolve o tema, exceto vazio ou Pauta livre', () => {
     expect(tituloDoSlot({ tema: 'BPC' })).toBe('BPC');
     expect(tituloDoSlot({ tema: 'Pauta livre' })).toBeNull();

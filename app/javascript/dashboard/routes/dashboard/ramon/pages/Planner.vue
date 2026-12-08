@@ -274,7 +274,7 @@ onMounted(() => {
     />
     <div
       v-else-if="dados"
-      class="grid items-start gap-4 lg:grid-cols-[1fr_260px]"
+      class="grid items-start gap-4 xl:grid-cols-[1fr_260px]"
     >
       <VisaoMes
         v-if="visao === 'mes'"
