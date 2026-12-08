@@ -194,6 +194,7 @@ describe('rastro da IA', () => {
         'min-h-5',
         'gap-1.5',
         'mt-3',
+        'mb-0',
       ])
     );
     expect(w.findComponent(AvatarDaMensagem).props()).toMatchObject({

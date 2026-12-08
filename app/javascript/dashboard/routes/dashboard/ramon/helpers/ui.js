@@ -133,7 +133,8 @@ export const EVENTO_IA =
   'inline-flex min-h-5 max-w-full items-center justify-center gap-1.5 text-center text-xs leading-4 text-n-slate-11';
 
 // Rastro da IA (P17): a linha soma mt-3 ao EVENTO_IA (só o rastro; o container da atividade já tem mb-3).
-export const RASTRO_LINHA = `${EVENTO_IA} mt-3`;
+// mb-0: o `p {}` global do _base.scss põe margin-bottom 8 e empurrava o cartão para 24.
+export const RASTRO_LINHA = `${EVENTO_IA} mt-3 mb-0`;
 export const RASTRO_CHECK =
   'i-lucide-check size-3 shrink-0 text-[rgb(var(--ramon-ia-check))]';
 export const RASTRO_SPINNER =
