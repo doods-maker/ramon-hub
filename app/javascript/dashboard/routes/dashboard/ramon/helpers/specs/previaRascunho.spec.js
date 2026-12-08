@@ -46,6 +46,26 @@ describe('cardsDoRascunho', () => {
     expect(c.linhas.map(l => l.valor)).toEqual(['erro', 'certo']);
   });
 
+  it('contraste: bloco m_ inteiro e depois o v_', () => {
+    const [c] = cardsDoRascunho({
+      cards: ['contraste'],
+      fields: {
+        v_base: 'base',
+        v_texto: 'certo',
+        m_texto: 'erro',
+        v_rotulo: 'O CERTO',
+        m_rotulo: 'ERRO COMUM',
+      },
+    });
+    expect(c.linhas.map(l => l.valor)).toEqual([
+      'ERRO COMUM',
+      'erro',
+      'O CERTO',
+      'certo',
+      'base',
+    ]);
+  });
+
   it('estatico vira 1 card', () => {
     const cards = cardsDoRascunho({
       fields: { est_titulo: 'E', est_corpo: 'x' },

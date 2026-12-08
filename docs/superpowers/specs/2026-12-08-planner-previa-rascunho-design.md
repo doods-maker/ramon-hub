@@ -28,7 +28,7 @@ Hoje a gaveta lista os campos crus de `conteudo.fields` (`l_nota`, `v_base`…) 
   - texto: `sub`, `corpo`, `texto`, `callout`;
   - item: `item1`…`itemN`, na ordem numérica;
   - nota: `nota`, `num`, `num_label`, `base`.
-  - Ordem dentro do card: kicker → título → texto → item → nota.
+  - Ordem dentro do card: kicker → título → texto → item → nota; o contraste mantém o bloco `m_` inteiro antes do bloco `v_`.
 - **Campos que não aparecem:** os `*_marca` (palavra destacada, só para a arte) e os campos vazios.
 - **Tela:**
   - título de cada card "Card {n} · {tipo}" (i18n);

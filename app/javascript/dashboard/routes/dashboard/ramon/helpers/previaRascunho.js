@@ -37,6 +37,7 @@ const ler = chave => {
     sufixo,
     papel: item ? 'item' : PAPEL[sufixo] || 'texto',
     num: item ? Number(item[1]) : 0,
+    grupo: prefixo === 'v' ? 1 : 0, // contraste: bloco m_ antes do v_
   };
 };
 
@@ -51,6 +52,7 @@ export const cardsDoRascunho = conteudo => {
       papel: c.papel,
       valor: valor.trim(),
       num: c.num,
+      grupo: c.grupo,
     });
   });
   const tem = tipo => Object.values(grupos).some(g => g.tipo === tipo);
@@ -80,6 +82,7 @@ export const cardsDoRascunho = conteudo => {
         .map((l, i) => ({ ...l, i }))
         .sort(
           (a, b) =>
+            a.grupo - b.grupo ||
             ORDEM.indexOf(a.papel) - ORDEM.indexOf(b.papel) ||
             a.num - b.num ||
             a.i - b.i
