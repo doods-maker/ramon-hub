@@ -2331,6 +2331,19 @@
       "TICKER": "{closer} closed {lead} — {value} · {benefit}",
       "STALE": "out of date for {min} min"
     },
+    "CABECALHO": {
+      "ETAPA": {
+        "ARIA": "Stage: {etapa}. Change stage",
+        "BUSCAR": "Search stage…",
+        "FUNIL": "Sales funnel",
+        "PEDE_VALOR": "asks value",
+        "PEDE_MOTIVO": "asks reason",
+        "AVANCAR": "Move to {etapa}",
+        "ULTIMA": "{etapa} is the last stage",
+        "MENU_ARIA": "Change stage",
+        "VAZIO": "No stage"
+      }
+    },
     "IA_CONVERSA": {
       "BTN": "AI: {perfil} ({origem}) · {etapa}",
       "BTN_SEM_ETAPA": "AI: {perfil} ({origem})",

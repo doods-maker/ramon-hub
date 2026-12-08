@@ -2322,6 +2322,19 @@
       "TICKER": "{closer} fechou {lead} — {value} · {benefit}",
       "STALE": "desatualizado há {min} min"
     },
+    "CABECALHO": {
+      "ETAPA": {
+        "ARIA": "Etapa: {etapa}. Trocar etapa",
+        "BUSCAR": "Buscar etapa…",
+        "FUNIL": "Funil Comercial",
+        "PEDE_VALOR": "pede valor",
+        "PEDE_MOTIVO": "pede motivo",
+        "AVANCAR": "Avançar para {etapa}",
+        "ULTIMA": "{etapa} é a última etapa",
+        "MENU_ARIA": "Trocar etapa",
+        "VAZIO": "Nenhuma etapa"
+      }
+    },
     "IA_CONVERSA": {
       "BTN": "IA: {perfil} ({origem}) · {etapa}",
       "BTN_SEM_ETAPA": "IA: {perfil} ({origem})",
