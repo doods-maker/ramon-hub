@@ -219,6 +219,15 @@ const SISTEMA = Object.entries(DESENHOS_SISTEMA).map(([arquivo, d], i) => {
   };
 });
 // P16: o exemplo do mockup (automacoes.html), com nó de 440.
+const TEXTO_PEDIR_DOCUMENTOS = `Oi, {nome}! Aqui é da Ramon Antonio Advogados. Recebemos o seu contrato assinado, obrigado pela confiança.
+
+Para começarmos, precisamos destes documentos:
+• RG ou CNH
+• Comprovante de residência
+• CAT, se você tiver
+• Laudos e atestados do acidente
+
+Pode mandar foto por aqui mesmo.`;
 const MOCKUP = {
   largura_no: 440,
   nos: [
@@ -238,7 +247,10 @@ const MOCKUP = {
     no(
       'n3',
       'rascunho_texto',
-      { rotulo: 'Pedir documentos do auxílio-acidente', texto: 'Oi, {nome}!' },
+      {
+        rotulo: 'Pedir documentos do auxílio-acidente',
+        texto: TEXTO_PEDIR_DOCUMENTOS,
+      },
       0,
       311
     ),
@@ -421,6 +433,10 @@ const NOMES_LISTA = [
     '2026-11-15T11:32:00',
   ],
 ];
+// versão de cada linha, na ordem do mockup (null = nunca publicado)
+const VERSOES_LISTA = [3, 6, 2, 1, 4, null, 2, 3, 1, 2, 1, 2];
+const hojeAs = (h, m) =>
+  new Date(new Date().setHours(h, m, 0, 0)).toISOString();
 const ultimaLista = u => {
   if (u === null) return null;
   return typeof u === 'string' ? new Date(u).toISOString() : atras(u);
@@ -431,17 +447,18 @@ const LISTA_MOCKUP = NOMES_LISTA.map(([nome, gatilho, hoje, u], i) => ({
   nome,
   gatilho_tipo: gatilho,
   hoje,
-  versao: gatilho === 'lead_ganho' ? null : 1 + (i % 4),
+  versao: VERSOES_LISTA[i],
   ativo: !['lead_ganho', 'lead_perdido', 'conversa_resolvida'].includes(
     gatilho
   ),
   falharam_24h: gatilho === 'documento_recebido' ? 1 : 0,
   esperando: 0,
-  // "Documento recebido": hoje 09:40
+  // "Documento recebido": hoje 09:40; "Lead parado": hoje 08:00 (a rotina das 8h)
   ultima_em:
-    gatilho === 'documento_recebido'
-      ? new Date(new Date().setHours(9, 40, 0, 0)).toISOString()
-      : ultimaLista(u),
+    {
+      documento_recebido: hojeAs(9, 40),
+      lead_parado: hojeAs(8, 0),
+    }[gatilho] ?? ultimaLista(u),
 }));
 const API = {
   ramon_fluxos: {
@@ -595,6 +612,30 @@ store.commit(`theses/${types.SET_THESES}`, [
   { id: 1, name: 'Auxílio-acidente', position: 0 },
 ]);
 
+// o Editor ignora ?no=, então o passo abre por clique no nó do quadro
+const clicaNoNo = id =>
+  setTimeout(
+    () =>
+      document.querySelector(`.vue-flow__node[data-id="${id}"] > *`)?.click(),
+    3000
+  );
+// Cada Variant começa do zero: o estado do módulo (rota, FLUXO, API) não vaza de uma para outra.
+const INICIAL = {
+  rota: { params: { ...rota.params }, query: { ...rota.query } },
+  fluxo: structuredClone(FLUXO),
+  lista: API.ramon_fluxos,
+  fluxo21: API['ramon_fluxos/21'],
+};
+const parte = fn => () => {
+  Object.assign(rota, {
+    params: { ...INICIAL.rota.params },
+    query: { ...INICIAL.rota.query },
+  });
+  Object.assign(FLUXO, structuredClone(INICIAL.fluxo));
+  API.ramon_fluxos = INICIAL.lista;
+  API['ramon_fluxos/21'] = INICIAL.fluxo21;
+  return fn?.();
+};
 const comNo = id => () => {
   rota.query = { no: id };
 };
@@ -610,14 +651,9 @@ const posContrato = ajusta => () => {
 const trocaPasso = (id, tipo, config) => passo => {
   Object.assign(passo(id), { tipo, config });
 };
-// o Editor ignora ?no=, então o passo abre por clique no nó do quadro
 const abrePasso = (id, ajusta) => () => {
   posContrato(ajusta)();
-  setTimeout(
-    () =>
-      document.querySelector(`.vue-flow__node[data-id="${id}"] > *`)?.click(),
-    3000
-  );
+  clicaNoNo(id);
 };
 const clicarEm = texto => () =>
   setTimeout(
@@ -668,14 +704,7 @@ const fluxo21 = (extra, ajusta, clicaNo) => () => {
   ajusta?.(rascunho);
   API['ramon_fluxos/21'] = { ...FLUXO_MOCKUP, rascunho, ...extra };
   rota.params.fluxoId = '21';
-  if (clicaNo)
-    setTimeout(
-      () =>
-        document
-          .querySelector(`.vue-flow__node[data-id="${clicaNo}"] > *`)
-          ?.click(),
-      3000
-    );
+  if (clicaNo) clicaNoNo(clicaNo);
 };
 const comErro = g => {
   Object.assign(
@@ -697,72 +726,74 @@ const executada = () => {
 
 <template>
   <Story title="Captain/Automações" :layout="{ type: 'single', iframe: true }">
-    <Variant title="lista" :init-state="listaMockup">
+    <Variant title="lista" :init-state="parte(listaMockup)">
       <div class="h-screen"><Lista /></div>
     </Variant>
-    <Variant title="automacoes" :init-state="fluxo21({}, null, 'n3')">
+    <Variant title="automacoes" :init-state="parte(fluxo21({}, null, 'n3'))">
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="erro" :init-state="fluxo21(ERRO, comErro, 'n5')">
+    <Variant title="erro" :init-state="parte(fluxo21(ERRO, comErro, 'n5'))">
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="desligada" :init-state="fluxo21({ ativo: false })">
+    <Variant title="desligada" :init-state="parte(fluxo21({ ativo: false }))">
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="executada" :init-state="executada">
+    <Variant title="executada" :init-state="parte(executada)">
       <div class="h-screen"><Execucao /></div>
     </Variant>
-    <Variant title="limite-quando" :init-state="fluxo21({}, null, 'n1')">
+    <Variant title="limite-quando" :init-state="parte(fluxo21({}, null, 'n1'))">
       <div class="h-screen"><Editor /></div>
     </Variant>
     <Variant
       title="nome-longo"
-      :init-state="fluxo21({ ...ERRO, nome: NOME_LONGO }, comErro)"
+      :init-state="parte(fluxo21({ ...ERRO, nome: NOME_LONGO }, comErro))"
     >
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="Lista">
+    <Variant title="Lista" :init-state="parte()">
       <div class="h-screen"><Lista /></div>
     </Variant>
-    <Variant title="Novo" :init-state="clicarEm('Novo fluxo')">
+    <Variant title="Novo" :init-state="parte(clicarEm('Novo fluxo'))">
       <div class="h-screen"><Lista /></div>
     </Variant>
-    <Variant title="Editor" :init-state="comNo('n7')">
+    <Variant title="Editor" :init-state="parte(comNo('n7'))">
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="Paleta" :init-state="clicarEm('Adicionar passo')">
+    <Variant title="Paleta" :init-state="parte(clicarEm('Adicionar passo'))">
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="PosContrato" :init-state="posContrato()">
+    <Variant title="PosContrato" :init-state="parte(posContrato())">
       <div class="h-screen"><Editor /></div>
     </Variant>
     <Variant
       title="AntigoAlto"
       :init-state="
-        () => {
+        parte(() => {
           posContrato(passo => {
             passo('n2').config.texto = '';
           })();
           Object.assign(FLUXO, { versao: null, ativo: false });
           clicarEm('Publicar')();
-        }
+        })
       "
     >
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="PaletaB2b" :init-state="paletaAoFim">
+    <Variant title="PaletaB2b" :init-state="parte(paletaAoFim)">
       <div class="h-screen"><Editor /></div>
     </Variant>
     <Variant
       title="PainelIa"
       :init-state="
-        abrePasso(
-          'n6',
-          trocaPasso('n6', 'rascunho_ia', {
-            rotulo: 'Lembrete dos documentos',
-            instrucao:
-              'Lembre {nome}, com gentileza, dos documentos que ainda faltam. Não prometa resultado nem prazo.',
-          })
+        parte(
+          abrePasso(
+            'n6',
+            trocaPasso('n6', 'rascunho_ia', {
+              rotulo: 'Lembrete dos documentos',
+              instrucao:
+                'Lembre {nome}, com gentileza, dos documentos que ainda faltam. Não prometa resultado nem prazo.',
+            })
+          )
         )
       "
     >
@@ -771,14 +802,16 @@ const executada = () => {
     <Variant
       title="PainelSkill"
       :init-state="
-        abrePasso(
-          'n6',
-          trocaPasso('n6', 'rodar_skill', {
-            rotulo: 'Resumir documentos',
-            assistente_id: 1,
-            skill_id: 31,
-            instrucao: 'Resuma os documentos que {nome} enviou.',
-          })
+        parte(
+          abrePasso(
+            'n6',
+            trocaPasso('n6', 'rodar_skill', {
+              rotulo: 'Resumir documentos',
+              assistente_id: 1,
+              skill_id: 31,
+              instrucao: 'Resuma os documentos que {nome} enviou.',
+            })
+          )
         )
       "
     >
@@ -787,16 +820,18 @@ const executada = () => {
     <Variant
       title="PainelAdvbox"
       :init-state="
-        abrePasso(
-          'n3',
-          trocaPasso('n3', 'advbox', {
-            rotulo: 'Tarefa no ADVBOX',
-            acao: 'tarefa',
-            tipo_tarefa_id: 21,
-            responsavel_id: 11,
-            prazo_dias: 2,
-            descricao: 'Conferir os documentos enviados por {nome}.',
-          })
+        parte(
+          abrePasso(
+            'n3',
+            trocaPasso('n3', 'advbox', {
+              rotulo: 'Tarefa no ADVBOX',
+              acao: 'tarefa',
+              tipo_tarefa_id: 21,
+              responsavel_id: 11,
+              prazo_dias: 2,
+              descricao: 'Conferir os documentos enviados por {nome}.',
+            })
+          )
         )
       "
     >
@@ -805,12 +840,14 @@ const executada = () => {
     <Variant
       title="PainelWebhook"
       :init-state="
-        abrePasso(
-          'n7',
-          trocaPasso('n7', 'webhook', {
-            rotulo: 'Avisar o n8n',
-            url: 'https://n8n.exemplo.com.br/webhook/pos-contrato',
-          })
+        parte(
+          abrePasso(
+            'n7',
+            trocaPasso('n7', 'webhook', {
+              rotulo: 'Avisar o n8n',
+              url: 'https://n8n.exemplo.com.br/webhook/pos-contrato',
+            })
+          )
         )
       "
     >
@@ -819,42 +856,47 @@ const executada = () => {
     <Variant
       title="GatilhoRelogio"
       :init-state="
-        abrePasso(
-          'n1',
-          trocaPasso('n1', 'gatilho', {
-            tipo: 'lead_parado',
-            dias: 3,
-            hora: '11:00',
-          })
+        parte(
+          abrePasso(
+            'n1',
+            trocaPasso('n1', 'gatilho', {
+              tipo: 'lead_parado',
+              dias: 3,
+              hora: '11:00',
+            })
+          )
         )
       "
     >
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="DoSistema" :init-state="abaSistema">
+    <Variant title="DoSistema" :init-state="parte(abaSistema)">
       <div class="h-screen"><Lista /></div>
     </Variant>
     <Variant
       title="SistemaLembretes"
-      :init-state="abreSistema('lembretes_reuniao')"
+      :init-state="parte(abreSistema('lembretes_reuniao'))"
     >
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="SistemaAvisos" :init-state="abreSistema('avisos_painel')">
+    <Variant
+      title="SistemaAvisos"
+      :init-state="parte(abreSistema('avisos_painel'))"
+    >
       <div class="h-screen"><Editor /></div>
     </Variant>
     <Variant
       v-for="f in SISTEMA"
       :key="f.sistema_chave"
       :title="`Ficha ${f.sistema_chave}`"
-      :init-state="abreSistema(f.sistema_chave)"
+      :init-state="parte(abreSistema(f.sistema_chave))"
     >
       <div class="h-screen"><Editor /></div>
     </Variant>
-    <Variant title="RodarFluxo" :init-state="rodarFluxo">
+    <Variant title="RodarFluxo" :init-state="parte(rodarFluxo)">
       <RodarFluxo :alvo="{ lead_id: 231 }" />
     </Variant>
-    <Variant title="Execucao">
+    <Variant title="Execucao" :init-state="parte()">
       <div class="h-screen"><Execucao /></div>
     </Variant>
   </Story>
