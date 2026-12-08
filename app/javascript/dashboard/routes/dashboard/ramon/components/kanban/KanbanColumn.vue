@@ -1,11 +1,12 @@
 <script setup>
-import { ref, watch, computed, onMounted, onUnmounted } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Draggable from 'vuedraggable';
 import { useStore } from 'dashboard/composables/store';
 import { DEFAULT_STAGE_COLOR, slaApplies } from '../../helpers/stage';
 import { brlCompact } from '../../helpers/currency';
 import { prescriptionInfo } from '../../helpers/prescription';
+import { useRelogio } from '../../composables/useRelogio';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LeadCard from './LeadCard.vue';
 import StageHeaderMenu from './StageHeaderMenu.vue';
@@ -88,15 +89,8 @@ const prescribingMonthly = computed(() =>
   }, 0)
 );
 
-// Relógio de 30s: o "fora do SLA" atravessa o due_at sem esperar re-fetch.
-const now = ref(Date.now());
-let slaTimer = null;
-onMounted(() => {
-  slaTimer = setInterval(() => {
-    now.value = Date.now();
-  }, 30000);
-});
-onUnmounted(() => clearInterval(slaTimer));
+// Relógio do quadro: o "fora do SLA" atravessa o due_at sem re-fetch.
+const agora = useRelogio();
 
 // Mesma regra do card: só a etapa de entrada conta "fora do SLA".
 const slaBreachedCount = computed(() => {
@@ -106,7 +100,7 @@ const slaBreachedCount = computed(() => {
     lead =>
       lead.sla?.due_at &&
       !lead.sla.replied_at &&
-      new Date(lead.sla.due_at).getTime() < now.value
+      new Date(lead.sla.due_at).getTime() < agora.value
   ).length;
 });
 

@@ -331,4 +331,11 @@ describe('KanbanColumn.vue', () => {
       expect(wrapper.find('[data-testid="column-empty"]').exists()).toBe(false);
     });
   });
+
+  it('a coluna não cria setInterval', () => {
+    const spy = vi.spyOn(window, 'setInterval');
+    mountColumn();
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
 });

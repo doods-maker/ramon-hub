@@ -14,6 +14,7 @@ import { CAMPO } from '../../helpers/ui';
 import { leadsToCsv } from '../../helpers/leadsCsv';
 import { mensagemErro } from '../../helpers/erro';
 import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
+import { provideRelogio } from '../../composables/useRelogio';
 import KanbanColumn from './KanbanColumn.vue';
 import KanbanFilters from './KanbanFilters.vue';
 import FilterChips from './FilterChips.vue';
@@ -457,6 +458,8 @@ watch(
   },
   { immediate: true }
 );
+
+provideRelogio();
 
 onMounted(() => {
   store.dispatch('leadConfig/get');

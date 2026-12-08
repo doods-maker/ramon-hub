@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
@@ -8,6 +8,7 @@ import { prescriptionInfo } from '../../helpers/prescription';
 import { contratoLimpoStatus } from '../../helpers/contratoLimpo';
 import { slaApplies } from '../../helpers/stage';
 import { nextActionInfo } from '../../helpers/nextAction';
+import { useRelogio } from '../../composables/useRelogio';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CARTAO, CHIP, TOM, FILETE, BOTAO_COMPACTO } from '../../helpers/ui';
 import TaskBellMenu from './TaskBellMenu.vue';
@@ -148,25 +149,18 @@ const stage = computed(() => {
   return stages.find(s => s.id === props.lead.lead_stage_id) || null;
 });
 
+const agora = useRelogio();
+
 // Idade na etapa em dias inteiros; "hoje" = 0d. null quando não há data.
 const daysInStage = computed(() => {
   const entered = props.lead.stage_entered_at;
   if (!entered) return null;
-  const diff = Date.now() - new Date(entered).getTime();
+  const diff = agora.value - new Date(entered).getTime();
   if (Number.isNaN(diff)) return null;
   return Math.max(0, Math.floor(diff / 86400000));
 });
 
-// SLA de 1º contato (mock 3a): relógio de 30s para o timer regressivo andar
-// sem re-fetch. Cleanup no unmounted (regra do fork para timers).
-const now = ref(Date.now());
-let slaTimer = null;
-onMounted(() => {
-  slaTimer = setInterval(() => {
-    now.value = Date.now();
-  }, 30000);
-});
-onUnmounted(() => clearInterval(slaTimer));
+// SLA de 1º contato: o relógio de 30s é do quadro (provideRelogio).
 
 // "41min" / "2h 47min" — mesmo formato do mock.
 const formatDuration = ms => {
@@ -191,9 +185,9 @@ const slaState = computed(() => {
       time: formatDuration(new Date(sla.replied_at).getTime() - startedAt),
     };
   }
-  if (now.value < due)
-    return { kind: 'within', time: formatDuration(due - now.value) };
-  return { kind: 'overdue', time: formatDuration(now.value - due) };
+  if (agora.value < due)
+    return { kind: 'within', time: formatDuration(due - agora.value) };
+  return { kind: 'overdue', time: formatDuration(agora.value - due) };
 });
 const slaOverdue = computed(() => slaState.value?.kind === 'overdue');
 
