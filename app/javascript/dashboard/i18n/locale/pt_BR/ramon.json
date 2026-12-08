@@ -3836,7 +3836,7 @@
         "TESTAR_CONTA": "Testar na conta…"
       },
       "NO": {
-        "SAI_RASCUNHO": "sai como rascunho",
+        "SAI_RASCUNHO": "Vai como rascunho: alguém da equipe envia.",
         "PARA": "para {etapas}",
         "QUALQUER_ETAPA": "qualquer mudança de etapa",
         "CAIXAS": "caixas: {caixas}",
@@ -3846,7 +3846,29 @@
         "QUALQUER_EVENTO": "qualquer evento",
         "ANTES_DA_REUNIAO": "{tempo} antes da reunião",
         "DESDE_CONVERSA": "{tempo} depois da criação da conversa",
-        "A_CADA": "a cada {n} min"
+        "A_CADA": "a cada {n} min",
+        "PARAR": "Encerra a execução aqui.",
+        "PARAR_OUTRO": "Nenhum caso bateu.",
+        "RODOU_AS": "Rodou às {hora}",
+        "FALHOU_AS": "Falhou às {hora}",
+        "SO_NA_CAIXA": "Só na caixa",
+        "SO_NAS_CAIXAS": "Só nas caixas",
+        "LIMITE": "até {limite} por dia · {hoje} hoje",
+        "NINGUEM": "Ninguém escolhido",
+        "PELA": "pela",
+        "CASOS": "{n} casos + outro",
+        "OPCOES": "Opções do passo",
+        "CONFIGURAR": "Configurar",
+        "ADICIONAR_FIM": "Adicionar passo no fim"
+      },
+      "SECAO": {
+        "QUANDO": "Quando",
+        "SE": "Se",
+        "ESCOLHA": "Escolha",
+        "ENTAO": "Então · {n}",
+        "SENAO": "Senão",
+        "CASO": "Caso · {rotulo}",
+        "OUTRO": "Outro"
       },
       "PAINEL": {
         "ROTULO": "Nome do passo (opcional)",

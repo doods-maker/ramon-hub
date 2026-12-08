@@ -81,6 +81,12 @@ describe('textos das automações', () => {
         erro: 'x',
         inicio: 'x',
         fim: 'x',
+        hoje: 1,
+        limite: 1,
+        rotulo: 'x',
+        gatilho: 'x',
+        passo: 'x',
+        hora: 'x',
       };
       const erros = [];
       folhas(textos).forEach(([chave]) => {

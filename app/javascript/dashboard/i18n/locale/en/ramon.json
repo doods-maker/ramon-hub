@@ -3846,7 +3846,7 @@
         "TESTAR_CONTA": "Test on the account…"
       },
       "NO": {
-        "SAI_RASCUNHO": "goes out as a draft",
+        "SAI_RASCUNHO": "Goes as a draft: someone on the team sends it.",
         "PARA": "to {etapas}",
         "QUALQUER_ETAPA": "any stage change",
         "CAIXAS": "inboxes: {caixas}",
@@ -3856,7 +3856,29 @@
         "QUALQUER_EVENTO": "any event",
         "ANTES_DA_REUNIAO": "{tempo} before the meeting",
         "DESDE_CONVERSA": "{tempo} after the conversation was created",
-        "A_CADA": "every {n} min"
+        "A_CADA": "every {n} min",
+        "PARAR": "Ends the run here.",
+        "PARAR_OUTRO": "No case matched.",
+        "RODOU_AS": "Ran at {hora}",
+        "FALHOU_AS": "Failed at {hora}",
+        "SO_NA_CAIXA": "Only in the inbox",
+        "SO_NAS_CAIXAS": "Only in the inboxes",
+        "LIMITE": "up to {limite} per day · {hoje} today",
+        "NINGUEM": "No one chosen",
+        "PELA": "by",
+        "CASOS": "{n} cases + other",
+        "OPCOES": "Step options",
+        "CONFIGURAR": "Configure",
+        "ADICIONAR_FIM": "Add step at the end"
+      },
+      "SECAO": {
+        "QUANDO": "When",
+        "SE": "If",
+        "ESCOLHA": "Choose",
+        "ENTAO": "Then · {n}",
+        "SENAO": "Else",
+        "CASO": "Case · {rotulo}",
+        "OUTRO": "Other"
       },
       "PAINEL": {
         "ROTULO": "Step name (optional)",
