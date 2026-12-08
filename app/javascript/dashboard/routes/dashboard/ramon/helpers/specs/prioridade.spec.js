@@ -13,7 +13,7 @@ describe('prioridade', () => {
     expect(ROTULO_PRIORIDADE).toEqual({
       urgent: 'Urgente',
       high: 'Alta',
-      medium: 'Média',
+      medium: 'M\u00E9dia',
       low: 'Baixa',
     });
   });

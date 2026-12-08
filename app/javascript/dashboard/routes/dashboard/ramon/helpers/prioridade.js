@@ -14,6 +14,6 @@ export const chavePrioridade = p =>
 export const ROTULO_PRIORIDADE = {
   urgent: 'Urgente',
   high: 'Alta',
-  medium: 'Média',
+  medium: 'M\u00E9dia',
   low: 'Baixa',
 };
