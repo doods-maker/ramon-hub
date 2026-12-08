@@ -541,3 +541,57 @@ describe('PainelPasso — texto inválido não derruba o resto da cadeia', () =>
     ).toBe(false);
   });
 });
+
+describe('PainelPasso — limite por dia', () => {
+  const GATILHO = {
+    id: 'n1',
+    data: { tipo: 'gatilho', config: { tipo: 'manual' } },
+  };
+  it('gatilho: "Limite por dia" depois dos campos do gatilho, com Hoje: 7 de 20 e as duas ajudas', () => {
+    const w = montarCom({ no: GATILHO, limite: { limite: 20, hoje: 7 } });
+    const campo = w.get('[data-testid="limite-dia"]');
+    expect(campo.element.value).toBe('20');
+    expect(w.text()).toContain('Daily limit');
+    expect(w.text()).toContain('Today: 7 of 20');
+    expect(w.text()).toContain('Empty = no limit.');
+    expect(w.text()).toContain('without publishing');
+    expect(campo.attributes('aria-describedby').split(' ')).toHaveLength(2);
+  });
+  it('mudar emite update:limite (30; vazio = null); 0 não emite e o campo volta a 20', async () => {
+    const w = montarCom({ no: GATILHO, limite: { limite: 20, hoje: 7 } });
+    const campo = w.get('[data-testid="limite-dia"]');
+    await campo.setValue('30'); // setValue já dispara input + change
+    await campo.setValue(''); // setValue já dispara input + change
+    expect(w.emitted('update:limite')).toEqual([[30], [null]]);
+    await campo.setValue('0'); // setValue já dispara input + change
+    expect(w.emitted('update:limite')).toHaveLength(2);
+    expect(campo.element.value).toBe('20');
+  });
+  it('"Só nestas caixas" em linhas de 32 com o ícone da caixa (pele .marcas)', () => {
+    const w = montarCom({
+      no: {
+        id: 'n1',
+        data: { tipo: 'gatilho', config: { tipo: 'conversa_criada' } },
+      },
+      limite: null,
+    });
+    const linha = w.get('[data-testid="marca-7"]');
+    expect(linha.classes()).toEqual(
+      expect.arrayContaining(['h-8', 'rounded-md'])
+    );
+    expect(linha.find('.i-lucide-inbox').exists()).toBe(true);
+  });
+  it('sem limite: "Hoje: 7" sem "de"; passo que não é gatilho não tem o bloco', () => {
+    expect(
+      montarCom({ no: GATILHO, limite: { limite: null, hoje: 7 } }).text()
+    ).toContain('Today: 7');
+    expect(
+      montarCom({
+        no: { id: 'n2', data: { tipo: 'nota_privada', config: {} } },
+        limite: { limite: 20, hoje: 7 },
+      })
+        .find('[data-testid="limite-dia"]')
+        .exists()
+    ).toBe(false);
+  });
+});

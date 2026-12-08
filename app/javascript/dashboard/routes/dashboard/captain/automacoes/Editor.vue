@@ -299,6 +299,7 @@ const salvarSeguro = async attrs => {
     desfazerCampos();
   }
 };
+const mudarLimite = valor => salvarSeguro({ limite_dia: valor });
 const mudarNome = nome =>
   nome.trim() ? salvarSeguro({ nome: nome.trim() }) : desfazerCampos();
 const clicarPublicar = async () => {
@@ -714,7 +715,9 @@ const resumoExec = ex => {
           :alvo="alvoGatilho"
           :campos-com-erro="camposComErro"
           :publicado="Boolean(fluxo.versao)"
+          :limite="{ limite: fluxo.limite_dia ?? null, hoje: fluxo.hoje ?? 0 }"
           @fechar="selecionado = null"
+          @update:limite="mudarLimite"
           @update:config="mudarConfig"
           @duplicar="duplicar"
           @excluir="excluirPasso"

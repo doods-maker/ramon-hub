@@ -334,4 +334,18 @@ describe('Editor — fluxo do usuário (pele LiderHub)', () => {
       ])
     );
   });
+  it('Limite por dia salva na hora (só limite_dia), sem publicar', async () => {
+    RamonFluxosAPI.update.mockClear();
+    RamonFluxosAPI.publicar.mockClear();
+    RamonFluxosAPI.update.mockResolvedValue({ data: { limite_dia: 30 } });
+    const w = await montarEditor(USUARIO);
+    w.findComponent({ name: 'Quadro' }).vm.$emit('selecionar', 'n1');
+    await flushPromises();
+    const campo = w.get('[data-testid="limite-dia"]');
+    await campo.setValue('30'); // setValue já dispara input + change
+    await flushPromises();
+    expect(RamonFluxosAPI.update).toHaveBeenCalledTimes(1);
+    expect(RamonFluxosAPI.update).toHaveBeenCalledWith(5, { limite_dia: 30 });
+    expect(RamonFluxosAPI.publicar).not.toHaveBeenCalled();
+  });
 });

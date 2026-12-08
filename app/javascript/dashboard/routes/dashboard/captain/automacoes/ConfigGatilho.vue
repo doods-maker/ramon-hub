@@ -4,7 +4,6 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
 import {
   CAMPO,
   AJUDA_CAMPO,
@@ -12,6 +11,7 @@ import {
   SELECT,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { GATILHOS, REGRAS_ADVBOX, gatilhoInfo } from './fluxo';
+import Chave from './Chave.vue';
 import ListaMarcar from './ListaMarcar.vue';
 import ConfigHorarioConta from './ConfigHorarioConta.vue';
 
@@ -83,6 +83,7 @@ const trocaTipo = tipo =>
       {{ t(`${K}.CAIXAS`) }}
       <ListaMarcar
         :opcoes="opcoesCaixas"
+        icone="i-lucide-inbox"
         :model-value="config.caixa_ids || []"
         @update:model-value="v => muda('caixa_ids', v)"
       />
@@ -221,7 +222,8 @@ const trocaTipo = tipo =>
       class="flex items-center justify-between border-t border-n-weak py-2 text-[13px] text-n-slate-12"
     >
       {{ t(`${K}.CANCELAR_ETAPA`) }}
-      <Switch
+      <Chave
+        :rotulo="t(`${K}.CANCELAR_ETAPA`)"
         :model-value="cancelar"
         @update:model-value="v => muda('cancelar_se_sair_da_etapa', v)"
       />

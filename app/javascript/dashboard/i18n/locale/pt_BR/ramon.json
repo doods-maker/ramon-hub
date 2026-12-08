@@ -4042,6 +4042,14 @@
         "CONTA_DIAS": "Em que dias",
         "CONTA_AJUDA": "Roda para a conta toda (não para um lead). Horário de São Paulo. Um fluxo novo começa no próximo horário."
       },
+      "LIMITE": {
+        "TITULO": "Limite por dia",
+        "POR_DIA": "execuções por dia",
+        "HOJE": "Hoje: {hoje} de {limite}",
+        "HOJE_SEM": "Hoje: {hoje}",
+        "AJUDA": "Chegou no limite, o fluxo não roda mais até a meia-noite. Testes com um lead não contam. Vazio = sem limite.",
+        "NA_HORA": "Vale para o fluxo inteiro e na hora, sem publicar (como a chave \"Ativa\")."
+      },
       "ACOES_CHATWOOT": {
         "add_label": "Pôr etiqueta",
         "remove_label": "Tirar etiqueta",

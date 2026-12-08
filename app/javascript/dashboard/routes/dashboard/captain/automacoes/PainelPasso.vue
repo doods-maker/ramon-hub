@@ -31,6 +31,7 @@ import ConfigCasos from './ConfigCasos.vue';
 import ConfigAdvbox from './ConfigAdvbox.vue';
 import ConfigCondicoes from './ConfigCondicoes.vue';
 import ConfigGatilho from './ConfigGatilho.vue';
+import LimitePorDia from './LimitePorDia.vue';
 import ConfigIa from './ConfigIa.vue';
 import JanelaHorario from './JanelaHorario.vue';
 import ListaMarcar from './ListaMarcar.vue';
@@ -41,8 +42,15 @@ const props = defineProps({
   alvo: { type: String, default: 'lead' }, // B5: o alvo do gatilho do fluxo
   camposComErro: { type: Set, default: () => new Set() }, // params.campo dos FALTA do nó
   publicado: { type: Boolean, default: false }, // o fluxo tem versão publicada
+  limite: { type: Object, default: null }, // { limite, hoje } do fluxo (só o gatilho mostra)
 });
-const emit = defineEmits(['update:config', 'duplicar', 'excluir', 'fechar']);
+const emit = defineEmits([
+  'update:config',
+  'update:limite',
+  'duplicar',
+  'excluir',
+  'fechar',
+]);
 const K = 'CAPTAIN_RAMON.FLUXOS';
 const { t } = useI18n();
 const etapas = useMapGetter('leadConfig/getStages');
@@ -211,11 +219,20 @@ const escolheMotivo = valor => {
         />
       </label>
 
-      <ConfigGatilho
-        v-if="gatilho"
-        :config="config"
-        @update:config="c => emit('update:config', c)"
-      />
+      <template v-if="gatilho">
+        <ConfigGatilho
+          :config="config"
+          @update:config="c => emit('update:config', c)"
+        />
+        <template v-if="limite">
+          <div class="-mx-4 h-px shrink-0 bg-n-weak" aria-hidden="true" />
+          <LimitePorDia
+            :limite="limite.limite"
+            :hoje="limite.hoje"
+            @mudar="v => emit('update:limite', v)"
+          />
+        </template>
+      </template>
       <ConfigCondicoes
         v-else-if="tipo === 'se'"
         :config="config"

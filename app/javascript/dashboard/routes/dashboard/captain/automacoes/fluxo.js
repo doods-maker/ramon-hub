@@ -815,3 +815,10 @@ export const geometriaSeta = ({ origem, destino, lado }) => {
     pe: { x: r(x2), y: r(y2) },
   };
 };
+
+// Limite por dia digitado: '' = sem limite (null); inteiro >= 1 = o número; resto = inválido (undefined).
+export const valorDoLimite = texto => {
+  const v = String(texto).trim();
+  if (v === '') return null;
+  return /^\d+$/.test(v) && Number(v) >= 1 ? Number(v) : undefined;
+};

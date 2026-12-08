@@ -31,6 +31,7 @@ import {
   secoesDoQuadro,
   TIPOS_PASSO,
   trocarConfig,
+  valorDoLimite,
 } from '../fluxo';
 
 const DESENHO = {
@@ -841,5 +842,16 @@ describe('resumo de uma execução (painel sem passo selecionado)', () => {
       chave: 'STATUS',
       status: 'cancelada',
     });
+  });
+});
+
+describe('valorDoLimite', () => {
+  it('vazio = sem limite; inteiro ≥ 1 vale; o resto é inválido', () => {
+    expect(valorDoLimite('')).toBeNull();
+    expect(valorDoLimite('20')).toBe(20);
+    expect(valorDoLimite(' 7 ')).toBe(7);
+    ['0', '-3', '2.5', '2,5', 'abc'].forEach(v =>
+      expect(valorDoLimite(v)).toBeUndefined()
+    );
   });
 });

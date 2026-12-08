@@ -4052,6 +4052,14 @@
         "CONTA_DIAS": "On which days",
         "CONTA_AJUDA": "Runs for the whole account (not for a lead). São Paulo time. A new flow starts at the next scheduled time."
       },
+      "LIMITE": {
+        "TITULO": "Daily limit",
+        "POR_DIA": "runs per day",
+        "HOJE": "Today: {hoje} of {limite}",
+        "HOJE_SEM": "Today: {hoje}",
+        "AJUDA": "Once it hits the limit, the flow does not run again until midnight. Tests with a lead do not count. Empty = no limit.",
+        "NA_HORA": "Applies to the whole flow right away, without publishing (like the \"On\" switch)."
+      },
       "ACOES_CHATWOOT": {
         "add_label": "Add label",
         "remove_label": "Remove label",
