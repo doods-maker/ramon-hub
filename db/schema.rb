@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_08_000001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_100001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1757,6 +1757,39 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_000001) do
     t.index ["assistant_id"], name: "idx_ramon_ia_rodadas_uma_ativa", unique: true, where: "((status)::text = ANY ((ARRAY['fila'::character varying, 'rodando'::character varying])::text[]))"
   end
 
+  create_table "ramon_ig_comentarios", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "ig_id", null: false
+    t.string "media_id", null: false
+    t.string "media_permalink"
+    t.text "media_capa"
+    t.string "autor"
+    t.text "texto"
+    t.datetime "comentado_em", null: false
+    t.boolean "escondido", default: false, null: false
+    t.text "resposta"
+    t.datetime "respondido_em"
+    t.bigint "respondido_por_id"
+    t.text "dm_texto"
+    t.datetime "dm_enviada_em"
+    t.bigint "regra_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "comentado_em"], name: "index_ramon_ig_comentarios_on_account_id_and_comentado_em"
+    t.index ["account_id", "ig_id"], name: "index_ramon_ig_comentarios_on_account_id_and_ig_id", unique: true
+  end
+
+  create_table "ramon_ig_regras_dm", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "palavra", null: false
+    t.text "texto", null: false
+    t.boolean "ativa", default: false, null: false
+    t.datetime "ativada_em"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "palavra"], name: "index_ramon_ig_regras_dm_on_account_id_and_palavra", unique: true
+  end
+
   create_table "ramon_llm_chamadas", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "funcao", null: false
@@ -2329,6 +2362,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_000001) do
   add_foreign_key "ramon_funil_acoes", "users", column: "desfeita_por_id", on_delete: :nullify
   add_foreign_key "ramon_google_agendas", "accounts", on_delete: :cascade
   add_foreign_key "ramon_google_agendas", "users", on_delete: :cascade
+  add_foreign_key "ramon_ig_comentarios", "accounts", on_delete: :cascade
+  add_foreign_key "ramon_ig_regras_dm", "accounts", on_delete: :cascade
   add_foreign_key "ramon_marketing_custos", "accounts", on_delete: :cascade
   add_foreign_key "ramon_marketing_custos", "theses", on_delete: :nullify
   add_foreign_key "ramon_marketing_metas", "accounts", on_delete: :cascade

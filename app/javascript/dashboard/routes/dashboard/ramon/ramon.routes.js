@@ -155,6 +155,12 @@ export const routes = [
     meta: { permissions: ['administrator'], world: 'intranet' },
   },
   {
+    path: frontendURL('accounts/:accountId/ramon/marketing/comentarios'),
+    name: 'ramon_marketing_comentarios',
+    component: () => import('./pages/MarketingComentarios.vue'),
+    meta: { permissions: ['administrator'], world: 'intranet' },
+  },
+  {
     path: frontendURL('accounts/:accountId/ramon/marketing/custos'),
     name: 'ramon_marketing_custos',
     component: () => import('./pages/MarketingCustos.vue'),

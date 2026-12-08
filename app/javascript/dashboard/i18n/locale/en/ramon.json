@@ -3197,6 +3197,7 @@
       "REUNIOES": "Meetings",
       "CONTEUDO": "Content",
       "TEMAS": "Topics",
+      "COMENTARIOS": "Comments",
       "PORTAL": "Client portal",
       "CONFERENCIA_FASES": "Phase review",
       "PROTOCOLOS": "Filings",
@@ -3288,6 +3289,38 @@
       "VS_ATE": "vs {dia} until {hora}h"
     },
     "MARKETING": {
+      "COMENTARIOS": {
+        "TITLE": "Instagram comments",
+        "SEM_RESPOSTA": "{n} unanswered",
+        "FILTRO_SEM": "Unanswered",
+        "FILTRO_TODOS": "All",
+        "DESCONECTADO": "Instagram not connected: comments show up once the token is pasted in Super Admin (Instagram).",
+        "VAZIO": "No comments here.",
+        "ERRO": "Could not load the comments.",
+        "ERRO_ACAO": "Could not complete the action.",
+        "VER_POST": "View the post",
+        "ESCONDIDO": "hidden",
+        "RESPONDIDO": "replied",
+        "DIRECT_ENVIADO": "Direct sent",
+        "TEXTO": "Text",
+        "RESPONDER": "Reply",
+        "MANDAR_DIRECT": "Send on Direct",
+        "DICA_DIRECT": "one message only, up to 7 days after the comment",
+        "ESCONDER": "Hide",
+        "MOSTRAR": "Show",
+        "REGRAS": {
+          "TITLE": "Automatic Direct replies",
+          "DESLIGADO": "Off until the Meta app is published: rules stay ready and only fire once the master switch is turned on.",
+          "VAZIO": "No rules yet.",
+          "PALAVRA": "Keyword",
+          "TEXTO": "Message",
+          "ATIVA": "Active",
+          "DICA_ATIVA": "Turning a rule on = approving this text to be sent.",
+          "APAGAR": "Delete",
+          "ADICIONAR": "Add rule",
+          "ERRO": "Could not save the rule."
+        }
+      },
       "ERRO": "Could not load.",
       "TENTAR": "Retry",
       "TRAFEGO": {

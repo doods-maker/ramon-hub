@@ -227,3 +227,9 @@ ramon_escritorio_conferir_aviso_job:
   cron: '0 * * * *'
   class: 'Ramon::EscritorioConferirAvisoJob'
   queue: scheduled_jobs
+
+# marketing: varredura dos comentários do Instagram (a cada 5 min; sem token não faz nada; DM automática só com RAMON_IG_DM_AUTO=on)
+ramon_ig_comentarios_job:
+  cron: '*/5 * * * *'
+  class: 'Ramon::IgComentariosJob'
+  queue: scheduled_jobs

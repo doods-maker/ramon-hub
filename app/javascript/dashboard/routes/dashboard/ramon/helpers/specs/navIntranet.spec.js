@@ -72,6 +72,7 @@ describe('secoesIntranet', () => {
             [
               'ramon_marketing_planner',
               'ramon_marketing_temas',
+              'ramon_marketing_comentarios',
               'ramon_marketing_trafego',
               'ramon_marketing_custos',
               'campaigns_whatsapp_index',
@@ -290,6 +291,6 @@ describe('Conteúdo para a advogada', () => {
 
   it('agente sem jurídico não vê Marketing; admin segue vendo tudo', () => {
     expect(marketing(false, false)).toBeUndefined();
-    expect(marketing(true, false)).toHaveLength(5);
+    expect(marketing(true, false)).toHaveLength(6);
   });
 });
