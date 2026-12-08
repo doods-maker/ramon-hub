@@ -157,10 +157,6 @@ export const NAV_ICONE_ATIVO = 'bg-n-sunken text-n-slate-12';
 export const NAV_ICONE_INATIVO = 'text-n-slate-10 hover:bg-n-hover';
 export const NAV_ICONE_FORA = 'cursor-default text-n-slate-10 opacity-40';
 
-// Bloco do esqueleto de carregamento (pulsa; parado em reduced motion).
-export const ESQUELETO =
-  'block rounded bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';
-
 // Menu lateral (Conversas e Intranet): item, ícone, título de grupo, contador.
 // Vêm DEPOIS de FOCO_ANEL (template string avalia na carga do módulo).
 export const CONTADOR_MENU =
