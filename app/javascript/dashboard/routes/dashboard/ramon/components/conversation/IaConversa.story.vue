@@ -68,9 +68,10 @@ const fio = [
     ramon_event: 'tool_lida',
     estado: 'ok',
   }),
-  rastro(hoje(14, 4), 'Consultou o ADVBOX · Ver andamentos', {
+  rastro(hoje(14, 4), 'Consultou o ADVBOX', {
     ramon_event: 'tool_advbox',
     estado: 'ok',
+    ver_andamentos: true,
     processo: {
       numero: '5004321-18.2025.4.04.7207',
       protocolo: null,

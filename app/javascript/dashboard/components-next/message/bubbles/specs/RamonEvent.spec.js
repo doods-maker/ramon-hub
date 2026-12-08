@@ -6,9 +6,14 @@ import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIn
 import { provideMessageContext } from '../../provider.js';
 import { emitter } from 'shared/helpers/mitt';
 import { useAlert } from 'dashboard/composables';
+import { useAbaDoCliente } from 'dashboard/routes/dashboard/ramon/composables/useAbaDoCliente';
 
 vi.mock('shared/helpers/mitt', () => ({ emitter: { emit: vi.fn() } }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const updateUISettings = vi.hoisted(() => vi.fn());
+vi.mock('dashboard/composables/useUISettings', () => ({
+  useUISettings: () => ({ updateUISettings }),
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 const mockLead = vi.hoisted(() => ({ atual: undefined }));
 vi.mock('dashboard/composables/store', () => ({
@@ -35,6 +40,7 @@ const mountRamonEvent = (
           content,
           contentAttributes: { value: contentAttributes },
           createdAt: ref(createdAt),
+          conversationId: ref(318),
         });
       },
       template: '<RamonEvent />',
@@ -301,6 +307,66 @@ describe('rastro da IA', () => {
     );
     expect(w.findComponent(AvatarDaMensagem).props('tipo')).toBe('ia');
     expect(w.find('[data-testid="evento-ok"]').exists()).toBe(true);
+  });
+
+  describe('Ver andamentos', () => {
+    const consulta = (extra = {}) =>
+      mountRamonEvent(
+        {
+          ramonEvent: 'tool_advbox',
+          estado: 'ok',
+          verAndamentos: true,
+          ...extra,
+        },
+        { content: 'Consultou o ADVBOX', createdAt: AGORA }
+      );
+
+    it('ok com a flag: botão nativo com anel de foco depois do texto', () => {
+      const botao = consulta().find('[data-testid="rastro-ver-andamentos"]');
+      expect(botao.exists()).toBe(true);
+      expect(botao.element.tagName).toBe('BUTTON');
+      expect(botao.attributes('type')).toBe('button');
+      expect(botao.text()).toBe('RAMON.RASTRO.VER_ANDAMENTOS');
+      expect(botao.classes().join(' ')).toContain('focus-visible:ring');
+    });
+
+    it('sem a flag, falhou, andamento e outros tipos: sem botão', () => {
+      const sem = attrs =>
+        mountRamonEvent(attrs, { createdAt: AGORA - 5 })
+          .find('[data-testid="rastro-ver-andamentos"]')
+          .exists();
+      expect(sem({ ramonEvent: 'tool_advbox', estado: 'ok' })).toBe(false);
+      expect(
+        sem({
+          ramonEvent: 'tool_advbox',
+          estado: 'falhou',
+          verAndamentos: true,
+        })
+      ).toBe(false);
+      expect(
+        sem({
+          ramonEvent: 'tool_advbox',
+          estado: 'andamento',
+          verAndamentos: true,
+        })
+      ).toBe(false);
+      expect(
+        sem({ ramonEvent: 'tool_lida', estado: 'ok', verAndamentos: true })
+      ).toBe(false);
+    });
+
+    it('clicar abre o painel lateral e pede a aba Processos desta conversa', async () => {
+      const { pedido } = useAbaDoCliente();
+      pedido.value = null;
+      await consulta()
+        .find('[data-testid="rastro-ver-andamentos"]')
+        .trigger('click');
+      expect(updateUISettings).toHaveBeenCalledWith({
+        is_contact_sidebar_open: true,
+        is_copilot_panel_open: false,
+      });
+      expect(pedido.value).toEqual({ conversationId: 318, aba: 'processos' });
+    });
   });
 
   it('coach e doc_match não viram rastro', () => {

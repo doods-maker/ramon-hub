@@ -3,7 +3,7 @@
 // ATENDIMENTO (da conversa), CLIENTE e PROCESSOS (do ADVBOX, via P10), os estados da consulta e a
 // atribuição (aviso + Devolver, Atribuir a…, sugestão, Time, ⋯ Encaminhar ao comercial).
 // Só texto interno: nada daqui vai ao cliente.
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onClickOutside, onKeyStroke } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
@@ -19,6 +19,7 @@ import ArquivosRecebidos from '../lead/ArquivosRecebidos.vue';
 import LinhaDado from '../lead/LinhaDado.vue';
 import SecaoRecolhivel from '../lead/SecaoRecolhivel.vue';
 import CartaoProcesso from './CartaoProcesso.vue';
+import { useAbaDoCliente } from '../../composables/useAbaDoCliente';
 import { useBuscaClienteAdvbox } from '../../composables/useBuscaClienteAdvbox';
 import {
   diaMesAno,
@@ -89,6 +90,20 @@ const ABAS = [
 ];
 const aba = ref('cliente');
 
+// "Ver andamentos" no rastro da IA pede a aba Processos (monta depois do clique ou já está aberto).
+const { pedido: pedidoDeAba, consumir } = useAbaDoCliente();
+const abrirPedida = () => {
+  const pedida = consumir(props.conversationId);
+  if (!pedida) return false;
+  aba.value = pedida;
+  return true;
+};
+watch(pedidoDeAba, async () => {
+  if (!abrirPedida()) return;
+  await nextTick();
+  document.querySelector(`[data-testid="cliente-aba-${aba.value}"]`)?.focus();
+});
+
 // ----- consulta ao ADVBOX (uma por montagem; o cache do P10 protege a cota) -----
 const resposta = ref(null);
 const erro = ref(false);
@@ -134,6 +149,7 @@ watch(
   () => props.conversationId,
   () => {
     aba.value = 'cliente';
+    abrirPedida();
     buscando.value = false;
     limpar();
     carregar();

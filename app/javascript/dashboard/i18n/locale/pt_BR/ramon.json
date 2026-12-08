@@ -2596,7 +2596,8 @@
       }
     },
     "RASTRO": {
-      "ADVBOX": "ADVBOX"
+      "ADVBOX": "ADVBOX",
+      "VER_ANDAMENTOS": "Ver andamentos"
     },
     "RASCUNHO_ACOES": {
       "ENVIAR": "Enviar e assumir",

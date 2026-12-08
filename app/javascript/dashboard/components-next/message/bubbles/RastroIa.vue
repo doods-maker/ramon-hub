@@ -2,10 +2,13 @@
 import { computed, unref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMessageContext } from '../provider.js';
+import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useAbaDoCliente } from 'dashboard/routes/dashboard/ramon/composables/useAbaDoCliente';
 import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conversation/AvatarDaMensagem.vue';
 import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
 import CartaoProcesso from 'dashboard/routes/dashboard/ramon/components/conversation/CartaoProcesso.vue';
 import {
+  FOCO_ANEL,
   RASTRO_CARTAO,
   RASTRO_CHECK,
   RASTRO_LINHA,
@@ -14,8 +17,11 @@ import {
 
 const SPINNER_PRESO_S = 120;
 
-const { content, contentAttributes, createdAt } = useMessageContext();
+const { content, contentAttributes, createdAt, conversationId } =
+  useMessageContext();
 const { t } = useI18n();
+const { updateUISettings } = useUISettings();
+const { pedirAba } = useAbaDoCliente();
 
 const attrs = computed(() => contentAttributes.value || {});
 const tipo = computed(() => attrs.value.ramonEvent);
@@ -32,6 +38,17 @@ const iconeAdvbox = computed(() => ehAdvbox.value && estado.value !== 'ok');
 const mostraCartao = computed(
   () => ehAdvbox.value && estado.value === 'ok' && !!attrs.value.processo
 );
+const mostraVerAndamentos = computed(
+  () => ehAdvbox.value && estado.value === 'ok' && !!attrs.value.verAndamentos
+);
+// Abre o painel (se fechado) e pede a aba Processos; o ClientePanel consome o pedido.
+const verAndamentos = () => {
+  pedirAba(unref(conversationId), 'processos');
+  updateUISettings({
+    is_contact_sidebar_open: true,
+    is_copilot_panel_open: false,
+  });
+};
 </script>
 
 <template>
@@ -56,6 +73,18 @@ const mostraCartao = computed(
       />
       <AvatarDaMensagem v-else tipo="ia" :tamanho="16" aria-hidden="true" />
       <span>{{ content }}</span>
+      <template v-if="mostraVerAndamentos">
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          data-testid="rastro-ver-andamentos"
+          class="rounded-sm underline-offset-2 hover:underline"
+          :class="FOCO_ANEL"
+          @click="verAndamentos"
+        >
+          {{ t('RAMON.RASTRO.VER_ANDAMENTOS') }}
+        </button>
+      </template>
       <span
         v-if="attrs.valor"
         data-testid="rastro-valor"
