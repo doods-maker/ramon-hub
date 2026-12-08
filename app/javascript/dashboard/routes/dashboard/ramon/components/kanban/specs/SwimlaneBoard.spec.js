@@ -127,4 +127,23 @@ describe('SwimlaneBoard', () => {
       newIndex: 0,
     });
   });
+
+  it('agrupar por prioridade: uma raia por valor e "Sem grupo" por último', () => {
+    const withPriority = [
+      { ...leads[0], priority: 'high' },
+      { ...leads[1], priority: 'urgent' },
+      { ...leads[2], priority: null },
+    ];
+    const wrapper = mountBoard({ groupBy: 'priority', leads: withPriority });
+    const nomes = wrapper
+      .findAll('[data-testid="swimlane-name"]')
+      .map(n => n.text());
+    expect(nomes).toEqual(
+      expect.arrayContaining([
+        'CONVERSATION.PRIORITY.OPTIONS.HIGH',
+        'CONVERSATION.PRIORITY.OPTIONS.URGENT',
+      ])
+    );
+    expect(nomes.at(-1)).toBe('RAMON.KANBAN.LANES.NO_GROUP');
+  });
 });

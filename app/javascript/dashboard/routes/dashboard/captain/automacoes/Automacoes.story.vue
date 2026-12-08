@@ -341,7 +341,6 @@ store.commit(`leadConfig/${types.SET_LEAD_CONFIG}`, {
     { id: 4, name: 'Contrato assinado', position: 4 },
     { id: 5, name: 'Documentação OK', position: 5 },
   ],
-  priorities: [],
 });
 store.commit(`inboxes/${types.SET_INBOXES}`, [
   { id: 7, name: 'WhatsApp Escritório', channel_type: 'Channel::Whatsapp' },

@@ -9,7 +9,6 @@ const mountModal = ({ theses } = {}) => {
   const store = {
     getters: {
       'leadConfig/getStages': [{ id: 1, name: 'Novo' }],
-      'leadConfig/getPriorities': [],
       'leadConfig/getSources': [],
       'leadConfig/getChannels': [],
       'theses/getTheses': theses ?? [
@@ -69,6 +68,31 @@ describe('NewLeadModal — tese', () => {
     expect(dispatch).toHaveBeenCalledWith(
       'leads/create',
       expect.objectContaining({ thesis_id: null })
+    );
+  });
+});
+
+describe('NewLeadModal — prioridade', () => {
+  it('envia priority ao criar', async () => {
+    const { wrapper, dispatch } = mountModal();
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-priority"]').setValue('urgent');
+    await wrapper.find('[data-testid="new-lead-save"]').trigger('click');
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith(
+      'leads/create',
+      expect.objectContaining({ name: 'Maria', priority: 'urgent' })
+    );
+  });
+
+  it('sem escolher prioridade manda priority null', async () => {
+    const { wrapper, dispatch } = mountModal();
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-save"]').trigger('click');
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith(
+      'leads/create',
+      expect.objectContaining({ priority: null })
     );
   });
 });

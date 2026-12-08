@@ -4,6 +4,7 @@ import { useStoreGetters } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { CAMPO, SELECT } from '../../helpers/ui';
+import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 
 const props = defineProps({
   filters: { type: Object, required: true },
@@ -11,7 +12,6 @@ const props = defineProps({
 const emit = defineEmits(['update']);
 
 const getters = useStoreGetters();
-const priorities = computed(() => getters['leadConfig/getPriorities'].value);
 const sources = computed(() => getters['leadConfig/getSources'].value);
 const channels = computed(() => getters['leadConfig/getChannels'].value);
 const agents = computed(() => getters['agents/getAgents'].value);
@@ -39,13 +39,13 @@ const clearFilters = () => {
   <div class="flex flex-wrap items-center gap-2 px-4 py-2">
     <select
       data-testid="filter-priority"
-      :class="[ctl, activeClass(filters.leadPriorityId)]"
-      :value="filters.leadPriorityId || ''"
-      @change="emitUpdate({ leadPriorityId: $event.target.value || null })"
+      :class="[ctl, activeClass(filters.priority)]"
+      :value="filters.priority || ''"
+      @change="emitUpdate({ priority: $event.target.value || null })"
     >
       <option value="">{{ $t('RAMON.FUNIL.FILTERS.PRIORITY') }}</option>
-      <option v-for="p in priorities" :key="p.id" :value="p.id">
-        {{ p.name }}
+      <option v-for="p in PRIORIDADES" :key="p" :value="p">
+        {{ $t(chavePrioridade(p)) }}
       </option>
     </select>
     <select

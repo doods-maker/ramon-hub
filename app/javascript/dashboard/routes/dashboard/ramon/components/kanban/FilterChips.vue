@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
 import { brlCompact } from '../../helpers/currency';
 import { CHIP, TOM } from '../../helpers/ui';
+import { chavePrioridade } from '../../helpers/prioridade';
 
 const props = defineProps({
   filters: { type: Object, required: true },
@@ -16,9 +17,6 @@ const emit = defineEmits(['update']);
 const { t } = useI18n();
 const getters = useStoreGetters();
 
-const priorities = computed(
-  () => getters['leadConfig/getPriorities']?.value ?? []
-);
 const channels = computed(() => getters['leadConfig/getChannels']?.value ?? []);
 const stages = computed(() => getters['leadConfig/getStages']?.value ?? []);
 const agents = computed(() => getters['agents/getAgents']?.value ?? []);
@@ -39,11 +37,11 @@ const chips = computed(() => {
   const list = [];
   const push = (key, label, cleared) => list.push({ key, label, cleared });
   if (f.q) push('q', `"${f.q}"`, { q: '' });
-  if (f.leadPriorityId)
+  if (f.priority)
     push(
-      'leadPriorityId',
-      `${t('RAMON.FUNIL.FILTERS.PRIORITY')}: ${nameOf(priorities.value, f.leadPriorityId)}`,
-      { leadPriorityId: null }
+      'priority',
+      `${t('RAMON.FUNIL.FILTERS.PRIORITY')}: ${t(chavePrioridade(f.priority))}`,
+      { priority: null }
     );
   if (f.agentId)
     push(

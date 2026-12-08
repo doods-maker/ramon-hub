@@ -277,7 +277,6 @@ const API = {
     stages: STAGES,
     channels: [{ key: 'whatsapp', label: 'WhatsApp' }],
     lost_reasons: [{ id: 1, name: 'Sem documentos' }],
-    priorities: [{ id: 1, name: 'Alta' }],
   },
   theses: [THESIS],
   'theses/1': THESIS,

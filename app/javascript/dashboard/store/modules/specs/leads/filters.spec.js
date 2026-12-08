@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { actions, EMPTY_FILTERS } from '../../leads';
+import { actions, EMPTY_FILTERS, toParams } from '../../leads';
 import types from '../../../mutation-types';
 
 global.axios = axios;
@@ -14,12 +14,12 @@ describe('leads filters', () => {
   });
 
   it('setFilters comita, persiste e re-busca', async () => {
-    await actions.setFilters({ commit, dispatch }, { leadPriorityId: 5 });
+    await actions.setFilters({ commit, dispatch }, { priority: 'high' });
     expect(commit).toHaveBeenCalledWith(types.SET_LEAD_FILTERS, {
-      leadPriorityId: 5,
+      priority: 'high',
     });
     expect(JSON.parse(localStorage.getItem('ramon_lead_filters'))).toEqual({
-      leadPriorityId: 5,
+      priority: 'high',
     });
     expect(dispatch).toHaveBeenCalledWith('get');
   });
@@ -27,12 +27,16 @@ describe('leads filters', () => {
   it('get envia os filtros como params snake_case, omitindo vazios', async () => {
     axios.get.mockResolvedValue({ data: { payload: [] } });
     const state = {
-      filters: { leadPriorityId: 5, agentId: null, source: '', q: 'ana' },
+      filters: { priority: 'high', agentId: null, source: '', q: 'ana' },
     };
     await actions.get({ commit, state });
     expect(axios.get).toHaveBeenCalledWith(expect.any(String), {
-      params: { lead_priority_id: 5, q: 'ana' },
+      params: { priority: 'high', q: 'ana' },
     });
+  });
+
+  it('chave antiga (leadPriorityId, resto no localStorage) não vai à API', () => {
+    expect(toParams({ leadPriorityId: 5, q: 'ana' })).toEqual({ q: 'ana' });
   });
 
   it('get envia os filtros de cadência, omitindo booleanos false', async () => {

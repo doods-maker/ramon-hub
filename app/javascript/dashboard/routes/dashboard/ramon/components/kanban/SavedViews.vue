@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { BOARD_PALETTE, legacyToBoards } from '../../helpers/leadBoards';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import { LINHA, MENU, SECAO, TITULO } from '../../helpers/ui';
@@ -72,21 +73,6 @@ const activeBoard = computed(
 const open = ref(false);
 const close = () => {
   open.value = false;
-};
-
-// Snapshot completo → o merge do setFilters equivale a substituir tudo,
-// zerando o que o quadro não define.
-const EMPTY_FILTERS = {
-  leadPriorityId: null,
-  agentId: null,
-  source: '',
-  channel: '',
-  q: '',
-  leadStageId: null,
-  createdAfter: null,
-  createdBefore: null,
-  stalled: false,
-  noOpenTask: false,
 };
 
 const readCollapsed = () => {

@@ -3,7 +3,6 @@ import KanbanFilters from '../KanbanFilters.vue';
 
 const stubStore = {
   getters: {
-    'leadConfig/getPriorities': [{ id: 2, name: 'Alta' }],
     'leadConfig/getSources': ['Meta Ads'],
     'leadConfig/getChannels': [{ key: 'meta_ads', label: 'Meta Ads' }],
     'agents/getAgents': [{ id: 3, name: 'Eduardo' }],
@@ -14,7 +13,7 @@ const mountFilters = () =>
   mount(KanbanFilters, {
     props: {
       filters: {
-        leadPriorityId: null,
+        priority: null,
         agentId: null,
         source: '',
         q: '',
@@ -35,8 +34,8 @@ const mountFilters = () =>
 describe('KanbanFilters', () => {
   it('emite update ao escolher uma prioridade', async () => {
     const wrapper = mountFilters();
-    await wrapper.find('[data-testid="filter-priority"]').setValue('2');
-    expect(wrapper.emitted().update[0][0]).toEqual({ leadPriorityId: '2' });
+    await wrapper.find('[data-testid="filter-priority"]').setValue('high');
+    expect(wrapper.emitted().update[0][0]).toEqual({ priority: 'high' });
   });
 
   it('alterna ganhos/perdidos entre 90 dias e todos', async () => {

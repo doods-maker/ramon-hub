@@ -9,7 +9,7 @@ describe('leadsToCsv', () => {
           contact_phone: '+554899999',
           stage_name: 'Novo',
           thesis_name: 'Auxilio-acidente',
-          lead_priority_name: null,
+          priority: null,
           value: 9800.5,
           source: 'lp-meta',
           channel: 'meta_ads',
@@ -39,5 +39,13 @@ describe('leadsToCsv', () => {
     expect(row).toContain('"A;B"');
     expect(row).toContain('"diz ""oi"""');
     expect(row).toContain('"X\nY"');
+  });
+
+  it('prioridade sai com o rótulo gravado', () => {
+    expect(
+      leadsToCsv([{ name: 'Joao', priority: 'high' }])
+        .split('\n')[1]
+        .split(';')[4]
+    ).toBe('Alta');
   });
 });

@@ -7,6 +7,7 @@ import { useAlert } from 'dashboard/composables';
 import LeadsAPI from 'dashboard/api/leads';
 import ContactAPI from 'dashboard/api/contacts';
 import { parseBrlInput } from '../../helpers/currency';
+import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
   CAMPO,
@@ -34,7 +35,7 @@ onMounted(() => {
   if (!getters['theses/getTheses'].value.length) store.dispatch('theses/get');
 });
 const thesisId = ref(null);
-const priorityId = ref(null);
+const priority = ref(null);
 const source = ref('');
 const channel = ref('');
 const value = ref('');
@@ -47,7 +48,7 @@ const isDirty = computed(
     Boolean(name.value.trim()) ||
     phone.value.replace(/\D/g, '') !== '55' ||
     thesisId.value !== null ||
-    priorityId.value !== null ||
+    priority.value !== null ||
     Boolean(source.value.trim()) ||
     Boolean(channel.value) ||
     value.value !== ''
@@ -65,7 +66,6 @@ const stages = computed(() => getters['leadConfig/getStages'].value);
 const theses = computed(() =>
   getters['theses/getTheses'].value.filter(th => th.active)
 );
-const priorities = computed(() => getters['leadConfig/getPriorities'].value);
 const sources = computed(() => getters['leadConfig/getSources'].value);
 const channels = computed(() => getters['leadConfig/getChannels'].value);
 
@@ -155,7 +155,7 @@ const submit = async () => {
         name: name.value.trim(),
         lead_stage_id: firstStage.id,
         thesis_id: thesisId.value,
-        lead_priority_id: priorityId.value,
+        priority: priority.value || null,
         source: source.value.trim() || null,
         channel: channel.value || null,
         value: value.value.trim() === '' ? null : parseBrlInput(value.value),
@@ -295,13 +295,13 @@ const submit = async () => {
           <label class="flex-1 min-w-0" :class="ROTULO">
             {{ $t('RAMON.FUNIL.PRIORITY') }}
             <select
-              v-model="priorityId"
+              v-model="priority"
               data-testid="new-lead-priority"
               :class="SELECT"
             >
               <option :value="null">—</option>
-              <option v-for="p in priorities" :key="p.id" :value="p.id">
-                {{ p.name }}
+              <option v-for="p in PRIORIDADES" :key="p" :value="p">
+                {{ $t(chavePrioridade(p)) }}
               </option>
             </select>
           </label>

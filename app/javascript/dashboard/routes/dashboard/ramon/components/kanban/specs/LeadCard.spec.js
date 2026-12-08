@@ -8,7 +8,7 @@ const lead = {
   stage_name: 'Negociação',
   stage_color: '#f59e0b',
   thesis_name: 'Auxílio-acidente',
-  lead_priority_name: 'Alta',
+  priority: 'high',
   value: '12000.50',
   closer_name: 'Eduardo Schlata',
 };
