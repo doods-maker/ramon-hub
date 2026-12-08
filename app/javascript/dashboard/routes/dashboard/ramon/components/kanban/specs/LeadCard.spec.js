@@ -360,7 +360,7 @@ describe('LeadCard.vue', () => {
     );
   });
 
-  it('o cartão não cria setInterval', () => {
+  it('o cartÃ£o nÃ£o cria setInterval', () => {
     const spy = vi.spyOn(window, 'setInterval');
     mountCard();
     expect(spy).not.toHaveBeenCalled();

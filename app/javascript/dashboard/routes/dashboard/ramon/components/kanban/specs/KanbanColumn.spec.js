@@ -332,7 +332,7 @@ describe('KanbanColumn.vue', () => {
     });
   });
 
-  it('a coluna não cria setInterval', () => {
+  it('a coluna nÃ£o cria setInterval', () => {
     const spy = vi.spyOn(window, 'setInterval');
     mountColumn();
     expect(spy).not.toHaveBeenCalled();
