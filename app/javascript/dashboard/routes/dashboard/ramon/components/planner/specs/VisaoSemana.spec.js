@@ -80,6 +80,19 @@ describe('Semana: peça, Trial Reel e Sem data', () => {
     );
   });
 
+  it('aprovada: selo verde com ✓', () => {
+    const w = mount(VisaoSemana, {
+      props: {
+        dias: semana(
+          reel({ peca: { id: 9, gancho: 'G', status: 'aprovado' } })
+        ),
+      },
+    });
+    const selo = w.get('[data-testid="selo-aprovada"]').element.parentElement;
+    expect(selo.className).toContain('bg-n-teal-9/15');
+    expect(w.find('[data-testid="selo-aprovada"]').exists()).toBe(true);
+  });
+
   it('Reel sem peça não mostra "quem grava"; Trial Reel é linha compacta sem Story', () => {
     const w = mount(VisaoSemana, {
       props: {

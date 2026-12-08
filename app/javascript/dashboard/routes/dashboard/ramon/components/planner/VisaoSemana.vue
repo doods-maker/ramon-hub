@@ -167,6 +167,11 @@ const fundoTracejado = s =>
                 {{ t('RAMON.PLANNER.OPCOES_ESCOLHER', { n: opcoesDoSlot(s) }) }}
               </span>
               <span v-else :class="[CHIP, tomStatus(s.peca.status)]">
+                <span
+                  v-if="s.peca.status === 'aprovado'"
+                  data-testid="selo-aprovada"
+                  class="i-lucide-check size-3"
+                />
                 {{ rotuloStatus(t, s.peca.status) }}
               </span>
               <SeloNotas

@@ -106,7 +106,9 @@ export const TOM_FORMATO = {
   },
 };
 
+// Aprovada = verde com ✓ (decisão do Eduardo 08/12, igual à bolinha verde do Mês).
 const TONS_STATUS = {
+  aprovado: TOM.teal,
   publicado: TOM.teal,
   agendado: TOM.blue,
   montado: TOM.amber,
