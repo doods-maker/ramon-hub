@@ -3,12 +3,11 @@ import { slaApplies } from './stage';
 import { prescriptionInfo } from './prescription';
 import { contratoLimpoStatus } from './contratoLimpo';
 import { formatBrl } from './currency';
+import { dataCurta } from './nextAction';
 
-const dataCurta = valor =>
-  new Date(valor).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-  });
+// Prescrição já comendo parcela: um lugar só para filete, sinal e alerta da coluna.
+export const prescrevendo = (lead, agora) =>
+  prescriptionInfo(lead, new Date(agora))?.lostInstallments > 0;
 
 // Closer antes do SDR (mesma regra de leadNaConversa.partesDaLinha); ninguém = IA.
 export const responsavelDoLead = lead => {
@@ -41,6 +40,22 @@ export const estadoSla = (lead, etapas, agora) => {
     : { tipo: 'estourado', ms: -restante };
 };
 
+// Filete do cartão: perigo (prescrevendo, apodrecido = mais de 2× o prazo de
+// parado da etapa, SLA estourado) vence alerta (parado).
+export const riscoDoCartao = (lead, etapas, agora) => {
+  const etapa = etapas?.find(e => e.id === lead.lead_stage_id);
+  const limite = etapa?.stalled_after_days;
+  const dias = diasNaEtapa(lead, agora);
+  const apodrecido = limite != null && dias != null && dias > 2 * limite;
+  if (
+    prescrevendo(lead, agora) ||
+    apodrecido ||
+    estadoSla(lead, etapas, agora)?.tipo === 'estourado'
+  )
+    return 'perigo';
+  return lead.stalled ? 'alerta' : null;
+};
+
 export const duracaoCurta = ms =>
   ms < 3600000
     ? { n: Math.round(ms / 60000), unidade: 'min' }
@@ -48,9 +63,10 @@ export const duracaoCurta = ms =>
 
 // Decisão 1a (A): apoio = Closer sem reunião registrada nem tarefa `meeting`
 // aberta. Borda conhecida: o `next_task_kind` é o da tarefa mais próxima.
-// Etapa nula (cartão sem store) vale como aberta.
+// Etapa nula (cartão sem store) vale como aberta; Perdido não tem apoio.
 export const closerDeApoio = (lead, etapa) => {
   if (
+    etapa?.is_lost ||
     !lead?.closer_name ||
     lead.reuniao_registrada_em ||
     lead.next_task_kind === 'meeting'
@@ -141,7 +157,7 @@ const sinalPrescricao = (lead, agora) => {
   const p = prescriptionInfo(lead, new Date(agora));
   if (!p) return null;
   const base = { chave: 'prescricao', icone: 'i-lucide-hourglass' };
-  if (p.lostInstallments > 0)
+  if (prescrevendo(lead, agora))
     return {
       ...base,
       perigo: true,

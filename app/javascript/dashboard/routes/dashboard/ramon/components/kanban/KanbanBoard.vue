@@ -29,6 +29,7 @@ import {
 import { brlInteiro } from '../../helpers/currency';
 import {
   buscaCompacta,
+  contaFiltros,
   periodoDoFiltro,
   resumoDoQuadro,
   temFiltro,
@@ -164,12 +165,7 @@ const sairDaBusca = () => {
 // O contador no botão mostra quantos filtros estão ativos mesmo com o painel fechado.
 const filtersOpen = ref(false);
 // A busca (q) já aparece no campo: só os demais filtros entram na contagem.
-const activeFilterCount = computed(
-  () =>
-    Object.keys(EMPTY_FILTERS).filter(
-      key => key !== 'q' && filters.value?.[key]
-    ).length
-);
+const activeFilterCount = computed(() => contaFiltros(filters.value));
 const periodo = computed(() => periodoDoFiltro(filters.value));
 
 // Movimento em curso (id, coluna de destino, posição): o `salvar` precisa dele
@@ -356,6 +352,7 @@ const flatLeads = () => allLeads.value;
 // conta todos os perdidos da história). Página aberta já filtrada = sem M.
 const quadro = ref(null);
 const totalSemFiltro = ref(null);
+const filtrado = computed(() => temFiltro(filters.value) || !!quadro.value);
 // "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
 // SavedViews já zera os filtros — emitir EMPTY_FILTERS também carregaria duas vezes).
 const limparFiltros = () => {
@@ -366,22 +363,19 @@ watch(
   () => uiFlags.value.isFetching,
   (now, prev) => {
     if (!prev || now || loadError.value) return;
-    if (temFiltro(filters.value) || quadro.value) return;
+    if (filtrado.value) return;
     totalSemFiltro.value = allLeads.value.length;
   }
 );
 const resumo = computed(() => resumoDoQuadro(allLeads.value));
 // Carregou e o filtro/quadro não deixou nada: cartão central em cima das colunas.
 const semResultado = computed(
-  () =>
-    !initialLoading.value &&
-    !allLeads.value.length &&
-    (temFiltro(filters.value) || !!quadro.value)
+  () => !initialLoading.value && !allLeads.value.length && filtrado.value
 );
 // A busca fura a janela de 90 dias: N maior que M não vira "N de M".
 const resumoFiltrado = computed(
   () =>
-    (temFiltro(filters.value) || !!quadro.value) &&
+    filtrado.value &&
     totalSemFiltro.value != null &&
     resumo.value.n <= totalSemFiltro.value
 );

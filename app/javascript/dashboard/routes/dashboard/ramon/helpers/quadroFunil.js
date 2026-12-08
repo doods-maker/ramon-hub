@@ -1,5 +1,5 @@
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
-import { prescriptionInfo } from './prescription';
+import { estadoSla, prescrevendo } from './cartaoLead';
 
 // Esqueletos por coluna enquanto o quadro carrega (índice da coluna; fora = 1).
 export const ESQUELETOS_POR_COLUNA = [3, 2, 3, 2, 2, 2, 2, 1, 1];
@@ -13,36 +13,48 @@ export const rotuloContagem = (n, taxa) => {
 // Alertas do cabeçalho da coluna: prescrevendo > SLA > parado, até 2.
 export const alertasDaColuna = (leads, { aplicaSla, agora }) => {
   const conta = fn => leads.filter(fn).length;
-  const prescribing = conta(
-    l => prescriptionInfo(l, new Date(agora))?.lostInstallments > 0
-  );
+  const prescribing = conta(l => prescrevendo(l, agora));
+  // `aplicaSla` já decidiu pela etapa da coluna: etapas nulas = SLA vale.
   const sla = aplicaSla
-    ? conta(
-        l =>
-          l.sla?.due_at &&
-          !l.sla.replied_at &&
-          new Date(l.sla.due_at).getTime() < agora
-      )
+    ? conta(l => estadoSla(l, null, agora)?.tipo === 'estourado')
     : 0;
   const stalled = conta(l => l.stalled);
+  const K = 'RAMON.KANBAN.COLUMN';
   return [
     {
       chave: 'prescribing',
       icone: 'i-lucide-hourglass',
       perigo: true,
       n: prescribing,
+      rotulo: `${K}.ALERTA_PRESCREVENDO`,
     },
-    { chave: 'sla', icone: 'i-lucide-timer', perigo: true, n: sla },
-    { chave: 'stalled', icone: 'i-lucide-clock', perigo: false, n: stalled },
+    {
+      chave: 'sla',
+      icone: 'i-lucide-timer',
+      perigo: true,
+      n: sla,
+      rotulo: `${K}.ALERTA_SLA`,
+    },
+    {
+      chave: 'stalled',
+      icone: 'i-lucide-clock',
+      perigo: false,
+      n: stalled,
+      rotulo: `${K}.ALERTA_PARADO`,
+    },
   ]
     .filter(a => a.n > 0)
     .slice(0, 2);
 };
 
+// Soma dos valores (resumo do topo e rodapé da coluna); vazio ou inválido = 0.
+export const somaDosValores = leads =>
+  leads.reduce((s, l) => s + (Number(l.value) || 0), 0);
+
 // Resumo do topo: todos os cartões carregados (ganho e perda entram).
 export const resumoDoQuadro = leads => ({
   n: leads.length,
-  soma: leads.reduce((s, l) => s + (Number(l.value) || 0), 0),
+  soma: somaDosValores(leads),
 });
 
 // Largura 0 = ainda não medida (jsdom, 1º quadro): busca inteira.
@@ -51,6 +63,10 @@ export const buscaCompacta = largura => largura > 0 && largura < 1050;
 // Há filtro ativo? Todas as chaves do EMPTY_FILTERS (store `leads`).
 export const temFiltro = filters =>
   Object.keys(EMPTY_FILTERS).some(k => Boolean(filters?.[k]));
+
+// Contador do botão Filtros: as mesmas chaves, menos a busca (já está no campo).
+export const contaFiltros = filters =>
+  Object.keys(EMPTY_FILTERS).filter(k => k !== 'q' && filters?.[k]).length;
 
 // "2026-11-05" → "05/11".
 const diaMes = iso => String(iso).split('-').reverse().slice(0, 2).join('/');

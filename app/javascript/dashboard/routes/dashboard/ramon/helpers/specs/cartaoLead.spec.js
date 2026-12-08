@@ -7,6 +7,7 @@ import {
   estadoSla,
   duracaoCurta,
   closerDeApoio,
+  riscoDoCartao,
   sinaisDoCartao,
   textoDoRotulo,
 } from '../cartaoLead';
@@ -133,6 +134,57 @@ describe('closerDeApoio (decisão 1a, A)', () => {
     expect(closerDeApoio({ closer_name: 'Bruno Teixeira' }, null)).toBe(
       'contrato'
     );
+  });
+});
+
+describe('closerDeApoio em Perdido', () => {
+  it('Perdido não acende "apoio"', () => {
+    expect(
+      closerDeApoio({ closer_name: 'Bruno Teixeira' }, { is_lost: true })
+    ).toBeNull();
+  });
+});
+
+describe('riscoDoCartao', () => {
+  const etapas = [
+    { id: 1, position: 1, stalled_after_days: 2 },
+    { id: 2, position: 2, stalled_after_days: 3 },
+  ];
+  const naEtapa = (id, diasAtras, extra = {}) => ({
+    lead_stage_id: id,
+    stage_entered_at: new Date(agora - diasAtras * 86400000).toISOString(),
+    ...extra,
+  });
+  it('prescrição perdendo parcela = perigo; a vencer não', () => {
+    expect(
+      riscoDoCartao(naEtapa(2, 0, { dcb_em: '2020-01-15' }), etapas, agora)
+    ).toBe('perigo');
+    expect(
+      riscoDoCartao(naEtapa(2, 0, { dcb_em: '2022-02-15' }), etapas, agora)
+    ).toBeNull();
+  });
+  it('apodrecido = dias > 2 × stalled_after_days', () => {
+    expect(riscoDoCartao(naEtapa(2, 7), etapas, agora)).toBe('perigo');
+    expect(riscoDoCartao(naEtapa(2, 6), etapas, agora)).toBeNull();
+  });
+  it('SLA estourado na entrada = perigo; no prazo não', () => {
+    const sla = ms => ({ sla: { due_at: new Date(agora + ms).toISOString() } });
+    expect(riscoDoCartao(naEtapa(1, 0, sla(-60000)), etapas, agora)).toBe(
+      'perigo'
+    );
+    expect(riscoDoCartao(naEtapa(1, 0, sla(60000)), etapas, agora)).toBeNull();
+  });
+  it('parado = alerta; perigo vence parado; calmo = null', () => {
+    expect(riscoDoCartao(naEtapa(2, 1, { stalled: true }), etapas, agora)).toBe(
+      'alerta'
+    );
+    expect(riscoDoCartao(naEtapa(2, 9, { stalled: true }), etapas, agora)).toBe(
+      'perigo'
+    );
+    expect(riscoDoCartao(naEtapa(2, 1), etapas, agora)).toBeNull();
+  });
+  it('sem etapas (sem store) não quebra', () => {
+    expect(riscoDoCartao({}, [], agora)).toBeNull();
   });
 });
 

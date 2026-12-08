@@ -50,10 +50,19 @@ export const nextActionInfo = (lead, t) => {
   };
 };
 
-const dataCurta = date =>
-  date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-const horaCurta = date =>
-  `${date.getHours()}h${date.getMinutes() ? String(date.getMinutes()).padStart(2, '0') : ''}`;
+// "05/12" (data ou ISO); também usada pelos sinais do cartão (cartaoLead).
+export const dataCurta = valor =>
+  new Date(valor).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+  });
+
+// "14h" na hora cheia, "14h30" com minutos.
+const horaCurta = date => {
+  const minutos = date.getMinutes();
+  const resto = minutos ? String(minutos).padStart(2, '0') : '';
+  return `${date.getHours()}h${resto}`;
+};
 
 // Próximo passo do cartão do Funil (mockup: "Retomar 09/12", "Reunião 10/12 14h
 // · Bruno", "Sem próximo passo"). Texto já montado; `atrasado` pinta ruby.

@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { brlInteiro } from '../../helpers/currency';
-import { prescriptionInfo } from '../../helpers/prescription';
 import { proximoPasso } from '../../helpers/nextAction';
 import {
   responsavelDoLead,
@@ -12,6 +11,7 @@ import {
   prioridadeNoCartao,
   estadoSla,
   duracaoCurta,
+  riscoDoCartao,
   sinaisDoCartao,
   textoDoRotulo,
 } from '../../helpers/cartaoLead';
@@ -89,6 +89,11 @@ const temValor = computed(() => {
 });
 const dias = computed(() => diasNaEtapa(props.lead, agora.value));
 const responsavel = computed(() => responsavelDoLead(props.lead));
+const rotuloResponsavel = computed(() =>
+  responsavel.value.ia
+    ? t('RAMON.KANBAN.CARD.RESPONSAVEL_IA')
+    : t('RAMON.KANBAN.CARD.RESPONSAVEL', { nome: responsavel.value.nome })
+);
 const passo = computed(() => proximoPasso(props.lead, t, agora.value));
 const prioridade = computed(() => prioridadeNoCartao(props.lead));
 
@@ -109,24 +114,16 @@ const sla = computed(() => {
         title: t('RAMON.KANBAN.SLA.REMAINING', { time: texto }),
       }
     : {
-        estourado: true,
         tom: TOM.ruby,
         texto: t('RAMON.KANBAN.SLA.HA', { tempo: texto }),
         title: t('RAMON.KANBAN.SLA.OVERDUE_SINCE', { time: texto }),
       };
 });
 
-// Risco = filete à esquerda por box-shadow: perigo (prescrevendo, apodrecido,
-// SLA estourado) tem prioridade sobre alerta (parado).
-const risco = computed(() => {
-  const limite = stage.value?.stalled_after_days;
-  const apodrecido =
-    limite != null && dias.value != null && dias.value > 2 * limite;
-  const prescrevendo =
-    prescriptionInfo(props.lead, new Date(agora.value))?.lostInstallments > 0;
-  if (prescrevendo || apodrecido || sla.value?.estourado) return 'perigo';
-  return props.lead.stalled ? 'alerta' : null;
-});
+// Risco = filete à esquerda por box-shadow (regra em riscoDoCartao).
+const risco = computed(() =>
+  riscoDoCartao(props.lead, stages.value, agora.value)
+);
 // Um só entre anel (foco do j/k), filete e sombra: duas shadow-[…] não somam.
 const rootClass = computed(() => {
   if (props.focused) return ANEL;
@@ -283,24 +280,12 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
       <span
         data-testid="lead-responsavel"
         role="img"
-        :aria-label="
-          responsavel.ia
-            ? $t('RAMON.KANBAN.CARD.RESPONSAVEL_IA')
-            : $t('RAMON.KANBAN.CARD.RESPONSAVEL', { nome: responsavel.nome })
-        "
-        :title="
-          responsavel.ia
-            ? $t('RAMON.KANBAN.CARD.RESPONSAVEL_IA')
-            : $t('RAMON.KANBAN.CARD.RESPONSAVEL', { nome: responsavel.nome })
-        "
+        :aria-label="rotuloResponsavel"
+        :title="rotuloResponsavel"
         class="inline-flex shrink-0"
       >
         <AvatarIniciais
-          :nome="
-            responsavel.ia
-              ? $t('RAMON.KANBAN.CARD.RESPONSAVEL_IA')
-              : responsavel.nome
-          "
+          :nome="responsavel.ia ? rotuloResponsavel : responsavel.nome"
           :tamanho="20"
           :tipo="responsavel.ia ? 'ia' : 'pessoa'"
           aria-hidden="true"

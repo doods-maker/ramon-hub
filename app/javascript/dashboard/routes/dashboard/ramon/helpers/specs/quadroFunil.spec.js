@@ -3,6 +3,8 @@ import {
   rotuloContagem,
   alertasDaColuna,
   resumoDoQuadro,
+  somaDosValores,
+  contaFiltros,
   buscaCompacta,
   temFiltro,
   periodoDoFiltro,
@@ -39,6 +41,19 @@ describe('alertasDaColuna', () => {
       ['stalled', false],
     ]);
   });
+  it('cada alerta traz a chave i18n do rótulo', () => {
+    const r = alertasDaColuna([prescrevendo, foraDoSla, parado], {
+      aplicaSla: true,
+      agora,
+    });
+    expect(r.map(a => a.rotulo)).toEqual([
+      'RAMON.KANBAN.COLUMN.ALERTA_PRESCREVENDO',
+      'RAMON.KANBAN.COLUMN.ALERTA_SLA',
+    ]);
+    expect(
+      alertasDaColuna([parado], { aplicaSla: true, agora })[0].rotulo
+    ).toBe('RAMON.KANBAN.COLUMN.ALERTA_PARADO');
+  });
   it('fora da etapa de entrada não conta SLA', () => {
     const r = alertasDaColuna(leads, { aplicaSla: false, agora });
     expect(r.map(a => a.chave)).toEqual(['prescribing', 'stalled']);
@@ -60,6 +75,26 @@ describe('resumoDoQuadro', () => {
       resumoDoQuadro([{ value: 4800 }, { value: null }, { value: '7200' }])
     ).toEqual({ n: 3, soma: 12000 });
     expect(resumoDoQuadro([])).toEqual({ n: 0, soma: 0 });
+  });
+});
+
+describe('somaDosValores', () => {
+  it('soma value numérico ou texto; vazio e inválido valem 0', () => {
+    expect(
+      somaDosValores([{ value: 4800 }, { value: '7200' }, { value: 'x' }, {}])
+    ).toBe(12000);
+    expect(somaDosValores([])).toBe(0);
+  });
+});
+
+describe('contaFiltros', () => {
+  it('conta as chaves do EMPTY_FILTERS menos a busca', () => {
+    expect(contaFiltros(EMPTY_FILTERS)).toBe(0);
+    expect(contaFiltros({ ...EMPTY_FILTERS, q: 'Kowalski' })).toBe(0);
+    expect(
+      contaFiltros({ ...EMPTY_FILTERS, agentId: 3, overdueTask: true })
+    ).toBe(2);
+    expect(contaFiltros(undefined)).toBe(0);
   });
 });
 

@@ -9,6 +9,7 @@ import { formatBrl } from '../../helpers/currency';
 import {
   rotuloContagem,
   alertasDaColuna,
+  somaDosValores,
   ESQUELETOS_POR_COLUNA,
 } from '../../helpers/quadroFunil';
 import {
@@ -105,21 +106,15 @@ const alertas = computed(() => {
     aplicaSla: slaApplies(props.stage.id, stages),
     agora: agora.value,
   });
-  return lista.map(a => {
-    const chaveI18n = {
-      prescribing: 'ALERTA_PRESCREVENDO',
-      sla: 'ALERTA_SLA',
-      stalled: 'ALERTA_PARADO',
-    }[a.chave];
-    return {
-      ...a,
-      texto: t(
-        `RAMON.KANBAN.COLUMN.${chaveI18n}`,
-        { count: a.n, dias: props.stage.stalled_after_days ?? '' },
-        a.n
-      ),
-    };
-  });
+  return lista.map(a => ({
+    ...a,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys -- chave fixa vinda de alertasDaColuna
+    texto: t(
+      a.rotulo,
+      { count: a.n, dias: props.stage.stalled_after_days ?? '' },
+      a.n
+    ),
+  }));
 });
 
 // "+" só em etapa aberta: em ganho/perda o lead nasceria por fora do gate de
@@ -127,14 +122,16 @@ const alertas = computed(() => {
 const podeCriar = computed(() => !props.stage.is_won && !props.stage.is_lost);
 
 // Rodapé: Soma (todos os cartões) ou Ponderado (soma × probabilidade).
-const soma = computed(() =>
-  props.leads.reduce((sum, lead) => sum + (Number(lead.value) || 0), 0)
-);
+const soma = computed(() => somaDosValores(props.leads));
 const totalRodape = computed(() =>
   props.modoSoma === 'ponderado'
     ? soma.value * ((Number(props.stage.probability) || 0) / 100)
     : soma.value
 );
+const rotuloModo = computed(() => ({
+  soma: t('RAMON.KANBAN.COLUMN.SOMA'),
+  ponderado: t('RAMON.KANBAN.COLUMN.PONDERADO'),
+}));
 const somaMenuAberto = ref(false);
 const trocarSoma = modo => {
   somaMenuAberto.value = false;
@@ -392,11 +389,7 @@ const toggleCollapsed = () => {
         @click="somaMenuAberto = !somaMenuAberto"
         @keydown.esc="somaMenuAberto = false"
       >
-        {{
-          modoSoma === 'ponderado'
-            ? $t('RAMON.KANBAN.COLUMN.PONDERADO')
-            : $t('RAMON.KANBAN.COLUMN.SOMA')
-        }}
+        {{ rotuloModo[modoSoma] }}
         <span class="i-lucide-chevron-down size-3" />
       </button>
       <div
@@ -419,11 +412,7 @@ const toggleCollapsed = () => {
           :class="ITEM_POP"
           @click="trocarSoma(modo)"
         >
-          {{
-            modo === 'soma'
-              ? $t('RAMON.KANBAN.COLUMN.SOMA')
-              : $t('RAMON.KANBAN.COLUMN.PONDERADO')
-          }}
+          {{ rotuloModo[modo] }}
           <span
             v-if="modoSoma === modo"
             class="i-lucide-check size-3.5 text-n-slate-12"
