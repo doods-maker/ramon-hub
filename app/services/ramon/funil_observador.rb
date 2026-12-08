@@ -18,7 +18,7 @@ class Ramon::FunilObservador
     - Decida só pelo que está escrito na conversa.
     - Se a ficha lista uma ação que a equipe desfez, decida só por fatos do cliente posteriores a esse desfazer.
     - "qualificacao" só quando o cliente respondeu a triagem e o caso cabe na tese.
-    - "ultima_chance" só depois da reunião, com objeção ("vou pensar", preço, família).
+    - "ultima_chance" só depois da proposta (etapa Proposta ou Assinatura), com objeção ("vou pensar", preço, família), com ou sem reunião.
     - "perdido" só com recusa clara do cliente; o motivo é o nome exato de um item da lista fornecida.
     - "reuniao" só com dia e hora exatos aceitos pelos dois, no fuso de São Paulo.
     - Promessa com data vaga: use o 1º dia útil citado.
