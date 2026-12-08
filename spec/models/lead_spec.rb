@@ -43,7 +43,13 @@ RSpec.describe Lead do
       value: 5000.0, source: 'Indicação',
       stage_name: 'Negociação', stage_color: '#f59e0b'
     )
-    expect(data.keys).to include(:thesis_name, :lead_priority_name, :sdr_name, :closer_name, :contact_name)
+    expect(data.keys).to include(:thesis_name, :priority, :sdr_name, :closer_name, :contact_name)
+  end
+
+  it 'push_event_data leva a prioridade única no lugar dos campos antigos' do
+    data = create(:lead, account: account, priority: 'high').push_event_data
+    expect(data[:priority]).to eq('high')
+    expect(data.keys).not_to include(:lead_priority_id, :lead_priority_name)
   end
 
   it 'push_event_data só consulta o chip da IA com alguma peça do funil fora de off' do
@@ -406,6 +412,24 @@ RSpec.describe Lead do
       Current.user = human
       lead.update!(lead_stage: account.lead_stages.order(:position).first)
       expect(lead.update(lead_stage: perdido)).to be(false)
+    end
+  end
+
+  describe 'prioridade na escala da conversa' do
+    it 'usa a mesma escala da conversa' do
+      expect(described_class.priorities).to eq('low' => 0, 'medium' => 1, 'high' => 2, 'urgent' => 3)
+      expect(described_class.priorities).to eq(Conversation.priorities)
+    end
+
+    it 'valor fora da escala deixa o lead inválido, sem estourar' do
+      expect { build(:lead, priority: 'altissima') }.not_to raise_error
+      lead = build(:lead, priority: 'altissima')
+      expect(lead).not_to be_valid
+      expect(lead.errors[:priority]).to be_present
+    end
+
+    it 'vazio é válido (Sem prioridade)' do
+      expect(build(:lead, priority: nil)).to be_valid
     end
   end
 end

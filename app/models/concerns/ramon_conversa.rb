@@ -11,6 +11,8 @@ module RamonConversa
     # do Enterprise::Audit::Conversation (include_mod_with no fim do model), que
     # vira no-op — o audited só aceita uma chamada; por isso o :destroy dele vem aqui.
     audited only: %w[assignee_id team_id], on: [:update, :destroy], associated_with: :account
+    # Prioridade única: os leads da conversa acompanham a troca (menu, regra, macro, lote, Captain, fluxo).
+    after_update_commit -> { Ramon::PrioridadeUnica.da_conversa(self) }, if: :saved_change_to_priority?
   end
 
   # Bloco enxuto do lead: o que o card precisa, nada mais.

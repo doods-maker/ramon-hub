@@ -1133,4 +1133,47 @@ RSpec.describe 'Leads API', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
   end
+
+  describe 'prioridade única' do
+    let(:conversation) { create(:conversation, account: account) }
+    let!(:lead) { create(:lead, account: account, conversation: conversation) }
+
+    it 'PATCH priority no lead muda a conversa e devolve priority' do
+      patch "/api/v1/accounts/#{account.id}/leads/#{lead.id}", params: { priority: 'high' }, headers: admin.create_new_auth_token
+      expect(conversation.reload.priority).to eq('high')
+      expect(response.parsed_body['priority']).to eq('high')
+      expect(response.parsed_body).not_to have_key('lead_priority_id')
+    end
+
+    it 'PATCH com prioridade fora da escala responde 422' do
+      patch "/api/v1/accounts/#{account.id}/leads/#{lead.id}", params: { priority: 'altissima' }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'POST cria o lead com a prioridade (Novo lead do funil)' do
+      post "/api/v1/accounts/#{account.id}/leads",
+           params: { name: 'Maria das Dores', lead_stage_id: account.lead_stages.find_by(name: 'Novo').id, priority: 'urgent' },
+           headers: admin.create_new_auth_token, as: :json
+      expect(Lead.find(response.parsed_body['id']).priority).to eq('urgent')
+    end
+
+    it 'filtra por priority' do
+      create(:lead, account: account, priority: 'low')
+      lead.update!(priority: 'high')
+      get "/api/v1/accounts/#{account.id}/leads", params: { priority: 'high' }, headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([lead.id])
+    end
+
+    it 'priority fora da escala no filtro não lista nada' do
+      create(:lead, account: account, priority: 'low')
+      get "/api/v1/accounts/#{account.id}/leads", params: { priority: 'xyz' }, headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload']).to be_empty
+    end
+
+    it 'toggle_priority na conversa muda a prioridade do lead' do
+      post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/toggle_priority",
+           params: { priority: 'urgent' }, headers: admin.create_new_auth_token
+      expect(lead.reload.priority).to eq('urgent')
+    end
+  end
 end

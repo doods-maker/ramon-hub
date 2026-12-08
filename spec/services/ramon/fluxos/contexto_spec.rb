@@ -27,6 +27,28 @@ RSpec.describe Ramon::Fluxos::Contexto do
     expect(ctx.interpolar('Olá {nome}, {resposta_ia} {inventada}')).to eq('Olá Maria, ok {inventada}')
   end
 
+  it 'prioridade sai com o rótulo de sempre: condição salva por nome continua casando' do
+    lead.update!(priority: 'high')
+    dados = described_class.new(execucao(lead)).dados
+    expect(dados['prioridade']).to eq('Alta')
+    expect(Ramon::Fluxos::Condicao.teste({ 'campo' => 'prioridade', 'operador' => 'igual', 'valor' => 'alta' }, dados)).to be(true)
+  end
+
+  it 'lead com prioridade vence a da conversa' do
+    lead.update!(priority: 'high')
+    conversa.update_columns(priority: 3) # rubocop:disable Rails/SkipsModelValidations -- conversa desalinhada (urgent) de propósito
+    expect(described_class.new(execucao(lead)).dados['prioridade']).to eq('Alta')
+  end
+
+  it 'conversa sem lead também tem prioridade' do
+    outra = create(:conversation, account: account, priority: :urgent)
+    expect(described_class.new(execucao(outra)).dados['prioridade']).to eq('Urgente')
+  end
+
+  it 'sem prioridade nenhuma fica vazio' do
+    expect(described_class.new(execucao(lead)).dados['prioridade']).to be_nil
+  end
+
   describe 'documentos do checklist' do
     let(:tese) { create(:thesis, account: account) }
     let!(:rg) { create(:thesis_item, thesis: tese, section: 'documento', title: 'RG', content: 'RG', position: 1) }

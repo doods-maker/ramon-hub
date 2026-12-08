@@ -29,5 +29,11 @@ namespace :ramon do
       Ramon::EtapaAssinatura.criar!(account, nome_cliente: args[:nome_cliente].presence)
       listar_etapas(account, cor: true)
     end
+
+    desc 'Alinha a prioridade de leads e conversas (ensaio; grava so com aplicar). Uso: rake ramon:funil:prioridade_unica[account_id,aplicar]'
+    task :prioridade_unica, [:account_id, :aplicar] => :environment do |_task, args|
+      account = Account.find(args[:account_id].presence || raise(ArgumentError, 'informe o account_id'))
+      puts Ramon::PrioridadeUnica::Alinhamento.alinhar!(account, aplicar: args[:aplicar] == 'aplicar').inspect
+    end
   end
 end

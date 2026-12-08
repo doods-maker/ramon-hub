@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_07_000001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_000001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1214,6 +1214,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_07_000001) do
     t.text "devolvido_motivo"
     t.bigint "validador_id"
     t.boolean "reuniao_pela_ia", default: false, null: false
+    t.integer "priority"
     t.index ["account_id", "lead_stage_id"], name: "index_leads_on_account_id_and_lead_stage_id"
     t.index ["account_id"], name: "index_leads_on_account_id"
     t.index ["benefit_type_id"], name: "index_leads_on_benefit_type_id"

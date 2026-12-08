@@ -23,6 +23,48 @@ RSpec.describe RamonConversa do
     expect(Conversations::EventDataPresenter.new(conversation.reload).push_data[:ramon_lead]).to include(stage_name: 'Reunião marcada')
   end
 
+  describe 'prioridade única' do
+    it 'mudar a da conversa muda a do lead' do
+      lead = create(:lead, account: account, conversation: conversation)
+      conversation.update!(priority: :high)
+      expect(lead.reload.priority).to eq('high')
+    end
+
+    it 'tirar a da conversa tira a do lead' do
+      lead = create(:lead, account: account, conversation: conversation, priority: 'high')
+      conversation.update!(priority: nil)
+      expect(lead.reload.priority).to be_nil
+    end
+
+    it 'conversa com dois leads: os dois acompanham' do
+      leads = create_list(:lead, 2, account: account, conversation: conversation)
+      conversation.update!(priority: :urgent)
+      expect(leads.map { |l| l.reload.priority }).to eq(%w[urgent urgent])
+    end
+
+    it 'erro num lead não para os outros nem sobe' do
+      leads = create_list(:lead, 2, account: account, conversation: conversation)
+      chamadas = 0
+      allow_any_instance_of(Lead).to receive(:update!).and_wrap_original do |original, *args, **kwargs| # rubocop:disable RSpec/AnyInstance
+        chamadas += 1
+        raise StandardError if chamadas == 1 # o 1º lead (find_each vai por id)
+
+        original.call(*args, **kwargs)
+      end
+      expect { conversation.update!(priority: :urgent) }.not_to raise_error
+      expect(leads.map { |l| l.reload.priority }).to eq([nil, 'urgent'])
+    end
+
+    it 'conversa sem lead muda a prioridade sem erro' do
+      expect { conversation.update!(priority: :urgent) }.not_to raise_error
+    end
+
+    it 'histórico do lead registra a troca vinda da conversa uma vez só' do
+      lead = create(:lead, account: account, conversation: conversation)
+      expect { conversation.update!(priority: :high) }.to change { lead.lead_activities.where(kind: 'priority_changed').count }.by(1)
+    end
+  end
+
   describe 'na lista de conversas da API', type: :request do
     let(:agent) { create(:user, account: account, role: :administrator) }
 

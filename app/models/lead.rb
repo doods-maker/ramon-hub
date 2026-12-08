@@ -68,6 +68,9 @@ class Lead < ApplicationRecord
   # Aqui e não em concern: after_commit roda na ordem inversa e o update! aninhado do ganhou mexeria no saved_changes.
   after_update_commit -> { Ramon::MetaConversoes.registrar(self) }, if: -> { saved_change_to_lead_stage_id? || saved_change_to_won_at? }
   after_update_commit :enqueue_drive_export, if: -> { saved_change_to_won_at? || saved_change_to_custom_attributes? }
+  # Depois dos callbacks acima: o after_commit roda na ordem inversa, então o da prioridade roda antes do update! aninhado
+  # do ganhou/reabrir_roteiro e vê o saved_changes deste save.
+  include LeadPrioridade
 
   # rubocop:disable Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/AbcSize, Metrics/PerceivedComplexity
   def push_event_data
@@ -76,7 +79,7 @@ class Lead < ApplicationRecord
       id: id,
       name: name,
       lead_stage_id: lead_stage_id,
-      lead_priority_id: lead_priority_id,
+      priority: priority,
       thesis_id: thesis_id,
       contact_id: contact_id,
       conversation_id: conversation_id,
@@ -87,7 +90,6 @@ class Lead < ApplicationRecord
       channel: channel,
       stage_name: lead_stage&.name,
       stage_color: lead_stage&.color,
-      lead_priority_name: lead_priority&.name,
       thesis_name: thesis&.name,
       sdr_name: sdr&.name,
       closer_name: closer&.name,
@@ -232,7 +234,7 @@ class Lead < ApplicationRecord
     record_change('lead_stage_id', 'stage_changed') { |id| LeadStage.find_by(id: id)&.name }
     record_change('sdr_id', 'sdr_changed') { |id| User.find_by(id: id)&.name }
     record_change('closer_id', 'closer_changed') { |id| User.find_by(id: id)&.name }
-    record_change('lead_priority_id', 'priority_changed') { |id| LeadPriority.find_by(id: id)&.name }
+    record_change('priority', 'priority_changed') { |p| Ramon::PrioridadeUnica.rotulo(p) }
     record_change('thesis_id', 'thesis_changed') { |id| Thesis.find_by(id: id)&.name }
     record_change('value', 'value_changed') { |v| v&.to_s }
   end

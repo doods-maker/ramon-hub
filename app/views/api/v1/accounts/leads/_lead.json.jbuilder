@@ -1,7 +1,7 @@
 json.id lead.id
 json.name lead.name
 json.lead_stage_id lead.lead_stage_id
-json.lead_priority_id lead.lead_priority_id
+json.priority lead.priority
 json.thesis_id lead.thesis_id
 json.contact_id lead.contact_id
 json.conversation_id lead.conversation_id
@@ -63,7 +63,6 @@ json.next_task_kind next_task&.kind
 
 json.stage_name lead.lead_stage&.name
 json.stage_color lead.lead_stage&.color
-json.lead_priority_name lead.lead_priority&.name
 json.thesis_name lead.thesis&.name
 # arrastar para Fechado pula Documentos? (pede o motivo no funil — helpers/stage.js pulaDocumentos)
 json.thesis_passa_documentos lead.thesis&.passa_documentos == true
