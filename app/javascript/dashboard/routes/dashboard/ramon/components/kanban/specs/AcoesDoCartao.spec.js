@@ -249,4 +249,75 @@ describe('AcoesDoCartao', () => {
     expect(caixa.style.top).toBe('365px');
     expect(caixa.style.left).toBe('976px');
   });
+
+  describe('teclado', () => {
+    const foco = () => document.activeElement;
+    const tecla = (w, key) =>
+      por(w, 'card-menu').element.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true })
+      );
+
+    it('ao abrir, o foco vai para a etapa atual, o SDR atual ou o 1º item', async () => {
+      const w = montar();
+      await abrir(w, 'card-action-move');
+      expect(foco().getAttribute('data-stage-id')).toBe('2');
+      await abrir(w, 'card-action-assign');
+      expect(foco().textContent).toContain('Thais Lima');
+      await abrir(w, 'card-action-more');
+      expect(foco()).toBe(por(w, 'card-more-follow-up').element);
+    });
+
+    it('setas e Home/End movem o foco entre os itens, em círculo', async () => {
+      const w = montar();
+      await abrir(w, 'card-action-assign');
+      const [a, b] = w.findAll('[data-testid="assign-option"]');
+      expect(foco()).toBe(b.element);
+      tecla(w, 'ArrowDown');
+      expect(foco()).toBe(a.element);
+      tecla(w, 'ArrowUp');
+      expect(foco()).toBe(b.element);
+      tecla(w, 'Home');
+      expect(foco()).toBe(a.element);
+      tecla(w, 'End');
+      expect(foco()).toBe(b.element);
+    });
+
+    it('ao escolher um item, o foco volta ao botão que abriu o menu', async () => {
+      const w = montar();
+      await abrir(w, 'card-action-move');
+      await w
+        .find('[data-testid="move-option"][data-stage-id="4"]')
+        .trigger('click');
+      expect(foco()).toBe(por(w, 'card-action-move').element);
+      await abrir(w, 'card-action-more');
+      await por(w, 'open-dossie').trigger('click');
+      expect(foco()).toBe(por(w, 'card-action-more').element);
+    });
+
+    it('se a barra sumiu antes de medir, não quebra', async () => {
+      const w = montar();
+      por(w, 'card-action-move').trigger('click');
+      wrappers.pop().unmount();
+      await flushPromises();
+      expect(document.querySelector('[data-testid="card-menu"]')).toBeNull();
+    });
+
+    it('desabilitados não têm o hover que sugere clique', () => {
+      const w = montar({
+        lead: { ...lead, conversation_id: null },
+        podeAtribuir: false,
+      });
+      ['card-action-conversation', 'card-action-assign'].forEach(id => {
+        expect(por(w, id).classes()).not.toContain('hover:bg-n-hover');
+      });
+    });
+
+    it('item desabilitado do ⋯ anula o hover do item', async () => {
+      const w = montar({ lead: { ...lead, contact_phone: null } });
+      await abrir(w, 'card-action-more');
+      expect(por(w, 'card-more-copy-phone').classes()).toContain(
+        'hover:!bg-transparent'
+      );
+    });
+  });
 });

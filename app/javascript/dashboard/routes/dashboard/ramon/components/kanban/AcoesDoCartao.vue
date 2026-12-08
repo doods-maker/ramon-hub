@@ -33,7 +33,10 @@ const { t } = useI18n();
 
 const LARGURA = 224; // w-56
 const BASE_BOTAO = 'size-7 grid place-items-center rounded-md p-0';
-const ITEM_DESABILITADO = 'opacity-40 cursor-not-allowed';
+// Desabilitado continua focável (a dica é lida), mas sem o hover que sugere clique.
+const ITEM_DESABILITADO = 'opacity-40 cursor-not-allowed hover:!bg-transparent';
+const BOTAO_VIVO = 'text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12';
+const BOTAO_OFF = `text-n-slate-10 opacity-40 cursor-not-allowed`;
 
 // 'mover' | 'atribuir' | 'mais' | 'sino' (menu do TaskBellMenu) | null
 const menu = ref(null);
@@ -107,7 +110,30 @@ const abrir = async (qual, botao) => {
     emit('menuChange', true);
   }
   await nextTick();
+  if (menu.value === null || !barraRef.value) return;
   posicionar(barraRef.value.getBoundingClientRect());
+  await nextTick();
+  focarInicial(); // eslint-disable-line no-use-before-define
+};
+
+// Menu teleportado: o foco não entra sozinho. Entra no item atual ou no 1º.
+const itensDoMenu = () =>
+  Array.from(caixaRef.value?.querySelectorAll('button') ?? []);
+function focarInicial() {
+  const itens = itensDoMenu();
+  const alvo = itens.find(i => i.getAttribute('aria-checked') === 'true');
+  (alvo ?? itens[0])?.focus();
+}
+const onMenuKeydown = e => {
+  const passo = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const itens = itensDoMenu();
+  if (!itens.length || (!passo && e.key !== 'Home' && e.key !== 'End')) return;
+  e.preventDefault();
+  const i = itens.indexOf(document.activeElement);
+  let prox = 0;
+  if (e.key === 'End') prox = itens.length - 1;
+  else if (passo) prox = (i + passo + itens.length) % itens.length;
+  itens[prox].focus();
 };
 
 const alternar = (qual, botao) => {
@@ -126,24 +152,24 @@ const escolherEtapa = etapa => {
     newIndex: 0,
     lead: props.lead,
   });
-  fechar();
+  fechar(true);
 };
 const escolherSdr = agente => {
   if (agente.id !== props.lead.sdr_id) emit('assign', agente.id);
-  fechar();
+  fechar(true);
 };
 const responder = () => {
   conversa();
-  fechar();
+  fechar(true);
 };
 const dossie = () => {
   emit('openDossie', props.lead);
-  fechar();
+  fechar(true);
 };
 const copiar = () => {
   if (!temTelefone.value) return;
   emit('copyPhone');
-  fechar();
+  fechar(true);
 };
 // O ⋯ cede o lugar ao menu do sino, ancorado nele; 'sino' mantém a barra à vista.
 const agendar = () => {
@@ -169,8 +195,7 @@ const sinoFechou = () => {
     <button
       type="button"
       data-testid="card-action-conversation"
-      class="text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12"
-      :class="[BASE_BOTAO, !temConversa && ITEM_DESABILITADO]"
+      :class="[BASE_BOTAO, temConversa ? BOTAO_VIVO : BOTAO_OFF]"
       :aria-disabled="temConversa ? null : 'true'"
       :title="
         temConversa
@@ -215,10 +240,8 @@ const sinoFechou = () => {
       :aria-label="t('RAMON.KANBAN.CARD_ACOES.ATRIBUIR')"
       :class="[
         BASE_BOTAO,
-        !podeAtribuir && ITEM_DESABILITADO,
-        menu === 'atribuir'
-          ? 'bg-n-selected text-n-slate-12'
-          : 'text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12',
+        menu === 'atribuir' && 'bg-n-selected text-n-slate-12',
+        menu !== 'atribuir' && (podeAtribuir ? BOTAO_VIVO : BOTAO_OFF),
       ]"
       @click.stop="podeAtribuir && alternar('atribuir', $event.currentTarget)"
     >
@@ -258,6 +281,7 @@ const sinoFechou = () => {
         class="fixed w-56"
         :class="MENU_FLUTUANTE"
         :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
+        @keydown="onMenuKeydown"
         @click.stop
       >
         <MenuMoverPara
