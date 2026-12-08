@@ -11,8 +11,16 @@ const leads = [{ id: 10, name: 'João', lead_stage_id: 5, position: 0 }];
 // A i18n global do vitest é `en`: a coluna fala PT, então monta com pt_BR.
 const i18nPt = () =>
   createI18n({ legacy: false, locale: 'pt_BR', messages: i18nMessages });
+// o LeadCard usa o useAdmin: todo store leva getCurrentRole
+const comEtapas = (etapas = []) => ({
+  install: app => {
+    app.config.globalProperties.$store = {
+      getters: { 'leadConfig/getStages': etapas, getCurrentRole: 'agent' },
+    };
+  },
+});
 const opts = (plugins = []) => ({
-  plugins: [i18nPt(), ...plugins],
+  plugins: [i18nPt(), comEtapas(), ...plugins],
   // o menu da etapa é teleportado pro body; o stub o mantém no wrapper
   stubs: { teleport: true },
 });
@@ -26,13 +34,6 @@ const mountFull = (props = {}, plugins = []) =>
     props: { stage, leads, ...props },
     global: opts(plugins),
   });
-const comEtapas = etapas => ({
-  install: app => {
-    app.config.globalProperties.$store = {
-      getters: { 'leadConfig/getStages': etapas },
-    };
-  },
-});
 const find = (w, id) => w.find(`[data-testid="${id}"]`);
 const quatro = [1, 2, 3, 4].map(id => ({ id, lead_stage_id: 5, value: 0 }));
 

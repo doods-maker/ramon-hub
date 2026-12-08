@@ -327,6 +327,22 @@ export const FILETE_CELULA = {
   alerta: 'shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto))]',
 };
 
+// Barra de ações do cartão do Funil (AcoesDoCartao): à vista no hover, no foco
+// por teclado dentro do cartão (has-[:focus-visible]) e no da própria raiz
+// (focus-visible: a raiz tem tabindex). O checkbox de lote segue a mesma regra.
+// Classes literais: o Tailwind só gera o que aparece escrito.
+export const BARRA_NO_HOVER =
+  'hidden group-hover:flex group-has-[:focus-visible]:flex group-focus-visible:flex';
+export const CHECKBOX_NO_HOVER =
+  'hidden group-hover:grid group-has-[:focus-visible]:grid group-focus-visible:grid';
+// Folga do nome e da tese para não passarem embaixo da barra: a barra tem
+// 4 × 28 + 2 de p-px + 2 de borda = 116, a 8 da borda (end-2) = 124; a coluna
+// já para a 42 da borda (padding 12 + botão de conversa 24 − 4 do -me-1 + gap 10).
+// 124 − 42 = 82, arredondado para 84 (2 px de ar).
+export const FOLGA_BARRA = 'pe-[84px]';
+export const FOLGA_BARRA_NO_HOVER =
+  'group-hover:pe-[84px] group-has-[:focus-visible]:pe-[84px] group-focus-visible:pe-[84px]';
+
 // Arrasto do cartão (D19): clone girado pelo CSS (.ramon-drag-lift), vaga invisível
 // na origem, reflow de 340 ms. fallbackOnBody: sem ele o clone nasce dentro da
 // coluna (overflow-hidden) e é cortado; fallbackTolerance: até 3 px de tremida

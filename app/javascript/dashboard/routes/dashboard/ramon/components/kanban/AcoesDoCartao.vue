@@ -1,15 +1,16 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import MenuMoverPara from './MenuMoverPara.vue';
 import TaskBellMenu from './TaskBellMenu.vue';
 import {
+  FOCO_ANEL,
   ITEM_POP,
   MENU_FLUTUANTE,
-  SOBRESCRITO,
   SOMBRA_XS,
+  TITULO_MENU,
 } from '../../helpers/ui';
 
 // Barra de ações do cartão (hover/foco). Só emite; quem troca etapa, SDR etc. é o pai.
@@ -32,18 +33,21 @@ const emit = defineEmits([
 const { t } = useI18n();
 
 const LARGURA = 224; // w-56
-const BASE_BOTAO = 'size-7 grid place-items-center rounded-md p-0';
+// <button> nativo: sem o FOCO_ANEL cai no outline do navegador (e a barra
+// também aparece no foco por teclado).
+const BASE_BOTAO = `size-7 grid place-items-center rounded-md p-0 ${FOCO_ANEL}`;
 // Desabilitado continua focável (a dica é lida), mas sem o hover que sugere clique.
 const ITEM_DESABILITADO = 'opacity-40 cursor-not-allowed hover:!bg-transparent';
 const BOTAO_VIVO = 'text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12';
 const BOTAO_OFF = `text-n-slate-10 opacity-40 cursor-not-allowed`;
+const BOTAO_ABERTO = 'bg-n-selected text-n-slate-12';
 
 // 'mover' | 'atribuir' | 'mais' | 'sino' (menu do TaskBellMenu) | null
 const menu = ref(null);
 const barraRef = ref(null);
 const caixaRef = ref(null);
 const sinoRef = ref(null);
-const botoes = { mover: ref(null), atribuir: ref(null), mais: ref(null) };
+const maisRef = ref(null);
 const abriuPor = ref(null);
 // Foco só volta ao botão se a escolha veio do teclado: com o mouse (fora do
 // cartão) o foco programático não é focus-visible e a barra sumiria (foco no body).
@@ -72,15 +76,22 @@ const posicionar = rect => {
   pos.value = { top, left: Math.max(8, rect.right - LARGURA) };
 };
 
+const fechar = (devolverFoco = false) => {
+  if (menu.value === null) return;
+  menu.value = null;
+  emit('menuChange', false);
+  if (devolverFoco) abriuPor.value?.focus();
+};
+
 const onKeydown = e => {
-  if (e.key === 'Escape') fechar(true); // eslint-disable-line no-use-before-define
+  if (e.key === 'Escape') fechar(true);
 };
 // Rolar a lista do próprio menu (muitos agentes) não desalinha nada.
 const onScroll = e => {
   if (caixaRef.value?.contains(e.target)) return;
-  fechar(); // eslint-disable-line no-use-before-define
+  fechar();
 };
-const onResize = () => fechar(); // eslint-disable-line no-use-before-define
+const onResize = () => fechar();
 
 const ligar = () => {
   document.addEventListener('keydown', onKeydown);
@@ -92,15 +103,18 @@ const desligar = () => {
   document.removeEventListener('scroll', onScroll, true);
   window.removeEventListener('resize', onResize);
 };
+// Ouvintes globais acompanham o menu aberto (como no TaskBellMenu).
+watch(menu, qual => (qual ? ligar() : desligar()));
 onBeforeUnmount(desligar);
 
-function fechar(devolverFoco = false) {
-  if (menu.value === null) return;
-  menu.value = null;
-  desligar();
-  emit('menuChange', false);
-  if (devolverFoco) abriuPor.value?.focus();
-}
+// Menu teleportado: o foco não entra sozinho. Entra no item atual ou no 1º.
+const itensDoMenu = () =>
+  Array.from(caixaRef.value?.querySelectorAll('button') ?? []);
+const focarInicial = () => {
+  const itens = itensDoMenu();
+  const alvo = itens.find(i => i.getAttribute('aria-checked') === 'true');
+  (alvo ?? itens[0])?.focus();
+};
 
 // Abre medindo a barra DEPOIS do menuChange(true): o pai a força à vista e,
 // escondida, ela mede 0 (A10).
@@ -109,25 +123,13 @@ const abrir = async (qual, botao) => {
   menu.value = qual;
   abriuPor.value = botao;
   viaTeclado.value = false;
-  if (!estava) {
-    ligar();
-    emit('menuChange', true);
-  }
+  if (!estava) emit('menuChange', true);
   await nextTick();
   if (menu.value === null || !barraRef.value) return;
   posicionar(barraRef.value.getBoundingClientRect());
   await nextTick();
-  focarInicial(); // eslint-disable-line no-use-before-define
+  focarInicial();
 };
-
-// Menu teleportado: o foco não entra sozinho. Entra no item atual ou no 1º.
-const itensDoMenu = () =>
-  Array.from(caixaRef.value?.querySelectorAll('button') ?? []);
-function focarInicial() {
-  const itens = itensDoMenu();
-  const alvo = itens.find(i => i.getAttribute('aria-checked') === 'true');
-  (alvo ?? itens[0])?.focus();
-}
 const onMenuKeydown = e => {
   viaTeclado.value = true;
   const passo = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -178,7 +180,7 @@ const copiar = () => {
 };
 // O ⋯ cede o lugar ao menu do sino, ancorado nele; 'sino' mantém a barra à vista.
 const agendar = () => {
-  const rect = botoes.mais.value.getBoundingClientRect();
+  const rect = maisRef.value.getBoundingClientRect();
   menu.value = 'sino';
   sinoRef.value.abrirEm(rect);
 };
@@ -213,25 +215,18 @@ const sinoFechou = () => {
       <span class="i-lucide-message-square size-4" />
     </button>
     <button
-      :ref="botoes.mover"
       type="button"
       data-testid="card-action-move"
       aria-haspopup="menu"
       :aria-expanded="menu === 'mover' ? 'true' : 'false'"
       :title="t('RAMON.KANBAN.CARD_ACOES.MOVER')"
       :aria-label="t('RAMON.KANBAN.CARD_ACOES.MOVER')"
-      :class="[
-        BASE_BOTAO,
-        menu === 'mover'
-          ? 'bg-n-selected text-n-slate-12'
-          : 'text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12',
-      ]"
+      :class="[BASE_BOTAO, menu === 'mover' ? BOTAO_ABERTO : BOTAO_VIVO]"
       @click.stop="alternar('mover', $event.currentTarget)"
     >
       <span class="i-lucide-arrow-right-left size-4" />
     </button>
     <button
-      :ref="botoes.atribuir"
       type="button"
       data-testid="card-action-assign"
       aria-haspopup="menu"
@@ -245,7 +240,7 @@ const sinoFechou = () => {
       :aria-label="t('RAMON.KANBAN.CARD_ACOES.ATRIBUIR')"
       :class="[
         BASE_BOTAO,
-        menu === 'atribuir' && 'bg-n-selected text-n-slate-12',
+        menu === 'atribuir' && BOTAO_ABERTO,
         menu !== 'atribuir' && (podeAtribuir ? BOTAO_VIVO : BOTAO_OFF),
       ]"
       @click.stop="podeAtribuir && alternar('atribuir', $event.currentTarget)"
@@ -253,7 +248,7 @@ const sinoFechou = () => {
       <span class="i-lucide-user-round-plus size-4" />
     </button>
     <button
-      :ref="botoes.mais"
+      ref="maisRef"
       type="button"
       data-testid="card-action-more"
       aria-haspopup="menu"
@@ -262,9 +257,7 @@ const sinoFechou = () => {
       :aria-label="t('RAMON.KANBAN.CARD_ACOES.MAIS')"
       :class="[
         BASE_BOTAO,
-        menu === 'mais' || menu === 'sino'
-          ? 'bg-n-selected text-n-slate-12'
-          : 'text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12',
+        menu === 'mais' || menu === 'sino' ? BOTAO_ABERTO : BOTAO_VIVO,
       ]"
       @click.stop="alternar('mais', $event.currentTarget)"
     >
@@ -302,7 +295,7 @@ const sinoFechou = () => {
           role="menu"
           class="max-h-80 overflow-y-auto"
         >
-          <div class="text-n-slate-10 pt-1.5 px-2 pb-1" :class="[SOBRESCRITO]">
+          <div :class="TITULO_MENU">
             {{ t('RAMON.KANBAN.CARD_ACOES.ATRIBUIR_SDR') }}
           </div>
           <button
@@ -320,6 +313,7 @@ const sinoFechou = () => {
             <span
               v-if="agente.id === lead.sdr_id"
               class="i-lucide-check size-4 ms-auto shrink-0 text-n-slate-12"
+              aria-hidden="true"
             />
           </button>
         </div>

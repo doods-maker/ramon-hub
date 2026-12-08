@@ -48,26 +48,17 @@ const mountCard = (props = {}, { stages, store } = {}) =>
           locale: 'pt_BR',
           messages: i18nMessages,
         }),
-        ...(store
-          ? [
-              {
-                install: app => {
-                  app.config.globalProperties.$store = store;
-                },
+        // o useAdmin exige um store com getCurrentRole: sem um, vai o mínimo
+        {
+          install: app => {
+            app.config.globalProperties.$store = store ?? {
+              getters: {
+                'leadConfig/getStages': stages ?? [],
+                getCurrentRole: 'agent',
               },
-            ]
-          : []),
-        ...(stages && !store
-          ? [
-              {
-                install: app => {
-                  app.config.globalProperties.$store = {
-                    getters: { 'leadConfig/getStages': stages },
-                  };
-                },
-              },
-            ]
-          : []),
+            };
+          },
+        },
       ],
     },
   });

@@ -6,7 +6,7 @@ import {
   porPosicao,
   tipoDaTroca,
 } from '../../helpers/stage';
-import { ITEM_POP, SOBRESCRITO } from '../../helpers/ui';
+import { DIVISOR_MENU, ITEM_POP, TITULO_MENU } from '../../helpers/ui';
 
 // Conteúdo do menu "Mover para" da barra do cartão; a caixa e a posição são do pai.
 const props = defineProps({
@@ -42,14 +42,14 @@ const escolher = etapa => {
     role="menu"
     :aria-label="t('RAMON.KANBAN.MOVER_PARA.TITULO')"
   >
-    <div class="text-n-slate-10 pt-1.5 px-2 pb-1" :class="[SOBRESCRITO]">
+    <div :class="TITULO_MENU">
       {{ t('RAMON.KANBAN.MOVER_PARA.TITULO') }}
     </div>
     <template v-for="(grupo, i) in [abertas, finais]" :key="i">
       <div
         v-if="i === 1 && finais.length"
         data-testid="move-divider"
-        class="h-px my-1 bg-n-weak"
+        :class="DIVISOR_MENU"
       />
       <button
         v-for="etapa in grupo"

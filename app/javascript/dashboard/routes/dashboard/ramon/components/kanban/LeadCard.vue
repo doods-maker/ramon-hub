@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { brlInteiro } from '../../helpers/currency';
 import { proximoPasso } from '../../helpers/nextAction';
@@ -23,6 +24,10 @@ import PilulaSla from './PilulaSla.vue';
 import AcoesDoCartao from './AcoesDoCartao.vue';
 import {
   ANEL,
+  BARRA_NO_HOVER,
+  CHECKBOX_NO_HOVER,
+  FOLGA_BARRA,
+  FOLGA_BARRA_NO_HOVER,
   SOMBRA_XS,
   FILETE_RISCO,
   FOCO_ANEL,
@@ -59,8 +64,8 @@ watch(
 
 const { t } = useI18n();
 
-// useStore não lança fora de um app com store (retorna undefined); leituras de
-// getters/dispatch ficam defensivas para o card renderizar em testes sem store.
+// O cartão precisa de um store (o useAdmin lê os getters); as leituras daqui
+// ficam defensivas para testes com store mínimo (só alguns getters).
 const store = useStore();
 const stages = computed(() => store?.getters?.['leadConfig/getStages'] || []);
 const stage = computed(
@@ -107,9 +112,8 @@ const sla = computed(() => estadoSla(props.lead, stages.value, agora.value));
 
 // Barra de ações (hover/foco): o cartão só repassa o mover; o resto é efeito daqui.
 const agents = computed(() => store?.getters?.['agents/getAgents'] || []);
-const podeAtribuir = computed(
-  () => store?.getters?.getCurrentRole === 'administrator'
-);
+// Mesma regra de papel do BulkActionsBar: só o administrador troca o SDR.
+const { isAdmin: podeAtribuir } = useAdmin();
 const slaEstourado = computed(() => sla.value?.tipo === 'estourado');
 const menuAberto = ref(false);
 
@@ -220,9 +224,7 @@ const mostraCheckbox = computed(
           data-testid="select-toggle"
           class="absolute inset-1 place-items-center rounded-[4px] border-[1.5px] border-solid p-0 [.ramon-drag-lift_&]:!hidden"
           :class="[
-            mostraCheckbox
-              ? 'grid'
-              : 'hidden group-hover:grid group-has-[:focus-visible]:grid group-focus-visible:grid',
+            mostraCheckbox ? 'grid' : CHECKBOX_NO_HOVER,
             selected
               ? 'bg-n-brand border-n-brand'
               : 'border-n-strong bg-n-solid-1',
@@ -235,8 +237,8 @@ const mostraCheckbox = computed(
       </div>
       <div
         data-testid="card-title-col"
-        class="min-w-0 flex-1 group-hover:pe-[84px] group-has-[:focus-visible]:pe-[84px] group-focus-visible:pe-[84px]"
-        :class="menuAberto && 'pe-[84px]'"
+        class="min-w-0 flex-1"
+        :class="menuAberto ? FOLGA_BARRA : FOLGA_BARRA_NO_HOVER"
       >
         <div class="flex items-center gap-1.5">
           <button
@@ -428,8 +430,8 @@ const mostraCheckbox = computed(
 
     <div
       data-testid="card-actions-wrap"
-      class="hidden group-hover:flex group-has-[:focus-visible]:flex group-focus-visible:flex [.ramon-drag-lift_&]:!hidden"
-      :class="menuAberto && '!flex'"
+      class="[.ramon-drag-lift_&]:!hidden"
+      :class="menuAberto ? '!flex' : BARRA_NO_HOVER"
     >
       <AcoesDoCartao
         :lead="lead"

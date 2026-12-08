@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import en from 'dashboard/i18n/locale/en/ramon.json';
 import AcoesDoCartao from '../AcoesDoCartao.vue';
+import { FOCO_ANEL } from '../../../helpers/ui';
 
 // o setup global já instala o i18n com as mensagens reais (en)
 const T = k => k.split('.').reduce((o, p) => o[p], en);
@@ -80,6 +81,13 @@ describe('AcoesDoCartao', () => {
     expect(botoes[3].attributes('title')).toBe(T(`${K}MAIS`));
   });
 
+  it('os 4 botões têm o anel do kit no foco por teclado (a barra só aparece no foco)', () => {
+    const botoes = por(montar(), 'card-actions').findAll('button');
+    botoes.forEach(b =>
+      expect(b.classes()).toEqual(expect.arrayContaining(FOCO_ANEL.split(' ')))
+    );
+  });
+
   it('Abrir conversa emite openConversation com o conversation_id', async () => {
     const w = montar();
     await por(w, 'card-action-conversation').trigger('click');
@@ -143,6 +151,9 @@ describe('AcoesDoCartao', () => {
     expect(opcoes).toHaveLength(2);
     expect(opcoes[1].attributes('aria-checked')).toBe('true');
     expect(opcoes[0].attributes('aria-checked')).toBe('false');
+    expect(opcoes[1].find('.i-lucide-check').attributes('aria-hidden')).toBe(
+      'true'
+    );
     await opcoes[0].trigger('click');
     expect(w.emitted().assign).toEqual([[10]]);
     expect(por(w, 'assign-menu').exists()).toBe(false);
