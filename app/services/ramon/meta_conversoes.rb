@@ -1,7 +1,7 @@
 # Gatilho do funil -> aviso de conversão à Meta (um por lead e evento). Só leads de anúncio (ctwa_clid) e com a chave ligada.
 class Ramon::MetaConversoes
-  LABEL_EVENTO = { 'fase-qualificacao' => 'LeadSubmitted', 'fase-reuniao-agendada' => 'QualifiedLead',
-                   'fase-reuniao-realizada' => 'InitiateCheckout' }.freeze
+  LABEL_EVENTO = { 'fase-qualificacao' => 'LeadSubmitted', Ramon::EtapaAssinatura::PROPOSTA => 'QualifiedLead',
+                   Ramon::EtapaAssinatura::LABEL => 'InitiateCheckout' }.freeze
 
   def self.ligado? = ENV.fetch('RAMON_META_CAPI', 'off') == 'on'
 

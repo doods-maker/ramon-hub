@@ -23,7 +23,7 @@ setActivePinia(createPinia());
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
 
-// Cores da 5.5 do prompt. Até o E3, as duas reuniões seguem no banco.
+// Cores da 5.5 do prompt (funil depois do E3: sem as etapas Reunião agendada e realizada).
 const STAGES = [
   { id: 1, name: 'Novo', label: 'fase-novo', color: '#737373' },
   {
@@ -31,18 +31,6 @@ const STAGES = [
     name: 'Qualificação',
     label: 'fase-qualificacao',
     color: '#0EA5E9',
-  },
-  {
-    id: 3,
-    name: 'Reunião agendada',
-    label: 'fase-reuniao-agendada',
-    color: '#6366F1',
-  },
-  {
-    id: 4,
-    name: 'Reunião realizada',
-    label: 'fase-reuniao-realizada',
-    color: '#8B5CF6',
   },
   { id: 5, name: 'Proposta', label: 'fase-negociacao', color: '#F59E0B' },
   {

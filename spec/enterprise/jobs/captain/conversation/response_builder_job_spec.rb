@@ -407,16 +407,16 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
       end
 
       it 'turno que cruza o Marcador: vale a Etapa do início do turno e a resposta sai pública' do
-        perfil!('base' => 'equilibrada') # Marcador depois de Reunião agendada
-        lead = lead_em('fase-reuniao-agendada')
+        perfil!('base' => 'equilibrada') # Marcador = Proposta
+        lead = lead_em('fase-negociacao')
         allow(mock_agent_runner_service).to receive(:generate_response) do
-          lead.update!(lead_stage: etapa['fase-reuniao-realizada'])
+          lead.update!(lead_stage: etapa['fase-assinatura'])
           { 'response' => 'Combinado, até a reunião!' }
         end
         described_class.perform_now(conversation, assistant)
         msg = conversation.messages.last
         expect(msg).to have_attributes(private: false, content: 'Combinado, até a reunião!')
-        expect(msg.content_attributes.dig('ramon_piloto', 'etapa')).to eq('fase-reuniao-agendada')
+        expect(msg.content_attributes.dig('ramon_piloto', 'etapa')).to eq('fase-negociacao')
       end
 
       it 'INICIAL (nada gravado): resposta que não é só logística vira rascunho' do

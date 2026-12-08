@@ -12,7 +12,7 @@ class Api::V1::Accounts::LeadStagesController < Api::V1::Accounts::BaseControlle
   end
 
   # Renomear muda só o nome exibido: o label (fase-*) é fixo desde a criação,
-  # porque o código acha etapas por ele (quiz, agendamento, contrato) e as
+  # porque o código acha etapas por ele (quiz) e as
   # conversas já carregam a label fase-* correspondente.
   def update
     authorize @stage
@@ -52,7 +52,7 @@ class Api::V1::Accounts::LeadStagesController < Api::V1::Accounts::BaseControlle
   end
 
   def destroy_error
-    return 'etapa usada pelas automações (quiz, agendamento, contrato) — não pode ser removida' if @stage.automacao?
+    return 'etapa usada pelas automações (quiz) — não pode ser removida' if @stage.automacao?
     return 'destino obrigatório' if params[:move_to_stage_id].blank?
     return 'destino não pode ser a própria etapa' if params[:move_to_stage_id].to_s == @stage.id.to_s
 

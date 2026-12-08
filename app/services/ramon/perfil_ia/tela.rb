@@ -1,12 +1,14 @@
 # Corpo da API da tela "Como a IA atende" (show e update devolvem o mesmo): catálogo + o que está salvo.
 class Ramon::PerfilIa::Tela
+  # Etapas onde a tela mostra a Logística (e a confirmação da reunião, que anda junto).
+  ETAPAS_DA_LOGISTICA = [Ramon::EtapaAssinatura::PROPOSTA].freeze
   # Em que Etapa a linha da ação aparece na tela (citar_honorario aparece em duas).
   ETAPAS_DA_ACAO = {
     'fora_do_horario' => %w[fase-novo fase-documentos],
     'pedir_documentos' => %w[fase-qualificacao fase-documentos], 'desqualificar' => %w[fase-qualificacao],
     'mover_etapa' => %w[fase-qualificacao], 'marcar_reuniao' => %w[fase-qualificacao],
     'citar_honorario' => %w[fase-qualificacao fase-negociacao],
-    'logistica' => %w[fase-reuniao-agendada], 'contrato_zapsign' => %w[fase-negociacao]
+    'logistica' => ETAPAS_DA_LOGISTICA, 'contrato_zapsign' => %w[fase-negociacao]
   }.freeze
 
   def initialize(account)

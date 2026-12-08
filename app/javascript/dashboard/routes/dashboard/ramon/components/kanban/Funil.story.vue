@@ -550,6 +550,12 @@ const STAGES_E2 = [
   },
 ];
 
+// Depois do E3: sem as duas etapas Reunião (os leads de LEADS_ETAPAS já
+// estão em Qualificação/Proposta, onde o StageMergeJob os deixaria).
+const STAGES_E3 = STAGES_E2.filter(
+  e => !['fase-reuniao-agendada', 'fase-reuniao-realizada'].includes(e.label)
+).map((e, i) => ({ ...e, position: i + 1 }));
+
 const LEADS_ETAPAS = [
   {
     ...base,
@@ -786,6 +792,10 @@ const etapasE2 = () => {
   estado();
   trocarFunil(STAGES_E2, CONVERSAO_ETAPAS, LEADS_ETAPAS);
 };
+const etapasE3 = () => {
+  estado();
+  trocarFunil(STAGES_E3, CONVERSAO_ETAPAS, LEADS_ETAPAS);
+};
 const colunas = () => estado();
 const raias = () => estado({ view: 'lanes' });
 const raiasSdr = () => estado({ view: 'lanes', groupBy: 'sdr' });
@@ -868,6 +878,11 @@ const naoAdmin = () => {
       </div>
     </Variant>
     <Variant title="etapas-e2" :init-state="etapasE2">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="etapas-e3" :init-state="etapasE3">
       <div class="h-screen flex flex-col bg-n-background">
         <KanbanBoard />
       </div>

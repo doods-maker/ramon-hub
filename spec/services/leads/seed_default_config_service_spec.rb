@@ -3,22 +3,21 @@ require 'rails_helper'
 RSpec.describe Leads::SeedDefaultConfigService do
   let(:account) { create(:account) }
 
-  it 'semeia 9 etapas e 3 prioridades, idempotente' do
+  it 'semeia 7 etapas e 3 prioridades, idempotente' do
     described_class.new(account).perform
     described_class.new(account).perform # idempotência
 
-    expect(account.lead_stages.count).to eq(9)
+    expect(account.lead_stages.count).to eq(7)
     expect(account.lead_priorities.count).to eq(3)
     expect(account.lead_stages.find_by(name: 'Fechado')).to be_is_won
     expect(account.lead_stages.find_by(name: 'Perdido')).to be_is_lost
   end
 
-  it 'Assinatura (roxa) logo depois de Negociação; as duas reuniões em índigo', :aggregate_failures do
+  it 'semeia o funil do E3: sem etapa de reunião, Assinatura (roxa) logo depois de Negociação', :aggregate_failures do
     described_class.new(account).perform
-    expect(account.lead_stages.map(&:label)).to eq(%w[fase-novo fase-qualificacao fase-reuniao-agendada fase-reuniao-realizada
-                                                      fase-negociacao fase-assinatura fase-ultima-chance fase-fechado fase-perdido])
+    expect(account.lead_stages.map(&:label)).to eq(%w[fase-novo fase-qualificacao fase-negociacao fase-assinatura
+                                                      fase-ultima-chance fase-fechado fase-perdido])
     expect(account.lead_stages.find_by(label: 'fase-assinatura')).to have_attributes(name: 'Assinatura', color: '#8b5cf6', is_won: false)
-    expect(account.lead_stages.where(label: %w[fase-reuniao-agendada fase-reuniao-realizada]).pluck(:color).uniq).to eq(['#6366f1'])
   end
 
   it 'grava a label canônica em cada etapa semeada' do

@@ -381,7 +381,7 @@ const confirmLostStage = async ({ lostReason }) => {
   if (!(await troca.confirmarPerda({ lostReason }))) volta();
 };
 
-// ----- + Tarefa: form inline. Tipo Reunião = no backend: etapa,
+// ----- + Tarefa: form inline. Tipo Reunião = no backend:
 // Closer, Google (rascunho de confirmação, lembretes internos) -----
 const TASK_KINDS = [
   { kind: 'follow_up', id: 'task', label: 'KIND_TASK' },
@@ -487,16 +487,13 @@ const confirmarOcupado = () => {
 };
 
 // ----- Reunião (Closer): Qualificada / Não qualificada no Andamento quando
-// há reunião em jogo — etapa de reunião (pelo label fixo do seed), reunião
-// já passada ou resultado já registrado -----
-const STAGE_REUNIAO_REALIZADA = 'fase-reuniao-realizada';
-const MEETING_STAGE_LABELS = ['fase-reuniao-agendada', STAGE_REUNIAO_REALIZADA];
+// há reunião em jogo — reunião já passada ou resultado já registrado; a etapa
+// não conta (reunião é compromisso, E3) -----
 const tasksByLead = useMapGetter('leadTasks/getByLead');
 const leadStage = computed(() =>
   stages.value?.find(s => s.id === props.lead?.lead_stage_id)
 );
 const showReuniao = computed(() => {
-  if (MEETING_STAGE_LABELS.includes(leadStage.value?.label)) return true;
   if (props.lead?.reuniao_resultado) return true;
   return (tasksByLead.value?.(props.lead?.id) || []).some(
     task => task.kind === 'meeting' && new Date(task.due_at) < Date.now()

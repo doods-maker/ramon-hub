@@ -1,7 +1,7 @@
 # Aplica a decisão (Hash) do observador do funil: cada efeito passa pela chave da peça em Ramon::FunilAutomatico.
 # Um método privado por efeito, para as próximas peças (reunião, promessas, pendências) entrarem na sequência de perform.
 class Ramon::FunilObservador::Aplicar
-  ULTIMA_CHANCE_ORIGENS = ['fase-reuniao-realizada', Ramon::EtapaAssinatura::PROPOSTA, Ramon::EtapaAssinatura::LABEL].freeze
+  ULTIMA_CHANCE_ORIGENS = [Ramon::EtapaAssinatura::PROPOSTA, Ramon::EtapaAssinatura::LABEL].freeze
   # etapa decidida → [label destino, labels de origem permitidos]
   ETAPAS = { 'qualificacao' => ['fase-qualificacao', %w[fase-novo]],
              'ultima_chance' => ['fase-ultima-chance', ULTIMA_CHANCE_ORIGENS] }.freeze
@@ -70,7 +70,7 @@ class Ramon::FunilObservador::Aplicar
     desfazer
   end
 
-  # Reunião combinada na conversa (dia e hora exatos): mesmo caminho do painel (etapa, Closer, lembretes, sino).
+  # Reunião combinada na conversa (dia e hora exatos): mesmo caminho do painel (Closer, lembretes, sino; a etapa não muda).
   # O desfazer é preenchido dentro do bloco (a tarefa só existe depois da chamada); em ensaio o bloco não roda.
   def marcar_reuniao
     inicio = reuniao_inicio

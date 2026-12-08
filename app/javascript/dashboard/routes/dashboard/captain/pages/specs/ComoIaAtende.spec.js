@@ -2,7 +2,10 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
-import { dados } from 'dashboard/routes/dashboard/ramon/helpers/specs/perfilIaDados';
+import {
+  dados,
+  ETAPAS_DA_LOGISTICA,
+} from 'dashboard/routes/dashboard/ramon/helpers/specs/perfilIaDados';
 import { retomarTela } from 'dashboard/routes/dashboard/ramon/helpers/perfilIa';
 import ComoIaAtende from '../ComoIaAtende.vue';
 
@@ -75,17 +78,15 @@ describe('Como a IA atende', () => {
   it('mover o Marcador com ArrowRight muda a frase e a etiqueta da Etapa', async () => {
     const wrapper = await montar();
     expect(achar(wrapper, 'frase').text()).toContain(
-      'up to Reunião agendada. When the lead reaches Reunião realizada'
+      'up to Proposta. When the lead reaches Assinatura'
     );
-    expect(achar(wrapper, 'etapa-fase-reuniao-realizada').text()).toContain(
-      'Draft'
-    );
+    expect(achar(wrapper, 'etapa-fase-assinatura').text()).toContain('Draft');
 
     await achar(wrapper, 'marcador').trigger('keydown', { key: 'ArrowRight' });
     expect(achar(wrapper, 'frase').text()).toContain(
-      'up to Reunião realizada. When the lead reaches Negociação'
+      'up to Assinatura. When the lead reaches Última chance'
     );
-    expect(achar(wrapper, 'etapa-fase-reuniao-realizada').text()).toContain(
+    expect(achar(wrapper, 'etapa-fase-assinatura').text()).toContain(
       'On its own'
     );
   });
@@ -109,7 +110,7 @@ describe('Como a IA atende', () => {
     await doc().trigger('click');
     expect(doc().text()).toBe('On its own');
 
-    await clicar(wrapper, 'etapa-fase-reuniao-agendada');
+    await clicar(wrapper, 'etapa-fase-negociacao');
     expect(achar(wrapper, 'limite-confirmacao').exists()).toBe(true);
     const log = () => permissao(wrapper, 'logistica');
     // antes do Marcador tudo sai sozinho: o ajuste aparece só na nota
@@ -120,7 +121,7 @@ describe('Como a IA atende', () => {
       'before the marker everything goes out on its own (setting: Draft)'
     );
 
-    // Marcador antes de Reunião agendada: logística vale a própria e pula Nunca
+    // Marcador antes de Proposta: logística vale a própria e pula Nunca
     await achar(wrapper, 'marcador').trigger('keydown', { key: 'ArrowLeft' });
     expect(log().text()).toBe('Draft');
     await log().trigger('click');
@@ -132,6 +133,7 @@ describe('Como a IA atende', () => {
   it('depois do Marcador mostra o valor efetivo; desconto travado; gatilho pendente não liga', async () => {
     const wrapper = await montar();
     await clicar(wrapper, 'etapa-fase-negociacao');
+    await achar(wrapper, 'marcador').trigger('keydown', { key: 'ArrowLeft' });
     const contrato = () => achar(wrapper, 'limite-contrato_zapsign');
     expect(contrato().text()).not.toContain('limited by the marker');
     await permissao(wrapper, 'contrato_zapsign').trigger('click');
@@ -156,8 +158,24 @@ describe('Como a IA atende', () => {
     expect(achar(wrapper, 'gatilho-nao_le').attributes('aria-pressed')).toBe(
       'true'
     );
-    // contrato (1) + nao_le (1)
-    expect(achar(wrapper, 'selo').text()).toContain('2 adjustments');
+    // marcador (1) + contrato (1) + nao_le (1)
+    expect(achar(wrapper, 'selo').text()).toContain('3 adjustments');
+  });
+
+  it.each(ETAPAS_DA_LOGISTICA)(
+    'confirmação da reunião aparece junto da Logística em %s',
+    async chave => {
+      const wrapper = await montar();
+      await clicar(wrapper, `etapa-${chave}`);
+      expect(achar(wrapper, 'limite-logistica').exists()).toBe(true);
+      expect(achar(wrapper, 'limite-confirmacao').exists()).toBe(true);
+    }
+  );
+
+  it('confirmação da reunião não aparece onde não há Logística', async () => {
+    const wrapper = await montar();
+    await clicar(wrapper, 'etapa-fase-ultima-chance');
+    expect(achar(wrapper, 'limite-confirmacao').exists()).toBe(false);
   });
 
   it('"Personalizar só esta" numa tese copia o padrão; "Voltar a seguir o padrão" desfaz', async () => {
@@ -423,7 +441,7 @@ describe('Como a IA atende', () => {
     const corpo = dados();
     corpo.numeros = {
       padrao: {
-        'fase-negociacao': {
+        'fase-assinatura': {
           enviadas: 2,
           rascunhos: { igual: 19, editado: 1, descartado: 0 },
           chamou_equipe: 3,
@@ -435,13 +453,13 @@ describe('Como a IA atende', () => {
     const wrapper = await montar();
     expect(achar(wrapper, 'numeros-vazio').exists()).toBe(true);
 
-    await clicar(wrapper, 'etapa-fase-negociacao');
+    await clicar(wrapper, 'etapa-fase-assinatura');
     expect(achar(wrapper, 'numeros-linha').text()).toContain(
       '19 unchanged · 1 edited · 0 discarded'
     );
-    expect(achar(wrapper, 'etapa-fase-negociacao').text()).toContain('Draft');
+    expect(achar(wrapper, 'etapa-fase-assinatura').text()).toContain('Draft');
     await clicar(wrapper, 'passar-sozinha');
-    expect(achar(wrapper, 'etapa-fase-negociacao').text()).toContain(
+    expect(achar(wrapper, 'etapa-fase-assinatura').text()).toContain(
       'On its own'
     );
     expect(achar(wrapper, 'etapa-fase-ultima-chance').text()).toContain(

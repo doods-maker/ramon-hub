@@ -21,9 +21,6 @@ const emit = defineEmits([
 const SUGESTAO_CLIENTE = {
   'fase-novo': 'RAMON.FUNIL.STAGE.CLIENT_SUGGEST.NOVO',
   'fase-qualificacao': 'RAMON.FUNIL.STAGE.CLIENT_SUGGEST.QUALIFICACAO',
-  'fase-reuniao-agendada': 'RAMON.FUNIL.STAGE.CLIENT_SUGGEST.REUNIAO_AGENDADA',
-  'fase-reuniao-realizada':
-    'RAMON.FUNIL.STAGE.CLIENT_SUGGEST.REUNIAO_REALIZADA',
   'fase-negociacao': 'RAMON.FUNIL.STAGE.CLIENT_SUGGEST.NEGOCIACAO',
   'fase-ultima-chance': 'RAMON.FUNIL.STAGE.CLIENT_SUGGEST.NEGOCIACAO',
 };
@@ -290,7 +287,7 @@ const remove = () => {
               class="i-lucide-check size-3.5 text-n-blue-11"
             />
           </button>
-          <!-- etapa das automações (quiz, agendamento, contrato): o código a
+          <!-- etapa das automações (quiz): o código a
                acha pelo label, então não pode sumir — o servidor também recusa -->
           <button
             data-testid="stage-remove"

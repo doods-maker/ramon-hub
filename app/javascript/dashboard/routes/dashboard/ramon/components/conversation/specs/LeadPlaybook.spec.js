@@ -95,7 +95,7 @@ describe('LeadPlaybook.vue', () => {
     expect(wrapper.text()).toContain('Precisamos da CAT.');
   });
 
-  it('na etapa de reunião, o roteiro vem primeiro com o selo "nesta etapa"', () => {
+  it('etapa antiga de reunião: sem destaque nem selo "nesta etapa"', () => {
     const thesis = {
       ...thesisWithItems,
       items: [
@@ -110,10 +110,8 @@ describe('LeadPlaybook.vue', () => {
       vi.fn(),
       [{ id: 3, name: 'Reunião marcada', label: 'fase-reuniao-agendada' }]
     );
-    const first = wrapper.findAll('[data-testid="playbook-section"]')[0];
-    expect(first.text()).toContain('RAMON.PLAYBOOK.SECTIONS.ROTEIRO');
-    expect(first.find('[data-testid="playbook-stage-badge"]').exists()).toBe(
-      true
+    expect(wrapper.find('[data-testid="playbook-stage-badge"]').exists()).toBe(
+      false
     );
     expect(wrapper.text()).not.toContain('Colher CPF');
   });

@@ -24,7 +24,7 @@ describe('perfilIa (espelho do Ramon::PerfilIa)', () => {
   it('efetivo: o que falta no cfg vem da base', () => {
     const cfg = { base: 'equilibrada', permissoes: { desqualificar: 's' } };
     const atual = efetivo(cfg, PRONTOS, ETAPAS);
-    expect(atual.marcador).toBe('fase-reuniao-agendada');
+    expect(atual.marcador).toBe('fase-negociacao');
     expect(atual.permissoes.desqualificar).toBe('s');
     expect(atual.permissoes.citar_honorario).toBe('r');
     expect(atual.gatilhos['fase-novo']).toEqual(PRONTOS.equilibrada.gatilhos);
@@ -54,7 +54,7 @@ describe('perfilIa (espelho do Ramon::PerfilIa)', () => {
     expect(ajustes({ base: 'equilibrada' }, PRONTOS, ETAPAS)).toBe(0);
     const cfg = {
       base: 'equilibrada',
-      marcador: 'fase-negociacao',
+      marcador: 'fase-assinatura',
       // pedir_documentos igual à base: não conta
       permissoes: { desqualificar: 's', pedir_documentos: 's' },
       gatilhos: { 'fase-novo': [...PRONTOS.equilibrada.gatilhos, 'nao_le'] },
@@ -65,9 +65,9 @@ describe('perfilIa (espelho do Ramon::PerfilIa)', () => {
   });
 
   it('estadoDaEtapa: até o Marcador sozinha, depois rascunho', () => {
-    const m = 'fase-reuniao-agendada';
-    expect(estadoDaEtapa('fase-reuniao-agendada', m, ETAPAS)).toBe('sozinha');
-    expect(estadoDaEtapa('fase-reuniao-realizada', m, ETAPAS)).toBe('rascunho');
+    const m = 'fase-negociacao';
+    expect(estadoDaEtapa('fase-negociacao', m, ETAPAS)).toBe('sozinha');
+    expect(estadoDaEtapa('fase-assinatura', m, ETAPAS)).toBe('rascunho');
     expect(estadoDaEtapa('fase-novo', '_inicio', ETAPAS)).toBe('rascunho');
     expect(estadoDaEtapa('fase-ultima-chance', '_fim', ETAPAS)).toBe('sozinha');
   });
@@ -75,20 +75,20 @@ describe('perfilIa (espelho do Ramon::PerfilIa)', () => {
   it('posição do Marcador vai e volta', () => {
     expect(posicaoDoMarcador('_inicio', ETAPAS)).toBe(0);
     expect(posicaoDoMarcador('fase-qualificacao', ETAPAS)).toBe(2);
-    expect(posicaoDoMarcador('_fim', ETAPAS)).toBe(6);
+    expect(posicaoDoMarcador('_fim', ETAPAS)).toBe(5);
     expect(marcadorDaPosicao(0, ETAPAS)).toBe('_inicio');
     expect(marcadorDaPosicao(2, ETAPAS)).toBe('fase-qualificacao');
-    expect(marcadorDaPosicao(6, ETAPAS)).toBe('_fim');
+    expect(marcadorDaPosicao(5, ETAPAS)).toBe('_fim');
   });
 
   it('o Marcador é teto: só limita quem está em sozinha depois dele', () => {
     const eq = permissoes => ({ base: 'equilibrada', permissoes });
-    expect(pe('contrato_zapsign', 'fase-negociacao', eq())).toMatchObject({
+    expect(pe('contrato_zapsign', 'fase-assinatura', eq())).toMatchObject({
       valor: 'rascunho',
       limitadoPeloMarcador: false,
     });
     expect(
-      pe('contrato_zapsign', 'fase-negociacao', eq({ contrato_zapsign: 's' }))
+      pe('contrato_zapsign', 'fase-assinatura', eq({ contrato_zapsign: 's' }))
     ).toEqual({
       valor: 'rascunho',
       propria: 'sozinha',
@@ -96,10 +96,10 @@ describe('perfilIa (espelho do Ramon::PerfilIa)', () => {
       liberadoPeloMarcador: false,
     });
     expect(
-      pe('contrato_zapsign', 'fase-negociacao', { base: 'acelerada' })
+      pe('contrato_zapsign', 'fase-assinatura', { base: 'acelerada' })
     ).toMatchObject({ valor: 'sozinha', limitadoPeloMarcador: false });
     expect(
-      pe('citar_honorario', 'fase-negociacao', { base: 'cautelosa' })
+      pe('citar_honorario', 'fase-assinatura', { base: 'cautelosa' })
     ).toMatchObject({ valor: 'nunca', limitadoPeloMarcador: false });
   });
 
@@ -113,7 +113,7 @@ describe('perfilIa (espelho do Ramon::PerfilIa)', () => {
 
   it('logística: antes do Marcador sai sozinha; depois, a própria', () => {
     expect(
-      pe('logistica', 'fase-reuniao-agendada', {
+      pe('logistica', 'fase-negociacao', {
         base: 'equilibrada',
         permissoes: { logistica: 'r' },
       })
@@ -123,12 +123,12 @@ describe('perfilIa (espelho do Ramon::PerfilIa)', () => {
       limitadoPeloMarcador: false,
       liberadoPeloMarcador: true,
     });
-    expect(pe('logistica', 'fase-reuniao-agendada', inicial)).toMatchObject({
+    expect(pe('logistica', 'fase-negociacao', inicial)).toMatchObject({
       valor: 'sozinha',
       liberadoPeloMarcador: false,
     });
     expect(
-      pe('logistica', 'fase-reuniao-agendada', { base: 'cautelosa' })
+      pe('logistica', 'fase-negociacao', { base: 'cautelosa' })
     ).toMatchObject({ valor: 'rascunho', liberadoPeloMarcador: false });
   });
 
@@ -172,7 +172,7 @@ describe('perfilIa (espelho do Ramon::PerfilIa)', () => {
     expect(frase('_inicio', ETAPAS, t)).toBe('RAMON.COMO_IA.FRASE.NADA');
     expect(frase('_fim', ETAPAS, t)).toBe('RAMON.COMO_IA.FRASE.TUDO');
     expect(frase('fase-qualificacao', ETAPAS, t)).toBe(
-      'RAMON.COMO_IA.FRASE.ATE Qualificação > Reunião agendada'
+      'RAMON.COMO_IA.FRASE.ATE Qualificação > Proposta'
     );
   });
 

@@ -1,8 +1,7 @@
 class LeadStage < ApplicationRecord
-  # Etiquetas que o código procura pelo `label` (quiz/LP → qualificação,
-  # agendamento de reunião, contrato na reunião): a etapa pode ser renomeada
-  # (o label é fixo desde a criação), mas não removida.
-  AUTOMATION_LABELS = %w[fase-qualificacao fase-reuniao-agendada fase-reuniao-realizada].freeze
+  # Etiqueta que o código procura pelo `label` (quiz/LP → qualificação): a etapa
+  # pode ser renomeada (o label é fixo desde a criação), mas não removida.
+  AUTOMATION_LABELS = %w[fase-qualificacao].freeze
 
   belongs_to :account
   has_many :leads, dependent: :restrict_with_exception

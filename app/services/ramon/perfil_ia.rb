@@ -24,7 +24,7 @@ class Ramon::PerfilIa
                         'marcar_reuniao' => 'r', 'citar_honorario' => 'n', 'logistica' => 'r', 'contrato_zapsign' => 'n' }
     },
     'equilibrada' => {
-      'marcador' => 'fase-reuniao-agendada', 'gatilhos' => (GATILHOS.keys - %w[nao_le] - Gatilhos::DOCUMENTOS).freeze,
+      'marcador' => 'fase-negociacao', 'gatilhos' => (GATILHOS.keys - %w[nao_le] - Gatilhos::DOCUMENTOS).freeze,
       'permissoes' => { 'fora_do_horario' => 's', 'pedir_documentos' => 's', 'desqualificar' => 'r', 'mover_etapa' => 's',
                         'marcar_reuniao' => 's', 'citar_honorario' => 'r', 'logistica' => 's', 'contrato_zapsign' => 'r' }
     },
@@ -86,10 +86,14 @@ class Ramon::PerfilIa
     cfg ? ["#{prefixo}:#{id}", cfg] : ['padrao', cfg_salvo(account, 'padrao') || INICIAL]
   end
 
+  # ponytail: as duas etapas de reunião saíram no E3; o marcador vai para Proposta (resposta A do Eduardo, 07/12).
+  # Apagar quando nenhum perfil salvo tiver esses marcadores.
+  MARCADORES_TIRADOS = %w[fase-reuniao-agendada fase-reuniao-realizada].index_with { Ramon::EtapaAssinatura::PROPOSTA }.freeze
+
   # Descarta chave e valor fora da lista: o que sobra vem da base.
   def self.normalizar(cfg)
     { 'base' => cfg['base'].presence_in(PRONTOS.keys),
-      'marcador' => (cfg['marcador'] if cfg['marcador'].is_a?(String)),
+      'marcador' => (MARCADORES_TIRADOS.fetch(cfg['marcador'], cfg['marcador']) if cfg['marcador'].is_a?(String)),
       'permissoes' => permissoes_validas(cfg['permissoes']),
       'gatilhos' => gatilhos_validos(cfg['gatilhos']) }.compact
   end

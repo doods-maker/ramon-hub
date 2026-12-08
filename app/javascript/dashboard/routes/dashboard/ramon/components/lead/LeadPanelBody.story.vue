@@ -24,21 +24,28 @@ const STAGES = [
   },
   {
     id: 3,
-    name: 'Reunião agendada',
-    label: 'fase-reuniao-agendada',
-    color: '#f59e0b',
+    name: 'Proposta',
+    label: 'fase-negociacao',
+    color: '#F59E0B',
     position: 3,
     probability: 50,
   },
   {
     id: 4,
-    name: 'Reunião realizada',
-    label: 'fase-reuniao-realizada',
-    color: '#06b6d4',
+    name: 'Assinatura',
+    label: 'fase-assinatura',
+    color: '#8B5CF6',
     position: 4,
     probability: 60,
   },
-  { id: 5, name: 'Negociação', color: '#14b8a6', position: 5, probability: 70 },
+  {
+    id: 5,
+    name: 'Última chance',
+    label: 'fase-ultima-chance',
+    color: '#F97316',
+    position: 5,
+    probability: 70,
+  },
   {
     id: 6,
     name: 'Fechado',
@@ -200,13 +207,13 @@ const LEAD_PARADO = {
 // DCB há mais de 5 anos: parcelas já prescrevendo (chip ruby no cabeçalho)
 const LEAD_PRESCREVENDO = { ...LEAD, dcb_em: '2020-06-10' };
 
-// Reunião agendada que já passou (Closer ainda não registrou o resultado)
+// Reunião (compromisso) que já passou
 const LEAD_REUNIAO = { ...LEAD, id: 44 };
 
 // Em Qualificação: ainda sem contrato em jogo (painel com 4 ícones)
 const LEAD_QUALIFICACAO = { ...LEAD, id: 45, lead_stage_id: 2 };
 
-// Reunião realizada: fase de contrato (painel com 5 ícones)
+// Em Assinatura: fase de contrato (painel com 5 ícones)
 const LEAD_CONTRATO = {
   ...LEAD,
   id: 46,
@@ -425,7 +432,7 @@ const API = {
         id: 5,
         kind: 'stage_changed',
         from_value: 'Qualificação',
-        to_value: 'Reunião agendada',
+        to_value: 'Proposta',
         author_name: 'Eduardo',
         created_at: diasAtras(4),
       },

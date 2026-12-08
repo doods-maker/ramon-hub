@@ -91,7 +91,6 @@ RSpec.describe Ramon::Fluxos::Reunioes do
 
   describe 'os fluxos de reunião (semeados)' do
     let(:primeira) { account.lead_stages.order(:position).first }
-    let(:agendada) { account.lead_stages.find_by!(label: 'fase-reuniao-agendada') }
     let(:inicio) { Time.zone.parse('2026-10-07T22:00:00Z') }
     let!(:fluxos) { described_class.semear(account).index_by(&:sistema_chave) }
 
@@ -108,11 +107,12 @@ RSpec.describe Ramon::Fluxos::Reunioes do
       Ramon::ReuniaoAgendamento.call(lead: alvo, starts_at: starts_at, title: 'Primeiro Atendimento')
     end
 
-    it 'semear cria os 3 em sombra, ligados e publicados, uma vez só, com a etapa do funil da conta' do
+    it 'semear cria os 3 em sombra, ligados e publicados, uma vez só, sem passo de mover etapa' do
       expect(fluxos.values).to all(have_attributes(origem: 'usuario', modo: 'sombra', ativo: true))
       expect(fluxos.transform_values(&:gatilho_tipo)).to eq(described_class::GATILHOS)
-      etapa = fluxos['reuniao_marcada'].versao_publicada.grafo['nos'].find { |n| n['tipo'] == 'mover_etapa' }
-      expect(etapa['config']['etapa_id']).to eq(agendada.id)
+      nos = fluxos['reuniao_marcada'].versao_publicada.grafo['nos']
+      expect(nos.pluck('tipo')).not_to include('mover_etapa')
+      expect(nos.pluck('tipo')).to include('criar_tarefa', 'trocar_responsavel')
       fluxos['reuniao_marcada'].update!(nome: 'Meu agendamento')
       expect(described_class.semear(account).map(&:id)).to match_array(fluxos.values.map(&:id))
       expect(fluxos['reuniao_marcada'].reload.nome).to eq('Meu agendamento')
@@ -126,7 +126,6 @@ RSpec.describe Ramon::Fluxos::Reunioes do
       expect(trilha('reuniao_marcada')).to include(
         'faria: atividade meeting_scheduled: Primeiro Atendimento em 07/10/2026 19:00',
         'faria: tarefa "Primeiro Atendimento" para 07/10 19:00',
-        "faria: mover para #{agendada.name}",
         'closer: já tem Carla Closer',
         a_string_starting_with('faria: sino para Carla Closer: "Reunião marcada com João Pereira')
       )
@@ -184,7 +183,7 @@ RSpec.describe Ramon::Fluxos::Reunioes do
         create(:team_member, team: create(:team, account: account, name: 'closer'), user: closer)
         travel_to(inicio - 10.hours) { expect { agendar(novo) }.not_to have_enqueued_job(Ramon::MeetingReminderJob) }
         tarefa = novo.lead_tasks.find_by!(kind: 'meeting')
-        expect([tarefa.title, tarefa.due_at, novo.reload.lead_stage, novo.closer]).to eq(['Primeiro Atendimento', inicio, agendada, closer])
+        expect([tarefa.title, tarefa.due_at, novo.reload.lead_stage, novo.closer]).to eq(['Primeiro Atendimento', inicio, primeira, closer])
         expect(novo.lead_activities.find_by!(kind: 'meeting_scheduled').to_value).to eq('Primeiro Atendimento em 07/10/2026 19:00')
         # a confirmação é sempre do hub (texto aprovado 16/10): 1 rascunho só, mesmo com os fluxos no comando
         expect(novo.lead_notes.count).to eq(1)

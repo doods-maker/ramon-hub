@@ -1,6 +1,6 @@
 # Reunião marcada — mesmo efeito venha do painel do
-# lead ("+ Tarefa" → Reunião): tarefa kind meeting, lead anda pra "Reunião
-# agendada" (só pra frente), Closer automático, rascunho de confirmação nas
+# lead ("+ Tarefa" → Reunião): tarefa kind meeting, Closer automático (a etapa
+# do lead não muda: reunião é compromisso), rascunho de confirmação nas
 # notas (NUNCA enviado — quem envia é a pessoa), lembretes internos (sino +
 # ntfy), atividade e aviso no sino.
 # B4.1: cada evento (marcar, remarcar, cancelar) decide UMA vez quem faz (Ramon::Fluxos::Reunioes.assumiu?) e dispara
@@ -12,7 +12,6 @@ class Ramon::ReuniaoAgendamento
   # texto humano; parametrizar se um dia houver mais contas.
   TIME_ZONE = 'America/Sao_Paulo'.freeze
   DIAS_SEMANA = %w[domingo segunda terça quarta quinta sexta sábado].freeze
-  STAGE_LABEL = 'fase-reuniao-agendada'.freeze
   # ponytail: legado do Cal.com, apagar quando não houver mais tarefas com o prefixo
   CALCOM_PREFIX = 'Reunião Cal.com'.freeze
 
@@ -185,7 +184,6 @@ class Ramon::ReuniaoAgendamento
                                   to_value: self.class.resumo(@title, @starts_at))
     task = @lead.lead_tasks.create!(account: @lead.account, user: @user, title: task_title.truncate(255), kind: 'meeting',
                                     due_at: @starts_at, formato: @formato || 'video', confirmacao_automatica: @automatico)
-    advance_stage
     Ramon::Papeis.atribuir_closer!(@lead)
     # com conta Google o rascunho nasce no GoogleAgendaPushJob, depois do Meet
     self.class.confirmar(task, automatico: @automatico) unless task.rascunho_no_job?
@@ -220,14 +218,6 @@ class Ramon::ReuniaoAgendamento
     Ramon::NtfyPushJob.perform_later(@lead.id, title: "Reuniao #{verbo}: #{@lead.name}", body: "#{quando} — #{@title}")
     Ramon::Fluxos::Reunioes.rastro!(@lead.account, { 'tipo' => verbo, 'lead_id' => @lead.id, 'user_ids' => ids,
                                                      'inicio' => @starts_at&.iso8601 }.merge(rastro).compact)
-  end
-
-  # Nunca regride: quem já está em Negociação e remarcou fica onde está.
-  def advance_stage
-    stage = @lead.account.lead_stages.find_by(label: STAGE_LABEL)
-    return if stage.blank? || @lead.lead_stage.position >= stage.position
-
-    @lead.update!(lead_stage: stage)
   end
 
   # Lembretes anti no-show: só offsets ainda no futuro; cancel/reschedule não

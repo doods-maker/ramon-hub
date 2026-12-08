@@ -12,9 +12,7 @@ module Ramon::Fluxos::Migracao
     'reunioes' => {
       env: 'RAMON_FLUXO_REUNIOES', faz: 'o agendamento',
       fluxos: { 'reuniao_marcada' => 'reuniao_marcada', 'reuniao_cancelada' => 'reuniao_cancelada',
-                'lembretes_reuniao' => 'reuniao_na_agenda' }.freeze,
-      # mover_etapa vem sem etapa no JSON (a etapa é do funil de cada conta)
-      preparar: ->(account, desenho) { Ramon::Fluxos::Reunioes.com_etapa(account, desenho) }
+                'lembretes_reuniao' => 'reuniao_na_agenda' }.freeze
     },
     # B4.2: o vigia do SLA da 1ª resposta (Ramon::FirstResponseSlaJob), disparado pelo RamonLeadListener.
     'sla' => {

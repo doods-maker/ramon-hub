@@ -5,7 +5,8 @@ module LeadComercial
   extend ActiveSupport::Concern
 
   REUNIAO_RESULTADOS = %w[qualificada nao_qualificada].freeze
-  ETAPA_REUNIAO_REALIZADA = 'fase-reuniao-realizada'.freeze
+  # Proposta; o label ficou no E1
+  ETAPA_DEPOIS_DA_REUNIAO = Ramon::EtapaAssinatura::PROPOSTA
 
   included do
     before_create :assign_sdr
@@ -35,7 +36,7 @@ module LeadComercial
 
   # Closer registra a reunião (regulamento §2): qualificada ou não. A 1ª data
   # vale (correção não muda o mês da apuração); quem marca vira Closer se o lead
-  # não tinha; o lead anda pra "Reunião realizada", nunca volta. A tarefa da
+  # não tinha; o lead anda pra Proposta, nunca volta. A tarefa da
   # reunião (a informada, senão a aberta mais antiga até hoje) é concluída.
   # vou_pensar: o cliente vai pensar — marca à parte (atividade), NUNCA um 3º
   # resultado: a qualificação é o que paga o SDR e não muda por isso.
@@ -47,7 +48,7 @@ module LeadComercial
     attrs = { reuniao_resultado: resultado, reuniao_registrada_em: reuniao_registrada_em || Time.current }
     attrs[:reuniao_pela_ia] = reuniao_da_ia?(task) if reuniao_registrada_em.nil?
     attrs[:closer] = user if closer_id.blank?
-    update!(attrs.merge(etapa_reuniao_realizada))
+    update!(attrs.merge(etapa_depois_da_reuniao))
     registrar_atividades_da_reuniao(resultado, user, vou_pensar)
     task&.complete!(user)
   end
@@ -96,8 +97,8 @@ module LeadComercial
   end
 
   # só anda pra frente
-  def etapa_reuniao_realizada
-    stage = account.lead_stages.find_by(label: ETAPA_REUNIAO_REALIZADA)
+  def etapa_depois_da_reuniao
+    stage = account.lead_stages.find_by(label: ETAPA_DEPOIS_DA_REUNIAO)
     stage && lead_stage.position < stage.position ? { lead_stage: stage } : {}
   end
 

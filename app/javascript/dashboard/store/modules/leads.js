@@ -175,7 +175,7 @@ export const actions = {
     commit(types.EDIT_LEAD, response.data);
     return response.data;
   },
-  // Devolve o lead já na etapa nova; a tarefa de reunião recarrega no painel.
+  // Devolve o lead; a tarefa de reunião recarrega no painel.
   agendarReuniao: async (
     { commit, dispatch },
     { id, startsAt, title, force, forceOcupado, formato }

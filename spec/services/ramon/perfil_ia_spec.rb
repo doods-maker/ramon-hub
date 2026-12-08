@@ -40,10 +40,10 @@ RSpec.describe Ramon::PerfilIa do
   end
 
   it 'estado da Etapa pelo Marcador; Fechado = :fechado; Perdido e Pausa = :pausada' do
-    gravar('padrao' => { 'base' => 'equilibrada' }) # marcador depois de Reunião agendada
+    gravar('padrao' => { 'base' => 'equilibrada' }) # marcador = Proposta
     perfil = described_class.de(conversa)
-    expect(perfil.estado(etapa['fase-reuniao-agendada'])).to eq(:sozinha)
-    expect(perfil.estado(etapa['fase-reuniao-realizada'])).to eq(:rascunho)
+    expect(perfil.estado(etapa['fase-negociacao'])).to eq(:sozinha)
+    expect(perfil.estado(etapa['fase-assinatura'])).to eq(:rascunho)
     expect(perfil.estado(account.lead_stages.find_by(is_won: true))).to eq(:fechado)
     expect(perfil.estado(account.lead_stages.find_by(is_lost: true))).to eq(:pausada)
     expect(perfil.estado(nil)).to eq(:sozinha) # sem lead/etapa = 1ª etapa aberta
@@ -109,7 +109,15 @@ RSpec.describe Ramon::PerfilIa do
     perfil = described_class.de(conversa)
     expect(described_class.chave_da_etapa(nova)).to eq("id-#{nova.id}")
     expect(perfil.estado(nova)).to eq(:sozinha)
-    expect(perfil.estado(etapa['fase-reuniao-agendada'])).to eq(:rascunho)
+    expect(perfil.estado(etapa['fase-negociacao'])).to eq(:rascunho)
+  end
+
+  it 'cfg salvo com marcador de etapa tirada (E3) é lido como Proposta', :aggregate_failures do
+    gravar('padrao' => { 'base' => 'equilibrada', 'marcador' => 'fase-reuniao-agendada' })
+    perfil = described_class.de(conversa)
+    expect(perfil.marcador).to eq('fase-negociacao')
+    expect(perfil.nome).to eq('Equilibrada')
+    expect(perfil.estado(etapa['fase-negociacao'])).to eq(:sozinha)
   end
 
   it 'nunca tira as Tools da ação; direto? exige sozinha E Etapa antes do Marcador' do
@@ -136,7 +144,7 @@ RSpec.describe Ramon::PerfilIa do
     end
 
     it 'depois do Marcador: só logística, só com logistica sozinha, e Tool de texto é teto' do
-      depois = etapa['fase-negociacao']
+      depois = etapa['fase-assinatura']
       expect(d(equilibrada, etapa: depois, logistica: true)).to eq([:envia, 'logistica'])
       expect(d(equilibrada, etapa: depois, logistica: nil)).to eq([:rascunho, 'depois_do_marcador'])
       expect(d(equilibrada, etapa: depois, logistica: true, tools_usadas: ['solicitar_documento']))
@@ -196,9 +204,9 @@ RSpec.describe Ramon::PerfilIa do
     before { gravar('padrao' => { 'base' => 'equilibrada' }) }
 
     it 'decide com a Etapa do início do turno, as Tools e a falha da resposta' do
-      lead = create(:lead, account: account, conversation: conversa, lead_stage: etapa['fase-reuniao-agendada'])
+      lead = create(:lead, account: account, conversation: conversa, lead_stage: etapa['fase-qualificacao'])
       perfil = described_class.de(conversa)
-      lead.update!(lead_stage: etapa['fase-negociacao']) # o lead anda durante o turno
+      lead.update!(lead_stage: etapa['fase-assinatura']) # o lead anda durante o turno
       expect(perfil.decidir_turno({ 'response' => 'oi' }, logistica: nil, handoff: false)).to eq([:envia, 'antes_do_marcador'])
       expect(perfil.decidir_turno({ 'tools_usadas' => ['simular_honorario'] }, logistica: nil, handoff: false))
         .to eq([:rascunho, 'acao:citar_honorario'])

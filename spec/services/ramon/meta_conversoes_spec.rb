@@ -18,26 +18,26 @@ RSpec.describe Ramon::MetaConversoes do
   end
 
   it 'não faz nada com a chave off' do
-    with_modified_env(RAMON_META_CAPI: 'off') { lead.update!(lead_stage: etapa('fase-reuniao-agendada')) }
+    with_modified_env(RAMON_META_CAPI: 'off') { lead.update!(lead_stage: etapa('fase-negociacao')) }
     expect(eventos.count).to eq(0)
   end
 
   it 'não faz nada sem ctwa_clid' do
     lead.update!(custom_attributes: {})
-    lead.update!(lead_stage: etapa('fase-reuniao-agendada'))
+    lead.update!(lead_stage: etapa('fase-negociacao'))
     expect(eventos.count).to eq(0)
   end
 
   it 'avisa QualifiedLead uma única vez, mesmo com o card indo e voltando' do
-    expect { lead.update!(lead_stage: etapa('fase-reuniao-agendada')) }.to have_enqueued_job(Ramon::MetaConversaoJob)
+    expect { lead.update!(lead_stage: etapa('fase-negociacao')) }.to have_enqueued_job(Ramon::MetaConversaoJob)
     lead.update!(lead_stage: etapa('fase-qualificacao'))
-    expect { lead.update!(lead_stage: etapa('fase-reuniao-agendada')) }.not_to have_enqueued_job(Ramon::MetaConversaoJob)
+    expect { lead.update!(lead_stage: etapa('fase-negociacao')) }.not_to have_enqueued_job(Ramon::MetaConversaoJob)
     expect(eventos('QualifiedLead').count).to eq(1)
     expect(eventos('QualifiedLead').first).to have_attributes(status: 'pendente', event_id: "lead-#{lead.id}-QualifiedLead")
   end
 
-  it 'pulando para Reunião realizada avisa só InitiateCheckout' do
-    lead.update!(lead_stage: etapa('fase-reuniao-realizada'))
+  it 'pulando para Assinatura avisa só InitiateCheckout' do
+    lead.update!(lead_stage: etapa('fase-assinatura'))
     expect(eventos.pluck(:evento)).to eq(['InitiateCheckout'])
   end
 

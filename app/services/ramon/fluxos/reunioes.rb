@@ -63,12 +63,4 @@ module Ramon::Fluxos::Reunioes
   def descrever(account) = Ramon::Fluxos::Migracao.descrever(account, GRUPO)
 
   def semear(account) = Ramon::Fluxos::Migracao.semear(account, GRUPO)
-
-  # mover_etapa vem sem etapa no JSON (a etapa é do funil de cada conta): a "Reunião agendada" desta conta.
-  def com_etapa(account, desenho)
-    return desenho if desenho['nos'].none? { |n| n['tipo'] == 'mover_etapa' }
-
-    etapa_id = account.lead_stages.find_by!(label: Ramon::ReuniaoAgendamento::STAGE_LABEL).id
-    desenho.merge('nos' => desenho['nos'].map { |n| n['tipo'] == 'mover_etapa' ? n.deep_merge('config' => { 'etapa_id' => etapa_id }) : n })
-  end
 end
