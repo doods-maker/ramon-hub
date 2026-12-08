@@ -136,11 +136,6 @@ const hasAccessibleChildren = computed(() => {
   return visibleChildren.value.length > 0;
 });
 
-const isLastVisibleChild = child => {
-  const lastChild = visibleChildren.value[visibleChildren.value.length - 1];
-  return lastChild === child;
-};
-
 const isActive = computed(() => {
   if (props.to) {
     if (route.path === resolvePath(props.to)) return true;
@@ -310,11 +305,8 @@ watch(
             v-if="child.children"
             :name="`${name}:${child.name}`"
             :label="child.label"
-            :icon="child.icon"
             :children="child.children"
             :collapsible="child.collapsible"
-            :show-tree-line="child.showTreeLine"
-            :end-tree-line="child.showTreeLine && isLastVisibleChild(child)"
             :is-expanded="isExpanded"
             :active-child="activeChild"
             :sort-options="child.sortOptions"

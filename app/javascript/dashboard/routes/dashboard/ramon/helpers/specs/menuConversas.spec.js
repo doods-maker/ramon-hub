@@ -1,4 +1,8 @@
-import { enxugarMenuConversas } from '../menuConversas';
+import {
+  enxugarMenuConversas,
+  iconeDoCanal,
+  monogramasDosTimes,
+} from '../menuConversas';
 
 const menu = (labels, pastas = []) => [
   { name: 'Inbox' },
@@ -54,5 +58,41 @@ describe('enxugarMenuConversas', () => {
       'Labels',
     ]);
     expect(conversas(enxuto).at(-1).children).toEqual([{ label: 'vip' }]);
+  });
+});
+
+describe('iconeDoCanal', () => {
+  it.each([
+    [{ equipe: true, channel_type: 'Channel::Api' }, 'i-lucide-users'],
+    [{ channel_type: 'Channel::Instagram' }, 'i-lucide-instagram'],
+    [{ channel_type: 'Channel::Whatsapp' }, 'i-lucide-message-circle'],
+    [{ channel_type: 'Channel::Email' }, 'i-lucide-message-circle'],
+  ])('%o → %s', (inbox, icone) => expect(iconeDoCanal(inbox)).toBe(icone));
+});
+
+describe('monogramasDosTimes', () => {
+  it('os times do escritório: R, Co, A, Cm (os dois com C ficam diferentes)', () => {
+    expect(
+      monogramasDosTimes([
+        'Recepção',
+        'Controladoria',
+        'Advogados',
+        'Comercial',
+      ])
+    ).toEqual({
+      Recepção: 'R',
+      Controladoria: 'Co',
+      Advogados: 'A',
+      Comercial: 'Cm',
+    });
+  });
+  it('a ordem de entrada não muda o resultado', () => {
+    expect(monogramasDosTimes(['Comercial', 'Controladoria'])).toEqual({
+      Controladoria: 'Co',
+      Comercial: 'Cm',
+    });
+  });
+  it('sem colisão fica uma letra', () => {
+    expect(monogramasDosTimes(['comercial'])).toEqual({ comercial: 'C' });
   });
 });

@@ -82,6 +82,7 @@
   --ramon-perigo-texto: 180 35 47;
   --ramon-flash-cor: 37 99 235;
   --ramon-flash-alfa: 0.1;
+  --ramon-hover: 0 0 0 / 0.04;
 }
 
 // Movimento (prompt 5.10): nada quica; saída só opacidade; nunca transition-all em linha de lista.
@@ -180,6 +181,7 @@
   --ramon-perigo-texto: 255 138 143;
   --ramon-flash-cor: 59 130 246;
   --ramon-flash-alfa: 0.18;
+  --ramon-hover: 255 255 255 / 0.05;
 }
 
 /* Fundo do trilho (WorldRail) */

@@ -3,7 +3,15 @@ import { h, ref, computed, onMounted, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
-import { enxugarMenuConversas } from 'dashboard/routes/dashboard/ramon/helpers/menuConversas'; // FORK(ramon)
+import {
+  enxugarMenuConversas,
+  iconeDoCanal,
+  monogramasDosTimes,
+} from 'dashboard/routes/dashboard/ramon/helpers/menuConversas'; // FORK(ramon)
+import {
+  ATALHO_CELULAR,
+  MONOGRAMA_LATERAL,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 import { useEquipeStore } from 'dashboard/stores/equipe'; // FORK(ramon)
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -20,7 +28,6 @@ import SidebarProfileMenu from './SidebarProfileMenu.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
 import ChannelLeaf from './ChannelLeaf.vue';
-import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import SidebarAccountSwitcher from './SidebarAccountSwitcher.vue';
 import Logo from 'next/icon/Logo.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
@@ -291,10 +298,16 @@ const closeMobileSidebar = () => {
   emit('closeMobileSidebar');
 };
 
+// FORK(ramon): zero aparece quando a conta conta; sem o recurso, nada (null)
+const contado = n => (hasConversationUnreadCounts.value ? n : null);
+const monos = computed(() =>
+  monogramasDosTimes(sortedTeams.value.map(team => team.name))
+);
+
 const menuItems = computed(() => {
   return [
     // FORK(ramon): "Caixa de Entrada" (notificações) saiu do menu — virou o
-    // sino do canto superior direito (SinoNotificacoes, "Ver todas →").
+    // sino do trilho (SinoNotificacoes, "Ver todas →").
     {
       name: 'Conversation',
       label: t('SIDEBAR.CONVERSATIONS'),
@@ -304,7 +317,7 @@ const menuItems = computed(() => {
           name: 'All',
           label: t('SIDEBAR.ALL_CONVERSATIONS'),
           icon: 'i-lucide-inbox',
-          badgeCount: allUnreadCount.value,
+          badgeCount: contado(allUnreadCount.value),
           activeOn: ['inbox_conversation'],
           to: accountScopedRoute('home'),
         },
@@ -318,7 +331,7 @@ const menuItems = computed(() => {
         {
           name: 'Participating',
           label: t('SIDEBAR.PARTICIPATING_CONVERSATIONS'),
-          icon: 'i-lucide-user-round-check',
+          icon: 'i-lucide-users-round',
           activeOn: ['conversation_through_participating'],
           to: accountScopedRoute('conversation_participating'),
         },
@@ -326,7 +339,7 @@ const menuItems = computed(() => {
           name: 'Unattended',
           activeOn: ['conversation_through_unattended'],
           label: t('SIDEBAR.UNATTENDED_CONVERSATIONS'),
-          icon: 'i-lucide-clock-alert',
+          icon: 'i-lucide-message-circle-dashed',
           to: accountScopedRoute('conversation_unattended'),
         },
         {
@@ -336,10 +349,10 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_folders'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.FOLDERS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedFolders.value.map(view => ({
             name: `${view.name}-${view.id}`,
             label: view.name,
+            icon: 'i-lucide-folder',
             to: accountScopedRoute('folder_conversations', { id: view.id }),
           })),
         },
@@ -350,11 +363,15 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_team'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.TEAMS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedTeams.value.map(team => ({
             name: `${team.name}-${team.id}`,
             label: team.name,
-            badgeCount: getTeamUnreadCount.value(team.id),
+            icon: h(
+              'span',
+              { class: MONOGRAMA_LATERAL },
+              monos.value[team.name]
+            ),
+            badgeCount: contado(getTeamUnreadCount.value(team.id)),
             to: accountScopedRoute('team_conversations', { teamId: team.id }),
           })),
         },
@@ -365,14 +382,13 @@ const menuItems = computed(() => {
           activeOn: ['conversation_through_inbox'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.CHANNELS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedInboxes.value.map(inbox => ({
             name: `${inbox.name}-${inbox.id}`,
             label: inbox.name,
             badgeCount: inbox.equipe
               ? equipe.naoLidas
-              : getInboxUnreadCount.value(inbox.id),
-            icon: h(ChannelIcon, { inbox, class: 'size-[16px]' }),
+              : contado(getInboxUnreadCount.value(inbox.id)),
+            icon: iconeDoCanal(inbox),
             to: accountScopedRoute('inbox_dashboard', { inbox_id: inbox.id }),
             component: leafProps =>
               h(ChannelLeaf, {
@@ -390,13 +406,12 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_label'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.LABELS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedLabels.value.map(label => ({
             name: `${label.title}-${label.id}`,
             label: label.title,
-            badgeCount: getLabelUnreadCount.value(label.id),
+            badgeCount: contado(getLabelUnreadCount.value(label.id)),
             icon: h('span', {
-              class: `size-[8px] rounded-sm`,
+              class: '!size-1.5 rounded-full',
               style: { backgroundColor: label.color },
             }),
             to: accountScopedRoute('label_conversations', {
@@ -439,7 +454,6 @@ const menuItems = computed(() => {
           icon: 'i-lucide-group',
           label: t('SIDEBAR.CUSTOM_VIEWS_SEGMENTS'),
           collapsible: true,
-          showTreeLine: true,
           children: contactCustomViews.value.map(view => ({
             name: `${view.name}-${view.id}`,
             label: view.name,
@@ -459,7 +473,6 @@ const menuItems = computed(() => {
           icon: 'i-lucide-tag',
           label: t('SIDEBAR.TAGGED_WITH'),
           collapsible: true,
-          showTreeLine: true,
           children: labels.value.map(label => ({
             name: `${label.title}-${label.id}`,
             label: label.title,
@@ -752,11 +765,19 @@ const menuItems = computed(() => {
       <!-- FORK(ramon): mobile — a rail de mundos fica oculta, atalho pra Intranet aqui -->
       <router-link
         :to="accountScopedRoute('ramon_index')"
-        class="md:hidden flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg text-n-slate-11 border border-n-weak hover:bg-n-alpha-1"
+        :class="ATALHO_CELULAR"
         @click="emit('closeMobileSidebar')"
       >
         <span class="i-lucide-scale size-4" />
         {{ t('RAMON.RAIL.INTRANET') }}
+      </router-link>
+      <router-link
+        :to="accountScopedRoute('inbox_view')"
+        :class="ATALHO_CELULAR"
+        @click="emit('closeMobileSidebar')"
+      >
+        <span class="i-lucide-bell size-4" />
+        {{ t('RAMON.SINO.TITULO') }}
       </router-link>
       <ul
         class="flex flex-col gap-1 m-0 list-none min-w-0"

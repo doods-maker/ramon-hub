@@ -7,7 +7,11 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import { grupoDaRota, abaBate, linkDaAba } from '../helpers/navIntranet';
 import { usePainelAgentes } from '../composables/usePainelAgentes';
 import { useJuridico } from '../composables/useJuridico';
-import { ABA, ABA_ATIVA, ABA_INATIVA } from '../helpers/ui';
+import {
+  ABA_PAGINA,
+  ABA_PAGINA_ATIVA,
+  ABA_PAGINA_INATIVA,
+} from '../helpers/ui';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -29,6 +33,14 @@ const abas = computed(() => {
   return lista.length > 1 ? lista : [];
 });
 
+// Cada aba já com `ativa` (abaBate roda 1x por aba, não 2x por render).
+const abasComEstado = computed(() =>
+  abas.value.map(aba => ({
+    aba,
+    ativa: abaBate(aba, route.name, route.query),
+  }))
+);
+
 const destino = aba => {
   const { name, params, query } = linkDaAba(aba);
   return accountScopedRoute(name, params, query);
@@ -39,17 +51,15 @@ const destino = aba => {
   <!-- Fundo sólido + borda: navegação da página, não se confunde com as abas
        internas das telas (Agenda, simulador), que ficam no fundo da página. -->
   <nav
-    v-if="abas.length"
-    class="flex flex-shrink-0 gap-1 overflow-x-auto border-b border-n-weak bg-n-solid-1 px-4 sm:px-8"
+    v-if="abasComEstado.length"
+    class="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-n-weak bg-n-solid-1 px-4"
   >
     <router-link
-      v-for="aba in abas"
+      v-for="{ aba, ativa } in abasComEstado"
       :key="aba.name"
       :to="destino(aba)"
-      :class="[
-        ABA,
-        abaBate(aba, route.name, route.query) ? ABA_ATIVA : ABA_INATIVA,
-      ]"
+      :class="[ABA_PAGINA, ativa ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA]"
+      :aria-current="ativa ? 'page' : undefined"
     >
       {{ t(aba.label) }}
     </router-link>

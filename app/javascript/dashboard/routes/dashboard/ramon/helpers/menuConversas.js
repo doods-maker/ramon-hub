@@ -28,3 +28,34 @@ export const enxugarMenuConversas = (menu, { isAdmin }) =>
           ? { ...item, children: enxugar(item.children) }
           : item
       );
+
+// Ícone do canal no menu: Equipe = pessoas, Instagram = logo, o resto = balão.
+export const iconeDoCanal = inbox => {
+  if (inbox.equipe) return 'i-lucide-users';
+  if (inbox.channel_type === 'Channel::Instagram') return 'i-lucide-instagram';
+  return 'i-lucide-message-circle';
+};
+
+// Monograma dos times: 1 letra; quem divide a inicial ganha uma 2ª letra
+// diferente. Maior nome primeiro (empate: alfabética) para não depender da
+// ordem de entrada: Controladoria = "Co", Comercial = "Cm".
+export const monogramasDosTimes = nomes => {
+  const inicial = nome => nome.charAt(0).toUpperCase();
+  const colide = nome =>
+    nomes.some(outro => outro !== nome && inicial(outro) === inicial(nome));
+  const usados = new Set();
+  const ordem = [...nomes].sort(
+    (a, b) => b.length - a.length || a.localeCompare(b)
+  );
+  return Object.fromEntries(
+    ordem.map(nome => {
+      if (!colide(nome)) return [nome, inicial(nome)];
+      const letra = [...nome.slice(1)].find(
+        l => /\p{L}/u.test(l) && !usados.has(inicial(nome) + l.toLowerCase())
+      );
+      const mono = inicial(nome) + (letra || '').toLowerCase();
+      usados.add(mono);
+      return [nome, mono];
+    })
+  );
+};

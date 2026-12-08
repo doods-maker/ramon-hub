@@ -40,6 +40,7 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 ## Texto
 - [ ] Texto com 4,5:1 de contraste. **Hub:** `slate-10` (#767676 / #888) só sobre branco/surface/cartão/canvas; sobre `n-sunken`, `n-selected`, coluna do funil ou campo cinza, usar `slate-11`. `slate-9` não serve para texto.
 - [ ] Tamanhos só da escala 11 · 12 · 13 · 14 · 16 · 24 (`SOBRESCRITO`, `TEXTO_META`, `TEXTO_UI`, `TEXTO_NOME`/`TEXTO_CORPO`, `TEXTO_TITULO`, `TEXTO_DESTAQUE`); hierarquia por peso 400/500/600 e cinza; nada de `text-[10.5px]`, `[12.5px]`, `[15px]`.
+- [ ] Exceção: 10 px no contador do sino, no rótulo do trilho (`ROTULO_TRILHO`) e no monograma de time (`MONOGRAMA_LATERAL`), como o mockup.
 - [ ] Exceção: a letra do avatar é % do lado (`AvatarIniciais`, ×0,36 pessoa / ×0,42 integração), fora da escala.
 - [ ] Vazio escrito em cinza por extenso ("Sem valor", "Sem atendente"), nunca "—".
 - [ ] Título claramente maior ou mais forte que o corpo.

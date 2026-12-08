@@ -187,4 +187,92 @@ describe('SinoNotificacoes.vue', () => {
     wrapper.unmount();
     vi.useRealTimers();
   });
+
+  it('aria do botão diz quantas não lidas e o estado do painel', async () => {
+    metaRef.value = { unreadCount: 120 };
+    const wrapper = montar();
+    const sino = wrapper.find('[data-testid="sino"]');
+    expect(sino.attributes('aria-haspopup')).toBe('dialog');
+    expect(sino.attributes('aria-expanded')).toBe('false');
+    expect(sino.attributes('aria-label')).toBe('RAMON.SINO.ARIA'); // t mockado; o n vai no 2º argumento
+    expect(wrapper.find('[data-testid="sino-contagem"]').text()).toBe('99+');
+    expect(sino.classes()).toContain('hover:bg-n-hover');
+    await sino.trigger('click');
+    expect(sino.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.find('[data-testid="sino-painel"]').attributes('role')).toBe(
+      'dialog'
+    );
+  });
+
+  it('sem não lidas: sem contador, sem "N não lidas" e Marcar todas desabilitado', async () => {
+    const wrapper = montar();
+    await wrapper.find('[data-testid="sino"]').trigger('click');
+    expect(wrapper.find('[data-testid="sino-contagem"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('RAMON.SINO.NAO_LIDAS');
+    expect(
+      wrapper.find('[data-testid="sino-marcar-todas"]').attributes('disabled')
+    ).toBeDefined();
+  });
+
+  it('agrupa em Hoje e Ontem, marca só as não lidas com o ponto e põe o nome em negrito', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); // só o relógio: o nextTick do test-utils continua real
+    vi.setSystemTime(new Date(2026, 11, 7, 15, 0));
+    const s = (...d) => Math.floor(new Date(...d).getTime() / 1000);
+    listaRef.value = [
+      {
+        ...avisoDoHub,
+        id: 3,
+        primary_actor_id: 41,
+        last_activity_at: s(2026, 11, 7, 9, 0),
+      },
+      {
+        ...avisoDoHub,
+        id: 4,
+        primary_actor_id: 42,
+        last_activity_at: s(2026, 11, 6, 18, 20),
+        read_at: 1,
+      },
+    ];
+    const wrapper = montar();
+    await wrapper.find('[data-testid="sino"]').trigger('click');
+    const texto = wrapper.find('[data-testid="sino-painel"]').text();
+    expect(texto.indexOf('RAMON.SINO.HOJE')).toBeLessThan(
+      texto.indexOf('RAMON.SINO.ONTEM')
+    );
+    const pontos = wrapper.findAll('[data-testid="sino-ponto"]');
+    expect(pontos[0].classes()).not.toContain('invisible');
+    expect(pontos[1].classes()).toContain('invisible');
+    vi.useRealTimers();
+  });
+
+  it('título da não lida com o nome do lead em 600', async () => {
+    listaRef.value = [
+      {
+        ...avisoDoHub,
+        primary_actor: { id: 40, name: 'Maria', conversation_id: null },
+      },
+    ];
+    const wrapper = montar();
+    await wrapper.find('[data-testid="sino"]').trigger('click');
+    const nome = wrapper.find('[data-testid="sino-item"] b');
+    expect([nome.text(), nome.classes()]).toEqual([
+      'Maria',
+      expect.arrayContaining(['font-semibold']),
+    ]);
+  });
+
+  it('Esc fecha o painel e devolve o foco ao sino', async () => {
+    const wrapper = mount(SinoNotificacoes, {
+      attachTo: document.body,
+      global: { stubs: { 'router-link': { template: '<a><slot /></a>' } } },
+    });
+    await wrapper.find('[data-testid="sino"]').trigger('click');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="sino-painel"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(
+      wrapper.find('[data-testid="sino"]').element
+    );
+    wrapper.unmount();
+  });
 });

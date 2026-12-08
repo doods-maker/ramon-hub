@@ -2,6 +2,13 @@
 import { computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import Icon from 'next/icon/Icon.vue';
+import {
+  ITEM_LATERAL,
+  ITEM_LATERAL_ATIVO,
+  ITEM_LATERAL_INATIVO,
+  ICONE_LATERAL,
+  CONTADOR_LATERAL,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 
 const props = defineProps({
   to: { type: [Object, String], default: '' },
@@ -26,20 +33,22 @@ const count = computed(() =>
 <template>
   <component
     :is="to ? 'router-link' : 'div'"
-    class="flex items-center gap-2 px-1.5 py-1 rounded-lg h-8 min-w-0"
     role="button"
     draggable="false"
     :to="to"
     :title="label"
-    :class="{
-      'text-n-slate-12 bg-n-alpha-2 font-medium': isActive && !hasActiveChild,
-      'text-n-slate-12 font-medium': hasActiveChild,
-      'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,
-    }"
+    :class="[
+      ITEM_LATERAL,
+      isActive && !hasActiveChild
+        ? ITEM_LATERAL_ATIVO
+        : hasActiveChild
+          ? 'text-n-slate-12'
+          : ITEM_LATERAL_INATIVO,
+    ]"
     @click.stop="emit('toggle')"
   >
-    <div v-if="icon" class="relative flex items-center gap-2">
-      <Icon v-if="icon" :icon="icon" class="size-4" />
+    <div v-if="icon" class="relative" :class="[ICONE_LATERAL]">
+      <Icon :icon="icon" class="size-4" />
       <span
         v-if="showBadge"
         class="size-2 -top-px ltr:-right-px rtl:-left-px bg-n-brand absolute rounded-full border border-n-solid-2"
@@ -48,19 +57,8 @@ const count = computed(() =>
     <div
       class="flex items-center gap-1.5 flex-grow justify-between min-w-0 flex-1"
     >
-      <span
-        class="truncate"
-        :class="{
-          'text-body-main': !isActive,
-          'font-medium text-sm': isActive || hasActiveChild,
-        }"
-      >
-        {{ label }}
-      </span>
-      <span
-        v-if="dynamicCount && !expandable"
-        class="inline-grid h-5 min-w-5 place-items-center rounded-full bg-n-slate-4 px-1 text-xxs font-medium leading-3 text-n-slate-12 dark:bg-n-slate-5 flex-shrink-0"
-      >
+      <span class="truncate">{{ label }}</span>
+      <span v-if="dynamicCount && !expandable" :class="CONTADOR_LATERAL">
         {{ count }}
       </span>
     </div>
