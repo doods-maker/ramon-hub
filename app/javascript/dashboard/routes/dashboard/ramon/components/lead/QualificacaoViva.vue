@@ -15,7 +15,8 @@ const props = defineProps({
   lead: { type: Object, required: true },
   context: { type: String, default: 'drawer' },
 });
-defineOptions({ name: 'QualificacaoViva' });
+// raiz em fragmento: o pai (margens do Resumo) vale para os dois blocos
+defineOptions({ name: 'QualificacaoViva', inheritAttrs: false });
 
 const { t } = useI18n();
 const store = useStore();
@@ -137,6 +138,7 @@ const perguntar = async item => {
        toggle (order-* põe o toggle entre as duas listas num v-for só) -->
   <RoteiroDoLead
     v-if="roteiro"
+    v-bind="$attrs"
     :roteiro="roteiro"
     :lead-id="lead.id"
     :bloqueio="bloqueio"
@@ -146,6 +148,7 @@ const perguntar = async item => {
     v-if="
       lead?.thesis_id && criterios.length && (!roteiro || roteiro.so_comuns)
     "
+    v-bind="$attrs"
     :class="CARTAO"
     data-testid="panel-card-qualificacao"
   >

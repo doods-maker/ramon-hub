@@ -9,6 +9,7 @@ import AvatarIniciais from '../AvatarIniciais.vue';
 import LeadFields from './LeadFields.vue';
 import SecaoAtendimento from './SecaoAtendimento.vue';
 import SecaoCaso from './SecaoCaso.vue';
+import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import LeadNextAction from './LeadNextAction.vue';
 import MiniEsteira from './MiniEsteira.vue';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
@@ -49,7 +50,6 @@ import {
   CARTAO,
   CARTAO_STATUS,
   FILETE,
-  SECAO,
   TITULO,
   CAMPO,
   NAV_ICONE,
@@ -807,13 +807,14 @@ const discard = async () => {
     <!-- corpo da aba ativa -->
     <div
       data-testid="lead-panel-corpo"
-      class="flex flex-col flex-1 gap-3 min-w-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] p-3"
+      class="flex flex-col flex-1 min-w-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]"
+      :class="shownTab === 'resumo' ? 'pb-6' : 'gap-3 p-3'"
     >
       <template v-if="shownTab === 'resumo'">
         <!-- identidade: foto, nome (+ ficha e ⋯), telefone, desde quando -->
         <div
           data-testid="panel-identidade"
-          class="flex items-center gap-3 min-w-0 pt-0.5"
+          class="flex items-center gap-3 min-w-0 px-3 pt-3.5"
         >
           <img
             v-if="avatarUrl"
@@ -920,7 +921,7 @@ const discard = async () => {
         <p
           v-if="leadDesde"
           data-testid="panel-lead-desde"
-          class="-mt-1.5 text-xs leading-4 text-n-slate-10"
+          class="px-3 pt-1.5 text-xs leading-4 text-n-slate-10"
         >
           {{ leadDesde }}
         </p>
@@ -977,7 +978,10 @@ const discard = async () => {
              conversa); no painel da conversa ela já está aberta — botão sai.
              Resolver NÃO entra aqui: já existe no cabeçalho da conversa, e um
              2º ResolveAction registrava o atalho Alt+E em dobro. -->
-        <div class="flex flex-wrap items-center gap-2">
+        <div
+          data-testid="panel-acoes"
+          class="flex flex-wrap items-center gap-2 px-3 pt-3"
+        >
           <button
             v-if="lead.conversation_id && !inConversation"
             type="button"
@@ -1036,7 +1040,7 @@ const discard = async () => {
         <div
           v-if="taskFormOpen"
           data-testid="panel-task-form"
-          class="flex flex-col gap-2 mt-2"
+          class="flex flex-col gap-2 mx-3 mt-3"
           :class="CARTAO"
         >
           <div class="flex gap-1.5">
@@ -1102,7 +1106,10 @@ const discard = async () => {
 
         <!-- campos rotulados (como na referência): rótulo em cima, controle
              largo embaixo; editar = mexer no próprio controle -->
-        <div data-testid="panel-campos" class="mt-1 grid grid-cols-2 gap-2">
+        <div
+          data-testid="panel-campos"
+          class="mx-3 mt-4 grid grid-cols-2 gap-2"
+        >
           <div class="min-w-0">
             <p class="mb-1.5" :class="TITULO">
               {{ $t('RAMON.LEAD_PANEL.FIELDS.STAGE') }}
@@ -1236,7 +1243,7 @@ const discard = async () => {
         <div
           v-if="leadStage?.is_lost && lead.lost_reason"
           data-testid="lead-row-motivo-perda"
-          class="mt-1 !p-3"
+          class="mx-3 mt-4 !p-3"
           :class="[CARTAO, SOMBRA_XS]"
         >
           <p class="text-n-slate-10" :class="[SOBRESCRITO]">
@@ -1254,26 +1261,76 @@ const discard = async () => {
         </div>
 
         <SecaoAtendimento :lead="lead" :in-conversation="inConversation" />
-        <SecaoCaso :lead="lead" :in-conversation="inConversation" />
+        <!-- mb-3 + mt-3 dos cartões = os 24 entre a seção CASO e o 1º cartão -->
+        <SecaoCaso
+          class="mb-3"
+          :lead="lead"
+          :in-conversation="inConversation"
+        />
 
-        <div data-testid="panel-demais" class="flex flex-col gap-4">
-          <!-- próximo passo (tarefa aberta mais próxima) -->
-          <LeadNextAction :lead-id="lead.id" @notes-changed="notesTick += 1" />
-        </div>
+        <!-- cartões: cada um é filho direto do corpo, com as próprias margens -->
+        <!-- próximo passo (tarefa aberta mais próxima) -->
+        <LeadNextAction
+          class="mx-3 mt-3"
+          :lead-id="lead.id"
+          @notes-changed="notesTick += 1"
+        />
 
         <QualificacaoViva
           v-if="qualificacaoNoTopo"
+          class="mx-3 mt-3"
           :lead="lead"
           :context="context"
         />
 
         <LeadCopilot
           v-if="inConversation && conversationId"
+          class="mx-3 mt-3"
           :conversation-id="conversationId"
         />
 
+        <!-- Documentos (cartão inteiro clicável → aba Documentos) -->
+        <button
+          v-if="lead.thesis_id && lead.docs_total"
+          type="button"
+          :class="[CARTAO, SOMBRA_XS]"
+          class="mx-3 mt-3 text-left border-solid hover:border-n-strong"
+          data-testid="panel-card-docs"
+          @click="setTab('documentos')"
+        >
+          <div class="flex items-center gap-2">
+            <span
+              class="i-lucide-file-check size-4 shrink-0 text-n-slate-10"
+              aria-hidden="true"
+            />
+            <p class="text-[13px] font-semibold leading-5 text-n-slate-12">
+              {{ $t('RAMON.DOCS.TITLE') }}
+            </p>
+            <span
+              class="ml-auto font-mono text-xs tabular-nums text-n-slate-11"
+            >
+              {{
+                $t('RAMON.DOCS.COUNT', {
+                  received: lead.docs_received || 0,
+                  total: lead.docs_total,
+                })
+              }}
+            </span>
+          </div>
+          <div class="mt-2.5 h-1 overflow-hidden rounded-full bg-n-sunken">
+            <div
+              class="h-full rounded-full bg-n-brand"
+              :style="{ width: `${docsPct}%` }"
+            />
+          </div>
+        </button>
+
         <!-- Andamento -->
-        <div :class="CARTAO" data-testid="panel-card-andamento">
+        <div
+          :class="[CARTAO, SOMBRA_XS]"
+          class="mx-3 mt-3"
+          data-testid="panel-card-andamento"
+        >
           <p :class="TITULO">
             {{ $t('RAMON.LEAD_PANEL.ANDAMENTO.TITLE') }}
           </p>
@@ -1314,7 +1371,8 @@ const discard = async () => {
         <!-- Temperatura (só na conversa; heurística local) -->
         <div
           v-if="inConversation && nivel"
-          :class="CARTAO"
+          :class="[CARTAO, SOMBRA_XS]"
+          class="mx-3 mt-3"
           data-testid="panel-card-termometro"
         >
           <p :class="TITULO">
@@ -1357,7 +1415,8 @@ const discard = async () => {
         <!-- Risco de esfriar (stalled) -->
         <div
           v-if="risco"
-          :class="[CARTAO_STATUS, FILETE.ruby]"
+          :class="[CARTAO_STATUS, FILETE.ruby, SOMBRA_XS]"
+          class="mx-3 mt-3"
           data-testid="panel-card-risco"
         >
           <p class="text-[12.5px] font-bold text-n-ruby-11">
@@ -1390,47 +1449,21 @@ const discard = async () => {
           </p>
         </div>
 
-        <!-- Documentos (cartão inteiro clicável → aba Documentos) -->
-        <button
-          v-if="lead.thesis_id && lead.docs_total"
-          type="button"
-          :class="CARTAO"
-          class="text-left w-full border-solid hover:border-n-blue-9/40"
-          data-testid="panel-card-docs"
-          @click="setTab('documentos')"
-        >
-          <div class="flex items-center justify-between">
-            <p :class="TITULO">
-              {{ $t('RAMON.DOCS.TITLE') }}
-            </p>
-            <span class="font-mono text-xs font-semibold text-n-slate-12">
-              {{
-                $t('RAMON.DOCS.COUNT', {
-                  received: lead.docs_received || 0,
-                  total: lead.docs_total,
-                })
-              }}
-            </span>
-          </div>
-          <div class="mt-2 h-1.5 rounded-full bg-n-alpha-2 overflow-hidden">
-            <div class="h-full bg-n-blue-9" :style="{ width: `${docsPct}%` }" />
-          </div>
-        </button>
-
         <QualificacaoViva
           v-if="!qualificacaoNoTopo"
+          class="mx-3 mt-3"
           :lead="lead"
           :context="context"
         />
 
-        <LeadQuizResumo :lead="lead" />
+        <LeadQuizResumo class="mx-3 mt-3" :lead="lead" />
 
         <!-- só a última nota, numa linha; a lista inteira mora no item Notas -->
         <button
           v-if="ultimaNota"
           type="button"
           data-testid="panel-ultima-nota"
-          class="flex items-center w-full gap-1 p-0 text-left text-xs text-n-slate-11 hover:text-n-slate-12"
+          class="mx-3 mt-3 flex items-center gap-1 p-0 text-left text-xs text-n-slate-11 hover:text-n-slate-12"
           @click="setTab('notas')"
         >
           <span class="shrink-0 text-n-slate-10">
@@ -1442,32 +1475,21 @@ const discard = async () => {
           </span>
         </button>
 
-        <!-- Dados do contato (recolhido — mesmo padrão do "Mais da conversa") -->
-        <div class="min-w-0" :class="SECAO">
-          <button
-            type="button"
-            data-testid="contact-data-toggle"
-            class="flex items-center w-full gap-1.5 hover:text-n-slate-12"
-            :class="TITULO"
-            @click="contactOpen = !contactOpen"
-          >
-            {{ $t('RAMON.LEAD_PANEL.CONTACT_DATA') }}
-            <span
-              class="size-3.5 shrink-0"
-              :class="
-                contactOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'
-              "
-            />
-          </button>
+        <!-- Dados do contato: seção recolhível, fechada de saída -->
+        <SecaoRecolhivel
+          v-model:aberta="contactOpen"
+          :titulo="$t('RAMON.LEAD_PANEL.CONTACT_DATA')"
+          botao-testid="contact-data-toggle"
+        >
           <div
             v-if="contactOpen"
             ref="fieldsEl"
             data-testid="lead-all-fields"
-            class="mt-3 min-w-0"
+            class="min-w-0"
           >
             <LeadFields :lead="lead" />
           </div>
-        </div>
+        </SecaoRecolhivel>
       </template>
 
       <LeadPlaybook v-else-if="shownTab === 'playbook'" :lead="lead" />

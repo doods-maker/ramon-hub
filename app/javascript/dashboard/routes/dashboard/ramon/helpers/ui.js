@@ -234,6 +234,9 @@ export const ROTULO_DADO = 'truncate text-n-slate-11';
 const VALOR_BASE = 'flex min-w-0 items-center gap-1.5 overflow-hidden';
 export const VALOR_DADO = `${VALOR_BASE} whitespace-nowrap`;
 export const VALOR_DADO_ALTO = `${VALOR_BASE} flex-wrap gap-y-1 whitespace-normal`;
+// Campo nativo (input/select) transparente dentro do valor de uma LinhaDado.
+export const CONTROLE_NU =
+  'min-w-0 flex-1 appearance-none truncate border-0 bg-transparent p-0 !m-0 !h-auto text-inherit';
 
 // Cabeçalho do painel do lead: botão secundário de 28 (.btn-sec do mockup) e
 // controle de 40 de ETAPA/VALOR (D4). Sobrescrito do controle = TITULO + mb-1.5.

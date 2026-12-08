@@ -9,7 +9,7 @@ import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { dataCurta } from '../../helpers/dataLocal';
 import { prescriptionInfo } from '../../helpers/prescription';
 import { semEtiquetasDoLead } from '../../helpers/leadNaConversa';
-import { CHIP_TAG, FOCO_ANEL, ITEM_POP } from '../../helpers/ui';
+import { CHIP_TAG, CONTROLE_NU, FOCO_ANEL, ITEM_POP } from '../../helpers/ui';
 
 const props = defineProps({
   lead: { type: Object, required: true },
@@ -103,8 +103,6 @@ onMounted(() => {
 // anel no envoltório: o controle nativo é transparente (opacity-0) e o anel dele não aparece
 const ANEL_ENVOLTORIO =
   'rounded-sm has-[:focus-visible]:ring-[1.5px] has-[:focus-visible]:ring-n-brand';
-const CONTROLE_NU =
-  'min-w-0 flex-1 cursor-pointer appearance-none truncate border-0 bg-transparent p-0 !m-0 !h-auto text-inherit';
 </script>
 
 <template>
@@ -123,6 +121,7 @@ const CONTROLE_NU =
         data-testid="field-thesis"
         :value="lead.thesis_id ?? ''"
         :aria-label="t('RAMON.LEAD_PANEL.LINHA.TESE')"
+        class="cursor-pointer"
         :class="[CONTROLE_NU, FOCO_ANEL]"
         @change="e => salvarSelect('thesis_id', e.target.value)"
       >
@@ -164,7 +163,7 @@ const CONTROLE_NU =
           type="date"
           :value="lead.dcb_em || ''"
           :aria-label="t('RAMON.LEAD_PANEL.LINHA.DCB')"
-          class="font-mono"
+          class="cursor-pointer font-mono"
           :class="[
             CONTROLE_NU,
             FOCO_ANEL,

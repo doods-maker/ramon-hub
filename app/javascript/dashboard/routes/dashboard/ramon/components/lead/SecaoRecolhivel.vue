@@ -1,16 +1,20 @@
 <script setup>
-import { ref } from 'vue';
 import { SECAO_TITULO } from '../../helpers/ui';
 
-defineProps({ titulo: { type: String, default: '' } });
+defineProps({
+  titulo: { type: String, default: '' },
+  botaoTestid: { type: String, default: undefined },
+});
 
-const aberta = ref(true);
+// v-model:aberta deixa o pai abrir/fechar (ex.: Dados do contato nasce fechada)
+const aberta = defineModel('aberta', { type: Boolean, default: true });
 </script>
 
 <template>
   <section>
     <button
       type="button"
+      :data-testid="botaoTestid"
       :class="SECAO_TITULO"
       :aria-expanded="aberta"
       @click="aberta = !aberta"

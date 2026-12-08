@@ -286,7 +286,7 @@ describe('LeadPanelBody', () => {
     });
   });
 
-  it('Resumo na ordem: identidade, campos, Resumo da IA, Andamento, Documentos, última nota, Dados do contato', async () => {
+  it('Resumo na ordem: identidade, campos, Atendimento, Caso, Próximo passo, Resumo da IA, Documentos, Andamento, última nota, Dados do contato', async () => {
     LeadsAPI.getNotes.mockResolvedValue(notesPayload([nota(1, 'oi')]));
     const wrapper = mountBody({
       props: {
@@ -307,14 +307,55 @@ describe('LeadPanelBody', () => {
     const ordem = [
       wrapper.find('[data-testid="panel-identidade"]').element,
       wrapper.find('[data-testid="panel-campos"]').element,
+      wrapper.find('[data-testid="secao-atendimento"]').element,
+      wrapper.find('[data-testid="secao-caso"]').element,
+      wrapper.findComponent({ name: 'LeadNextAction' }).element,
       wrapper.findComponent({ name: 'LeadCopilot' }).element,
-      wrapper.find('[data-testid="panel-card-andamento"]').element,
       wrapper.find('[data-testid="panel-card-docs"]').element,
+      wrapper.find('[data-testid="panel-card-andamento"]').element,
       wrapper.find('[data-testid="panel-ultima-nota"]').element,
       wrapper.find('[data-testid="contact-data-toggle"]').element.parentElement,
     ].map(pos);
     expect(ordem.every(i => i >= 0)).toBe(true);
     expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+  });
+
+  it('Próximo passo fica fora da grade de ETAPA/VALOR', () => {
+    const w = mountBody();
+    expect(
+      w
+        .find('[data-testid="panel-campos"]')
+        .findComponent({ name: 'LeadNextAction' })
+        .exists()
+    ).toBe(false);
+    expect(w.findComponent({ name: 'LeadNextAction' }).exists()).toBe(true);
+  });
+
+  it('Resumo: corpo sem padding próprio (cada bloco traz o seu) e com pb-6; as outras abas mantêm p-3 gap-3', async () => {
+    const w = mountBody();
+    const corpo = () => w.find('[data-testid="lead-panel-corpo"]');
+    expect(corpo().classes()).toContain('pb-6');
+    expect(corpo().classes()).not.toContain('p-3');
+    expect(corpo().classes()).not.toContain('gap-3');
+    await w.find('[data-testid="lead-nav-notas"]').trigger('click');
+    expect(corpo().classes()).toEqual(expect.arrayContaining(['p-3', 'gap-3']));
+  });
+
+  it('linha de ações tem testid panel-acoes', () => {
+    expect(mountBody().find('[data-testid="panel-acoes"]').exists()).toBe(true);
+  });
+
+  it('cartão Documentos: barra de 4 azul sobre o rebaixado', () => {
+    const docs = mountBody({
+      props: {
+        lead: { ...lead, thesis_id: 3, docs_total: 5, docs_received: 1 },
+      },
+    }).find('[data-testid="panel-card-docs"]');
+    const trilho = docs.find('.h-1.bg-n-sunken');
+    expect(trilho.exists()).toBe(true);
+    expect(trilho.find('.bg-n-brand').attributes('style')).toContain(
+      'width: 20%'
+    );
   });
 
   describe('campos rotulados', () => {
@@ -1366,15 +1407,16 @@ describe('LeadPanelBody', () => {
 
     it('Qualificação no topo nas 2 primeiras etapas abertas (Novo/Qualificação)', () => {
       [1, 4].forEach(stageId => {
-        const { qualificacao, andamento } = ordemQualificacao(stageId);
+        const { qualificacao, andamento, docs } = ordemQualificacao(stageId);
         expect(qualificacao).toBeLessThan(andamento);
+        expect(qualificacao).toBeLessThan(docs);
       });
     });
 
-    it('depois das 2 primeiras etapas, Qualificação desce para baixo de Documentos', () => {
+    it('depois das 2 primeiras etapas, Qualificação desce para depois de Andamento (sem termômetro/risco)', () => {
       [5, 2].forEach(stageId => {
-        const { qualificacao, docs } = ordemQualificacao(stageId);
-        expect(qualificacao).toBe(docs + 1);
+        const { qualificacao, andamento } = ordemQualificacao(stageId);
+        expect(qualificacao).toBe(andamento + 1);
       });
     });
 
