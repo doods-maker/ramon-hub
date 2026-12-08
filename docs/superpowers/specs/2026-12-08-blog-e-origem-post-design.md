@@ -13,8 +13,9 @@ Por quê: carrossel aprovado vira artigo SEO no site (`ramonantonio-site`) sem o
   `blog_url` é permitido (botão "Cancelar pedido").
 - **API pública** (mesmo token da rotina, `Public::Api::V1::ConteudoController`):
   - `GET conteudo/blogs` → peças com `blog_pedido_em` e sem `blog_url`, com o que o artigo precisa:
-    `{ slug, gancho, tese, legenda, conteudo, imagens }` (conteudo = os cards do carrossel, como já guardado).
-  - `PATCH conteudo/pecas/:slug/blog` com `{ url }` → grava `blog_url` e `blog_feito_em`.
+    `{ slug, gancho, tese, legenda, conteudo, imagens, permalink, blog_pedido_em }` (conteudo = os cards do carrossel,
+    como já guardado; os dois últimos ajudam o artigo a citar o post e a ordenar).
+  - `PATCH conteudo/pecas/:slug/blog` com `{ url }` → grava `blog_url` e `blog_feito_em` (204); pedido cancelado no meio do caminho → 409, a rotina pula.
 - Nada publica no site: a rotina abre PR com `draft: true`; o Eduardo revisa e publica.
 
 ## 2. Qual post trouxe lead (só sinais automáticos, sem UTM)

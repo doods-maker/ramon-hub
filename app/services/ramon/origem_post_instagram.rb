@@ -21,8 +21,12 @@ module Ramon::OrigemPostInstagram
 
   def post_de(message)
     attrs = message.content_attributes.with_indifferent_access
-    do_comentario(message) || do_story(attrs) || do_post(message, attrs)
+    (primeira_da_conversa?(message) && do_comentario(message)) || do_story(attrs) || do_post(message, attrs)
   end
+
+  # A resposta à DM do comentário abre a conversa: só a 1ª mensagem recebida procura o comentário (o listener roda a
+  # cada mensagem do Instagram; sem isso, todo lead sem post consultaria os comentários de novo a cada mensagem).
+  def primeira_da_conversa?(message) = !message.conversation.messages.incoming.where.not(id: message.id).exists?
 
   # O IGSID que a Meta devolveu no comentário→DM é o source_id do contato na caixa do Instagram.
   def do_comentario(message)

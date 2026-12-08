@@ -24,6 +24,13 @@ RSpec.describe Ramon::OrigemPostInstagram do
     expect(lead.source).to eq 'Instagram (post)'
   end
 
+  it 'comentário→DM só na 1ª mensagem recebida da conversa' do
+    mensagem
+    account.ig_comentarios.create!(ig_id: 'c1', media_id: 'm1', comentado_em: 1.day.ago, dm_enviada_em: 1.hour.ago, dm_recipient_id: '526')
+
+    expect(aplicar(mensagem).custom_attributes['instagram_post']).to be_nil
+  end
+
   it 'resposta a story nosso: via story; menção no story deles não conta', :aggregate_failures do
     aplicar(mensagem(story_id: 's9', story_url: 'https://cdn/s9.jpg', image_type: 'story_mention'))
     expect(lead.custom_attributes).not_to have_key('instagram_post')
