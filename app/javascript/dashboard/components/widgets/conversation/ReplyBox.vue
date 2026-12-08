@@ -1,5 +1,6 @@
 <script>
 import { defineAsyncComponent, useTemplateRef } from 'vue';
+import { useElementSize } from '@vueuse/core';
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -59,6 +60,11 @@ import { emitter } from 'shared/helpers/mitt';
 import ChaveManterIa from 'dashboard/routes/dashboard/ramon/components/conversation/ChaveManterIa.vue';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { listaMarcacao } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
+import {
+  degrausDaCaixa,
+  nomeNoPlaceholder,
+} from 'dashboard/routes/dashboard/ramon/helpers/caixaDeResposta';
+import { SOMBRA_COMPOSER } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 const EmojiIconPicker = defineAsyncComponent(
   () =>
     import('dashboard/components-next/emoji-icon-picker/EmojiIconPicker.vue')
@@ -96,6 +102,10 @@ export default {
     } = useUISettings();
 
     const replyEditor = useTemplateRef('replyEditor');
+    // FORK(ramon): largura da moldura decide os degraus da linha de baixo.
+    const { width: larguraCaixa } = useElementSize(replyEditor, undefined, {
+      box: 'border-box',
+    });
     const messageEditor = useTemplateRef('messageEditor');
     const copilot = useCopilotReply();
     const shortcutKey = useKbd(['$mod', '+', 'enter']);
@@ -107,6 +117,7 @@ export default {
       setQuotedReplyFlagForInbox,
       fetchQuotedReplyFlagFromUISettings,
       replyEditor,
+      larguraCaixa,
       messageEditor,
       copilot,
       shortcutKey,
@@ -236,9 +247,14 @@ export default {
         return this.$t('CONVERSATION.FOOTER.MESSAGING_RESTRICTED');
       }
       if (this.equipe) return this.$t('RAMON.EQUIPE.MENSAGEM');
-      return this.isPrivate
-        ? this.$t('CONVERSATION.FOOTER.PRIVATE_MSG_INPUT')
-        : this.$t('CONVERSATION.FOOTER.MSG_INPUT');
+      if (this.isPrivate) return this.$t('RAMON.CAIXA.PLACEHOLDER_NOTA');
+      const nome = nomeNoPlaceholder(this.currentContact?.name);
+      return nome
+        ? this.$t('RAMON.CAIXA.PLACEHOLDER', { nome })
+        : this.$t('RAMON.CAIXA.PLACEHOLDER_SEM_NOME');
+    },
+    degraus() {
+      return degrausDaCaixa(this.larguraCaixa);
     },
     isMessageLengthReachingThreshold() {
       return this.message.length > this.maxLength - 50;
@@ -337,6 +353,7 @@ export default {
         'is-private': this.isPrivate,
         'is-focused': this.isFocused || this.hasAttachments,
         'reply-box--equipe': this.equipe,
+        [SOMBRA_COMPOSER]: !this.equipe,
       };
     },
     hasAttachments() {
@@ -1446,7 +1463,6 @@ export default {
       </div>
     </Transition>
 
-    <ChaveManterIa v-if="!isPrivate && !equipe" v-model="manterIa" />
     <Transition
       mode="out-in"
       enter-active-class="transition-all duration-300 ease-out"
@@ -1468,6 +1484,7 @@ export default {
         key="reply-bottom-panel"
         :conversation-id="conversationId"
         :equipe="equipe"
+        :degraus="degraus"
         :enable-multiple-file-upload="enableMultipleFileUpload"
         :enable-whats-app-templates="showWhatsappTemplates"
         :enable-content-templates="showContentTemplates"
@@ -1498,7 +1515,16 @@ export default {
         @select-content-template="openContentTemplateModal"
         @toggle-insert-article="toggleInsertArticle"
         @toggle-quoted-reply="toggleQuotedReply"
-      />
+        @mencionar="addIntoEditor('@')"
+      >
+        <template #chave>
+          <ChaveManterIa
+            v-if="!isPrivate && !equipe"
+            v-model="manterIa"
+            :com-rotulo="degraus.rotuloManterIa"
+          />
+        </template>
+      </ReplyBottomPanel>
     </Transition>
 
     <WhatsappTemplates
@@ -1530,20 +1556,35 @@ export default {
   @apply mb-0;
 }
 
-.reply-box {
-  @apply relative mb-2 mx-2 border border-n-weak rounded-xl bg-n-solid-1;
-
-  &.is-private {
-    @apply bg-n-amber-9/10 border-n-amber-9/30;
-  }
-}
-
 .send-button {
   @apply mb-0;
 }
 
-.reply-box__top {
-  @apply relative py-0 px-3 -mt-px;
+.reply-box {
+  @apply relative;
+}
+
+// FORK(ramon): moldura 6.1.7 (visual P07), só fora da Equipe. O aninhamento dá a
+// especificidade que vence o min/max do ProseMirror-woot-style do Editor.vue.
+.reply-box:not(.reply-box--equipe) {
+  @apply mt-1 mb-3 mx-auto w-[min(calc(100%-32px),728px)] border border-n-weak rounded-xl bg-n-solid-1 pt-1.5 px-2 pb-2;
+
+  &.is-private {
+    @apply bg-n-amber-9/15 dark:bg-n-amber-9/[0.18] border-[rgb(var(--ramon-atencao-texto)/0.32)];
+  }
+
+  .reply-box__top {
+    @apply relative p-0 mt-1 mb-0.5;
+  }
+
+  :deep(.ProseMirror-woot-style) {
+    @apply min-h-[44px] max-h-[7.5rem] px-1.5 py-1.5 text-sm leading-5 text-n-slate-12;
+  }
+
+  :deep(.empty-node::before),
+  :deep(.empty-node:hover::before) {
+    @apply text-n-slate-10;
+  }
 }
 
 // FORK(ramon): caixa Equipe. Emoji, anexo, áudio, campo e enviar na mesma linha.

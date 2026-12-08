@@ -125,6 +125,10 @@ const CONVERSAS = {
   }),
 };
 store.commit(types.SET_ALL_CONVERSATION, Object.values(CONVERSAS));
+store.commit(
+  `contacts/${types.SET_CONTACTS}`,
+  Object.values(CONVERSAS).map(c => ({ ...c.meta.sender, thumbnail: '' }))
+);
 store.commit(`leads/${types.SET_LEADS}`, [
   { id: 9, conversation_id: 212, name: 'Valdir Rosa' },
 ]);
@@ -170,6 +174,7 @@ const variantes = reactive([
   { titulo: 'escritorio', largura: 502, conversa: 318 },
   { titulo: '1366', largura: 428, conversa: 212 },
   { titulo: '1280', largura: 342, conversa: 212 },
+  { titulo: 'nota-1280', largura: 342, conversa: 212, acao: 'nota' },
   { titulo: 'sem-nome', largura: 502, conversa: 213 },
   { titulo: 'equipe', largura: 502, conversa: 400 },
 ]);
