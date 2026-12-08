@@ -4,17 +4,13 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
 import OnboardingView from '../OnboardingView.vue';
 import EmptyStateMessage from './EmptyStateMessage.vue';
+import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue'; // FORK(ramon)
 
 export default {
   components: {
     OnboardingView,
     EmptyStateMessage,
-  },
-  props: {
-    isOnExpandedLayout: {
-      type: Boolean,
-      default: false,
-    },
+    EstadoVazio,
   },
   setup() {
     const { isAdmin } = useAdmin();
@@ -28,24 +24,10 @@ export default {
   },
   computed: {
     ...mapGetters({
-      currentChat: 'getSelectedChat',
-      allConversations: 'getAllConversations',
       inboxesList: 'inboxes/getInboxes',
       uiFlags: 'inboxes/getUIFlags',
       loadingChatList: 'getChatListLoadingStatus',
     }),
-    loadingIndicatorMessage() {
-      if (this.uiFlags.isFetching) {
-        return this.$t('CONVERSATION.LOADING_INBOXES');
-      }
-      return this.$t('CONVERSATION.LOADING_CONVERSATIONS');
-    },
-    conversationMissingMessage() {
-      if (!this.isOnExpandedLayout) {
-        return this.$t('CONVERSATION.SELECT_A_CONVERSATION');
-      }
-      return this.$t('CONVERSATION.404');
-    },
     newInboxURL() {
       return this.accountScopedUrl('settings/inboxes/new');
     },
@@ -66,10 +48,6 @@ export default {
 
 <template>
   <div :class="emptyClassName">
-    <woot-loading-state
-      v-if="uiFlags.isFetching || loadingChatList"
-      :message="loadingIndicatorMessage"
-    />
     <!-- No inboxes attached -->
     <div
       v-if="!inboxesList.length && !uiFlags.isFetching && !loadingChatList"
@@ -84,14 +62,10 @@ export default {
       v-else-if="!uiFlags.isFetching && !loadingChatList"
       class="flex flex-col items-center justify-center h-full"
     >
-      <!-- No conversations available -->
-      <EmptyStateMessage
-        v-if="!allConversations.length"
-        :message="$t('CONVERSATION.NO_MESSAGE_1')"
-      />
-      <EmptyStateMessage
-        v-else-if="allConversations.length && !currentChat.id"
-        :message="conversationMissingMessage"
+      <EstadoVazio
+        icone="i-lucide-message-square"
+        :titulo="$t('RAMON.LISTA.SELECIONE.TITULO')"
+        :texto="$t('RAMON.LISTA.SELECIONE.TEXTO')"
       />
     </div>
   </div>

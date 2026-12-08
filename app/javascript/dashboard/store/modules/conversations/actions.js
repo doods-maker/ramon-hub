@@ -96,7 +96,9 @@ const actions = {
         params.assigneeType
       );
     } catch (error) {
-      // Handle error
+      // FORK(ramon): falha visível na lista (P04)
+      // ponytail: o catch também pega erro pós-commit (dentro de buildConversationList); aí a falha aparece com a lista já carregada. Aceito; separar o try se incomodar.
+      commit(types.SET_LIST_LOAD_ERROR);
     }
   },
 
@@ -111,7 +113,9 @@ const actions = {
         'appliedFilters'
       );
     } catch (error) {
-      // Handle error
+      // FORK(ramon): falha visível na lista (P04)
+      // ponytail: o catch também pega erro pós-commit (dentro de buildConversationList); aí a falha aparece com a lista já carregada. Aceito; separar o try se incomodar.
+      commit(types.SET_LIST_LOAD_ERROR);
     }
   },
 

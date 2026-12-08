@@ -32,35 +32,6 @@ const currentStatusFilter = computed(() => {
   return chatStatusFilter.value || wootConstants.STATUS_TYPE.OPEN;
 });
 
-const currentSortBy = computed(() => {
-  return (
-    chatSortFilter.value || wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC
-  );
-});
-
-const chatStatusOptions = computed(() => [
-  {
-    label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.open.TEXT'),
-    value: 'open',
-  },
-  {
-    label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.resolved.TEXT'),
-    value: 'resolved',
-  },
-  {
-    label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.pending.TEXT'),
-    value: 'pending',
-  },
-  {
-    label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.snoozed.TEXT'),
-    value: 'snoozed',
-  },
-  {
-    label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.all.TEXT'),
-    value: 'all',
-  },
-]);
-
 const chatSortOptions = computed(() => [
   {
     label: t('CHAT_LIST.SORT_ORDER_ITEMS.last_activity_at_asc.TEXT'),
@@ -104,48 +75,35 @@ const chatSortOptions = computed(() => [
   },
 ]);
 
-const activeChatStatusLabel = computed(
-  () =>
-    chatStatusOptions.value.find(m => m.value === chatStatusFilter.value)
-      ?.label || ''
-);
-
 const activeChatSortLabel = computed(
   () =>
     chatSortOptions.value.find(m => m.value === chatSortFilter.value)?.label ||
     ''
 );
 
-const saveSelectedFilter = (type, value) => {
-  updateUISettings({
-    conversations_filter_by: {
-      status: type === 'status' ? value : currentStatusFilter.value,
-      order_by: type === 'sort' ? value : currentSortBy.value,
-    },
-  });
-};
-
-const handleStatusChange = value => {
-  emit('changeFilter', value, 'status');
-  store.dispatch('setChatStatusFilter', value);
-  saveSelectedFilter('status', value);
-};
-
+// FORK(ramon): o status mora nos chips do topo da lista (visual LiderHub P04); aqui só a ordem.
 const handleSortChange = value => {
   emit('changeFilter', value, 'sort');
   store.dispatch('setChatSortFilter', value);
-  saveSelectedFilter('sort', value);
+  updateUISettings({
+    conversations_filter_by: {
+      status: currentStatusFilter.value,
+      order_by: value,
+    },
+  });
 };
 </script>
 
 <template>
   <div class="relative flex">
     <NextButton
-      v-tooltip.right="$t('CHAT_LIST.SORT_TOOLTIP_LABEL')"
+      v-tooltip.right="$t('RAMON.LISTA.ORDENAR')"
+      :aria-label="$t('RAMON.LISTA.ORDENAR')"
       icon="i-lucide-arrow-up-down"
       slate
-      faded
+      ghost
       xs
+      class="!size-7"
       @click="toggleDropdown()"
     />
     <div
@@ -157,19 +115,7 @@ const handleSortChange = value => {
         'ltr:right-0 rtl:left-0': isOnExpandedLayout,
       }"
     >
-      <div class="flex items-center justify-between last:mt-4 gap-2">
-        <span class="text-sm truncate text-n-slate-12">
-          {{ $t('CHAT_LIST.CHAT_SORT.STATUS') }}
-        </span>
-        <SelectMenu
-          :model-value="chatStatusFilter"
-          :options="chatStatusOptions"
-          :label="activeChatStatusLabel"
-          :sub-menu-position="isOnExpandedLayout ? 'left' : 'right'"
-          @update:model-value="handleStatusChange"
-        />
-      </div>
-      <div class="flex items-center justify-between last:mt-4 gap-2">
+      <div class="flex items-center justify-between gap-2">
         <span class="text-sm truncate text-n-slate-12">
           {{ $t('CHAT_LIST.CHAT_SORT.ORDER_BY') }}
         </span>

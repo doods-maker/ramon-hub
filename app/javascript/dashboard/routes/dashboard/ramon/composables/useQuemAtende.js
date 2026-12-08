@@ -13,19 +13,24 @@ export const ESTADOS = {
   equipe: { tom: 'ruby', icone: 'i-lucide-users' },
 };
 
+// Regra pura (a lista de conversas lê a mesma): pessoa > pausa > equipe (não pendente) > rascunho/ia.
+export const estadoQuemAtende = (chat, pausaServidor = null) => {
+  if (chat?.meta?.assignee?.name) return 'pessoa';
+  const pausa = chat?.custom_attributes?.ia_pausa || null;
+  if (pausa === 'pausada' || pausaServidor === 'pausada') return 'pausada';
+  if (chat?.status !== 'pending') return 'equipe';
+  return pausa === 'rascunho' ? 'rascunho' : 'ia';
+};
+
 export function useQuemAtende(pausaServidor = computed(() => null)) {
   const store = useStore();
   const chat = useMapGetter('getSelectedChat');
 
   const pausa = computed(() => chat.value?.custom_attributes?.ia_pausa || null);
   const pessoa = computed(() => chat.value?.meta?.assignee?.name || null);
-  const estado = computed(() => {
-    if (pessoa.value) return 'pessoa';
-    if (pausa.value === 'pausada' || pausaServidor.value === 'pausada')
-      return 'pausada';
-    if (chat.value?.status !== 'pending') return 'equipe';
-    return pausa.value === 'rascunho' ? 'rascunho' : 'ia';
-  });
+  const estado = computed(() =>
+    estadoQuemAtende(chat.value, pausaServidor.value)
+  );
   const visual = computed(() => ({
     ...ESTADOS[estado.value],
     classe: TOM[ESTADOS[estado.value].tom],

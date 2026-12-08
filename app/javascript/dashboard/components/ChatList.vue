@@ -9,6 +9,7 @@ import {
 
 import ChatListHeader from './ChatListHeader.vue';
 import EquipeNova1a1 from 'dashboard/routes/dashboard/ramon/components/equipe/EquipeNova1a1.vue'; // FORK(ramon)
+import EstadoDaLista from 'dashboard/routes/dashboard/ramon/components/conversation/EstadoDaLista.vue'; // FORK(ramon)
 import ConversationList from './ConversationList.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ConversationFilter from 'next/filter/ConversationFilter.vue';
@@ -32,6 +33,12 @@ import {
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
 
+import {
+  estadoDaLista,
+  fraseDoVazio,
+  horaDaCarga,
+  podeLimparFiltros,
+} from 'dashboard/routes/dashboard/ramon/helpers/listaConversas'; // FORK(ramon)
 import { emitter } from 'shared/helpers/mitt';
 
 import wootConstants from 'dashboard/constants/globals';
@@ -98,6 +105,7 @@ const allChatList = useMapGetter('getAllStatusChats');
 const unAssignedChatsList = useMapGetter('getUnAssignedChats');
 const participatingChatsList = useMapGetter('getParticipatingChats');
 const chatListLoading = useMapGetter('getChatListLoadingStatus');
+const falhaDaLista = useMapGetter('getChatListLoadError'); // FORK(ramon)
 const activeInbox = useMapGetter('getSelectedInbox');
 const conversationStats = useMapGetter('conversationStats/getStats');
 const appliedFilters = useMapGetter('getAppliedConversationFiltersV2');
@@ -267,36 +275,6 @@ const activeTeam = computed(() => {
   return {};
 });
 
-const pageTitle = computed(() => {
-  if (hasAppliedFilters.value) {
-    return t('CHAT_LIST.TAB_HEADING');
-  }
-  if (inbox.value.name) {
-    return inbox.value.name;
-  }
-  if (activeTeam.value.name) {
-    return activeTeam.value.name;
-  }
-  if (props.label) {
-    return `#${props.label}`;
-  }
-  if (props.conversationType === wootConstants.CONVERSATION_TYPE.MENTION) {
-    return t('CHAT_LIST.MENTION_HEADING');
-  }
-  if (
-    props.conversationType === wootConstants.CONVERSATION_TYPE.PARTICIPATING
-  ) {
-    return t('CONVERSATION_PARTICIPANTS.SIDEBAR_MENU_TITLE');
-  }
-  if (props.conversationType === wootConstants.CONVERSATION_TYPE.UNATTENDED) {
-    return t('CHAT_LIST.UNATTENDED_HEADING');
-  }
-  if (hasActiveFolders.value) {
-    return activeFolder.value.name;
-  }
-  return t('CHAT_LIST.TAB_HEADING');
-});
-
 function filterByAssigneeTab(conversations) {
   if (activeAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ME) {
     return conversations.filter(
@@ -356,6 +334,41 @@ const conversationList = computed(() => {
 
   return localConversationList;
 });
+
+// FORK(ramon): estado da tela da lista (aviso/vazio/carregando/erro) no lugar do CHAT_LIST.LIST.404
+const estadoDaTela = computed(() =>
+  estadoDaLista({
+    carregando: chatListLoading.value,
+    falhou: falhaDaLista.value.falhou,
+    total: conversationList.value.length,
+  })
+);
+const fraseVazio = computed(() =>
+  fraseDoVazio(
+    {
+      status: activeStatus.value,
+      segmento:
+        hasAppliedFiltersOrActiveFolders.value || inbox.value.equipe
+          ? null
+          : activeAssigneeTab.value,
+      avancado: hasAppliedFiltersOrActiveFolders.value,
+      caixaComIa: inbox.value.auto_create_lead ? inbox.value.name : null,
+    },
+    t
+  )
+);
+const podeLimpar = computed(() =>
+  podeLimparFiltros({
+    pasta: hasActiveFolders.value,
+    equipe: inbox.value.equipe,
+    avancado: hasAppliedFilters.value,
+    segmento: activeAssigneeTab.value,
+  })
+);
+// ponytail: sem carga boa, só há linhas vindas do websocket; mostra a hora atual
+const horaUltima = computed(() =>
+  horaDaCarga(falhaDaLista.value.ultimaCargaEm ?? Date.now(), Date.now())
+);
 
 const showEndOfListMessage = computed(() => {
   return !!(
@@ -589,11 +602,12 @@ function resetAndFetchData() {
   fetchConversations();
 }
 
-function loadMoreConversations() {
-  if (hasCurrentPageEndReached.value || chatListLoading.value) {
-    return;
-  }
+function limparFiltros() {
+  activeAssigneeTab.value = wootConstants.ASSIGNEE_TYPE.ALL;
+  resetAndFetchData();
+}
 
+function fetchNextPage() {
   if (!hasAppliedFiltersOrActiveFolders.value) {
     fetchConversations();
   } else if (hasActiveFolders.value) {
@@ -602,6 +616,20 @@ function loadMoreConversations() {
   } else if (hasAppliedFilters.value) {
     fetchFilteredConversations(appliedFilters.value);
   }
+}
+
+// FORK(ramon): "Tentar de novo" refaz a busca que falhou (a página seguinte à última boa) sem esvaziar a lista
+// nem limpar o filtro (prompt 6.1.2 item 7: as linhas continuam).
+// ponytail: se quem falhou foi o ReconnectService, isto busca a próxima página; ele tenta de novo sozinho na próxima reconexão
+function tentarDeNovo() {
+  if (!chatListLoading.value) fetchNextPage();
+}
+
+function loadMoreConversations() {
+  if (hasCurrentPageEndReached.value || chatListLoading.value) {
+    return;
+  }
+  fetchNextPage();
 }
 
 function updateAssigneeTab(selectedTab) {
@@ -897,12 +925,13 @@ watch(conversationFilters, (newVal, oldVal) => {
     class="flex flex-col flex-shrink-0 conversations-list-wrap bg-n-surface-1 relative"
     :class="[
       { hidden: !showConversationList },
-      isOnExpandedLayout ? 'basis-full' : 'w-[340px] 2xl:w-[412px]',
+      isOnExpandedLayout ? 'basis-full' : 'w-[320px] 2xl:w-[380px]',
     ]"
   >
     <slot />
     <ChatListHeader
-      :page-title="pageTitle"
+      :nome-da-caixa="inbox.name"
+      :equipe="inbox.equipe"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
       :active-status="activeStatus"
@@ -914,8 +943,22 @@ watch(conversationFilters, (newVal, oldVal) => {
       @filters-modal="onToggleAdvanceFiltersModal"
       @reset-filters="resetAndFetchData"
       @basic-filter-change="onBasicFilterChange"
-    />
+    >
+      <ChatTypeTabs
+        v-if="!hasAppliedFiltersOrActiveFolders && !inbox.equipe"
+        :items="assigneeTabItems"
+        :active-tab="activeAssigneeTab"
+        @chat-tab-change="updateAssigneeTab"
+      />
+    </ChatListHeader>
     <EquipeNova1a1 v-if="inbox.equipe" :inbox-id="inbox.id" />
+    <EstadoDaLista
+      v-if="estadoDaTela === 'aviso'"
+      estado="aviso"
+      class="mx-3 mb-2"
+      :hora-ultima="horaUltima"
+      @tentar="tentarDeNovo"
+    />
 
     <TeleportWithDirection
       v-if="showAddFoldersModal"
@@ -938,20 +981,15 @@ watch(conversationFilters, (newVal, oldVal) => {
       @close="onCloseDeleteFoldersModal"
     />
 
-    <ChatTypeTabs
-      v-if="!hasAppliedFiltersOrActiveFolders && !inbox.equipe"
-      :items="assigneeTabItems"
-      :active-tab="activeAssigneeTab"
-      is-compact
-      @chat-tab-change="updateAssigneeTab"
+    <EstadoDaLista
+      v-if="!['lista', 'aviso'].includes(estadoDaTela)"
+      :estado="estadoDaTela"
+      class="min-h-0 flex-1 overflow-hidden border-t border-n-weak"
+      :frase="fraseVazio"
+      :pode-limpar="podeLimpar"
+      @limpar="limparFiltros"
+      @tentar="tentarDeNovo"
     />
-
-    <p
-      v-if="!chatListLoading && !conversationList.length"
-      class="flex overflow-auto justify-center items-center p-4 text-sm text-n-slate-11"
-    >
-      {{ $t('CHAT_LIST.LIST.404') }}
-    </p>
     <ConversationBulkActions
       :conversations="selectedConversations"
       :all-conversations-selected="allConversationsSelected"
@@ -963,15 +1001,16 @@ watch(conversationFilters, (newVal, oldVal) => {
       @select-all-conversations="toggleSelectAll"
     />
     <ConversationList
+      v-show="['lista', 'aviso'].includes(estadoDaTela)"
+      class="border-t border-n-weak"
       :conversation-list="conversationList"
-      :is-loading="chatListLoading"
+      :is-loading="chatListLoading && conversationList.length > 0"
       :show-end-of-list-message="showEndOfListMessage"
       :label="label"
       :team-id="teamId"
       :folders-id="foldersId"
       :conversation-type="conversationType"
       :show-assignee="showAssigneeInConversationCard"
-      :is-on-expanded-layout="isOnExpandedLayout"
       @load-more="loadMoreConversations"
     />
     <Dialog

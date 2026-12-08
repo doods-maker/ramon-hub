@@ -84,7 +84,7 @@ const FORMATO_HORA = new Intl.DateTimeFormat('pt-BR', {
   hourCycle: 'h23',
 });
 
-const dia = ms => FORMATO_DIA.format(new Date(ms));
+export const dia = ms => FORMATO_DIA.format(new Date(ms));
 
 export const rotuloDia = (segundos, agoraMs) => {
   const alvo = dia(segundos * 1000);

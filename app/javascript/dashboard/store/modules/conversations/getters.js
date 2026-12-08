@@ -138,6 +138,11 @@ const getters = {
     });
   },
   getChatListLoadingStatus: ({ listLoadingStatus }) => listLoadingStatus,
+  // FORK(ramon): aviso de falha da lista (P04)
+  getChatListLoadError: ({ listLoadError, listLoadedAt }) => ({
+    falhou: listLoadError,
+    ultimaCargaEm: listLoadedAt,
+  }),
   getAllMessagesLoaded(_state) {
     const [chat] = getSelectedChatConversation(_state);
     return !chat || chat.allMessagesLoaded === undefined

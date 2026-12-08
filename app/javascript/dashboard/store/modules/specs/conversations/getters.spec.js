@@ -721,4 +721,12 @@ describe('#getters', () => {
       ]);
     });
   });
+
+  describe('#getChatListLoadError', () => {
+    it('devolve a falha e a hora da última carga boa', () => {
+      expect(
+        getters.getChatListLoadError({ listLoadError: true, listLoadedAt: 5 })
+      ).toEqual({ falhou: true, ultimaCargaEm: 5 });
+    });
+  });
 });

@@ -312,12 +312,15 @@ const abrirConversa = (extra = {}) => {
     1000
   );
 };
-// Aba "Todas" (o card mostra o responsável): clique na 3ª aba.
+// Aba "Todas" (o card mostra o responsável): clique no segmento (ou na 3ª aba do "antes").
 const abaTodas = () => {
   abrirConversa();
   setTimeout(
     () =>
-      document.querySelectorAll('.conversations-list-wrap li a')[2]?.click(),
+      (
+        document.querySelector('[data-testid="lista-segmento-all"]') ??
+        document.querySelectorAll('.conversations-list-wrap li a')[2]
+      )?.click(),
     1500
   );
 };

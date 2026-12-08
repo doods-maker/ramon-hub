@@ -190,6 +190,61 @@
         "DA_CAIXA": "Assistente da caixa"
       }
     },
+    "LISTA": {
+      "RESPONSAVEL": "Responsável",
+      "SEGMENTO": {
+        "me": "Minhas",
+        "unassigned": "Não atribuídas",
+        "all": "Todas"
+      },
+      "BUSCA": "Buscar conversas…",
+      "BUSCA_ROTULO": "Buscar conversas",
+      "ATALHO_BUSCA": "/",
+      "NOVA_CONVERSA": "Nova conversa",
+      "ORDENAR": "Ordenar",
+      "TROCAR_LAYOUT": "Trocar layout",
+      "FILTRO_AVANCADO": "Filtro avançado",
+      "DIAS": {
+        "0": "Dom",
+        "1": "Seg",
+        "2": "Ter",
+        "3": "Qua",
+        "4": "Qui",
+        "5": "Sex",
+        "6": "Sáb"
+      },
+      "IA_ATENDENDO": "IA atendendo",
+      "IA_ANDAMENTO": "IA de andamento",
+      "ASSUNTO": {
+        "meu_processo": "Meu processo",
+        "recepcao": "Recepção"
+      },
+      "PRAZO": {
+        "TITULO": "Prazo da 1ª resposta",
+        "FALTA": "Prazo da 1ª resposta: falta {min} min {seg} s | Prazo da 1ª resposta: faltam {min} min {seg} s",
+        "VENCIDO": "Prazo da 1ª resposta vencido há {min} min {seg} s"
+      },
+      "VOCE_PREFIXO": "Você: {texto}",
+      "SEM_MENSAGEM": "Sem mensagens",
+      "VAZIO": {
+        "TITULO": "Nenhuma conversa com esses filtros",
+        "FILTROS": "{status}.",
+        "FILTROS_SEGMENTO": "{status} · {segmento}.",
+        "IA": "{frase} As pendentes do {caixa} estão com a IA.",
+        "AVANCADO": "Filtro avançado ativo.",
+        "LIMPAR": "Limpar filtros"
+      },
+      "ERRO": {
+        "AVISO": "Não foi possível atualizar a lista. Mostrando a de {hora}.",
+        "SEM_LISTA": "Não foi possível carregar as conversas.",
+        "TENTAR": "Tentar de novo"
+      },
+      "CARREGANDO": "Carregando conversas",
+      "SELECIONE": {
+        "TITULO": "Selecione uma conversa",
+        "TEXTO": "Escolha uma conversa na lista para ver as mensagens e responder."
+      }
+    },
     "EQUIPE": {
       "NOVA_CONVERSA": "Nova conversa",
       "BUSCAR_COLEGA": "Pesquisar nome",

@@ -128,6 +128,10 @@ export const RAIO_BOLHA = 'rounded-[20px]';
 // Anel de seleção/foco (item ativo de lista, cartão selecionado).
 export const ANEL =
   'ring-[1.5px] ring-n-brand shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:ring-n-blue-11 dark:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
+// O mesmo anel (mesmos valores) quando o foco está DENTRO do campo (busca da lista). Escrito por extenso:
+// o Tailwind só gera classe que aparece literal no código.
+export const ANEL_DENTRO =
+  'focus-within:ring-[1.5px] focus-within:ring-n-brand focus-within:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-within:ring-n-blue-11 dark:focus-within:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
 // O mesmo anel, só no foco por teclado (botões do trilho e dos menus).
 export const FOCO_ANEL =
   'focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-n-brand focus-visible:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-visible:ring-n-blue-11 dark:focus-visible:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
@@ -185,3 +189,19 @@ export const VALOR_DADO =
 // quem usa. Usado por AvatarIniciais tipo="ia", sino/notificações e Assistente.
 export const AVATAR_IA =
   'rounded-[25%] bg-n-ia text-[rgb(var(--ramon-ia-robo))]';
+
+// P04 (lista de conversas); o P01 deixou para o pacote de tela.
+// Chip neutro: caixa, etapa (com bolinha) e assunto do escritório.
+export const CHIP_ETAPA =
+  'inline-flex h-5 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-md bg-n-sunken px-1.5 text-xs font-medium text-n-slate-11';
+// Selo de não lidas (D12): verde translúcido do WhatsApp.
+export const SELO_NAO_LIDA = `${TOM.verde} inline-grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-[5px] font-mono text-[11px] font-semibold leading-none tabular-nums`;
+
+// Segmentado (Minhas / Não atribuídas / Todas): trilho cinza com o ativo em
+// superfície. O P12 (funil) importa daqui; na lista o botão ganha ainda
+// `min-w-0 flex-auto justify-center gap-1.5 px-2`.
+export const SEGMENTADO = 'flex h-8 gap-0.5 rounded-lg bg-n-sunken p-0.5';
+export const SEGMENTADO_BOTAO =
+  'inline-flex items-center rounded-md text-[13px] leading-5 font-medium text-n-slate-11 hover:text-n-slate-12';
+export const SEGMENTADO_ATIVO =
+  'bg-n-surface-1 dark:bg-n-alpha-2 font-semibold text-n-slate-12';

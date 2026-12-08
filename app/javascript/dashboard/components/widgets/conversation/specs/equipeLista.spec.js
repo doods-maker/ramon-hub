@@ -159,6 +159,11 @@ describe('ConversationCard', () => {
           LeadLinhaCard: { name: 'LinhaLead', template: '<i />' },
           CardLabels: { name: 'Etiquetas', template: '<i />' },
           Checkbox: { name: 'CaixaSelecao', template: '<i />' },
+          LinhaConversa: {
+            name: 'LinhaConversaFalsa',
+            props: ['chat', 'inbox', 'nome', 'ativa', 'marcada'],
+            template: '<i />',
+          },
           UnreadBadge: {
             name: 'Contador',
             props: ['count'],
@@ -212,8 +217,9 @@ describe('ConversationCard', () => {
   });
 
   it('prévia sem negrito com não lida só na Equipe', () => {
+    // fora da Equipe e fora do compact quem desenha é a LinhaConversa (LinhaConversa.spec.js)
     const classes = equipe =>
-      montar({ ...chatBase, unread_count: 3 }, equipe)
+      montar({ ...chatBase, unread_count: 3 }, equipe, { compact: true })
         .findComponent(MessagePreview)
         .classes();
     expect(classes(true)).toContain('text-n-slate-11');
@@ -271,19 +277,28 @@ describe('ConversationCard', () => {
     });
   });
 
-  it('fora da Equipe tudo fica como era, mesmo com campos de Equipe', () => {
+  it('fora da Equipe e fora do compact usa a LinhaConversa', () => {
+    const w = montar({ ...direta, unread_count: 1 }, false);
+    expect(
+      w.findComponent({ name: 'LinhaConversaFalsa' }).props()
+    ).toMatchObject({ nome: 'Brenda e Eu', ativa: false, marcada: true });
+    expect(w.findComponent({ name: 'AvatarFalso' }).exists()).toBe(false);
+  });
+
+  it('compact (painel do contato) mantém o cartão antigo', () => {
     const w = montar(
       { ...direta, unread_count: 1, equipe_marcado: true },
+      false,
+      { compact: true, hideThumbnail: true }
+    );
+    expect(w.findComponent({ name: 'LinhaConversaFalsa' }).exists()).toBe(
       false
     );
-    expect(w.findComponent({ name: 'AvatarFalso' }).props()).toMatchObject({
-      size: 32,
-      name: 'Brenda e Eu',
-      src: 'c.png',
-    });
-    ausentes.forEach(name => {
+    // no cartão antigo ficam prioridade, linha do lead e etiquetas; só a seleção em lote some
+    ['Prioridade', 'LinhaLead', 'Etiquetas'].forEach(name => {
       expect(w.findComponent({ name }).exists()).toBe(true);
     });
+    expect(w.findComponent({ name: 'CaixaSelecao' }).exists()).toBe(false);
     expect(w.text()).toContain('Fulano');
     expect(selo(w).exists()).toBe(false);
     expect(w.find('.contador').text()).toBe('1');
