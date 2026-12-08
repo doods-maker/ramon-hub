@@ -1587,6 +1587,11 @@ export default {
   :deep(.empty-node:hover::before) {
     @apply text-n-slate-10;
   }
+
+  // Placeholder numa linha só (a 342 quebrava e invadia os ícones).
+  :deep(.empty-node::before) {
+    @apply max-w-[calc(100%-0.75rem)] overflow-hidden whitespace-nowrap text-ellipsis;
+  }
 }
 
 // FORK(ramon): caixa Equipe. Emoji, anexo, áudio, campo e enviar na mesma linha.
