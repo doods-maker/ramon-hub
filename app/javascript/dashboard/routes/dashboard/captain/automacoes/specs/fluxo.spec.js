@@ -947,6 +947,9 @@ describe('título do passo e rótulo da saída (uma regra só)', () => {
     expect(tituloDoPasso('gatilho', { tipo: 'lead_criado' }, t)).toBe(
       '[GATILHOS.lead_criado]'
     );
+    expect(tituloDoPasso('gatilho', { tipo: 'inexistente' }, t)).toBe(
+      '[PASSOS.gatilho]'
+    );
   });
 
   it('rótulo da saída: sim/não/outro traduzidos; caso pelo rótulo, senão a chave', () => {

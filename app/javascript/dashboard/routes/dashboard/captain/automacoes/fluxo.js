@@ -798,7 +798,9 @@ export const iconeDoPasso = (tipo, config) => {
 // caminho i18n sob CAPTAIN_RAMON.FLUXOS
 export const chaveDoTipo = (tipo, config) => {
   if (tipo === 'gatilho')
-    return config?.tipo ? `GATILHOS.${config.tipo}` : 'PASSOS.gatilho';
+    return gatilhoInfo(config?.tipo)
+      ? `GATILHOS.${config.tipo}`
+      : 'PASSOS.gatilho';
   if (tipo === 'acao_chatwoot' && config?.acoes?.length === 1)
     return `ACOES_CHATWOOT.${primeiraAcao(config)}`;
   return `PASSOS.${tipo}`;
