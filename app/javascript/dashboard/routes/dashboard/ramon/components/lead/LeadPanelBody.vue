@@ -121,6 +121,20 @@ const leadDesde = computed(() => {
     partes.push(t('RAMON.LEAD_PANEL.VIA', { source: props.lead.source }));
   return partes.join(' · ');
 });
+// Post do Instagram que trouxe o lead (Ramon::OrigemPostInstagram, backend): "Veio do post via comentário".
+const postDeOrigem = computed(() => {
+  const post = props.lead?.custom_attributes?.instagram_post;
+  if (!post?.media_id) return null;
+  const via = {
+    comentario: t('RAMON.LEAD_PANEL.POST_VIA.COMENTARIO'),
+    story: t('RAMON.LEAD_PANEL.POST_VIA.STORY'),
+    post: t('RAMON.LEAD_PANEL.POST_VIA.POST'),
+  }[post.via];
+  return {
+    url: post.url || '',
+    via: via ? t('RAMON.LEAD_PANEL.VIA', { source: via }) : '',
+  };
+});
 
 // ----- cabeçalho: chips -----
 const prescription = computed(() => prescriptionInfo(props.lead));
@@ -933,6 +947,24 @@ const discard = async () => {
           class="px-3 pt-1.5 text-xs leading-4 text-n-slate-10"
         >
           {{ leadDesde }}
+        </p>
+        <p
+          v-if="postDeOrigem"
+          data-testid="panel-post-origem"
+          class="flex flex-wrap items-center gap-1 px-3 pt-1 text-xs leading-4 text-n-slate-10"
+        >
+          <span class="i-lucide-instagram size-3" aria-hidden="true" />
+          <a
+            v-if="postDeOrigem.url"
+            :href="postDeOrigem.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-n-blue-11 underline"
+          >
+            {{ t('RAMON.LEAD_PANEL.VEIO_DO_POST') }}
+          </a>
+          <span v-else>{{ t('RAMON.LEAD_PANEL.VEIO_DO_POST') }}</span>
+          <span v-if="postDeOrigem.via">{{ postDeOrigem.via }}</span>
         </p>
 
         <RodarFluxo

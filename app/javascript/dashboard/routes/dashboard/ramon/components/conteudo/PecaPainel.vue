@@ -569,6 +569,48 @@ watch(
         {{ t('RAMON.CONTEUDO.VER_NO_INSTAGRAM') }}
       </a>
     </template>
+    <div
+      v-if="
+        peca.blog_url || peca.blog_pedido_em || (podeEditar && peca.pode_blog)
+      "
+      data-testid="peca-blog"
+      :class="SECAO"
+      class="flex flex-wrap items-center gap-2 text-sm text-n-slate-12"
+    >
+      <a
+        v-if="peca.blog_url"
+        :href="peca.blog_url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-n-blue-11 underline"
+      >
+        {{ t('RAMON.CONTEUDO.BLOG.RASCUNHO') }}
+      </a>
+      <template v-else-if="peca.blog_pedido_em">
+        <span>{{ t('RAMON.CONTEUDO.BLOG.PEDIDO') }}</span>
+        <Button
+          v-if="podeEditar"
+          data-testid="blog-cancelar"
+          sm
+          ruby
+          faded
+          :label="t('RAMON.CONTEUDO.BLOG.CANCELAR')"
+          :disabled="ocupado"
+          @click="agir(() => RamonConteudoAPI.cancelarBlog(peca.id))"
+        />
+      </template>
+      <Button
+        v-else
+        data-testid="blog-pedir"
+        sm
+        slate
+        faded
+        icon="i-lucide-file-text"
+        :label="t('RAMON.CONTEUDO.BLOG.PEDIR')"
+        :disabled="ocupado"
+        @click="agir(() => RamonConteudoAPI.pedirBlog(peca.id))"
+      />
+    </div>
     <ConfirmModal
       v-if="confirmacao"
       :title="confirmacao.titulo"

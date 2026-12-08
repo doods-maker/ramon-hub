@@ -109,6 +109,7 @@ describe('VisaoGrid', () => {
           curtidas: 12,
           alcance: 611,
           salvamentos: null,
+          leads: 3,
         },
       ],
     };
@@ -123,6 +124,20 @@ describe('VisaoGrid', () => {
     expect(nums).toContain('12');
     expect(nums).toContain('611');
     expect(nums).not.toContain('GRID.SALVOS');
+    expect(nums).toContain('GRID.LEADS');
+    expect(nums).toContain('3');
+    const semLead = mount(VisaoGrid, {
+      props: {
+        dias: [],
+        instagram: {
+          conectado: true,
+          posts: [{ ...instagram.posts[0], leads: 0 }],
+        },
+      },
+    });
+    expect(semLead.get('[data-testid="grid-numeros"]').text()).not.toContain(
+      'GRID.LEADS'
+    );
     expect(w.find('[data-testid="grid-faixa"]').exists()).toBe(false);
 
     const sem = mount(VisaoGrid, {

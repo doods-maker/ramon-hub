@@ -22,7 +22,7 @@ RSpec.describe Ramon::IgComentarios do
 
   around { |ex| travel_to(agora) { ex.run } }
 
-  before { stub_request(:post, "#{base}/me/messages").to_return(body: { recipient_id: '1', message_id: 'm' }.to_json) }
+  before { stub_request(:post, "#{base}/me/messages").to_return(body: { recipient_id: '526', message_id: 'x' }.to_json) }
 
   describe '.sincronizar' do
     let(:midia) { { id: 'm1', permalink: 'https://www.instagram.com/p/abc/', thumbnail_url: 'https://cdn/t.jpg', media_type: 'VIDEO' } }
@@ -85,7 +85,8 @@ RSpec.describe Ramon::IgComentarios do
           .with(body: hash_including('recipient' => { comment_id: 'c1' }.to_json,
                                      'message' => { text: 'Oi! Te mando os detalhes por aqui.' }.to_json))).to have_been_made.once
         comentario = account.ig_comentarios.first
-        expect(comentario).to have_attributes(dm_texto: 'Oi! Te mando os detalhes por aqui.', regra_id: account.ig_regras_dm.first.id)
+        expect(comentario).to have_attributes(dm_texto: 'Oi! Te mando os detalhes por aqui.', regra_id: account.ig_regras_dm.first.id,
+                                              dm_recipient_id: '526')
         expect(comentario.dm_enviada_em).to be_present
       end
 

@@ -278,6 +278,34 @@ describe('LeadPanelBody', () => {
       expect(ident.find('[data-testid="lead-more"]').exists()).toBe(true);
     });
 
+    it('"Veio do post": link do post e o tipo; sem instagram_post, some', () => {
+      const linha = mountBody({
+        props: {
+          lead: {
+            ...lead,
+            custom_attributes: {
+              instagram_post: {
+                media_id: 'm1',
+                url: 'https://www.instagram.com/p/abc/',
+                via: 'comentario',
+              },
+            },
+          },
+        },
+      }).find('[data-testid="panel-post-origem"]');
+      const link = linha.find('a');
+      expect(link.attributes()).toMatchObject({
+        href: 'https://www.instagram.com/p/abc/',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      });
+      expect(link.text()).toBe('RAMON.LEAD_PANEL.VEIO_DO_POST');
+      expect(linha.text()).toContain('RAMON.LEAD_PANEL.VIA');
+      expect(
+        mountBody().find('[data-testid="panel-post-origem"]').exists()
+      ).toBe(false);
+    });
+
     it('"Lead desde" sem itálico, com a data curta', () => {
       const d = mountBody({
         props: { lead: { ...lead, created_at: '2026-09-28T15:00:00Z' } },

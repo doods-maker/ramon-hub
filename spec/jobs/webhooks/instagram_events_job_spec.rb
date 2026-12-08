@@ -179,6 +179,7 @@ describe Webhooks::InstagramEventsJob do
         expect(attachment.external_url).to include 'ig_messaging_cdn'
         expect(message.content).to eq 'Shared post'
         expect(message.content_attributes['image_type']).to eq 'ig_post'
+        expect(message.content_attributes['ig_post_media_id']).to eq '18091626484740369'
       end
 
       it 'does not create contact or messages when Facebook API call fails' do
@@ -364,6 +365,7 @@ describe Webhooks::InstagramEventsJob do
         expect(attachment.external_url).to include 'ig_messaging_cdn'
         expect(message.content).to eq 'Shared post'
         expect(message.content_attributes['image_type']).to eq 'ig_post'
+        expect(message.content_attributes['ig_post_media_id']).to eq '18091626484740369'
       end
 
       it 'does not create contact or messages when Instagram API call fails' do

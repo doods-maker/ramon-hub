@@ -94,6 +94,23 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     render json: detalhe(@peca)
   end
 
+  # Carrossel aprovado → post de blog: a rotina de quinta lê o pedido (GET conteudo/blogs) e devolve o link do PR.
+  def pedir_blog
+    return render json: { error: 'Só carrossel aprovado vira post de blog.' }, status: :unprocessable_entity unless @peca.pode_virar_blog?
+
+    @peca.with_lock { @peca.update!(blog_pedido_em: Time.current) if @peca.blog_pedido_em.nil? }
+    render json: detalhe(@peca)
+  end
+
+  def cancelar_blog
+    @peca.with_lock do # a rotina pode estar devolvendo o link agora
+      next render json: { error: 'O rascunho do blog já voltou — não dá mais para cancelar.' }, status: :conflict if @peca.blog_url.present?
+
+      @peca.update!(blog_pedido_em: nil)
+      render json: detalhe(@peca)
+    end
+  end
+
   private
 
   # última barreira contra post duplicado: se a Meta já devolveu id, nunca republicar
@@ -157,8 +174,12 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   def detalhe(peca)
     linha(peca).merge(conteudo: peca.conteudo, legenda: peca.legenda, imagens: peca.imagens,
                       nota_reprovacao: peca.nota_reprovacao, colaboradores: Ramon::InstagramPublisher.colaboradores(peca.legenda),
-                      story: story_json(peca.story), opcoes: opcoes_json(peca),
+                      story: story_json(peca.story), opcoes: opcoes_json(peca), **blog_json(peca),
                       sugestao_horario: peca.status == 'montado' ? Ramon::GradeConteudo.sugestao(peca)&.iso8601 : nil)
+  end
+
+  def blog_json(peca)
+    { pode_blog: peca.pode_virar_blog?, blog_pedido_em: peca.blog_pedido_em&.iso8601, blog_url: peca.blog_url }
   end
 
   def story_json(story)

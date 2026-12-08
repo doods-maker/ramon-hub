@@ -113,8 +113,9 @@ module Ramon::IgComentarios
     comentario.with_lock do # varredura × clique manual: uma DM só (a Meta só aceita uma)
       raise Invalido, DM_USADA unless comentario.pode_dm?
 
-      cliente.resposta_privada(comentario.ig_id, texto)
-      comentario.update!(dm_texto: texto, dm_enviada_em: Time.current, regra_id: regra_id)
+      # recipient_id = IGSID de quem comentou: quando a pessoa responder no Direct, o lead herda o post (OrigemPostInstagram).
+      resposta = cliente.resposta_privada(comentario.ig_id, texto)
+      comentario.update!(dm_texto: texto, dm_enviada_em: Time.current, regra_id: regra_id, dm_recipient_id: resposta['recipient_id']&.to_s)
     end
     comentario
   end

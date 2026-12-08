@@ -87,6 +87,38 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
     end
   end
 
+  describe 'pedir_blog' do
+    it 'rascunho não vira blog; aprovado vira e o detalhe mostra o pedido', :aggregate_failures do
+      post "#{base}/#{peca.id}/pedir_blog", headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      peca.update_columns(status: 'montado') # rubocop:disable Rails/SkipsModelValidations
+      post "#{base}/#{peca.id}/pedir_blog", headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('pode_blog' => true, 'blog_url' => nil)
+      expect(response.parsed_body['blog_pedido_em']).to be_present
+      expect(peca.reload.blog_pedido_em).to be_present
+    end
+
+    it 'cancela enquanto não há link; com link recusa', :aggregate_failures do
+      peca.update_columns(status: 'montado', blog_pedido_em: Time.current) # rubocop:disable Rails/SkipsModelValidations
+      delete "#{base}/#{peca.id}/pedir_blog", headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+      expect(peca.reload.blog_pedido_em).to be_nil
+
+      peca.update_columns(blog_pedido_em: Time.current, blog_url: 'https://github.com/x/pull/1') # rubocop:disable Rails/SkipsModelValidations
+      delete "#{base}/#{peca.id}/pedir_blog", headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:conflict)
+      expect(peca.reload.blog_pedido_em).to be_present
+    end
+
+    it 'agente não pede blog' do
+      peca.update_columns(status: 'montado') # rubocop:disable Rails/SkipsModelValidations
+      post "#{base}/#{peca.id}/pedir_blog", headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
   it 'lista as peças (sem reprovadas)' do
     create(:peca, account: account, status: 'reprovado')
     get base, headers: admin.create_new_auth_token

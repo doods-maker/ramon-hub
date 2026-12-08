@@ -45,6 +45,12 @@ const numerosDo = post =>
       valor: post?.salvamentos,
       rotulo: t('RAMON.PLANNER.GRID.SALVOS'),
     },
+    // Leads que o post trouxe (comentário→Direct, story, post compartilhado): só aparece com 1+.
+    {
+      icone: 'i-lucide-user-plus',
+      valor: post?.leads || null,
+      rotulo: t('RAMON.PLANNER.GRID.LEADS'),
+    },
   ].filter(n => n.valor !== null && n.valor !== undefined);
 const celulas = computed(() =>
   gradeInstagram(props.dias, props.hoje, props.instagram?.posts || []).map(

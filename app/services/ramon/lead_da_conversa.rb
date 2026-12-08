@@ -32,6 +32,7 @@ module Ramon::LeadDaConversa
 
   def origem(lead, message)
     apply_meta_referral(lead, message)
+    Ramon::OrigemPostInstagram.aplicar(lead, message)
     derive_channel_from_first_contact(lead, message)
     Ramon::TeseAutomatica.definir(lead, message)
   end

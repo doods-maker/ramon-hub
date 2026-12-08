@@ -1176,6 +1176,12 @@
       "CANCELAR": "Cancel schedule",
       "TENTAR_DE_NOVO": "Try again",
       "VER_NO_INSTAGRAM": "View on Instagram",
+      "BLOG": {
+        "PEDIR": "Turn into blog post",
+        "PEDIDO": "Blog post requested",
+        "CANCELAR": "Cancel request",
+        "RASCUNHO": "Draft on the website"
+      },
       "CONFIRMAR_PUBLICAR": "Publish now?",
       "CONFIRMAR_PUBLICAR_MSG": "The post goes live on Instagram within about a minute. This cannot be undone from here.",
       "CONFIRMAR_TENTAR": "Try publishing again?",
@@ -1444,6 +1450,12 @@
       },
       "SINCE": "Lead since {date}",
       "VIA": "via {source}",
+      "VEIO_DO_POST": "Came from the post",
+      "POST_VIA": {
+        "COMENTARIO": "comment",
+        "STORY": "story",
+        "POST": "shared post"
+      },
       "ARQUIVOS": {
         "TITLE": "Files received",
         "LOADING": "Loading files…",
@@ -3479,7 +3491,8 @@
         "CURTIDAS": "Likes",
         "COMENTARIOS": "Comments",
         "ALCANCE": "Reach",
-        "SALVOS": "Saves"
+        "SALVOS": "Saves",
+        "LEADS": "Leads from this post"
       },
       "MES_ANTERIOR": "Previous month",
       "MES_PROXIMO": "Next month",

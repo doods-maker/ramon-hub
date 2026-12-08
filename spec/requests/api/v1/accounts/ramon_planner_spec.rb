@@ -66,6 +66,17 @@ RSpec.describe 'Ramon Planner API', type: :request do
       get "#{base}/instagram", headers: agent.create_new_auth_token
       expect(response).to have_http_status(:unauthorized)
     end
+
+    it 'conta os leads que cada post trouxe', :aggregate_failures do
+      posts = [{ id: '111', permalink: 'https://www.instagram.com/p/a/' }, { id: '222', permalink: 'https://www.instagram.com/p/b/' }]
+      allow(Ramon::InstagramFeed).to receive(:recentes).and_return(conectado: true, posts: posts)
+      2.times { create(:lead, account: account, custom_attributes: { 'instagram_post' => { 'media_id' => '111', 'via' => 'story' } }) }
+      create(:lead, account: create(:account), custom_attributes: { 'instagram_post' => { 'media_id' => '222' } })
+
+      get "#{base}/instagram", headers: headers
+      contagem = response.parsed_body['posts'].map { |p| p.slice('id', 'leads') }
+      expect(contagem).to eq [{ 'id' => '111', 'leads' => 2 }, { 'id' => '222', 'leads' => 0 }]
+    end
   end
 
   describe 'vincular' do

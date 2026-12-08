@@ -15,7 +15,7 @@ class Messages::Messenger::MessageBuilder
     end
     fetch_story_link(attachment_obj) if attachment_obj.file_type == 'story_mention'
     fetch_ig_story_link(attachment_obj) if attachment_obj.file_type == 'ig_story'
-    fetch_ig_post_link(attachment_obj) if attachment_obj.file_type == 'ig_post'
+    fetch_ig_post_link(attachment_obj, attachment['payload']['ig_post_media_id']) if attachment_obj.file_type == 'ig_post'
     update_attachment_file_type(attachment_obj)
   end
 
@@ -95,9 +95,11 @@ class Messages::Messenger::MessageBuilder
     message.save!
   end
 
-  def fetch_ig_post_link(attachment)
+  # ramon: guarda o id do post compartilhado (Ramon::OrigemPostInstagram atribui o lead ao post nosso).
+  def fetch_ig_post_link(attachment, media_id = nil)
     message = attachment.message
     message.content_attributes[:image_type] = 'ig_post'
+    message.content_attributes[:ig_post_media_id] = media_id.to_s if media_id.present?
     message.content = I18n.t('conversations.messages.instagram_shared_post_content')
     message.save!
   end

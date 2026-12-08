@@ -1167,6 +1167,12 @@
       "CANCELAR": "Cancelar agendamento",
       "TENTAR_DE_NOVO": "Tentar de novo",
       "VER_NO_INSTAGRAM": "Ver no Instagram",
+      "BLOG": {
+        "PEDIR": "Virar post de blog",
+        "PEDIDO": "Blog pedido",
+        "CANCELAR": "Cancelar pedido",
+        "RASCUNHO": "Rascunho no site"
+      },
       "CONFIRMAR_PUBLICAR": "Publicar agora?",
       "CONFIRMAR_PUBLICAR_MSG": "O post vai ao ar no Instagram em até 1 minuto. Daqui não dá pra desfazer.",
       "CONFIRMAR_TENTAR": "Tentar publicar de novo?",
@@ -1435,6 +1441,12 @@
       },
       "SINCE": "Lead desde {date}",
       "VIA": "via {source}",
+      "VEIO_DO_POST": "Veio do post",
+      "POST_VIA": {
+        "COMENTARIO": "comentário",
+        "STORY": "story",
+        "POST": "post compartilhado"
+      },
       "ARQUIVOS": {
         "TITLE": "Arquivos recebidos",
         "LOADING": "Carregando arquivos…",
@@ -3469,7 +3481,8 @@
         "CURTIDAS": "Curtidas",
         "COMENTARIOS": "Comentários",
         "ALCANCE": "Alcance",
-        "SALVOS": "Salvamentos"
+        "SALVOS": "Salvamentos",
+        "LEADS": "Leads deste post"
       },
       "MES_ANTERIOR": "Mês anterior",
       "MES_PROXIMO": "Próximo mês",
