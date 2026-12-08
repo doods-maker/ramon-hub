@@ -61,7 +61,7 @@ const equipe = [
   colega(
     1,
     3,
-    'Gabriela',
+    'Larissa Prado',
     hoje(8, 12),
     'Bom dia! A agenda de hoje já está no grupo.'
   ),
@@ -72,7 +72,7 @@ const equipe = [
     hoje(8, 20),
     'Obrigado. Quem cobre a recepção no almoço?'
   ),
-  colega(3, 3, 'Gabriela', hoje(8, 24), 'Eu cubro hoje.'),
+  colega(3, 3, 'Larissa Prado', hoje(8, 24), 'Eu cubro hoje.'),
 ];
 
 const variantes = [
