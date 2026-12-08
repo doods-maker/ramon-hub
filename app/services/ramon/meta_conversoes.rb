@@ -20,6 +20,7 @@ class Ramon::MetaConversoes
   def self.eventos_de(lead)
     compra = ('Purchase' if lead.saved_change_to_won_at? && lead.won_at.present?)
     etapa = (LABEL_EVENTO[lead.lead_stage&.label] if lead.saved_change_to_lead_stage_id?)
+    etapa = nil if etapa == 'QualifiedLead' && lead.reuniao_resultado == 'nao_qualificada' # decisão 08/12: fora do QualifiedLead
     [compra, etapa].compact
   end
 
