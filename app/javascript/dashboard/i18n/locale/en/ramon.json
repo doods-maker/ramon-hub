@@ -2368,6 +2368,12 @@
         "PENDENTE": "Mark as pending",
         "MENU_ARIA": "Snooze or mark as pending",
         "MENU_TITLE": "Snooze · Mark as pending"
+      },
+      "PAINEL": {
+        "ABRIR_LEAD": "Open lead panel",
+        "TITULO_LEAD": "Lead panel",
+        "ABRIR_CLIENTE": "Open client panel",
+        "TITULO_CLIENTE": "Client panel"
       }
     },
     "IA_CONVERSA": {

@@ -3,6 +3,7 @@
 // Sem rede: o store é semeado direto (etapas do Desenho 2, lead fictício).
 // Cresce nas tasks seguintes do P05 (IA, status, macros, Resolver, ⋯).
 import { provide } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
 import { routeLocationKey } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
@@ -13,6 +14,11 @@ import IaDaConversa from './IaDaConversa.vue';
 import PilulaStatus from './PilulaStatus.vue';
 import BotaoMacros from './BotaoMacros.vue';
 import MoreActions from 'dashboard/components/widgets/conversation/MoreActions.vue';
+import ConversationHeader from 'dashboard/components/widgets/conversation/ConversationHeader.vue';
+import CabecalhoEsqueleto from './CabecalhoEsqueleto.vue';
+
+// O cabeçalho lê o store da Equipe (pinia); o harness não instala o plugin.
+setActivePinia(createPinia());
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
@@ -248,6 +254,97 @@ const ABRIR_RESOLVER = [
   ['[data-testid="resolver-adiar"]', 1200],
 ];
 const ABRIR_MAIS = [['[data-testid="mais-abrir"]', 800]];
+
+// Cabeçalho inteiro (montagem do P05): conversa, caixa, contato, lead e painel semeados.
+// Nomes e números são fictícios (os do mockup).
+const CHATS = {
+  comercial: { id: 212, nome: 'Valdir Rosa', caixa: 'Comercial', etapa: 2 },
+  // A19: lead parado há 6 dias (banner de follow-up e chip de SLA ficam fora do recolhimento)
+  parado: {
+    id: 212,
+    nome: 'Valdir Rosa',
+    caixa: 'Comercial',
+    etapa: 2,
+    parado: true,
+  },
+  paradoJuridico: {
+    id: 231,
+    nome: 'Valdir Schmitz',
+    caixa: 'Jurídico',
+    etapa: 10,
+    status: 'open',
+    atendente: 'Larissa Souza',
+    parado: true,
+  },
+  perdido: { id: 187, nome: 'Rogério Lima', caixa: 'Comercial', etapa: 11 },
+  juridico: {
+    id: 231,
+    nome: 'Valdir Schmitz',
+    caixa: 'Jurídico',
+    etapa: 10,
+    status: 'open',
+    atendente: 'Larissa Souza',
+  },
+  escritorio: {
+    id: 318,
+    nome: 'Rosângela Becker',
+    caixa: 'Escritório',
+    escritorio: true,
+  },
+};
+const semearConversa = (chave, painelAberto) => () => {
+  const c = CHATS[chave];
+  store.commit('SET_CURRENT_USER', {
+    id: 7,
+    accounts: [{ id: 1, role: 'administrator' }],
+    ui_settings: { is_contact_sidebar_open: painelAberto },
+  });
+  if (!store.state.route)
+    store.registerModule('route', { state: { params: { accountId: 1 } } });
+  store.commit('inboxes/SET_INBOXES', [
+    {
+      id: 1,
+      name: c.caixa,
+      channel_type: 'Channel::Whatsapp',
+      portaria_enabled: !!c.escritorio,
+    },
+  ]);
+  store.commit('contacts/SET_CONTACT_ITEM', {
+    id: 5,
+    name: c.nome,
+    thumbnail: '',
+  });
+  if (c.etapa)
+    store.commit(`leads/${types.MERGE_LEAD}`, {
+      id: c.id,
+      name: c.nome,
+      conversation_id: c.id,
+      lead_stage_id: c.etapa,
+      ...(c.parado && {
+        stalled: true,
+        follow_up_count: 2,
+        stage_entered_at: new Date(Date.now() - 6 * 86400000).toISOString(),
+      }),
+    });
+  store.commit('SET_ALL_CONVERSATION', [
+    {
+      id: c.id,
+      inbox_id: 1,
+      status: c.status || 'pending',
+      meta: {
+        sender: { id: 5 },
+        assignee: c.atendente ? { id: 7, name: c.atendente } : undefined,
+      },
+      custom_attributes: {},
+      messages: [],
+      dataFetched: true,
+    },
+  ]);
+  store.commit('SET_CURRENT_CHAT_WINDOW', { id: c.id });
+  return {};
+};
+const chatDa = chave =>
+  store.getters.getAllConversations.find(x => x.id === CHATS[chave].id);
 </script>
 
 <template>
@@ -332,6 +429,124 @@ const ABRIR_MAIS = [['[data-testid="mais-abrir"]', 800]];
           class="flex h-12 w-[502px] items-center justify-end gap-1.5 border-b border-n-weak bg-n-surface-1 px-4"
         >
           <MoreActions />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="comercial" :init-state="semearConversa('comercial', true)">
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[502px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('comercial')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="comercial-painel-fechado"
+      :init-state="semearConversa('comercial', false)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[842px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('comercial')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="menu-botao" :init-state="semearConversa('comercial', true)">
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[702px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('comercial')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="largura-1366"
+      :init-state="semearConversa('comercial', true)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[428px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('comercial')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="largura-1280"
+      :init-state="semearConversa('comercial', true)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[342px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('comercial')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="largura-1280-painel-fechado"
+      :init-state="semearConversa('comercial', false)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[682px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('comercial')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="perdido-cabecalho"
+      :init-state="semearConversa('perdido', true)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[502px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('perdido')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="escritorio"
+      :init-state="semearConversa('escritorio', true)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[502px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('escritorio')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="escritorio-painel-fechado"
+      :init-state="semearConversa('escritorio', false)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[842px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('escritorio')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="juridico-pessoa-792"
+      :init-state="semearConversa('juridico', false)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[792px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('juridico')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="parado-842" :init-state="semearConversa('parado', false)">
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[842px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('parado')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant
+      title="parado-792"
+      :init-state="semearConversa('paradoJuridico', false)"
+    >
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[792px] border-b border-n-weak bg-n-surface-1">
+          <ConversationHeader :chat="chatDa('paradoJuridico')" />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="carregando">
+      <div class="h-screen bg-n-background p-6">
+        <div class="w-[502px] bg-n-surface-1">
+          <CabecalhoEsqueleto />
         </div>
       </div>
     </Variant>

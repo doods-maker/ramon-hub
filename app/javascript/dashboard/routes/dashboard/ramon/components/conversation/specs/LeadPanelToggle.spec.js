@@ -1,5 +1,4 @@
 import { shallowMount } from '@vue/test-utils';
-import Button from 'dashboard/components-next/button/Button.vue';
 import LeadPanelToggle from '../LeadPanelToggle.vue';
 
 const updateSpy = vi.fn();
@@ -11,8 +10,12 @@ vi.mock('dashboard/composables/useUISettings', () => ({
   }),
 }));
 
-const mountToggle = () =>
-  shallowMount(LeadPanelToggle, { global: { mocks: { $t: k => k } } });
+const mountToggle = (props = {}) =>
+  shallowMount(LeadPanelToggle, {
+    props,
+    global: { mocks: { $t: k => k } },
+  });
+const botao = w => w.find('[data-testid="lead-panel-toggle"]');
 
 describe('LeadPanelToggle.vue', () => {
   beforeEach(() => {
@@ -20,29 +23,33 @@ describe('LeadPanelToggle.vue', () => {
     settings.is_contact_sidebar_open = false;
   });
 
-  it('opens the lead panel (and closes copilot) when closed', () => {
+  it('abre o painel (e fecha o copiloto) quando fechado', async () => {
     const wrapper = mountToggle();
-    wrapper.findComponent(Button).vm.$emit('click');
+    await botao(wrapper).trigger('click');
     expect(updateSpy).toHaveBeenCalledWith({
       is_contact_sidebar_open: true,
       is_copilot_panel_open: false,
     });
   });
 
-  it('closes the lead panel when open', () => {
+  it('com o painel aberto o botão some (quem fecha é o X do painel)', () => {
     settings.is_contact_sidebar_open = true;
-    const wrapper = mountToggle();
-    wrapper.findComponent(Button).vm.$emit('click');
-    expect(updateSpy).toHaveBeenCalledWith({
-      is_contact_sidebar_open: false,
-      is_copilot_panel_open: false,
-    });
+    expect(botao(mountToggle()).exists()).toBe(false);
   });
 
-  it('uses the panel label from i18n', () => {
-    const wrapper = mountToggle();
-    expect(wrapper.findComponent(Button).props('label')).toBe(
-      'CONVERSATION.SIDEBAR.CONTACT'
+  it('rótulo vem do i18n: lead, e cliente no escritório', () => {
+    expect(botao(mountToggle()).attributes('aria-label')).toBe(
+      'RAMON.CABECALHO.PAINEL.ABRIR_LEAD'
+    );
+    expect(botao(mountToggle()).attributes('title')).toBe(
+      'RAMON.CABECALHO.PAINEL.TITULO_LEAD'
+    );
+    const esc = botao(mountToggle({ escritorio: true }));
+    expect(esc.attributes('aria-label')).toBe(
+      'RAMON.CABECALHO.PAINEL.ABRIR_CLIENTE'
+    );
+    expect(esc.attributes('title')).toBe(
+      'RAMON.CABECALHO.PAINEL.TITULO_CLIENTE'
     );
   });
 });

@@ -2359,6 +2359,12 @@
         "PENDENTE": "Marcar como pendente",
         "MENU_ARIA": "Adiar ou marcar como pendente",
         "MENU_TITLE": "Adiar · Marcar como pendente"
+      },
+      "PAINEL": {
+        "ABRIR_LEAD": "Abrir painel do lead",
+        "TITULO_LEAD": "Painel do lead",
+        "ABRIR_CLIENTE": "Abrir painel do cliente",
+        "TITULO_CLIENTE": "Painel do cliente"
       }
     },
     "IA_CONVERSA": {

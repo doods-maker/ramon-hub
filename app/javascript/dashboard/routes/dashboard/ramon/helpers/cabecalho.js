@@ -74,3 +74,22 @@ export const aparenciaDoStatus = (status, escritorio) => {
       };
   }
 };
+
+// Degraus do recolhimento pela largura da coluna da conversa ("menor que").
+// largura 0 = ainda sem medida (ou jsdom): nenhum degrau. Banner, SLA e ligação ficam de fora.
+export const recolhimento = (largura, { escritorio, painelAberto }) => {
+  const abaixo = limite => largura > 0 && largura < limite;
+  return {
+    iaSoIcone: abaixo(900) || (!!escritorio && abaixo(960)),
+    resolverSemMenu: abaixo(900),
+    motivoNoSubtitulo: !!escritorio && abaixo(780),
+    macrosSoIcone: abaixo(720),
+    pilulaSoIcone: abaixo(680),
+    resolverSoIcone: abaixo(640),
+    semAvatar: abaixo(560),
+    pilulaEMacrosNoMais: abaixo(480),
+    resolverNoMais: abaixo(420),
+    etapaCompacta: abaixo(420),
+    subtitulo: !painelAberto,
+  };
+};

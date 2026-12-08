@@ -20,7 +20,7 @@ const baseLead = {
   stage_entered_at: '2026-07-10T12:00:00Z',
 };
 
-const mountBanner = ({ lead, chatId = 42 } = {}) => {
+const mountBanner = ({ lead, chatId = 42, props = {} } = {}) => {
   const ensure = vi.fn().mockResolvedValue(lead);
   const store = createStore({
     getters: { getSelectedChat: () => ({ id: chatId }) },
@@ -36,6 +36,7 @@ const mountBanner = ({ lead, chatId = 42 } = {}) => {
     },
   });
   const wrapper = mount(LeadFollowUpBanner, {
+    props,
     global: { plugins: [store], mocks: { $t: k => k } },
   });
   return { wrapper, ensure };
@@ -62,6 +63,29 @@ describe('LeadFollowUpBanner.vue', () => {
     const pill = wrapper.find('[data-testid="lead-follow-up-banner"]');
     expect(pill.text()).toContain('RAMON.FOLLOW_UP.BANNER_RETRIES');
     expect(pill.text()).not.toContain('RAMON.FOLLOW_UP.BANNER_STALLED');
+  });
+
+  it('compacto: só o ícone, com o rótulo no aria-label e no title (e o chip de SLA só com o ícone)', async () => {
+    const { wrapper } = mountBanner({
+      lead: structuredClone({
+        ...baseLead,
+        stalled: true,
+        sla: { due_at: '2099-01-01T00:00:00Z', replied_at: null, minutes: 15 },
+      }),
+      props: { compacto: true },
+    });
+    await flushPromises();
+    const botao = wrapper.find('[data-testid="lead-follow-up-banner"]');
+    expect(botao.text()).toBe('');
+    expect(botao.attributes('aria-label')).toContain(
+      'RAMON.FOLLOW_UP.BANNER_STALLED'
+    );
+    expect(botao.attributes('title')).toContain(
+      'RAMON.FOLLOW_UP.BANNER_STALLED'
+    );
+    const chip = wrapper.find('[data-testid="lead-sla-chip"]');
+    expect(chip.text()).toBe('');
+    expect(chip.attributes('title')).toContain('RAMON.SLA.CHIP_PENDING');
   });
 
   it('renders nothing when the lead is neither stalled nor followed up', async () => {
