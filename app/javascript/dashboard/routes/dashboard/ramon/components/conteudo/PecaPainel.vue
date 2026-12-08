@@ -1,10 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onKeyStroke } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonConteudoAPI from 'dashboard/api/ramonConteudo';
 import { paraInputLocal } from '../../helpers/dataLocal';
+import { cardsDoRascunho } from '../../helpers/previaRascunho';
 import {
   LIMITE_CARACTERES,
   LIMITE_HASHTAGS,
@@ -79,11 +81,11 @@ const contadores = computed(() => [
   },
 ]);
 
-const campos = computed(() =>
-  Object.entries(peca.value?.conteudo?.fields || {}).filter(
-    ([, valor]) => typeof valor === 'string' && valor.trim()
-  )
-);
+const cards = computed(() => cardsDoRascunho(peca.value?.conteudo));
+// O ConfirmModal aberto já usa o Esc para cancelar.
+onKeyStroke('Escape', () => {
+  if (!confirmacao.value) emit('close');
+});
 
 const carregar = async () => {
   const { data } = await RamonConteudoAPI.show(props.pecaId);
@@ -232,14 +234,50 @@ watch(
     </p>
 
     <template v-if="peca.status === 'rascunho'">
-      <dl class="flex flex-col gap-3 text-sm">
-        <div v-for="[chave, valor] in campos" :key="chave">
-          <dt :class="TITULO">{{ chave }}</dt>
-          <dd class="mt-0.5 whitespace-pre-line text-n-slate-12">
-            {{ valor }}
-          </dd>
-        </div>
-      </dl>
+      <section
+        v-for="(card, i) in cards"
+        :key="i"
+        data-testid="previa-card"
+        class="flex flex-col gap-1 rounded-lg border border-n-weak p-3 text-sm"
+      >
+        <h3 :class="TITULO">
+          {{
+            t('RAMON.CONTEUDO.PREVIA.CARD', {
+              n: i + 1,
+              tipo: t(`RAMON.CONTEUDO.PREVIA.${card.tipo.toUpperCase()}`),
+            })
+          }}
+        </h3>
+        <template v-for="(l, j) in card.linhas" :key="j">
+          <p
+            v-if="l.papel === 'kicker'"
+            class="text-[11px] font-medium uppercase text-n-slate-10"
+          >
+            {{ l.valor }}
+          </p>
+          <p
+            v-else-if="l.papel === 'titulo'"
+            class="font-semibold text-n-slate-12"
+          >
+            {{ l.valor }}
+          </p>
+          <p
+            v-else-if="l.papel === 'item'"
+            class="ms-4 list-item list-disc whitespace-pre-line text-n-slate-12"
+          >
+            {{ l.valor }}
+          </p>
+          <p
+            v-else-if="l.papel === 'nota'"
+            class="whitespace-pre-line text-xs text-n-slate-11"
+          >
+            {{ l.valor }}
+          </p>
+          <p v-else class="whitespace-pre-line text-n-slate-12">
+            {{ l.valor }}
+          </p>
+        </template>
+      </section>
       <p
         class="whitespace-pre-line rounded-lg bg-n-alpha-1 px-3 py-2 text-sm text-n-slate-12"
       >

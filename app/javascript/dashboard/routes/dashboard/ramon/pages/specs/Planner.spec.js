@@ -145,6 +145,23 @@ describe('Planner', () => {
     );
   });
 
+  it('horário sem peça mostra o tema e o selo do roteiro, sem "vazio"', async () => {
+    const reel = {
+      ...vazio,
+      id: 3,
+      formato: 'reel',
+      tema: 'BPC para idosos',
+      roteiro: 'Roteiro',
+      roteiro_aprovado: false,
+    };
+    RamonPlannerAPI.periodo.mockResolvedValue(resposta([reel]));
+    const w = await montar();
+    const el = w.get('[data-testid="slot-vazio"]');
+    expect(el.text()).toContain('BPC para idosos');
+    expect(el.text()).toContain('RAMON.PLANNER.ROTEIRO_A_APROVAR');
+    expect(el.text()).not.toContain('RAMON.PLANNER.VAZIO_HORA');
+  });
+
   it('lateral mostra só o Sem data (ideias ficam na aba Temas)', async () => {
     const w = await montar();
     expect(w.findAll('[data-testid="sem-data-item"]').length).toBeGreaterThan(

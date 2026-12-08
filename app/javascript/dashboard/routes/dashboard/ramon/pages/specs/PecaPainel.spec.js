@@ -344,3 +344,40 @@ describe('PecaPainel opções do horário', () => {
     );
   });
 });
+
+describe('PecaPainel prévia do rascunho e Esc', () => {
+  beforeEach(() => vi.clearAllMocks());
+  const rascunho = {
+    ...montada,
+    status: 'rascunho',
+    conteudo: {
+      fields: { capa_titulo: 'Titulo da capa', capa_marca: 'Titulo' },
+    },
+  };
+  const esc = () =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+  it('mostra card a card e não a chave crua', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({ data: rascunho });
+    const w = montar();
+    await flushPromises();
+    expect(w.text()).toContain('RAMON.CONTEUDO.PREVIA.CARD');
+    expect(w.text()).toContain('Titulo da capa');
+    expect(w.text()).not.toContain('capa_titulo');
+    expect(w.text()).not.toContain('capa_marca');
+  });
+
+  it('Esc emite close; com confirmação aberta, não', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: { ...montada, status: 'montado' },
+    });
+    const w = montar();
+    await flushPromises();
+    esc();
+    expect(w.emitted('close')).toHaveLength(1);
+    await w.find('[data-testid="publicar-agora"]').trigger('click');
+    esc();
+    expect(w.emitted('close')).toHaveLength(1);
+    w.unmount();
+  });
+});
