@@ -156,7 +156,7 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
     advanced_lead = create(:lead, account: account, lead_stage: qualificacao)
     stuck_lead = create(:lead, account: account, lead_stage: qualificacao)
     advanced_lead.lead_activities.create!(account: account, kind: 'stage_changed', to_value: 'Qualificação', created_at: 3.days.ago)
-    advanced_lead.lead_activities.create!(account: account, kind: 'stage_changed', to_value: 'Reunião agendada', created_at: 2.days.ago)
+    advanced_lead.lead_activities.create!(account: account, kind: 'stage_changed', to_value: 'Negociação', created_at: 2.days.ago)
     stuck_lead.lead_activities.create!(account: account, kind: 'stage_changed', to_value: 'Qualificação', created_at: 3.days.ago)
     get url, headers: agent.create_new_auth_token, as: :json
     row = response.parsed_body['conversion'].find { |r| r['name'] == 'Qualificação' }

@@ -144,7 +144,7 @@ RSpec.describe Ramon::PerfilIa do
     end
 
     it 'depois do Marcador: só logística, só com logistica sozinha, e Tool de texto é teto' do
-      depois = etapa['fase-negociacao']
+      depois = etapa['fase-assinatura']
       expect(d(equilibrada, etapa: depois, logistica: true)).to eq([:envia, 'logistica'])
       expect(d(equilibrada, etapa: depois, logistica: nil)).to eq([:rascunho, 'depois_do_marcador'])
       expect(d(equilibrada, etapa: depois, logistica: true, tools_usadas: ['solicitar_documento']))
