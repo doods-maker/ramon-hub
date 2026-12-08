@@ -48,8 +48,12 @@ export function useBuscaClienteAdvbox(conversaId, { aoFalhar }) {
     }, BUSCA_ESPERA_MS);
   });
 
-  // Desmontou com busca pendente: não gasta cota do ADVBOX nem avisa numa tela que já saiu.
-  onScopeDispose(() => clearTimeout(espera));
+  // Desmontou: a busca pendente não gasta cota do ADVBOX e a que está em voo é ignorada
+  // (ultima = null descarta a resposta e o erro), sem aviso numa tela que já saiu.
+  onScopeDispose(() => {
+    clearTimeout(espera);
+    ultima = null;
+  });
 
   return { termo, clientes, buscou, limpar };
 }

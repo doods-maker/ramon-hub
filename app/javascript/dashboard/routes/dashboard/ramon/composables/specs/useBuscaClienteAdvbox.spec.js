@@ -114,4 +114,20 @@ describe('useBuscaClienteAdvbox', () => {
     expect(AndamentoAPI.clientes).not.toHaveBeenCalled();
     expect(aoFalhar).not.toHaveBeenCalled();
   });
+
+  it('desmontar com busca em voo ignora a resposta e o erro', async () => {
+    let rejeita;
+    AndamentoAPI.clientes.mockReturnValue(
+      new Promise((_, r) => {
+        rejeita = r;
+      })
+    );
+    await digita('maria');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(AndamentoAPI.clientes).toHaveBeenCalled();
+    wrapper.unmount();
+    rejeita(new Error('rede'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(aoFalhar).not.toHaveBeenCalled();
+  });
 });

@@ -59,6 +59,7 @@ const montar = (props = {}, opcoes = {}) =>
           },
         }),
       ],
+      directives: { tooltip: {} },
       stubs: {
         ContactConversations: stub('ContactConversations'),
         ArquivosRecebidos: stub('ArquivosRecebidos'),
@@ -344,7 +345,53 @@ describe('ClientePanel', () => {
     const w = montar();
     await flushPromises();
     expect(w.text()).toContain('RAMON.ANDAMENTO.ADVBOX_FORA');
-    expect(existe(w, 'cliente-retry')).toBe(true);
+    await pegar(w, 'cliente-retry').trigger('click');
+    expect(API.cliente).toHaveBeenCalledTimes(2);
+  });
+
+  it('Tentar de novo repete o cadastro escolhido na busca', async () => {
+    vi.useRealTimers(); // reinstala: o beforeEach só falsificou o Date
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(AGORA);
+    responde({ situacao: 'escolher', cliente: null, processos: [] });
+    API.clientes.mockResolvedValue({
+      data: { clientes: [{ id: 1, nome: 'ROSÂNGELA BECKER', cidade: null }] },
+    });
+    const w = montar();
+    await vi.advanceTimersByTimeAsync(0);
+    await pegar(w, 'cliente-buscar').trigger('click');
+    await w.get('input').setValue('rosangela');
+    await vi.advanceTimersByTimeAsync(400);
+    API.cliente.mockRejectedValue(new Error('rede'));
+    await pegar(w, 'cliente-resultado').trigger('click');
+    await vi.advanceTimersByTimeAsync(0);
+    await pegar(w, 'cliente-retry').trigger('click');
+    expect(API.cliente).toHaveBeenLastCalledWith(318, 1);
+  });
+
+  it('telefone copia o número e avisa; falha na cópia avisa COPY_FAILED', async () => {
+    copyTextToClipboard.mockResolvedValue();
+    const w = montar();
+    await flushPromises();
+    await pegar(w, 'cliente-telefone').trigger('click');
+    await flushPromises();
+    expect(copyTextToClipboard).toHaveBeenCalledWith('+5548996310742');
+    expect(useAlert).toHaveBeenCalledWith('RAMON.KANBAN.CARD.PHONE_COPIED');
+    copyTextToClipboard.mockRejectedValue(new Error('negado'));
+    await pegar(w, 'cliente-telefone').trigger('click');
+    await flushPromises();
+    expect(useAlert).toHaveBeenLastCalledWith('RAMON.DOCS.COPY_FAILED');
+  });
+
+  it('Time vazio sai cru, sem capitalize ("Sem time")', async () => {
+    chat.meta.team = null;
+    const w = montar();
+    await flushPromises();
+    const valor = pegar(w, 'cliente-linha-time').get(
+      '[data-testid="linha-dado-valor"] span'
+    );
+    expect(valor.text()).toBe('RAMON.LEAD_PANEL.VAZIO.TIME');
+    expect(valor.classes()).not.toContain('capitalize');
   });
   describe('atribuição e menu', () => {
     const triagem = () => {

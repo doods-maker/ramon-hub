@@ -89,8 +89,11 @@ const aba = ref('cliente');
 // ----- consulta ao ADVBOX (uma por montagem; o cache do P10 protege a cota) -----
 const resposta = ref(null);
 const erro = ref(false);
+// O cadastro escolhido na busca vale também para o "Tentar de novo".
+let escolhido;
 const carregar = async customerId => {
   const pedido = props.conversationId;
+  escolhido = customerId;
   resposta.value = null;
   erro.value = false;
   try {
@@ -276,6 +279,7 @@ const devolver = async () => {
 };
 
 const AVISO_NEUTRO = `mx-3 mt-3 ${AVISO} !px-2.5 bg-n-sunken text-n-slate-11`;
+const AVISO_ERRO = `mx-3 mt-3 ${AVISO} ${TOM.ruby}`;
 const LINK = 'font-medium text-n-blue-11 hover:underline';
 const MENU = `absolute top-8 min-w-[232px] ${MENU_FLUTUANTE}`;
 const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
@@ -396,12 +400,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
         <div
           v-else-if="situacao === 'advbox_fora' || situacao === 'erro'"
           :data-testid="situacao === 'erro' ? 'cliente-erro' : undefined"
-          class="mx-3 mt-3"
-          :class="
-            situacao === 'erro'
-              ? [AVISO, TOM.ruby]
-              : [AVISO, '!px-2.5 bg-n-sunken text-n-slate-11']
-          "
+          :class="situacao === 'erro' ? AVISO_ERRO : AVISO_NEUTRO"
         >
           {{
             situacao === 'erro'
@@ -413,7 +412,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
             link
             xs
             :label="t('RAMON.LEAD_PANEL.RETRY')"
-            @click="carregar()"
+            @click="carregar(escolhido)"
           />
         </div>
 
@@ -638,7 +637,10 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
               :rotulo="t('RAMON.LEAD_PANEL.LINHA.TIME')"
               :vazio="!meta.team?.name"
             >
-              <span class="min-w-0 truncate capitalize">
+              <span
+                class="min-w-0 truncate"
+                :class="{ capitalize: meta.team?.name }"
+              >
                 {{ meta.team?.name || t('RAMON.LEAD_PANEL.VAZIO.TIME') }}
               </span>
               <template #menu="{ fechar }">
