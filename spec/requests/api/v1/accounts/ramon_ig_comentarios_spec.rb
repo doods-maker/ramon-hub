@@ -40,7 +40,8 @@ RSpec.describe 'Ramon IG Comentários API', type: :request do
     )
     expect(body['comentarios'].first['pode_dm']).to be true
     regra = account.ig_regras_dm.first
-    expect(body['regras']).to eq [{ 'id' => regra.id, 'palavra' => 'auxilio', 'texto' => 'Te chamo no Direct', 'ativa' => false }]
+    expect(body['regras']).to eq [{ 'id' => regra.id, 'palavra' => 'auxilio', 'texto' => 'Te chamo no Direct', 'ativa' => false,
+                                    'ativada_em' => nil }]
   end
 
   it 'filtro todos traz os respondidos, mais novos primeiro' do
@@ -94,7 +95,7 @@ RSpec.describe 'Ramon IG Comentários API', type: :request do
 
   describe 'regras de DM' do
     it 'cria desligada, liga, recusa repetida e apaga', :aggregate_failures do
-      post regras, params: { palavra: ' auxílio ', texto: 'Te mando os detalhes' }, headers: headers
+      post regras, params: { palavra: ' auxílio ', texto: 'Te mando os detalhes', ativa: true }, headers: headers
       expect(response).to have_http_status(:created)
       regra = response.parsed_body
       expect(regra).to include('palavra' => 'auxílio', 'ativa' => false)

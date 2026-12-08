@@ -64,7 +64,8 @@ RSpec.describe Ramon::IgComentarios do
 
     context 'with regra de DM ligada' do
       before do
-        account.ig_regras_dm.create!(palavra: 'auxilio', texto: 'Oi! Te mando os detalhes por aqui.', ativa: true)
+        regra = account.ig_regras_dm.create!(palavra: 'auxilio', texto: 'Oi! Te mando os detalhes por aqui.', ativa: true)
+        regra.update_columns(ativada_em: Time.zone.parse('2026-12-08T09:00:00+0000')) # rubocop:disable Rails/SkipsModelValidations
         stub_conta(midias: [midia], comentarios: { 'm1' => [comentario_novo] })
       end
 
@@ -88,6 +89,17 @@ RSpec.describe Ramon::IgComentarios do
         expect(comentario.dm_enviada_em).to be_present
       end
 
+      it 'regra ligada depois do comentário não manda DM (ligar não dispara no passado)' do
+        account.ig_regras_dm.first.update_columns(ativada_em: Time.zone.parse('2026-12-08T11:00:00+0000')) # rubocop:disable Rails/SkipsModelValidations
+        with_modified_env(RAMON_IG_DM_AUTO: 'on') { expect(sincronizar).to include(dms: 0) }
+        expect(a_request(:post, "#{base}/me/messages")).not_to have_been_made
+      end
+
+      it 'comentário gravado antes de ligar a chave recebe a DM na rodada seguinte' do
+        sincronizar
+        with_modified_env(RAMON_IG_DM_AUTO: 'on') { expect(sincronizar).to include(novos: 0, dms: 1) }
+      end
+
       it 'regra desligada não manda DM' do
         account.ig_regras_dm.update_all(ativa: false) # rubocop:disable Rails/SkipsModelValidations
         with_modified_env(RAMON_IG_DM_AUTO: 'on') { sincronizar }
@@ -108,6 +120,17 @@ RSpec.describe Ramon::IgComentarios do
       allow(GlobalConfigService).to receive(:load).with('RAMON_IG_PUBLISH_TOKEN', nil).and_return(nil)
       recente = account.ig_comentarios.create!(ig_id: 'c1', media_id: 'm1', comentado_em: 1.day.ago)
       expect { described_class.direct(recente, 'oi') }.to raise_error(described_class::Invalido, /não conectado/)
+    end
+  end
+
+  describe 'IgRegraDm: aprovação' do
+    it 'ligar marca a hora; trocar o texto de regra ligada desliga', :aggregate_failures do
+      regra = account.ig_regras_dm.create!(palavra: 'bpc', texto: 'Oi')
+      expect(regra).to have_attributes(ativa: false, ativada_em: nil)
+      regra.update!(ativa: true)
+      expect(regra.ativada_em).to be_present
+      regra.update!(texto: 'Oi de novo')
+      expect(regra).to have_attributes(ativa: false, ativada_em: nil)
     end
   end
 

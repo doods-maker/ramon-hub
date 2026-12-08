@@ -16,13 +16,14 @@ class Api::V1::Accounts::RamonIgComentariosController < Api::V1::Accounts::BaseC
     render json: {
       comentarios: lista.recentes.limit(LIMITE).map(&:json),
       sem_resposta: todos.sem_resposta.count,
-      dm_auto: ENV.fetch('RAMON_IG_DM_AUTO', 'off') == 'on',
+      dm_auto: Ramon::IgComentarios.dm_auto?,
       conectado: Ramon::IgComentarios.token.present?,
       regras: Current.account.ig_regras_dm.order(:id).map(&:json)
     }
   end
 
-  def responder
+  # Não se chama `responder`: o gem responders já usa esse nome no ActionController.
+  def responder_comentario
     render json: Ramon::IgComentarios.responder(@comentario, params[:texto], Current.user).json
   end
 

@@ -1784,6 +1784,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_100001) do
     t.string "palavra", null: false
     t.text "texto", null: false
     t.boolean "ativa", default: false, null: false
+    t.datetime "ativada_em"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id", "palavra"], name: "index_ramon_ig_regras_dm_on_account_id_and_palavra", unique: true

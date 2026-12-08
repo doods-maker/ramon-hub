@@ -6,6 +6,7 @@ class IgRegraDm < ApplicationRecord
   belongs_to :account
 
   before_validation { self.palavra = palavra.to_s.squish }
+  before_save :exigir_aprovacao
 
   validates :palavra, :texto, presence: true
   validates :palavra, uniqueness: { scope: :account_id, message: 'já tem uma regra com essa palavra' } # rubocop:disable Rails/I18nLocaleTexts
@@ -16,5 +17,14 @@ class IgRegraDm < ApplicationRecord
 
   def casa?(texto) = palavra.present? && self.class.normal(texto).include?(self.class.normal(palavra))
 
-  def json = { id: id, palavra: palavra, texto: texto, ativa: ativa }
+  def json = { id: id, palavra: palavra, texto: texto, ativa: ativa, ativada_em: ativada_em }
+
+  private
+
+  # Trocar palavra ou texto de regra ligada desliga (o texto novo precisa de novo "aprovado"); ligar marca a hora,
+  # e a regra só vale para comentário feito depois dela.
+  def exigir_aprovacao
+    self.ativa = false if persisted? && (palavra_changed? || texto_changed?) && !ativa_changed?
+    self.ativada_em = ativa ? Time.current : nil if ativa_changed?
+  end
 end

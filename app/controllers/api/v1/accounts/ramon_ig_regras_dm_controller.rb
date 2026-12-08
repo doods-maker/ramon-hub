@@ -1,11 +1,11 @@
 # Regras comentário→DM (Marketing › Comentários): palavra + texto + liga/desliga. Só admin (IgComentarioPolicy).
 class Api::V1::Accounts::RamonIgRegrasDmController < Api::V1::Accounts::BaseController
   before_action :current_account
-  before_action :fetch_regra, only: %i[update destroy]
   before_action :check_authorization
+  before_action :fetch_regra, only: %i[update destroy]
 
   def create
-    salvar(Current.account.ig_regras_dm.new(regra_params), :created)
+    salvar(Current.account.ig_regras_dm.new(regra_params.except(:ativa)), :created) # nasce desligada, sempre
   end
 
   def update

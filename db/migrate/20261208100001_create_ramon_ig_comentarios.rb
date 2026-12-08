@@ -36,6 +36,7 @@ class CreateRamonIgComentarios < ActiveRecord::Migration[7.1]
       t.string :palavra, null: false
       t.text :texto, null: false
       t.boolean :ativa, null: false, default: false
+      t.datetime :ativada_em
       t.timestamps
       t.index %i[account_id palavra], unique: true
     end

@@ -380,7 +380,7 @@ Rails.application.routes.draw do
           resources :ramon_conteudo_teses, only: [:index, :create, :update, :destroy], controller: 'ramon_conteudo_teses'
           resources :ramon_ig_comentarios, only: [:index], controller: 'ramon_ig_comentarios' do
             member do
-              post :responder
+              post :responder, action: :responder_comentario
               post :direct
               post :esconder
             end
