@@ -171,10 +171,12 @@ const mostrarCpf = async () => {
     if (pedido === props.conversationId) cpfInteiro.value = data.cpf;
   } catch (e) {
     if (pedido !== props.conversationId) return;
+    const avisos = {
+      advbox_fora: t('RAMON.ANDAMENTO.ADVBOX_FORA'),
+      sem_cpf: t('RAMON.CLIENTE_PANEL.SEM_CPF'),
+    };
     useAlert(
-      e?.response?.data?.situacao === 'advbox_fora'
-        ? t('RAMON.ANDAMENTO.ADVBOX_FORA')
-        : t('RAMON.CLIENTE_PANEL.CPF_ERRO')
+      avisos[e?.response?.data?.situacao] || t('RAMON.CLIENTE_PANEL.CPF_ERRO')
     );
   } finally {
     if (pedido === props.conversationId) pedindoCpf.value = false;
@@ -807,18 +809,19 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
             data-testid="cliente-secao-cliente"
             :titulo="t('RAMON.CLIENTE_PANEL.SECOES.CLIENTE')"
           >
-            <!-- key: o LinhaDado lê o onClick dos attrs uma vez; remonta quando deixa de ser clicável -->
+            <!-- Segue botão depois de mostrar (o foco não sai da linha); aí o clique não faz nada -->
             <LinhaDado
-              :key="cpfInteiro ? 'cpf-inteiro' : 'cpf-mascarado'"
               data-testid="cliente-linha-cpf"
               icone="i-lucide-id-card"
               :rotulo="t('RAMON.CLIENTE_PANEL.LINHAS.CPF')"
               :vazio="!cliente.cpf_mascarado"
               v-bind="
-                cliente.cpf_mascarado && !cpfInteiro
+                cliente.cpf_mascarado
                   ? {
-                      title: t('RAMON.CLIENTE_PANEL.MOSTRAR_CPF'),
-                      onClick: () => pedindoCpf || mostrarCpf(),
+                      title: cpfInteiro
+                        ? undefined
+                        : t('RAMON.CLIENTE_PANEL.MOSTRAR_CPF'),
+                      onClick: () => cpfInteiro || pedindoCpf || mostrarCpf(),
                     }
                   : {}
               "
@@ -826,6 +829,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
               <span
                 class="min-w-0 truncate"
                 :class="{ 'font-mono': cliente.cpf_mascarado }"
+                aria-live="polite"
               >
                 {{
                   cpfInteiro ||

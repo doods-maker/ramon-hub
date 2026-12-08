@@ -247,20 +247,26 @@ describe('ClientePanel', () => {
       expect(API.cpf).toHaveBeenCalledTimes(1);
       expect(API.cpf).toHaveBeenCalledWith(318, 1);
       expect(pegar(w, 'cliente-linha-cpf').get('.font-mono').text()).toBe(CPF);
-      expect(linhaCpf(w).attributes('role')).toBeUndefined();
+      // segue botão (o foco não sai da linha), sem title, e o clique não pede de novo
+      expect(linhaCpf(w).attributes('role')).toBe('button');
+      expect(linhaCpf(w).attributes('title')).toBeUndefined();
       await linhaCpf(w).trigger('click');
       await flushPromises();
       expect(API.cpf).toHaveBeenCalledTimes(1);
     });
 
-    it('Enter na linha também mostra', async () => {
+    it('Enter na linha também mostra e o foco fica nela', async () => {
       API.cpf.mockResolvedValue({ data: { cpf: CPF } });
-      const w = montar();
+      const w = montar({}, { attachTo: document.body });
       await flushPromises();
-      await linhaCpf(w).trigger('keydown', { key: 'Enter' });
+      const linha = linhaCpf(w);
+      linha.element.focus();
+      await linha.trigger('keydown', { key: 'Enter' });
       await flushPromises();
       expect(API.cpf).toHaveBeenCalledTimes(1);
       expect(pegar(w, 'cliente-linha-cpf').text()).toContain(CPF);
+      expect(document.activeElement).toBe(linhaCpf(w).element);
+      expect(document.activeElement).toBe(linha.element);
     });
 
     it('trocar de conversa volta ao mascarado (sem guardar o CPF)', async () => {
@@ -294,7 +300,7 @@ describe('ClientePanel', () => {
 
     it.each([
       [503, 'advbox_fora', 'RAMON.ANDAMENTO.ADVBOX_FORA'],
-      [422, 'sem_cpf', 'RAMON.CLIENTE_PANEL.CPF_ERRO'],
+      [422, 'sem_cpf', 'RAMON.CLIENTE_PANEL.SEM_CPF'],
       [500, undefined, 'RAMON.CLIENTE_PANEL.CPF_ERRO'],
     ])('erro %i: avisa e fica mascarado', async (status, situacao, aviso) => {
       API.cpf.mockRejectedValue({ response: { status, data: { situacao } } });
