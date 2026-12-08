@@ -2,6 +2,8 @@
 // (Ramon::Fluxos::Grafo::GATILHOS / TIPOS_PASSO) e as operações puras do
 // quadro. Desenho salvo = { nos: [{id, tipo, config, posicao}], setas: [{de, saida, para}] }.
 
+const K = 'CAPTAIN_RAMON.FLUXOS';
+
 export const GATILHOS = [
   {
     tipo: 'conversa_criada',
@@ -54,69 +56,74 @@ export const GATILHOS = [
 ];
 export const gatilhoInfo = tipo => GATILHOS.find(g => g.tipo === tipo);
 
-// tom = chave do TOM do kit (ramon/helpers/ui.js); rascunho = selo "sai como rascunho"
+// cor = chave de COR_PASSO (a do nó e a da paleta); rascunho = selo "sai como rascunho".
+// Cor e ícone por tipo moram só aqui; corDoPasso/iconeDoPasso só tratam o que varia com a config.
 export const PASSOS = {
-  gatilho: { grupo: null, icone: 'i-lucide-zap', tom: 'blue' },
-  se: { grupo: 'CONDICAO', icone: 'i-lucide-filter', tom: 'amber' },
-  escolha: { grupo: 'CONDICAO', icone: 'i-lucide-git-fork', tom: 'amber' },
+  gatilho: { grupo: null, icone: 'i-lucide-zap', cor: 'gatilho' },
+  se: { grupo: 'CONDICAO', icone: 'i-lucide-filter', cor: 'condicao' },
+  escolha: { grupo: 'CONDICAO', icone: 'i-lucide-git-fork', cor: 'condicao' },
   rascunho_texto: {
     grupo: 'MENSAGEM',
     icone: 'i-lucide-send',
-    tom: 'slate',
+    cor: 'mensagem',
     rascunho: true,
   },
-  acao_chatwoot: { grupo: 'CONVERSA', icone: 'i-lucide-tag', tom: 'slate' },
+  acao_chatwoot: { grupo: 'CONVERSA', icone: 'i-lucide-tag', cor: 'etapa' },
   nota_privada: {
     grupo: 'CONVERSA',
     icone: 'i-lucide-sticky-note',
-    tom: 'slate',
+    cor: 'mensagem',
   },
-  mover_etapa: { grupo: 'LEAD', icone: 'i-lucide-kanban', tom: 'slate' },
-  criar_tarefa: { grupo: 'LEAD', icone: 'i-lucide-list-todo', tom: 'slate' },
-  avisar_sino: { grupo: 'AVISAR', icone: 'i-lucide-bell', tom: 'slate' },
-  avisar_push: { grupo: 'AVISAR', icone: 'i-lucide-smartphone', tom: 'slate' },
+  mover_etapa: { grupo: 'LEAD', icone: 'i-lucide-kanban', cor: 'etapa' },
+  criar_tarefa: { grupo: 'LEAD', icone: 'i-lucide-list-todo', cor: 'esperar' },
+  avisar_sino: { grupo: 'AVISAR', icone: 'i-lucide-bell', cor: 'mensagem' },
+  avisar_push: {
+    grupo: 'AVISAR',
+    icone: 'i-lucide-smartphone',
+    cor: 'mensagem',
+  },
   perguntar_ia: {
     grupo: 'IA',
     icone: 'i-lucide-message-circle-question',
-    tom: 'amber',
+    cor: 'ia',
   },
   rascunho_ia: {
     grupo: 'IA',
     icone: 'i-lucide-sparkles',
-    tom: 'slate',
+    cor: 'ia',
     rascunho: true,
   },
-  rodar_skill: { grupo: 'IA', icone: 'i-lucide-wand-sparkles', tom: 'slate' },
+  rodar_skill: { grupo: 'IA', icone: 'i-lucide-wand-sparkles', cor: 'ia' },
   trocar_responsavel: {
     grupo: 'LEAD',
     icone: 'i-lucide-user-round-cog',
-    tom: 'slate',
+    cor: 'atribuir',
   },
   preencher_campo: {
     grupo: 'LEAD',
     icone: 'i-lucide-text-cursor-input',
-    tom: 'slate',
+    cor: 'etapa',
   },
   registrar_atividade: {
     grupo: 'LEAD',
     icone: 'i-lucide-history',
-    tom: 'slate',
+    cor: 'esperar',
   },
   apagar_reuniao: {
     grupo: 'LEAD',
     icone: 'i-lucide-calendar-x',
-    tom: 'slate',
+    cor: 'esperar',
   },
-  rotina: { grupo: 'LEAD', icone: 'i-lucide-package-check', tom: 'slate' },
+  rotina: { grupo: 'LEAD', icone: 'i-lucide-package-check', cor: 'esperar' },
   registrar_retomada: {
     grupo: 'LEAD',
     icone: 'i-lucide-repeat',
-    tom: 'slate',
+    cor: 'esperar',
   },
-  advbox: { grupo: 'INTEGRACOES', icone: 'i-lucide-scale', tom: 'slate' },
-  webhook: { grupo: 'INTEGRACOES', icone: 'i-lucide-webhook', tom: 'slate' },
-  esperar: { grupo: 'CONTROLE', icone: 'i-lucide-hourglass', tom: 'slate' },
-  parar: { grupo: 'CONTROLE', icone: 'i-lucide-octagon-x', tom: 'slate' },
+  advbox: { grupo: 'INTEGRACOES', icone: 'i-lucide-scale', cor: 'esperar' },
+  webhook: { grupo: 'INTEGRACOES', icone: 'i-lucide-webhook', cor: 'esperar' },
+  esperar: { grupo: 'CONTROLE', icone: 'i-lucide-hourglass', cor: 'esperar' },
+  parar: { grupo: 'CONTROLE', icone: 'i-lucide-octagon-x', cor: 'esperar' },
 };
 export const TIPOS_PASSO = Object.keys(PASSOS).filter(t => t !== 'gatilho');
 
@@ -407,6 +414,12 @@ export const LARGURA_RAMO = 204;
 export const DESVIO_RAMO = LARGURA_NO + 32;
 export const ESPACO_Y = 196; // nó mais alto (mensagem 118) + conector 56 + rótulo 22
 export const ESPACO_RAMO = 82; // nó compacto 54 + 28
+export const ALTURA_RAMO = 54; // nó compacto (min-h)
+export const FOLGA_RAMO = 28; // vão entre ramos empilhados
+export const CENTRO_RAMO_Y = 38; // do topo do pai ao meio da pilha de ramos
+export const ALTURA_NO_PADRAO = 76; // altura de um nó cheio, antes de medido
+export const STUB_LADO = 16; // saída lateral: tique antes de descer ao ramo
+export const VAO_MINIMO_MAIS = 40; // vão vertical mínimo para caber o "+" do conector
 
 // prompt 6.4: x × 440/212 só no front; o próximo save grava escalado, sem migração
 export const paraVueFlow = ({
@@ -518,8 +531,8 @@ export const adicionarPasso = (nodes, edges, item, selecionadoId) => {
       x: pai.position.x + DESVIO_RAMO,
       y:
         pai.position.y +
-        38 -
-        (k * 54 + (k - 1) * 28) / 2 +
+        CENTRO_RAMO_Y -
+        (k * ALTURA_RAMO + (k - 1) * FOLGA_RAMO) / 2 +
         laterais.indexOf(livre) * ESPACO_RAMO,
     };
   }
@@ -638,15 +651,15 @@ const FORMATO_HORA = new Intl.DateTimeFormat('pt-BR', {
 export const horaSegundos = iso =>
   iso ? FORMATO_HORA.format(new Date(iso)) : '';
 
-// Início e fim da execução; em dias diferentes todos levam a data.
+const FORMATO_DIA = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+});
+// Início e fim da execução; em dias diferentes todos levam a data. Sem data = ''.
 export const intervaloExecucao = (inicio, fim) => {
-  const dia = iso =>
-    new Intl.DateTimeFormat('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-    }).format(new Date(iso));
+  const dia = iso => (iso ? FORMATO_DIA.format(new Date(iso)) : '');
   const outroDia = dia(inicio) !== dia(fim);
-  const com = iso => `${dia(iso)} ${horaSegundos(iso)}`;
+  const com = iso => `${dia(iso)} ${horaSegundos(iso)}`.trim();
   const soHora = outroDia
     ? { inicio: com(inicio), fim: com(fim) }
     : { inicio: horaSegundos(inicio), fim: horaSegundos(fim) };
@@ -665,7 +678,7 @@ export const resumoDaExecucao = ex => {
   }
   if (ex.status === 'concluida')
     return { chave: 'CONCLUIDA', n: trilha.length };
-  if (ex.status === 'esperando')
+  if (ex.status === 'esperando' && ex.retomar_em)
     return { chave: 'ESPERANDO', quando: ex.retomar_em };
   return { chave: 'STATUS', status: ex.status };
 };
@@ -697,6 +710,10 @@ export const estadoDaChave = ({ versao, ativo, nErros }) => {
 
 // ---- leitura do quadro (P16): seções, nó compacto, cor/ícone/título, geometria do conector ----
 
+// nome do caso do escolha (sem nome, a chave)
+export const rotuloDoCaso = (config, chave) =>
+  (config?.casos || []).find(c => c.chave === chave)?.rotulo || chave;
+
 // Seção de cada passo pela seta que chega; busca em profundidade (pré-ordem), eixo primeiro.
 // Passo que nenhuma seta alcança fica fora do mapa.
 export const secoesDoQuadro = (nodes, edges) => {
@@ -712,18 +729,16 @@ export const secoesDoQuadro = (nodes, edges) => {
     if (!secoes.has(id)) {
       const no = porId.get(id);
       const saidas = saidasDe(no.tipo, no.config);
+      const pai = de && porId.get(de);
+      const lateral =
+        !!pai && ladoDaSaida(pai.tipo, pai.config, saida) === 'lado';
       const info = {};
       if (!de) info.secao = 'QUANDO';
       else if (saida === 'nao') info.secao = 'SENAO';
       else if (saida === 'outro') info.secao = 'OUTRO';
-      else if (
-        ladoDaSaida(porId.get(de).tipo, porId.get(de).config, saida) === 'lado'
-      ) {
-        const caso = (porId.get(de).config.casos || []).find(
-          c => c.chave === saida
-        );
+      else if (lateral) {
         info.secao = 'CASO';
-        info.rotulo = caso?.rotulo || saida;
+        info.rotulo = rotuloDoCaso(pai.config, saida);
       } else if (no.tipo === 'gatilho') info.secao = 'QUANDO';
       else if (['se', 'perguntar_ia'].includes(no.tipo)) info.secao = 'SE';
       else if (no.tipo === 'escolha') info.secao = 'ESCOLHA';
@@ -733,11 +748,7 @@ export const secoesDoQuadro = (nodes, edges) => {
         info.n = ordem;
       }
       const saiu = setas.some(x => x.de === id);
-      info.compacto =
-        !!de &&
-        ladoDaSaida(porId.get(de).tipo, porId.get(de).config, saida) ===
-          'lado' &&
-        !saiu;
+      info.compacto = lateral && !saiu;
       secoes.set(id, info);
       saidas
         .map(sd => setas.find(x => x.de === id && x.saida === sd))
@@ -749,25 +760,14 @@ export const secoesDoQuadro = (nodes, edges) => {
   return secoes;
 };
 
+const ICONE_PADRAO = 'i-lucide-circle';
 const ATRIBUIR = ['assign_agent', 'assign_team'];
 const primeiraAcao = config => config?.acoes?.[0]?.action_name;
 
 export const corDoPasso = (tipo, config) => {
-  if (tipo === 'gatilho') return 'gatilho';
-  if (['se', 'escolha'].includes(tipo)) return 'condicao';
-  if (
-    ['rascunho_texto', 'nota_privada', 'avisar_sino', 'avisar_push'].includes(
-      tipo
-    )
-  )
-    return 'mensagem';
-  if (tipo === 'trocar_responsavel') return 'atribuir';
-  if (tipo === 'acao_chatwoot')
-    return ATRIBUIR.includes(primeiraAcao(config)) ? 'atribuir' : 'etapa';
-  if (['mover_etapa', 'preencher_campo'].includes(tipo)) return 'etapa';
-  if (['perguntar_ia', 'rascunho_ia', 'rodar_skill'].includes(tipo))
-    return 'ia';
-  return 'esperar';
+  if (tipo === 'acao_chatwoot' && ATRIBUIR.includes(primeiraAcao(config)))
+    return 'atribuir';
+  return PASSOS[tipo]?.cor ?? 'esperar';
 };
 
 export const COR_PASSO = {
@@ -780,6 +780,10 @@ export const COR_PASSO = {
   ia: 'bg-n-ia text-[rgb(var(--ramon-ia-robo))]',
 };
 
+// bloco do ícone (nó, painel, paleta): fundo + cor do tipo; a IA traz o seu próprio fundo
+export const classeBlocoIcone = cor =>
+  cor === 'ia' ? COR_PASSO.ia : `bg-n-sunken ${COR_PASSO[cor]}`;
+
 export const iconeDoPasso = (tipo, config) => {
   if (tipo === 'gatilho')
     return gatilhoInfo(config?.tipo)?.icone ?? PASSOS.gatilho.icone;
@@ -788,7 +792,7 @@ export const iconeDoPasso = (tipo, config) => {
     if (ATRIBUIR.includes(acao)) return 'i-lucide-user-plus';
     if (['add_label', 'remove_label'].includes(acao)) return 'i-lucide-tag';
   }
-  return PASSOS[tipo].icone;
+  return PASSOS[tipo]?.icone ?? ICONE_PADRAO;
 };
 
 // caminho i18n sob CAPTAIN_RAMON.FLUXOS
@@ -799,6 +803,22 @@ export const chaveDoTipo = (tipo, config) => {
     return `ACOES_CHATWOOT.${primeiraAcao(config)}`;
   return `PASSOS.${tipo}`;
 };
+
+// título do passo: nome dado > campo da condição única > nome do tipo.
+// `t` = traduzir (vue-i18n); a regra mora aqui e Editor, Quadro e NoPasso só a chamam.
+export const tituloDoPasso = (tipo, config, t) => {
+  if (config?.rotulo) return config.rotulo;
+  const unica = tipo === 'se' && config?.condicoes?.length === 1;
+  const campo = unica && config.condicoes[0].campo;
+  if (campo) return t(`${K}.CAMPOS.${campo}`);
+  return t(`${K}.${chaveDoTipo(tipo, config)}`);
+};
+
+// rótulo da saída: sim/não/outro traduzidos; caso do escolha pelo nome
+export const rotuloDaSaida = (config, saida, t) =>
+  ['sim', 'nao', 'outro'].includes(saida)
+    ? t(`${K}.SAIDAS.${saida}`)
+    : rotuloDoCaso(config, saida);
 
 // saída única e laterais do escolha: o "CASO · …"/"OUTRO" do nó já diz
 export const mostraRotuloDaSaida = (tipo, config, saida) =>
@@ -816,10 +836,10 @@ export const geometriaSeta = ({ origem, destino, lado }) => {
     const d =
       y1 === y2
         ? `M ${r(x1)} ${r(y1)} L ${r(x2)} ${r(y2)}`
-        : `M ${r(x1)} ${r(y1)} L ${r(x1 + 16)} ${r(y1)} L ${r(x1 + 16)} ${r(y2)} L ${r(x2)} ${r(y2)}`;
+        : `M ${r(x1)} ${r(y1)} L ${r(x1 + STUB_LADO)} ${r(y1)} L ${r(x1 + STUB_LADO)} ${r(y2)} L ${r(x2)} ${r(y2)}`;
     return {
       d,
-      meio: { x: r(x1 + 16), y: r(y1) },
+      meio: { x: r(x1 + STUB_LADO), y: r(y1) },
       rotulo: { x: r(x1 + 6), y: r(y1 - 18) },
       mais: false,
       pe: null,
@@ -838,7 +858,7 @@ export const geometriaSeta = ({ origem, destino, lado }) => {
     d,
     meio: { x: r(x1), y: r(ym) },
     rotulo: { x: r(x1 + 20), y: r(ym) },
-    mais: y2 - y1 >= 40,
+    mais: y2 - y1 >= VAO_MINIMO_MAIS,
     pe: { x: r(x2), y: r(y2) },
   };
 };
@@ -861,9 +881,9 @@ export const statusDoFluxo = f => {
 export const formatoUltima = (iso, agora = new Date()) => {
   if (!iso) return { tipo: 'nunca' };
   const d = new Date(iso);
-  if (agora - d < 24 * 3600 * 1000) return { tipo: 'relativo' };
   const dois = n => String(n).padStart(2, '0');
   const hora = `${dois(d.getHours())}:${dois(d.getMinutes())}`;
+  if (agora - d < 24 * 3600 * 1000) return { tipo: 'relativo', hora };
   const ontem = new Date(agora);
   ontem.setDate(ontem.getDate() - 1);
   if (d.toDateString() === ontem.toDateString()) return { tipo: 'ontem', hora };

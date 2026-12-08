@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   CHIP_20,
+  ERRO_CAMPO,
   FOCO_ANEL,
   ROTULO_CAMPO,
   TEXTAREA,
@@ -51,7 +52,7 @@ const inserir = token => {
         :class="[
           TEXTAREA,
           grande ? 'h-[172px] resize-none' : '',
-          invalido ? '!outline-[rgb(var(--ramon-perigo-texto))]' : '',
+          invalido ? ERRO_CAMPO : '',
         ]"
         :rows="linhas"
         :value="modelValue"

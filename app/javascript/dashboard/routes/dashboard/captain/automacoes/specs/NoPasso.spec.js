@@ -117,14 +117,14 @@ describe('NoPasso — pele LiderHub', () => {
     );
     const bloco = w.get('[data-testid="no-n1-icone"]');
     expect(bloco.classes()).toEqual(
-      expect.arrayContaining(['size-10', 'bg-n-sunken'])
-    );
-    expect(bloco.find('i').classes()).toEqual(
       expect.arrayContaining([
-        'i-lucide-signature',
-        'size-5',
+        'size-10',
+        'bg-n-sunken',
         'text-[rgb(var(--ramon-no-gatilho))]',
       ])
+    );
+    expect(bloco.find('i').classes()).toEqual(
+      expect.arrayContaining(['i-lucide-signature', 'size-5'])
     );
   });
   it('rótulo de seção em caixa alta acima do nó', () => {
@@ -134,6 +134,24 @@ describe('NoPasso — pele LiderHub', () => {
       secao: { secao: 'ENTAO', n: 1, compacto: false },
     });
     expect(w.get('[data-testid="no-n1-secao"]').text()).toBe('Then · 1');
+  });
+  it('execução: nó fora do caminho fica a 35%; o do caminho não', () => {
+    expect(
+      montar({ estado: 'apagado' }).get('[data-testid="no-n1"]').classes()
+    ).toContain('opacity-[.35]');
+    expect(
+      montar({ estado: 'aceso' }).get('[data-testid="no-n1"]').classes()
+    ).not.toContain('opacity-[.35]');
+  });
+  it('menu ⋯: aria-expanded/haspopup e Esc fecha', async () => {
+    const w = montar({ somenteLeitura: false });
+    const botao = w.get('[data-testid="no-n1-opcoes"]');
+    expect(botao.attributes('aria-haspopup')).toBe('menu');
+    expect(botao.attributes('aria-expanded')).toBe('false');
+    await botao.trigger('click');
+    expect(botao.attributes('aria-expanded')).toBe('true');
+    await botao.trigger('keydown', { key: 'Escape' });
+    expect(botao.attributes('aria-expanded')).toBe('false');
   });
   it('compacto: 204, bloco 28, sem ⋯', () => {
     const w = montar({

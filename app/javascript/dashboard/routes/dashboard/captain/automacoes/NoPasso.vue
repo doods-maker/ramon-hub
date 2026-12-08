@@ -13,8 +13,12 @@ import { DEFAULT_STAGE_COLOR } from 'dashboard/routes/dashboard/ramon/helpers/st
 import {
   ANEL,
   ANEL_PERIGO,
+  BOTAO_MAIS,
   CHIP_20,
+  CHIP_NEUTRO,
   FOCO_ANEL,
+  ITEM_MENU,
+  ITEM_PERIGO,
   MENU,
   RAIO_MEDIO,
   SOBRESCRITO,
@@ -24,15 +28,16 @@ import {
   TEXTO_UI,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
-  COR_PASSO,
   PASSOS,
   SEM_VALOR,
-  chaveDoTipo,
+  classeBlocoIcone,
   corDoPasso,
   horaSegundos,
   iconeDoPasso,
   ladoDaSaida,
+  rotuloDaSaida,
   saidasDe,
+  tituloDoPasso,
 } from './fluxo';
 
 const props = defineProps({
@@ -66,9 +71,7 @@ const BORDA = {
 const PORTA =
   '!size-2 !min-h-0 !min-w-0 !rounded-full !border !border-n-strong !bg-n-solid-1';
 const PONTO = '·';
-const CHIP_NEUTRO = `${CHIP_20} bg-n-sunken text-n-slate-11`;
 const PILULA = `${CHIP_20} ramon-stage-pill border`;
-const ITEM_MENU = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} text-n-slate-12 hover:bg-n-hover ${FOCO_ANEL}`;
 
 const gatilho = computed(() => props.tipo === 'gatilho');
 const compacto = computed(() => !!props.secao?.compacto);
@@ -127,11 +130,7 @@ const condicao = computed(() =>
     : null
 );
 
-const titulo = computed(() => {
-  if (props.config.rotulo) return props.config.rotulo;
-  if (condicao.value?.campo) return t(`${K}.CAMPOS.${condicao.value.campo}`);
-  return t(`${K}.${chaveDoTipo(props.tipo, props.config)}`);
-});
+const titulo = computed(() => tituloDoPasso(props.tipo, props.config, t));
 
 // chip de etiqueta/etapa com a cor dela; valor que não existe vira texto
 const chipDe = (achado, texto) => ({
@@ -150,16 +149,17 @@ const etapaPorValor = valor => {
   return chipDe(e, valor);
 };
 
+// gatilhos que não têm filtro de caixa (o detalhe é outro)
+const GATILHOS_SEM_CAIXA = [
+  'horario_conta',
+  'relogio',
+  'lead_parado',
+  'evento_advbox',
+  'lead_mudou_etapa',
+];
 const caixasDoGatilho = computed(() => {
   const c = props.config;
-  if (
-    !gatilho.value ||
-    ['horario_conta', 'relogio', 'lead_parado', 'evento_advbox'].includes(
-      c.tipo
-    ) ||
-    c.tipo === 'lead_mudou_etapa'
-  )
-    return [];
+  if (!gatilho.value || GATILHOS_SEM_CAIXA.includes(c.tipo)) return [];
   return (caixas.value || []).filter(x => (c.caixa_ids || []).includes(x.id));
 });
 
@@ -289,12 +289,7 @@ const hora = computed(() => horaSegundos(props.rodou?.em));
 // alças laterais empilhadas a 12 px em volta de 50% da altura
 const topoLateral = saida =>
   `calc(50% + ${(lateral.value.indexOf(saida) - (lateral.value.length - 1) / 2) * 12}px)`;
-const rotuloSaida = saida => {
-  if (['sim', 'nao', 'outro'].includes(saida)) return t(`${K}.SAIDAS.${saida}`);
-  return (
-    (props.config.casos || []).find(c => c.chave === saida)?.rotulo || saida
-  );
-};
+const rotuloSaida = saida => rotuloDaSaida(props.config, saida, t);
 
 const aberto = ref(false);
 const menuEl = ref(null);
@@ -342,20 +337,14 @@ const escolher = fn => {
       ]"
     />
     <span
-      class="grid shrink-0 place-items-center bg-n-sunken"
+      class="grid shrink-0 place-items-center"
       :class="[
         compacto ? 'size-7 rounded-lg' : ['size-10', RAIO_MEDIO],
-        cor === 'ia' ? COR_PASSO.ia : '',
+        classeBlocoIcone(cor),
       ]"
       :data-testid="`no-${id}-icone`"
     >
-      <i
-        :class="[
-          icone,
-          compacto ? 'size-4' : 'size-5',
-          cor === 'ia' ? '' : COR_PASSO[cor],
-        ]"
-      />
+      <i :class="[icone, compacto ? 'size-4' : 'size-5']" />
     </span>
 
     <div class="min-w-0" :class="compacto ? 'flex-1' : 'pt-px'">
@@ -434,7 +423,7 @@ const escolher = fn => {
       </p>
 
       <p
-        v-if="limite"
+        v-if="limite?.limite"
         class="mt-0.5 flex items-center gap-1.5 text-n-slate-10"
         :class="TEXTO_META"
         :data-testid="`no-${id}-limite`"
@@ -496,12 +485,15 @@ const escolher = fn => {
       v-else-if="!somenteLeitura && !compacto"
       ref="menuEl"
       class="nodrag relative"
+      @keydown.esc="aberto = false"
     >
       <button
         type="button"
         class="-mr-1 -mt-0.5 grid size-6 place-items-center rounded-md text-n-slate-10 hover:bg-n-hover"
         :class="FOCO_ANEL"
         :aria-label="t(`${K}.NO.OPCOES`)"
+        aria-haspopup="menu"
+        :aria-expanded="aberto"
         :data-testid="`no-${id}-opcoes`"
         @click.stop="aberto = !aberto"
       >
@@ -525,8 +517,7 @@ const escolher = fn => {
           </button>
           <button
             type="button"
-            class="text-[rgb(var(--ramon-perigo-texto))]"
-            :class="[ITEM_MENU]"
+            :class="ITEM_PERIGO"
             @click="escolher(() => emit('excluir'))"
           >
             {{ t(`${K}.PAINEL.EXCLUIR`) }}
@@ -572,8 +563,8 @@ const escolher = fn => {
       <span class="h-5 w-px bg-n-strong" />
       <button
         type="button"
-        class="nodrag -mt-3 grid size-6 place-items-center rounded-full border border-n-weak bg-n-surface-2 text-n-slate-11 hover:border-n-strong hover:text-n-slate-12"
-        :class="FOCO_ANEL"
+        class="nodrag -mt-3"
+        :class="BOTAO_MAIS"
         :aria-label="t(`${K}.NO.ADICIONAR_FIM`)"
         :data-testid="`no-${id}-mais`"
         @click="emit('adicionar')"

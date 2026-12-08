@@ -27,6 +27,7 @@ import {
   PASSOS_CONTA,
   podarSetas,
   resumoDaExecucao,
+  rotuloDaSaida,
   ROTINAS,
   rotinaAlvo,
   rotinasPara,
@@ -34,6 +35,7 @@ import {
   secoesDoQuadro,
   statusDoFluxo,
   TIPOS_PASSO,
+  tituloDoPasso,
   trocarConfig,
   valorDoLimite,
 } from '../fluxo';
@@ -846,6 +848,11 @@ describe('resumo de uma execução (painel sem passo selecionado)', () => {
       chave: 'STATUS',
       status: 'cancelada',
     });
+    // esperando sem hora de retomada: nada a mostrar em "Waiting until", cai no status
+    expect(resumoDaExecucao({ status: 'esperando', trilha: [] })).toEqual({
+      chave: 'STATUS',
+      status: 'esperando',
+    });
   });
 });
 
@@ -884,6 +891,7 @@ describe('lista: status e última execução', () => {
     expect(formatoUltima(null, agora)).toEqual({ tipo: 'nunca' });
     expect(formatoUltima('2026-12-07T11:56:00Z', agora)).toEqual({
       tipo: 'relativo',
+      hora: '11:56',
     });
     expect(formatoUltima('2026-12-06T10:00:00Z', agora)).toEqual({
       tipo: 'ontem',
@@ -908,5 +916,46 @@ describe('lista: status e última execução', () => {
     expect(
       intervaloExecucao('2026-10-02T17:31:00Z', '2026-10-04T17:32:00Z')
     ).toEqual({ comData: dias, soHora: dias });
+  });
+
+  it('intervalo sem data (execução sem fim) não lança: devolve vazio', () => {
+    const vazio = { inicio: '', fim: '' };
+    expect(intervaloExecucao(null, null)).toEqual({
+      comData: vazio,
+      soHora: vazio,
+    });
+    expect(intervaloExecucao('2026-12-04T18:20:04Z', null).comData).toEqual({
+      inicio: '04/12 18:20:04',
+      fim: '',
+    });
+  });
+});
+
+describe('título do passo e rótulo da saída (uma regra só)', () => {
+  const t = chave => `[${chave.replace('CAPTAIN_RAMON.FLUXOS.', '')}]`;
+  const se = campo => ({
+    condicoes: [{ campo, operador: 'igual', valor: 'x' }],
+  });
+
+  it('nome dado > campo da condição única > nome do tipo', () => {
+    expect(tituloDoPasso('se', { rotulo: 'Meu nome', ...se('etapa') }, t)).toBe(
+      'Meu nome'
+    );
+    expect(tituloDoPasso('se', se('etapa'), t)).toBe('[CAMPOS.etapa]');
+    expect(tituloDoPasso('se', { condicoes: [{}, {}] }, t)).toBe('[PASSOS.se]');
+    expect(tituloDoPasso('parar', {}, t)).toBe('[PASSOS.parar]');
+    expect(tituloDoPasso('gatilho', { tipo: 'lead_criado' }, t)).toBe(
+      '[GATILHOS.lead_criado]'
+    );
+  });
+
+  it('rótulo da saída: sim/não/outro traduzidos; caso pelo rótulo, senão a chave', () => {
+    const config = {
+      casos: [{ chave: 'c1', rotulo: 'Trabalhista' }, { chave: 'c2' }],
+    };
+    expect(rotuloDaSaida({}, 'nao', t)).toBe('[SAIDAS.nao]');
+    expect(rotuloDaSaida(config, 'outro', t)).toBe('[SAIDAS.outro]');
+    expect(rotuloDaSaida(config, 'c1', t)).toBe('Trabalhista');
+    expect(rotuloDaSaida(config, 'c2', t)).toBe('c2');
   });
 });

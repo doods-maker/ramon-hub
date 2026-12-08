@@ -10,7 +10,13 @@ import '@vue-flow/core/dist/style.css';
 import '@vue-flow/minimap/dist/style.css';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { SOMBRA_XS } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import { mostraRotuloDaSaida, secoesDoQuadro } from './fluxo';
+import {
+  ALTURA_NO_PADRAO,
+  LARGURA_NO,
+  mostraRotuloDaSaida,
+  rotuloDaSaida,
+  secoesDoQuadro,
+} from './fluxo';
 import NoPasso from './NoPasso.vue';
 import SetaConector from './SetaConector.vue';
 
@@ -61,11 +67,11 @@ const estado = id => {
 const folha = id => !edges.value.some(e => e.source === id);
 
 // Rótulo da saída na linha: só com 2+ saídas e fora das laterais do escolha
-const rotuloDaSaida = ({ sourceNode, sourceHandleId: saida }) => {
+const rotuloNaSeta = ({ sourceNode, sourceHandleId: saida }) => {
   const { tipo, config } = sourceNode.data;
-  if (!mostraRotuloDaSaida(tipo, config, saida)) return '';
-  if (['sim', 'nao', 'outro'].includes(saida)) return t(`${K}.SAIDAS.${saida}`);
-  return (config.casos || []).find(c => c.chave === saida)?.rotulo || saida;
+  return mostraRotuloDaSaida(tipo, config, saida)
+    ? rotuloDaSaida(config, saida, t)
+    : '';
 };
 
 // Ajuste inicial (1x): fluxo longo não encolhe abaixo de 0.75 (nós legíveis, o resto se rola); curto fica a no máximo 100%.
@@ -95,8 +101,9 @@ const corNoMapa = node => {
 const centralizar = id => {
   const n = nodes.value.find(x => x.id === id);
   if (!n) return;
-  const { width = 440, height = 76 } = n.dimensions || {};
-  setCenter(n.position.x + width / 2, n.position.y + height / 2, {
+  const { width = LARGURA_NO, height = ALTURA_NO_PADRAO } = n.dimensions || {};
+  const { x, y } = n.computedPosition;
+  setCenter(x + width / 2, y + height / 2, {
     zoom: viewport.value.zoom,
     duration: 0,
   });
@@ -125,7 +132,7 @@ defineExpose({ centralizar });
     <template #edge-default="p">
       <SetaConector
         v-bind="p"
-        :rotulo="rotuloDaSaida(p)"
+        :rotulo="rotuloNaSeta(p)"
         :somente-leitura="somenteLeitura"
         @inserir="emit('inserir', p.id)"
       />

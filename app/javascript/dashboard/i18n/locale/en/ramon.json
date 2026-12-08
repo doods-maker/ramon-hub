@@ -3883,7 +3883,6 @@
         "SAI_RASCUNHO": "Goes as a draft: someone on the team sends it.",
         "PARA": "to {etapas}",
         "QUALQUER_ETAPA": "any stage change",
-        "CAIXAS": "inboxes: {caixas}",
         "CONDICOES": "{n} condition(s)",
         "PASSO_N": "step {id}",
         "AS_HORA": "every day from {quando}",

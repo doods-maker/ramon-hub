@@ -22,7 +22,10 @@ import {
   AVISO,
   CAMPO,
   CHIP_20,
+  CHIP_NEUTRO,
   FOCO_ANEL,
+  ITEM_MENU,
+  ITEM_PERIGO,
   MENU,
   SOBRESCRITO,
   SOMBRA_XS,
@@ -151,10 +154,10 @@ const criar = async modelo => {
 
 const TRACO = '—';
 const SELO_STATUS = {
-  ligada: { tom: TOM.teal, chave: 'OK' },
-  desligada: { tom: 'bg-n-sunken text-n-slate-11', chave: 'DESLIGADO' },
-  erro: { tom: TOM.ruby, chave: 'ERRO' },
-  sombra: { tom: TOM.amber, chave: 'SOMBRA' },
+  ligada: { chip: `${CHIP_20} ${TOM.teal}`, chave: 'OK' },
+  desligada: { chip: CHIP_NEUTRO, chave: 'DESLIGADO' },
+  erro: { chip: `${CHIP_20} ${TOM.ruby}`, chave: 'ERRO' },
+  sombra: { chip: `${CHIP_20} ${TOM.amber}`, chave: 'SOMBRA' },
 };
 const selo = f => SELO_STATUS[statusDoFluxo(f)];
 const subtitulo = f =>
@@ -173,7 +176,7 @@ const ultima = f => {
   if (u.tipo === 'nunca') return t(`${K}.ULTIMA.NUNCA`);
   if (f.falharam_24h)
     return t(`${K}.ULTIMA.FALHOU`, {
-      hora: new Date(f.ultima_em).toTimeString().slice(0, 5),
+      hora: u.hora,
     });
   if (u.tipo === 'relativo')
     return dynamicTime(Math.floor(new Date(f.ultima_em).getTime() / 1000));
@@ -236,7 +239,6 @@ const excluir = async () => {
     carregar();
   }
 };
-const ITEM_MENU = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} text-n-slate-12 hover:bg-n-hover ${FOCO_ANEL}`;
 const TH =
   'h-9 whitespace-nowrap border-b border-n-weak px-3 text-left text-xs font-medium text-n-slate-11';
 const TD =
@@ -421,7 +423,7 @@ const NUMEROS = [
                 <td :class="TDC">
                   <span
                     data-testid="fluxo-status"
-                    :class="[CHIP_20, selo(f).tom]"
+                    :class="selo(f).chip"
                     :title="
                       f.falharam_24h
                         ? t(`${K}.SELO.FALHOU`, { n: f.falharam_24h })
@@ -563,7 +565,7 @@ const NUMEROS = [
                   <GatilhoCelula :fluxo="f" />
                 </td>
                 <td
-                  :class="TDC"
+                  :class="TD"
                   class="font-mono text-xs tabular-nums text-n-slate-11"
                   :title="hojeTitulo(f)"
                 >
@@ -573,7 +575,7 @@ const NUMEROS = [
                   <span
                     v-if="f.fixa"
                     data-testid="sistema-fixa"
-                    :class="[CHIP_20, TOM.slate]"
+                    :class="CHIP_NEUTRO"
                     class="whitespace-nowrap"
                     :title="t(`${K}.SISTEMA.FIXA_DICA`)"
                   >
@@ -606,12 +608,7 @@ const NUMEROS = [
       <button type="button" :class="ITEM_MENU" @click="abrirEditor(menu.f.id)">
         {{ t(`${K}.LINHA.ABRIR`) }}
       </button>
-      <button
-        type="button"
-        class="text-[rgb(var(--ramon-perigo-texto))]"
-        :class="ITEM_MENU"
-        @click="pedirExclusao(menu.f)"
-      >
+      <button type="button" :class="ITEM_PERIGO" @click="pedirExclusao(menu.f)">
         {{ t(`${K}.EDITOR.EXCLUIR_FLUXO`) }}
       </button>
     </div>

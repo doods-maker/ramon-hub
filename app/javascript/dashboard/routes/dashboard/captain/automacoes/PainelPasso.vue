@@ -8,6 +8,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import {
   AJUDA_CAMPO,
   CAMPO,
+  ERRO_CAMPO,
   RAIO_BOLHA,
   ROTULO_CAMPO,
   SELECT,
@@ -20,11 +21,12 @@ import {
   TIPOS_TAREFA,
   UNIDADES,
   chaveDoTipo,
+  classeBlocoIcone,
   corDoPasso,
-  COR_PASSO,
   iconeDoPasso,
   rotinasPara,
 } from './fluxo';
+import AjudaErro from './AjudaErro.vue';
 import CampoTexto from './CampoTexto.vue';
 import ConfigAcoesChatwoot from './ConfigAcoesChatwoot.vue';
 import ConfigCasos from './ConfigCasos.vue';
@@ -43,6 +45,7 @@ const props = defineProps({
   camposComErro: { type: Set, default: () => new Set() }, // params.campo dos FALTA do nó
   publicado: { type: Boolean, default: false }, // o fluxo tem versão publicada
   limite: { type: Object, default: null }, // { limite, hoje } do fluxo (só o gatilho mostra)
+  desfeitos: { type: Number, default: 0 }, // sobe quando o save do limite falha: remonta só o campo
 });
 const emit = defineEmits([
   'update:config',
@@ -62,16 +65,12 @@ const config = computed(() => props.no.data.config || {});
 const info = computed(() => PASSOS[tipo.value] || PASSOS.parar);
 const gatilho = computed(() => tipo.value === 'gatilho');
 const icone = computed(() => iconeDoPasso(tipo.value, config.value));
-const corIcone = computed(() => {
-  const cor = corDoPasso(tipo.value, config.value);
-  return cor === 'ia' ? COR_PASSO.ia : ['bg-n-sunken', COR_PASSO[cor]];
-});
+const corIcone = computed(() =>
+  classeBlocoIcone(corDoPasso(tipo.value, config.value))
+);
 const numeroDoPasso = computed(() => String(props.no.id).replace(/\D/g, ''));
 const invalido = c => props.camposComErro.has(c);
 const idAjuda = c => `ajuda-${props.no.id}-${c}`;
-const ERRO_CAMPO = '!outline-[rgb(var(--ramon-perigo-texto))]';
-const AJUDA_ERRO =
-  'flex items-center gap-1 text-[rgb(var(--ramon-perigo-texto))]';
 const opcoesPessoas = computed(() =>
   pessoas.value.map(p => ({ id: p.id, nome: p.name }))
 );
@@ -227,6 +226,7 @@ const escolheMotivo = valor => {
         <template v-if="limite">
           <div class="-mx-4 h-px shrink-0 bg-n-weak" aria-hidden="true" />
           <LimitePorDia
+            :key="desfeitos"
             :limite="limite.limite"
             :hoje="limite.hoje"
             @mudar="v => emit('update:limite', v)"
@@ -272,18 +272,11 @@ const escolheMotivo = valor => {
           :model-value="config.texto || ''"
           @update:model-value="v => muda('texto', v)"
         />
-        <p
+        <AjudaErro
           v-if="invalido('texto')"
           :id="idAjuda('texto')"
-          :class="[AJUDA_ERRO, TEXTO_META]"
-        >
-          <i class="i-lucide-circle-alert size-3" />
-          {{
-            t(`${K}.PAINEL.AJUDA_PREENCHA`, {
-              campo: t(`${K}.CAMPOS_OBRIGATORIOS.texto`),
-            })
-          }}
-        </p>
+          campo="texto"
+        />
       </template>
 
       <template v-else-if="tipo === 'rascunho_texto'">
@@ -318,18 +311,11 @@ const escolheMotivo = valor => {
           :model-value="config.texto || ''"
           @update:model-value="v => muda('texto', v)"
         />
-        <p
+        <AjudaErro
           v-if="invalido('texto')"
           :id="idAjuda('texto')"
-          :class="[AJUDA_ERRO, TEXTO_META]"
-        >
-          <i class="i-lucide-circle-alert size-3" />
-          {{
-            t(`${K}.PAINEL.AJUDA_PREENCHA`, {
-              campo: t(`${K}.CAMPOS_OBRIGATORIOS.texto`),
-            })
-          }}
-        </p>
+          campo="texto"
+        />
         <div
           v-if="config.texto?.trim()"
           data-testid="previa-rascunho"
@@ -402,18 +388,11 @@ const escolheMotivo = valor => {
           :model-value="config.texto || ''"
           @update:model-value="v => muda('texto', v)"
         />
-        <p
+        <AjudaErro
           v-if="invalido('texto')"
           :id="idAjuda('texto')"
-          :class="[AJUDA_ERRO, TEXTO_META]"
-        >
-          <i class="i-lucide-circle-alert size-3" />
-          {{
-            t(`${K}.PAINEL.AJUDA_PREENCHA`, {
-              campo: t(`${K}.CAMPOS_OBRIGATORIOS.texto`),
-            })
-          }}
-        </p>
+          campo="texto"
+        />
       </template>
 
       <template v-else-if="tipo === 'mover_etapa'">
@@ -435,18 +414,12 @@ const escolheMotivo = valor => {
               {{ e.name }}
             </option>
           </select>
-          <p
+          <AjudaErro
             v-if="invalido('etapa_id')"
             :id="idAjuda('etapa_id')"
-            :class="[AJUDA_ERRO, TEXTO_META]"
-          >
-            <i class="i-lucide-circle-alert size-3" />
-            {{
-              t(`${K}.PAINEL.AJUDA_ESCOLHA`, {
-                campo: t(`${K}.CAMPOS_OBRIGATORIOS.etapa_id`),
-              })
-            }}
-          </p>
+            campo="etapa_id"
+            escolha
+          />
         </label>
         <template v-if="etapaPerda">
           <label :class="ROTULO_CAMPO">
@@ -496,18 +469,11 @@ const escolheMotivo = valor => {
           :model-value="config.titulo || ''"
           @update:model-value="v => muda('titulo', v)"
         />
-        <p
+        <AjudaErro
           v-if="invalido('titulo')"
           :id="idAjuda('titulo')"
-          :class="[AJUDA_ERRO, TEXTO_META]"
-        >
-          <i class="i-lucide-circle-alert size-3" />
-          {{
-            t(`${K}.PAINEL.AJUDA_PREENCHA`, {
-              campo: t(`${K}.CAMPOS_OBRIGATORIOS.titulo`),
-            })
-          }}
-        </p>
+          campo="titulo"
+        />
         <label class="flex items-center gap-2 text-[13px] text-n-slate-12">
           <input
             data-testid="tarefa-da-reuniao"
@@ -566,18 +532,11 @@ const escolheMotivo = valor => {
           :model-value="config.texto || ''"
           @update:model-value="v => muda('texto', v)"
         />
-        <p
+        <AjudaErro
           v-if="invalido('texto')"
           :id="idAjuda('texto')"
-          :class="[AJUDA_ERRO, TEXTO_META]"
-        >
-          <i class="i-lucide-circle-alert size-3" />
-          {{
-            t(`${K}.PAINEL.AJUDA_PREENCHA`, {
-              campo: t(`${K}.CAMPOS_OBRIGATORIOS.texto`),
-            })
-          }}
-        </p>
+          campo="texto"
+        />
         <label :class="ROTULO_CAMPO">
           {{ t(`${K}.PAINEL.QUEM_RECEBE`) }}
           <select
@@ -620,18 +579,11 @@ const escolheMotivo = valor => {
           :model-value="config.texto || ''"
           @update:model-value="v => muda('texto', v)"
         />
-        <p
+        <AjudaErro
           v-if="invalido('texto')"
           :id="idAjuda('texto')"
-          :class="[AJUDA_ERRO, TEXTO_META]"
-        >
-          <i class="i-lucide-circle-alert size-3" />
-          {{
-            t(`${K}.PAINEL.AJUDA_PREENCHA`, {
-              campo: t(`${K}.CAMPOS_OBRIGATORIOS.texto`),
-            })
-          }}
-        </p>
+          campo="texto"
+        />
         <label class="flex items-center gap-2 text-[13px] text-n-slate-12">
           <input
             data-testid="push-uma-vez"
@@ -676,18 +628,12 @@ const escolheMotivo = valor => {
               {{ t(`${K}.PAPEIS.${p}`) }}
             </option>
           </select>
-          <p
+          <AjudaErro
             v-if="invalido('papel')"
             :id="idAjuda('papel')"
-            :class="[AJUDA_ERRO, TEXTO_META]"
-          >
-            <i class="i-lucide-circle-alert size-3" />
-            {{
-              t(`${K}.PAINEL.AJUDA_ESCOLHA`, {
-                campo: t(`${K}.CAMPOS_OBRIGATORIOS.papel`),
-              })
-            }}
-          </p>
+            campo="papel"
+            escolha
+          />
         </label>
         <label class="flex items-center gap-2 text-[13px] text-n-slate-12">
           <input
@@ -804,18 +750,12 @@ const escolheMotivo = valor => {
               {{ t(`${K}.ROTINAS.${r}`) }}
             </option>
           </select>
-          <p
+          <AjudaErro
             v-if="invalido('rotina')"
             :id="idAjuda('rotina')"
-            :class="[AJUDA_ERRO, TEXTO_META]"
-          >
-            <i class="i-lucide-circle-alert size-3" />
-            {{
-              t(`${K}.PAINEL.AJUDA_ESCOLHA`, {
-                campo: t(`${K}.CAMPOS_OBRIGATORIOS.rotina`),
-              })
-            }}
-          </p>
+            campo="rotina"
+            escolha
+          />
         </label>
         <p
           v-if="config.rotina"

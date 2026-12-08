@@ -6,6 +6,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BaseEdge, EdgeLabelRenderer } from '@vue-flow/core';
+import { BOTAO_MAIS } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { geometriaSeta, ladoDaSaida } from './fluxo';
 
 const props = defineProps({
@@ -79,8 +80,8 @@ const cantoRotulo = computed(() => {
     <button
       v-if="g.mais && !somenteLeitura"
       type="button"
-      class="nodrag nopan pointer-events-auto absolute grid size-6 place-items-center rounded-full border border-n-weak bg-n-surface-2 text-n-slate-11 hover:border-n-strong hover:text-n-slate-12"
-      :class="esmaece"
+      class="nodrag nopan pointer-events-auto absolute"
+      :class="[BOTAO_MAIS, esmaece]"
       :style="{
         transform: `translate(-50%, -50%) translate(${g.meio.x}px, ${g.meio.y}px)`,
       }"

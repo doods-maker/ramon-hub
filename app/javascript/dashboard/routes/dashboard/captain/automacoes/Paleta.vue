@@ -3,8 +3,16 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onClickOutside } from '@vueuse/core';
-import { MENU, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import { PALETA, PASSOS, PASSOS_CONTA, saidasDe, semLead } from './fluxo';
+import { MENU } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  PALETA,
+  PASSOS_CONTA,
+  classeBlocoIcone,
+  corDoPasso,
+  iconeDoPasso,
+  saidasDe,
+  semLead,
+} from './fluxo';
 
 const props = defineProps({
   alvo: { type: String, default: 'lead' },
@@ -32,9 +40,6 @@ const grupos = computed(() => {
     }))
     .filter(g => g.itens.length);
 });
-
-const iconeDo = item =>
-  item.chave === 'atribuir' ? 'i-lucide-user-check' : PASSOS[item.tipo].icone;
 </script>
 
 <template>
@@ -60,9 +65,9 @@ const iconeDo = item =>
       >
         <span
           class="grid size-6 place-items-center rounded-md"
-          :class="TOM[PASSOS[item.tipo].tom]"
+          :class="classeBlocoIcone(corDoPasso(item.tipo, item.config))"
         >
-          <i :class="iconeDo(item)" class="size-3.5" />
+          <i :class="iconeDoPasso(item.tipo, item.config)" class="size-3.5" />
         </span>
         {{ t(`CAPTAIN_RAMON.FLUXOS.PALETA.${item.chave}`) }}
       </button>

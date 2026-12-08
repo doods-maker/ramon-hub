@@ -22,7 +22,7 @@ const alterna = id =>
       v-for="opcao in opcoes"
       :key="opcao.id"
       :data-testid="`marca-${opcao.id}`"
-      class="flex h-8 shrink-0 cursor-pointer items-center gap-2.5 rounded-md px-2 text-[13px] text-n-slate-12 hover:bg-n-alpha-1"
+      class="flex h-8 shrink-0 cursor-pointer items-center gap-2.5 rounded-md px-2 text-[13px] text-n-slate-12 hover:bg-n-hover"
     >
       <input
         type="checkbox"
