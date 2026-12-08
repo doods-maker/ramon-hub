@@ -296,7 +296,8 @@ const devolver = umaPorVez(async (conversationId, metaDe) => {
 
 const AVISO_NEUTRO = `mx-3 mt-3 ${AVISO} !px-2.5 bg-n-sunken text-n-slate-11`;
 const AVISO_ERRO = `mx-3 mt-3 ${AVISO} ${TOM.ruby}`;
-const LINK = 'font-medium text-n-blue-11 hover:underline';
+const LINK =
+  'inline p-0 align-baseline font-medium text-n-blue-11 hover:underline [font-size:inherit] leading-[inherit]';
 const MENU = `absolute top-8 min-w-[232px] ${MENU_FLUTUANTE}`;
 const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
 </script>
@@ -496,7 +497,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                 v-if="contato.phone_number"
                 type="button"
                 data-testid="cliente-telefone"
-                class="block h-5 max-w-full truncate rounded font-mono tabular-nums text-n-slate-11 hover:text-n-slate-12"
+                class="block h-5 max-w-full truncate rounded p-0 text-start font-mono tabular-nums text-n-slate-11 hover:text-n-slate-12"
                 :class="[TEXTO_UI, FOCO_ANEL]"
                 :title="t('RAMON.KANBAN.CARD.COPY_PHONE')"
                 @click="copiarTelefone"

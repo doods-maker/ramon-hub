@@ -136,6 +136,12 @@ describe('ClientePanel', () => {
     expect(existe(w, 'cliente-secao-atendimento')).toBe(false);
   });
 
+  it('telefone sem o padding do botão global (alinha com o nome)', async () => {
+    const w = montar();
+    await flushPromises();
+    expect(pegar(w, 'cliente-telefone').classes()).toContain('p-0');
+  });
+
   it('identidade: nome do contato, telefone e "Cliente desde mar 2024 · ADVBOX"', async () => {
     const w = montar();
     await flushPromises();
@@ -526,6 +532,14 @@ describe('ClientePanel', () => {
       ).toBeDefined();
     });
 
+    it('Devolver herda o tamanho do texto e não tem padding de botão', async () => {
+      const w = montar();
+      await flushPromises();
+      const c = pegar(w, 'cliente-devolver').classes();
+      expect(c).toContain('p-0');
+      expect(c).toContain('[font-size:inherit]');
+    });
+
     it('Devolver tira o time e depois o responsável, nessa ordem', async () => {
       const w = montar();
       await flushPromises();
@@ -595,6 +609,14 @@ describe('ClientePanel', () => {
       inbox_id: CHAT_ESCRITORIO.inbox_id,
       meta: { assignee: { id: 9, name: 'Helena Duarte' }, team: TIMES[1] },
     };
+
+    it('Atribuir da sugestão herda o tamanho do texto e não tem padding', async () => {
+      const w = montar();
+      await flushPromises();
+      const c = pegar(w, 'cliente-atribuir-sugestao').classes();
+      expect(c).toContain('p-0');
+      expect(c).toContain('[font-size:inherit]');
+    });
 
     it('atribuição confere a conversa atribuída, não a que está aberta agora', async () => {
       const agente = adiada(({ agentId }) => {
