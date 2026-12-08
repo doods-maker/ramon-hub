@@ -3,6 +3,7 @@
 # ("o hub trabalhando à vista"). Activity nunca é entregue ao contato
 # (action_cable_listener descarta activity do token do contato) — interno
 # por construção.
+# Rastro da IA, síncrono e com troca no lugar: Ramon::RastroIa.
 module Ramon::EventoInline
   module_function
 
