@@ -885,7 +885,13 @@ export const formatoUltima = (iso, agora = new Date()) => {
   const d = new Date(iso);
   const dois = n => String(n).padStart(2, '0');
   const hora = `${dois(d.getHours())}:${dois(d.getMinutes())}`;
-  if (agora - d < 24 * 3600 * 1000) return { tipo: 'relativo', hora };
+  if (agora - d < 24 * 3600 * 1000) {
+    // curto como o mockup: "há 4 min" / "há 16 h" (nunca "há cerca de 16 horas")
+    const min = Math.max(1, Math.floor((agora - d) / 60000));
+    return min < 60
+      ? { tipo: 'relativo', hora, n: min, unidade: 'min' }
+      : { tipo: 'relativo', hora, n: Math.floor(min / 60), unidade: 'h' };
+  }
   const ontem = new Date(agora);
   ontem.setDate(ontem.getDate() - 1);
   if (d.toDateString() === ontem.toDateString()) return { tipo: 'ontem', hora };

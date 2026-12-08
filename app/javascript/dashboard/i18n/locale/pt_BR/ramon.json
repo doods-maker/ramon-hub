@@ -3677,6 +3677,8 @@
       },
       "ULTIMA": {
         "NUNCA": "Nunca rodou",
+        "HA_MIN": "há {n} min",
+        "HA_H": "há {n} h",
         "ONTEM": "ontem {hora}",
         "FALHOU": "{hora} · falhou"
       },

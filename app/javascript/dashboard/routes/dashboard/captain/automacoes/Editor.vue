@@ -414,7 +414,7 @@ const resumoExec = ex => {
       <template v-if="fluxo">
         <input
           :class="TEXTO_TITULO"
-          class="reset-base -ml-1.5 min-w-[160px] max-w-[380px] shrink truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-n-slate-12 outline-none [field-sizing:content] hover:border-n-weak focus:border-n-brand"
+          class="reset-base -ml-1.5 min-w-[96px] max-w-[380px] shrink truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-n-slate-12 outline-none [field-sizing:content] hover:border-n-weak focus:border-n-brand"
           :aria-label="t(`${K}.EDITOR.NOME`)"
           :title="fluxo.nome"
           :readonly="somenteLeitura"
@@ -489,7 +489,7 @@ const resumoExec = ex => {
         <span class="grow" />
         <template v-if="!somenteLeitura">
           <span
-            class="inline-flex items-center gap-2 text-[13px] font-medium text-n-slate-12"
+            class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[13px] font-medium text-n-slate-12"
           >
             <Chave
               :model-value="Boolean(fluxo.ativo)"
@@ -566,6 +566,7 @@ const resumoExec = ex => {
             ghost
             slate
             sm
+            class="shrink-0 whitespace-nowrap"
             icon="i-lucide-flask-conical"
             data-testid="editor-testar"
             :label="t(`${K}.EDITOR.TESTAR_CURTO`)"
@@ -578,7 +579,7 @@ const resumoExec = ex => {
           />
           <span
             role="status"
-            class="inline-flex items-center gap-1 px-1 text-xs leading-4 text-n-slate-10"
+            class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-xs leading-4 text-n-slate-10"
             :class="
               estadoSalvo === 'erro'
                 ? '!text-[rgb(var(--ramon-perigo-texto))]'
@@ -605,6 +606,7 @@ const resumoExec = ex => {
           </span>
           <Button
             sm
+            class="shrink-0 whitespace-nowrap"
             icon="i-lucide-upload"
             data-testid="editor-publicar"
             :label="
@@ -651,6 +653,17 @@ const resumoExec = ex => {
       />
     </div>
 
+    <div
+      v-if="errosGerais.length"
+      :class="[AVISO, TOM.ruby]"
+      class="shrink-0 rounded-none border-b border-n-weak px-4"
+      data-testid="editor-erros"
+      role="alert"
+    >
+      <b class="block">{{ t(`${K}.EDITOR.ERROS_TITULO`) }}</b>
+      <p v-for="e in errosGerais" :key="e">{{ e }}</p>
+    </div>
+
     <div v-if="erroCarga" class="p-6 text-sm text-n-ruby-11">
       {{ t('CAPTAIN_RAMON.LOAD_ERROR') }}
       <button
@@ -693,16 +706,6 @@ const resumoExec = ex => {
           @escolher="adicionar"
           @fechar="fecharPaleta"
         />
-        <div
-          v-if="errosGerais.length || (mostrarErros && nosComErro.size)"
-          :class="[AVISO, TOM.ruby]"
-          class="absolute left-1/2 top-3.5 z-10 max-w-lg -translate-x-1/2 shadow-sm"
-          data-testid="editor-erros"
-        >
-          <b class="block">{{ t(`${K}.EDITOR.ERROS_TITULO`) }}</b>
-          <p v-for="e in errosGerais" :key="e">{{ e }}</p>
-          <p v-if="nosComErro.size">{{ textoErrosNos }}</p>
-        </div>
       </div>
 
       <aside

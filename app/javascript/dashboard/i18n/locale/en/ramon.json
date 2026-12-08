@@ -3687,6 +3687,8 @@
       },
       "ULTIMA": {
         "NUNCA": "Never ran",
+        "HA_MIN": "{n} min ago",
+        "HA_H": "{n} h ago",
         "ONTEM": "yesterday {hora}",
         "FALHOU": "{hora} · failed"
       },

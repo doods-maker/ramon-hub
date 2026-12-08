@@ -11,7 +11,6 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
-import { dynamicTime } from 'shared/helpers/timeHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
@@ -179,7 +178,7 @@ const ultima = f => {
       hora: u.hora,
     });
   if (u.tipo === 'relativo')
-    return dynamicTime(Math.floor(new Date(f.ultima_em).getTime() / 1000));
+    return t(`${K}.ULTIMA.HA_${u.unidade.toUpperCase()}`, { n: u.n });
   if (u.tipo === 'ontem') return t(`${K}.ULTIMA.ONTEM`, { hora: u.hora });
   return `${u.data} ${u.hora}`;
 };
@@ -510,7 +509,7 @@ const NUMEROS = [
               <col />
               <col class="w-[250px]" />
               <col class="w-[132px]" />
-              <col class="w-[170px]" />
+              <col class="w-[220px]" />
             </colgroup>
             <thead>
               <tr class="ramon-column">

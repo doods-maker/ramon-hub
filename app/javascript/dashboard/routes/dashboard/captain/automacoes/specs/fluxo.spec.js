@@ -889,9 +889,23 @@ describe('lista: status e última execução', () => {
   it('última execução: relativo até 24 h, "ontem hh:mm", depois "dd/mm hh:mm"; sem execução = nunca', () => {
     const agora = new Date('2026-12-07T12:00:00Z');
     expect(formatoUltima(null, agora)).toEqual({ tipo: 'nunca' });
-    expect(formatoUltima('2026-12-07T11:56:00Z', agora)).toEqual({
+    expect(formatoUltima('2026-12-07T11:56:00Z', agora)).toMatchObject({
       tipo: 'relativo',
       hora: '11:56',
+      n: 4,
+      unidade: 'min',
+    });
+    expect(formatoUltima('2026-12-07T11:30:30Z', agora)).toMatchObject({
+      n: 29,
+      unidade: 'min',
+    });
+    expect(formatoUltima('2026-12-06T20:00:00Z', agora)).toMatchObject({
+      n: 16,
+      unidade: 'h',
+    });
+    expect(formatoUltima('2026-12-07T11:59:50Z', agora)).toMatchObject({
+      n: 1,
+      unidade: 'min',
     });
     expect(formatoUltima('2026-12-06T10:00:00Z', agora)).toEqual({
       tipo: 'ontem',

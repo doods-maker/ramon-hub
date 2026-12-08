@@ -74,12 +74,15 @@ const rotuloNaSeta = ({ sourceNode, sourceHandleId: saida }) => {
     : '';
 };
 
-// Ajuste inicial (1x): fluxo longo não encolhe abaixo de 0.75 (nós legíveis, o resto se rola); curto fica a no máximo 100%.
+// Ajuste inicial (1x): fluxo longo não encolhe abaixo de 0.65 (nós legíveis, o resto se rola); curto fica a no máximo 100%.
 // Longo (zoom no piso): ancora o TOPO do fluxo (gatilho) a 20px do alto, x centrado do fit. O quadro fica invisível até o ajuste (sem flash em zoom 1).
-const MIN_ZOOM_FIT = 0.75;
+const MIN_ZOOM_FIT = 0.65;
+// folga do ajuste: topo 20, laterais 24 e embaixo a barra (52) + minimapa (112 + margens) não cobrem o último passo
+const FOLGA_AJUSTE = { top: '20px', x: '24px', bottom: '152px' };
 const pronto = ref(!nodes.value.length); // vazio não dispara nodesInitialized
 let ajustou = false;
-const ajustar = () => fitView({ minZoom: MIN_ZOOM_FIT, maxZoom: 1 });
+const ajustar = () =>
+  fitView({ minZoom: MIN_ZOOM_FIT, maxZoom: 1, padding: FOLGA_AJUSTE });
 const ajustarNaEntrada = async () => {
   if (ajustou) return;
   ajustou = true;

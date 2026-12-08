@@ -320,7 +320,7 @@ describe('Editor — fluxo do usuário (pele LiderHub)', () => {
     expect(w.findComponent({ name: 'Quadro' }).props('selecionado')).toBe('n2');
   });
 
-  it('nome longo: encolhe até 160 e trunca, com o nome inteiro no title', async () => {
+  it('nome longo: encolhe até 96 e trunca, com o nome inteiro no title; Testar, Salvo e Publicar nunca encolhem', async () => {
     const nome =
       'Contrato assinado: pedir documentos do auxílio-acidente e avisar a advogada responsável';
     const w = await montarEditor({ ...USUARIO, nome });
@@ -328,11 +328,19 @@ describe('Editor — fluxo do usuário (pele LiderHub)', () => {
     expect(input.attributes('title')).toBe(nome);
     expect(input.classes()).toEqual(
       expect.arrayContaining([
-        'min-w-[160px]',
+        'min-w-[96px]',
         'max-w-[380px]',
         'truncate',
         '[field-sizing:content]',
       ])
+    );
+    ['editor-testar', 'editor-publicar'].forEach(id =>
+      expect(w.get(`[data-testid="${id}"]`).classes()).toEqual(
+        expect.arrayContaining(['shrink-0', 'whitespace-nowrap'])
+      )
+    );
+    expect(w.get('[role="status"]').classes()).toEqual(
+      expect.arrayContaining(['shrink-0', 'whitespace-nowrap'])
     );
   });
   it('Limite por dia salva na hora (só limite_dia), sem publicar', async () => {
