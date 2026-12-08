@@ -348,4 +348,16 @@ describe('Editor — fluxo do usuário (pele LiderHub)', () => {
     expect(RamonFluxosAPI.update).toHaveBeenCalledWith(5, { limite_dia: 30 });
     expect(RamonFluxosAPI.publicar).not.toHaveBeenCalled();
   });
+  it('Limite por dia: se o save falha, o campo volta ao valor salvo', async () => {
+    RamonFluxosAPI.update.mockReset();
+    RamonFluxosAPI.update.mockRejectedValue(new Error('422'));
+    const w = await montarEditor(USUARIO);
+    w.findComponent({ name: 'Quadro' }).vm.$emit('selecionar', 'n1');
+    await flushPromises();
+    const campo = w.get('[data-testid="limite-dia"]');
+    await campo.setValue('30');
+    await flushPromises();
+    expect(RamonFluxosAPI.update).toHaveBeenCalledWith(5, { limite_dia: 30 });
+    expect(w.get('[data-testid="limite-dia"]').element.value).toBe('20');
+  });
 });

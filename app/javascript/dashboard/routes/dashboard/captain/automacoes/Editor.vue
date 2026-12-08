@@ -288,9 +288,16 @@ const irAoPrimeiroErro = () => {
   quadro.value?.centralizar?.(id);
 };
 // re-render devolve ao campo (nome) o valor salvo
+// (o contador remonta o painel: limite/hoje chegam como os mesmos primitivos e o :value do campo não se reaplicaria)
+const desfeitos = ref(0);
 const desfazerCampos = () => {
   fluxo.value = { ...fluxo.value };
+  desfeitos.value += 1;
 };
+const limitePainel = computed(() => ({
+  limite: fluxo.value?.limite_dia ?? null,
+  hoje: fluxo.value?.hoje ?? 0,
+}));
 const salvarSeguro = async attrs => {
   try {
     await atualizar(attrs);
@@ -709,13 +716,13 @@ const resumoExec = ex => {
       >
         <PainelPasso
           v-if="noSelecionado"
-          :key="noSelecionado.id"
+          :key="`${noSelecionado.id}-${desfeitos}`"
           :no="noSelecionado"
           :erros="errosDoNo"
           :alvo="alvoGatilho"
           :campos-com-erro="camposComErro"
           :publicado="Boolean(fluxo.versao)"
-          :limite="{ limite: fluxo.limite_dia ?? null, hoje: fluxo.hoje ?? 0 }"
+          :limite="limitePainel"
           @fechar="selecionado = null"
           @update:limite="mudarLimite"
           @update:config="mudarConfig"
