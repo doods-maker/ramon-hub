@@ -197,6 +197,69 @@ describe('Editor — fluxo do usuário (pele LiderHub)', () => {
   beforeEach(() =>
     RamonFluxosAPI.execucoes.mockResolvedValue({ data: { payload: [] } })
   );
+  it('desligada: rótulo "Desligada", faixa de 40 com "Ligar" que liga na hora, quadro a 50%', async () => {
+    RamonFluxosAPI.update.mockResolvedValue({ data: { ativo: true } });
+    const w = await montarEditor({
+      ...USUARIO,
+      ativo: false,
+      gatilho_tipo: 'contrato_assinado',
+    });
+    expect(w.text()).toContain('Off');
+    const faixa = w.get('[data-testid="faixa-desligada"]');
+    expect(faixa.text()).toContain('Off — nothing will run.');
+    expect(faixa.classes()).toEqual(
+      expect.arrayContaining(['h-10', 'bg-n-sunken'])
+    );
+    expect(w.get('[data-testid="editor-quadro"]').classes()).toContain(
+      'opacity-50'
+    );
+    await faixa.get('button').trigger('click');
+    expect(RamonFluxosAPI.update).toHaveBeenCalledWith(5, { ativo: true });
+  });
+  it('ligada ou nunca publicada: sem faixa', async () => {
+    expect(
+      (await montarEditor(USUARIO))
+        .find('[data-testid="faixa-desligada"]')
+        .exists()
+    ).toBe(false);
+    expect(
+      (await montarEditor({ ...USUARIO, versao: null, ativo: false }))
+        .find('[data-testid="faixa-desligada"]')
+        .exists()
+    ).toBe(false);
+  });
+  it('sem passo selecionado: Execuções recentes com ✓/✗, resumo e hora em mono', async () => {
+    RamonFluxosAPI.execucoes.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            id: 1,
+            status: 'falhou',
+            alvo_nome: 'Gilmar Souza',
+            created_at: '2026-12-04T18:20:00Z',
+            trilha: [
+              { no: 'n1', tipo: 'gatilho' },
+              { no: 'n2', tipo: 'mover_etapa', erro: true },
+            ],
+          },
+          {
+            id: 2,
+            status: 'concluida',
+            alvo_nome: 'Edson Ramos',
+            created_at: '2026-12-02T16:31:00Z',
+            trilha: [1, 2, 3, 4, 5].map(i => ({ no: `n${i}`, tipo: 'x' })),
+          },
+        ],
+      },
+    });
+    const w = await montarEditor(USUARIO);
+    const [falhou, ok] = w.findAll('[data-testid="execucao-recente"]');
+    expect(falhou.text()).toContain('Gilmar Souza');
+    expect(falhou.text()).toContain('Failed at');
+    expect(falhou.find('.i-lucide-circle-x').exists()).toBe(true);
+    expect(ok.text()).toContain('Done · 5 steps');
+    expect(ok.get('time').classes()).toContain('font-mono');
+  });
 
   it('cabeçalho: v3, Rascunho, Só admin, Ativa, Versões (ícone), Testar, Salvo, Publicar v4 — sem Salvar e sem Excluir', async () => {
     const w = await montarEditor(USUARIO);

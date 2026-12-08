@@ -23,6 +23,7 @@ import {
   PALETA,
   PASSOS_CONTA,
   podarSetas,
+  resumoDaExecucao,
   ROTINAS,
   rotinaAlvo,
   rotinasPara,
@@ -804,6 +805,35 @@ describe('estado da chave Ativa', () => {
       desabilitada: true,
       rotulo: 'CORRIJA',
       titulo: 'EDITOR.CHAVE_BLOQUEADA',
+    });
+  });
+});
+
+describe('resumo de uma execução (painel sem passo selecionado)', () => {
+  it('falhou aponta o passo; concluída conta os passos; esperando diz até quando', () => {
+    const linha = (no, tipo, erro = false) => ({ no, tipo, erro });
+    expect(
+      resumoDaExecucao({
+        status: 'falhou',
+        trilha: [linha('n1', 'gatilho'), linha('n5', 'acao_chatwoot', true)],
+      })
+    ).toEqual({ chave: 'FALHOU_EM', no: 'n5', tipo: 'acao_chatwoot' });
+    expect(
+      resumoDaExecucao({
+        status: 'concluida',
+        trilha: [1, 2, 3, 4, 5].map(i => linha(`n${i}`, 'x')),
+      })
+    ).toEqual({ chave: 'CONCLUIDA', n: 5 });
+    expect(
+      resumoDaExecucao({
+        status: 'esperando',
+        retomar_em: '2026-12-05T12:00:00Z',
+        trilha: [],
+      })
+    ).toEqual({ chave: 'ESPERANDO', quando: '2026-12-05T12:00:00Z' });
+    expect(resumoDaExecucao({ status: 'cancelada', trilha: [] })).toEqual({
+      chave: 'STATUS',
+      status: 'cancelada',
     });
   });
 });

@@ -9,7 +9,6 @@ import { onClickOutside } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
-import { dynamicTime } from 'shared/helpers/timeHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import {
@@ -17,13 +16,14 @@ import {
   CHIP,
   CHIP_20,
   FOCO_ANEL,
-  LINHA,
   MENU,
+  TEXTO_META,
   TEXTO_TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
   adicionarPasso,
+  chaveDoTipo,
   duplicarPasso,
   estadoDaChave,
   gatilhoInfo,
@@ -32,6 +32,7 @@ import {
   ligar,
   podarSetas,
   quando,
+  resumoDaExecucao,
   trocarConfig,
 } from './fluxo';
 import { useFluxoEditor } from './useFluxoEditor';
@@ -326,14 +327,40 @@ const testar = async (acao, alvo) => {
   }
 };
 
-const corStatus = {
-  concluida: TOM.teal,
-  esperando: TOM.amber,
-  falhou: TOM.ruby,
-  cancelada: TOM.slate,
-  rodando: TOM.blue,
+// fluxo publicado e desligado: faixa neutra e quadro a 50%
+const desligada = computed(
+  () =>
+    !somenteLeitura.value && Boolean(fluxo.value?.versao) && !fluxo.value?.ativo
+);
+
+// Execuções recentes: ícone por status e resumo de uma linha
+const ICONE_EXEC = {
+  concluida: 'i-lucide-circle-check text-[rgb(var(--ramon-sucesso-texto))]',
+  falhou: 'i-lucide-circle-x text-[rgb(var(--ramon-perigo-texto))]',
+  esperando: 'i-lucide-hourglass text-[rgb(var(--ramon-atencao-texto))]',
 };
-const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
+const iconeExec = status =>
+  ICONE_EXEC[status] || 'i-lucide-circle-dashed text-n-slate-10';
+// mesma regra do título do NoPasso; passo que não existe mais cai no nome do tipo
+const tituloDoPasso = (id, tipo) => {
+  const no = nodes.value.find(n => n.id === id);
+  return (
+    no?.data.config?.rotulo ||
+    t(`${K}.${chaveDoTipo(tipo, no?.data.config || {})}`)
+  );
+};
+const resumoExec = ex => {
+  const r = resumoDaExecucao(ex);
+  const texto = {
+    FALHOU_EM: () =>
+      t(`${K}.EXEC_RESUMO.FALHOU_EM`, { passo: tituloDoPasso(r.no, r.tipo) }),
+    CONCLUIDA: () => t(`${K}.EXEC_RESUMO.CONCLUIDA`, { n: r.n }),
+    ESPERANDO: () =>
+      t(`${K}.EXECUCAO.ESPERANDO_ATE`, { quando: quando(r.quando) }),
+    STATUS: () => t(`${K}.STATUS.${r.status}`),
+  }[r.chave]();
+  return ex.ensaio ? `${texto} · ${t(`${K}.EXECUCAO.ENSAIO`)}` : texto;
+};
 </script>
 
 <template>
@@ -577,6 +604,34 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
       </template>
     </div>
 
+    <div
+      v-if="desligada"
+      data-testid="faixa-desligada"
+      role="status"
+      class="flex h-10 shrink-0 items-center gap-2 border-b border-n-weak bg-n-sunken pl-4 pr-3 text-[13px] leading-5 text-n-slate-11"
+    >
+      <i class="i-lucide-power-off size-4 text-n-slate-11" />
+      <b class="font-semibold text-n-slate-12">
+        {{ t(`${K}.FAIXA_DESLIGADA.TITULO`) }}
+      </b>
+      <span class="min-w-0 truncate">
+        {{
+          t(`${K}.FAIXA_DESLIGADA.FRASE`, {
+            gatilho: t(`${K}.GATILHOS.${fluxo.gatilho_tipo}`),
+          })
+        }}
+      </span>
+      <span class="grow" />
+      <Button
+        outline
+        slate
+        xs
+        icon="i-lucide-power"
+        :label="t(`${K}.FAIXA_DESLIGADA.LIGAR`)"
+        @click="salvarSeguro({ ativo: true })"
+      />
+    </div>
+
     <div v-if="erroCarga" class="p-6 text-sm text-n-ruby-11">
       {{ t('CAPTAIN_RAMON.LOAD_ERROR') }}
       <button
@@ -589,7 +644,11 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
     </div>
 
     <div v-else class="flex min-h-0 flex-1">
-      <div class="relative min-w-0 flex-1">
+      <div
+        data-testid="editor-quadro"
+        class="relative min-w-0 flex-1"
+        :class="desligada ? 'opacity-50' : ''"
+      >
         <Quadro
           v-if="fluxo"
           ref="quadro"
@@ -646,43 +705,62 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
           @excluir="excluirPasso"
         />
         <FichaSistema v-else-if="somenteLeitura" :fluxo="fluxo" />
-        <div v-else class="flex min-h-0 flex-1 flex-col px-4 py-3.5">
-          <p class="mb-3 text-xs text-n-slate-10">
-            {{ t(`${K}.EDITOR.SELECIONE`) }}
-          </p>
-          <h4
-            class="mb-2 text-[11px] font-medium uppercase tracking-wider text-n-slate-10"
+        <template v-else>
+          <div
+            class="flex items-center gap-2.5 border-b border-n-weak px-4 py-3"
           >
-            {{ t(`${K}.EDITOR.EXECUCOES`) }}
-          </h4>
-          <p v-if="!execucoes.length" class="text-xs text-n-slate-10">
-            {{ t(`${K}.EDITOR.SEM_EXECUCOES`) }}
-          </p>
-          <div class="flex flex-col overflow-y-auto">
-            <button
-              v-for="ex in execucoes"
-              :key="ex.id"
-              type="button"
-              :class="LINHA"
-              class="flex items-center gap-2"
-              @click="abrirExecucao(ex.id)"
+            <span
+              class="grid size-8 shrink-0 place-items-center rounded-lg bg-n-sunken"
             >
-              <span :class="[CHIP, corStatus[ex.status]]">{{
-                t(`${K}.STATUS.${ex.status}`)
-              }}</span>
-              <span class="min-w-0 flex-1 truncate">{{ ex.alvo_nome }}</span>
-              <span
-                v-if="ex.ensaio"
-                class="font-mono text-[10.5px] text-n-slate-10"
-              >
-                {{ t(`${K}.EXECUCAO.ENSAIO`) }}
-              </span>
-              <span class="font-mono text-[11px] text-n-slate-10">{{
-                haQuanto(ex.created_at)
-              }}</span>
-            </button>
+              <i class="i-lucide-history size-4 text-n-slate-10" />
+            </span>
+            <div class="min-w-0">
+              <h4 class="text-sm font-semibold text-n-slate-12">
+                {{ t(`${K}.EDITOR.EXECUCOES`) }}
+              </h4>
+              <p :class="TEXTO_META" class="text-n-slate-10">
+                {{ t(`${K}.EDITOR.SELECIONE`) }}
+              </p>
+            </div>
           </div>
-        </div>
+          <div class="min-h-0 flex-1 overflow-y-auto p-4">
+            <p
+              v-if="!execucoes.length"
+              :class="TEXTO_META"
+              class="text-n-slate-10"
+            >
+              {{ t(`${K}.EDITOR.SEM_EXECUCOES`) }}
+            </p>
+            <div class="-mx-2 flex flex-col">
+              <button
+                v-for="ex in execucoes"
+                :key="ex.id"
+                type="button"
+                data-testid="execucao-recente"
+                :class="FOCO_ANEL"
+                class="flex min-h-12 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-n-alpha-1"
+                @click="abrirExecucao(ex.id)"
+              >
+                <i class="size-4 shrink-0" :class="iconeExec(ex.status)" />
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span
+                    class="truncate text-[13px] font-medium text-n-slate-12"
+                  >
+                    {{ ex.alvo_nome }}
+                  </span>
+                  <span :class="TEXTO_META" class="truncate text-n-slate-10">
+                    {{ resumoExec(ex) }}
+                  </span>
+                </span>
+                <time
+                  class="whitespace-nowrap font-mono text-xs tabular-nums text-n-slate-10"
+                >
+                  {{ quando(ex.created_at) }}
+                </time>
+              </button>
+            </div>
+          </div>
+        </template>
       </aside>
     </div>
 

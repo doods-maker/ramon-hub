@@ -4224,6 +4224,15 @@
         "ERRO": "Error: {erro}",
         "NAO_ACHEI": "Could not find this run."
       },
+      "EXEC_RESUMO": {
+        "FALHOU_EM": "Failed at {passo}",
+        "CONCLUIDA": "Done · {n} steps"
+      },
+      "FAIXA_DESLIGADA": {
+        "TITULO": "Off — nothing will run.",
+        "FRASE": "“{gatilho}” events while it is off do not go through this flow.",
+        "LIGAR": "Turn on"
+      },
       "STATUS": {
         "rodando": "running",
         "esperando": "waiting",

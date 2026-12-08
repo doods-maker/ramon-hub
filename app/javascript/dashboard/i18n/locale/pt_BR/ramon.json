@@ -4214,6 +4214,15 @@
         "ERRO": "Erro: {erro}",
         "NAO_ACHEI": "Não achei esta execução."
       },
+      "EXEC_RESUMO": {
+        "FALHOU_EM": "Falhou em {passo}",
+        "CONCLUIDA": "Concluída · {n} passos"
+      },
+      "FAIXA_DESLIGADA": {
+        "TITULO": "Desligada — nada vai rodar.",
+        "FRASE": "Eventos de “{gatilho}” enquanto ela estiver desligada não passam por este fluxo.",
+        "LIGAR": "Ligar"
+      },
       "STATUS": {
         "rodando": "rodando",
         "esperando": "esperando",

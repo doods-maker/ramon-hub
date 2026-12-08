@@ -629,6 +629,20 @@ const FORMATO = new Intl.DateTimeFormat('pt-BR', {
 export const quando = iso =>
   iso ? FORMATO.format(new Date(iso)).replace(',', '') : '';
 
+// Uma linha de resumo para a lista de execuções (painel sem passo selecionado).
+export const resumoDaExecucao = ex => {
+  const trilha = ex.trilha || [];
+  if (ex.status === 'falhou') {
+    const l = trilha.filter(x => x.erro).pop();
+    if (l) return { chave: 'FALHOU_EM', no: l.no, tipo: l.tipo };
+  }
+  if (ex.status === 'concluida')
+    return { chave: 'CONCLUIDA', n: trilha.length };
+  if (ex.status === 'esperando')
+    return { chave: 'ESPERANDO', quando: ex.retomar_em };
+  return { chave: 'STATUS', status: ex.status };
+};
+
 // Chave "Ativa" do cabeçalho (P16): com versão no ar liga/desliga a versão; o erro do rascunho não trava.
 // Sem versão fica travada; o rótulo vira "Corrija N passos" quando há erro. `titulo` é chave i18n sob FLUXOS.
 export const estadoDaChave = ({ versao, ativo, nErros }) => {
