@@ -711,7 +711,17 @@
         "REMOVE_CONFIRM": "Remover esta view salva?"
       },
       "CHIPS": {
-        "REMOVE": "Remover filtro"
+        "QUADRO": "Quadro",
+        "BUSCA": "Busca",
+        "BUSCA_VALOR": "“{q}”",
+        "TIRAR": "Tirar o filtro {nome}",
+        "LIMPAR_BUSCA": "Limpar a busca"
+      },
+      "SEM_RESULTADO": {
+        "TITULO": "Nenhum lead com estes filtros",
+        "TEXTO": "O único lead do funil ficou de fora. | Os {n} leads do funil ficaram de fora.",
+        "DICA": "Tire um filtro ou limpe todos.",
+        "LIMPAR": "Limpar filtros"
       },
       "BOARDS": {
         "LABEL": "Quadro",

@@ -409,4 +409,51 @@ describe('KanbanColumn.vue', () => {
       );
     });
   });
+
+  describe('carregando', () => {
+    it('bolinha e nome reais, contagem em esqueleto, N cartões-esqueleto pelo índice, sem spinner', () => {
+      const w0 = mountFull({ carregando: true, indice: 0, leads: [] });
+      expect(w0.text()).toContain('Qualificação');
+      expect(find(w0, 'stage-count').exists()).toBe(false);
+      expect(find(w0, 'stage-count-skeleton').exists()).toBe(true);
+      expect(w0.findAll('[data-testid="card-skeleton"]')).toHaveLength(3);
+      expect(w0.find('.animate-spin').exists()).toBe(false);
+      const w7 = mountFull({ carregando: true, indice: 7, leads: [] });
+      expect(w7.findAll('[data-testid="card-skeleton"]')).toHaveLength(1);
+      const fora = mountFull({ carregando: true, indice: 20, leads: [] });
+      expect(fora.findAll('[data-testid="card-skeleton"]')).toHaveLength(1);
+    });
+
+    it('mantém o + e o ⋯, sem alertas, e o rodapé vira "Soma" + esqueleto', () => {
+      const w = mountFull({ carregando: true, indice: 1, leads: [] }, [
+        comEtapas([stage]),
+      ]);
+      expect(find(w, 'stage-new-lead').exists()).toBe(true);
+      expect(find(w, 'stage-menu-toggle').exists()).toBe(true);
+      expect(w.find('[data-testid^="column-alert-"]').exists()).toBe(false);
+      expect(find(w, 'stage-soma-toggle').exists()).toBe(false);
+      expect(find(w, 'stage-total').exists()).toBe(false);
+      expect(w.text()).toContain('Soma');
+    });
+
+    it('cartões-esqueleto são aria-hidden, com a barra do P09 (pulso parado com movimento reduzido)', () => {
+      const w = mountFull({ carregando: true, indice: 0, leads: [] });
+      const cartao = w.find('[data-testid="card-skeleton"]');
+      expect(cartao.attributes('aria-hidden')).toBe('true');
+      expect(cartao.find('.animate-ramon-pulso').classes()).toContain(
+        'motion-reduce:animate-none'
+      );
+    });
+
+    it('as larguras das barras variam com (índice + posição) % 3', () => {
+      const nome = (indice, k) =>
+        mountFull({ carregando: true, indice, leads: [] })
+          .findAll('[data-testid="card-skeleton"]')
+          [k].findAll('.animate-ramon-pulso')[1]
+          .classes();
+      expect(nome(0, 0)).toContain('w-[62%]');
+      expect(nome(0, 1)).toContain('w-[48%]');
+      expect(nome(2, 1)).toContain('w-[62%]');
+    });
+  });
 });

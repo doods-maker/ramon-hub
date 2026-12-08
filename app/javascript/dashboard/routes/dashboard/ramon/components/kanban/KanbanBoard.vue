@@ -17,6 +17,7 @@ import {
   ABA_QUADRO_INATIVA,
   BOTAO_CABECALHO,
   CAMPO,
+  ESQUELETO,
   FOCO_ANEL,
   SEGMENTADO,
   SEGMENTADO_ATIVO,
@@ -38,6 +39,7 @@ import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
 import { provideRelogio } from '../../composables/useRelogio';
 import KanbanColumn from './KanbanColumn.vue';
 import KanbanFilters from './KanbanFilters.vue';
+import FunilSemResultado from './FunilSemResultado.vue';
 import SavedViews from './SavedViews.vue';
 import SwimlaneBoard from './SwimlaneBoard.vue';
 import LeadListView from './LeadListView.vue';
@@ -354,6 +356,12 @@ const flatLeads = () => allLeads.value;
 // conta todos os perdidos da história). Página aberta já filtrada = sem M.
 const quadro = ref(null);
 const totalSemFiltro = ref(null);
+// "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
+// SavedViews já zera os filtros — emitir EMPTY_FILTERS também carregaria duas vezes).
+const limparFiltros = () => {
+  if (quadro.value) quadro.value = null;
+  else onFilterUpdate({ ...EMPTY_FILTERS });
+};
 watch(
   () => uiFlags.value.isFetching,
   (now, prev) => {
@@ -363,6 +371,13 @@ watch(
   }
 );
 const resumo = computed(() => resumoDoQuadro(allLeads.value));
+// Carregou e o filtro/quadro não deixou nada: cartão central em cima das colunas.
+const semResultado = computed(
+  () =>
+    !initialLoading.value &&
+    !allLeads.value.length &&
+    (temFiltro(filters.value) || !!quadro.value)
+);
 // A busca fura a janela de 90 dias: N maior que M não vira "N de M".
 const resumoFiltrado = computed(
   () =>
@@ -543,7 +558,8 @@ const exportCsv = () => {
         class="text-[13px] leading-5 text-n-slate-10 whitespace-nowrap"
       >
         <template v-if="initialLoading">
-          {{ $t('RAMON.FUNIL.RESUMO_CARREGANDO') }}
+          <span class="h-2.5 w-[132px] align-middle" :class="ESQUELETO" />
+          <span class="sr-only">{{ $t('RAMON.FUNIL.RESUMO_CARREGANDO') }}</span>
         </template>
         <I18nT
           v-else
@@ -722,7 +738,11 @@ const exportCsv = () => {
     <!-- v-show (não v-if): o board reage ao evento update do KanbanFilters
          mesmo com o painel fechado, e abrir/fechar não perde o estado da busca -->
     <div v-show="filtersOpen" class="pb-1 border-b border-n-weak">
-      <KanbanFilters :filters="filters" @update="onFilterUpdate" />
+      <KanbanFilters
+        :filters="filters"
+        @update="onFilterUpdate"
+        @limpar="limparFiltros"
+      />
     </div>
     <!-- fetch inicial falhou: mensagem + retry no lugar de um board vazio -->
     <div
@@ -742,16 +762,20 @@ const exportCsv = () => {
         @click="loadLeads"
       />
     </div>
-    <!-- primeiro fetch: skeleton em vez de colunas "vazias" mentirosas -->
+    <!-- primeiro fetch: as colunas reais com esqueleto (as etapas chegam antes, leadConfig/get) -->
     <div
       v-else-if="initialLoading"
       data-testid="board-skeleton"
+      aria-busy="true"
       class="flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-hidden"
     >
-      <div
-        v-for="n in 4"
-        :key="n"
-        class="w-72 h-full flex-shrink-0 rounded-xl bg-n-alpha-2 animate-pulse"
+      <KanbanColumn
+        v-for="(element, indice) in orderedStages"
+        :key="element.id"
+        :stage="element"
+        :indice="indice"
+        carregando
+        :modo-soma="modoSoma"
       />
     </div>
     <div
@@ -772,7 +796,7 @@ const exportCsv = () => {
          cresce além da viewport e os cards abaixo da dobra ficam inacessíveis -->
     <div
       v-else-if="viewMode === 'columns'"
-      class="flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-auto"
+      class="relative flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-auto"
     >
       <Draggable
         :key="columnsKey"
@@ -822,6 +846,16 @@ const exportCsv = () => {
         class="self-start shrink-0"
         :label="$t('RAMON.FUNIL.STAGE.ADD')"
         @click="addStage"
+      />
+      <FunilSemResultado
+        v-if="semResultado"
+        class="absolute left-1/2 top-[42%] z-10 w-[400px] -translate-x-1/2 -translate-y-1/2"
+        :total="totalSemFiltro"
+        :filters="filters"
+        :quadro="quadro"
+        @update="onFilterUpdate"
+        @remover-quadro="quadro = null"
+        @limpar="limparFiltros"
       />
     </div>
     <SwimlaneBoard

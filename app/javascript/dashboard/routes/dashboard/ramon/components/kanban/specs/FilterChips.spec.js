@@ -46,9 +46,9 @@ const emptyFilters = {
   closedAll: false,
 };
 
-const mountChips = (filters = {}) =>
+const mountChips = (filters = {}, quadro = null) =>
   mount(FilterChips, {
-    props: { filters: { ...emptyFilters, ...filters } },
+    props: { filters: { ...emptyFilters, ...filters }, quadro },
     global: {
       mocks: { $t: translate },
       plugins: [
@@ -133,5 +133,41 @@ describe('FilterChips', () => {
       .find('[data-testid="filter-chip-remove-priority"]')
       .trigger('click');
     expect(wrapper.emitted().update[0][0]).toEqual({ priority: null });
+  });
+
+  it('chip neutro: rótulo separado do valor, sem o azul de antes', () => {
+    const chip = mountChips({ agentId: 3 }).find(
+      '[data-testid="filter-chip-agentId"]'
+    );
+    expect(chip.classes()).toContain('bg-n-sunken');
+    expect(chip.classes().join(' ')).not.toContain('blue');
+    expect(chip.text()).toBe('RAMON.FUNIL.FILTERS.AGENT: Eduardo');
+    expect(chip.find('.font-medium.text-n-slate-12').text()).toBe('Eduardo');
+  });
+
+  it('o chip do quadro vem primeiro e o × emite removerQuadro', async () => {
+    const wrapper = mountChips({ agentId: 3 }, { id: 1, name: 'Trabalhista' });
+    const chaves = wrapper
+      .findAll('[data-testid^="filter-chip-"]')
+      .map(c => c.attributes('data-testid'))
+      .filter(id => !id.includes('remove'));
+    expect(chaves).toEqual(['filter-chip-quadro', 'filter-chip-agentId']);
+    await wrapper
+      .find('[data-testid="filter-chip-remove-quadro"]')
+      .trigger('click');
+    expect(wrapper.emitted().removerQuadro).toHaveLength(1);
+    expect(wrapper.emitted().update).toBeUndefined();
+  });
+
+  it('busca vira chip com o texto entre aspas e aria-label próprio', () => {
+    const wrapper = mountChips({ q: 'Kowalski' });
+    expect(wrapper.find('[data-testid="filter-chip-q"]').text()).toContain(
+      'RAMON.FUNIL.CHIPS.BUSCA_VALOR'
+    );
+    expect(
+      wrapper
+        .find('[data-testid="filter-chip-remove-q"]')
+        .attributes('aria-label')
+    ).toBe('RAMON.FUNIL.CHIPS.LIMPAR_BUSCA');
   });
 });

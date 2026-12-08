@@ -4,6 +4,7 @@ import { reactive } from 'vue';
 import { createI18n } from 'vue-i18n';
 import i18nMessages from 'dashboard/i18n';
 import * as vueuse from '@vueuse/core';
+import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import KanbanBoard from '../KanbanBoard.vue';
 import KanbanColumn from '../KanbanColumn.vue';
 import RemoveStageModal from '../RemoveStageModal.vue';
@@ -588,6 +589,114 @@ describe('KanbanBoard.vue', () => {
       expect(SEM_ESPACOS(resumo(wrapper).text())).toMatch(/^4 de 22 leads/);
     });
 
+    it('primeiro carregamento desenha as colunas reais com aria-busy (board-skeleton)', () => {
+      const { wrapper } = montarComEstado({ isFetching: true });
+      const quadro = wrapper.find('[data-testid="board-skeleton"]');
+      expect(quadro.attributes('aria-busy')).toBe('true');
+      const colunas = quadro.findAllComponents(KanbanColumn);
+      expect(colunas).toHaveLength(STAGES.length);
+      expect(colunas.every(c => c.props('carregando'))).toBe(true);
+      expect(colunas.map(c => c.props('indice'))).toEqual([0, 1, 2]);
+      expect(quadro.text()).toContain('Novo');
+      expect(wrapper.find('.animate-spin').exists()).toBe(false);
+    });
+
+    it('sem etapas ainda: área vazia com aria-busy', () => {
+      const { wrapper } = montarComEstado({ isFetching: true }, { stages: [] });
+      const quadro = wrapper.find('[data-testid="board-skeleton"]');
+      expect(quadro.attributes('aria-busy')).toBe('true');
+      expect(quadro.findAllComponents(KanbanColumn)).toHaveLength(0);
+    });
+
+    describe('filtro sem resultado', () => {
+      const cartao = wrapper =>
+        wrapper.find('[data-testid="funil-sem-resultado"]');
+      const comFiltroSemLeads = async () => {
+        const m = montarComEstado({});
+        await carregar(m.estado, leads22());
+        await carregar(m.estado, [], { ...FILTROS_VAZIOS, q: 'Kowalski' });
+        return m;
+      };
+
+      it('colunas sem tracejado e o cartão central com o total do funil', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        expect(wrapper.find('[data-testid="column-empty"]').exists()).toBe(
+          false
+        );
+        expect(cartao(wrapper).text()).toContain(
+          'Os 22 leads do funil ficaram de fora.'
+        );
+        expect(wrapper.find('[data-testid="filter-chip-q"]').exists()).toBe(
+          true
+        );
+      });
+
+      it('Limpar manda EMPTY_FILTERS sem quadro', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        dispatch.mockClear();
+        await wrapper.find('[data-testid="funil-limpar"]').trigger('click');
+        const cargas = dispatch.mock.calls.filter(
+          ([tipo]) => tipo === 'leads/setFilters'
+        );
+        expect(cargas).toHaveLength(1);
+        expect(cargas[0][1]).toEqual(EMPTY_FILTERS);
+      });
+
+      it('Limpar com quadro ativo só volta para Todos: nenhuma carga a mais (o SavedViews zera uma vez)', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        const views = wrapper.findComponent({ name: 'SavedViews' });
+        views.vm.$emit('update:quadro', { id: 3, name: 'Trabalhista' });
+        await flushPromises();
+        expect(
+          wrapper.find('[data-testid="filter-chip-quadro"]').text()
+        ).toContain('Trabalhista');
+        dispatch.mockClear();
+        await wrapper.find('[data-testid="funil-limpar"]').trigger('click');
+        expect(
+          dispatch.mock.calls.filter(([tipo]) => tipo === 'leads/setFilters')
+        ).toHaveLength(0);
+        expect(views.props('quadro')).toBeNull();
+      });
+
+      it('o Limpar do painel de Filtros segue a mesma regra', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        wrapper
+          .findComponent({ name: 'SavedViews' })
+          .vm.$emit('update:quadro', { id: 3, name: 'Trabalhista' });
+        await flushPromises();
+        dispatch.mockClear();
+        await wrapper.find('[data-testid="filter-clear"]').trigger('click');
+        expect(
+          dispatch.mock.calls.filter(([tipo]) => tipo === 'leads/setFilters')
+        ).toHaveLength(0);
+      });
+
+      it('× do quadro volta para Todos; × de um filtro manda só o parcial', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        wrapper
+          .findComponent({ name: 'SavedViews' })
+          .vm.$emit('update:quadro', { id: 3, name: 'Trabalhista' });
+        await flushPromises();
+        dispatch.mockClear();
+        await wrapper
+          .find('[data-testid="filter-chip-remove-q"]')
+          .trigger('click');
+        expect(dispatch).toHaveBeenCalledWith('leads/setFilters', { q: '' });
+        await wrapper
+          .find('[data-testid="filter-chip-remove-quadro"]')
+          .trigger('click');
+        expect(
+          wrapper.findComponent({ name: 'SavedViews' }).props('quadro')
+        ).toBeNull();
+      });
+
+      it('funil vazio sem filtro não mostra o cartão central', async () => {
+        const { wrapper, estado } = montarComEstado({});
+        await carregar(estado, []);
+        expect(cartao(wrapper).exists()).toBe(false);
+      });
+    });
+
     it('Filtros conta 1 com responsável + busca (a busca não conta)', () => {
       const { wrapper } = montarComEstado({
         filters: { ...FILTROS_VAZIOS, q: 'ana', agentId: 3 },
@@ -639,7 +748,9 @@ describe('KanbanBoard.vue', () => {
     });
 
     it('a linha de chips do topo saiu', () => {
+      // com leads na tela o cartão de "sem resultado" não existe: nenhum chip
       const { wrapper } = montarComEstado({
+        leads: leads22(),
         filters: { ...FILTROS_VAZIOS, agentId: 3 },
       });
       expect(wrapper.find('[data-testid="filter-chips"]').exists()).toBe(false);

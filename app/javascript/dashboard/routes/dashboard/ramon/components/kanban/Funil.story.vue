@@ -786,6 +786,7 @@ const estado = ({
   quadro = null,
 } = {}) => {
   restaurarFunil();
+  window.axios.get = responder;
   localStorage.setItem('ramon_kanban_view', JSON.stringify({ view, groupBy }));
   localStorage.setItem('ramon_lead_filters', JSON.stringify(filtros));
   localStorage.setItem('ramon_lead_board_active', JSON.stringify(quadro));
@@ -947,6 +948,21 @@ const vazio = () => {
   estado();
   LEADS.splice(0, LEADS.length, ...LEADS.filter(l => l.lead_stage_id !== 4));
 };
+// Filtro sem resultado: monta sem filtro (o totalSemFiltro pega os 22) e, em 1,5 s,
+// ativa a aba Trabalhista (agentId Bruno + busca Kowalski); o `responder` devolve [].
+const vazioFiltro = () => {
+  estado();
+  setTimeout(() => {
+    const abas = [...document.querySelectorAll('button')];
+    abas.find(b => b.textContent.trim() === 'Trabalhista')?.click();
+  }, 1500);
+};
+// Primeiro carregamento sem fim: a URL de leads nunca resolve (as etapas chegam antes).
+const carregando = () => {
+  estado();
+  window.axios.get = (url, config) =>
+    /\/leads$/.test(url) ? new Promise(() => {}) : responder(url, config);
+};
 </script>
 
 <template>
@@ -1085,6 +1101,16 @@ const vazio = () => {
       </div>
     </Variant>
     <Variant title="vazio" :init-state="vazio">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="vazio-filtro" :init-state="vazioFiltro">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="carregando" :init-state="carregando">
       <div class="h-screen flex flex-col bg-n-background">
         <KanbanBoard />
       </div>

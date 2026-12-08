@@ -324,3 +324,8 @@ export const ABA_QUADRO = `h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text
 export const ABA_QUADRO_INATIVA =
   'text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12';
 export const ABA_QUADRO_ATIVA = 'bg-n-alpha-2 font-semibold text-n-slate-12';
+
+// Barra de esqueleto (carregando): a altura vai por uso. Mesmo nome e valor do
+// ESQUELETO do P09 (conflito de linha idêntica); pulso 1 -> .55 em 1,4 s.
+export const ESQUELETO =
+  'block rounded bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';

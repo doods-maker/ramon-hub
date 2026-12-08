@@ -720,7 +720,17 @@
         "REMOVE_CONFIRM": "Remove this saved view?"
       },
       "CHIPS": {
-        "REMOVE": "Remove filter"
+        "QUADRO": "Board",
+        "BUSCA": "Search",
+        "BUSCA_VALOR": "“{q}”",
+        "TIRAR": "Remove the {nome} filter",
+        "LIMPAR_BUSCA": "Clear the search"
+      },
+      "SEM_RESULTADO": {
+        "TITULO": "No leads with these filters",
+        "TEXTO": "The only lead in the funnel was left out. | The {n} leads in the funnel were left out.",
+        "DICA": "Remove a filter or clear them all.",
+        "LIMPAR": "Clear filters"
       },
       "BOARDS": {
         "LABEL": "Board",

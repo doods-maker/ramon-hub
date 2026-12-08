@@ -1,16 +1,17 @@
 <script setup>
-// Filtros ativos como chips removíveis ("SDR: Eduardo ✕ · Canal: WhatsApp ✕").
-// O resumo do funil mora no cabeçalho do board (helpers/quadroFunil).
+// Filtros ativos como chips neutros removíveis ("Responsável: Eduardo ✕"), com o
+// quadro ativo à frente. Hoje só o cartão de "sem resultado" os mostra.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
-import { CHIP, TOM } from '../../helpers/ui';
+import { CHIP_NEUTRO } from '../../helpers/ui';
 import { chavePrioridade } from '../../helpers/prioridade';
 
 const props = defineProps({
   filters: { type: Object, required: true },
+  quadro: { type: Object, default: null },
 });
-const emit = defineEmits(['update']);
+const emit = defineEmits(['update', 'removerQuadro']);
 
 const { t } = useI18n();
 const getters = useStoreGetters();
@@ -27,107 +28,100 @@ const dateBr = iso => {
   return day && month ? `${day}/${month}` : iso;
 };
 
-// Cada filtro ativo vira { key, label, cleared } — cleared é o partial que o
-// ✕ manda pro setFilters para zerar SÓ aquele filtro.
+// Cada filtro ativo vira { key, rotulo, valor, cleared } — cleared é o partial
+// que o ✕ manda pro setFilters para zerar SÓ aquele filtro. O chip do quadro
+// (sem `cleared`: o ✕ emite removerQuadro) vem primeiro.
 const chips = computed(() => {
   const f = props.filters || {};
   const list = [];
-  const push = (key, label, cleared) => list.push({ key, label, cleared });
-  if (f.q) push('q', `"${f.q}"`, { q: '' });
+  const push = (key, rotulo, valor, cleared) =>
+    list.push({ key, rotulo, valor, cleared });
+  const rot = chave => t(`RAMON.FUNIL.FILTERS.${chave}`);
+  if (props.quadro)
+    push('quadro', t('RAMON.FUNIL.CHIPS.QUADRO'), props.quadro.name, null);
   if (f.priority)
-    push(
-      'priority',
-      `${t('RAMON.FUNIL.FILTERS.PRIORITY')}: ${t(chavePrioridade(f.priority))}`,
-      { priority: null }
-    );
-  if (f.agentId)
-    push(
-      'agentId',
-      `${t('RAMON.FUNIL.FILTERS.AGENT')}: ${nameOf(agents.value, f.agentId)}`,
-      { agentId: null }
-    );
-  if (f.source)
-    push('source', `${t('RAMON.FUNIL.FILTERS.SOURCE')}: ${f.source}`, {
-      source: '',
+    push('priority', rot('PRIORITY'), t(chavePrioridade(f.priority)), {
+      priority: null,
     });
+  if (f.agentId)
+    push('agentId', rot('AGENT'), nameOf(agents.value, f.agentId), {
+      agentId: null,
+    });
+  if (f.source) push('source', rot('SOURCE'), f.source, { source: '' });
   if (f.channel) {
     const channel = channels.value.find(c => c.key === f.channel);
-    push(
-      'channel',
-      `${t('RAMON.FUNIL.FILTERS.CHANNEL')}: ${channel?.label || f.channel}`,
-      { channel: '' }
-    );
+    push('channel', rot('CHANNEL'), channel?.label || f.channel, {
+      channel: '',
+    });
   }
   if (f.leadStageId)
-    push(
-      'leadStageId',
-      `${t('RAMON.FUNIL.FILTERS.STAGE')}: ${nameOf(stages.value, f.leadStageId)}`,
-      { leadStageId: null }
-    );
-  if (f.createdAfter)
-    push(
-      'createdAfter',
-      `${t('RAMON.FUNIL.FILTERS.CREATED_AFTER')} ${dateBr(f.createdAfter)}`,
-      { createdAfter: null }
-    );
-  if (f.createdBefore)
-    push(
-      'createdBefore',
-      `${t('RAMON.FUNIL.FILTERS.CREATED_BEFORE')} ${dateBr(f.createdBefore)}`,
-      { createdBefore: null }
-    );
-  if (f.stalled)
-    push('stalled', t('RAMON.FUNIL.FILTERS.STALLED'), { stalled: false });
-  if (f.noOpenTask)
-    push('noOpenTask', t('RAMON.FUNIL.FILTERS.NO_OPEN_TASK'), {
-      noOpenTask: false,
+    push('leadStageId', rot('STAGE'), nameOf(stages.value, f.leadStageId), {
+      leadStageId: null,
     });
+  if (f.createdAfter)
+    push('createdAfter', rot('CREATED_AFTER'), dateBr(f.createdAfter), {
+      createdAfter: null,
+    });
+  if (f.createdBefore)
+    push('createdBefore', rot('CREATED_BEFORE'), dateBr(f.createdBefore), {
+      createdBefore: null,
+    });
+  if (f.stalled) push('stalled', rot('STALLED'), '', { stalled: false });
+  if (f.noOpenTask)
+    push('noOpenTask', rot('NO_OPEN_TASK'), '', { noOpenTask: false });
   // atalhos dos KPIs do Centro de Comando (sem controle no painel de filtros)
   if (f.overdueTask)
-    push('overdueTask', t('RAMON.FUNIL.FILTERS.OVERDUE_TASK'), {
-      overdueTask: false,
-    });
+    push('overdueTask', rot('OVERDUE_TASK'), '', { overdueTask: false });
   if (f.taskDueToday)
-    push('taskDueToday', t('RAMON.FUNIL.FILTERS.TASK_DUE_TODAY'), {
-      taskDueToday: false,
-    });
+    push('taskDueToday', rot('TASK_DUE_TODAY'), '', { taskDueToday: false });
   if (f.wonSince)
-    push(
-      'wonSince',
-      `${t('RAMON.FUNIL.FILTERS.WON_SINCE')} ${dateBr(f.wonSince)}`,
-      { wonSince: null }
-    );
+    push('wonSince', rot('WON_SINCE'), dateBr(f.wonSince), { wonSince: null });
   if (f.newFromLp)
-    push('newFromLp', t('RAMON.FUNIL.FILTERS.NEW_FROM_LP'), {
-      newFromLp: false,
-    });
+    push('newFromLp', rot('NEW_FROM_LP'), '', { newFromLp: false });
   if (f.closedAll)
-    push('closedAll', t('RAMON.FUNIL.FILTERS.CLOSED_ALL'), {
-      closedAll: false,
-    });
+    push('closedAll', rot('CLOSED_ALL'), '', { closedAll: false });
+  // a busca fecha a fila
+  if (f.q)
+    push(
+      'q',
+      t('RAMON.FUNIL.CHIPS.BUSCA'),
+      t('RAMON.FUNIL.CHIPS.BUSCA_VALOR', { q: f.q }),
+      { q: '' }
+    );
   return list;
 });
+
+const tirar = chip =>
+  chip.cleared ? emit('update', chip.cleared) : emit('removerQuadro');
+const rotuloTirar = chip =>
+  chip.key === 'q'
+    ? t('RAMON.FUNIL.CHIPS.LIMPAR_BUSCA')
+    : t('RAMON.FUNIL.CHIPS.TIRAR', { nome: chip.rotulo });
 </script>
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-1.5 px-4 py-1.5"
+    class="flex flex-wrap items-center justify-center gap-1.5"
     data-testid="filter-chips"
   >
     <span
       v-for="chip in chips"
       :key="chip.key"
       :data-testid="`filter-chip-${chip.key}`"
-      class="!pe-1"
-      :class="[CHIP, TOM.blue]"
+      class="!gap-1 !ps-1.5 !pe-0.5"
+      :class="CHIP_NEUTRO"
     >
-      {{ chip.label }}
+      <span>{{ chip.rotulo }}{{ chip.valor ? ': ' : '' }}</span>
+      <span v-if="chip.valor" class="font-medium text-n-slate-12">{{
+        chip.valor
+      }}</span>
       <button
+        type="button"
         :data-testid="`filter-chip-remove-${chip.key}`"
-        class="flex items-center p-0.5 rounded-full text-n-blue-11 hover:bg-n-blue-9/15"
-        :aria-label="$t('RAMON.FUNIL.CHIPS.REMOVE')"
-        :title="$t('RAMON.FUNIL.CHIPS.REMOVE')"
-        @click="emit('update', chip.cleared)"
+        class="grid place-items-center size-4 p-0 rounded text-n-slate-10 hover:bg-n-alpha-1 hover:text-n-slate-12"
+        :aria-label="rotuloTirar(chip)"
+        :title="rotuloTirar(chip)"
+        @click="tirar(chip)"
       >
         <span class="i-lucide-x size-3" />
       </button>

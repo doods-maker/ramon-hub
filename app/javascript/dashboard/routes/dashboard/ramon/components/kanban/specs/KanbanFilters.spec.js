@@ -48,4 +48,14 @@ describe('KanbanFilters', () => {
       { closedAll: false },
     ]);
   });
+
+  it('Limpar avisa o board (limpar) em vez de decidir sozinho', async () => {
+    const wrapper = mountFilters();
+    await wrapper.setProps({
+      filters: { priority: 'high', agentId: null, source: '', q: '' },
+    });
+    await wrapper.find('[data-testid="filter-clear"]').trigger('click');
+    expect(wrapper.emitted().limpar).toHaveLength(1);
+    expect(wrapper.emitted().update).toBeUndefined();
+  });
 });

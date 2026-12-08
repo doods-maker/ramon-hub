@@ -6,11 +6,17 @@ import Draggable from 'vuedraggable';
 import { useStore } from 'dashboard/composables/store';
 import { DEFAULT_STAGE_COLOR, slaApplies } from '../../helpers/stage';
 import { formatBrl } from '../../helpers/currency';
-import { rotuloContagem, alertasDaColuna } from '../../helpers/quadroFunil';
+import {
+  rotuloContagem,
+  alertasDaColuna,
+  ESQUELETOS_POR_COLUNA,
+} from '../../helpers/quadroFunil';
 import {
   MENU_FLUTUANTE,
   ITEM_POP,
   FOCO_ANEL,
+  ESQUELETO,
+  SOMBRA_XS,
   opcoesDeArrasto,
   movimentoReduzido,
 } from '../../helpers/ui';
@@ -33,10 +39,9 @@ const props = defineProps({
   // Há leads em outra coluna: liga o tracejado "Arraste um lead para cá".
   quadroTemLeads: { type: Boolean, default: false },
   modoSoma: { type: String, default: 'soma' },
-  // Reservadas para o esqueleto de carga (Task 9).
-  // eslint-disable-next-line vue/no-unused-properties
+  // Primeira carga: cabeçalho real, contagem e cartões em esqueleto. `indice`
+  // (posição da coluna) decide quantos cartões-esqueleto e as larguras das barras.
   carregando: { type: Boolean, default: false },
-  // eslint-disable-next-line vue/no-unused-properties
   indice: { type: Number, default: 0 },
   // Há seleção ativa no quadro: o checkbox do cartão fica à vista.
   lote: { type: Boolean, default: false },
@@ -136,6 +141,19 @@ const trocarSoma = modo => {
   emit('trocarSoma', modo);
 };
 
+// Cartões-esqueleto da coluna (mockup #carregando): barras 62/48/70% e 44/58/36%
+// escolhidas por (indice + k) % 3, k = posição do esqueleto na coluna.
+const LARGURA_NOME = ['w-[62%]', 'w-[48%]', 'w-[70%]'];
+const LARGURA_TESE = ['w-[44%]', 'w-[58%]', 'w-[36%]'];
+const LARGURA_PASSO = ['w-[52%]', 'w-[40%]', 'w-[60%]'];
+const esqueletos = computed(() =>
+  Array.from({ length: ESQUELETOS_POR_COLUNA[props.indice] ?? 1 }, (_, k) => ({
+    nome: LARGURA_NOME[(props.indice + k) % 3],
+    tese: LARGURA_TESE[(props.indice + k) % 3],
+    passo: LARGURA_PASSO[(props.indice + k) % 3],
+  }))
+);
+
 const OPCOES_ARRASTO = opcoesDeArrasto(movimentoReduzido());
 
 // Persistência do colapso por etapa (mesmo padrão do FILTERS_KEY em leads.js).
@@ -163,7 +181,7 @@ const toggleCollapsed = () => {
 <template>
   <!-- faixa recolhida: bolinha, contagem, nome girado e alertas; clique expande -->
   <button
-    v-if="collapsed"
+    v-if="collapsed && !carregando"
     data-testid="stage-expand"
     class="flex flex-col items-center gap-2 w-10 shrink-0 h-full pt-3.5 pb-3 ramon-column border border-solid border-n-weak rounded-xl cursor-pointer hover:border-n-strong hover:bg-n-alpha-1 transition-colors"
     :class="FOCO_ANEL"
@@ -228,6 +246,13 @@ const toggleCollapsed = () => {
         {{ stage.name }}
       </span>
       <span
+        v-if="carregando"
+        data-testid="stage-count-skeleton"
+        class="h-2.5 w-10"
+        :class="ESQUELETO"
+      />
+      <span
+        v-else
         data-testid="stage-count"
         class="font-mono tabular-nums text-[13px] leading-5 text-n-slate-11 whitespace-nowrap"
         :title="
@@ -238,7 +263,7 @@ const toggleCollapsed = () => {
       </span>
       <span class="flex-1 -ms-2" />
       <span
-        v-for="alerta in alertas"
+        v-for="alerta in carregando ? [] : alertas"
         :key="alerta.chave"
         :data-testid="`column-alert-${alerta.chave}`"
         class="inline-flex items-center gap-[3px] text-xs font-medium font-mono tabular-nums whitespace-nowrap"
@@ -282,7 +307,37 @@ const toggleCollapsed = () => {
         />
       </span>
     </div>
+    <div
+      v-if="carregando"
+      class="flex flex-col gap-2 flex-1 min-h-[120px] overflow-hidden"
+    >
+      <div
+        v-for="(esq, k) in esqueletos"
+        :key="k"
+        data-testid="card-skeleton"
+        aria-hidden="true"
+        class="rounded-xl border border-n-weak bg-n-solid-1 p-3"
+        :class="SOMBRA_XS"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="size-6 shrink-0 rounded-full" :class="ESQUELETO" />
+          <div class="min-w-0 flex-1">
+            <span class="h-2.5" :class="[ESQUELETO, esq.nome]" />
+            <span class="mt-1.5 h-2" :class="[ESQUELETO, esq.tese]" />
+          </div>
+        </div>
+        <div class="mt-3 flex items-center gap-2">
+          <span class="h-2 w-16" :class="ESQUELETO" />
+          <span class="flex-1" />
+          <span class="h-2 w-7" :class="ESQUELETO" />
+          <span class="size-5 rounded-full" :class="ESQUELETO" />
+        </div>
+        <span class="mt-3 h-2" :class="[ESQUELETO, esq.passo]" />
+        <span class="mt-3 h-2 w-full" :class="ESQUELETO" />
+      </div>
+    </div>
     <Draggable
+      v-else
       v-model="localLeads"
       group="leads"
       item-key="id"
@@ -319,7 +374,15 @@ const toggleCollapsed = () => {
     <div
       class="relative flex items-center justify-between h-9 mt-2 px-1 border-t border-n-weak shrink-0"
     >
+      <span
+        v-if="carregando"
+        class="inline-flex items-center gap-0.5 h-6 text-xs text-n-slate-11"
+      >
+        {{ $t('RAMON.KANBAN.COLUMN.SOMA') }}
+        <span class="i-lucide-chevron-down size-3" />
+      </span>
       <button
+        v-else
         data-testid="stage-soma-toggle"
         class="inline-flex items-center gap-0.5 h-6 px-1 -ms-1 rounded-md text-xs text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12"
         :class="FOCO_ANEL"
@@ -367,7 +430,9 @@ const toggleCollapsed = () => {
           />
         </button>
       </div>
+      <span v-if="carregando" class="h-2.5 w-[84px]" :class="ESQUELETO" />
       <span
+        v-else
         data-testid="stage-total"
         class="font-mono tabular-nums text-[13px] leading-5 font-semibold text-n-slate-12"
       >
