@@ -119,6 +119,7 @@
 | `app/views/api/v1/accounts/conversations/meta.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | `app/views/api/v1/accounts/conversations/index.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | `app/javascript/dashboard/store/modules/conversationStats.js` | estado statusCounts (null por padrão); SET_CONV_TAB_META lê status_counts (ausente → null) | chips de status com número (D14) | visual-liderhub P03 |
+| `spec/models/account_spec.rb` | bloco `ramon(fase2a)` "semeia a configuração de leads": contagem de etapas do seed 8 → 9 (Assinatura) | cobertura do seed | visual-liderhub P14 |
 
 ### Decisão: Tipo NÃO exposto em Perfil → Notificações
 
@@ -221,7 +222,6 @@
 | `app/javascript/dashboard/routes/dashboard/lead/specs/LeadFields.spec.js` (linha de changes) | — já existia; 19 linhas p/ novo campo `thesis_id` (dropdown) | cobertura do campo | F2.1a |
 | `app/javascript/dashboard/components/kanban/specs/LeadDrawer.spec.js` (linha de changes) | — já existia; 4 linhas de contexto | drawer: sem mudança funcional | F2.1a |
 | `spec/factories/leads.rb` (não listado no diff?) | — possivelmente ya existía; confirmar se tem `thesis: association` | factory de lead com tese | F2.1a |
-| `spec/models/account_spec.rb` | bloco `ramon(fase2a)` "semeia a configuração de leads": contagem de etapas do seed 8 → 9 (Assinatura) | cobertura do seed | 2A (visual-liderhub P14) |
 | `spec/services/leads/seed_default_config_service_spec.rb` (linha de changes) | — já existia; 18 linhas p/ cobertura de seed de teses | cobertura de seed | F2.1a |
 | `app/controllers/api/v1/accounts/lead_tasks_controller.rb` | controller CRUD + `complete` (fetch_lead condicional, fetch_task, `authorize(LeadTask)`); index escopado ao lead ou à conta (`account_scope` com `includes(:lead)` + filtros open/overdue/today) | API de tarefas do lead | PR-A t2 |
 | `app/policies/lead_task_policy.rb` | policy `index?/create?/update?/complete?/destroy?` = admin+agent (molde `lead_note_policy`) | autorização das tarefas | PR-A t2 |

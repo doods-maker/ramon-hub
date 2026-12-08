@@ -5,7 +5,7 @@ class Ramon::FunilTempoJob < ApplicationJob
   queue_as :low
 
   MOTIVO_PERDA = 'Sumiu / não respondeu'.freeze
-  ORIGENS_ULTIMA_CHANCE = ['fase-negociacao', Ramon::EtapaAssinatura::LABEL].freeze
+  ORIGENS_ULTIMA_CHANCE = [Ramon::EtapaAssinatura::PROPOSTA, Ramon::EtapaAssinatura::LABEL].freeze
 
   def perform
     Account.find_each do |account|

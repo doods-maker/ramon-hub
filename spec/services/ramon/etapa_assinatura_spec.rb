@@ -29,6 +29,14 @@ RSpec.describe Ramon::EtapaAssinatura do
     expect(labels.index('fase-assinatura')).to eq(labels.index('fase-negociacao') + 1)
   end
 
+  it 'etapa já existente marcada como ganho ou perda: volta a aberta', :aggregate_failures do
+    antiga = account.lead_stages.create!(name: 'Contrato', label: 'fase-assinatura', is_won: true, position: 99)
+
+    described_class.criar!(account)
+
+    expect(antiga.reload).to have_attributes(is_won: false, is_lost: false)
+  end
+
   it 'rodar de novo não duplica nem mexe na ordem' do
     described_class.criar!(account)
     antes = account.lead_stages.reload.map { |s| [s.id, s.position] }
