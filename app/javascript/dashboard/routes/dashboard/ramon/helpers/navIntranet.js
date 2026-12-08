@@ -88,6 +88,9 @@ const SECOES = [
             adminOnly: true,
             soJuridico: true,
           }),
+          aba('ramon_marketing_comentarios', 'COMENTARIOS', {
+            adminOnly: true,
+          }),
           aba('ramon_marketing_trafego', 'TRAFEGO', { adminOnly: true }),
           aba('ramon_marketing_custos', 'CUSTOS_METAS', { adminOnly: true }),
           // Campanhas do Chatwoot: só a do WhatsApp (resgate do Radar); SMS e chat do site

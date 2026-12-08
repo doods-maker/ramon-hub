@@ -3188,6 +3188,7 @@
       "REUNIOES": "Reuniões",
       "CONTEUDO": "Conteúdo",
       "TEMAS": "Temas",
+      "COMENTARIOS": "Comentários",
       "PORTAL": "Painel do cliente",
       "CONFERENCIA_FASES": "Conferência de fases",
       "PROTOCOLOS": "Protocolos",
@@ -3278,6 +3279,38 @@
       "VS_ATE": "vs {dia} até {hora}h"
     },
     "MARKETING": {
+      "COMENTARIOS": {
+        "TITLE": "Comentários do Instagram",
+        "SEM_RESPOSTA": "{n} sem resposta",
+        "FILTRO_SEM": "Sem resposta",
+        "FILTRO_TODOS": "Todos",
+        "DESCONECTADO": "Instagram não conectado: os comentários aparecem quando o token for colado no Super Admin (Instagram).",
+        "VAZIO": "Nenhum comentário por aqui.",
+        "ERRO": "Não foi possível carregar os comentários.",
+        "ERRO_ACAO": "Não foi possível concluir a ação.",
+        "VER_POST": "Ver a publicação",
+        "ESCONDIDO": "escondido",
+        "RESPONDIDO": "respondido",
+        "DIRECT_ENVIADO": "Direct enviado",
+        "TEXTO": "Texto",
+        "RESPONDER": "Responder",
+        "MANDAR_DIRECT": "Mandar no Direct",
+        "DICA_DIRECT": "uma mensagem só, até 7 dias depois do comentário",
+        "ESCONDER": "Esconder",
+        "MOSTRAR": "Mostrar",
+        "REGRAS": {
+          "TITLE": "Respostas automáticas no Direct",
+          "DESLIGADO": "Desligado até o app da Meta ser publicado: as regras ficam prontas e só disparam quando a chave geral for ligada.",
+          "VAZIO": "Nenhuma regra ainda.",
+          "PALAVRA": "Palavra",
+          "TEXTO": "Mensagem",
+          "ATIVA": "Ativa",
+          "DICA_ATIVA": "Ligar a regra = aprovar este texto para ser enviado.",
+          "APAGAR": "Apagar",
+          "ADICIONAR": "Adicionar regra",
+          "ERRO": "Não foi possível salvar a regra."
+        }
+      },
       "ERRO": "Não foi possível carregar.",
       "TENTAR": "Tentar de novo",
       "TRAFEGO": {
