@@ -41,7 +41,7 @@ import { useLeadPanelTabs } from '../../composables/useLeadPanelSections';
 import { useTemperatura } from '../../composables/useTemperatura';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { prescriptionInfo } from '../../helpers/prescription';
-import { formatBrl, parseBrlInput } from '../../helpers/currency';
+import { brlInteiro, formatBrl, parseBrlInput } from '../../helpers/currency';
 import { waMeUrl, formatPhoneBr } from '../../helpers/phone';
 import { dataCurta } from '../../helpers/dataLocal';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -148,7 +148,7 @@ const bleeding = computed(() => prescription.value?.lostInstallments > 0);
 const formattedValue = computed(() =>
   props.lead?.value == null || props.lead?.value === ''
     ? null
-    : formatBrl(props.lead.value)
+    : brlInteiro(props.lead.value)
 );
 
 // Badge "estimado": valor_estimado.origem === 'auto' (regra da tese calculou

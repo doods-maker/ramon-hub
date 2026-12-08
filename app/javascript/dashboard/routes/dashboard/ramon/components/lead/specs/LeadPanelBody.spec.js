@@ -1212,6 +1212,14 @@ describe('LeadPanelBody', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
+    it('VALOR mostra sem centavos ("R$ 7.200"), como o cartão do Funil', () => {
+      const v = mountBody({
+        props: { lead: { ...lead, value: 7200 } },
+      }).find('[data-testid="panel-value-chip"]');
+      expect(v.text().replace(/\s/g, ' ')).toContain('R$ 7.200');
+      expect(v.text()).not.toContain(',00');
+    });
+
     it('VALOR vazio mostra "Sem valor" em slate-11 (sobre campo cinza)', () => {
       const v = mountBody({
         props: { lead: { ...lead, value: null } },
