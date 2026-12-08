@@ -31,7 +31,7 @@ describe('FaixaQuemAtende.vue', () => {
     });
 
     expect(wrapper.attributes('data-estado')).toBe('ia');
-    expect(wrapper.text()).toContain('RAMON.IA_CONVERSA.FAIXA.ia');
+    expect(wrapper.text()).toContain('RAMON.LEAD_PANEL.ATENDENTE.ia');
     await wrapper.find('[data-testid="faixa-assumir"]').trigger('click');
     await flushPromises();
 
@@ -62,5 +62,23 @@ describe('FaixaQuemAtende.vue', () => {
       conversationId: 42,
       agentId: 0,
     });
+  });
+
+  it('emite agindo antes de assumir', async () => {
+    const { wrapper } = montar({
+      id: 42,
+      status: 'pending',
+      custom_attributes: {},
+    });
+    await wrapper.find('[data-testid="faixa-assumir"]').trigger('click');
+    expect(wrapper.emitted('agindo')).toHaveLength(1);
+  });
+
+  it('ninguém atendendo: "Sem atendente" em slate-10 e Devolver à IA', () => {
+    const { wrapper } = montar({ id: 42, status: 'open', meta: {} });
+    expect(wrapper.find('.text-n-slate-10').text()).toBe(
+      'RAMON.LEAD_PANEL.VAZIO.ATENDENTE'
+    );
+    expect(wrapper.find('[data-testid="faixa-devolver"]').exists()).toBe(true);
   });
 });

@@ -1444,8 +1444,31 @@
       "NAV_LABEL": "Lead panel sections",
       "HISTORY_IN_FICHA": "Full history in the file",
       "SIMULADOR_BACK": "Back to panel",
-      "MACROS_TITLE": "Conversation macros",
-      "CONVERSATION_EXTRAS": "More from the conversation",
+      "SECAO": {
+        "ATENDIMENTO": "Service"
+      },
+      "LINHA": {
+        "PROTOCOLO": "Ticket",
+        "ATENDENTE": "Assignee",
+        "TIME": "Team",
+        "CANAL": "Channel",
+        "SDR": "SDR",
+        "CLOSER": "Closer"
+      },
+      "VAZIO": {
+        "ATENDENTE": "No assignee",
+        "TIME": "No team",
+        "SDR": "No SDR",
+        "CLOSER": "No Closer"
+      },
+      "ATENDENTE": {
+        "ia": "AI handling",
+        "rascunho": "AI drafts only",
+        "pausada": "AI paused"
+      },
+      "PROTOCOLO_COPIAR": "Copy ticket",
+      "PROTOCOLO_COPIADO": "Ticket copied",
+      "CANAL_WHATSAPP": "WhatsApp",
       "NOTES": {
         "PLACEHOLDER": "Add a note…",
         "SAVE": "Save",
@@ -1495,8 +1518,7 @@
         "DCB": "DCB",
         "CHANNEL": "Channel",
         "STAGE": "Funnel stage",
-        "CASE": "Case",
-        "OWNERS": "Owners"
+        "CASE": "Case"
       },
       "DISCARD": "Not a lead",
       "CLOSE": "Close panel",

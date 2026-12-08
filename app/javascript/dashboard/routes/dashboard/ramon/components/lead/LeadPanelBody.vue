@@ -4,11 +4,10 @@ import { onKeyStroke, onClickOutside } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import ConversationAction from 'dashboard/routes/dashboard/conversation/ConversationAction.vue';
-import MacrosList from 'dashboard/routes/dashboard/conversation/Macros/List.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import LeadFields from './LeadFields.vue';
+import SecaoAtendimento from './SecaoAtendimento.vue';
 import LeadNextAction from './LeadNextAction.vue';
 import MiniEsteira from './MiniEsteira.vue';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
@@ -107,12 +106,6 @@ const avatarUrl = computed(
     contactById.value?.(props.lead?.contact_id)?.thumbnail ||
     ''
 );
-const iniciais = nome => {
-  const partes = (nome || '').trim().split(/\s+/).filter(Boolean);
-  if (!partes.length) return '';
-  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : '';
-  return `${partes[0][0]}${ultima}`.toUpperCase();
-};
 const leadDesde = computed(() => {
   const criado = props.lead?.created_at;
   const partes = [];
@@ -697,16 +690,6 @@ const onCompleteData = async () => {
 const isAdmin = computed(
   () => store.getters.getCurrentRole === 'administrator'
 );
-const agentsGetter = useMapGetter('agents/getAgents');
-const agents = computed(() => agentsGetter.value || []);
-const responsaveis = computed(() => [
-  { campo: 'sdr', rotulo: 'RAMON.DRAWER.SDR', nome: props.lead?.sdr_name },
-  {
-    campo: 'closer',
-    rotulo: 'RAMON.DRAWER.CLOSER',
-    nome: props.lead?.closer_name,
-  },
-]);
 const activeTheses = computed(() =>
   (theses.value || []).filter(thesis => thesis.active)
 );
@@ -753,10 +736,6 @@ const copyPhone = async () => {
     useAlert(t('RAMON.DOCS.COPY_FAILED'));
   }
 };
-
-// ----- seções nativas do Chatwoot (agente/time/prioridade/etiquetas/macros)
-// recolhidas: não existem no mock 1f e "sujavam" o fim do Resumo -----
-const conversationExtrasOpen = ref(false);
 
 // ----- "Não é lead" (destrutivo: confirmação inline, só na conversa) -----
 // Excluir lead é só do administrador (regra 06/10; o backend também recusa).
@@ -1290,6 +1269,8 @@ const discard = async () => {
           </p>
         </div>
 
+        <SecaoAtendimento :lead="lead" :in-conversation="inConversation" />
+
         <div data-testid="panel-demais" class="flex flex-col gap-4">
           <!-- caso: tese; DCB · canal -->
           <div data-testid="panel-caso">
@@ -1350,54 +1331,6 @@ const discard = async () => {
             >
               {{ $t('RAMON.DRAWER.NO_THESIS_HINT') }}
             </p>
-          </div>
-
-          <!-- responsáveis: só o gestor troca (playbook §13); os outros leem -->
-          <div data-testid="panel-responsaveis">
-            <p class="mb-1.5" :class="TITULO">
-              {{ $t('RAMON.LEAD_PANEL.FIELDS.OWNERS') }}
-            </p>
-            <div class="flex flex-col gap-2">
-              <div
-                v-for="r in responsaveis"
-                :key="r.campo"
-                class="flex items-center gap-2"
-              >
-                <span class="w-12 shrink-0 text-xs text-n-slate-10">
-                  {{ $t(r.rotulo) }}
-                </span>
-                <div class="relative flex-1 min-w-0">
-                  <span
-                    class="absolute left-2 top-1/2 -translate-y-1/2 flex items-center justify-center size-6 rounded-full text-[10px] font-semibold pointer-events-none"
-                    :class="r.nome ? TOM.blue : TOM.slate"
-                  >
-                    {{ iniciais(r.nome) || '?' }}
-                  </span>
-                  <select
-                    v-if="isAdmin"
-                    :data-testid="`field-${r.campo}`"
-                    :value="lead[`${r.campo}_id`] ?? ''"
-                    :aria-label="$t(r.rotulo)"
-                    class="!pl-10"
-                    :class="SELECT_GRANDE"
-                    @change="e => saveSelect(`${r.campo}_id`, e.target.value)"
-                  >
-                    <option value="">—</option>
-                    <option v-for="a in agents" :key="a.id" :value="a.id">
-                      {{ a.name }}
-                    </option>
-                  </select>
-                  <p
-                    v-else
-                    :data-testid="`panel-${r.campo}`"
-                    class="flex items-center !pl-10 truncate"
-                    :class="CAMPO_GRANDE"
-                  >
-                    {{ r.nome || '—' }}
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
 
           <!-- próximo passo (tarefa aberta mais próxima) -->
@@ -1609,42 +1542,6 @@ const discard = async () => {
             class="mt-3 min-w-0"
           >
             <LeadFields :lead="lead" />
-          </div>
-        </div>
-
-        <div
-          v-if="inConversation && conversationId"
-          class="min-w-0"
-          :class="SECAO"
-        >
-          <button
-            type="button"
-            data-testid="conversation-extras-toggle"
-            class="flex items-center w-full gap-1.5 hover:text-n-slate-12"
-            :class="TITULO"
-            @click="conversationExtrasOpen = !conversationExtrasOpen"
-          >
-            {{ $t('RAMON.LEAD_PANEL.CONVERSATION_EXTRAS') }}
-            <span
-              class="size-3.5 shrink-0"
-              :class="
-                conversationExtrasOpen
-                  ? 'i-lucide-chevron-up'
-                  : 'i-lucide-chevron-down'
-              "
-            />
-          </button>
-          <div
-            v-if="conversationExtrasOpen"
-            class="flex flex-col gap-2 mt-3 min-w-0"
-          >
-            <ConversationAction :conversation-id="conversationId" />
-            <div :class="SECAO">
-              <p class="mb-2" :class="TITULO">
-                {{ $t('RAMON.LEAD_PANEL.MACROS_TITLE') }}
-              </p>
-              <MacrosList :conversation-id="conversationId" />
-            </div>
           </div>
         </div>
       </template>

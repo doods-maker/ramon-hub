@@ -62,6 +62,11 @@ const build = ({
         meta: { sender },
       }),
       getCurrentRole: () => role,
+      getCurrentUser: () => ({ id: 1 }),
+      'teams/getTeams': () => [],
+      'inboxes/getInboxById': () => () => null,
+      'conversationLabels/getConversationLabels': () => () => [],
+      'labels/getLabels': () => [],
     },
     modules: {
       agents: {
@@ -150,8 +155,10 @@ const stubs = {
   AvatarIniciais: false,
   LeadPlaybook: true,
   LeadSimulador: true,
-  ConversationAction: true,
-  MacrosList: true,
+  SecaoAtendimento: false,
+  SecaoRecolhivel: false,
+  LinhaDado: false,
+  FaixaQuemAtende: true,
   RouterLink,
   teleport: true,
 };
@@ -310,14 +317,14 @@ describe('LeadPanelBody', () => {
   describe('campos rotulados', () => {
     const campos = w => w.find('[data-testid="lead-panel-corpo"]');
 
-    it('Etapa, Valor, Caso, Responsáveis e Próximo passo, nessa ordem', () => {
+    it('Etapa, Valor, Atendimento, Caso e Próximo passo, nessa ordem', () => {
       const wrapper = mountBody();
       const texto = campos(wrapper).text();
       const ordem = [
         'RAMON.LEAD_PANEL.FIELDS.STAGE',
         'RAMON.DRAWER.VALUE',
+        'RAMON.LEAD_PANEL.SECAO.ATENDIMENTO',
         'RAMON.LEAD_PANEL.FIELDS.CASE',
-        'RAMON.LEAD_PANEL.FIELDS.OWNERS',
       ].map(k => texto.indexOf(k));
       expect(ordem.every(i => i >= 0)).toBe(true);
       expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
@@ -344,14 +351,16 @@ describe('LeadPanelBody', () => {
 
     it('Responsáveis: quem não é gestor só lê (iniciais + nome)', () => {
       const wrapper = mountBody();
-      expect(wrapper.find('[data-testid="panel-sdr"]').text()).toBe('Eduardo');
-      expect(wrapper.find('[data-testid="panel-closer"]').text()).toBe(
+      expect(wrapper.find('[data-testid="panel-sdr"]').text()).toContain(
+        'Eduardo'
+      );
+      expect(wrapper.find('[data-testid="panel-closer"]').text()).toContain(
         'Camila'
       );
       expect(wrapper.find('[data-testid="field-sdr"]').exists()).toBe(false);
       // iniciais no avatar antes do nome
-      expect(wrapper.find('[data-testid="panel-responsaveis"]').text()).toMatch(
-        /SDR\s*E\s*Eduardo/
+      expect(wrapper.find('[data-testid="panel-sdr"]').text()).toMatch(
+        /^ED\s*Eduardo$/
       );
     });
 
@@ -1489,18 +1498,17 @@ describe('LeadPanelBody', () => {
       expect(agente.find('[data-testid="lead-more"]').exists()).toBe(false);
     });
 
-    it('seções nativas da conversa ficam recolhidas atrás de "Mais da conversa"', async () => {
+    it('"Mais da conversa" saiu: sem ConversationAction, sem MacrosList, sem o toggle', () => {
       const wrapper = mountBody();
+      expect(
+        wrapper.find('[data-testid="conversation-extras-toggle"]').exists()
+      ).toBe(false);
       expect(
         wrapper.findComponent({ name: 'ConversationAction' }).exists()
       ).toBe(false);
-      await wrapper
-        .find('[data-testid="conversation-extras-toggle"]')
-        .trigger('click');
-      expect(
-        wrapper.findComponent({ name: 'ConversationAction' }).exists()
-      ).toBe(true);
-      expect(wrapper.findComponent({ name: 'MacrosList' }).exists()).toBe(true);
+      expect(wrapper.findComponent({ name: 'MacrosList' }).exists()).toBe(
+        false
+      );
     });
 
     it('no drawer não há "Não é lead" nem ações nativas da conversa', () => {

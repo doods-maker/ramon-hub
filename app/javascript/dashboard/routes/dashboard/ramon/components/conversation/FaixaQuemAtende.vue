@@ -3,27 +3,28 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CHIP } from '../../helpers/ui';
+import AvatarIniciais from '../AvatarIniciais.vue';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 
-// Faixa no topo do painel do lead (conversa): quem atende agora — a IA, uma pessoa ou ninguém — e o atalho
+const emit = defineEmits(['agindo']);
+// Valor da linha Atendente do painel do lead (conversa): quem atende agora — a IA, uma pessoa ou ninguém — e o atalho
 // Devolver à IA / Assumir (o mesmo do botão da IA no cabeçalho).
 defineOptions({ name: 'FaixaQuemAtende' });
 const { t } = useI18n();
 const store = useStore();
 const currentUser = useMapGetter('getCurrentUser');
-const { chat, pessoa, estado, visual, podeDevolver, devolver } =
-  useQuemAtende();
+const { chat, pessoa, estado, podeDevolver, devolver } = useQuemAtende();
 const ocupado = ref(false);
 
 const texto = computed(() =>
   estado.value === 'pessoa'
-    ? t('RAMON.IA_CONVERSA.ESTADO.PESSOA', { nome: pessoa.value })
-    : t(`RAMON.IA_CONVERSA.FAIXA.${estado.value}`)
+    ? pessoa.value
+    : t(`RAMON.LEAD_PANEL.ATENDENTE.${estado.value}`)
 );
 
 const agir = async acao => {
   if (ocupado.value) return;
+  emit('agindo');
   ocupado.value = true;
   try {
     await acao();
@@ -56,37 +57,44 @@ const assumir = async () => {
 
 <!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
-  <div
+  <span
     v-if="chat?.id"
     data-testid="faixa-quem-atende"
     :data-estado="estado"
-    class="flex items-center gap-2 border-b border-n-weak px-3 py-2"
+    class="flex min-w-0 items-center gap-1.5"
   >
-    <span :class="[CHIP, visual.classe]">
-      <span :class="visual.icone" class="size-3.5" />
-      {{ texto }}
+    <span v-if="estado === 'equipe'" class="truncate text-n-slate-10">
+      {{ t('RAMON.LEAD_PANEL.VAZIO.ATENDENTE') }}
     </span>
+    <template v-else>
+      <AvatarIniciais
+        :nome="estado === 'pessoa' ? pessoa : 'IA'"
+        :tipo="estado === 'pessoa' ? 'pessoa' : 'ia'"
+        :tamanho="20"
+        class="shrink-0"
+      />
+      <span class="truncate">{{ texto }}</span>
+    </template>
+    <span class="shrink-0 text-n-slate-10" aria-hidden="true">·</span>
     <Button
       v-if="podeDevolver"
       data-testid="faixa-devolver"
+      link
       xs
-      faded
-      teal
-      class="ml-auto"
+      class="shrink-0 !text-n-blue-11 hover:underline"
       :label="t('RAMON.IA_CONVERSA.DEVOLVER')"
       :disabled="ocupado"
-      @click="agir(devolver)"
+      @click.stop="agir(devolver)"
     />
     <Button
       v-else
       data-testid="faixa-assumir"
+      link
       xs
-      faded
-      blue
-      class="ml-auto"
+      class="shrink-0 !text-n-blue-11 hover:underline"
       :label="t('RAMON.IA_CONVERSA.ASSUMIR')"
       :disabled="ocupado"
-      @click="agir(assumir)"
+      @click.stop="agir(assumir)"
     />
-  </div>
+  </span>
 </template>

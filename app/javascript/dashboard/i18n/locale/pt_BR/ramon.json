@@ -1435,8 +1435,31 @@
       "NAV_LABEL": "Seções do painel do lead",
       "HISTORY_IN_FICHA": "Histórico completo na ficha",
       "SIMULADOR_BACK": "Voltar ao painel",
-      "MACROS_TITLE": "Macros da conversa",
-      "CONVERSATION_EXTRAS": "Mais da conversa",
+      "SECAO": {
+        "ATENDIMENTO": "Atendimento"
+      },
+      "LINHA": {
+        "PROTOCOLO": "Protocolo",
+        "ATENDENTE": "Atendente",
+        "TIME": "Time",
+        "CANAL": "Canal",
+        "SDR": "SDR",
+        "CLOSER": "Closer"
+      },
+      "VAZIO": {
+        "ATENDENTE": "Sem atendente",
+        "TIME": "Sem time",
+        "SDR": "Sem SDR",
+        "CLOSER": "Sem Closer"
+      },
+      "ATENDENTE": {
+        "ia": "IA atendendo",
+        "rascunho": "IA só rascunho",
+        "pausada": "IA pausada"
+      },
+      "PROTOCOLO_COPIAR": "Copiar protocolo",
+      "PROTOCOLO_COPIADO": "Protocolo copiado",
+      "CANAL_WHATSAPP": "WhatsApp",
       "NOTES": {
         "PLACEHOLDER": "Adicionar nota…",
         "SAVE": "Salvar",
@@ -1486,8 +1509,7 @@
         "DCB": "DCB",
         "CHANNEL": "Canal",
         "STAGE": "Etapa do funil",
-        "CASE": "Caso",
-        "OWNERS": "Responsáveis"
+        "CASE": "Caso"
       },
       "DISCARD": "Não é lead",
       "CLOSE": "Fechar painel",
