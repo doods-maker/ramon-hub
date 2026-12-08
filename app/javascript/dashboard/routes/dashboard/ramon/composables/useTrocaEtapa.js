@@ -41,6 +41,8 @@ export const useTrocaEtapa = ({ salvar, salvarDireto = salvar }) => {
         destino,
         pulando,
         pedeMotivo: pulando.length > 0,
+        // lida na escolha: confirmar depois não depende de o funil mudar no meio
+        documentos: documentos.value,
         valorInicial: leads.length === 1 ? (leads[0].value ?? null) : null,
       };
       return 'ganho';
@@ -71,12 +73,13 @@ export const useTrocaEtapa = ({ salvar, salvarDireto = salvar }) => {
     const nota = motivo?.trim();
     if (p.pedeMotivo && !paraDocumentos && !nota) return false;
     const { destino, pulando } = p;
+    const etapaDocs = p.documentos;
     const resto = p.leads.map(l => l.id).filter(id => !pulando.includes(id));
     const lotes =
       paraDocumentos && pulando.length
         ? [
             ...(resto.length ? [{ ids: resto, destino }] : []),
-            { ids: pulando, destino: documentos.value },
+            { ids: pulando, destino: etapaDocs },
           ]
         : [{ ids: null, destino }];
     const extra = value != null ? { value } : {};

@@ -167,6 +167,19 @@ describe('useTrocaEtapa', () => {
     expect(LeadsAPI.createNote).not.toHaveBeenCalled();
   });
 
+  it('"Ir para Documentos" usa a etapa lida na escolha, mesmo se o funil mudar antes de confirmar', async () => {
+    await t.trocar([pulador], fechado);
+    const antes = getters['leadConfig/getStages'];
+    getters['leadConfig/getStages'] = [novo, fechado];
+    await t.confirmarGanho({ paraDocumentos: true });
+    getters['leadConfig/getStages'] = antes;
+    expect(salvar).toHaveBeenCalledWith({
+      ids: [pulador.id],
+      destino: documentos,
+      extra: {},
+    });
+  });
+
   it('lote de um lead só que pula: "Ir para Documentos" grava um lote só, em Documentos', async () => {
     await t.trocar([pulador], fechado);
     await t.confirmarGanho({ paraDocumentos: true, value: 100 });

@@ -11,8 +11,8 @@ import { vOnClickOutside } from '@vueuse/components';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { DEFAULT_STAGE_COLOR, entraNoGanho } from '../../helpers/stage';
-import { usePulaDocumentos } from '../../composables/usePulaDocumentos';
+import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
+import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
 import { CARTAO, CAMPO, LINHA, MENU } from '../../helpers/ui';
 import MotivoPulaDocumentos from '../MotivoPulaDocumentos.vue';
 import LostReasonModal from './LostReasonModal.vue';
@@ -50,16 +50,8 @@ const closeMenus = () => {
 
 const followUpDate = ref('');
 
-// Etapa de perda escolhida no lote: segura até o motivo ser informado.
-const pendingLostStage = ref(null);
-// Etapa de ganho: segura até a confirmação (passagem, AdvBox, NPS, Drive).
-const pendingWonStage = ref(null);
-// Leads do lote que pulariam Documentos (tirado na escolha): o padrão os leva
-// para Documentos; ficar pede o motivo, que vira nota de cada um.
-const pulandoIds = ref([]);
 const wonMotivo = ref('');
 const wonFicar = ref(false);
-const wonDocumentos = ref(null); // a etapa Documentos, lida na escolha
 
 const runBulk = async payload => {
   closeMenus();
@@ -73,73 +65,45 @@ const runBulk = async payload => {
   }
 };
 
-const stageOfLead = id => {
-  const lead = getters['leads/getLeads']?.value?.find(l => l.id === id);
-  return stages.value.find(s => s.id === lead?.lead_stage_id);
-};
-const { pedeMotivo, anotar, documentos } = usePulaDocumentos();
 const leadDe = id => getters['leads/getLeads']?.value?.find(l => l.id === id);
 
-const pickStage = stage => {
-  if (stage.is_lost) {
-    closeMenus();
-    pendingLostStage.value = stage;
-    return;
-  }
-  if (selectedIds.value.some(id => entraNoGanho(stage, stageOfLead(id)))) {
-    closeMenus();
-    pulandoIds.value = selectedIds.value.filter(id =>
-      pedeMotivo(stage, stageOfLead(id), leadDe(id))
-    );
-    wonMotivo.value = '';
-    wonFicar.value = false;
-    wonDocumentos.value = documentos.value;
-    pendingWonStage.value = stage;
-    return;
-  }
-  runBulk({ fields: { lead_stage_id: stage.id } });
+// Um POST bulk por lote; `ids` null = a seleção toda. Erro mantém a janela.
+const salvar = ({ ids, destino, extra }) =>
+  runBulk({
+    ...(ids ? { ids } : {}),
+    fields: { lead_stage_id: destino.id, ...extra },
+  });
+// A regra (perda pede motivo, ganho pede confirmação, pular Documentos) mora aqui.
+const troca = useTrocaEtapa({ salvar });
+const pendingLostStage = computed(() =>
+  troca.pedido.value?.tipo === 'perda' ? troca.pedido.value.destino : null
+);
+const pendingWonStage = computed(() =>
+  troca.pedido.value?.tipo === 'ganho' ? troca.pedido.value.destino : null
+);
+const pulandoIds = computed(() => troca.pedido.value?.pulando ?? []);
+
+const pickStage = async stage => {
+  closeMenus();
+  wonMotivo.value = '';
+  wonFicar.value = false;
+  await troca.trocar(
+    selectedIds.value.map(id => leadDe(id) ?? { id }),
+    stage
+  );
 };
 
-const confirmLost = async ({ lostReason }) => {
-  const ok = await runBulk({
-    fields: {
-      lead_stage_id: pendingLostStage.value.id,
-      lost_reason: lostReason,
-    },
-  });
-  if (ok) pendingLostStage.value = null;
-};
+const confirmLost = ({ lostReason }) => troca.confirmarPerda({ lostReason });
 
 const faltaMotivo = computed(
   () => pulandoIds.value.length > 0 && wonFicar.value && !wonMotivo.value.trim()
 );
-// "Ir para Documentos": quem pularia Documentos vai para lá, o resto para a
-// coluna escolhida (dois lotes, cada um com os seus ids).
-const loteComDocumentos = async stage => {
-  const paraDocs = pulandoIds.value;
-  const resto = selectedIds.value.filter(id => !paraDocs.includes(id));
-  const lotes = [
-    [resto, stage],
-    [paraDocs, wonDocumentos.value],
-  ].filter(([ids]) => ids.length);
-  const oks = await Promise.all(
-    lotes.map(([ids, etapa]) =>
-      runBulk({ ids, fields: { lead_stage_id: etapa.id } })
-    )
-  );
-  return oks.every(Boolean);
-};
-const confirmWon = async () => {
-  if (faltaMotivo.value) return;
-  const stage = pendingWonStage.value;
-  if (pulandoIds.value.length && !wonFicar.value) {
-    if (await loteComDocumentos(stage)) pendingWonStage.value = null;
-    return;
-  }
-  const ok = await runBulk({ fields: { lead_stage_id: stage.id } });
-  if (!ok) return;
-  pulandoIds.value.forEach(id => anotar(id, stage, wonMotivo.value.trim()));
-  pendingWonStage.value = null;
+const confirmWon = () => {
+  if (faltaMotivo.value) return false;
+  return troca.confirmarGanho({
+    motivo: wonFicar.value ? wonMotivo.value.trim() : '',
+    paraDocumentos: pulandoIds.value.length > 0 && !wonFicar.value,
+  });
 };
 
 const pickAgent = agent => runBulk({ fields: { sdr_id: agent.id } });
@@ -299,7 +263,7 @@ onKeyStroke('Escape', () => {
         v-if="pendingLostStage"
         :lost-reasons="lostReasons"
         @confirm-move="confirmLost"
-        @cancel-move="pendingLostStage = null"
+        @cancel-move="troca.cancelar"
       />
     </Transition>
     <Transition
@@ -318,7 +282,7 @@ onKeyStroke('Escape', () => {
         confirm-color="blue"
         :confirm-disabled="faltaMotivo"
         @confirm="confirmWon"
-        @cancel="pendingWonStage = null"
+        @cancel="troca.cancelar"
       >
         <MotivoPulaDocumentos
           v-if="pulandoIds.length"
