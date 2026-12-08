@@ -120,6 +120,29 @@ describe('MessageList na caixa Equipe', () => {
     ]);
   });
 
+  it('falha local e atividade abrem bloco novo (regra única do fio)', () => {
+    const w = montar([
+      msg(1, 1, SEG - 300),
+      msg(2, undefined, SEG - 200, { status: 'failed' }),
+      msg(3, 1, SEG - 150),
+      msg(4, 1, SEG - 100, { message_type: 2 }),
+      msg(5, 1, SEG - 50),
+    ]);
+    expect(mensagens(w).map(m => m.props('primeiroDoAutor'))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('pílula do dia com a margem de antes (8 em cima e embaixo)', () => {
+    const li = montar([msg(1, 2, SEG)]).find('[data-testid="equipe-dia"]');
+    expect(li.classes()).toContain('my-2');
+    expect(li.classes()).not.toContain('mb-4');
+  });
+
   it('mensagem em envio (sem caixa) recebe a caixa da conversa', () => {
     const w = montar([msg(9, undefined, SEG)]);
     expect(mensagens(w)[0].props('inboxId')).toBe(7);
@@ -158,6 +181,22 @@ describe('MessageList na caixa Equipe', () => {
         .classes();
       expect(classes).toContain('md:px-[max(1rem,calc((100%-728px)/2))]');
       expect(classes).toContain('px-4');
+    });
+
+    it('pílula do dia: 16 embaixo; depois de atividade (mb-3) ganha 4 em cima', () => {
+      const w = montar([
+        msg(1, 2, SEG - DIA),
+        msg(2, 2, SEG - DIA + 60, { message_type: 2 }),
+        msg(3, 2, SEG),
+      ]);
+      const [primeira, depoisDaAtividade] = w.findAll(
+        '[data-testid="equipe-dia"]'
+      );
+      expect(primeira.classes()).toContain('mb-4');
+      expect(primeira.classes()).not.toContain('mt-1');
+      expect(depoisDaAtividade.classes()).toEqual(
+        expect.arrayContaining(['mb-4', 'mt-1'])
+      );
     });
 
     it('pílula do dia: data em mono, dia da semana e Hoje em sans', () => {

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive } from 'vue';
 import Message from './Message.vue';
+import { MESSAGE_TYPES } from './constants.js';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import MessageApi from 'dashboard/api/inbox/message.js';
@@ -62,14 +63,21 @@ const isEquipe = computed(
 const blocos = computed(() => blocosDoFio(allMessages.value, Date.now()));
 const nomes = computed(() => nomesDaHora(t));
 const separadorDia = index => {
-  const token = blocos.value[index]?.dia;
-  if (!token) return null;
-  if (token === 'HOJE') return t('RAMON.EQUIPE.HOJE');
-  if (token === 'ONTEM') return nomes.value.ontem;
-  if (token.startsWith('SEMANA_')) return nomes.value.dias[token.slice(7)];
-  return token;
+  const { tipo, valor } = blocos.value[index]?.dia ?? {};
+  if (!tipo) return null;
+  if (tipo === 'hoje') return t('RAMON.EQUIPE.HOJE');
+  if (tipo === 'ontem') return nomes.value.ontem;
+  return tipo === 'semana' ? nomes.value.dias[valor] : valor;
 };
-const ehData = index => /^\d/.test(blocos.value[index].dia);
+const ehData = index => blocos.value[index].dia?.tipo === 'data';
+// Fora da Equipe, 16 acima e abaixo: a atividade anterior deixa 12 (mb-3), a pílula soma 4.
+const margemDoDia = index => {
+  if (isEquipe.value) return 'my-2';
+  const anterior = allMessages.value[index - 1];
+  return anterior?.messageType === MESSAGE_TYPES.ACTIVITY
+    ? 'mt-1 mb-4'
+    : 'mb-4';
+};
 
 // Cache for fetched reply messages to avoid duplicate API calls
 const fetchedReplyMessages = reactive(new Map());
@@ -161,7 +169,8 @@ const getInReplyToMessage = parentMessage => {
       <!-- FORK(ramon): separador de dia, em toda caixa -->
       <li
         v-if="separadorDia(index)"
-        class="flex justify-center mb-4 list-none"
+        class="flex justify-center list-none"
+        :class="margemDoDia(index)"
         data-testid="equipe-dia"
       >
         <span

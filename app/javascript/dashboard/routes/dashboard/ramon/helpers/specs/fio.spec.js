@@ -22,29 +22,40 @@ describe('blocosDoFio', () => {
       m(3, 9, '2026-12-07T16:55:00Z'),
       m(4, 9, '2026-12-07T16:55:30Z'),
     ];
-    expect(campo(lista, 'dia')).toEqual(['ONTEM', null, 'HOJE', null]);
+    expect(campo(lista, 'dia')).toEqual([
+      { tipo: 'ontem' },
+      null,
+      { tipo: 'hoje' },
+      null,
+    ]);
   });
   it('2 a 6 dias atrás sai o dia da semana (05/12/2026 = sábado)', () => {
     expect(campo([m(1, 9, '2026-12-05T15:00:00Z')], 'dia')).toEqual([
-      'SEMANA_6',
+      { tipo: 'semana', valor: 6 },
     ]);
     expect(campo([m(1, 9, '2026-12-01T15:00:00Z')], 'dia')).toEqual([
-      'SEMANA_2',
+      { tipo: 'semana', valor: 2 },
     ]);
   });
   it('7 dias ou mais no mesmo ano: dd/MM, como o "30/11" do mockup', () => {
-    expect(campo([m(1, 9, '2026-11-30T15:00:00Z')], 'dia')).toEqual(['30/11']);
+    expect(campo([m(1, 9, '2026-11-30T15:00:00Z')], 'dia')).toEqual([
+      { tipo: 'data', valor: '30/11' },
+    ]);
   });
   it('outro ano: dd/MM/aaaa', () => {
     expect(campo([m(1, 9, '2025-12-20T15:00:00Z')], 'dia')).toEqual([
-      '20/12/2025',
+      { tipo: 'data', valor: '20/12/2025' },
     ]);
   });
   it('23:30 de ontem em SP (02:30 UTC de hoje) é Ontem', () => {
-    expect(campo([m(1, 9, '2026-12-07T02:30:00Z')], 'dia')).toEqual(['ONTEM']);
+    expect(campo([m(1, 9, '2026-12-07T02:30:00Z')], 'dia')).toEqual([
+      { tipo: 'ontem' },
+    ]);
   });
   it('relógio adiantado (mensagem no futuro) é Hoje', () => {
-    expect(campo([m(1, 9, '2026-12-08T15:00:00Z')], 'dia')).toEqual(['HOJE']);
+    expect(campo([m(1, 9, '2026-12-08T15:00:00Z')], 'dia')).toEqual([
+      { tipo: 'hoje' },
+    ]);
   });
   it('mesmo autor em minutos diferentes agrupa (19:41 e 19:42)', () => {
     const lista = [

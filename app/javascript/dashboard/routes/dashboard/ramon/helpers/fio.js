@@ -1,20 +1,18 @@
 import { dia } from './equipe';
-import { diasAtras } from './listaConversas';
+import { diaRelativo } from './listaConversas';
 import {
   MESSAGE_STATUS,
   MESSAGE_TYPES,
   SENDER_TYPES,
 } from 'dashboard/components-next/message/constants';
 
-// Rótulo do separador de dia: HOJE, ONTEM, SEMANA_<0-6>, 'dd/MM' ou 'dd/MM/aaaa'.
-const tokenDoDia = (segundos, agoraMs) => {
-  const atras = diasAtras(segundos, agoraMs);
-  if (atras <= 0) return 'HOJE';
-  if (atras === 1) return 'ONTEM';
-  const [a, m, d] = dia(segundos * 1000).split('-');
-  // ponytail: 2 a 6 dias, regra do WhatsApp, a mesma do horaDaLista da lista
-  if (atras < 7) return `SEMANA_${new Date(Date.UTC(a, m - 1, d)).getUTCDay()}`;
-  return a === dia(agoraMs).slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${a}`;
+// Separador de dia: o diaRelativo da lista; a data ganha '/aaaa' só quando o ano muda.
+const diaDoSeparador = (segundos, agoraMs) => {
+  const relativo = diaRelativo(segundos, agoraMs);
+  const ano = dia(segundos * 1000).slice(0, 4);
+  if (relativo.tipo !== 'data' || ano === dia(agoraMs).slice(0, 4))
+    return relativo;
+  return { tipo: 'data', valor: `${relativo.valor}/${ano}` };
 };
 
 const AUTOR_IA = [SENDER_TYPES.AGENT_BOT, SENDER_TYPES.CAPTAIN_ASSISTANT];
@@ -67,7 +65,7 @@ export const blocosDoFio = (mensagens, agoraMs) => {
   return mensagens.map((m, i) => ({
     dia:
       i === 0 || dias[i] !== dias[i - 1]
-        ? tokenDoDia(m.createdAt, agoraMs)
+        ? diaDoSeparador(m.createdAt, agoraMs)
         : null,
     agruparComProxima: junta(i),
     primeiroDoAutor: i === 0 || !junta(i - 1),
