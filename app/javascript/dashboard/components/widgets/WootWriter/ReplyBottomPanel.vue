@@ -292,16 +292,14 @@ export default {
     enableInsertArticleInReply() {
       return !this.equipe && this.portalSlug;
     },
-    iconButtonVariant() {
-      return 'ghost';
-    },
     iconeClasse() {
       return this.equipe ? '' : CAIXA_ICONE;
     },
     modelosNaLinha() {
       return (
         (this.enableWhatsAppTemplates || this.enableContentTemplates) &&
-        !this.degraus.modelosNoMais
+        // janela de 24 h fechada: os Modelos são a única forma de falar com o cliente
+        (this.isEditorDisabled || !this.degraus.modelosNoMais)
       );
     },
     itensDoMais() {
@@ -329,7 +327,7 @@ export default {
         });
       }
       if (
-        this.degraus.modelosNoMais &&
+        !this.modelosNaLinha &&
         (this.enableWhatsAppTemplates || this.enableContentTemplates)
       ) {
         itens.push({
@@ -352,6 +350,11 @@ export default {
       return this.quotedReplyEnabled
         ? this.$t('CONVERSATION.REPLYBOX.QUOTED_REPLY.DISABLE_TOOLTIP')
         : this.$t('CONVERSATION.REPLYBOX.QUOTED_REPLY.ENABLE_TOOLTIP');
+    },
+  },
+  watch: {
+    itensDoMais(itens) {
+      if (!itens.length) this.maisAberto = false;
     },
   },
   mounted() {
@@ -385,7 +388,7 @@ export default {
         v-if="!isEditorDisabled"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_EMOJI_ICON')"
         :icon="equipe ? 'i-ph-smiley-sticker' : 'i-lucide-smile'"
-        :variant="iconButtonVariant"
+        variant="ghost"
         :class="iconeClasse"
         slate
         :faded="equipe"
@@ -412,7 +415,7 @@ export default {
           v-if="showAttachButton"
           v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON')"
           :icon="equipe ? 'i-ph-paperclip' : 'i-lucide-paperclip'"
-          :variant="iconButtonVariant"
+          variant="ghost"
           :class="iconeClasse"
           slate
           :faded="equipe"
@@ -443,7 +446,7 @@ export default {
               ? 'i-lucide-mic'
               : 'i-lucide-mic-off'
         "
-        :variant="iconButtonVariant"
+        variant="ghost"
         :class="iconeClasse"
         slate
         :faded="equipe"
@@ -453,7 +456,7 @@ export default {
       <NextButton
         v-if="showAudioPlayStopButton"
         :icon="audioRecorderPlayStopIcon"
-        :variant="equipe ? undefined : iconButtonVariant"
+        :variant="equipe ? undefined : 'ghost'"
         slate
         :faded="equipe"
         sm
@@ -475,7 +478,7 @@ export default {
         v-tooltip.top-end="$t('CONVERSATION.FOOTER.WHATSAPP_TEMPLATES')"
         :icon="equipe ? 'i-ph-whatsapp-logo' : 'i-lucide-file-text'"
         :aria-label="equipe ? undefined : $t('RAMON.CAIXA.MODELOS')"
-        :variant="iconButtonVariant"
+        variant="ghost"
         :class="iconeClasse"
         slate
         :faded="equipe"
@@ -487,7 +490,7 @@ export default {
         v-tooltip.top-end="'Content Templates'"
         :icon="equipe ? 'i-ph-whatsapp-logo' : 'i-lucide-file-text'"
         :aria-label="equipe ? undefined : $t('RAMON.CAIXA.MODELOS')"
-        :variant="iconButtonVariant"
+        variant="ghost"
         :class="iconeClasse"
         slate
         :faded="equipe"
@@ -592,7 +595,7 @@ export default {
           :class="[AVISO_TEXTO, TEXTO_META]"
         >
           <span class="i-lucide-lock size-3 shrink-0" aria-hidden="true" />
-          {{ $t('RAMON.CAIXA.SO_EQUIPE') }}
+          <span class="truncate">{{ $t('RAMON.CAIXA.SO_EQUIPE') }}</span>
         </span>
         <slot v-if="!isNote && !isEditorDisabled" name="chave" />
         <NextButton

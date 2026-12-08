@@ -160,6 +160,15 @@ describe('ReplyBottomPanel.vue (caixa)', () => {
     expect(w.emitted('selectWhatsappTemplate')).toHaveLength(1);
   });
 
+  it('janela fechada + caixa estreita: Modelos ficam na linha, fora do ⋯', () => {
+    const w = montar({
+      isEditorDisabled: true,
+      degraus: { modelosNoMais: true },
+    });
+    expect(icones(w)).toContain('i-lucide-file-text');
+    expect(w.find('[data-testid="caixa-mais"]').exists()).toBe(false);
+  });
+
   it('rotuloAcao chega aos botões da caixa como comRotulo', () => {
     const w = montar({ degraus: { rotuloAcao: true } });
     expect(
