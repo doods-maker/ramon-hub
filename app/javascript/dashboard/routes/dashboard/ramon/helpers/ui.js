@@ -176,6 +176,28 @@ export const SOMBRA_FLOAT =
 export const SOMBRA_COMPOSER =
   'shadow-[0_2px_8px_rgba(16,24,40,.04)] dark:shadow-none';
 
+// Automações (P16). Chip de 20 px (neutro = + bg-n-sunken text-n-slate-11).
+export const CHIP_20 =
+  'inline-flex h-5 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-md px-1.5 text-xs font-medium';
+// Chip neutro (bg-n-sunken): "vN", Rascunho, Só admin, Só leitura, caixas.
+export const CHIP_NEUTRO = `${CHIP_20} bg-n-sunken text-n-slate-11`;
+// Item de menu ⋯ (nó do quadro e lista de fluxos); ITEM_PERIGO = o "Excluir".
+const ITEM_BASE = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} hover:bg-n-hover ${FOCO_ANEL}`;
+export const ITEM_MENU = `${ITEM_BASE} text-n-slate-12`;
+export const ITEM_PERIGO = `${ITEM_BASE} text-[rgb(var(--ramon-perigo-texto))]`;
+// "+" redondo do quadro de automações (no meio do conector e no fim do passo).
+export const BOTAO_MAIS = `grid size-6 place-items-center rounded-full border border-n-weak bg-n-surface-2 text-n-slate-11 hover:border-n-strong hover:text-n-slate-12 ${FOCO_ANEL}`;
+// Campo com erro de validação: o contorno vira perigo.
+export const ERRO_CAMPO = '!outline-[rgb(var(--ramon-perigo-texto))]';
+// Rótulo de formulário do painel lateral: 12/500, 6 acima do controle.
+export const ROTULO_CAMPO =
+  'flex flex-col gap-1.5 text-xs font-medium text-n-slate-11';
+// Ajuda sob o campo.
+export const AJUDA_CAMPO = 'text-xs font-normal leading-4 text-n-slate-10';
+// Nó com erro selecionado: o erro vence o azul.
+export const ANEL_PERIGO =
+  'shadow-[0_0_0_4px_rgba(229,72,77,.12)] dark:shadow-[0_0_0_4px_rgba(229,72,77,.18)]';
+
 // Linha chave–valor: seções ATENDIMENTO/CASO do painel do lead e painel de
 // cliente ADVBOX. Valor vazio por extenso em text-n-slate-10 (sem "—").
 export const LINHA_DADO =

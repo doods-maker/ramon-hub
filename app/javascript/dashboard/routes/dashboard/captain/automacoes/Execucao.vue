@@ -9,8 +9,25 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
-import { AVISO, CHIP, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import { PASSOS, caminhoAceso, paraVueFlow, quando } from './fluxo';
+import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
+import {
+  AVISO,
+  CHIP_20,
+  CHIP_NEUTRO,
+  FOCO_ANEL,
+  TEXTO_META,
+  TEXTO_TITULO,
+  TOM,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  PASSOS,
+  caminhoAceso,
+  horaSegundos,
+  intervaloExecucao,
+  paraVueFlow,
+  quando,
+  tituloDoPasso,
+} from './fluxo';
 import Quadro from './Quadro.vue';
 
 defineOptions({ name: 'CaptainAutomacaoExecucao' });
@@ -33,11 +50,25 @@ const caminho = computed(() =>
   caminhoAceso(exec.value?.trilha, exec.value?.grafo)
 );
 const errosTrilha = computed(
-  () => new Set((exec.value?.trilha || []).filter(l => l.erro).map(l => l.no))
+  () =>
+    new Map(
+      (exec.value?.trilha || [])
+        .filter(l => l.erro)
+        .map(l => [l.no, (l.resumo || String(l.erro)).replace(/^erro: /, '')])
+    )
 );
-const saidasTomadas = computed(() =>
-  Object.fromEntries((exec.value?.trilha || []).map(l => [l.no, l.saida]))
+const horas = computed(
+  () =>
+    new Map(
+      (exec.value?.trilha || []).map(l => [
+        l.no,
+        { em: l.em, falhou: !!l.erro },
+      ])
+    )
 );
+const falhou = computed(() => exec.value?.status === 'falhou');
+// o motor não desfaz passos; em ensaio nada rodou de verdade
+const avisaNaoDesfaz = computed(() => falhou.value && !exec.value.ensaio);
 const atual = computed(() =>
   exec.value?.status === 'esperando' ? exec.value.no_atual : null
 );
@@ -54,7 +85,9 @@ onMounted(async () => {
     const acesas = caminhoAceso(e.data.trilha, e.data.grafo).setas;
     nodes.value = vf.nodes;
     edges.value = vf.edges.map(ed =>
-      acesas.has(ed.id) ? { ...ed, class: 'aceso' } : ed
+      acesas.has(ed.id)
+        ? { ...ed, data: { ...ed.data, seguido: true } }
+        : { ...ed, data: { ...ed.data, apagado: true } }
     );
   } catch (err) {
     erro.value = true;
@@ -66,16 +99,14 @@ const COR_STATUS = {
   esperando: TOM.amber,
   falhou: TOM.ruby,
   cancelada: TOM.slate,
-  rodando: TOM.blue,
+  rodando: TOM.slate,
 };
 const noDe = id => (exec.value?.grafo?.nos || []).find(n => n.id === id);
 const tituloLinha = linha => {
   if (linha.no === 'cancelado') return t(`${K}.EXECUCAO.CANCELADO`);
   const no = noDe(linha.no);
-  if (no?.config?.rotulo) return no.config.rotulo;
-  if (linha.tipo === 'gatilho')
-    return t(`${K}.GATILHOS.${no?.config?.tipo}`, t(`${K}.PASSOS.gatilho`));
-  return PASSOS[linha.tipo] ? t(`${K}.PASSOS.${linha.tipo}`) : linha.tipo;
+  if (!PASSOS[linha.tipo] && !no?.config?.rotulo) return linha.tipo;
+  return tituloDoPasso(linha.tipo, no?.config, t);
 };
 // gatilho: o resumo é a chave do gatilho — traduz, e some se repete o título
 const resumoLinha = linha => {
@@ -84,28 +115,30 @@ const resumoLinha = linha => {
   return rotulo === tituloLinha(linha) ? '' : rotulo;
 };
 const corLinha = linha => {
-  if (linha.erro) return 'bg-n-ruby-9';
+  if (linha.erro) return 'bg-[rgb(var(--ramon-perigo-texto))]';
   if (linha.no === 'cancelado') return 'bg-n-slate-8';
-  if (linha.tipo === 'esperar') return 'bg-n-amber-9';
-  return 'bg-n-teal-9';
+  if (linha.tipo === 'esperar') return 'bg-[rgb(var(--ramon-atencao-texto))]';
+  return 'bg-[rgb(var(--ramon-sucesso-texto))]';
 };
-const iniciais = nome =>
-  (nome || '?')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(p => p[0].toUpperCase())
-    .join('');
+const versaoRotulo = computed(() =>
+  exec.value.versao
+    ? t(`${K}.EXECUCAO.VERSAO`, { versao: exec.value.versao })
+    : t(`${K}.EXECUCAO.RASCUNHO`)
+);
+const tempo = computed(() =>
+  intervaloExecucao(exec.value.created_at, exec.value.updated_at)
+);
+const periodo = computed(() => t(`${K}.EXECUCAO.PERIODO`, tempo.value.comData));
 const intervalo = computed(() =>
   t(`${K}.EXECUCAO.INTERVALO`, {
-    versao: exec.value.versao
-      ? t(`${K}.EXECUCAO.VERSAO`, { versao: exec.value.versao })
-      : t(`${K}.EXECUCAO.RASCUNHO`),
-    inicio: quando(exec.value.created_at),
-    fim: quando(exec.value.updated_at),
+    versao: versaoRotulo.value,
+    ...tempo.value.soHora,
   })
 );
+const temErroNaTrilha = computed(() => errosTrilha.value.size > 0);
 
+const voltarLista = () =>
+  router.push(accountScopedRoute('captain_automacoes_index', {}));
 const voltarEditar = () =>
   router.push(
     accountScopedRoute('captain_automacoes_editor', { fluxoId: fluxoId.value })
@@ -131,31 +164,51 @@ const verConversa = () =>
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full bg-n-surface-1">
+  <section class="flex h-full w-full flex-col bg-n-canvas">
     <div
-      class="flex h-14 shrink-0 items-center gap-2.5 border-b border-n-weak pl-5 pr-4"
+      class="flex h-[52px] shrink-0 items-center gap-2 border-b border-n-weak px-4"
     >
       <button
         type="button"
-        class="flex items-center gap-1 text-[13px] text-n-slate-10 hover:text-n-slate-12"
-        @click="voltarEditar"
+        data-testid="voltar-lista"
+        :class="FOCO_ANEL"
+        class="-ml-1 inline-flex h-7 items-center gap-0.5 rounded-md pl-0.5 pr-1.5 text-[13px] font-medium text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12"
+        @click="voltarLista"
       >
-        <i class="i-lucide-chevron-left size-4" />
-        {{ fluxo?.nome }}
+        <i class="i-lucide-chevron-left size-4 text-n-slate-10" />
+        {{ t(`${K}.EDITOR.VOLTAR`) }}
       </button>
+      <span class="mx-1 h-5 w-px shrink-0 bg-n-weak" />
       <template v-if="exec">
-        <h1 class="text-[15px] font-semibold text-n-slate-12">
+        <h1 :class="TEXTO_TITULO" class="shrink-0 text-n-slate-12">
           {{ t(`${K}.EXECUCAO.TITULO`, { id: exec.id }) }}
         </h1>
-        <span :class="[CHIP, COR_STATUS[exec.status]]" class="font-mono">{{
-          t(`${K}.STATUS.${exec.status}`)
+        <span :class="[CHIP_20, COR_STATUS[exec.status]]" class="font-mono">
+          <i v-if="falhou" class="i-lucide-circle-x size-3" />
+          {{ t(`${K}.STATUS.${exec.status}`) }}
+        </span>
+        <span
+          :class="CHIP_NEUTRO"
+          class="font-mono"
+          :title="t(`${K}.EXECUCAO.VERSAO_DICA`)"
+          >{{ versaoRotulo }}</span
+        >
+        <span class="font-mono text-xs tabular-nums text-n-slate-10">{{
+          periodo
         }}</span>
-        <span v-if="exec.ensaio" :class="[CHIP, TOM.iris]" class="font-mono">{{
+        <span :class="CHIP_NEUTRO" :title="t(`${K}.EXECUCAO.SO_LEITURA_DICA`)">
+          <i class="i-lucide-eye size-3" />
+          {{ t(`${K}.EXECUCAO.SO_LEITURA`) }}
+        </span>
+        <span v-if="exec.ensaio" :class="[CHIP_20, TOM.iris]">{{
           t(`${K}.EXECUCAO.ENSAIO`)
         }}</span>
       </template>
+      <span class="grow" />
+      <span v-if="fluxo" class="truncate text-xs text-n-slate-10">{{
+        fluxo.nome
+      }}</span>
       <Button
-        class="ml-auto"
         data-testid="voltar-editar"
         outline
         slate
@@ -179,18 +232,18 @@ const verConversa = () =>
           :acesos="caminho.nos"
           :atual="atual"
           :erros="errosTrilha"
-          :saidas-tomadas="saidasTomadas"
+          :horas="horas"
         />
       </div>
 
       <aside
-        class="flex w-[340px] shrink-0 flex-col border-l border-n-weak bg-n-solid-1"
+        class="flex w-[340px] shrink-0 flex-col border-l border-n-weak bg-n-surface-2"
       >
         <div
           class="flex items-center gap-2.5 border-b border-n-weak px-4 py-3.5"
         >
           <span
-            class="grid size-7 place-items-center rounded-lg"
+            class="grid size-8 place-items-center rounded-lg"
             :class="TOM.teal"
           >
             <i class="i-lucide-route size-4" />
@@ -199,7 +252,7 @@ const verConversa = () =>
             <b class="block text-sm font-semibold text-n-slate-12">{{
               t(`${K}.EXECUCAO.CAMINHO`)
             }}</b>
-            <span class="font-mono text-xs text-n-slate-10">{{
+            <span class="font-mono text-xs tabular-nums text-n-slate-10">{{
               intervalo
             }}</span>
           </div>
@@ -209,20 +262,15 @@ const verConversa = () =>
           <div
             class="mb-4 flex items-center gap-2.5 rounded-xl border border-n-weak px-3 py-2.5"
           >
-            <span
-              class="grid size-7 place-items-center rounded-full bg-n-alpha-2 text-[11px] font-semibold text-n-slate-12"
-            >
-              {{ iniciais(exec.alvo_nome) }}
-            </span>
+            <AvatarIniciais :nome="exec.alvo_nome" :tamanho="28" />
             <div class="min-w-0">
-              <b
-                class="block truncate text-[13.5px] font-medium text-n-slate-12"
-              >
+              <b class="block truncate text-[13px] font-medium text-n-slate-12">
                 {{ exec.alvo_nome }}
               </b>
               <span
                 v-if="exec.lead_id || exec.conversation_display_id"
-                class="text-xs text-n-slate-11"
+                :class="TEXTO_META"
+                class="text-n-slate-10"
               >
                 {{
                   exec.lead_id
@@ -252,25 +300,42 @@ const verConversa = () =>
               class="relative pb-4 pl-6 last:pb-0"
             >
               <span
-                class="absolute left-[5px] top-1.5 size-[9px] rounded-full"
+                class="absolute left-1 top-[5px] size-2.5 rounded-full"
                 :class="corLinha(linha)"
               />
               <span
-                v-if="i < exec.trilha.length - 1"
-                class="absolute bottom-0 left-[9px] top-[18px] w-px bg-n-slate-6"
+                v-if="i < exec.trilha.length - 1 || falhou"
+                class="absolute bottom-px left-[8.5px] top-[19px] w-px bg-n-strong"
               />
-              <span class="float-right font-mono text-xs text-n-slate-10">{{
-                quando(linha.em)
-              }}</span>
+              <span
+                class="float-right ml-2 font-mono text-xs leading-5 tabular-nums text-n-slate-10"
+                >{{ horaSegundos(linha.em) }}</span
+              >
               <b class="text-[13px] font-medium text-n-slate-12">{{
                 tituloLinha(linha)
               }}</b>
               <p
                 v-if="resumoLinha(linha)"
-                class="mt-0.5 text-[12.5px] text-n-slate-11"
-                :class="linha.erro ? 'text-n-ruby-11' : ''"
+                class="mt-0.5"
+                :class="[
+                  TEXTO_META,
+                  linha.erro
+                    ? 'text-[rgb(var(--ramon-perigo-texto))]'
+                    : 'text-n-slate-11',
+                ]"
               >
                 {{ resumoLinha(linha) }}
+              </p>
+            </li>
+            <li v-if="falhou" data-testid="trilha-fim" class="relative pl-6">
+              <span
+                class="absolute left-1 top-[5px] size-2.5 rounded-full bg-n-solid-1 shadow-[inset_0_0_0_1.5px_rgb(var(--border-strong))]"
+              />
+              <b class="text-[13px] font-medium text-n-slate-10">{{
+                t(`${K}.EXECUCAO.FIM`)
+              }}</b>
+              <p :class="TEXTO_META" class="mt-0.5 text-n-slate-10">
+                {{ t(`${K}.EXECUCAO.NAO_CHEGOU`) }}
               </p>
             </li>
           </ol>
@@ -286,19 +351,30 @@ const verConversa = () =>
               })
             }}
           </p>
-          <p v-if="exec.erro" :class="[AVISO, TOM.ruby]" class="mt-4">
+          <p
+            v-if="avisaNaoDesfaz"
+            :class="TEXTO_META"
+            class="mt-4 rounded-lg bg-n-sunken px-2.5 py-2 text-n-slate-11"
+          >
+            {{ t(`${K}.EXECUCAO.NAO_DESFAZ`) }}
+          </p>
+          <p
+            v-if="exec.erro && !temErroNaTrilha"
+            :class="[AVISO, TOM.ruby]"
+            class="mt-4"
+          >
             {{ t(`${K}.EXECUCAO.ERRO`, { erro: exec.erro }) }}
           </p>
         </div>
 
         <div
           v-if="exec.conversation_display_id"
-          class="border-t border-n-weak px-4 py-3"
+          class="border-t border-n-weak px-3 py-2"
         >
           <Button
-            outline
+            ghost
             slate
-            sm
+            xs
             icon="i-lucide-message-square"
             :label="t(`${K}.EXECUCAO.VER_CONVERSA`)"
             @click="verConversa"

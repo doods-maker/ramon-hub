@@ -7,7 +7,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import {
   CAMPO,
   CHIP,
-  ROTULO,
+  ROTULO_CAMPO,
   SELECT,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -55,7 +55,7 @@ const remover = i =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <label :class="ROTULO">
+    <label :class="ROTULO_CAMPO">
       {{ t(`${K}.PAINEL.CAMPO_ESCOLHA`) }}
       <select
         :class="SELECT"
@@ -73,7 +73,7 @@ const remover = i =>
       :key="caso.chave"
       class="flex flex-col gap-2 border-t border-n-weak pt-3"
     >
-      <label :class="ROTULO">
+      <label :class="ROTULO_CAMPO">
         {{ t(`${K}.PAINEL.ROTULO_CASO`) }}
         <input
           :class="CAMPO"
@@ -81,7 +81,7 @@ const remover = i =>
           @input="mudaCaso(i, 'rotulo', $event.target.value)"
         />
       </label>
-      <label :class="ROTULO">
+      <label :class="ROTULO_CAMPO">
         {{ t(`${K}.PAINEL.VALORES`) }}
         <input
           v-model="novos[caso.chave]"

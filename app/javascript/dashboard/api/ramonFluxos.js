@@ -25,8 +25,8 @@ class RamonFluxosAPI extends ApiClient {
     return axios.get(`${this.url}/opcoes_advbox`);
   }
 
-  execucoes(id) {
-    return axios.get(`${this.url}/${id}/execucoes`);
+  execucoes(id, params = {}) {
+    return axios.get(`${this.url}/${id}/execucoes`, { params });
   }
 
   execucao(id, execId) {

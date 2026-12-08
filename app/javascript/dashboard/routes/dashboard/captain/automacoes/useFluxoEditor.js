@@ -15,6 +15,8 @@ export const useFluxoEditor = () => {
   const salvando = ref(false);
   const errosServidor = ref([]);
   const mostrarErros = ref(false);
+  const erroAutosave = ref(false);
+  const jsonPublicado = ref(null); // desenho no instante da última publicação desta sessão
   let fila = Promise.resolve();
   let timer = null;
 
@@ -38,6 +40,17 @@ export const useFluxoEditor = () => {
       )
   );
 
+  // Indicador do cabeçalho: falha do autosave vira 'erro' até um save dar certo (nunca "Salvo" mentiroso).
+  const estadoSalvo = computed(() => {
+    if (salvando.value) return 'salvando';
+    if (erroAutosave.value && sujo.value) return 'erro';
+    return sujo.value ? 'salvando' : 'salvo';
+  });
+  const estadoRascunho = computed(() => {
+    if (!fluxo.value?.versao) return 'nunca';
+    return jsonPublicado.value === json.value ? 'publicado' : 'rascunho';
+  });
+
   const carregar = async id => {
     const { data } = await RamonFluxosAPI.show(id);
     const vf = paraVueFlow(data.rascunho);
@@ -45,6 +58,10 @@ export const useFluxoEditor = () => {
     nodes.value = vf.nodes;
     edges.value = vf.edges;
     salvo.value = JSON.stringify(deVueFlow(vf.nodes, vf.edges));
+    jsonPublicado.value = null;
+    erroAutosave.value = false;
+    // nunca publicado: o erro é o motivo de não poder ligar, então já aparece
+    mostrarErros.value = !data.versao;
   };
 
   const recarregarMeta = async () => {
@@ -61,6 +78,7 @@ export const useFluxoEditor = () => {
         rascunho: JSON.parse(enviado),
       });
       salvo.value = enviado;
+      erroAutosave.value = false;
     } finally {
       salvando.value = false;
     }
@@ -72,11 +90,17 @@ export const useFluxoEditor = () => {
     return fila;
   };
   // ponytail: debounce na mão (o @vueuse/core 12 resolve outra cópia do vue e o watch dele não dispara);
-  // falha do autosave fica quieta (sujo continua true) — publicar/ensaiar salvam de novo e mostram o erro
+  // falha do autosave só acende o indicador (sujo continua true) — publicar/ensaiar salvam de novo e mostram o erro
   watch(json, () => {
     errosServidor.value = [];
     clearTimeout(timer);
-    timer = setTimeout(() => salvar().catch(() => {}), 1000);
+    timer = setTimeout(
+      () =>
+        salvar().catch(() => {
+          erroAutosave.value = true;
+        }),
+      1000
+    );
   });
   // saiu da tela: o autosave pendente morre aqui (o Editor salva na saída se ainda estiver sujo)
   if (getCurrentScope()) onScopeDispose(() => clearTimeout(timer));
@@ -93,6 +117,7 @@ export const useFluxoEditor = () => {
     await salvar();
     try {
       const { data } = await RamonFluxosAPI.publicar(fluxo.value.id);
+      jsonPublicado.value = salvo.value;
       await recarregarMeta();
       mostrarErros.value = false;
       return data.versao;
@@ -122,6 +147,8 @@ export const useFluxoEditor = () => {
     desenho,
     sujo,
     salvando,
+    estadoSalvo,
+    estadoRascunho,
     errosFront,
     errosServidor,
     mostrarErros,

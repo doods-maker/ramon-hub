@@ -1,6 +1,9 @@
 import { mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import en from 'dashboard/i18n/locale/en/ramon.json';
 import PainelPasso from '../PainelPasso.vue';
+
+const F = en.CAPTAIN_RAMON.FLUXOS;
 
 const store = createStore({
   modules: {
@@ -42,7 +45,102 @@ const montar = no =>
     global: { plugins: [store] },
   });
 
+const montarCom = props =>
+  mount(PainelPasso, {
+    props: { erros: [], ...props },
+    global: { plugins: [store] },
+  });
+
 describe('PainelPasso', () => {
+  it('cabeçalho: bloco 32 na cor do tipo, nome do tipo, "categoria · passo N" e X que fecha', async () => {
+    const w = montarCom({
+      no: {
+        id: 'n3',
+        data: { tipo: 'rascunho_texto', config: { texto: 'Oi' } },
+      },
+    });
+    expect(w.text()).toContain(F.PASSOS.rascunho_texto);
+    expect(w.text()).toContain(`${F.CABECALHO.rascunho_texto} · step 3`);
+    expect(w.get('[data-testid="painel-icone"]').classes()).toEqual(
+      expect.arrayContaining(['size-8', 'rounded-lg'])
+    );
+    await w.get('[data-testid="painel-fechar"]').trigger('click');
+    expect(w.emitted('fechar')).toHaveLength(1);
+  });
+
+  it('variáveis: as 5 do mockup e "+22 variáveis" mostra o resto; a ajuda vem antes dos chips', async () => {
+    const w = montarCom({
+      no: { id: 'n3', data: { tipo: 'rascunho_texto', config: { texto: '' } } },
+    });
+    ['nome', 'nome_completo', 'responsavel', 'tese', 'etapa'].forEach(v =>
+      expect(w.find(`[data-testid="var-${v}"]`).exists()).toBe(true)
+    );
+    expect(w.find('[data-testid="var-telefone"]').exists()).toBe(false);
+    expect(w.get('[data-testid="mais-variaveis"]').text()).toBe(
+      '+22 variables'
+    );
+    await w.get('[data-testid="mais-variaveis"]').trigger('click');
+    expect(w.find('[data-testid="var-telefone"]').exists()).toBe(true);
+    expect(w.html().indexOf(F.PAINEL.VARIAVEIS_AJUDA)).toBeLessThan(
+      w.html().indexOf('data-testid="var-nome"')
+    );
+  });
+
+  it('prévia "Como chega na conversa": só no rascunho com texto fixo, com o texto e os botões inertes', () => {
+    const w = montarCom({
+      no: {
+        id: 'n3',
+        data: { tipo: 'rascunho_texto', config: { texto: 'Oi, {nome}!' } },
+      },
+    });
+    const p = w.get('[data-testid="previa-rascunho"]');
+    expect(p.text()).toContain('Draft · Automation');
+    expect(p.text()).toContain('Oi, {nome}!');
+    const botoes = p.findAll('button');
+    expect(botoes.map(b => b.text())).toEqual(['Discard', 'Put in reply']);
+    botoes.forEach(b => expect(b.attributes('tabindex')).toBe('-1'));
+    expect(
+      montarCom({
+        no: {
+          id: 'n4',
+          data: { tipo: 'nota_privada', config: { texto: 'x' } },
+        },
+      })
+        .find('[data-testid="previa-rascunho"]')
+        .exists()
+    ).toBe(false);
+  });
+
+  it('erro: caixa vermelha (role alert) com o 1º erro em negrito + frase; o campo com erro fica inválido com ajuda', () => {
+    const w = montarCom({
+      no: { id: 'n5', data: { tipo: 'mover_etapa', config: {} } },
+      erros: ['Missing the stage.'],
+      camposComErro: new Set(['etapa_id']),
+      publicado: false,
+    });
+    const alerta = w.get('[role="alert"]');
+    expect(alerta.get('b').text()).toBe('Missing the stage.');
+    expect(alerta.text()).toContain(
+      'Meanwhile the flow cannot be published or turned on.'
+    );
+    const select = w.get('select');
+    expect(select.attributes('aria-invalid')).toBe('true');
+    expect(w.get(`#${select.attributes('aria-describedby')}`).text()).toBe(
+      'Choose the stage.'
+    );
+  });
+
+  it('erro num fluxo publicado: a frase fala só do rascunho', () => {
+    const w = montarCom({
+      no: { id: 'n5', data: { tipo: 'mover_etapa', config: {} } },
+      erros: ['Missing the stage.'],
+      publicado: true,
+    });
+    expect(w.get('[role="alert"]').text()).toContain(
+      'Meanwhile the draft cannot be published.'
+    );
+  });
+
   it('rascunho: avisa que sai como rascunho e edita o texto', async () => {
     const wrapper = montar({
       id: 'n2',
@@ -418,5 +516,82 @@ describe('PainelPasso', () => {
       .map(o => o.attributes('value'))
       .filter(Boolean);
     expect(opcoes).toEqual(['resumo_do_dia']);
+  });
+});
+
+describe('PainelPasso — texto inválido não derruba o resto da cadeia', () => {
+  const comErro = (tipo, config) =>
+    montarCom({
+      no: { id: 'n4', data: { tipo, config } },
+      camposComErro: new Set(['texto']),
+    });
+  it('rascunho_texto com erro em texto ainda mostra o textarea e a prévia', () => {
+    const w = comErro('rascunho_texto', { texto: 'Oi' });
+    expect(w.find('textarea').exists()).toBe(true);
+    expect(w.find('[data-testid="previa-rascunho"]').exists()).toBe(true);
+  });
+  it('avisar_sino com erro em texto ainda mostra o campo de texto', () => {
+    expect(comErro('avisar_sino', {}).find('textarea').exists()).toBe(true);
+  });
+  it('prévia não aparece com texto só de espaços', () => {
+    expect(
+      comErro('rascunho_texto', { texto: '   ' })
+        .find('[data-testid="previa-rascunho"]')
+        .exists()
+    ).toBe(false);
+  });
+});
+
+describe('PainelPasso — limite por dia', () => {
+  const GATILHO = {
+    id: 'n1',
+    data: { tipo: 'gatilho', config: { tipo: 'manual' } },
+  };
+  it('gatilho: "Limite por dia" depois dos campos do gatilho, com Hoje: 7 de 20 e as duas ajudas', () => {
+    const w = montarCom({ no: GATILHO, limite: { limite: 20, hoje: 7 } });
+    const campo = w.get('[data-testid="limite-dia"]');
+    expect(campo.element.value).toBe('20');
+    expect(w.text()).toContain('Daily limit');
+    expect(w.text()).toContain('Today: 7 of 20');
+    expect(w.text()).toContain('Empty = no limit.');
+    expect(w.text()).toContain('without publishing');
+    expect(campo.attributes('aria-describedby').split(' ')).toHaveLength(2);
+  });
+  it('mudar emite update:limite (30; vazio = null); 0 não emite e o campo volta a 20', async () => {
+    const w = montarCom({ no: GATILHO, limite: { limite: 20, hoje: 7 } });
+    const campo = w.get('[data-testid="limite-dia"]');
+    await campo.setValue('30'); // setValue já dispara input + change
+    await campo.setValue(''); // setValue já dispara input + change
+    expect(w.emitted('update:limite')).toEqual([[30], [null]]);
+    await campo.setValue('0'); // setValue já dispara input + change
+    expect(w.emitted('update:limite')).toHaveLength(2);
+    expect(campo.element.value).toBe('20');
+  });
+  it('"Só nestas caixas" em linhas de 32 com o ícone da caixa (pele .marcas)', () => {
+    const w = montarCom({
+      no: {
+        id: 'n1',
+        data: { tipo: 'gatilho', config: { tipo: 'conversa_criada' } },
+      },
+      limite: null,
+    });
+    const linha = w.get('[data-testid="marca-7"]');
+    expect(linha.classes()).toEqual(
+      expect.arrayContaining(['h-8', 'rounded-md'])
+    );
+    expect(linha.find('.i-lucide-inbox').exists()).toBe(true);
+  });
+  it('sem limite: "Hoje: 7" sem "de"; passo que não é gatilho não tem o bloco', () => {
+    expect(
+      montarCom({ no: GATILHO, limite: { limite: null, hoje: 7 } }).text()
+    ).toContain('Today: 7');
+    expect(
+      montarCom({
+        no: { id: 'n2', data: { tipo: 'nota_privada', config: {} } },
+        limite: { limite: 20, hoje: 7 },
+      })
+        .find('[data-testid="limite-dia"]')
+        .exists()
+    ).toBe(false);
   });
 });

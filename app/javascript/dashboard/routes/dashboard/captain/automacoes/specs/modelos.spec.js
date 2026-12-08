@@ -18,7 +18,10 @@ describe('modelos prontos', () => {
     (_chave, modelo) => {
       expect(validar(modelo.desenho)).toEqual([]);
       const { nodes, edges } = paraVueFlow(modelo.desenho);
-      expect(deVueFlow(nodes, edges)).toEqual(modelo.desenho);
+      const { nos, setas } = deVueFlow(nodes, edges);
+      const semPos = l => l.map(({ posicao, ...n }) => n);
+      expect(semPos(nos)).toEqual(semPos(modelo.desenho.nos));
+      expect(setas).toEqual(modelo.desenho.setas);
     }
   );
 

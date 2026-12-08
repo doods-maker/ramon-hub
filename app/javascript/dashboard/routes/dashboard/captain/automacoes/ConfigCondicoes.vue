@@ -7,7 +7,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
   CAMPO,
-  ROTULO,
+  ROTULO_CAMPO,
   SELECT,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { ROTULO_PRIORIDADE } from 'dashboard/routes/dashboard/ramon/helpers/prioridade';
@@ -61,7 +61,7 @@ const remover = i =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <label :class="ROTULO">
+    <label :class="ROTULO_CAMPO">
       {{ t(`${K}.PAINEL.JUNCAO`) }}
       <select
         :class="SELECT"

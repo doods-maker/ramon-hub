@@ -3,7 +3,10 @@
 // Sem as chaves vale o padrão (seg–sex, 8h–18h). Serve ao "Se → agora é horário comercial" e ao "Esperar até o horário".
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ROTULO, SELECT } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  ROTULO_CAMPO,
+  SELECT,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { JANELA_PADRAO } from './fluxo';
 
 const props = defineProps({ config: { type: Object, required: true } });
@@ -38,7 +41,7 @@ const marcaDia = (d, ligado) =>
 
 <template>
   <div class="flex flex-col gap-2">
-    <span :class="ROTULO">{{ t(`${K}.JANELA_DIAS`) }}</span>
+    <span :class="ROTULO_CAMPO">{{ t(`${K}.JANELA_DIAS`) }}</span>
     <div class="flex flex-wrap gap-3 text-[13px] text-n-slate-12">
       <label v-for="d in DIAS" :key="d" class="flex items-center gap-1">
         <input
@@ -52,7 +55,7 @@ const marcaDia = (d, ligado) =>
       </label>
     </div>
     <div class="grid grid-cols-2 gap-2">
-      <label :class="ROTULO">
+      <label :class="ROTULO_CAMPO">
         {{ t(`${K}.JANELA_INICIO`) }}
         <select
           data-testid="janela-inicio"
@@ -65,7 +68,7 @@ const marcaDia = (d, ligado) =>
           </option>
         </select>
       </label>
-      <label :class="ROTULO">
+      <label :class="ROTULO_CAMPO">
         {{ t(`${K}.JANELA_FIM`) }}
         <select
           data-testid="janela-fim"

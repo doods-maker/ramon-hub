@@ -1,73 +1,169 @@
 <script setup>
-// Um passo no quadro (mockup .no): ícone colorido por categoria, título,
-// detalhe, selo "sai como rascunho"; porta de entrada em cima e uma porta de
-// saída por saída possível (sim/não, um por caso + outro) embaixo.
-import { computed, nextTick, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+// Um passo no quadro (mockup .no / .ramo-no): bloco de ícone na cor do tipo,
+// título, detalhe, aviso de rascunho, erro com texto e hora da execução.
+// Cheio = 440; compacto (ramo lateral, sem filhos) = 204. Alça de entrada em
+// cima; saída de eixo no meio do pé; saídas laterais à direita.
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useI18n, I18nT } from 'vue-i18n';
+import { onClickOutside } from '@vueuse/core';
 import { Handle, Position, useVueFlow } from '@vue-flow/core';
 import { useMapGetter } from 'dashboard/composables/store';
-import { CHIP, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import { PASSOS, gatilhoInfo, saidasDe } from './fluxo';
+import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
+import { DEFAULT_STAGE_COLOR } from 'dashboard/routes/dashboard/ramon/helpers/stage';
+import {
+  ANEL,
+  ANEL_PERIGO,
+  BOTAO_MAIS,
+  CHIP_20,
+  CHIP_NEUTRO,
+  FOCO_ANEL,
+  ITEM_MENU,
+  ITEM_PERIGO,
+  MENU,
+  RAIO_MEDIO,
+  SOBRESCRITO,
+  SOMBRA_XS,
+  TEXTO_META,
+  TEXTO_NOME,
+  TEXTO_UI,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  PASSOS,
+  SEM_VALOR,
+  classeBlocoIcone,
+  corDoPasso,
+  horaSegundos,
+  iconeDoPasso,
+  ladoDaSaida,
+  rotuloDaSaida,
+  saidasDe,
+  tituloDoPasso,
+} from './fluxo';
 
 const props = defineProps({
   id: { type: String, required: true },
   tipo: { type: String, required: true },
   config: { type: Object, default: () => ({}) },
-  estado: { type: String, default: '' },
+  estado: { type: String, default: '' }, // execução: ''|'aceso'|'atual'|'apagado'
+  selecionado: { type: Boolean, default: false },
+  erro: { type: String, default: '' },
+  secao: { type: Object, default: null }, // valor de secoesDoQuadro
+  limite: { type: Object, default: null }, // { limite, hoje }, só o gatilho
+  rodou: { type: Object, default: null }, // { em: iso, falhou }
   somenteLeitura: { type: Boolean, default: false },
   folha: { type: Boolean, default: false },
-  saidaTomada: { type: String, default: null },
+  entrando: { type: Boolean, default: false },
 });
-const emit = defineEmits(['adicionar']);
+const emit = defineEmits(['adicionar', 'configurar', 'duplicar', 'excluir']);
 
 const K = 'CAPTAIN_RAMON.FLUXOS';
 const { t } = useI18n();
 const etapas = useMapGetter('leadConfig/getStages');
 const caixas = useMapGetter('inboxes/getInboxes');
+const etiquetas = useMapGetter('labels/getLabels');
+const agentes = useMapGetter('agents/getAgents');
+const times = useMapGetter('teams/getTeams');
 
-const MOLDURA = {
-  '': 'border-n-weak hover:border-n-slate-8',
-  selecionado: 'border-n-blue-9 ring-4 ring-n-blue-9/10',
-  erro: 'border-n-ruby-9 ring-4 ring-n-ruby-9/10',
-  aceso: 'border-n-teal-9',
-  atual: 'border-n-amber-9 ring-4 ring-n-amber-9/10',
-  apagado: 'border-n-weak opacity-40',
+const BORDA = {
+  '': 'border-n-weak hover:border-n-strong',
+  atual: 'border-[rgb(var(--ramon-atencao-texto))]',
 };
 const PORTA =
-  '!h-2.5 !w-2.5 !min-h-0 !min-w-0 !rounded-full !border-2 !border-n-slate-7 !bg-n-solid-1';
+  '!size-2 !min-h-0 !min-w-0 !rounded-full !border !border-n-strong !bg-n-solid-1';
+const PONTO = '·';
+const PILULA = `${CHIP_20} ramon-stage-pill border`;
 
 const gatilho = computed(() => props.tipo === 'gatilho');
-const info = computed(() => PASSOS[props.tipo] || PASSOS.parar);
-const icone = computed(() =>
-  gatilho.value
-    ? gatilhoInfo(props.config.tipo)?.icone || info.value.icone
-    : info.value.icone
-);
+const compacto = computed(() => !!props.secao?.compacto);
 const saidas = computed(() => saidasDe(props.tipo, props.config));
+const lateral = computed(() =>
+  saidas.value.filter(s => ladoDaSaida(props.tipo, props.config, s) === 'lado')
+);
 // porta nova/apagada (casos do escolha): o Vue Flow remede as portas do passo
 const { updateNodeInternals } = useVueFlow();
 watch(
   () => saidas.value.join(),
   () => nextTick(() => updateNodeInternals([props.id]))
 );
-const titulo = computed(() => {
-  if (props.config.rotulo) return props.config.rotulo;
-  if (gatilho.value)
-    return props.config.tipo
-      ? t(`${K}.GATILHOS.${props.config.tipo}`)
-      : t(`${K}.PASSOS.gatilho`);
-  return t(`${K}.PASSOS.${props.tipo}`);
+
+// entrada do passo recém-inserido: sobe e aparece; o reduced-motion zera a duração
+const visivel = ref(!props.entrando);
+onMounted(() => {
+  if (props.entrando)
+    requestAnimationFrame(() => {
+      visivel.value = true;
+    });
 });
 
-const nomes = (lista, ids, campo = 'name') =>
-  lista
+const moldura = computed(() => {
+  const m = [
+    props.erro
+      ? 'border-[rgb(var(--ramon-perigo-texto))]'
+      : (props.selecionado && 'border-n-brand') ||
+        BORDA[props.estado] ||
+        BORDA[''],
+  ];
+  if (props.selecionado) m.push(props.erro ? ANEL_PERIGO : ANEL);
+  if (props.estado === 'apagado') m.push('opacity-[.35]');
+  if (props.entrando && !visivel.value) m.push('opacity-0 translate-y-2');
+  return m;
+});
+
+const porId = (lista, id) =>
+  (lista.value || []).find(x => String(x.id) === String(id));
+const nomes = (lista, ids) =>
+  (lista.value || [])
     .filter(x => (ids || []).includes(x.id))
-    .map(x => x[campo])
+    .map(x => x.name)
     .join(', ');
 const curto = texto =>
   texto && texto.length > 48 ? `${texto.slice(0, 47)}…` : texto || '';
 
-const detalhe = computed(() => {
+const acao = computed(() =>
+  props.tipo === 'acao_chatwoot' && props.config.acoes?.length === 1
+    ? props.config.acoes[0]
+    : null
+);
+const condicao = computed(() =>
+  props.tipo === 'se' && props.config.condicoes?.length === 1
+    ? props.config.condicoes[0]
+    : null
+);
+
+const titulo = computed(() => tituloDoPasso(props.tipo, props.config, t));
+
+// chip de etiqueta/etapa com a cor dela; valor que não existe vira texto
+const chipDe = (achado, texto) => ({
+  texto: achado?.title || achado?.name || texto,
+  cor: achado ? achado.color || DEFAULT_STAGE_COLOR : null,
+});
+const etiquetaPorTitulo = valor => {
+  const l = (etiquetas.value || []).find(
+    x => x.title === valor || String(x.id) === String(valor)
+  );
+  return chipDe(l, valor);
+};
+const etapaPorValor = valor => {
+  const e =
+    porId(etapas, valor) || (etapas.value || []).find(x => x.name === valor);
+  return chipDe(e, valor);
+};
+
+// gatilhos que não têm filtro de caixa (o detalhe é outro)
+const GATILHOS_SEM_CAIXA = [
+  'horario_conta',
+  'relogio',
+  'lead_parado',
+  'evento_advbox',
+  'lead_mudou_etapa',
+];
+const caixasDoGatilho = computed(() => {
+  const c = props.config;
+  if (!gatilho.value || GATILHOS_SEM_CAIXA.includes(c.tipo)) return [];
+  return (caixas.value || []).filter(x => (c.caixa_ids || []).includes(x.id));
+});
+
+function detalheTexto() {
   const c = props.config;
   switch (props.tipo) {
     case 'gatilho':
@@ -84,20 +180,17 @@ const detalhe = computed(() => {
           (c.regras || []).map(r => t(`${K}.REGRAS_ADVBOX.${r}`)).join(', ') ||
           t(`${K}.NO.QUALQUER_EVENTO`)
         );
-      if (c.tipo === 'lead_mudou_etapa') {
+      if (c.tipo === 'lead_mudou_etapa')
         return c.para_etapa_ids?.length
-          ? t(`${K}.NO.PARA`, { etapas: nomes(etapas.value, c.para_etapa_ids) })
+          ? t(`${K}.NO.PARA`, { etapas: nomes(etapas, c.para_etapa_ids) })
           : t(`${K}.NO.QUALQUER_ETAPA`);
-      }
-      return c.caixa_ids?.length
-        ? t(`${K}.NO.CAIXAS`, { caixas: nomes(caixas.value, c.caixa_ids) })
-        : '';
+      return '';
     case 'se':
       return t(`${K}.NO.CONDICOES`, { n: (c.condicoes || []).length });
-    case 'escolha':
-      return c.campo ? t(`${K}.CAMPOS.${c.campo}`) : '';
-    case 'mover_etapa':
-      return nomes(etapas.value, [c.etapa_id]);
+    case 'mover_etapa': {
+      const nome = nomes(etapas, [c.etapa_id]);
+      return nome ? t(`${K}.NO.PARA`, { etapas: nome }) : '';
+    }
     case 'criar_tarefa':
       return curto(c.titulo);
     case 'esperar': {
@@ -132,101 +225,352 @@ const detalhe = computed(() => {
     case 'rotina':
       return c.rotina ? t(`${K}.ROTINAS.${c.rotina}`) : '';
     case 'parar':
-      return '';
+      return t(
+        `${K}.NO.${props.secao?.secao === 'OUTRO' ? 'PARAR_OUTRO' : 'PARAR'}`
+      );
     default:
       return curto(c.texto);
   }
+}
+
+// Detalhe rico (chips/avatar) ou texto; o `tipo` do retorno escolhe o bloco no template
+const detalhe = computed(() => {
+  const c = props.config;
+  if (caixasDoGatilho.value.length)
+    return {
+      tipo: 'caixas',
+      texto: t(
+        `${K}.NO.${caixasDoGatilho.value.length > 1 ? 'SO_NAS_CAIXAS' : 'SO_NA_CAIXA'}`
+      ),
+      itens: caixasDoGatilho.value.map(x => x.name),
+    };
+  if (condicao.value) {
+    const { campo, operador, valor } = condicao.value;
+    const op = t(`${K}.OPERADORES.${operador}`);
+    if (SEM_VALOR.includes(operador) || valor === undefined || valor === '')
+      return { tipo: 'texto', texto: op };
+    if (campo === 'etiquetas')
+      return { tipo: 'chip', texto: op, chip: etiquetaPorTitulo(valor) };
+    if (campo === 'etapa')
+      return { tipo: 'chip', texto: op, chip: etapaPorValor(valor) };
+    return { tipo: 'texto', texto: `${op} ${valor}` };
+  }
+  if (props.tipo === 'escolha' && c.campo)
+    return {
+      tipo: 'escolha',
+      campo: t(`${K}.CAMPOS.${c.campo}`),
+      casos: t(`${K}.NO.CASOS`, { n: (c.casos || []).length }),
+    };
+  if (acao.value) {
+    const [p] = acao.value.action_params || [];
+    if (acao.value.action_name === 'assign_agent') {
+      const nome = porId(agentes, p)?.name;
+      return nome
+        ? { tipo: 'pessoa', nome }
+        : { tipo: 'vazio', texto: t(`${K}.NO.NINGUEM`) };
+    }
+    if (['add_label', 'remove_label'].includes(acao.value.action_name))
+      return {
+        tipo: 'chips',
+        chips: (acao.value.action_params || []).map(etiquetaPorTitulo),
+      };
+    if (acao.value.action_name === 'assign_team')
+      return { tipo: 'texto', texto: porId(times, p)?.name || '' };
+  }
+  return { tipo: 'texto', texto: detalheTexto() };
 });
 
-const rotuloSaida = saida => {
-  if (['sim', 'nao', 'outro'].includes(saida)) return t(`${K}.SAIDAS.${saida}`);
-  return (
-    (props.config.casos || []).find(c => c.chave === saida)?.rotulo || saida
-  );
+const cor = computed(() => corDoPasso(props.tipo, props.config));
+const icone = computed(() => iconeDoPasso(props.tipo, props.config));
+const rascunho = computed(() => !!PASSOS[props.tipo]?.rascunho);
+
+const hora = computed(() => horaSegundos(props.rodou?.em));
+
+// alças laterais empilhadas a 12 px em volta de 50% da altura
+const topoLateral = saida =>
+  `calc(50% + ${(lateral.value.indexOf(saida) - (lateral.value.length - 1) / 2) * 12}px)`;
+const rotuloSaida = saida => rotuloDaSaida(props.config, saida, t);
+
+const aberto = ref(false);
+const menuEl = ref(null);
+onClickOutside(menuEl, () => {
+  aberto.value = false;
+});
+const escolher = fn => {
+  aberto.value = false;
+  fn();
 };
 </script>
 
 <template>
   <div
-    class="relative w-[212px] rounded-xl border bg-n-solid-1 px-3 py-2.5 shadow-sm"
-    :class="[MOLDURA[estado], gatilho ? 'border-l-4 !border-l-n-blue-9' : '']"
+    class="group relative border bg-n-solid-1"
+    :class="[
+      compacto
+        ? 'flex min-h-[54px] w-[204px] items-center gap-2.5 rounded-xl px-2.5 py-2'
+        : 'grid w-[440px] grid-cols-[40px_minmax(0,1fr)_auto] items-start gap-x-3 rounded-xl p-4',
+      SOMBRA_XS,
+      moldura,
+      entrando
+        ? 'transition-[opacity,transform] duration-[var(--ramon-dur-sm)] ease-[var(--ramon-ease-out)]'
+        : '',
+    ]"
     :data-testid="`no-${id}`"
   >
+    <p
+      v-if="secao"
+      class="absolute bottom-full left-0 mb-1.5 text-n-slate-10"
+      :class="SOBRESCRITO"
+      :data-testid="`no-${id}-secao`"
+    >
+      {{ t(`${K}.SECAO.${secao.secao}`, { n: secao.n, rotulo: secao.rotulo }) }}
+    </p>
     <Handle
       v-if="!gatilho"
       id="e"
       type="target"
       :position="Position.Top"
       :connectable="!somenteLeitura"
-      :class="PORTA"
+      :class="[
+        PORTA,
+        somenteLeitura ? 'opacity-0' : 'opacity-0 group-hover:opacity-100',
+      ]"
     />
-    <div class="mb-1.5 flex items-center gap-2 text-[11.5px] text-n-slate-10">
-      <span
-        class="grid size-6 shrink-0 place-items-center rounded-md"
-        :class="TOM[info.tom]"
-      >
-        <i :class="icone" class="size-3.5" />
-      </span>
-      {{ t(`${K}.CABECALHO.${tipo}`, tipo) }}
-      <i
-        v-if="estado === 'aceso'"
-        class="i-lucide-check ml-auto size-3.5 text-n-teal-11"
-      />
-    </div>
-    <b class="block text-[13.5px] font-medium leading-snug text-n-slate-12">
-      {{ titulo }}
-    </b>
-    <span v-if="detalhe" class="mt-0.5 block truncate text-xs text-n-slate-11">
-      {{ detalhe }}
-    </span>
     <span
-      v-if="info.rascunho"
-      :class="[CHIP, TOM.amber]"
-      class="mt-1.5 font-mono"
+      class="grid shrink-0 place-items-center"
+      :class="[
+        compacto ? 'size-7 rounded-lg' : ['size-10', RAIO_MEDIO],
+        classeBlocoIcone(cor),
+      ]"
+      :data-testid="`no-${id}-icone`"
     >
-      {{ t(`${K}.NO.SAI_RASCUNHO`) }}
+      <i :class="[icone, compacto ? 'size-4' : 'size-5']" />
     </span>
 
-    <div
-      v-if="saidas.length"
-      class="absolute inset-x-0 top-full flex justify-around"
-    >
-      <div
-        v-for="saida in saidas"
-        :key="saida"
-        class="flex flex-col items-center"
+    <div class="min-w-0" :class="compacto ? 'flex-1' : 'pt-px'">
+      <b
+        class="block truncate font-medium text-n-slate-12"
+        :class="compacto ? TEXTO_UI : TEXTO_NOME"
       >
-        <Handle
-          :id="saida"
-          type="source"
-          :position="Position.Bottom"
-          :connectable="!somenteLeitura"
-          :class="PORTA"
-          class="!static !-mt-[5px] !transform-none"
-        />
+        {{ titulo }}
+      </b>
+      <p
+        v-if="
+          ['texto', 'caixas', 'chip', 'vazio'].includes(detalhe.tipo) &&
+          detalhe.texto
+        "
+        class="mt-0.5 text-n-slate-11"
+        :class="[
+          compacto ? ['truncate', TEXTO_META] : TEXTO_UI,
+          !compacto && detalhe.tipo === 'texto' ? 'line-clamp-2' : '',
+          !compacto && detalhe.tipo !== 'texto'
+            ? 'flex flex-wrap items-center gap-1.5'
+            : '',
+          detalhe.tipo === 'vazio' ? '!text-n-slate-10' : '',
+        ]"
+      >
+        <template v-if="detalhe.tipo === 'caixas'">
+          {{ detalhe.texto }}
+          <span v-for="n in detalhe.itens" :key="n" :class="CHIP_NEUTRO">
+            <i class="i-lucide-inbox size-3" />{{ n }}
+          </span>
+        </template>
+        <template v-else-if="detalhe.tipo === 'chip'">
+          {{ detalhe.texto }}
+          <span
+            v-if="detalhe.chip.cor"
+            :class="PILULA"
+            :style="{ '--stage': detalhe.chip.cor }"
+          >
+            <span class="ramon-stage-dot size-1.5 rounded-full" />{{
+              detalhe.chip.texto
+            }}
+          </span>
+          <template v-else>{{ detalhe.chip.texto }}</template>
+        </template>
+        <template v-else>{{ detalhe.texto }}</template>
+      </p>
+      <p
+        v-if="detalhe.tipo === 'escolha'"
+        class="mt-0.5 flex flex-wrap items-center gap-1.5 text-n-slate-11"
+        :class="compacto ? [TEXTO_META, 'truncate'] : TEXTO_UI"
+      >
+        {{ t(`${K}.NO.PELA`) }}
+        <span :class="CHIP_NEUTRO">{{ detalhe.campo }}</span>
+        {{ PONTO }} {{ detalhe.casos }}
+      </p>
+      <p
+        v-else-if="detalhe.tipo === 'pessoa'"
+        class="mt-0.5 flex items-center gap-1.5 text-n-slate-11"
+        :class="compacto ? [TEXTO_META, 'truncate'] : TEXTO_UI"
+      >
+        <AvatarIniciais v-if="!compacto" :nome="detalhe.nome" :tamanho="20" />
+        {{ detalhe.nome }}
+      </p>
+      <p
+        v-else-if="detalhe.tipo === 'chips'"
+        class="mt-0.5 flex flex-wrap items-center gap-1.5"
+      >
         <span
-          v-if="saidas.length > 1"
-          class="mt-0.5 max-w-[64px] truncate font-mono text-[10.5px]"
-          :class="
-            estado === 'aceso' && saida === saidaTomada
-              ? 'text-n-teal-11'
-              : 'text-n-slate-10'
-          "
+          v-for="c in detalhe.chips"
+          :key="c.texto"
+          :class="c.cor ? PILULA : CHIP_NEUTRO"
+          :style="c.cor ? { '--stage': c.cor } : null"
         >
-          {{ rotuloSaida(saida) }}
+          <span v-if="c.cor" class="ramon-stage-dot size-1.5 rounded-full" />
+          {{ c.texto }}
         </span>
+      </p>
+
+      <p
+        v-if="limite?.limite"
+        class="mt-0.5 flex items-center gap-1.5 text-n-slate-10"
+        :class="TEXTO_META"
+        :data-testid="`no-${id}-limite`"
+      >
+        <i class="i-lucide-gauge size-3" />
+        <I18nT keypath="CAPTAIN_RAMON.FLUXOS.NO.LIMITE" scope="global">
+          <template #limite>
+            <span class="font-mono tabular-nums">{{ limite.limite }}</span>
+          </template>
+          <template #hoje>
+            <span class="font-mono tabular-nums">{{ limite.hoje }}</span>
+          </template>
+        </I18nT>
+      </p>
+      <p
+        v-if="rascunho"
+        class="mt-1.5 flex items-center gap-1 text-[rgb(var(--ramon-atencao-texto))]"
+        :class="TEXTO_META"
+      >
+        <i class="i-lucide-file-pen-line size-3" />
+        {{ t(`${K}.NO.SAI_RASCUNHO`) }}
+      </p>
+      <p
+        v-if="erro"
+        class="mt-1.5 flex items-start gap-1 text-[rgb(var(--ramon-perigo-texto))]"
+        :class="TEXTO_META"
+        :data-testid="`no-${id}-erro`"
+      >
+        <i
+          class="mt-0.5 size-3 shrink-0"
+          :class="rodou?.falhou ? 'i-lucide-circle-x' : 'i-lucide-circle-alert'"
+        />
+        {{ erro }}
+      </p>
+    </div>
+
+    <span
+      v-if="rodou"
+      class="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium leading-4 tabular-nums"
+      :class="
+        rodou.falhou
+          ? 'text-[rgb(var(--ramon-perigo-texto))]'
+          : 'text-n-slate-10'
+      "
+      :title="t(`${K}.NO.${rodou.falhou ? 'FALHOU_AS' : 'RODOU_AS'}`, { hora })"
+      :data-testid="`no-${id}-hora`"
+    >
+      {{ hora }}
+      <i
+        v-if="rodou.falhou"
+        class="i-lucide-circle-x size-4 text-[rgb(var(--ramon-perigo-texto))]"
+      />
+      <i
+        v-else
+        class="i-lucide-circle-check size-4 text-[rgb(var(--ramon-sucesso-texto))]"
+      />
+    </span>
+    <div
+      v-else-if="!somenteLeitura && !compacto"
+      ref="menuEl"
+      class="nodrag relative"
+      @keydown.esc="aberto = false"
+    >
+      <button
+        type="button"
+        class="-mr-1 -mt-0.5 grid size-6 place-items-center rounded-md text-n-slate-10 hover:bg-n-hover"
+        :class="FOCO_ANEL"
+        :aria-label="t(`${K}.NO.OPCOES`)"
+        aria-haspopup="menu"
+        :aria-expanded="aberto"
+        :data-testid="`no-${id}-opcoes`"
+        @click.stop="aberto = !aberto"
+      >
+        <i class="i-lucide-ellipsis size-3.5" />
+      </button>
+      <div v-if="aberto" class="absolute right-0 top-7 z-10 w-44" :class="MENU">
+        <button
+          type="button"
+          :class="ITEM_MENU"
+          @click="escolher(() => emit('configurar'))"
+        >
+          {{ t(`${K}.NO.CONFIGURAR`) }}
+        </button>
+        <template v-if="!gatilho">
+          <button
+            type="button"
+            :class="ITEM_MENU"
+            @click="escolher(() => emit('duplicar'))"
+          >
+            {{ t(`${K}.PAINEL.DUPLICAR`) }}
+          </button>
+          <button
+            type="button"
+            :class="ITEM_PERIGO"
+            @click="escolher(() => emit('excluir'))"
+          >
+            {{ t(`${K}.PAINEL.EXCLUIR`) }}
+          </button>
+        </template>
       </div>
     </div>
-    <!-- mockup .mais: "+" tracejado embaixo do passo que ainda não leva a nada -->
-    <button
-      v-if="folha && saidas.length && !somenteLeitura"
-      type="button"
-      class="nodrag absolute left-1/2 top-full mt-6 grid size-5 -translate-x-1/2 place-items-center rounded-md border border-dashed border-n-slate-7 bg-n-solid-1 text-n-slate-10 hover:border-n-blue-9 hover:text-n-blue-11"
-      :title="t(`${K}.EDITOR.ADICIONAR`)"
-      :data-testid="`no-${id}-mais`"
-      @click="emit('adicionar')"
+
+    <!-- saída de eixo: meio do pé; laterais: à direita, empilhadas -->
+    <template v-for="saida in saidas" :key="saida">
+      <Handle
+        v-if="ladoDaSaida(tipo, config, saida) === 'eixo'"
+        :id="saida"
+        type="source"
+        :position="Position.Bottom"
+        :connectable="!somenteLeitura"
+        :title="rotuloSaida(saida)"
+        :class="[
+          PORTA,
+          somenteLeitura ? 'opacity-0' : 'opacity-0 group-hover:opacity-100',
+        ]"
+      />
+      <Handle
+        v-else
+        :id="saida"
+        type="source"
+        :position="Position.Right"
+        :connectable="!somenteLeitura"
+        :title="rotuloSaida(saida)"
+        :style="{ top: topoLateral(saida) }"
+        :class="[
+          PORTA,
+          somenteLeitura ? 'opacity-0' : 'opacity-0 group-hover:opacity-100',
+        ]"
+      />
+    </template>
+
+    <!-- "+" do fim: passo que ainda não leva a nada -->
+    <div
+      v-if="folha && saidas.length && !somenteLeitura && !compacto"
+      class="absolute left-1/2 top-full flex h-10 w-6 -translate-x-1/2 flex-col items-center"
     >
-      <i class="i-lucide-plus size-3" />
-    </button>
+      <span class="h-5 w-px bg-n-strong" />
+      <button
+        type="button"
+        class="nodrag -mt-3"
+        :class="BOTAO_MAIS"
+        :aria-label="t(`${K}.NO.ADICIONAR_FIM`)"
+        :data-testid="`no-${id}-mais`"
+        @click="emit('adicionar')"
+      >
+        <i class="i-lucide-plus size-3.5" />
+      </button>
+    </div>
   </div>
 </template>

@@ -11,17 +11,22 @@ const texto = computed(
     props.fluxo.gatilho_rotulo ||
     (props.fluxo.gatilho_tipo
       ? t(`CAPTAIN_RAMON.FLUXOS.GATILHOS.${props.fluxo.gatilho_tipo}`)
-      : '—')
+      : t('CAPTAIN_RAMON.FLUXOS.PASSOS.gatilho'))
 );
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-1.5 text-[12.5px] text-n-slate-11">
+  <span class="inline-flex max-w-full items-center gap-2">
     <i
       v-if="fluxo.gatilho_tipo"
       :class="gatilhoInfo(fluxo.gatilho_tipo)?.icone"
-      class="size-3.5 text-n-blue-11"
+      class="size-3.5 shrink-0 text-[rgb(var(--ramon-no-gatilho))]"
     />
-    {{ texto }}
+    <span
+      class="truncate text-[13px]"
+      :class="fluxo.gatilho_tipo ? 'text-n-slate-11' : 'text-n-slate-10'"
+    >
+      {{ texto }}
+    </span>
   </span>
 </template>

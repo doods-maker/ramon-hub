@@ -1,6 +1,6 @@
 <script setup>
-// Editor de um fluxo (B2, mockup tela 2): barra (Ligado + limite, Versões,
-// Testar com um lead…, Publicar vN), quadro vertical, paleta e painel do passo.
+// Editor de um fluxo (B2, mockup tela 2): cabeçalho 52 (chave Ativa, Versões,
+// Testar, indicador Salvo, Publicar vN), quadro vertical, paleta e painel do passo.
 // Sem passo selecionado, o painel mostra as execuções recentes do fluxo.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -9,30 +9,35 @@ import { onClickOutside } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
-import { dynamicTime } from 'shared/helpers/timeHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
-import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import {
   AVISO,
-  CAMPO,
   CHIP,
-  LINHA,
+  CHIP_20,
+  CHIP_NEUTRO,
+  FOCO_ANEL,
   MENU,
+  TEXTO_META,
+  TEXTO_TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
   adicionarPasso,
   duplicarPasso,
+  estadoDaChave,
   gatilhoInfo,
   idDoErro,
+  inserirNaSeta,
   ligar,
   podarSetas,
   quando,
+  resumoDaExecucao,
+  tituloDoPasso,
   trocarConfig,
 } from './fluxo';
 import { useFluxoEditor } from './useFluxoEditor';
+import Chave from './Chave.vue';
 import Quadro from './Quadro.vue';
 import Paleta from './Paleta.vue';
 import PainelPasso from './PainelPasso.vue';
@@ -56,7 +61,8 @@ const {
   nodes,
   edges,
   sujo,
-  salvando,
+  estadoSalvo,
+  estadoRascunho,
   errosFront,
   errosServidor,
   mostrarErros,
@@ -69,14 +75,16 @@ const {
   rodar,
 } = useFluxoEditor();
 
+const quadro = ref(null);
 const selecionado = ref(null);
 const paleta = ref(false);
+const setaInserir = ref(null); // "+" no meio de uma seta: a paleta insere ali
+const entrou = ref(null); // passo recém-criado (animação de entrada)
 const versoesAbertas = ref(false);
 const versoesRef = ref(null);
 const testando = ref(false);
 const ocupadoTeste = ref(false);
 const errosTeste = ref([]);
-const excluindo = ref(false);
 const execucoes = ref([]);
 const publicando = ref(false);
 onClickOutside(versoesRef, () => {
@@ -120,10 +128,8 @@ watch(fluxoId, id => {
 });
 // fluxo do sistema (D7): só leitura — o back recusa salvar, publicar e rodar
 const somenteLeitura = computed(() => fluxo.value?.origem === 'sistema');
-// excluído: não há mais rascunho para salvar (o save daria 404 e prenderia a tela)
-const deletado = ref(false);
 onBeforeRouteLeave(async () => {
-  if (deletado.value || !sujo.value) return true;
+  if (!sujo.value) return true;
   try {
     await salvar();
     return true;
@@ -134,7 +140,7 @@ onBeforeRouteLeave(async () => {
 });
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', avisarSaida);
-  if (!deletado.value && sujo.value) salvar().catch(() => {});
+  if (sujo.value) salvar().catch(() => {});
 });
 
 const noSelecionado = computed(
@@ -169,6 +175,27 @@ const errosDoNo = computed(() => {
     ...errosServidor.value.filter(m => idDoErro(m) === id),
   ];
 });
+const camposComErro = computed(
+  () =>
+    new Set(
+      !mostrarErros.value || !noSelecionado.value
+        ? []
+        : errosFront.value
+            .filter(
+              e => e.no === noSelecionado.value.id && e.codigo === 'FALTA'
+            )
+            .map(e => e.params.campo)
+    )
+);
+// Quadro: o 1º texto de erro de cada passo (mesmo cálculo do errosDoNo)
+const textosErro = computed(() => {
+  const mapa = new Map();
+  const poe = (id, texto) => id && !mapa.has(id) && mapa.set(id, texto);
+  if (mostrarErros.value)
+    errosFront.value.forEach(e => poe(e.no, textoErro(e)));
+  errosServidor.value.forEach(m => poe(idDoErro(m), m));
+  return mapa;
+});
 const errosGerais = computed(() => [
   ...(mostrarErros.value
     ? errosFront.value.filter(e => !e.no).map(textoErro)
@@ -183,14 +210,28 @@ const conectar = conexao => {
 };
 const abrirPaleta = id => {
   selecionado.value = id;
+  setaInserir.value = null;
+  paleta.value = true;
+};
+const fecharPaleta = () => {
+  paleta.value = false;
+  setaInserir.value = null;
+};
+const abrirPaletaNaSeta = id => {
+  setaInserir.value = id;
   paleta.value = true;
 };
 const adicionar = item => {
-  const r = adicionarPasso(nodes.value, edges.value, item, selecionado.value);
+  const r = setaInserir.value
+    ? inserirNaSeta(nodes.value, edges.value, item, setaInserir.value)
+    : adicionarPasso(nodes.value, edges.value, item, selecionado.value);
+  setaInserir.value = null;
+  paleta.value = false;
+  if (!r) return;
   nodes.value = r.nodes;
   edges.value = r.edges;
   selecionado.value = r.id;
-  paleta.value = false;
+  entrou.value = r.id;
 };
 const mudarConfig = config => {
   const id = selecionado.value;
@@ -214,17 +255,54 @@ const excluirPasso = () => {
   edges.value = edges.value.filter(e => e.source !== id && e.target !== id);
   selecionado.value = null;
 };
+const duplicarNo = id => {
+  selecionado.value = id;
+  duplicar();
+};
+const excluirNo = id => {
+  selecionado.value = id;
+  excluirPasso();
+};
 
-// barra
-const seloRascunho = computed(() =>
-  fluxo.value?.versao
-    ? t(`${K}.EDITOR.SELO_PUBLICADA`, { versao: fluxo.value.versao })
-    : t(`${K}.EDITOR.SELO_NUNCA`)
+// cabeçalho
+const chave = computed(() =>
+  estadoDaChave({
+    versao: fluxo.value?.versao,
+    ativo: fluxo.value?.ativo,
+    nErros: nosComErro.value.size,
+  })
 );
-// re-render devolve aos campos (nome, limite) o valor salvo
+const rotuloSalvo = computed(() => {
+  const k = { salvo: 'SALVO', erro: 'NAO_SALVO' }[estadoSalvo.value];
+  return t(`${K}.EDITOR.${k || 'SALVANDO'}`);
+});
+const motivoChave = computed(() =>
+  chave.value.corrija ? chave.value.rotulo : null
+);
+const textoErrosNos = computed(() =>
+  t(
+    `${K}.EDITOR.${nosComErro.value.size === 1 ? 'ERROS_NOS_UM' : 'ERROS_NOS'}`,
+    { n: nosComErro.value.size }
+  )
+);
+// clique em "Corrija N passos": seleciona o 1º passo com erro (ordem do quadro) e leva a vista até ele
+const irAoPrimeiroErro = () => {
+  const id = nodes.value.find(n => nosComErro.value.has(n.id))?.id;
+  if (!id) return;
+  selecionado.value = id;
+  quadro.value?.centralizar?.(id);
+};
+// re-render devolve ao campo (nome) o valor salvo
+// (o contador remonta só o LimitePorDia: limite/hoje chegam como os mesmos primitivos e o :value do campo não se reaplicaria)
+const desfeitos = ref(0);
 const desfazerCampos = () => {
   fluxo.value = { ...fluxo.value };
+  desfeitos.value += 1;
 };
+const limitePainel = computed(() => ({
+  limite: fluxo.value?.limite_dia ?? null,
+  hoje: fluxo.value?.hoje ?? 0,
+}));
 const salvarSeguro = async attrs => {
   try {
     await atualizar(attrs);
@@ -233,8 +311,7 @@ const salvarSeguro = async attrs => {
     desfazerCampos();
   }
 };
-const mudarLimite = valor =>
-  salvarSeguro({ limite_dia: valor ? Number(valor) : null });
+const mudarLimite = valor => salvarSeguro({ limite_dia: valor });
 const mudarNome = nome =>
   nome.trim() ? salvarSeguro({ nome: nome.trim() }) : desfazerCampos();
 const clicarPublicar = async () => {
@@ -279,32 +356,45 @@ const testar = async (acao, alvo) => {
   }
 };
 
-const excluirFluxo = async () => {
-  try {
-    await RamonFluxosAPI.delete(fluxoId.value);
-  } catch (e) {
-    useAlert(t(`${K}.EDITOR.ERRO_SALVAR`));
-    excluindo.value = false;
-    return;
-  }
-  deletado.value = true;
-  router.push(accountScopedRoute('captain_automacoes_index'));
-};
+// fluxo publicado e desligado: faixa neutra e quadro a 50%
+const desligada = computed(
+  () =>
+    !somenteLeitura.value && Boolean(fluxo.value?.versao) && !fluxo.value?.ativo
+);
+// ao entrar em Desligada o quadro apaga (50%): nada fica selecionado (prompt-v7:2105)
+watch(desligada, v => {
+  if (v) selecionado.value = null;
+});
 
-const corStatus = {
-  concluida: TOM.teal,
-  esperando: TOM.amber,
-  falhou: TOM.ruby,
-  cancelada: TOM.slate,
-  rodando: TOM.blue,
+// Execuções recentes: ícone por status e resumo de uma linha
+const ICONE_EXEC = {
+  concluida: 'i-lucide-circle-check text-[rgb(var(--ramon-sucesso-texto))]',
+  falhou: 'i-lucide-circle-x text-[rgb(var(--ramon-perigo-texto))]',
+  esperando: 'i-lucide-hourglass text-[rgb(var(--ramon-atencao-texto))]',
 };
-const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
+const iconeExec = status =>
+  ICONE_EXEC[status] || 'i-lucide-circle-dashed text-n-slate-10';
+// mesma regra do título do NoPasso (fluxo.js); passo que não existe mais cai no nome do tipo
+const nomeDoPasso = (id, tipo) =>
+  tituloDoPasso(tipo, nodes.value.find(n => n.id === id)?.data.config, t);
+const resumoExec = ex => {
+  const r = resumoDaExecucao(ex);
+  const texto = {
+    FALHOU_EM: () =>
+      t(`${K}.EXEC_RESUMO.FALHOU_EM`, { passo: nomeDoPasso(r.no, r.tipo) }),
+    CONCLUIDA: () => t(`${K}.EXEC_RESUMO.CONCLUIDA`, { n: r.n }),
+    ESPERANDO: () =>
+      t(`${K}.EXECUCAO.ESPERANDO_ATE`, { quando: quando(r.quando) }),
+    STATUS: () => t(`${K}.STATUS.${r.status}`),
+  }[r.chave]();
+  return ex.ensaio ? `${texto} · ${t(`${K}.EXECUCAO.ENSAIO`)}` : texto;
+};
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full bg-n-surface-1">
+  <section class="flex flex-col w-full h-full bg-n-canvas">
     <div
-      class="flex h-14 shrink-0 items-center gap-2.5 border-b border-n-weak pl-5 pr-4"
+      class="flex h-[52px] shrink-0 items-center gap-2 border-b border-n-weak bg-n-canvas px-4"
     >
       <router-link
         :to="
@@ -314,89 +404,131 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
             somenteLeitura ? { aba: 'sistema' } : {}
           )
         "
-        class="flex items-center gap-1 text-[13px] text-n-slate-10 hover:text-n-slate-12"
+        :class="FOCO_ANEL"
+        class="-ml-1 inline-flex h-7 items-center gap-0.5 rounded-md pl-0.5 pr-1.5 text-[13px] font-medium text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12"
       >
-        <i class="i-lucide-chevron-left size-4" />
+        <i class="i-lucide-chevron-left size-4 text-n-slate-10" />
         {{ t(`${K}.EDITOR.VOLTAR`) }}
       </router-link>
+      <span class="mx-1 h-5 w-px shrink-0 bg-n-weak" />
       <template v-if="fluxo">
         <input
-          class="reset-base min-w-0 max-w-xs flex-1 bg-transparent text-[15px] font-semibold text-n-slate-12 outline-none"
+          :class="TEXTO_TITULO"
+          class="reset-base -ml-1.5 min-w-[96px] max-w-[380px] shrink truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-n-slate-12 outline-none [field-sizing:content] hover:border-n-weak focus:border-n-brand"
           :aria-label="t(`${K}.EDITOR.NOME`)"
+          :title="fluxo.nome"
           :readonly="somenteLeitura"
           :value="fluxo.nome"
           @change="mudarNome($event.target.value)"
         />
-        <span
-          v-if="somenteLeitura"
-          :class="[CHIP, TOM.slate]"
-          class="font-mono"
-        >
-          {{ t(`${K}.EDITOR.SOMENTE_LEITURA`) }}
-        </span>
-        <span v-else :class="[CHIP, TOM.slate]" class="font-mono">
-          {{ salvando ? t(`${K}.EDITOR.SALVANDO`) : seloRascunho }}
-        </span>
-        <span
-          v-if="somenteLeitura && fluxo.alcance"
-          data-testid="sistema-alcance"
-          :class="[CHIP, TOM.amber]"
-          class="shrink-0 font-mono"
-        >
-          <i class="i-lucide-triangle-alert size-3" />
-          {{ t(`${K}.SISTEMA.ALCANCE.${fluxo.alcance}`) }}
-        </span>
-        <span
-          v-if="somenteLeitura && fluxo.fixa"
-          data-testid="sistema-fixa"
-          :class="[CHIP, TOM.slate]"
-          class="shrink-0 font-mono"
-          :title="t(`${K}.SISTEMA.FIXA_DICA`)"
-        >
-          {{ t(`${K}.SELO.REGRA_FIXA`) }}
-        </span>
-        <span
-          v-else-if="somenteLeitura"
-          data-testid="sistema-no-fluxo"
-          :class="[CHIP, TOM.teal]"
-          class="shrink-0 font-mono"
-        >
-          {{ t(`${K}.SELO.NO_FLUXO`) }}
-        </span>
-
-        <div class="ml-auto flex items-center gap-2">
-          <span
-            v-if="!somenteLeitura"
-            class="flex items-center gap-2 border-r border-n-weak pr-2.5 text-[12.5px] text-n-slate-11"
-          >
-            <span
-              :title="fluxo.versao ? '' : t(`${K}.PUBLIQUE_ANTES`)"
-              :class="fluxo.versao ? '' : 'opacity-50'"
-            >
-              <Switch
-                :disabled="!fluxo.versao"
-                :model-value="fluxo.ativo"
-                @update:model-value="v => salvarSeguro({ ativo: v })"
-              />
-            </span>
-            {{ t(`${K}.EDITOR.LIGADO`) }} · {{ t(`${K}.EDITOR.LIMITE`) }}
-            <input
-              :class="CAMPO"
-              class="!h-7 !w-14 !px-1.5 text-center"
-              type="number"
-              min="1"
-              :value="fluxo.limite_dia ?? ''"
-              @change="mudarLimite($event.target.value)"
-            />
-            {{ t(`${K}.EDITOR.POR_DIA`) }}
+        <template v-if="somenteLeitura">
+          <span :class="CHIP_NEUTRO">
+            {{ t(`${K}.EDITOR.SOMENTE_LEITURA`) }}
           </span>
-          <div v-if="!somenteLeitura" ref="versoesRef" class="relative">
+          <span
+            v-if="fluxo.alcance"
+            data-testid="sistema-alcance"
+            :class="[CHIP_20, TOM.amber]"
+          >
+            <i class="i-lucide-triangle-alert size-3" />
+            {{ t(`${K}.SISTEMA.ALCANCE.${fluxo.alcance}`) }}
+          </span>
+          <span
+            v-if="fluxo.fixa"
+            data-testid="sistema-fixa"
+            :class="CHIP_NEUTRO"
+            :title="t(`${K}.SISTEMA.FIXA_DICA`)"
+          >
+            {{ t(`${K}.SELO.REGRA_FIXA`) }}
+          </span>
+          <span
+            v-else
+            data-testid="sistema-no-fluxo"
+            :class="[CHIP_20, TOM.teal]"
+          >
+            {{ t(`${K}.SELO.NO_FLUXO`) }}
+          </span>
+        </template>
+        <template v-else>
+          <span
+            v-if="fluxo.versao"
+            :class="CHIP_NEUTRO"
+            class="font-mono"
+            :title="t(`${K}.EDITOR.SELO_VERSAO`)"
+          >
+            {{ `v${fluxo.versao}` }}
+          </span>
+          <span
+            v-if="estadoRascunho === 'publicado'"
+            :class="[CHIP_20, TOM.teal]"
+          >
+            {{ t(`${K}.EDITOR.SELO_PUBLICADO`) }}
+          </span>
+          <span
+            v-else
+            :class="CHIP_NEUTRO"
+            :title="
+              estadoRascunho === 'nunca'
+                ? t(`${K}.EDITOR.SELO_NUNCA_TITULO`)
+                : undefined
+            "
+          >
+            <i class="size-1.5 rounded-full bg-n-slate-10" />
+            {{
+              t(
+                `${K}.EDITOR.${estadoRascunho === 'nunca' ? 'SELO_NUNCA' : 'SELO_RASCUNHO'}`
+              )
+            }}
+          </span>
+          <span :class="CHIP_NEUTRO" :title="t(`${K}.EDITOR.SO_ADMIN_TITULO`)">
+            <i class="i-lucide-lock size-3" />
+            {{ t(`${K}.EDITOR.SO_ADMIN`) }}
+          </span>
+        </template>
+
+        <span class="grow" />
+        <template v-if="!somenteLeitura">
+          <span
+            class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[13px] font-medium text-n-slate-12"
+          >
+            <Chave
+              :model-value="Boolean(fluxo.ativo)"
+              :disabled="chave.desabilitada"
+              :rotulo="t(`${K}.EDITOR.ATIVA`)"
+              :title="chave.titulo ? t(`${K}.${chave.titulo}`) : undefined"
+              :descrita-por="motivoChave ? 'chave-motivo' : undefined"
+              @update:model-value="v => salvarSeguro({ ativo: v })"
+            />
+            <button
+              v-if="motivoChave"
+              id="chave-motivo"
+              type="button"
+              data-testid="chave-motivo"
+              :class="FOCO_ANEL"
+              class="inline-flex items-center gap-1 whitespace-nowrap rounded-md text-[13px] font-medium text-[rgb(var(--ramon-perigo-texto))] hover:underline"
+              :title="
+                t(
+                  `${K}.EDITOR.${nosComErro.size === 1 ? 'CORRIJA_TITULO_UM' : 'CORRIJA_TITULO'}`,
+                  { n: nosComErro.size }
+                )
+              "
+              @click="irAoPrimeiroErro"
+            >
+              <i class="i-lucide-circle-alert size-3.5" />
+              {{ t(`${K}.EDITOR.${motivoChave}`, { n: nosComErro.size }) }}
+            </button>
+            <span v-else :class="chave.desabilitada ? 'text-n-slate-8' : ''">
+              {{ t(`${K}.EDITOR.${chave.rotulo}`) }}
+            </span>
+          </span>
+          <span class="mx-1 h-5 w-px shrink-0 bg-n-weak" />
+          <div ref="versoesRef" class="relative">
             <Button
-              outline
+              ghost
               slate
               sm
               icon="i-lucide-history"
-              :label="t(`${K}.EDITOR.VERSOES`)"
+              :aria-label="t(`${K}.EDITOR.VERSOES`)"
               @click="versoesAbertas = !versoesAbertas"
             />
             <div
@@ -431,39 +563,105 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
             </div>
           </div>
           <Button
-            v-if="!somenteLeitura"
-            outline
+            ghost
             slate
             sm
+            class="shrink-0 whitespace-nowrap"
             icon="i-lucide-flask-conical"
-            :label="
+            data-testid="editor-testar"
+            :label="t(`${K}.EDITOR.TESTAR_CURTO`)"
+            :title="
               t(
                 `${K}.EDITOR.${alvoGatilho === 'conta' ? 'TESTAR_CONTA' : 'TESTAR'}`
               )
             "
             @click="testando = true"
           />
+          <span
+            role="status"
+            class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-xs leading-4 text-n-slate-10"
+            :class="
+              estadoSalvo === 'erro'
+                ? '!text-[rgb(var(--ramon-perigo-texto))]'
+                : ''
+            "
+            :title="
+              estadoSalvo === 'salvo'
+                ? t(`${K}.EDITOR.SALVO_DICA`)
+                : estadoSalvo === 'erro'
+                  ? t(`${K}.EDITOR.NAO_SALVO_DICA`)
+                  : undefined
+            "
+          >
+            <i
+              v-if="estadoSalvo !== 'salvando'"
+              class="size-3"
+              :class="
+                estadoSalvo === 'erro'
+                  ? 'i-lucide-circle-alert'
+                  : 'i-lucide-check'
+              "
+            />
+            {{ rotuloSalvo }}
+          </span>
           <Button
-            v-if="!somenteLeitura"
             sm
+            class="shrink-0 whitespace-nowrap"
             icon="i-lucide-upload"
+            data-testid="editor-publicar"
             :label="
               t(`${K}.EDITOR.PUBLICAR`, { versao: (fluxo.versao || 0) + 1 })
             "
             :is-loading="publicando"
+            :disabled="nosComErro.size > 0"
+            :title="
+              nosComErro.size > 0
+                ? `${t(`${K}.EDITOR.ERROS_TITULO`)} ${textoErrosNos}`
+                : undefined
+            "
             @click="clicarPublicar"
           />
-          <Button
-            v-if="fluxo.origem !== 'sistema'"
-            ghost
-            ruby
-            sm
-            icon="i-lucide-trash-2"
-            :title="t(`${K}.EDITOR.EXCLUIR_FLUXO`)"
-            @click="excluindo = true"
-          />
-        </div>
+        </template>
       </template>
+    </div>
+
+    <div
+      v-if="desligada"
+      data-testid="faixa-desligada"
+      role="status"
+      class="flex h-10 shrink-0 items-center gap-2 border-b border-n-weak bg-n-sunken pl-4 pr-3 text-[13px] leading-5 text-n-slate-11"
+    >
+      <i class="i-lucide-power-off size-4 text-n-slate-11" />
+      <b class="font-semibold text-n-slate-12">
+        {{ t(`${K}.FAIXA_DESLIGADA.TITULO`) }}
+      </b>
+      <span class="min-w-0 truncate">
+        {{
+          t(`${K}.FAIXA_DESLIGADA.FRASE`, {
+            gatilho: t(`${K}.GATILHOS.${fluxo.gatilho_tipo}`),
+          })
+        }}
+      </span>
+      <span class="grow" />
+      <Button
+        outline
+        slate
+        xs
+        icon="i-lucide-power"
+        :label="t(`${K}.FAIXA_DESLIGADA.LIGAR`)"
+        @click="salvarSeguro({ ativo: true })"
+      />
+    </div>
+
+    <div
+      v-if="errosGerais.length"
+      :class="[AVISO, TOM.ruby]"
+      class="shrink-0 rounded-none border-b border-n-weak px-4"
+      data-testid="editor-erros"
+      role="alert"
+    >
+      <b class="block">{{ t(`${K}.EDITOR.ERROS_TITULO`) }}</b>
+      <p v-for="e in errosGerais" :key="e">{{ e }}</p>
     </div>
 
     <div v-if="erroCarga" class="p-6 text-sm text-n-ruby-11">
@@ -478,50 +676,40 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
     </div>
 
     <div v-else class="flex min-h-0 flex-1">
-      <div class="relative min-w-0 flex-1">
+      <div
+        data-testid="editor-quadro"
+        class="relative min-w-0 flex-1"
+        :class="desligada ? 'opacity-50' : ''"
+      >
         <Quadro
           v-if="fluxo"
+          ref="quadro"
           v-model:nodes="nodes"
           v-model:edges="edges"
           :somente-leitura="somenteLeitura"
           :selecionado="selecionado"
-          :erros="nosComErro"
+          :erros="textosErro"
+          :limite="limitePainel"
+          :entrou="entrou"
           @selecionar="id => (selecionado = somenteLeitura ? null : id)"
           @conectar="conectar"
           @adicionar="abrirPaleta"
-        />
-        <Button
-          v-if="fluxo && !somenteLeitura"
-          class="!absolute left-3.5 top-3.5 z-10"
-          faded
-          blue
-          sm
-          icon="i-lucide-plus"
-          :label="t(`${K}.EDITOR.ADICIONAR`)"
-          @click="paleta = true"
+          @adicionar-solto="abrirPaleta(selecionado)"
+          @inserir="abrirPaletaNaSeta"
+          @duplicar="duplicarNo"
+          @excluir="excluirNo"
         />
         <Paleta
           v-if="paleta"
           :alvo="alvoGatilho"
+          :so-com-saida="Boolean(setaInserir)"
           @escolher="adicionar"
-          @fechar="paleta = false"
+          @fechar="fecharPaleta"
         />
-        <div
-          v-if="errosGerais.length || (mostrarErros && nosComErro.size)"
-          :class="[AVISO, TOM.ruby]"
-          class="absolute left-1/2 top-3.5 z-10 max-w-lg -translate-x-1/2 shadow-sm"
-          data-testid="editor-erros"
-        >
-          <b class="block">{{ t(`${K}.EDITOR.ERROS_TITULO`) }}</b>
-          <p v-for="e in errosGerais" :key="e">{{ e }}</p>
-          <p v-if="nosComErro.size">
-            {{ t(`${K}.EDITOR.ERROS_NOS`, { n: nosComErro.size }) }}
-          </p>
-        </div>
       </div>
 
       <aside
-        class="flex shrink-0 flex-col border-l border-n-weak bg-n-solid-1"
+        class="flex shrink-0 flex-col border-l border-n-weak bg-n-surface-2"
         :class="somenteLeitura ? 'w-[420px]' : 'w-[340px]'"
       >
         <PainelPasso
@@ -530,48 +718,74 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
           :no="noSelecionado"
           :erros="errosDoNo"
           :alvo="alvoGatilho"
+          :campos-com-erro="camposComErro"
+          :publicado="Boolean(fluxo.versao)"
+          :limite="limitePainel"
+          :desfeitos="desfeitos"
+          @fechar="selecionado = null"
+          @update:limite="mudarLimite"
           @update:config="mudarConfig"
           @duplicar="duplicar"
           @excluir="excluirPasso"
         />
         <FichaSistema v-else-if="somenteLeitura" :fluxo="fluxo" />
-        <div v-else class="flex min-h-0 flex-1 flex-col px-4 py-3.5">
-          <p class="mb-3 text-xs text-n-slate-10">
-            {{ t(`${K}.EDITOR.SELECIONE`) }}
-          </p>
-          <h4
-            class="mb-2 text-[11px] font-medium uppercase tracking-wider text-n-slate-10"
+        <template v-else>
+          <div
+            class="flex items-center gap-2.5 border-b border-n-weak px-4 py-3"
           >
-            {{ t(`${K}.EDITOR.EXECUCOES`) }}
-          </h4>
-          <p v-if="!execucoes.length" class="text-xs text-n-slate-10">
-            {{ t(`${K}.EDITOR.SEM_EXECUCOES`) }}
-          </p>
-          <div class="flex flex-col overflow-y-auto">
-            <button
-              v-for="ex in execucoes"
-              :key="ex.id"
-              type="button"
-              :class="LINHA"
-              class="flex items-center gap-2"
-              @click="abrirExecucao(ex.id)"
+            <span
+              class="grid size-8 shrink-0 place-items-center rounded-lg bg-n-sunken"
             >
-              <span :class="[CHIP, corStatus[ex.status]]">{{
-                t(`${K}.STATUS.${ex.status}`)
-              }}</span>
-              <span class="min-w-0 flex-1 truncate">{{ ex.alvo_nome }}</span>
-              <span
-                v-if="ex.ensaio"
-                class="font-mono text-[10.5px] text-n-slate-10"
-              >
-                {{ t(`${K}.EXECUCAO.ENSAIO`) }}
-              </span>
-              <span class="font-mono text-[11px] text-n-slate-10">{{
-                haQuanto(ex.created_at)
-              }}</span>
-            </button>
+              <i class="i-lucide-history size-4 text-n-slate-10" />
+            </span>
+            <div class="min-w-0">
+              <h4 class="text-sm font-semibold text-n-slate-12">
+                {{ t(`${K}.EDITOR.EXECUCOES`) }}
+              </h4>
+              <p :class="TEXTO_META" class="text-n-slate-10">
+                {{ t(`${K}.EDITOR.SELECIONE`) }}
+              </p>
+            </div>
           </div>
-        </div>
+          <div class="min-h-0 flex-1 overflow-y-auto p-4">
+            <p
+              v-if="!execucoes.length"
+              :class="TEXTO_META"
+              class="text-n-slate-10"
+            >
+              {{ t(`${K}.EDITOR.SEM_EXECUCOES`) }}
+            </p>
+            <div class="-mx-2 flex flex-col">
+              <button
+                v-for="ex in execucoes"
+                :key="ex.id"
+                type="button"
+                data-testid="execucao-recente"
+                :class="FOCO_ANEL"
+                class="flex min-h-12 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-n-hover"
+                @click="abrirExecucao(ex.id)"
+              >
+                <i class="size-4 shrink-0" :class="iconeExec(ex.status)" />
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span
+                    class="truncate text-[13px] font-medium text-n-slate-12"
+                  >
+                    {{ ex.alvo_nome }}
+                  </span>
+                  <span :class="TEXTO_META" class="truncate text-n-slate-10">
+                    {{ resumoExec(ex) }}
+                  </span>
+                </span>
+                <time
+                  :datetime="ex.created_at"
+                  class="whitespace-nowrap font-mono text-xs tabular-nums text-n-slate-10"
+                >
+                  {{ quando(ex.created_at) }}
+                </time>
+              </button>
+            </div>
+          </div>
+        </template>
       </aside>
     </div>
 
@@ -584,14 +798,6 @@ const haQuanto = iso => dynamicTime(Math.floor(new Date(iso).getTime() / 1000));
       @ensaiar="alvo => testar('ensaiar', alvo)"
       @rodar="alvo => testar('rodar', alvo)"
       @fechar="testando = false"
-    />
-    <ConfirmModal
-      v-if="excluindo"
-      :title="t(`${K}.EDITOR.EXCLUIR_TITULO`)"
-      :message="t(`${K}.EDITOR.EXCLUIR_MSG`)"
-      :confirm-label="t(`${K}.EDITOR.EXCLUIR_FLUXO`)"
-      @confirm="excluirFluxo"
-      @cancel="excluindo = false"
     />
   </section>
 </template>
