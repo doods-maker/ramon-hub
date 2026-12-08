@@ -2604,7 +2604,8 @@
       }
     },
     "RASTRO": {
-      "ADVBOX": "ADVBOX"
+      "ADVBOX": "ADVBOX",
+      "VER_ANDAMENTOS": "See updates"
     },
     "RASCUNHO_ACOES": {
       "ENVIAR": "Send and take over",

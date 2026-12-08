@@ -1,10 +1,11 @@
 import { h, reactive } from 'vue';
-import { mount, flushPromises } from '@vue/test-utils';
+import { enableAutoUnmount, mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import API from 'dashboard/api/ramonAndamento';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import ClientePanel from '../ClientePanel.vue';
+import { useAbaDoCliente } from '../../../composables/useAbaDoCliente';
 import {
   AGORA,
   CHAT_ESCRITORIO,
@@ -77,6 +78,9 @@ const comCidade = cidade => ({
   data: { ...CLIENTE_OK, cliente: { ...CLIENTE_OK.cliente, cidade } },
 });
 
+// Painel esquecido montado também ouviria o pedido de aba (em produção há um só).
+enableAutoUnmount(afterEach);
+
 describe('ClientePanel', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -100,7 +104,10 @@ describe('ClientePanel', () => {
     copyTextToClipboard.mockReset();
     responde(CLIENTE_OK);
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    useAbaDoCliente().pedido.value = null;
+  });
 
   it('busca o cliente uma vez por conversa e de novo quando a conversa muda', async () => {
     const w = montar();
@@ -800,6 +807,45 @@ describe('ClientePanel', () => {
       const semUrl = montar();
       await flushPromises();
       expect(existe(semUrl, 'cliente-abrir-advbox')).toBe(false);
+    });
+  });
+  describe('pedido de aba (Ver andamentos no rastro)', () => {
+    const selecionada = w =>
+      w
+        .findAll('[role="tab"]')
+        .filter(a => a.attributes('aria-selected') === 'true')
+        .map(a => a.attributes('data-testid'));
+
+    it('montado com pedido pendente desta conversa: abre em Processos e consome', async () => {
+      useAbaDoCliente().pedirAba(318, 'processos');
+      const w = montar();
+      await flushPromises();
+      expect(selecionada(w)).toEqual(['cliente-aba-processos']);
+      expect(useAbaDoCliente().pedido.value).toBeNull();
+    });
+
+    it('pedido que chega com o painel montado: troca para Processos e foca a aba', async () => {
+      const w = montar({}, { attachTo: document.body });
+      await flushPromises();
+      expect(selecionada(w)).toEqual(['cliente-aba-cliente']);
+      useAbaDoCliente().pedirAba(318, 'processos');
+      await flushPromises();
+      expect(selecionada(w)).toEqual(['cliente-aba-processos']);
+      expect(document.activeElement).toBe(
+        pegar(w, 'cliente-aba-processos').element
+      );
+      expect(useAbaDoCliente().pedido.value).toBeNull();
+    });
+
+    it('troca de conversa sem pedido volta para Cliente; pedido de outra conversa é ignorado', async () => {
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-aba-processos').trigger('click');
+      useAbaDoCliente().pedirAba(999, 'processos');
+      await w.setProps({ conversationId: 319 });
+      await flushPromises();
+      expect(selecionada(w)).toEqual(['cliente-aba-cliente']);
+      expect(useAbaDoCliente().pedido.value).not.toBeNull();
     });
   });
 });

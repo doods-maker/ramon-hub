@@ -58,9 +58,9 @@ RSpec.describe Ramon::RastroIa do
     r = resultado(:ok, processos: [pericia])
     expect(described_class.consultando_advbox(conversa) { r }).to be(r)
     expect(conversa.messages.activity.count).to eq(1)
-    expect(ultimo.content).to eq('Consultou o ADVBOX · Ver andamentos')
+    expect(ultimo.content).to eq('Consultou o ADVBOX')
     expect(ultimo.content_attributes).to include(
-      'ramon_event' => 'tool_advbox', 'estado' => 'ok',
+      'ramon_event' => 'tool_advbox', 'estado' => 'ok', 'ver_andamentos' => true,
       'processo' => { 'numero' => '5004321-18.2025.4.04.7207', 'protocolo' => nil,
                       'compromisso' => { 'tipo' => 'pericia', 'quando' => '2027-01-12 09:00:00', 'formato' => 'presencial' } }
     )
@@ -77,7 +77,8 @@ RSpec.describe Ramon::RastroIa do
     { sem_processo: 'Consultou o ADVBOX · nenhum processo', nao_identificado: 'Consultou o ADVBOX · cliente não encontrado',
       varios_clientes: 'Consultou o ADVBOX · cliente não encontrado' }.each do |situacao, texto|
       described_class.consultando_advbox(conversa) { resultado(situacao) }
-      expect([ultimo.content, ultimo.content_attributes['estado'], ultimo.content_attributes.key?('processo')]).to eq([texto, 'ok', false])
+      expect([ultimo.content, ultimo.content_attributes['estado'], ultimo.content_attributes.key?('processo'),
+              ultimo.content_attributes.key?('ver_andamentos')]).to eq([texto, 'ok', false, false])
     end
   end
 

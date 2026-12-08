@@ -7,7 +7,7 @@ module Ramon::RastroIa
   TIPO_ADVBOX = 'tool_advbox'.freeze
   TIPOS = [TIPO_LIDA, TIPO_ADVBOX, 'dado_guardado'].freeze
   # Texto interno (não fala com cliente): gravado no content em PT, como os eventos coach/doc_match/fluxo.
-  TEXTOS = { leu: 'IA leu a mensagem', consultando: 'Consultando o ADVBOX…', consultou: 'Consultou o ADVBOX · Ver andamentos',
+  TEXTOS = { leu: 'IA leu a mensagem', consultando: 'Consultando o ADVBOX…', consultou: 'Consultou o ADVBOX',
              sem_processo: 'Consultou o ADVBOX · nenhum processo', nao_achou: 'Consultou o ADVBOX · cliente não encontrado',
              falhou: 'O ADVBOX não respondeu' }.freeze
   # Situação do Ramon::Andamento → [estado (valor JSON), chave do TEXTOS]. advbox_fora, nil ou exceção caem no FALHOU.
@@ -45,7 +45,8 @@ module Ramon::RastroIa
     # O cartão é calculado aqui dentro: fixture/processo sem numero não pode derrubar o turno.
     def trocar(evento, resultado)
       estado, chave = SITUACOES.fetch(resultado.try(:situacao), FALHOU)
-      extra = chave == :consultou ? cartao(resultado.processos) : {}
+      # "Ver andamentos" é um botão no front (abre a aba Processos): só a consulta que achou o cliente leva a flag.
+      extra = chave == :consultou ? cartao(resultado.processos).merge('ver_andamentos' => true) : {}
       evento.update!(content: TEXTOS.fetch(chave), content_attributes: evento.content_attributes.merge('estado' => estado).merge(extra))
     rescue StandardError => e
       avisar(e)
