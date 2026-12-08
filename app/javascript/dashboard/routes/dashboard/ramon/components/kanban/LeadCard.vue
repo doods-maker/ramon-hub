@@ -111,7 +111,7 @@ const sla = computed(() => estadoSla(props.lead, stages.value, agora.value));
 
 // Barra de ações (hover/foco): o cartão só repassa o mover; o resto é efeito daqui.
 const agents = computed(() => store?.getters?.['agents/getAgents'] || []);
-// Mesma regra de papel do useAdmin (só o administrador troca o SDR), sem ele:
+// Mesma regra de papel do useAdmin (só o administrador troca SDR e Closer), sem ele:
 // o useAdmin monta um computed por getter do store, em cada cartão do quadro.
 const podeAtribuir = computed(
   () => store?.getters?.getCurrentRole === 'administrator'
@@ -119,13 +119,17 @@ const podeAtribuir = computed(
 const slaEstourado = computed(() => sla.value?.tipo === 'estourado');
 const menuAberto = ref(false);
 
-const atribuir = async agentId => {
+const atribuir = async ({ campo, agentId }) => {
   try {
     await store.dispatch('leads/update', {
       id: props.lead.id,
-      sdr_id: agentId,
+      [`${campo}_id`]: agentId,
     });
-    useAlert(t('RAMON.KANBAN.CARD_ACOES.ATRIBUIDO'));
+    useAlert(
+      campo === 'closer'
+        ? t('RAMON.KANBAN.CARD_ACOES.ATRIBUIDO_CLOSER')
+        : t('RAMON.KANBAN.CARD_ACOES.ATRIBUIDO')
+    );
   } catch (e) {
     useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
   }
