@@ -16,7 +16,13 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 vi.mock('dashboard/api/ramonFluxos', () => ({
-  default: { get: vi.fn(), update: vi.fn(), create: vi.fn() },
+  default: {
+    get: vi.fn(),
+    update: vi.fn(),
+    create: vi.fn(),
+    execucoes: vi.fn(),
+    delete: vi.fn(),
+  },
 }));
 
 const FLUXO = {
@@ -55,6 +61,9 @@ const SISTEMA = {
 describe('Lista de automações', () => {
   beforeEach(() => {
     rota.query = {};
+    push.mockClear();
+    RamonFluxosAPI.get.mockClear();
+    RamonFluxosAPI.execucoes.mockReset();
     RamonFluxosAPI.get.mockResolvedValue({
       data: {
         payload: [
@@ -112,12 +121,12 @@ describe('Lista de automações', () => {
     await flushPromises();
     expect(wrapper.findAll('[data-testid="fluxo-linha"]')).toHaveLength(2);
     expect(wrapper.find('[data-testid="fluxos-resumo"]').text()).toContain('1');
-    expect(wrapper.text()).toContain('3 / 20');
-    expect(wrapper.text()).toContain('1 failed');
+    expect(wrapper.get('[data-testid="fluxo-hoje"]').text()).toBe('3');
+    expect(wrapper.get('[data-testid="fluxo-status"]').text()).toBe('On');
     expect(wrapper.find('[data-testid="sistema-linha"]').exists()).toBe(false);
   });
 
-  it('Meus fluxos sem limite mostra "3 / —"', async () => {
+  it('sem limite: Hoje mostra só o número, sem title', async () => {
     RamonFluxosAPI.get.mockResolvedValue({
       data: {
         payload: [{ ...FLUXO, limite_dia: null }],
@@ -126,9 +135,122 @@ describe('Lista de automações', () => {
     });
     const wrapper = mount(Lista);
     await flushPromises();
-    expect(wrapper.find('[data-testid="fluxo-linha"]').text()).toContain(
-      '3 / —'
+    const hoje = wrapper.get('[data-testid="fluxo-hoje"]');
+    expect(hoje.text()).toBe('3');
+    expect(hoje.attributes('title')).toBeUndefined();
+  });
+
+  it('cabeçalho: título, busca e "Novo fluxo"', async () => {
+    const w = mount(Lista);
+    await flushPromises();
+    expect(
+      w.get('[data-testid="busca-fluxos"]').attributes('placeholder')
+    ).toBe('Search flow…');
+    expect(w.text()).toContain('New flow');
+  });
+
+  it('busca filtra por nome, sem acento nem caixa', async () => {
+    const w = mount(Lista);
+    await flushPromises();
+    await w.get('[data-testid="busca-fluxos"]').setValue('POS-CONTR');
+    expect(w.findAll('[data-testid="fluxo-linha"]')).toHaveLength(1);
+  });
+
+  it('colunas Fluxo · Gatilho · Status · Última execução · Hoje; sem Esperando', async () => {
+    const w = mount(Lista);
+    await flushPromises();
+    const ths = w.findAll('thead th').map(th => th.text());
+    expect(ths).toEqual(
+      expect.arrayContaining(['Flow', 'Trigger', 'Status', 'Last run', 'Today'])
     );
+    expect(ths).not.toContain('Waiting');
+  });
+
+  it('status: Ligada / Erro com o motivo no title', async () => {
+    const w = mount(Lista);
+    await flushPromises();
+    const [ok, falhou] = w.findAll('[data-testid="fluxo-status"]');
+    expect(ok.text()).toBe('On');
+    expect(falhou.text()).toBe('Error');
+    expect(falhou.attributes('title')).toBe('1 run(s) failed in the last 24 h');
+  });
+
+  it('Hoje: só o número; o limite vai para o title', async () => {
+    const w = mount(Lista);
+    await flushPromises();
+    const hoje = w.get('[data-testid="fluxo-hoje"]');
+    expect(hoje.text()).toBe('3');
+    expect(hoje.attributes('title')).toBe('Today: 3 of 20');
+  });
+
+  it('última execução: "Nunca rodou" em sans; falha recente "hh:mm · falhou" em perigo', async () => {
+    RamonFluxosAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          { ...FLUXO, ultima_em: null },
+          {
+            ...FLUXO,
+            id: 2,
+            nome: 'B',
+            falharam_24h: 1,
+            ultima_em: new Date().toISOString(),
+          },
+        ],
+        resumo: {},
+      },
+    });
+    const w = mount(Lista);
+    await flushPromises();
+    const [nunca, falhou] = w.findAll('[data-testid="fluxo-ultima"]');
+    expect(nunca.text()).toBe('Never ran');
+    expect(nunca.classes()).not.toContain('font-mono');
+    expect(falhou.text()).toContain('· failed');
+    expect(falhou.classes()).toContain('text-[rgb(var(--ramon-perigo-texto))]');
+  });
+
+  it('linha de fluxo com falha abre a última execução que falhou', async () => {
+    RamonFluxosAPI.execucoes.mockResolvedValue({
+      data: { payload: [{ id: 88, status: 'falhou', ensaio: false }] },
+    });
+    const w = mount(Lista);
+    await flushPromises();
+    await w.findAll('[data-testid="fluxo-linha"]')[1].trigger('click');
+    await flushPromises();
+    expect(RamonFluxosAPI.execucoes).toHaveBeenCalledWith(2, {
+      status: 'falhou',
+    });
+    expect(push).toHaveBeenCalledWith({
+      name: 'captain_automacoes_execucao',
+      params: { fluxoId: 2, execId: 88 },
+    });
+  });
+
+  it('com falha mas sem execução real (ou erro da API) cai no editor', async () => {
+    RamonFluxosAPI.execucoes.mockRejectedValue(new Error('500'));
+    const w = mount(Lista);
+    await flushPromises();
+    await w.findAll('[data-testid="fluxo-linha"]')[1].trigger('click');
+    await flushPromises();
+    expect(push).toHaveBeenCalledWith({
+      name: 'captain_automacoes_editor',
+      params: { fluxoId: 2 },
+    });
+  });
+
+  it('⋯: "Abrir o editor" e "Excluir fluxo" com confirmação', async () => {
+    RamonFluxosAPI.delete.mockResolvedValue({});
+    const w = mount(Lista);
+    await flushPromises();
+    await w.get('[aria-label="Options for Pós-contrato"]').trigger('click');
+    expect(w.text()).toContain('Open the editor');
+    await w
+      .findAll('button')
+      .find(b => b.text() === 'Delete flow')
+      .trigger('click');
+    await w.findComponent({ name: 'ConfirmModal' }).vm.$emit('confirm');
+    await flushPromises();
+    expect(RamonFluxosAPI.delete).toHaveBeenCalledWith(1);
+    expect(RamonFluxosAPI.get).toHaveBeenCalledTimes(2);
   });
 
   it('trocar de aba escreve ?aba=sistema na URL e "Meus" a tira', async () => {
@@ -246,8 +368,8 @@ describe('Lista de automações', () => {
     });
     const wrapper = mount(Lista);
     await flushPromises();
-    expect(wrapper.find('[data-testid="fluxo-linha"]').text()).toContain(
-      'shadow'
+    expect(wrapper.get('[data-testid="fluxo-status"]').text()).toBe(
+      'In shadow'
     );
   });
 

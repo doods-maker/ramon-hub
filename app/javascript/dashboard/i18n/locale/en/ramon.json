@@ -3678,18 +3678,34 @@
         "FLUXO": "Flow",
         "GATILHO": "Trigger",
         "HOJE_LIMITE": "Today / limit",
-        "ESPERANDO": "Waiting",
-        "ULTIMA": "Last"
+        "STATUS": "Status",
+        "ULTIMA": "Last run",
+        "HOJE": "Today",
+        "LIGADA": "On",
+        "ACOES": "Actions",
+        "HOJE_TITULO": "Today: {hoje} of {limite}"
       },
+      "ULTIMA": {
+        "NUNCA": "Never ran",
+        "ONTEM": "yesterday {hora}",
+        "FALHOU": "{hora} · failed"
+      },
+      "LINHA": {
+        "OPCOES": "Options for {nome}",
+        "ABRIR": "Open the editor",
+        "LIGAR": "Turn on {nome}"
+      },
+      "BUSCAR": "Search flow…",
       "VERSAO_EDITADO": "v{versao} · edited on {data}",
-      "NUNCA_PUBLICADO": "draft, never published",
+      "NUNCA_PUBLICADO": "Draft · never published",
       "PUBLIQUE_ANTES": "Publish the flow before turning it on",
       "SELO": {
-        "OK": "ok",
-        "FALHOU": "{n} failed",
-        "DESLIGADO": "off",
+        "OK": "On",
+        "ERRO": "Error",
+        "FALHOU": "{n} run(s) failed in the last 24 h",
+        "DESLIGADO": "Off",
         "NO_FLUXO": "runs in a flow",
-        "SOMBRA": "shadow",
+        "SOMBRA": "In shadow",
         "REGRA_FIXA": "fixed rule (stays in code)"
       },
       "GATILHOS": {

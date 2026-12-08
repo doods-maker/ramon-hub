@@ -822,3 +822,27 @@ export const valorDoLimite = texto => {
   if (v === '') return null;
   return /^\d+$/.test(v) && Number(v) >= 1 ? Number(v) : undefined;
 };
+
+// Status da linha da lista. Nunca publicado = desligada: a lista não conhece o erro de configuração do rascunho.
+export const statusDoFluxo = f => {
+  if (f.falharam_24h) return 'erro';
+  if (!f.ativo) return 'desligada';
+  return f.modo === 'sombra' ? 'sombra' : 'ligada';
+};
+
+// "Última execução" da lista: relativo até 24 h, "ontem hh:mm", senão "dd/mm hh:mm" (fuso local).
+export const formatoUltima = (iso, agora = new Date()) => {
+  if (!iso) return { tipo: 'nunca' };
+  const d = new Date(iso);
+  if (agora - d < 24 * 3600 * 1000) return { tipo: 'relativo' };
+  const dois = n => String(n).padStart(2, '0');
+  const hora = `${dois(d.getHours())}:${dois(d.getMinutes())}`;
+  const ontem = new Date(agora);
+  ontem.setDate(ontem.getDate() - 1);
+  if (d.toDateString() === ontem.toDateString()) return { tipo: 'ontem', hora };
+  return {
+    tipo: 'data',
+    data: `${dois(d.getDate())}/${dois(d.getMonth() + 1)}`,
+    hora,
+  };
+};

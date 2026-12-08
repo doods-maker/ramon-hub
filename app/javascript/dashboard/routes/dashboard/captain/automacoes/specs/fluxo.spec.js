@@ -9,6 +9,7 @@ import {
   duplicarPasso,
   ESPACO_Y,
   estadoDaChave,
+  formatoUltima,
   GATILHOS,
   geometriaSeta,
   idDoErro,
@@ -29,6 +30,7 @@ import {
   rotinasPara,
   saidasDe,
   secoesDoQuadro,
+  statusDoFluxo,
   TIPOS_PASSO,
   trocarConfig,
   valorDoLimite,
@@ -853,5 +855,42 @@ describe('valorDoLimite', () => {
     ['0', '-3', '2.5', '2,5', 'abc'].forEach(v =>
       expect(valorDoLimite(v)).toBeUndefined()
     );
+  });
+});
+
+describe('lista: status e última execução', () => {
+  it('status do fluxo', () => {
+    expect(statusDoFluxo({ ativo: true, versao: 2, falharam_24h: 1 })).toBe(
+      'erro'
+    );
+    expect(
+      statusDoFluxo({ ativo: true, versao: 2, falharam_24h: 0, modo: 'sombra' })
+    ).toBe('sombra');
+    expect(statusDoFluxo({ ativo: true, versao: 2, falharam_24h: 0 })).toBe(
+      'ligada'
+    );
+    expect(statusDoFluxo({ ativo: false, versao: 2, falharam_24h: 0 })).toBe(
+      'desligada'
+    );
+    expect(statusDoFluxo({ ativo: false, versao: null, falharam_24h: 0 })).toBe(
+      'desligada'
+    );
+  });
+
+  it('última execução: relativo até 24 h, "ontem hh:mm", depois "dd/mm hh:mm"; sem execução = nunca', () => {
+    const agora = new Date('2026-12-07T12:00:00Z');
+    expect(formatoUltima(null, agora)).toEqual({ tipo: 'nunca' });
+    expect(formatoUltima('2026-12-07T11:56:00Z', agora)).toEqual({
+      tipo: 'relativo',
+    });
+    expect(formatoUltima('2026-12-06T10:00:00Z', agora)).toEqual({
+      tipo: 'ontem',
+      hora: '10:00',
+    });
+    expect(formatoUltima('2026-11-28T14:10:00Z', agora)).toEqual({
+      tipo: 'data',
+      data: '28/11',
+      hora: '14:10',
+    });
   });
 });

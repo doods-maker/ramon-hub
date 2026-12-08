@@ -3668,18 +3668,34 @@
         "FLUXO": "Fluxo",
         "GATILHO": "Gatilho",
         "HOJE_LIMITE": "Hoje / limite",
-        "ESPERANDO": "Esperando",
-        "ULTIMA": "Última"
+        "STATUS": "Status",
+        "ULTIMA": "Última execução",
+        "HOJE": "Hoje",
+        "LIGADA": "Ligada",
+        "ACOES": "Ações",
+        "HOJE_TITULO": "Hoje: {hoje} de {limite}"
       },
+      "ULTIMA": {
+        "NUNCA": "Nunca rodou",
+        "ONTEM": "ontem {hora}",
+        "FALHOU": "{hora} · falhou"
+      },
+      "LINHA": {
+        "OPCOES": "Opções de {nome}",
+        "ABRIR": "Abrir o editor",
+        "LIGAR": "Ligar {nome}"
+      },
+      "BUSCAR": "Buscar fluxo…",
       "VERSAO_EDITADO": "v{versao} · editado em {data}",
-      "NUNCA_PUBLICADO": "rascunho, nunca publicado",
+      "NUNCA_PUBLICADO": "Rascunho · nunca publicado",
       "PUBLIQUE_ANTES": "Publique o fluxo antes de ligar",
       "SELO": {
-        "OK": "ok",
-        "FALHOU": "{n} falhou",
-        "DESLIGADO": "desligado",
+        "OK": "Ligada",
+        "ERRO": "Erro",
+        "FALHOU": "{n} execução(ões) falharam nas últimas 24 h",
+        "DESLIGADO": "Desligada",
         "NO_FLUXO": "roda no fluxo",
-        "SOMBRA": "em sombra",
+        "SOMBRA": "Em sombra",
         "REGRA_FIXA": "regra fixa (fica no código)"
       },
       "GATILHOS": {
