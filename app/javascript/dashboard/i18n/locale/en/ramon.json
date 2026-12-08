@@ -1161,7 +1161,8 @@
       "TRAVADA": "Build is taking long — check the worker",
       "FALHOU": "Publishing failed",
       "APROVAR": "Approve",
-      "ESCOLHER_APROVAR": "Choose this one and approve",
+      "ESCOLHER_APROVAR": "Approve this option",
+      "APROVAR_REPROVA_OUTRAS": "Approving this one rejects the other option | Approving this one rejects the other {n}",
       "REPROVAR": "Reject",
       "NOTA_PLACEHOLDER": "Reason (optional)",
       "MONTANDO_INFO": "Queued for building. The preview shows up here when ready.",
@@ -3516,6 +3517,14 @@
       "TITLE": "Planner",
       "OPCOES": "{n} options",
       "OPCOES_DO_HORARIO": "Options for this slot",
+      "OPCOES_ESCOLHER": "{n} options to choose from",
+      "OPCAO_N": "Option {n}",
+      "CAPA_MARCA": "RAMON ANTONIO ADVOGADOS",
+      "LEGENDA": {
+        "OPCOES": "options to choose from",
+        "ROTEIRO": "script to approve",
+        "APROVADA": "approved"
+      },
       "REVISAO": {
         "TITLE": "Review",
         "NOTAS": "Notes",
@@ -3570,6 +3579,7 @@
       "FILTRO": "Filter by format",
       "SEM_DATA": "No date",
       "SEM_DATA_AJUDA": "Approved topic with no slot. Drag it to a dashed slot of the same format.",
+      "SEM_DATA_VAZIO": "Nothing waiting for a slot. When an approved topic has no day, it shows up here so you can drag it to an empty slot.",
       "IDEIA_ENVIADA": "Idea sent to the Topics tab",
       "VAZIO_HORA": "empty · {hora}",
       "ROTEIRO_A_APROVAR": "Script to approve",

@@ -1,5 +1,6 @@
 <script setup>
 // Lateral do Planner: peças "Sem data" (arrastáveis para um buraco do mesmo formato). Ideias ficam na aba Temas.
+// Vazio: ícone + frase que diz o que aparece aqui (em vez de "Sem data 0").
 import { useI18n } from 'vue-i18n';
 import { CARTAO, TITULO } from '../../helpers/ui';
 import { TOM_FORMATO } from '../../helpers/planner';
@@ -23,9 +24,21 @@ const arrastar = (evento, peca) =>
   <aside class="flex flex-col gap-4">
     <section :class="CARTAO" class="flex flex-col gap-2">
       <h4 :class="TITULO">
-        {{ t('RAMON.PLANNER.SEM_DATA') }} {{ semData.length }}
+        {{ t('RAMON.PLANNER.SEM_DATA') }}
+        <template v-if="semData.length">{{ semData.length }}</template>
       </h4>
-      <p class="text-xs text-n-slate-10">
+      <template v-if="!semData.length">
+        <span
+          data-testid="sem-data-vazio"
+          class="grid h-20 place-items-center rounded-xl bg-n-alpha-1 text-n-slate-10"
+        >
+          <span class="i-lucide-inbox size-7" />
+        </span>
+        <p class="text-xs text-n-slate-10">
+          {{ t('RAMON.PLANNER.SEM_DATA_VAZIO') }}
+        </p>
+      </template>
+      <p v-else class="text-xs text-n-slate-10">
         {{ t('RAMON.PLANNER.SEM_DATA_AJUDA') }}
       </p>
       <button

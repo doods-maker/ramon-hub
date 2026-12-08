@@ -67,32 +67,42 @@ export const textoFila = (t, fila, rotuloFormato = f => f) => {
     : acabando;
 };
 
-// Classes literais (o Tailwind só gera o que lê inteiro no código).
+// Classes literais (o Tailwind só gera o que lê inteiro no código). `capa` = fundo da capa prevista (escuro nos
+// dois temas, texto branco); `icone` = ícone do formato.
 export const TOM_FORMATO = {
   carrossel: {
     cheio: 'bg-n-blue-9/10 text-n-blue-11',
     vazio: 'border border-dashed border-n-blue-9 text-n-blue-11',
     alvo: 'bg-n-blue-9/20 ring-2 ring-n-blue-9',
+    capa: 'bg-[linear-gradient(160deg,#1e3a8a_0%,#0b1733_100%)]',
+    icone: 'i-lucide-gallery-horizontal',
   },
   estatico: {
     cheio: 'bg-n-slate-9/10 text-n-slate-11',
     vazio: 'border border-dashed border-n-slate-9 text-n-slate-11',
     alvo: 'bg-n-slate-9/20 ring-2 ring-n-slate-9',
+    capa: 'bg-[linear-gradient(160deg,#334155_0%,#0f172a_100%)]',
+    icone: 'i-lucide-image',
   },
   reel: {
     cheio: 'bg-n-violet-9/10 text-n-violet-11',
     vazio: 'border border-dashed border-n-violet-9 text-n-violet-11',
     alvo: 'bg-n-violet-9/20 ring-2 ring-n-violet-9',
+    capa: 'bg-[linear-gradient(160deg,#6d28d9_0%,#2e1065_100%)]',
+    icone: 'i-lucide-clapperboard',
   },
   trial_reel: {
     cheio: 'bg-n-amber-9/10 text-n-amber-11',
     vazio: 'border border-dashed border-n-amber-9 text-n-amber-11',
     alvo: 'bg-n-amber-9/20 ring-2 ring-n-amber-9',
+    capa: 'bg-[linear-gradient(160deg,#b45309_0%,#451a03_100%)]',
+    icone: 'i-lucide-flask-conical',
   },
   story: {
     cheio: 'bg-n-teal-9/10 text-n-teal-11',
     vazio: 'border border-dashed border-n-teal-9 text-n-teal-11',
     alvo: 'bg-n-teal-9/20 ring-2 ring-n-teal-9',
+    icone: 'i-lucide-circle-dashed',
   },
 };
 
@@ -150,6 +160,22 @@ export const notasDoSlot = s => ({
 
 // Opções do horário (rascunhos concorrentes): 0 quando há menos de 2.
 export const opcoesDoSlot = s => (s.opcoes?.length >= 2 ? s.opcoes.length : 0);
+
+// Bolinha de status do Mês: âmbar = opções para escolher, verde (teal, o sucesso do hub) = aprovada/agendada/
+// publicada; os demais pelo tom do status (tomStatus). Roteiro a aprovar (roxo) fica no SeloRoteiro.
+const PONTO_STATUS = {
+  aprovado: 'bg-n-teal-9',
+  agendado: 'bg-n-teal-9',
+  publicado: 'bg-n-teal-9',
+  montado: 'bg-n-amber-9',
+  publicando: 'bg-n-amber-9',
+  montando: 'bg-n-iris-9',
+  falhou: 'bg-n-ruby-9',
+};
+export const pontoDoSlot = s =>
+  opcoesDoSlot(s)
+    ? 'bg-n-amber-9'
+    : PONTO_STATUS[s.peca?.status] || 'bg-n-slate-9';
 
 export const slotsDoFiltro = (dia, filtro) =>
   dia.slots.filter(s => !filtro || s.formato === filtro);

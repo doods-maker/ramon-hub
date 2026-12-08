@@ -310,7 +310,7 @@ describe('PecaPainel opções do horário', () => {
   beforeEach(() => vi.clearAllMocks());
   const rascunho = { ...montada, status: 'rascunho', campos: {} };
 
-  it('faixa com 1..n, peça atual marcada, clique emite trocar e aprovar vira "escolher"', async () => {
+  it('opções lado a lado (miniatura + "Opção N" + gancho), atual marcada, clique emite trocar, "Aprovar esta opção" e o aviso das outras', async () => {
     RamonConteudoAPI.show.mockResolvedValue({
       data: {
         ...rascunho,
@@ -323,14 +323,23 @@ describe('PecaPainel opções do horário', () => {
     });
     const w = montar();
     await flushPromises();
-    const botoes = w.findAll('[data-testid="peca-opcoes"] button');
+    const botoes = w.findAll('[data-testid="peca-opcao"]');
     expect(botoes).toHaveLength(3);
+    botoes.forEach(b =>
+      expect(b.find('[data-testid="capa-prevista"]').exists()).toBe(true)
+    );
+    expect(botoes[2].text()).toContain('RAMON.PLANNER.OPCAO_N');
+    expect(botoes[2].text()).toContain('C');
+    expect(botoes[1].classes()).toContain('border-n-blue-9');
     expect(botoes[1].attributes('aria-pressed')).toBe('true');
     expect(botoes[0].attributes('aria-pressed')).toBe('false');
     await botoes[2].trigger('click');
     expect(w.emitted('trocar')[0]).toEqual([4]);
     expect(w.find('[data-testid="peca-aprovar"]').text()).toContain(
       'RAMON.CONTEUDO.ESCOLHER_APROVAR'
+    );
+    expect(w.get('[data-testid="peca-aprovar-aviso"]').text()).toContain(
+      'RAMON.CONTEUDO.APROVAR_REPROVA_OUTRAS'
     );
   });
 
@@ -341,6 +350,7 @@ describe('PecaPainel opções do horário', () => {
     const w = montar();
     await flushPromises();
     expect(w.find('[data-testid="peca-opcoes"]').exists()).toBe(false);
+    expect(w.find('[data-testid="peca-aprovar-aviso"]').exists()).toBe(false);
     expect(w.find('[data-testid="peca-aprovar"]').text()).toContain(
       'RAMON.CONTEUDO.APROVAR'
     );
