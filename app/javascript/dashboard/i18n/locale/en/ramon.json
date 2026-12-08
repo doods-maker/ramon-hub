@@ -2352,7 +2352,6 @@
       "PAUSADO": "AI set to draft only in this conversation.",
       "PAUSA_FALHOU": "Couldn't pause — try again.",
       "PERFIL": "Profile: {perfil} ({origem})",
-      "MANTER_IA": "Keep the AI handling (just step in)",
       "DEVOLVER": "Give back to AI",
       "ESTADO": {
         "IA": "AI handling",

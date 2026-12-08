@@ -4,7 +4,7 @@ import ChaveManterIa from '../ChaveManterIa.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 
-const montar = (chat, inbox = {}) => {
+const montar = (chat, inbox = {}, props = {}) => {
   const store = createStore({
     state: () => ({ chat }),
     getters: {
@@ -13,7 +13,7 @@ const montar = (chat, inbox = {}) => {
     },
   });
   return mount(ChaveManterIa, {
-    props: { modelValue: false },
+    props: { modelValue: false, ...props },
     global: { plugins: [store] },
   });
 };
@@ -35,8 +35,10 @@ describe('ChaveManterIa.vue', () => {
 
     expect(wrapper.find('[data-testid="chave-manter-ia"]').exists()).toBe(true);
     expect(
-      wrapper.find('[data-testid="chave-manter-ia-input"]').element.checked
-    ).toBe(false);
+      wrapper
+        .find('[data-testid="chave-manter-ia-input"]')
+        .attributes('aria-pressed')
+    ).toBe('false');
   });
 
   it('pessoa atendendo: não aparece', () => {
@@ -75,5 +77,66 @@ describe('ChaveManterIa.vue', () => {
 
     expect(wrapper.find('[data-testid="chave-manter-ia"]').exists()).toBe(true);
     expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([true]);
+  });
+
+  it('sem rótulo (conversa < 640): só o ícone, 28×28', () => {
+    const w = montar({ id: 1, status: 'pending', custom_attributes: {} });
+    const botao = w.find('[data-testid="chave-manter-ia-input"]');
+    expect(botao.text()).not.toContain('RAMON.CAIXA.MANTER_IA_ROTULO');
+    expect(botao.classes()).toContain('w-7');
+  });
+
+  it('com rótulo (conversa ≥ 640): "Manter a IA" ao lado do ícone', () => {
+    const w = montar(
+      { id: 1, status: 'pending', custom_attributes: {} },
+      {},
+      { comRotulo: true }
+    );
+    expect(w.find('[data-testid="chave-manter-ia-input"]').text()).toContain(
+      'RAMON.CAIXA.MANTER_IA_ROTULO'
+    );
+  });
+
+  it('ligada: aria-pressed, fundo selecionado e a 2ª linha da dica', async () => {
+    const w = montar({ id: 1, status: 'pending', custom_attributes: {} });
+    await w.setProps({ modelValue: true });
+    const botao = w.find('[data-testid="chave-manter-ia-input"]');
+    expect(botao.attributes('aria-pressed')).toBe('true');
+    expect(botao.classes()).toContain('bg-n-alpha-2');
+    expect(w.find('[data-testid="chave-manter-ia-dica"]').text()).toContain(
+      'RAMON.CAIXA.MANTER_IA_LIGADO'
+    );
+  });
+
+  it('desligada: a dica só tem a 1ª linha', () => {
+    const w = montar({
+      id: 1,
+      status: 'pending',
+      custom_attributes: { ia_pausa: 'rascunho' },
+    });
+    const dica = w.find('[data-testid="chave-manter-ia-dica"]');
+    expect(dica.text()).toContain('RAMON.CAIXA.MANTER_IA_DICA');
+    expect(dica.text()).not.toContain('RAMON.CAIXA.MANTER_IA_LIGADO');
+  });
+
+  it('acessibilidade: aria-describedby aponta para a dica (role tooltip)', () => {
+    const w = montar({ id: 1, status: 'pending', custom_attributes: {} });
+    const dica = w.find('[data-testid="chave-manter-ia-dica"]');
+    expect(dica.attributes('role')).toBe('tooltip');
+    expect(
+      w
+        .find('[data-testid="chave-manter-ia-input"]')
+        .attributes('aria-describedby')
+    ).toBe(dica.attributes('id'));
+  });
+
+  it('clicar alterna o valor', async () => {
+    const w = montar({
+      id: 1,
+      status: 'pending',
+      custom_attributes: { ia_pausa: 'rascunho' },
+    });
+    await w.find('[data-testid="chave-manter-ia-input"]').trigger('click');
+    expect(w.emitted('update:modelValue').at(-1)).toEqual([true]);
   });
 });

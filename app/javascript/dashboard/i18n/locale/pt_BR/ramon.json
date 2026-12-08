@@ -2343,7 +2343,6 @@
       "PAUSADO": "IA em só rascunho nesta conversa.",
       "PAUSA_FALHOU": "Não consegui pausar — tente de novo.",
       "PERFIL": "Perfil: {perfil} ({origem})",
-      "MANTER_IA": "Manter a IA atendendo (só intervir)",
       "DEVOLVER": "Devolver à IA",
       "ESTADO": {
         "IA": "IA atendendo",
