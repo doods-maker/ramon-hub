@@ -7,6 +7,7 @@ import MenuMoverPara from './MenuMoverPara.vue';
 import TaskBellMenu from './TaskBellMenu.vue';
 import { posicaoDoMenu } from '../../helpers/menuFixo';
 import {
+  DIVISOR_MENU,
   FOCO_ANEL,
   ITEM_POP,
   MENU_FLUTUANTE,
@@ -32,6 +33,11 @@ const emit = defineEmits([
   'menuChange',
 ]);
 const { t } = useI18n();
+// Seções do menu Atribuir: o campo vira `${campo}_id` no lead.
+const secoes = computed(() => [
+  { campo: 'sdr', titulo: t('RAMON.KANBAN.CARD_ACOES.ATRIBUIR_SDR') },
+  { campo: 'closer', titulo: t('RAMON.KANBAN.CARD_ACOES.ATRIBUIR_CLOSER') },
+]);
 
 const LARGURA = 224; // w-56
 // <button> nativo: sem o FOCO_ANEL cai no outline do navegador (e a barra
@@ -63,7 +69,7 @@ const mostraResponder = computed(() => props.slaEstourado && temConversa.value);
 const altura = () => {
   if (menu.value === 'mover') return 8 + 26 + 32 * props.stages.length + 9;
   if (menu.value === 'atribuir') {
-    return Math.min(320, 8 + 26 + 32 * props.agents.length);
+    return Math.min(320, 8 + 2 * 26 + 32 * 2 * props.agents.length);
   }
   return 8 + 32 * (mostraResponder.value ? 4 : 3);
 };
@@ -156,8 +162,10 @@ const escolherEtapa = etapa => {
   });
   fechar(viaTeclado.value);
 };
-const escolherSdr = agente => {
-  if (agente.id !== props.lead.sdr_id) emit('assign', agente.id);
+const escolher = (campo, agente) => {
+  if (agente.id !== props.lead[`${campo}_id`]) {
+    emit('assign', { campo, agentId: agente.id });
+  }
   fechar(viaTeclado.value);
 };
 const responder = () => {
@@ -290,27 +298,37 @@ const sinoFechou = () => {
           role="menu"
           class="max-h-80 overflow-y-auto"
         >
-          <div :class="TITULO_MENU">
-            {{ t('RAMON.KANBAN.CARD_ACOES.ATRIBUIR_SDR') }}
-          </div>
-          <button
-            v-for="agente in agents"
-            :key="agente.id"
-            type="button"
-            role="menuitemradio"
-            data-testid="assign-option"
-            :aria-checked="agente.id === lead.sdr_id ? 'true' : 'false'"
-            :class="[ITEM_POP, agente.id === lead.sdr_id && 'font-semibold']"
-            @click="escolherSdr(agente)"
-          >
-            <AvatarIniciais :nome="agente.name" :tamanho="20" />
-            <span class="truncate">{{ agente.name }}</span>
-            <span
-              v-if="agente.id === lead.sdr_id"
-              class="i-lucide-check size-4 ms-auto shrink-0 text-n-slate-12"
-              aria-hidden="true"
-            />
-          </button>
+          <template v-for="(secao, i) in secoes" :key="secao.campo">
+            <div v-if="i" :class="DIVISOR_MENU" role="separator" />
+            <div role="group" :aria-label="secao.titulo">
+              <div :class="TITULO_MENU">
+                {{ secao.titulo }}
+              </div>
+              <button
+                v-for="agente in agents"
+                :key="agente.id"
+                type="button"
+                role="menuitemradio"
+                :data-testid="`assign-option-${secao.campo}`"
+                :aria-checked="
+                  agente.id === lead[`${secao.campo}_id`] ? 'true' : 'false'
+                "
+                :class="[
+                  ITEM_POP,
+                  agente.id === lead[`${secao.campo}_id`] && 'font-semibold',
+                ]"
+                @click="escolher(secao.campo, agente)"
+              >
+                <AvatarIniciais :nome="agente.name" :tamanho="20" />
+                <span class="truncate">{{ agente.name }}</span>
+                <span
+                  v-if="agente.id === lead[`${secao.campo}_id`]"
+                  class="i-lucide-check size-4 ms-auto shrink-0 text-n-slate-12"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </template>
         </div>
         <div v-else data-testid="more-menu" role="menu">
           <button

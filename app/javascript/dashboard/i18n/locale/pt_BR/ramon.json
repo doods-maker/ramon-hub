@@ -749,10 +749,12 @@
         "ATRIBUIR": "Atribuir",
         "MAIS": "Mais ações",
         "ATRIBUIR_SDR": "Atribuir SDR",
+        "ATRIBUIR_CLOSER": "Atribuir Closer",
         "SEM_CONVERSA": "Lead sem conversa",
-        "SO_GESTOR": "Só o gestor troca o SDR",
+        "SO_GESTOR": "Só o gestor troca SDR e Closer",
         "SEM_TELEFONE": "Lead sem telefone",
-        "ATRIBUIDO": "SDR atualizado"
+        "ATRIBUIDO": "SDR atualizado",
+        "ATRIBUIDO_CLOSER": "Closer atualizado"
       },
       "MOVER_PARA": {
         "TITULO": "Mover para",

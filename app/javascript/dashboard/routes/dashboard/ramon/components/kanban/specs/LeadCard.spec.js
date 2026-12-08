@@ -562,7 +562,7 @@ describe('LeadCard.vue', () => {
     it('assign despacha leads/update com sdr_id e avisa "SDR atualizado"', async () => {
       const store = fakeStore();
       const w = mountCard({}, { store });
-      await barra(w).vm.$emit('assign', 7);
+      await barra(w).vm.$emit('assign', { campo: 'sdr', agentId: 7 });
       await Promise.resolve();
       expect(store.dispatch).toHaveBeenCalledWith('leads/update', {
         id: 10,
@@ -571,11 +571,23 @@ describe('LeadCard.vue', () => {
       expect(useAlert).toHaveBeenCalledWith('SDR atualizado');
     });
 
+    it('assign de Closer despacha leads/update com closer_id e avisa "Closer atualizado"', async () => {
+      const store = fakeStore();
+      const w = mountCard({}, { store });
+      await barra(w).vm.$emit('assign', { campo: 'closer', agentId: 7 });
+      await Promise.resolve();
+      expect(store.dispatch).toHaveBeenCalledWith('leads/update', {
+        id: 10,
+        closer_id: 7,
+      });
+      expect(useAlert).toHaveBeenCalledWith('Closer atualizado');
+    });
+
     it('assign com falha avisa o erro de salvar', async () => {
       const store = fakeStore();
       store.dispatch.mockRejectedValue(new Error('x'));
       const w = mountCard({}, { store });
-      await barra(w).vm.$emit('assign', 7);
+      await barra(w).vm.$emit('assign', { campo: 'sdr', agentId: 7 });
       await flushPromises();
       expect(useAlert).toHaveBeenCalledWith(
         expect.stringContaining('Não foi possível salvar')

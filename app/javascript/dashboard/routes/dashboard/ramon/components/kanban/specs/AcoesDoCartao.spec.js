@@ -24,6 +24,7 @@ const lead = {
   conversation_id: 77,
   contact_phone: '+5548999990000',
   sdr_id: 11,
+  closer_id: 10,
 };
 
 let wrappers = [];
@@ -134,7 +135,7 @@ describe('AcoesDoCartao', () => {
     expect(w.emitted().move).toBeUndefined();
   });
 
-  it('Atribuir sem permissão fica desabilitado com "Só o gestor troca o SDR" e não abre menu', async () => {
+  it('Atribuir sem permissão fica desabilitado com "Só o gestor troca SDR e Closer" e não abre menu', async () => {
     const w = montar({ podeAtribuir: false });
     const b = por(w, 'card-action-assign');
     expect(b.attributes('aria-disabled')).toBe('true');
@@ -144,19 +145,50 @@ describe('AcoesDoCartao', () => {
     expect(w.emitted().menuChange).toBeUndefined();
   });
 
-  it('Atribuir com permissão lista os agentes, marca o SDR atual e emite assign(agentId)', async () => {
+  it('Atribuir com permissão tem duas seções (SDR e Closer), cada uma com todos os agentes e a pessoa atual marcada', async () => {
     const w = montar();
     await abrir(w, 'card-action-assign');
-    const opcoes = w.findAll('[data-testid="assign-option"]');
-    expect(opcoes).toHaveLength(2);
-    expect(opcoes[1].attributes('aria-checked')).toBe('true');
-    expect(opcoes[0].attributes('aria-checked')).toBe('false');
-    expect(opcoes[1].find('.i-lucide-check').attributes('aria-hidden')).toBe(
+    expect(por(w, 'assign-menu').text()).toContain(T(`${K}ATRIBUIR_SDR`));
+    expect(por(w, 'assign-menu').text()).toContain(T(`${K}ATRIBUIR_CLOSER`));
+    const sdr = w.findAll('[data-testid="assign-option-sdr"]');
+    const closer = w.findAll('[data-testid="assign-option-closer"]');
+    expect(sdr).toHaveLength(2);
+    expect(closer).toHaveLength(2);
+    expect(sdr.map(o => o.attributes('aria-checked'))).toEqual([
+      'false',
+      'true',
+    ]);
+    expect(closer.map(o => o.attributes('aria-checked'))).toEqual([
+      'true',
+      'false',
+    ]);
+    expect(sdr[1].find('.i-lucide-check').attributes('aria-hidden')).toBe(
       'true'
     );
-    await opcoes[0].trigger('click');
-    expect(w.emitted().assign).toEqual([[10]]);
+  });
+
+  it('escolher na seção SDR emite assign { campo: sdr, agentId } e fecha', async () => {
+    const w = montar();
+    await abrir(w, 'card-action-assign');
+    await w.findAll('[data-testid="assign-option-sdr"]')[0].trigger('click');
+    expect(w.emitted().assign).toEqual([[{ campo: 'sdr', agentId: 10 }]]);
     expect(por(w, 'assign-menu').exists()).toBe(false);
+  });
+
+  it('escolher na seção Closer emite assign { campo: closer, agentId }', async () => {
+    const w = montar();
+    await abrir(w, 'card-action-assign');
+    await w.findAll('[data-testid="assign-option-closer"]')[1].trigger('click');
+    expect(w.emitted().assign).toEqual([[{ campo: 'closer', agentId: 11 }]]);
+  });
+
+  it('escolher quem já está atribuído (em cada seção) não emite', async () => {
+    const w = montar();
+    await abrir(w, 'card-action-assign');
+    await w.findAll('[data-testid="assign-option-sdr"]')[1].trigger('click');
+    await abrir(w, 'card-action-assign');
+    await w.findAll('[data-testid="assign-option-closer"]')[0].trigger('click');
+    expect(w.emitted().assign).toBeUndefined();
   });
 
   it('⋯ sem SLA estourado não tem "Responder agora"; com SLA estourado e conversa, tem e emite openConversation', async () => {
@@ -278,19 +310,30 @@ describe('AcoesDoCartao', () => {
       expect(foco()).toBe(por(w, 'card-more-follow-up').element);
     });
 
-    it('setas e Home/End movem o foco entre os itens, em círculo', async () => {
+    it('sem SDR e com Closer, o foco entra no Closer atual', async () => {
+      const w = montar({ lead: { ...lead, sdr_id: null } });
+      await abrir(w, 'card-action-assign');
+      expect(foco()).toBe(
+        w.findAll('[data-testid="assign-option-closer"]')[0].element
+      );
+    });
+
+    it('setas e Home/End circulam pelas duas seções numa lista só', async () => {
       const w = montar();
       await abrir(w, 'card-action-assign');
-      const [a, b] = w.findAll('[data-testid="assign-option"]');
-      expect(foco()).toBe(b.element);
+      const [s1, s2] = w.findAll('[data-testid="assign-option-sdr"]');
+      const [c1, c2] = w.findAll('[data-testid="assign-option-closer"]');
+      expect(foco()).toBe(s2.element);
       tecla(w, 'ArrowDown');
-      expect(foco()).toBe(a.element);
-      tecla(w, 'ArrowUp');
-      expect(foco()).toBe(b.element);
-      tecla(w, 'Home');
-      expect(foco()).toBe(a.element);
+      expect(foco()).toBe(c1.element);
       tecla(w, 'End');
-      expect(foco()).toBe(b.element);
+      expect(foco()).toBe(c2.element);
+      tecla(w, 'ArrowDown');
+      expect(foco()).toBe(s1.element);
+      tecla(w, 'ArrowUp');
+      expect(foco()).toBe(c2.element);
+      tecla(w, 'Home');
+      expect(foco()).toBe(s1.element);
     });
 
     it('escolher pelo teclado devolve o foco ao botão que abriu o menu', async () => {

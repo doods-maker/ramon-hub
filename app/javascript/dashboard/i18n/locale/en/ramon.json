@@ -758,10 +758,12 @@
         "ATRIBUIR": "Assign",
         "MAIS": "More actions",
         "ATRIBUIR_SDR": "Assign SDR",
+        "ATRIBUIR_CLOSER": "Assign Closer",
         "SEM_CONVERSA": "This lead has no conversation",
-        "SO_GESTOR": "Only managers change the SDR",
+        "SO_GESTOR": "Only managers change the SDR and Closer",
         "SEM_TELEFONE": "This lead has no phone number",
-        "ATRIBUIDO": "SDR updated"
+        "ATRIBUIDO": "SDR updated",
+        "ATRIBUIDO_CLOSER": "Closer updated"
       },
       "MOVER_PARA": {
         "TITULO": "Move to",
