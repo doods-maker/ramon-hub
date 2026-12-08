@@ -83,6 +83,13 @@
   --ramon-flash-cor: 37 99 235;
   --ramon-flash-alfa: 0.1;
   --ramon-hover: 0 0 0 / 0.04;
+  // Automações: cor por tipo de passo (prompt 6.4; escuro = color-mix 60% white)
+  --ramon-no-gatilho: 79 70 229;
+  --ramon-no-condicao: 124 58 237;
+  --ramon-no-mensagem: 2 132 199;
+  --ramon-no-etapa: 13 148 136;
+  --ramon-no-atribuir: 192 38 211;
+  --ramon-no-esperar: 82 82 82;
 }
 
 // Movimento (prompt 5.10): nada quica; saída só opacidade; nunca transition-all em linha de lista.
@@ -182,6 +189,13 @@
   --ramon-flash-cor: 59 130 246;
   --ramon-flash-alfa: 0.18;
   --ramon-hover: 255 255 255 / 0.05;
+  // Automações: cor por tipo de passo (prompt 6.4; escuro = color-mix 60% white)
+  --ramon-no-gatilho: 149 144 239;
+  --ramon-no-condicao: 176 137 244;
+  --ramon-no-mensagem: 103 181 221;
+  --ramon-no-etapa: 110 191 184;
+  --ramon-no-atribuir: 217 125 229;
+  --ramon-no-esperar: 151 151 151;
 }
 
 /* Fundo do trilho (WorldRail) */

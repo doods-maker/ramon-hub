@@ -218,6 +218,231 @@ const SISTEMA = Object.entries(DESENHOS_SISTEMA).map(([arquivo, d], i) => {
     versoes: [],
   };
 });
+// P16: o exemplo do mockup (automacoes.html), com nó de 440.
+const MOCKUP = {
+  largura_no: 440,
+  nos: [
+    no('n1', 'gatilho', { tipo: 'contrato_assinado' }, 0, 0),
+    no(
+      'n2',
+      'se',
+      {
+        juncao: 'e',
+        condicoes: [
+          { campo: 'etiquetas', operador: 'contem', valor: 'auxilio-acidente' },
+        ],
+      },
+      0,
+      156
+    ),
+    no(
+      'n3',
+      'rascunho_texto',
+      { rotulo: 'Pedir documentos do auxílio-acidente', texto: 'Oi, {nome}!' },
+      0,
+      311
+    ),
+    no(
+      'n4',
+      'escolha',
+      {
+        campo: 'origem',
+        casos: [
+          { chave: 'c1', rotulo: 'anúncio', valores: ['anuncio'] },
+          { chave: 'c2', rotulo: 'Indicação', valores: ['indicacao'] },
+          { chave: 'c3', rotulo: 'Balcão', valores: ['balcao'] },
+        ],
+      },
+      0,
+      508
+    ),
+    no(
+      'n5',
+      'acao_chatwoot',
+      { acoes: [{ action_name: 'assign_agent', action_params: [41] }] },
+      0,
+      663
+    ),
+    no('n6', 'parar', {}, 472, 167),
+    no(
+      'n7',
+      'acao_chatwoot',
+      { acoes: [{ action_name: 'assign_agent', action_params: [42] }] },
+      472,
+      437
+    ),
+    no('n8', 'mover_etapa', { etapa_id: 7 }, 472, 519),
+    no('n9', 'parar', {}, 472, 601),
+  ],
+  setas: [
+    { de: 'n1', saida: 's', para: 'n2' },
+    { de: 'n2', saida: 'sim', para: 'n3' },
+    { de: 'n2', saida: 'nao', para: 'n6' },
+    { de: 'n3', saida: 's', para: 'n4' },
+    { de: 'n4', saida: 'c1', para: 'n5' },
+    { de: 'n4', saida: 'c2', para: 'n7' },
+    { de: 'n4', saida: 'c3', para: 'n8' },
+    { de: 'n4', saida: 'outro', para: 'n9' },
+  ],
+};
+const FLUXO_MOCKUP = {
+  ...FLUXO,
+  id: 21,
+  nome: 'Contrato assinado: pedir documentos',
+  gatilho_tipo: 'contrato_assinado',
+  versao: 3,
+  ativo: true,
+  limite_dia: 20,
+  hoje: 7,
+  rascunho: MOCKUP,
+};
+const ERRO_N5 =
+  'n5: Não consegui atribuir: Larissa Prado não está na caixa Comercial.';
+const itemTrilha = (n, tipo, h, saida, resumo, erro = false) => ({
+  no: n,
+  tipo,
+  em: `2026-12-04T${h}Z`,
+  saida,
+  resumo,
+  erro,
+});
+const TRILHA_ERRO = [
+  itemTrilha('n1', 'gatilho', '21:20:04', 's', 'contrato_assinado'),
+  itemTrilha(
+    'n2',
+    'se',
+    '21:20:04',
+    'sim',
+    'Tem a etiqueta auxilio-acidente → sim'
+  ),
+  itemTrilha(
+    'n3',
+    'rascunho_texto',
+    '21:20:05',
+    's',
+    'Nota RASCUNHO criada na conversa. Ninguém enviou ainda.'
+  ),
+  itemTrilha(
+    'n4',
+    'escolha',
+    '21:20:05',
+    'c1',
+    'Origem = anuncio → seguiu pelo eixo.'
+  ),
+  itemTrilha(
+    'n5',
+    'acao_chatwoot',
+    '21:20:06',
+    null,
+    `erro: ${ERRO_N5.slice(4)}`,
+    true
+  ),
+];
+const TRILHA_OK = [
+  itemTrilha('n1', 'gatilho', '18:02:10', 's', 'contrato_assinado'),
+  itemTrilha(
+    'n2',
+    'se',
+    '18:02:10',
+    'sim',
+    'Tem a etiqueta auxilio-acidente → sim'
+  ),
+  itemTrilha('n3', 'rascunho_texto', '18:02:11', 's', 'Nota RASCUNHO criada.'),
+  itemTrilha('n4', 'escolha', '18:02:11', 'c2', 'Origem = indicacao.'),
+  itemTrilha(
+    'n7',
+    'acao_chatwoot',
+    '18:02:12',
+    's',
+    'Atribuída a Camila Rocha.'
+  ),
+];
+const TRILHA_CURTA = [
+  itemTrilha('n1', 'gatilho', '13:47:30', 's', 'contrato_assinado'),
+  itemTrilha(
+    'n2',
+    'se',
+    '13:47:30',
+    'nao',
+    'Sem a etiqueta auxilio-acidente → não'
+  ),
+  itemTrilha('n6', 'parar', '13:47:31', 's', 'Parou.'),
+];
+const execucao = (id, nome, status, created, trilha) => ({
+  ...EXEC,
+  id,
+  fluxo_id: 21,
+  versao: 3,
+  alvo_nome: nome,
+  status,
+  created_at: created,
+  grafo: undefined,
+  trilha,
+});
+const EXECUCOES_21 = [
+  execucao(4821, 'Gilmar Souza', 'falhou', '2026-12-04T21:20:04Z', TRILHA_ERRO),
+  execucao(
+    4815,
+    'João Batista Vieira',
+    'concluida',
+    '2026-12-04T18:02:09Z',
+    TRILHA_OK
+  ),
+  execucao(
+    4790,
+    'Terezinha Luz',
+    'concluida',
+    '2026-12-03T13:47:29Z',
+    TRILHA_CURTA
+  ),
+  execucao(4766, 'Edson Ramos', 'concluida', '2026-12-02T19:31:02Z', TRILHA_OK),
+];
+const NOMES_LISTA = [
+  ['Contrato assinado: pedir documentos', 'contrato_assinado', 7, 4 * 60000],
+  ['Boas-vindas ao lead novo', 'lead_criado', 18, 12 * 60000],
+  ['Documento recebido: conferir o checklist', 'documento_recebido', 3, null],
+  ['Lead parado 3 dias: avisar o responsável', 'lead_parado', 5, null],
+  ['Reunião marcada: lembrete na véspera', 'reuniao_marcada', 4, 3600000],
+  ['Lead ganho: passar ao jurídico', 'lead_ganho', 0, null],
+  ['Chegada na recepção: avisar a advogada', 'chegada_cliente', 2, 2 * 3600000],
+  ['Reunião gravada: gerar a ata', 'reuniao_gravada', 1, 3 * 3600000],
+  ['Contrato recusado: avisar o closer', 'contrato_recusado', 0, 25 * 3600000],
+  ['Resumo do dia às 18h', 'relogio', 0, 26 * 3600000],
+  [
+    'Lead perdido: perguntar o motivo',
+    'lead_perdido',
+    0,
+    '2026-11-28T14:10:00',
+  ],
+  [
+    'Conversa resolvida: pedir avaliação',
+    'conversa_resolvida',
+    0,
+    '2026-11-15T11:32:00',
+  ],
+];
+const ultimaLista = u => {
+  if (u === null) return null;
+  return typeof u === 'string' ? new Date(u).toISOString() : atras(u);
+};
+const LISTA_MOCKUP = NOMES_LISTA.map(([nome, gatilho, hoje, u], i) => ({
+  ...FLUXO,
+  id: 21 + i,
+  nome,
+  gatilho_tipo: gatilho,
+  hoje,
+  versao: gatilho === 'lead_ganho' ? null : 1 + (i % 4),
+  ativo: !['lead_ganho', 'lead_perdido', 'conversa_resolvida'].includes(
+    gatilho
+  ),
+  falharam_24h: gatilho === 'documento_recebido' ? 1 : 0,
+  esperando: 0,
+  // "Documento recebido": hoje 09:40
+  ultima_em:
+    gatilho === 'documento_recebido'
+      ? new Date(new Date().setHours(9, 40, 0, 0)).toISOString()
+      : ultimaLista(u),
+}));
 const API = {
   ramon_fluxos: {
     payload: [
@@ -275,6 +500,16 @@ const API = {
     ],
   },
   'ramon_fluxos/1/execucoes/412': EXEC,
+  'ramon_fluxos/21': FLUXO_MOCKUP,
+  'ramon_fluxos/21/execucoes': { payload: EXECUCOES_21 },
+  'ramon_fluxos/21/execucoes/4821': {
+    ...EXECUCOES_21[0],
+    lead_id: 2318,
+    conversation_display_id: 1802,
+    updated_at: '2026-12-04T21:20:06Z',
+    erro: ERRO_N5,
+    grafo: MOCKUP,
+  },
   // B2b: opções do passo ADVBOX e assistentes/skills do Captain
   'ramon_fluxos/opcoes_advbox': {
     usuarios: [
@@ -340,13 +575,21 @@ store.commit(`leadConfig/${types.SET_LEAD_CONFIG}`, {
   stages: [
     { id: 4, name: 'Contrato assinado', position: 4 },
     { id: 5, name: 'Documentação OK', position: 5 },
+    { id: 7, name: 'Documentos', position: 7 },
   ],
 });
 store.commit(`inboxes/${types.SET_INBOXES}`, [
   { id: 7, name: 'WhatsApp Escritório', channel_type: 'Channel::Whatsapp' },
+  { id: 1, name: 'Comercial', channel_type: 'Channel::Whatsapp' },
+  { id: 2, name: 'Escritório', channel_type: 'Channel::Whatsapp' },
+]);
+store.commit(`labels/${types.SET_LABELS}`, [
+  { id: 1, title: 'auxilio-acidente', color: '#EA580C' },
 ]);
 store.commit(`agents/${types.SET_AGENTS}`, [
   { id: 1, name: 'Ana Souza', confirmed: true },
+  { id: 41, name: 'Larissa Prado', confirmed: true },
+  { id: 42, name: 'Camila Rocha', confirmed: true },
 ]);
 store.commit(`theses/${types.SET_THESES}`, [
   { id: 1, name: 'Auxílio-acidente', position: 0 },
@@ -411,10 +654,73 @@ const rodarFluxo = () => {
     ],
   };
 };
+
+// P16: Variants do mockup (sub-rotas de automacoes.html), fluxo 21.
+const resumoLista = {
+  ligados: 9,
+  total: 12,
+  hoje: 40,
+  esperando: 6,
+  falharam_24h: 1,
+};
+const fluxo21 = (extra, ajusta, clicaNo) => () => {
+  const rascunho = structuredClone(MOCKUP);
+  ajusta?.(rascunho);
+  API['ramon_fluxos/21'] = { ...FLUXO_MOCKUP, rascunho, ...extra };
+  rota.params.fluxoId = '21';
+  if (clicaNo)
+    setTimeout(
+      () =>
+        document
+          .querySelector(`.vue-flow__node[data-id="${clicaNo}"] > *`)
+          ?.click(),
+      3000
+    );
+};
+const comErro = g => {
+  Object.assign(
+    g.nos.find(n => n.id === 'n5'),
+    { tipo: 'mover_etapa', config: {} }
+  );
+};
+const ERRO = { versao: null, ativo: false };
+const NOME_LONGO =
+  'Contrato assinado: pedir documentos do auxílio-acidente e avisar a advogada responsável';
+const listaMockup = () => {
+  API.ramon_fluxos = { payload: LISTA_MOCKUP, resumo: resumoLista };
+};
+const executada = () => {
+  rota.params.fluxoId = '21';
+  rota.params.execId = '4821';
+};
 </script>
 
 <template>
   <Story title="Captain/Automações" :layout="{ type: 'single', iframe: true }">
+    <Variant title="lista" :init-state="listaMockup">
+      <div class="h-screen"><Lista /></div>
+    </Variant>
+    <Variant title="automacoes" :init-state="fluxo21({}, null, 'n3')">
+      <div class="h-screen"><Editor /></div>
+    </Variant>
+    <Variant title="erro" :init-state="fluxo21(ERRO, comErro, 'n5')">
+      <div class="h-screen"><Editor /></div>
+    </Variant>
+    <Variant title="desligada" :init-state="fluxo21({ ativo: false })">
+      <div class="h-screen"><Editor /></div>
+    </Variant>
+    <Variant title="executada" :init-state="executada">
+      <div class="h-screen"><Execucao /></div>
+    </Variant>
+    <Variant title="limite-quando" :init-state="fluxo21({}, null, 'n1')">
+      <div class="h-screen"><Editor /></div>
+    </Variant>
+    <Variant
+      title="nome-longo"
+      :init-state="fluxo21({ ...ERRO, nome: NOME_LONGO }, comErro)"
+    >
+      <div class="h-screen"><Editor /></div>
+    </Variant>
     <Variant title="Lista">
       <div class="h-screen"><Lista /></div>
     </Variant>

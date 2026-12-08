@@ -176,6 +176,18 @@ export const SOMBRA_FLOAT =
 export const SOMBRA_COMPOSER =
   'shadow-[0_2px_8px_rgba(16,24,40,.04)] dark:shadow-none';
 
+// Automações (P16). Chip de 20 px (neutro = + bg-n-sunken text-n-slate-11).
+export const CHIP_20 =
+  'inline-flex h-5 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-md px-1.5 text-xs font-medium';
+// Rótulo de formulário do painel lateral: 12/500, 6 acima do controle.
+export const ROTULO_CAMPO =
+  'flex flex-col gap-1.5 text-xs font-medium text-n-slate-11';
+// Ajuda sob o campo.
+export const AJUDA_CAMPO = 'text-xs font-normal leading-4 text-n-slate-10';
+// Nó com erro selecionado: o erro vence o azul.
+export const ANEL_PERIGO =
+  'shadow-[0_0_0_4px_rgba(229,72,77,.12)] dark:shadow-[0_0_0_4px_rgba(229,72,77,.18)]';
+
 // Linha chave–valor: seções ATENDIMENTO/CASO do painel do lead e painel de
 // cliente ADVBOX. Valor vazio por extenso em text-n-slate-10 (sem "—").
 export const LINHA_DADO =

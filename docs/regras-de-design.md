@@ -25,6 +25,7 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 - [ ] Área grande com tom suave; cor forte só em detalhe. **Hub:** fundo colorido sempre translúcido (`TOM`, `AVISO`).
 - [ ] Link com cor **e** sublinhado.
 - [ ] Exceção (**Hub**): link de ação dentro de aviso sublinha no hover, como o mockup ("Tentar de novo" do aviso de falha da lista, `EstadoDaLista`).
+- [ ] Automações: cor por tipo de passo só no ícone do bloco (`--ramon-no-*`); o nó é neutro; IA = `n-ia`.
 
 - [ ] Status com texto escurecido do mesmo matiz (`TOM`: 4,5:1 sobre a tinta).
 - [ ] Etiqueta ou etapa com cor do banco: `.ramon-stage-pill` (fundo 12%, bolinha pura, texto 50% preto; escuro 20% e 55% branco).
