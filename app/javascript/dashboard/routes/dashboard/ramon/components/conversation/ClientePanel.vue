@@ -28,6 +28,7 @@ import {
   nomeProprio,
   quando,
 } from '../../helpers/clienteAdvbox';
+import { canalDaCaixa } from '../../helpers/canal';
 import { aparenciaDoStatus, textoDoStatus } from '../../helpers/cabecalho';
 import { assuntoDoEscritorio } from '../../helpers/listaConversas';
 import { formatPhoneBr } from '../../helpers/phone';
@@ -160,12 +161,7 @@ const avisoCache = computed(() => {
 const meta = computed(() => chat.value?.meta || {});
 const contato = computed(() => meta.value.sender || {});
 const inbox = computed(() => inboxGetter.value?.(chat.value?.inbox_id));
-// A7: a regra do canal do SecaoAtendimento (a caixa do Escritório é WhatsApp).
-const canal = computed(() =>
-  inbox.value
-    ? `${t('RAMON.LEAD_PANEL.CANAL_WHATSAPP')} · ${inbox.value.name}`
-    : ''
-);
+const canal = computed(() => canalDaCaixa(inbox.value, t));
 // A6: a mesma aparência da pílula do cabeçalho; o painel só monta no Escritório.
 const status = computed(() => aparenciaDoStatus(chat.value?.status, true));
 const textoStatus = computed(() => {
