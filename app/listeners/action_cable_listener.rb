@@ -131,6 +131,13 @@ class ActionCableListener < BaseListener # rubocop:disable Metrics/ClassLength
     )
   end
 
+  # ramon: "IA digitando" só para a equipe — sem o contato e sem dispatcher (webhooks/canal não recebem). Ramon::IaDigitando.
+  def ia_digitando(conversation, assistant, ligado)
+    broadcast(conversation.account, user_tokens(conversation.account, conversation_agents(conversation)),
+              ligado ? CONVERSATION_TYPING_ON : CONVERSATION_TYPING_OFF,
+              conversation: conversation.push_event_data, user: assistant.push_event_data, is_private: false)
+  end
+
   def assignee_changed(event)
     conversation, account = extract_conversation_and_account(event)
     tokens = user_tokens(account, conversation_agents(conversation))
