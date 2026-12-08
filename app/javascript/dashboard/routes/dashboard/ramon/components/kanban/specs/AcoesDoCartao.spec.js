@@ -282,16 +282,36 @@ describe('AcoesDoCartao', () => {
       expect(foco()).toBe(b.element);
     });
 
-    it('ao escolher um item, o foco volta ao botão que abriu o menu', async () => {
+    it('escolher pelo teclado devolve o foco ao botão que abriu o menu', async () => {
       const w = montar();
       await abrir(w, 'card-action-move');
+      por(w, 'card-menu').element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+      );
       await w
         .find('[data-testid="move-option"][data-stage-id="4"]')
         .trigger('click');
       expect(foco()).toBe(por(w, 'card-action-move').element);
       await abrir(w, 'card-action-more');
+      por(w, 'card-menu').element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: ' ', bubbles: true })
+      );
       await por(w, 'open-dossie').trigger('click');
       expect(foco()).toBe(por(w, 'card-action-more').element);
+    });
+
+    it('escolher com o mouse não puxa o foco de volta ao botão', async () => {
+      const w = montar();
+      await abrir(w, 'card-action-move');
+      por(w, 'card-menu').element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      await por(w, 'card-menu').trigger('pointerdown');
+      await w
+        .find('[data-testid="move-option"][data-stage-id="4"]')
+        .trigger('click');
+      expect(w.emitted().move).toHaveLength(1);
+      expect(foco()).not.toBe(por(w, 'card-action-move').element);
     });
 
     it('se a barra sumiu antes de medir, não quebra', async () => {

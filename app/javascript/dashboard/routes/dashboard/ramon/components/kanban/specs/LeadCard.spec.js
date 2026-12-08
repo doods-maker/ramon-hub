@@ -534,6 +534,7 @@ describe('LeadCard.vue', () => {
           'hidden',
           'group-hover:flex',
           'group-has-[:focus-visible]:flex',
+          'group-focus-visible:flex',
         ])
       );
       expect(wrap.classes()).toContain('[.ramon-drag-lift_&]:!hidden');
@@ -542,9 +543,13 @@ describe('LeadCard.vue', () => {
         expect.arrayContaining([
           'group-hover:pe-[84px]',
           'group-has-[:focus-visible]:pe-[84px]',
+          'group-focus-visible:pe-[84px]',
         ])
       );
       expect(col).not.toContain('pe-[84px]');
+      // :has() não casa a própria raiz focável (Tab/j-k): precisa do focus-visible do grupo
+      const box = byId(mountCard({ selectable: true }), 'select-toggle');
+      expect(box.classes()).toContain('group-focus-visible:grid');
     });
 
     it('checkbox do P12: forçado com lote ou selected; não selectable = sem checkbox', () => {

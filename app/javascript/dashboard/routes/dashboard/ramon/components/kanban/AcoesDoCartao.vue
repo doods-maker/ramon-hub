@@ -45,6 +45,9 @@ const caixaRef = ref(null);
 const sinoRef = ref(null);
 const botoes = { mover: ref(null), atribuir: ref(null), mais: ref(null) };
 const abriuPor = ref(null);
+// Foco só volta ao botão se a escolha veio do teclado: com o mouse (fora do
+// cartão) o foco programático não é focus-visible e a barra sumiria (foco no body).
+const viaTeclado = ref(false);
 const pos = ref({ top: 0, left: 0 });
 
 const temConversa = computed(() => !!props.lead.conversation_id);
@@ -105,6 +108,7 @@ const abrir = async (qual, botao) => {
   const estava = menu.value !== null;
   menu.value = qual;
   abriuPor.value = botao;
+  viaTeclado.value = false;
   if (!estava) {
     ligar();
     emit('menuChange', true);
@@ -125,6 +129,7 @@ function focarInicial() {
   (alvo ?? itens[0])?.focus();
 }
 const onMenuKeydown = e => {
+  viaTeclado.value = true;
   const passo = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   const itens = itensDoMenu();
   if (!itens.length || (!passo && e.key !== 'Home' && e.key !== 'End')) return;
@@ -152,24 +157,24 @@ const escolherEtapa = etapa => {
     newIndex: 0,
     lead: props.lead,
   });
-  fechar(true);
+  fechar(viaTeclado.value);
 };
 const escolherSdr = agente => {
   if (agente.id !== props.lead.sdr_id) emit('assign', agente.id);
-  fechar(true);
+  fechar(viaTeclado.value);
 };
 const responder = () => {
   conversa();
-  fechar(true);
+  fechar(viaTeclado.value);
 };
 const dossie = () => {
   emit('openDossie', props.lead);
-  fechar(true);
+  fechar(viaTeclado.value);
 };
 const copiar = () => {
   if (!temTelefone.value) return;
   emit('copyPhone');
-  fechar(true);
+  fechar(viaTeclado.value);
 };
 // O ⋯ cede o lugar ao menu do sino, ancorado nele; 'sino' mantém a barra à vista.
 const agendar = () => {
@@ -282,6 +287,7 @@ const sinoFechou = () => {
         :class="MENU_FLUTUANTE"
         :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
         @keydown="onMenuKeydown"
+        @pointerdown="viaTeclado = false"
         @click.stop
       >
         <MenuMoverPara

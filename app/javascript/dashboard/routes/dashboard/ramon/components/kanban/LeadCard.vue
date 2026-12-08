@@ -222,7 +222,7 @@ const mostraCheckbox = computed(
           :class="[
             mostraCheckbox
               ? 'grid'
-              : 'hidden group-hover:grid group-has-[:focus-visible]:grid',
+              : 'hidden group-hover:grid group-has-[:focus-visible]:grid group-focus-visible:grid',
             selected
               ? 'bg-n-brand border-n-brand'
               : 'border-n-strong bg-n-solid-1',
@@ -235,7 +235,7 @@ const mostraCheckbox = computed(
       </div>
       <div
         data-testid="card-title-col"
-        class="min-w-0 flex-1 group-hover:pe-[84px] group-has-[:focus-visible]:pe-[84px]"
+        class="min-w-0 flex-1 group-hover:pe-[84px] group-has-[:focus-visible]:pe-[84px] group-focus-visible:pe-[84px]"
         :class="menuAberto && 'pe-[84px]'"
       >
         <div class="flex items-center gap-1.5">
@@ -428,7 +428,7 @@ const mostraCheckbox = computed(
 
     <div
       data-testid="card-actions-wrap"
-      class="hidden group-hover:flex group-has-[:focus-visible]:flex [.ramon-drag-lift_&]:!hidden"
+      class="hidden group-hover:flex group-has-[:focus-visible]:flex group-focus-visible:flex [.ramon-drag-lift_&]:!hidden"
       :class="menuAberto && '!flex'"
     >
       <AcoesDoCartao
