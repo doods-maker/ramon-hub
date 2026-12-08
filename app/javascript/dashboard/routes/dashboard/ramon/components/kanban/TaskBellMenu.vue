@@ -5,8 +5,12 @@ import { vOnClickOutside } from '@vueuse/components';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { BOTAO_COMPACTO, CAMPO, LINHA, MENU, SECAO } from '../../helpers/ui';
 
-const props = defineProps({ label: { type: String, default: '' } });
-const emit = defineEmits(['schedule']);
+const props = defineProps({
+  label: { type: String, default: '' },
+  // sem o sino: quem usa abre o menu por fora, com abrirEm(rect)
+  semGatilho: { type: Boolean, default: false },
+});
+const emit = defineEmits(['schedule', 'close']);
 const { t } = useI18n();
 
 const open = ref(false);
@@ -29,9 +33,11 @@ const localNow = () =>
 const minDate = ref(localNow());
 
 const close = () => {
+  const estavaAberto = open.value;
   open.value = false;
   title.value = '';
   customDate.value = '';
+  if (estavaAberto) emit('close');
 };
 
 const onDocKeydown = e => {
@@ -51,12 +57,8 @@ const unbindGlobal = () => {
   window.removeEventListener('resize', onAnyScroll);
 };
 
-const toggle = () => {
-  if (open.value) {
-    close();
-    return;
-  }
-  const rect = bellRef.value.getBoundingClientRect();
+// rect = retângulo âncora (o sino, ou o botão que abre o menu por fora).
+const abrirEm = rect => {
   let top = rect.bottom + 4;
   if (top + MENU_HEIGHT > window.innerHeight) {
     top = Math.max(8, rect.top - 4 - MENU_HEIGHT);
@@ -66,6 +68,12 @@ const toggle = () => {
   minDate.value = localNow();
   open.value = true;
 };
+
+const toggle = () => {
+  if (open.value) close();
+  else abrirEm(bellRef.value.getBoundingClientRect());
+};
+defineExpose({ abrirEm });
 
 // listeners globais acompanham o estado aberto/fechado
 watch(open, isOpen => {
@@ -100,7 +108,7 @@ const confirmCustom = () => {
 <template>
   <div class="relative" @click.stop>
     <!-- ref no wrapper: o Button é componente, o clique-fora precisa de elemento -->
-    <span ref="bellRef" class="inline-flex">
+    <span v-if="!semGatilho" ref="bellRef" class="inline-flex">
       <Button
         data-testid="task-bell-toggle"
         :class="props.label ? BOTAO_COMPACTO : ''"

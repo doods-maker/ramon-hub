@@ -743,6 +743,17 @@
       "CONVERSATION_ERROR": "Não foi possível carregar a conversa"
     },
     "KANBAN": {
+      "CARD_ACOES": {
+        "TOOLBAR": "Ações de {name}",
+        "MOVER": "Mover etapa",
+        "ATRIBUIR": "Atribuir",
+        "MAIS": "Mais ações",
+        "ATRIBUIR_SDR": "Atribuir SDR",
+        "SEM_CONVERSA": "Lead sem conversa",
+        "SO_GESTOR": "Só o gestor troca o SDR",
+        "SEM_TELEFONE": "Lead sem telefone",
+        "ATRIBUIDO": "SDR atualizado"
+      },
       "MOVER_PARA": {
         "TITULO": "Mover para",
         "PEDE_VALOR": "pede valor",

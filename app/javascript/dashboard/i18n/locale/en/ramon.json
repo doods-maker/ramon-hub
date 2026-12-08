@@ -752,6 +752,17 @@
       "CONVERSATION_ERROR": "Couldn't load the conversation"
     },
     "KANBAN": {
+      "CARD_ACOES": {
+        "TOOLBAR": "Actions for {name}",
+        "MOVER": "Move stage",
+        "ATRIBUIR": "Assign",
+        "MAIS": "More actions",
+        "ATRIBUIR_SDR": "Assign SDR",
+        "SEM_CONVERSA": "This lead has no conversation",
+        "SO_GESTOR": "Only managers change the SDR",
+        "SEM_TELEFONE": "This lead has no phone number",
+        "ATRIBUIDO": "SDR updated"
+      },
       "MOVER_PARA": {
         "TITULO": "Move to",
         "PEDE_VALOR": "asks for value",
