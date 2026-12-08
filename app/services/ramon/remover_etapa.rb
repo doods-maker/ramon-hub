@@ -7,7 +7,7 @@
 module Ramon::RemoverEtapa
   module_function
 
-  # Ordem: quiz → fluxos → destino obrigatório → destino ≠ própria → última etapa.
+  # Ordem: quiz → fluxos → destino obrigatório → destino ≠ própria → última etapa → destino da mesma conta.
   def erro(stage, destino_id)
     return 'etapa usada pelas automações (quiz) — não pode ser removida' if stage.automacao?
 
@@ -15,8 +15,9 @@ module Ramon::RemoverEtapa
     return "Etapa usada por automação ativa: #{fluxos.join(', ')}. Edite esses fluxos antes de remover." if fluxos.any?
     return 'destino obrigatório' if destino_id.blank?
     return 'destino não pode ser a própria etapa' if destino_id.to_s == stage.id.to_s
+    return 'não é possível remover a última etapa' if stage.account.lead_stages.count <= 1
 
-    'não é possível remover a última etapa' if stage.account.lead_stages.count <= 1
+    'etapa destino inválida' unless stage.account.lead_stages.exists?(id: destino_id)
   end
 
   # Só o grafo publicado de Fluxo.executaveis: rascunho, inativo e do sistema não rodam.

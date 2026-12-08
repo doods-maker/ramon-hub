@@ -1,9 +1,9 @@
 require 'rails_helper'
 
 RSpec.describe Ramon::RemoverEtapa do
-  # A conta seeda o funil no after_create; as etapas daqui ficam no fim (sem label de quiz).
+  # A conta seeda o funil no after_create (Leads::SeedDefaultConfigService): Negociação já existe e não é quiz.
   let(:account) { create(:account) }
-  let(:etapa) { account.lead_stages.create!(name: 'Negociação', position: 50) }
+  let(:etapa) { account.lead_stages.find_by!(name: 'Negociação') }
   let(:destino) { account.lead_stages.create!(name: 'Destino', position: 51) }
   let(:nota) { ['nota_privada', { 'texto' => 'oi' }] }
 
@@ -83,6 +83,12 @@ RSpec.describe Ramon::RemoverEtapa do
       expect(described_class.erro(etapa, '')).to eq('destino obrigatório')
       expect(described_class.erro(etapa, etapa.id.to_s)).to eq('destino não pode ser a própria etapa')
       expect(described_class.erro(etapa, destino.id)).to be_nil
+    end
+
+    it 'recusa destino de outra conta ou inexistente', :aggregate_failures do
+      de_fora = create(:account).lead_stages.first
+      expect(described_class.erro(etapa, de_fora.id)).to eq('etapa destino inválida')
+      expect(described_class.erro(etapa, 0)).to eq('etapa destino inválida')
     end
 
     it 'recusa a última etapa' do
