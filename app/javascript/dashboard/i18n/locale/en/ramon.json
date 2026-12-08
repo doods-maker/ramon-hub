@@ -224,7 +224,24 @@
         "FALTA": "First reply deadline: {min} min {seg} s left | First reply deadline: {min} min {seg} s left",
         "VENCIDO": "First reply deadline passed {min} min {seg} s ago"
       },
-      "SEM_MENSAGEM": "No messages yet"
+      "SEM_MENSAGEM": "No messages yet",
+      "VAZIO": {
+        "TITULO": "No conversations match these filters",
+        "FILTROS": "{filtros}.",
+        "IA": "Pending conversations in {caixa} are with the AI.",
+        "AVANCADO": "Advanced filter on.",
+        "LIMPAR": "Clear filters"
+      },
+      "ERRO": {
+        "AVISO": "Couldn't update the list. Showing the one from {hora}.",
+        "SEM_LISTA": "Couldn't load the conversations.",
+        "TENTAR": "Try again"
+      },
+      "CARREGANDO": "Loading conversations",
+      "SELECIONE": {
+        "TITULO": "Select a conversation",
+        "TEXTO": "Pick a conversation in the list to see the messages and reply."
+      }
     },
     "EQUIPE": {
       "NOVA_CONVERSA": "New chat",

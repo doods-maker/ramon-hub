@@ -82,3 +82,26 @@ export const quemAtendeNaLinha = (chat, inbox) => {
     nome || chat?.ramon_lead?.closer_name || chat?.ramon_lead?.sdr_name;
   return quem ? { tipo: 'pessoa', nome: quem } : null;
 };
+
+// O que a lista mostra: linhas ficam enquanto houver (paginando ou falha ao atualizar); sem linhas, carregar
+// vence a falha (o "Tentar de novo" liga o carregando com a falha ainda marcada).
+export const estadoDaLista = ({ carregando, falhou, total }) => {
+  if (total > 0) return falhou ? 'aviso' : 'lista';
+  if (carregando) return 'carregando';
+  return falhou ? 'erro' : 'vazio';
+};
+
+// "Pendentes · Minhas. As pendentes do Comercial estão com a IA."
+export const fraseDoVazio = ({ status, segmento, avancado, caixaComIa }, t) => {
+  if (avancado) return t('RAMON.LISTA.VAZIO.AVANCADO');
+  const filtros = [
+    t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${status}.TEXT`),
+    segmento && t(`RAMON.LISTA.SEGMENTO.${segmento}`),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const frase = t('RAMON.LISTA.VAZIO.FILTROS', { filtros });
+  return status === 'pending' && caixaComIa
+    ? `${frase} ${t('RAMON.LISTA.VAZIO.IA', { caixa: caixaComIa })}`
+    : frase;
+};

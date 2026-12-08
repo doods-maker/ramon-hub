@@ -512,3 +512,6 @@ Spec: `docs/superpowers/specs/2026-11-20-coexistencia-completa-design.md`. Lógi
 | `components/widgets/conversation/ConversationBasicFilter.vue` | botão de ordenar faded → ghost 28; tooltip RAMON.LISTA.ORDENAR | lista no padrão LiderHub | visual-liderhub P04 |
 | `components/ChatList.vue` | largura 320 / 2xl 380; ChatTypeTabs dentro do ChatListHeader | lista no padrão LiderHub | visual-liderhub P04 |
 | `components-next/sidebar/Sidebar.vue` | v-if no bloco busca + Nova conversa do cabeçalho do menu: some nas rotas de lista (isAConversationRoute base + estendidas), onde o topo da lista tem os dois | prompt 6.1.1 "Busca" | visual-liderhub P04 |
+| `components/widgets/conversation/EmptyState/EmptyState.vue` (+ `ConversationBox.vue`, sem a prop `isOnExpandedLayout` que o EmptyState não usa mais) | "Selecione uma conversa" pelo EstadoVazio do kit; sai o spinner central | estado vazio 6.1.6 | visual-liderhub P04 |
+| `components/ChatList.vue` (estado) | EstadoDaLista (aviso/vazio/carregando/erro) no lugar do CHAT_LIST.LIST.404; limparFiltros/tentarDeNovo; ConversationList em `v-show` | estados da lista 6.1.2 itens 6–8 | visual-liderhub P04 |
+| `tailwind.config.js` | keyframes/animation ramon-pulso | esqueleto (prompt §7) | visual-liderhub P04 |

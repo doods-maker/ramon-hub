@@ -224,7 +224,24 @@
         "FALTA": "Prazo da 1ª resposta: falta {min} min {seg} s | Prazo da 1ª resposta: faltam {min} min {seg} s",
         "VENCIDO": "Prazo da 1ª resposta vencido há {min} min {seg} s"
       },
-      "SEM_MENSAGEM": "Sem mensagens"
+      "SEM_MENSAGEM": "Sem mensagens",
+      "VAZIO": {
+        "TITULO": "Nenhuma conversa com esses filtros",
+        "FILTROS": "{filtros}.",
+        "IA": "As pendentes do {caixa} estão com a IA.",
+        "AVANCADO": "Filtro avançado ativo.",
+        "LIMPAR": "Limpar filtros"
+      },
+      "ERRO": {
+        "AVISO": "Não foi possível atualizar a lista. Mostrando a de {hora}.",
+        "SEM_LISTA": "Não foi possível carregar as conversas.",
+        "TENTAR": "Tentar de novo"
+      },
+      "CARREGANDO": "Carregando conversas",
+      "SELECIONE": {
+        "TITULO": "Selecione uma conversa",
+        "TEXTO": "Escolha uma conversa na lista para ver as mensagens e responder."
+      }
     },
     "EQUIPE": {
       "NOVA_CONVERSA": "Nova conversa",

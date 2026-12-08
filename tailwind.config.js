@@ -239,6 +239,7 @@ const tailwindConfig = {
     },
     keyframes: {
       ...defaultTheme.keyframes,
+      'ramon-pulso': { '50%': { opacity: '0.55' } },
       wiggle: {
         '0%': { transform: 'translateX(0)' },
         '15%': { transform: 'translateX(0.375rem)' },
@@ -275,6 +276,7 @@ const tailwindConfig = {
     },
     animation: {
       ...defaultTheme.animation,
+      'ramon-pulso': 'ramon-pulso 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite',
       wiggle: 'wiggle 0.5s ease-in-out',
       'fade-in-up': 'fade-in-up 0.3s ease-out',
       'loader-pulse': 'loader-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',

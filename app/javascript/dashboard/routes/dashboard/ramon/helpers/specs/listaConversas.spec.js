@@ -5,6 +5,8 @@ import {
   estadoDoPrazo,
   quemAtendeNaLinha,
   assuntoDoEscritorio,
+  estadoDaLista,
+  fraseDoVazio,
 } from '../listaConversas';
 
 const AGORA = Date.UTC(2026, 11, 7, 17, 10); // 14:10 SP
@@ -256,4 +258,59 @@ describe('assuntoDoEscritorio', () => {
       )
     ).toBeNull();
   });
+});
+
+describe('estadoDaLista', () => {
+  it.each([
+    [{ carregando: false, falhou: false, total: 3 }, 'lista'],
+    [{ carregando: true, falhou: false, total: 3 }, 'lista'],
+    [{ carregando: false, falhou: true, total: 3 }, 'aviso'],
+    [{ carregando: true, falhou: false, total: 0 }, 'carregando'],
+    [{ carregando: true, falhou: true, total: 0 }, 'carregando'],
+    [{ carregando: false, falhou: true, total: 0 }, 'erro'],
+    [{ carregando: false, falhou: false, total: 0 }, 'vazio'],
+  ])('%o → %s', (entrada, saida) => expect(estadoDaLista(entrada)).toBe(saida));
+});
+
+describe('fraseDoVazio', () => {
+  const PT = {
+    'CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.pending.TEXT': 'Pendentes',
+    'CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.open.TEXT': 'Abertas',
+    'RAMON.LISTA.SEGMENTO.me': 'Minhas',
+    'RAMON.LISTA.SEGMENTO.all': 'Todas',
+    'RAMON.LISTA.VAZIO.FILTROS': '{filtros}.',
+    'RAMON.LISTA.VAZIO.IA': 'As pendentes do {caixa} estão com a IA.',
+    'RAMON.LISTA.VAZIO.AVANCADO': 'Filtro avançado ativo.',
+  };
+  const t = (k, p = {}) => PT[k].replace(/\{(\w+)\}/g, (_, n) => p[n]);
+  const base = { avancado: false, caixaComIa: null };
+  it('Pendentes · Minhas na caixa com IA (texto do mockup)', () =>
+    expect(
+      fraseDoVazio(
+        { ...base, status: 'pending', segmento: 'me', caixaComIa: 'Comercial' },
+        t
+      )
+    ).toBe('Pendentes · Minhas. As pendentes do Comercial estão com a IA.'));
+  it('sem a frase da IA fora de Pendentes ou em caixa sem IA', () => {
+    expect(
+      fraseDoVazio(
+        { ...base, status: 'open', segmento: 'all', caixaComIa: 'Comercial' },
+        t
+      )
+    ).toBe('Abertas · Todas.');
+    expect(
+      fraseDoVazio({ ...base, status: 'pending', segmento: 'me' }, t)
+    ).toBe('Pendentes · Minhas.');
+  });
+  it('sem segmentado (Equipe) só o status', () =>
+    expect(
+      fraseDoVazio({ ...base, status: 'pending', segmento: null }, t)
+    ).toBe('Pendentes.'));
+  it('filtro avançado ou pasta', () =>
+    expect(
+      fraseDoVazio(
+        { ...base, status: 'open', segmento: null, avancado: true },
+        t
+      )
+    ).toBe('Filtro avançado ativo.'));
 });

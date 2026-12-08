@@ -132,10 +132,7 @@ export default {
         :inbox-id="inboxId"
         :is-inbox-view="isInboxView"
       />
-      <EmptyState
-        v-if="!currentChat.id && !isInboxView"
-        :is-on-expanded-layout="isOnExpandedLayout"
-      />
+      <EmptyState v-if="!currentChat.id && !isInboxView" />
       <slot />
     </div>
     <DashboardAppFrame

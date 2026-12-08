@@ -9,6 +9,7 @@ import {
 
 import ChatListHeader from './ChatListHeader.vue';
 import EquipeNova1a1 from 'dashboard/routes/dashboard/ramon/components/equipe/EquipeNova1a1.vue'; // FORK(ramon)
+import EstadoDaLista from 'dashboard/routes/dashboard/ramon/components/conversation/EstadoDaLista.vue'; // FORK(ramon)
 import ConversationList from './ConversationList.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ConversationFilter from 'next/filter/ConversationFilter.vue';
@@ -32,6 +33,12 @@ import {
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
 
+import {
+  estadoDaLista,
+  fraseDoVazio,
+  horaDaLista,
+  nomesDaHora,
+} from 'dashboard/routes/dashboard/ramon/helpers/listaConversas'; // FORK(ramon)
 import { emitter } from 'shared/helpers/mitt';
 
 import wootConstants from 'dashboard/constants/globals';
@@ -98,6 +105,7 @@ const allChatList = useMapGetter('getAllStatusChats');
 const unAssignedChatsList = useMapGetter('getUnAssignedChats');
 const participatingChatsList = useMapGetter('getParticipatingChats');
 const chatListLoading = useMapGetter('getChatListLoadingStatus');
+const falhaDaLista = useMapGetter('getChatListLoadError'); // FORK(ramon)
 const activeInbox = useMapGetter('getSelectedInbox');
 const conversationStats = useMapGetter('conversationStats/getStats');
 const appliedFilters = useMapGetter('getAppliedConversationFiltersV2');
@@ -357,6 +365,44 @@ const conversationList = computed(() => {
   return localConversationList;
 });
 
+// FORK(ramon): estado da tela da lista (aviso/vazio/carregando/erro) no lugar do CHAT_LIST.LIST.404
+const estadoDaTela = computed(() =>
+  estadoDaLista({
+    carregando: chatListLoading.value,
+    falhou: falhaDaLista.value.falhou,
+    total: conversationList.value.length,
+  })
+);
+const fraseVazio = computed(() =>
+  fraseDoVazio(
+    {
+      status: activeStatus.value,
+      segmento:
+        hasAppliedFiltersOrActiveFolders.value || inbox.value.equipe
+          ? null
+          : activeAssigneeTab.value,
+      avancado: hasAppliedFiltersOrActiveFolders.value,
+      caixaComIa: inbox.value.auto_create_lead ? inbox.value.name : null,
+    },
+    t
+  )
+);
+const podeLimpar = computed(
+  () =>
+    !hasActiveFolders.value &&
+    !inbox.value.equipe &&
+    (hasAppliedFilters.value ||
+      activeAssigneeTab.value !== wootConstants.ASSIGNEE_TYPE.ALL)
+);
+// ponytail: sem carga boa, só há linhas vindas do websocket; mostra a hora atual
+const horaUltima = computed(() =>
+  horaDaLista(
+    Math.floor((falhaDaLista.value.ultimaCargaEm ?? Date.now()) / 1000),
+    Date.now(),
+    nomesDaHora(t)
+  )
+);
+
 const showEndOfListMessage = computed(() => {
   return !!(
     conversationList.value.length &&
@@ -587,6 +633,16 @@ function resetAndFetchData() {
     return;
   }
   fetchConversations();
+}
+
+function limparFiltros() {
+  activeAssigneeTab.value = wootConstants.ASSIGNEE_TYPE.ALL;
+  resetAndFetchData();
+}
+
+// ponytail: recarrega a lista inteira; o ReconnectService tenta de novo sozinho na próxima reconexão
+function tentarDeNovo() {
+  resetAndFetchData();
 }
 
 function loadMoreConversations() {
@@ -924,6 +980,13 @@ watch(conversationFilters, (newVal, oldVal) => {
       />
     </ChatListHeader>
     <EquipeNova1a1 v-if="inbox.equipe" :inbox-id="inbox.id" />
+    <EstadoDaLista
+      v-if="estadoDaTela === 'aviso'"
+      estado="aviso"
+      class="mx-3 mb-2"
+      :hora-ultima="horaUltima"
+      @tentar="tentarDeNovo"
+    />
 
     <TeleportWithDirection
       v-if="showAddFoldersModal"
@@ -946,12 +1009,15 @@ watch(conversationFilters, (newVal, oldVal) => {
       @close="onCloseDeleteFoldersModal"
     />
 
-    <p
-      v-if="!chatListLoading && !conversationList.length"
-      class="flex overflow-auto justify-center items-center p-4 text-sm text-n-slate-11"
-    >
-      {{ $t('CHAT_LIST.LIST.404') }}
-    </p>
+    <EstadoDaLista
+      v-if="!['lista', 'aviso'].includes(estadoDaTela)"
+      :estado="estadoDaTela"
+      class="min-h-0 flex-1 overflow-hidden border-t border-n-weak"
+      :frase="fraseVazio"
+      :pode-limpar="podeLimpar"
+      @limpar="limparFiltros"
+      @tentar="tentarDeNovo"
+    />
     <ConversationBulkActions
       :conversations="selectedConversations"
       :all-conversations-selected="allConversationsSelected"
@@ -963,8 +1029,10 @@ watch(conversationFilters, (newVal, oldVal) => {
       @select-all-conversations="toggleSelectAll"
     />
     <ConversationList
+      v-show="['lista', 'aviso'].includes(estadoDaTela)"
+      class="border-t border-n-weak"
       :conversation-list="conversationList"
-      :is-loading="chatListLoading"
+      :is-loading="chatListLoading && conversationList.length > 0"
       :show-end-of-list-message="showEndOfListMessage"
       :label="label"
       :team-id="teamId"

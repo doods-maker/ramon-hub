@@ -11,7 +11,7 @@ import types from 'dashboard/store/mutation-types';
 import WootUiKit from 'dashboard/components';
 import FluentIcon from 'shared/components/FluentIcon/DashboardIcon.vue';
 import ChatList from 'dashboard/components/ChatList.vue';
-import EmptyState from 'dashboard/components/widgets/EmptyState.vue';
+import EmptyState from 'dashboard/components/widgets/conversation/EmptyState/EmptyState.vue';
 
 const { app } = getCurrentInstance().appContext;
 if (!app.component('woot-tabs')) app.use(WootUiKit);
@@ -328,6 +328,8 @@ const ESCRITORIO = [
   ),
 ];
 
+const PENDENTE = Symbol('pendente'); // a rota nunca responde (esqueleto)
+const ERRO = Symbol('erro'); // a rota falha (aviso sobre as linhas)
 const CONTAGENS = { open: 24, pending: 9, snoozed: 3, resolved: 31 };
 const VARIANTES = {
   comercial: {
@@ -368,13 +370,35 @@ const VARIANTES = {
   },
 };
 
+// vazio: "Minhas" não devolve nada; ao "Limpar filtros" (Todas) voltam as linhas.
+VARIANTES.vazio = {
+  ...VARIANTES.comercial,
+  lista: [],
+  meta: { ...VARIANTES.comercial.meta, all_count: 9 },
+  aberta: null,
+};
+VARIANTES.carregando = {
+  ...VARIANTES.comercial,
+  lista: PENDENTE,
+  aberta: null,
+};
+VARIANTES.erro = { ...VARIANTES.comercial, aberta: null };
+
 let atual = VARIANTES.comercial;
-const responder = async url => {
+const responder = async (url, config) => {
   const path = url
     .split('?')[0]
     .replace(/^\/api\/v1\/(accounts\/\d+\/)?/, '')
     .replace(/^\//, '');
   if (path === 'conversations') {
+    if (atual.lista === PENDENTE) return new Promise(() => {});
+    if (atual.lista === ERRO) throw new Error('falha de rede');
+    if (atual === VARIANTES.vazio && config?.params?.assignee_type === 'me') {
+      return { data: { data: { meta: atual.meta, payload: [] } } };
+    }
+    if (atual === VARIANTES.vazio) {
+      return { data: { data: { meta: atual.meta, payload: FILA_IA } } };
+    }
     return { data: { data: { meta: atual.meta, payload: atual.lista } } };
   }
   if (path === 'conversations/meta') return { data: { meta: atual.meta } };
@@ -432,14 +456,27 @@ const abrir = nome => {
   atual = VARIANTES[nome];
   montarStore(atual.status);
   store.dispatch('setActiveInbox', atual.inbox);
-  setTimeout(
-    () =>
-      (
-        document.querySelector('[data-testid="lista-segmento-all"]') ??
-        document.querySelectorAll('.conversations-list-wrap li a')[2]
-      )?.click(),
-    1500
-  );
+  if (!['vazio', 'carregando'].includes(nome)) {
+    setTimeout(
+      () =>
+        (
+          document.querySelector('[data-testid="lista-segmento-all"]') ??
+          document.querySelectorAll('.conversations-list-wrap li a')[2]
+        )?.click(),
+      1500
+    );
+  }
+  if (nome === 'carregando') {
+    // o topo já tem os números (a rota de meta é outra): só a lista segue pendente
+    setTimeout(() => store.commit(types.SET_CONV_TAB_META, atual.meta), 800);
+  }
+  if (nome === 'erro') {
+    // o que o ReconnectService faz: recarrega a lista e a rota falha
+    setTimeout(() => {
+      atual = { ...atual, lista: ERRO };
+      store.dispatch('fetchAllConversations');
+    }, 3000);
+  }
   if (atual.aberta) {
     setTimeout(
       () => store.commit(types.SET_CURRENT_CHAT_WINDOW, { id: atual.aberta }),
@@ -469,6 +506,24 @@ const abrir = nome => {
     <Variant title="escritorio" :init-state="() => abrir('escritorio')">
       <div class="flex h-screen bg-n-surface-1">
         <ChatList :conversation-inbox="2" />
+        <div class="flex-1 border-l border-n-weak"><EmptyState /></div>
+      </div>
+    </Variant>
+    <Variant title="vazio" :init-state="() => abrir('vazio')">
+      <div class="flex h-screen bg-n-surface-1">
+        <ChatList :conversation-inbox="1" />
+        <div class="flex-1 border-l border-n-weak"><EmptyState /></div>
+      </div>
+    </Variant>
+    <Variant title="carregando" :init-state="() => abrir('carregando')">
+      <div class="flex h-screen bg-n-surface-1">
+        <ChatList :conversation-inbox="1" />
+        <div class="flex-1 border-l border-n-weak"><EmptyState /></div>
+      </div>
+    </Variant>
+    <Variant title="erro" :init-state="() => abrir('erro')">
+      <div class="flex h-screen bg-n-surface-1">
+        <ChatList :conversation-inbox="1" />
         <div class="flex-1 border-l border-n-weak"><EmptyState /></div>
       </div>
     </Variant>
