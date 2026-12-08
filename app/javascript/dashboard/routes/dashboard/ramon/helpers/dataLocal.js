@@ -5,3 +5,20 @@ export const paraInputLocal = iso => {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
+
+// "05 dez 2026" no fuso da banca. Número = segundos Unix (created_at do contato).
+const FORMATO_CURTO = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'America/Sao_Paulo',
+});
+export const dataCurta = valor => {
+  if (valor == null || valor === '') return '';
+  const d = new Date(typeof valor === 'number' ? valor * 1000 : valor);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = Object.fromEntries(
+    FORMATO_CURTO.formatToParts(d).map(x => [x.type, x.value])
+  );
+  return `${p.day} ${p.month.replace('.', '')} ${p.year}`;
+};

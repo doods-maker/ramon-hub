@@ -6,9 +6,21 @@ import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
 import LeadPanelBody from './LeadPanelBody.vue';
 import LeadFields from './LeadFields.vue';
+import LeadConversationPanel from '../conversation/LeadConversationPanel.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
+
+// X do slot #fechar (como o LeadConversationPanel entrega)
+const FECHAR = {
+  'data-testid': 'lead-panel-close',
+  sm: true,
+  ghost: true,
+  slate: true,
+  icon: 'i-lucide-x',
+  'aria-label': 'Fechar painel',
+};
 
 const diasAtras = n => new Date(Date.now() - n * 86400000).toISOString();
 const emDias = n => new Date(Date.now() + n * 86400000).toISOString();
@@ -231,6 +243,63 @@ const LEAD_QUALIFICADO = {
   },
 };
 
+// Mockup #comercial: Valdir Rosa, Qualificação, IA atendendo, prioridade Alta, SDR sem Closer
+const LEAD_COMERCIAL = {
+  id: 48,
+  name: 'Valdir Rosa',
+  lead_stage_id: 2,
+  created_at: '2026-12-05T14:00:00Z',
+  stage_entered_at: diasAtras(1),
+  value: 7200,
+  thesis_id: 1,
+  thesis_name: 'Auxílio-acidente',
+  dcb_em: '2025-03-14',
+  channel: 'whatsapp',
+  source: 'anuncio-auxilio-acidente',
+  priority: 'high',
+  contact_id: 8,
+  contact_name: 'Valdir Rosa',
+  contact_phone: '+55 47 99812-3184',
+  sdr_id: 1,
+  sdr_name: 'Larissa Prado',
+  docs_total: 5,
+  docs_received: 1,
+  conversation_id: 212,
+  follow_up_count: 0,
+  stalled: false,
+  custom_attributes: {
+    valor_estimado: { origem: 'auto' },
+    doc_status: { 11: 'recebido' },
+  },
+};
+
+// Mockup #perdido: Rogério Lima, Perdido, sem valor, motivo e atendente Larissa Prado
+const LEAD_PERDIDO = {
+  id: 49,
+  name: 'Rogério Lima',
+  lead_stage_id: 7,
+  created_at: '2026-11-28T14:00:00Z',
+  stage_entered_at: diasAtras(8),
+  value: null,
+  thesis_id: 2,
+  thesis_name: 'Auxílio-doença',
+  channel: 'whatsapp',
+  source: 'anuncio-auxilio-doenca',
+  priority: null,
+  contact_id: 9,
+  contact_name: 'Rogério Lima',
+  contact_phone: '+55 47 99154-2271',
+  sdr_id: 1,
+  sdr_name: 'Larissa Prado',
+  docs_total: 0,
+  docs_received: 0,
+  conversation_id: 187,
+  lost_at: '2026-11-30T19:41:00Z',
+  lost_reason: 'Sem qualidade de segurado: última contribuição em 2019.',
+  stalled: false,
+  custom_attributes: {},
+};
+
 const NOTAS_FASE = [
   {
     id: 5,
@@ -285,7 +354,10 @@ const API = {
     channels: [{ key: 'whatsapp', label: 'WhatsApp' }],
     lost_reasons: [{ id: 1, name: 'Sem documentos' }],
   },
-  theses: [THESIS],
+  theses: [
+    THESIS,
+    { id: 2, name: 'Auxílio-doença', active: true, position: 2, items: [] },
+  ],
   'theses/1': THESIS,
   'leads/42/tasks': {
     payload: [
@@ -451,12 +523,39 @@ const API = {
       },
     ],
   },
+  'leads/48/tasks': {
+    payload: [
+      {
+        id: 10,
+        lead_id: 48,
+        title:
+          'Pedir a foto do laudo do ortopedista e marcar a reunião com o Closer.',
+        kind: 'follow_up',
+        due_at: emDias(0.2),
+      },
+    ],
+  },
+  'leads/48/notes': {
+    payload: [
+      {
+        id: 11,
+        author_name: 'Larissa Prado',
+        body: 'Cliente tem o laudo do ortopedista; vai mandar a foto.',
+        created_at: diasAtras(0.5),
+      },
+    ],
+  },
+  'conversations/212/ramon_copilot': {
+    content:
+      'Operador de prensa em Joinville, CLT. Acidente com a mão direita em 2024, auxílio-doença por cerca de 4 meses, DCB 14/03/2025. Relata perda de firmeza em dois dedos e tem laudo do ortopedista.',
+  },
   'leads/zapsign_templates': [
     { token: 'a', name: 'Contrato + procuração — auxílio-acidente' },
   ],
 };
 
 const responder = async url => {
+  if (url.includes('for_conversation')) return new Promise(() => {});
   const path = url.replace(/^\/api\/v1\/(accounts\/\d+\/)?/, '');
   return { data: API[path] ?? {} };
 };
@@ -469,17 +568,82 @@ window.axios = {
 };
 
 const store = useStore();
+store.commit('inboxes/SET_INBOXES', [
+  {
+    id: 1,
+    name: 'Comercial',
+    channel_type: 'Channel::Whatsapp',
+    phone_number: '+554733221100',
+  },
+]);
+store.commit('teams/SET_TEAMS', [
+  { id: 1, name: 'Comercial' },
+  { id: 2, name: 'Recepção' },
+]);
+store.commit('agents/SET_AGENTS', [
+  {
+    id: 1,
+    name: 'Larissa Prado',
+    role: 'agent',
+    availability_status: 'online',
+  },
+]);
+store.commit('labels/SET_LABELS', [
+  { id: 1, title: 'acompanhar', color: '#8B5CF6', show_on_sidebar: true },
+  { id: 2, title: 'urgente', color: '#EF4444', show_on_sidebar: true },
+]);
+store.commit('conversationLabels/SET_CONVERSATION_LABELS', {
+  id: 212,
+  data: ['acompanhar'],
+});
+[
+  [7, 'João Carlos Pereira', '2026-11-26T14:00:00Z'],
+  [8, 'Valdir Rosa', '2026-12-05T14:00:00Z'],
+  [9, 'Rogério Lima', '2026-11-28T14:00:00Z'],
+].forEach(([id, name, createdAt]) =>
+  store.commit('contacts/SET_CONTACT_ITEM', { id, name, created_at: createdAt })
+);
+const TIME = { id: 1, name: 'Comercial' };
 store.commit(types.SET_ALL_CONVERSATION, [
-  { id: 101, status: 'open', messages: [], meta: {}, custom_attributes: {} },
+  {
+    id: 101,
+    status: 'open',
+    inbox_id: 1,
+    messages: [],
+    meta: {},
+    custom_attributes: {},
+    labels: [],
+  },
+  {
+    id: 212,
+    status: 'pending',
+    inbox_id: 1,
+    messages: [],
+    meta: { team: TIME, assignee: null },
+    custom_attributes: {},
+    labels: ['acompanhar'],
+  },
+  {
+    id: 187,
+    status: 'resolved',
+    inbox_id: 1,
+    messages: [],
+    meta: { team: TIME, assignee: { id: 1, name: 'Larissa Prado' } },
+    custom_attributes: {},
+    labels: [],
+  },
 ]);
 store.commit(types.SET_CURRENT_CHAT_WINDOW, { id: 101 });
 store.dispatch('leadConfig/get');
 store.dispatch('theses/get');
 
-const comAba = tab => () => {
-  localStorage.setItem('ramon_lead_panel_tab', tab);
-  return {};
-};
+const comAba =
+  (tab, chat = 101) =>
+  () => {
+    store.commit(types.SET_CURRENT_CHAT_WINDOW, { id: chat });
+    localStorage.setItem('ramon_lead_panel_tab', tab);
+    return {};
+  };
 // Resumo + cliques em sequência (abre formulário/seção para o print)
 const clicando =
   (...testIds) =>
@@ -526,191 +690,226 @@ const comAbaEClique =
     :layout="{ type: 'single', iframe: true }"
   >
     <Variant title="Resumo" :init-state="comAba('resumo')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Prescrevendo" :init-state="comAba('resumo')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_PRESCREVENDO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Retomada" :init-state="comAba('resumo')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_PARADO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Tarefa" :init-state="clicando('panel-add-task')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant
       title="TarefaReuniao"
       :init-state="clicando('panel-add-task', 'panel-task-kind-meeting')"
     >
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant
       title="EditarTudo"
       :init-state="clicando('contact-data-toggle', 'lead-edit-all-toggle')"
     >
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="ReuniaoPassada" :init-state="comAba('resumo')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_REUNIAO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Documentos" :init-state="comAba('documentos')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Contrato" :init-state="comAba('contrato')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Qualificacao" :init-state="comAba('resumo')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_QUALIFICACAO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="FaseContrato" :init-state="comAba('resumo')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Qualificado" :init-state="comAba('resumo')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_QUALIFICADO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="ResumoIA" :init-state="clicando('copilot-summarize')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Menu" :init-state="clicando('lead-more')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant
       title="TirarDoFunil"
       :init-state="clicando('lead-more', 'lead-discard')"
     >
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Notas" :init-state="comAba('notas')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_PARADO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Atividade" :init-state="comAba('atividade')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Scripts" :init-state="comAba('playbook')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <!-- fim do Resumo: link "Histórico completo na ficha" -->
     <Variant title="FimResumo" :init-state="rolandoAoFim">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <!-- Simular largo: painel à direita de uma página 1440px (conversa fake) -->
-    <Variant
-      title="SimuladorLargo"
-      :init-state="clicando('lead-nav-simulador')"
-    >
+    <Variant title="Simular" :init-state="clicando('lead-nav-simulador')">
       <div class="h-screen w-full flex bg-n-background">
         <div class="flex-1 flex flex-col gap-3 p-6 border-r border-n-weak">
           <div
@@ -720,28 +919,60 @@ const comAbaEClique =
             :class="n % 2 ? 'w-2/5' : 'w-1/3 self-end'"
           />
         </div>
-        <div class="w-[400px] flex">
+        <div class="w-[340px] flex">
           <LeadPanelBody
             :lead="LEAD"
             context="conversation"
             :conversation-id="101"
-          />
+          >
+            <template #fechar><Button v-bind="FECHAR" /></template>
+          </LeadPanelBody>
         </div>
+      </div>
+    </Variant>
+    <Variant title="comercial" :init-state="comAba('resumo', 212)">
+      <div class="h-screen w-[340px] flex bg-n-background">
+        <LeadPanelBody
+          :lead="LEAD_COMERCIAL"
+          context="conversation"
+          :conversation-id="212"
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
+      </div>
+    </Variant>
+    <Variant title="perdido" :init-state="comAba('resumo', 187)">
+      <div class="h-screen w-[340px] flex bg-n-background">
+        <LeadPanelBody
+          :lead="LEAD_PERDIDO"
+          context="conversation"
+          :conversation-id="187"
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
+      </div>
+    </Variant>
+    <!-- leads/for_conversation nunca resolve: esqueleto -->
+    <Variant title="carregando" :init-state="comAba('resumo', 101)">
+      <div class="h-screen w-[340px] flex bg-n-background">
+        <LeadConversationPanel :conversation-id="999" />
       </div>
     </Variant>
     <!-- "Dados do contato" → "Editar todos os campos" aberto -->
     <Variant title="Campos">
-      <div class="w-[400px] p-3 bg-n-background">
+      <div class="w-[340px] p-3 bg-n-background">
         <LeadFields :lead="LEAD" />
       </div>
     </Variant>
     <Variant title="Contrato gerado" :init-state="comAba('contrato')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO_GERADO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant
@@ -750,30 +981,36 @@ const comAbaEClique =
         comAbaEClique('contrato', 'zapsign-regenerate', 'zapsign-generate')
       "
     >
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO_GERADO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Contrato assinado" :init-state="comAba('contrato')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO_ASSINADO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
     <Variant title="Contrato recusado" :init-state="comAba('contrato')">
-      <div class="h-screen w-[400px] flex bg-n-background">
+      <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
           :lead="LEAD_CONTRATO_RECUSADO"
           context="conversation"
           :conversation-id="101"
-        />
+        >
+          <template #fechar><Button v-bind="FECHAR" /></template>
+        </LeadPanelBody>
       </div>
     </Variant>
   </Story>

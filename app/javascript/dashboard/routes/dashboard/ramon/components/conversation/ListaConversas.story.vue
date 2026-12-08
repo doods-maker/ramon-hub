@@ -484,6 +484,19 @@ const abrir = nome => {
     );
   }
 };
+
+// D24: painel do lead aberto numa conversa -> o botão que recolhe o menu aparece
+const abrirComPainel = () => {
+  abrir('comercial');
+  store.commit(types.SET_CURRENT_USER, {
+    ...store.getters.getCurrentUser,
+    ui_settings: {
+      ...store.getters.getCurrentUser.ui_settings,
+      is_contact_sidebar_open: true,
+    },
+  });
+  rota.params.conversation_id = '212';
+};
 </script>
 
 <template>
@@ -516,6 +529,12 @@ const abrir = nome => {
       </div>
     </Variant>
     <Variant title="carregando" :init-state="() => abrir('carregando')">
+      <div class="flex h-screen bg-n-surface-1">
+        <ChatList :conversation-inbox="1" />
+        <div class="flex-1 border-l border-n-weak"><EmptyState /></div>
+      </div>
+    </Variant>
+    <Variant title="menu-botao" :init-state="() => abrirComPainel()">
       <div class="flex h-screen bg-n-surface-1">
         <ChatList :conversation-inbox="1" />
         <div class="flex-1 border-l border-n-weak"><EmptyState /></div>

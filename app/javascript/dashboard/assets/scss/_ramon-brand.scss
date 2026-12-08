@@ -318,6 +318,31 @@
   }
 }
 
+// Valor que entra quando muda por fora (P09): escala .85→1, opacidade .3→1, blur 2px→0.
+.ramon-entra {
+  animation: ramon-entra 220ms var(--ramon-ease-out);
+}
+
+@keyframes ramon-entra {
+  from {
+    opacity: 0.3;
+    transform: scale(0.85);
+    filter: blur(2px);
+  }
+}
+
+// Chip de etiqueta que chega (P09): escala .9→1 + fade; o `animation-delay` (cascata) vem do `style` de cada chip.
+.ramon-entra-chip {
+  animation: ramon-entra-chip 130ms var(--ramon-ease-out) backwards;
+}
+
+@keyframes ramon-entra-chip {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
 ::selection {
   background-color: rgba(37, 99, 235, 0.18);
 }
@@ -380,6 +405,11 @@
     transform: none;
   }
 
+  .ramon-entra,
+  .ramon-entra-chip {
+    animation: none;
+  }
+
   .animate-spin {
     animation-duration: 1500ms;
   }
@@ -390,4 +420,9 @@
   background: rgb(var(--solid-3)) !important;
   border: 1px solid rgb(var(--border-strong));
   color: rgb(var(--slate-12));
+}
+
+// Painel do lead: tooltip estreita da aba apagada (o floating-vue põe a largura no .v-popper__inner).
+.ramon-tooltip-estreita.v-popper--theme-tooltip .v-popper__inner {
+  max-width: 160px;
 }

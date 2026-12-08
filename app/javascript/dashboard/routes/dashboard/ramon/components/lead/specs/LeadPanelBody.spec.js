@@ -11,8 +11,11 @@ import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import LeadsAPI from 'dashboard/api/leads';
 import MotivoPulaDocumentos from '../../MotivoPulaDocumentos.vue';
+import { CONTROLE_40 } from '../../../helpers/ui';
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (k, p) => (p?.date ? `${k} ${p.date}` : k) }),
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('shared/helpers/clipboard', () => ({ copyTextToClipboard: vi.fn() }));
 vi.mock('dashboard/api/leads', () => ({
@@ -60,6 +63,12 @@ const build = ({
         meta: { sender },
       }),
       getCurrentRole: () => role,
+      getCurrentUser: () => ({ id: 1 }),
+      'teams/getTeams': () => [],
+      'inboxes/getInboxById': () => () => null,
+      'conversationLabels/getConversationLabels': () => () => [],
+      'labels/getLabels': () => [],
+      'contacts/getContact': () => () => null,
     },
     modules: {
       agents: {
@@ -123,6 +132,7 @@ const build = ({
           ],
         },
       },
+      contacts: { namespaced: true, actions: { show: vi.fn() } },
       leadTasks: {
         namespaced: true,
         getters: { getByLead: () => () => tasks },
@@ -145,10 +155,14 @@ const stubs = {
   LeadZapsignCard: true,
   LeadCopilot: true,
   LeadFields: true,
+  AvatarIniciais: false,
   LeadPlaybook: true,
   LeadSimulador: true,
-  ConversationAction: true,
-  MacrosList: true,
+  SecaoAtendimento: false,
+  SecaoCaso: false,
+  SecaoRecolhivel: false,
+  LinhaDado: false,
+  FaixaQuemAtende: true,
   RouterLink,
   teleport: true,
 };
@@ -159,6 +173,7 @@ const mountBody = ({ props = {}, spies = {} } = {}) =>
     global: {
       plugins: [build(spies)],
       mocks: { $t: k => k },
+      directives: { tooltip: {} },
       stubs,
     },
   });
@@ -180,6 +195,9 @@ describe('LeadPanelBody', () => {
       expect(wrapper.find('[data-testid="panel-avatar-iniciais"]').text()).toBe(
         'ML'
       );
+      expect(
+        wrapper.find('[data-testid="panel-avatar-iniciais"]').classes()
+      ).toContain('size-10');
     });
 
     it('na conversa usa a foto do remetente', () => {
@@ -197,7 +215,7 @@ describe('LeadPanelBody', () => {
         props: { lead: { ...lead, contact_phone: '+5548998123456' } },
       });
       const fone = wrapper.find('[data-testid="panel-phone"]');
-      expect(fone.attributes('label')).toBe('+55 (48) 99812-3456');
+      expect(fone.attributes('label')).toBe('+55 48 99812-3456');
       await fone.trigger('click');
       expect(copyTextToClipboard).toHaveBeenCalledWith('+5548998123456');
     });
@@ -213,7 +231,7 @@ describe('LeadPanelBody', () => {
         },
       });
       expect(wrapper.find('[data-testid="panel-lead-desde"]').text()).toBe(
-        'RAMON.LEAD_PANEL.SINCE · RAMON.LEAD_PANEL.VIA'
+        'RAMON.LEAD_PANEL.SINCE 28 set 2026 · RAMON.LEAD_PANEL.VIA'
       );
       expect(
         mountBody().find('[data-testid="panel-lead-desde"]').exists()
@@ -226,14 +244,50 @@ describe('LeadPanelBody', () => {
       const ficha = identidade(wrapper).find(
         '[data-testid="lead-abrir-ficha"]'
       );
-      expect(ficha.attributes('icon')).toBe('i-lucide-external-link');
+      expect(ficha.attributes('icon')).toBe('i-lucide-id-card');
       await ficha.trigger('click');
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(wrapper.emitted('navigate')).toHaveLength(1);
     });
+
+    it('identidade compacta: avatar 40 à esquerda e nome 14/600 truncado antes de ficha e ⋯', () => {
+      const w = mountBody({
+        props: {
+          lead: {
+            ...lead,
+            name: 'Maria Aparecida dos Santos Figueiredo Albuquerque',
+          },
+        },
+        spies: { role: 'administrator' },
+      });
+      const ident = w.find('[data-testid="panel-identidade"]');
+      expect(ident.classes()).toEqual(
+        expect.arrayContaining(['flex', 'items-center', 'gap-3'])
+      );
+      expect(ident.find('h2').classes()).toEqual(
+        expect.arrayContaining([
+          'truncate',
+          'min-w-0',
+          'text-sm',
+          'font-semibold',
+        ])
+      );
+      expect(ident.find('[data-testid="lead-abrir-ficha"]').exists()).toBe(
+        true
+      );
+      expect(ident.find('[data-testid="lead-more"]').exists()).toBe(true);
+    });
+
+    it('"Lead desde" sem itálico, com a data curta', () => {
+      const d = mountBody({
+        props: { lead: { ...lead, created_at: '2026-09-28T15:00:00Z' } },
+      }).find('[data-testid="panel-lead-desde"]');
+      expect(d.classes()).not.toContain('italic');
+      expect(d.text()).toContain('28 set 2026');
+    });
   });
 
-  it('Resumo na ordem: identidade, campos, Resumo da IA, Andamento, Documentos, última nota, Dados do contato', async () => {
+  it('Resumo na ordem: identidade, campos, Atendimento, Caso, Próximo passo, Resumo da IA, Documentos, Andamento, última nota, Dados do contato', async () => {
     LeadsAPI.getNotes.mockResolvedValue(notesPayload([nota(1, 'oi')]));
     const wrapper = mountBody({
       props: {
@@ -254,9 +308,12 @@ describe('LeadPanelBody', () => {
     const ordem = [
       wrapper.find('[data-testid="panel-identidade"]').element,
       wrapper.find('[data-testid="panel-campos"]').element,
+      wrapper.find('[data-testid="secao-atendimento"]').element,
+      wrapper.find('[data-testid="secao-caso"]').element,
+      wrapper.findComponent({ name: 'LeadNextAction' }).element,
       wrapper.findComponent({ name: 'LeadCopilot' }).element,
-      wrapper.find('[data-testid="panel-card-andamento"]').element,
       wrapper.find('[data-testid="panel-card-docs"]').element,
+      wrapper.find('[data-testid="panel-card-andamento"]').element,
       wrapper.find('[data-testid="panel-ultima-nota"]').element,
       wrapper.find('[data-testid="contact-data-toggle"]').element.parentElement,
     ].map(pos);
@@ -264,33 +321,80 @@ describe('LeadPanelBody', () => {
     expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
   });
 
-  describe('campos rotulados', () => {
-    const campos = w => w.find('[data-testid="panel-campos"]');
+  it('Próximo passo fica fora da grade de ETAPA/VALOR', () => {
+    const w = mountBody();
+    expect(
+      w
+        .find('[data-testid="panel-campos"]')
+        .findComponent({ name: 'LeadNextAction' })
+        .exists()
+    ).toBe(false);
+    expect(w.findComponent({ name: 'LeadNextAction' }).exists()).toBe(true);
+  });
 
-    it('Etapa, Valor, Caso, Responsáveis e Próximo passo, nessa ordem', () => {
+  it('Resumo: corpo sem padding próprio (cada bloco traz o seu) e com pb-6; as outras abas mantêm p-3 gap-3', async () => {
+    const w = mountBody();
+    const corpo = () => w.find('[data-testid="lead-panel-corpo"]');
+    expect(corpo().classes()).toContain('pb-6');
+    expect(corpo().classes()).not.toContain('p-3');
+    expect(corpo().classes()).not.toContain('gap-3');
+    await w.find('[data-testid="lead-nav-notas"]').trigger('click');
+    expect(corpo().classes()).toEqual(expect.arrayContaining(['p-3', 'gap-3']));
+  });
+
+  it('linha de ações tem testid panel-acoes', () => {
+    expect(mountBody().find('[data-testid="panel-acoes"]').exists()).toBe(true);
+  });
+
+  it('cartão Documentos: barra de 4 azul sobre o rebaixado', () => {
+    const docs = mountBody({
+      props: {
+        lead: { ...lead, thesis_id: 3, docs_total: 5, docs_received: 1 },
+      },
+    }).find('[data-testid="panel-card-docs"]');
+    const trilho = docs.find('.h-1.bg-n-sunken');
+    expect(trilho.exists()).toBe(true);
+    expect(trilho.find('.bg-n-brand').attributes('style')).toContain(
+      'width: 20%'
+    );
+  });
+
+  describe('campos rotulados', () => {
+    const campos = w => w.find('[data-testid="lead-panel-corpo"]');
+
+    it('Etapa, Valor, Atendimento, Caso e Próximo passo, nessa ordem', () => {
       const wrapper = mountBody();
       const texto = campos(wrapper).text();
       const ordem = [
-        'RAMON.LEAD_PANEL.FIELDS.STAGE',
+        'RAMON.LEAD_PANEL.FIELDS.ETAPA',
         'RAMON.DRAWER.VALUE',
-        'RAMON.LEAD_PANEL.FIELDS.CASE',
-        'RAMON.LEAD_PANEL.FIELDS.OWNERS',
+        'RAMON.LEAD_PANEL.SECAO.ATENDIMENTO',
+        'RAMON.LEAD_PANEL.SECAO.CASO',
       ].map(k => texto.indexOf(k));
       expect(ordem.every(i => i >= 0)).toBe(true);
       expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
       expect(
         campos(wrapper).findComponent({ name: 'LeadNextAction' }).exists()
       ).toBe(true);
-      [
-        'panel-stage',
-        'panel-value-chip',
-        'field-thesis',
-        'field-dcb-em',
-      ].forEach(id =>
-        expect(campos(wrapper).find(`[data-testid="${id}"]`).exists()).toBe(
-          true
-        )
+    });
+
+    it('ETAPA e VALOR na grade; Tese e DCB na seção CASO; SDR e Closer na ATENDIMENTO', () => {
+      const w = mountBody();
+      ['panel-stage', 'panel-value-chip'].forEach(id =>
+        expect(
+          w.find(`[data-testid="panel-campos"] [data-testid="${id}"]`).exists()
+        ).toBe(true)
       );
+      ['field-thesis', 'field-dcb-em', 'field-channel'].forEach(id =>
+        expect(
+          w.find(`[data-testid="secao-caso"] [data-testid="${id}"]`).exists()
+        ).toBe(true)
+      );
+      expect(
+        w
+          .find('[data-testid="secao-atendimento"] [data-testid="panel-sdr"]')
+          .exists()
+      ).toBe(true);
     });
 
     it('não há mais pílula de etapa nem chip de valor fora dos campos', () => {
@@ -301,14 +405,16 @@ describe('LeadPanelBody', () => {
 
     it('Responsáveis: quem não é gestor só lê (iniciais + nome)', () => {
       const wrapper = mountBody();
-      expect(wrapper.find('[data-testid="panel-sdr"]').text()).toBe('Eduardo');
-      expect(wrapper.find('[data-testid="panel-closer"]').text()).toBe(
+      expect(wrapper.find('[data-testid="panel-sdr"]').text()).toContain(
+        'Eduardo'
+      );
+      expect(wrapper.find('[data-testid="panel-closer"]').text()).toContain(
         'Camila'
       );
       expect(wrapper.find('[data-testid="field-sdr"]').exists()).toBe(false);
       // iniciais no avatar antes do nome
-      expect(wrapper.find('[data-testid="panel-responsaveis"]').text()).toMatch(
-        /SDR\s*E\s*Eduardo/
+      expect(wrapper.find('[data-testid="panel-sdr"]').text()).toMatch(
+        /^ED\s*Eduardo$/
       );
     });
 
@@ -320,6 +426,44 @@ describe('LeadPanelBody', () => {
         id: 7,
         closer_id: 1,
       });
+    });
+  });
+
+  describe('lead perdido', () => {
+    const perdido = {
+      ...lead,
+      lead_stage_id: 3,
+      lost_reason: 'sem qualidade de segurado',
+      lost_at: '2026-11-30T19:41:00Z',
+    };
+
+    it('"Reabrir lead" no lugar de "Sugerir resposta" e abre o seletor de etapa', async () => {
+      const w = mountBody({ props: { lead: perdido } });
+      expect(w.findComponent({ name: 'LeadSugerirResposta' }).exists()).toBe(
+        false
+      );
+      const select = w.find('[data-testid="panel-stage"]').element;
+      select.focus = vi.fn();
+      await w.find('[data-testid="lead-reabrir"]').trigger('click');
+      expect(select.focus).toHaveBeenCalled();
+    });
+
+    it('cartão Motivo da perda logo abaixo de ETAPA/VALOR, com motivo e data', () => {
+      const w = mountBody({ props: { lead: perdido } });
+      const card = w.find('[data-testid="lead-row-motivo-perda"]');
+      expect(
+        w.find('[data-testid="panel-campos"]').element.nextElementSibling
+      ).toBe(card.element);
+      expect(card.text()).toContain('sem qualidade de segurado');
+      expect(card.text()).toMatch(/30\/11, 16:41/); // America/Sao_Paulo
+    });
+
+    it('lead aberto não tem Reabrir nem cartão de motivo', () => {
+      const w = mountBody();
+      expect(w.find('[data-testid="lead-reabrir"]').exists()).toBe(false);
+      expect(w.find('[data-testid="lead-row-motivo-perda"]').exists()).toBe(
+        false
+      );
     });
   });
 
@@ -343,6 +487,18 @@ describe('LeadPanelBody', () => {
       expect(wrapper.find('[data-testid="lead-nav-count-notas"]').text()).toBe(
         '2'
       );
+    });
+
+    it('anel do contador = cor do painel: surface-2 na conversa, solid-1 na gaveta', async () => {
+      LeadsAPI.getNotes.mockResolvedValue(notesPayload([nota(1, 'a')]));
+      const conversa = mountBody();
+      const gaveta = mountBody({ props: { context: 'drawer' } });
+      await flushPromises();
+      const anel = w =>
+        w.find('[data-testid="lead-nav-count-notas"]').classes();
+      expect(anel(conversa)).toContain('ring-n-surface-2');
+      expect(anel(gaveta)).toContain('ring-n-solid-1');
+      expect(anel(gaveta)).not.toContain('ring-n-surface-2');
     });
 
     it('sem notas: sem número no ícone e sem "Última nota" no Resumo', async () => {
@@ -398,7 +554,7 @@ describe('LeadPanelBody', () => {
     const temContrato = leadProps =>
       mountBody({ props: { lead: { ...lead, ...leadProps } } })
         .find('[data-testid="lead-nav-contrato"]')
-        .exists();
+        .attributes('aria-disabled') !== 'true';
 
     it('é só ícone, no topo do painel, com o nome no title e no aria-label', () => {
       const wrapper = mountBody();
@@ -406,8 +562,9 @@ describe('LeadPanelBody', () => {
       expect(wrapper.element.firstElementChild).toBe(nav.element);
       nav.findAll('button').forEach(botao => {
         expect(botao.text()).toBe('');
-        expect(botao.attributes('title')).toMatch(/^RAMON\.LEAD_PANEL\.TABS\./);
-        expect(botao.attributes('aria-label')).toBe(botao.attributes('title'));
+        expect(botao.attributes('aria-label')).toMatch(
+          /^RAMON\.LEAD_PANEL\.(TABS|ABA_FORA)\./
+        );
       });
     });
 
@@ -464,6 +621,55 @@ describe('LeadPanelBody', () => {
       expect(temContrato({ lead_stage_id: 3 })).toBe(false);
     });
 
+    it('as 7 abas na ordem, com os ícones novos', () => {
+      const abas = mountBody().findAll('nav [data-testid^="lead-nav-"]');
+      expect(abas.map(b => b.attributes('data-testid'))).toEqual([
+        'lead-nav-resumo',
+        'lead-nav-documentos',
+        'lead-nav-playbook',
+        'lead-nav-notas',
+        'lead-nav-simulador',
+        'lead-nav-contrato',
+        'lead-nav-atividade',
+      ]);
+      expect(
+        abas.map(b => b.find('span').classes().join(' ')).join(' ')
+      ).toMatch(
+        /user.*file-check.*message-square-text.*sticky-note.*calculator.*file-pen-line.*history/
+      );
+    });
+
+    it('lead perdido: Contrato fica no lugar, apagado, com aria-disabled e a dica', async () => {
+      const w = mountBody({ props: { lead: { ...lead, lead_stage_id: 3 } } });
+      const aba = w.find('[data-testid="lead-nav-contrato"]');
+      expect(aba.attributes('aria-disabled')).toBe('true');
+      expect(aba.attributes('disabled')).toBeUndefined();
+      expect(aba.classes()).toContain('opacity-40');
+      expect(aba.attributes('aria-label')).toBe(
+        'RAMON.LEAD_PANEL.ABA_FORA.CONTRATO'
+      );
+      await aba.trigger('click');
+      expect(w.findComponent({ name: 'LeadZapsignCard' }).exists()).toBe(false);
+    });
+
+    it('a barra termina com o espaçador e o slot do X', () => {
+      const w = shallowMount(LeadPanelBody, {
+        props: { lead, context: 'conversation', conversationId: 42 },
+        slots: { fechar: '<button data-testid="x-fechar" />' },
+        global: {
+          plugins: [build({})],
+          mocks: { $t: k => k },
+          directives: { tooltip: {} },
+          stubs,
+        },
+      });
+      const nav = w.find('nav');
+      expect(nav.classes()).toEqual(
+        expect.arrayContaining(['h-12', 'px-2', 'gap-1'])
+      );
+      expect(nav.find('[data-testid="x-fechar"]').exists()).toBe(true);
+    });
+
     it('Contrato aparece até no perdido quando o ZapSign já foi gerado', () => {
       expect(
         temContrato({
@@ -499,7 +705,9 @@ describe('LeadPanelBody', () => {
 
     it('Docs aparece com tese ou com conversa (arquivos recebidos)', () => {
       const temDocs = opts =>
-        mountBody(opts).find('[data-testid="lead-nav-documentos"]').exists();
+        mountBody(opts)
+          .find('[data-testid="lead-nav-documentos"]')
+          .attributes('aria-disabled') !== 'true';
       // sem tese e sem conversa (gaveta, lead sem conversa): não aparece
       expect(
         temDocs({
@@ -568,7 +776,7 @@ describe('LeadPanelBody', () => {
       });
       const dot = wrapper.find('[data-testid="lead-nav-dot-simulador"]');
       expect(dot.exists()).toBe(true);
-      expect(dot.classes()).toContain('bg-n-teal-9');
+      expect(dot.classes()).toContain('bg-[rgb(var(--ramon-sucesso-texto))]');
     });
   });
 
@@ -967,6 +1175,19 @@ describe('LeadPanelBody', () => {
       return input;
     };
 
+    it('o input da edição tem a mesma caixa de 40 do chip (CONTROLE_40), em mono e sem a pele global', async () => {
+      const wrapper = mountBody();
+      await wrapper.find('[data-testid="panel-value-chip"]').trigger('click');
+      const classes = wrapper.find('[data-testid="field-value"]').classes();
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          ...CONTROLE_40.split(' '),
+          'font-mono',
+          'reset-base',
+        ])
+      );
+    });
+
     it('clicar no chip abre o input já com o valor; Enter salva o número', async () => {
       const update = vi.fn();
       const wrapper = mountBody({ spies: { update } });
@@ -991,11 +1212,20 @@ describe('LeadPanelBody', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
-    it('lead sem valor mostra "+ valor" no chip', () => {
-      const wrapper = mountBody({ props: { lead: { ...lead, value: null } } });
-      expect(wrapper.find('[data-testid="panel-value-chip"]').text()).toBe(
-        'RAMON.LEAD_PANEL.VALUE_ADD'
-      );
+    it('VALOR mostra sem centavos ("R$ 7.200"), como o cartão do Funil', () => {
+      const v = mountBody({
+        props: { lead: { ...lead, value: 7200 } },
+      }).find('[data-testid="panel-value-chip"]');
+      expect(v.text().replace(/\s/g, ' ')).toContain('R$ 7.200');
+      expect(v.text()).not.toContain(',00');
+    });
+
+    it('VALOR vazio mostra "Sem valor" em slate-11 (sobre campo cinza)', () => {
+      const v = mountBody({
+        props: { lead: { ...lead, value: null } },
+      }).find('[data-testid="panel-value-chip"]');
+      expect(v.text()).toContain('RAMON.LEAD_PANEL.VALUE_ADD');
+      expect(v.find('.text-n-slate-11').exists()).toBe(true);
     });
   });
 
@@ -1211,15 +1441,16 @@ describe('LeadPanelBody', () => {
 
     it('Qualificação no topo nas 2 primeiras etapas abertas (Novo/Qualificação)', () => {
       [1, 4].forEach(stageId => {
-        const { qualificacao, andamento } = ordemQualificacao(stageId);
+        const { qualificacao, andamento, docs } = ordemQualificacao(stageId);
         expect(qualificacao).toBeLessThan(andamento);
+        expect(qualificacao).toBeLessThan(docs);
       });
     });
 
-    it('depois das 2 primeiras etapas, Qualificação desce para baixo de Documentos', () => {
+    it('depois das 2 primeiras etapas, Qualificação desce para depois de Andamento (sem termômetro/risco)', () => {
       [5, 2].forEach(stageId => {
-        const { qualificacao, docs } = ordemQualificacao(stageId);
-        expect(qualificacao).toBe(docs + 1);
+        const { qualificacao, andamento } = ordemQualificacao(stageId);
+        expect(qualificacao).toBe(andamento + 1);
       });
     });
 
@@ -1355,18 +1586,17 @@ describe('LeadPanelBody', () => {
       expect(agente.find('[data-testid="lead-more"]').exists()).toBe(false);
     });
 
-    it('seções nativas da conversa ficam recolhidas atrás de "Mais da conversa"', async () => {
+    it('"Mais da conversa" saiu: sem ConversationAction, sem MacrosList, sem o toggle', () => {
       const wrapper = mountBody();
+      expect(
+        wrapper.find('[data-testid="conversation-extras-toggle"]').exists()
+      ).toBe(false);
       expect(
         wrapper.findComponent({ name: 'ConversationAction' }).exists()
       ).toBe(false);
-      await wrapper
-        .find('[data-testid="conversation-extras-toggle"]')
-        .trigger('click');
-      expect(
-        wrapper.findComponent({ name: 'ConversationAction' }).exists()
-      ).toBe(true);
-      expect(wrapper.findComponent({ name: 'MacrosList' }).exists()).toBe(true);
+      expect(wrapper.findComponent({ name: 'MacrosList' }).exists()).toBe(
+        false
+      );
     });
 
     it('no drawer não há "Não é lead" nem ações nativas da conversa', () => {

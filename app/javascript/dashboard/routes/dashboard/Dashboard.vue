@@ -14,6 +14,7 @@ import UpgradePage from 'dashboard/routes/dashboard/upgrade/UpgradePage.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useWindowSize } from '@vueuse/core';
+import { useMenuConversas } from './ramon/composables/useMenuConversas'; // FORK(ramon)
 
 import wootConstants from 'dashboard/constants/globals';
 
@@ -54,8 +55,10 @@ export default {
     const { accountId } = useAccount();
     const { width: windowWidth } = useWindowSize();
     const callsStore = useCallsStore();
+    const { recolhido: menuConversasRecolhido } = useMenuConversas(); // FORK(ramon): D24
 
     return {
+      menuConversasRecolhido,
       uiSettings,
       updateUISettings,
       accountId,
@@ -147,6 +150,7 @@ export default {
     <WorldRail />
     <NextSidebar
       v-if="!isIntranetWorld"
+      :class="{ 'md:!hidden': menuConversasRecolhido }"
       :is-mobile-sidebar-open="isMobileSidebarOpen"
       @toggle-account-modal="toggleAccountModal"
       @open-key-shortcut-modal="toggleKeyShortcutModal"

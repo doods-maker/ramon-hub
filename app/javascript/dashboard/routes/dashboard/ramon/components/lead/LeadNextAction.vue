@@ -11,11 +11,12 @@ import {
   AVISO,
   CAMPO,
   CARTAO_STATUS,
-  FILETE,
+  SOMBRA_XS,
   FUNDO_JANELA,
   JANELA,
   RODAPE_JANELA,
   SOBRESCRITO,
+  TEXTO_UI,
   TITULO_JANELA,
   TOM,
 } from '../../helpers/ui';
@@ -227,7 +228,8 @@ const reschedule = ({ dueAt }) =>
   <div
     v-if="task"
     data-testid="lead-next-action"
-    :class="[CARTAO_STATUS, dueInfo.overdue ? FILETE.amber : FILETE.blue]"
+    class="!border-l-[3px] border-l-[rgb(var(--ramon-atencao-texto))]"
+    :class="[CARTAO_STATUS, SOMBRA_XS]"
   >
     <p
       :class="[
@@ -256,8 +258,8 @@ const reschedule = ({ dueAt }) =>
       {{ meetingWhen }}
     </p>
     <p
-      class="text-sm text-n-slate-12"
-      :class="isMeeting ? 'text-xs text-n-slate-11' : 'mt-1'"
+      class="text-n-slate-12"
+      :class="isMeeting ? 'text-xs text-n-slate-11' : ['mt-1.5', TEXTO_UI]"
     >
       {{ task.title }}
     </p>

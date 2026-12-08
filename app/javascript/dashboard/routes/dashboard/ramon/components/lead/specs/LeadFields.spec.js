@@ -51,7 +51,11 @@ const build = (updateSpy = vi.fn()) =>
 const mountFields = (updateSpy = vi.fn()) =>
   shallowMount(LeadFields, {
     props: { lead },
-    global: { plugins: [build(updateSpy)], mocks: { $t: k => k } },
+    global: {
+      plugins: [build(updateSpy)],
+      mocks: { $t: k => k },
+      stubs: { LinhaDado: false },
+    },
   });
 
 describe('LeadFields.vue', () => {
@@ -65,29 +69,6 @@ describe('LeadFields.vue', () => {
       id: 3,
       name: 'Ana Maria',
     });
-  });
-
-  it('prioridade: 4 opções fixas e grava priority', async () => {
-    const update = vi.fn();
-    const wrapper = mountFields(update);
-    const select = wrapper.find('[data-testid="lead-priority"]');
-    expect(select.findAll('option').map(o => o.element.value)).toEqual([
-      '',
-      'urgent',
-      'high',
-      'medium',
-      'low',
-    ]);
-    await select.setValue('high');
-    expect(update).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ priority: 'high' })
-    );
-    await select.setValue('');
-    expect(update).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({ priority: null })
-    );
   });
 
   it('does not save a text field on blur when unchanged', async () => {
@@ -126,7 +107,11 @@ describe('LeadFields.vue', () => {
     const mountWon = (update, extra = {}) =>
       shallowMount(LeadFields, {
         props: { lead: { ...wonLead, ...extra } },
-        global: { plugins: [build(update)], mocks: { $t: k => k } },
+        global: {
+          plugins: [build(update)],
+          mocks: { $t: k => k },
+          stubs: { LinhaDado: false },
+        },
       });
 
     it('hides the NPS input without won_at', () => {
@@ -184,6 +169,7 @@ describe('LeadFields.vue', () => {
             plugins: [build()],
             mocks: { $t: k => k },
             stubs: {
+              LinhaDado: false,
               RouterLink: { template: '<a><slot :navigate="() => {}" /></a>' },
             },
           },

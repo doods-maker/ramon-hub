@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { shallowMount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import LeadConversationPanel from '../LeadConversationPanel.vue';
@@ -30,7 +31,13 @@ const mountPanel = (
     global: {
       plugins: [build(ensureSpy, thesesGetSpy, leadGetter)],
       mocks: { $t: k => k },
-      stubs: { LeadPanelBody: true },
+      stubs: {
+        LeadPanelBody: {
+          name: 'LeadPanelBody',
+          props: ['lead', 'context', 'conversationId'],
+          template: '<div><slot name="fechar" /></div>',
+        },
+      },
     },
   });
 
@@ -87,6 +94,96 @@ describe('LeadConversationPanel', () => {
     expect(thesesGet).toHaveBeenCalled();
   });
 
+  describe('estados sem lead: barra de 48 com o X', () => {
+    it.each([
+      ['carregando', vi.fn(() => new Promise(() => {}))],
+      ['erro', vi.fn().mockRejectedValue(new Error('x'))],
+      ['sem lead', vi.fn().mockResolvedValue(null)],
+    ])('no estado %s a barra de 48 tem o X', async (_, ensure) => {
+      const w = mountPanel(ensure, vi.fn(), () => null);
+      await flushPromises();
+      expect(w.find('[data-testid="lead-panel-barra"]').classes()).toContain(
+        'h-12'
+      );
+      const x = w.find('[data-testid="lead-panel-close"]');
+      expect(x.exists()).toBe(true);
+      await x.trigger('click');
+      expect(w.emitted('close')).toBeTruthy();
+    });
+
+    it('carregando mostra o esqueleto (sem spinner)', async () => {
+      const w = mountPanel(
+        vi.fn(() => new Promise(() => {})),
+        vi.fn(),
+        () => null
+      );
+      await flushPromises();
+      expect(
+        w.find('[data-testid="lead-panel-esqueleto"]').attributes('aria-busy')
+      ).toBe('true');
+      expect(w.findComponent({ name: 'Spinner' }).exists()).toBe(false);
+    });
+
+    it('erro: aviso e Tentar de novo', async () => {
+      const w = mountPanel(
+        vi.fn().mockRejectedValue(new Error('x')),
+        vi.fn(),
+        () => null
+      );
+      await flushPromises();
+      expect(w.text()).toContain('RAMON.LEAD_PANEL.LOAD_ERROR');
+      expect(w.find('[data-testid="lead-panel-retry"]').exists()).toBe(true);
+    });
+
+    it('com lead não há segunda barra: só o X do slot', async () => {
+      const w = mountPanel();
+      await flushPromises();
+      expect(w.find('[data-testid="lead-panel-barra"]').exists()).toBe(false);
+      expect(w.findAll('[data-testid="lead-panel-close"]')).toHaveLength(1);
+    });
+
+    it('devolve o foco ao X quando o lead carrega', async () => {
+      let resolve;
+      const lead$ = ref(null);
+      const w = shallowMount(LeadConversationPanel, {
+        attachTo: document.body,
+        props: { conversationId: 42 },
+        global: {
+          plugins: [
+            build(
+              vi.fn(
+                () =>
+                  new Promise(r => {
+                    resolve = r;
+                  })
+              ),
+              vi.fn(),
+              () => lead$.value
+            ),
+          ],
+          mocks: { $t: k => k },
+          stubs: {
+            Button: { template: '<button />' },
+            LeadPanelBody: { template: '<div><slot name="fechar" /></div>' },
+          },
+        },
+      });
+      w.find('[data-testid="lead-panel-close"]').element.focus();
+      lead$.value = lead;
+      resolve(lead);
+      await flushPromises();
+      expect(document.activeElement?.dataset.testid).toBe('lead-panel-close');
+      w.unmount();
+    });
+
+    it('não renderiza mais a faixa de quem atende nem o título Lead', async () => {
+      const w = mountPanel();
+      await flushPromises();
+      expect(w.findComponent({ name: 'FaixaQuemAtende' }).exists()).toBe(false);
+      expect(w.text()).not.toContain('RAMON.LEAD_PANEL.TITLE');
+    });
+  });
+
   describe('caixa do escritório (ensure devolve null)', () => {
     const mountSemLead = (meta = {}, encaminharSpy = vi.fn()) =>
       shallowMount(LeadConversationPanel, {
@@ -118,7 +215,13 @@ describe('LeadConversationPanel', () => {
             }),
           ],
           mocks: { $t: k => k },
-          stubs: { LeadPanelBody: true },
+          stubs: {
+            LeadPanelBody: {
+              name: 'LeadPanelBody',
+              props: ['lead', 'context', 'conversationId'],
+              template: '<div><slot name="fechar" /></div>',
+            },
+          },
         },
       });
 

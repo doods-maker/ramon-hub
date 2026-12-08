@@ -1,13 +1,20 @@
 import LeadsAPI from 'dashboard/api/leads';
-import { useTrocaEtapa } from '../useTrocaEtapa';
+import { useAlert } from 'dashboard/composables';
+import {
+  useTrocaEtapa,
+  useSalvarCampoLead,
+  useSalvarUmLead,
+} from '../useTrocaEtapa';
 
 const getters = {};
+const dispatch = vi.fn();
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: key => ({
     get value() {
       return getters[key];
     },
   }),
+  useStore: () => ({ dispatch }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('vue-i18n', () => ({
@@ -250,5 +257,43 @@ describe('useTrocaEtapa', () => {
       })
     ).toEqual(documentos);
     expect(t.proxima({ lead_stage_id: 999 })).toBeNull();
+  });
+});
+
+describe('useSalvarCampoLead', () => {
+  beforeEach(() => {
+    dispatch.mockReset();
+    useAlert.mockClear();
+  });
+
+  it('grava leads/update com o id do lead e o payload; devolve true', async () => {
+    dispatch.mockResolvedValue({});
+    const salvar = useSalvarCampoLead(() => ({ id: 7 }));
+    expect(await salvar({ priority: 'high' })).toBe(true);
+    expect(dispatch).toHaveBeenCalledWith('leads/update', {
+      id: 7,
+      priority: 'high',
+    });
+    expect(useAlert).not.toHaveBeenCalled();
+  });
+
+  it('erro: avisa SAVE_ERROR e devolve false', async () => {
+    dispatch.mockRejectedValue(new Error('x'));
+    const salvar = useSalvarCampoLead(() => ({ id: 7 }));
+    expect(await salvar({ sdr_id: 2 })).toBe(false);
+    expect(useAlert).toHaveBeenCalledWith('RAMON.FUNIL.SAVE_ERROR');
+  });
+
+  it('useSalvarUmLead grava a etapa pelo mesmo caminho', async () => {
+    dispatch.mockResolvedValue({});
+    const salvar = useSalvarUmLead(() => ({ id: 7 }));
+    expect(await salvar({ destino: { id: 4 }, extra: { value: 10 } })).toBe(
+      true
+    );
+    expect(dispatch).toHaveBeenCalledWith('leads/update', {
+      id: 7,
+      lead_stage_id: 4,
+      value: 10,
+    });
   });
 });

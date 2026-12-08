@@ -221,6 +221,10 @@
         "DA_CAIXA": "Inbox assistant"
       }
     },
+    "MENU_CONVERSAS": {
+      "RECOLHER": "Collapse or open the Conversations menu",
+      "RECOLHER_DICA": "Collapse/open the menu"
+    },
     "LISTA": {
       "RESPONSAVEL": "Assignee",
       "SEGMENTO": {
@@ -910,11 +914,10 @@
     },
     "DRAWER": {
       "NAME": "Name",
-      "PRIORITY": "Lead priority",
       "SDR": "SDR",
       "CLOSER": "Closer",
       "VALUE": "Value (R$)",
-      "VALUE_AUTO": "estimated",
+      "VALUE_AUTO": "auto",
       "VALUE_AUTO_TIP": "Automatically estimated by the thesis rule — editing the field locks it as manual",
       "SOURCE": "Source",
       "CHANNEL": "Channel",
@@ -1409,7 +1412,10 @@
       "OPEN_FUNIL": "Open in the pipeline"
     },
     "LEAD_PANEL": {
-      "TITLE": "Lead",
+      "ABA_FORA": {
+        "CONTRATO": "Contract: only in an open stage or after a win",
+        "DOCS": "Docs: only with a thesis or a conversation"
+      },
       "SEM_LEAD": "This conversation belongs to the office desk and is not in the sales funnel.",
       "ENCAMINHAR_COMERCIAL": "Forward to sales",
       "TABS": {
@@ -1441,8 +1447,44 @@
       "NAV_LABEL": "Lead panel sections",
       "HISTORY_IN_FICHA": "Full history in the file",
       "SIMULADOR_BACK": "Back to panel",
-      "MACROS_TITLE": "Conversation macros",
-      "CONVERSATION_EXTRAS": "More from the conversation",
+      "SECAO": {
+        "ATENDIMENTO": "Service",
+        "CASO": "Case"
+      },
+      "LINHA": {
+        "PROTOCOLO": "Ticket",
+        "ATENDENTE": "Assignee",
+        "TIME": "Team",
+        "CANAL": "Channel",
+        "SDR": "SDR",
+        "CLOSER": "Closer",
+        "TESE": "Thesis",
+        "DCB": "DCB",
+        "ORIGEM": "Source",
+        "ETIQUETAS": "Labels",
+        "CONTATO_DESDE": "Contact since"
+      },
+      "PRIORIDADE_DICA": "One priority: the same on the pipeline card and in the conversation",
+      "VAZIO": {
+        "PRIORIDADE": "No priority",
+        "ATENDENTE": "No assignee",
+        "TIME": "No team",
+        "SDR": "No SDR",
+        "CLOSER": "No Closer",
+        "TESE": "Choose thesis",
+        "DCB": "No DCB",
+        "ORIGEM": "No source",
+        "ETIQUETAS": "None"
+      },
+      "ATENDENTE": {
+        "ia": "AI handling",
+        "rascunho": "AI drafts only",
+        "pausada": "AI paused"
+      },
+      "ETIQUETA_ADICIONAR": "Add labels",
+      "PROTOCOLO_COPIAR": "Copy ticket",
+      "PROTOCOLO_COPIADO": "Ticket copied",
+      "CANAL_WHATSAPP": "WhatsApp",
       "NOTES": {
         "PLACEHOLDER": "Add a note…",
         "SAVE": "Save",
@@ -1489,11 +1531,8 @@
       },
       "CONTACT_DATA": "Contact data",
       "FIELDS": {
-        "DCB": "DCB",
-        "CHANNEL": "Channel",
         "STAGE": "Funnel stage",
-        "CASE": "Case",
-        "OWNERS": "Owners"
+        "ETAPA": "Stage"
       },
       "DISCARD": "Not a lead",
       "CLOSE": "Close panel",
@@ -1548,15 +1587,16 @@
           "DRIVE_LIXEIRA_FALHOU": "Data erased, but the Drive folder was not moved to the trash: delete it by hand"
         }
       },
-      "LOADING": "Loading lead…",
       "LOAD_ERROR": "Couldn't load the lead for this conversation.",
       "RETRY": "Try again",
       "DISCARD_TITLE": "Remove from the funnel?",
       "DISCARD_CONFIRM": "The lead leaves the funnel and disappears from the reports. The conversation stays on WhatsApp.",
       "DISCARD_ACTION": "Remove from funnel",
       "MORE_ACTIONS": "More actions",
+      "REABRIR": "Reopen lead",
+      "MOTIVO_PERDA": "Lost reason",
       "DISCARD_ERROR": "Could not remove the lead — try again",
-      "VALUE_ADD": "+ value",
+      "VALUE_ADD": "No value",
       "VALUE_EDIT": "Click to edit the value"
     },
     "PLAYBOOK": {
@@ -1908,8 +1948,8 @@
       "WORKING": "Generating…",
       "SUMMARY_TITLE": "AI summary",
       "GENERATE": "generate →",
-      "SEE_ALL": "…See more",
-      "SEE_LESS": "See less",
+      "SEE_ALL": "see more",
+      "SEE_LESS": "see less",
       "DRAFT_READY": "Draft inserted into the editor — review before sending",
       "ERROR": "Could not generate. Try again."
     },
@@ -2445,15 +2485,6 @@
       "PAUSA_FALHOU": "Couldn't pause — try again.",
       "PERFIL": "Profile: {perfil} ({origem})",
       "DEVOLVER": "Give back to AI",
-      "ESTADO": {
-        "PESSOA": "{nome} handling · AI stopped"
-      },
-      "FAIXA": {
-        "ia": "AI is handling this conversation",
-        "rascunho": "AI is writing drafts only",
-        "pausada": "AI paused in this conversation",
-        "equipe": "Nobody handling · AI stopped"
-      },
       "CHIP": {
         "IA": "AI handling",
         "IA_ANDAMENTO": "Case-status AI",

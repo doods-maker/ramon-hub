@@ -8,14 +8,15 @@ import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LeadsAPI from 'dashboard/api/leads';
-import { CARTAO, TITULO } from '../../helpers/ui';
+import { CARTAO, SOMBRA_XS, TITULO } from '../../helpers/ui';
 import RoteiroDoLead from './RoteiroDoLead.vue';
 
 const props = defineProps({
   lead: { type: Object, required: true },
   context: { type: String, default: 'drawer' },
 });
-defineOptions({ name: 'QualificacaoViva' });
+// raiz em fragmento: o pai (margens do Resumo) vale para os dois blocos
+defineOptions({ name: 'QualificacaoViva', inheritAttrs: false });
 
 const { t } = useI18n();
 const store = useStore();
@@ -137,6 +138,7 @@ const perguntar = async item => {
        toggle (order-* põe o toggle entre as duas listas num v-for só) -->
   <RoteiroDoLead
     v-if="roteiro"
+    v-bind="$attrs"
     :roteiro="roteiro"
     :lead-id="lead.id"
     :bloqueio="bloqueio"
@@ -146,7 +148,8 @@ const perguntar = async item => {
     v-if="
       lead?.thesis_id && criterios.length && (!roteiro || roteiro.so_comuns)
     "
-    :class="CARTAO"
+    v-bind="$attrs"
+    :class="[CARTAO, SOMBRA_XS]"
     data-testid="panel-card-qualificacao"
   >
     <button

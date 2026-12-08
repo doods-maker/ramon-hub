@@ -221,6 +221,10 @@
         "DA_CAIXA": "Assistente da caixa"
       }
     },
+    "MENU_CONVERSAS": {
+      "RECOLHER": "Recolher ou abrir o menu de Conversas",
+      "RECOLHER_DICA": "Recolher/abrir o menu"
+    },
     "LISTA": {
       "RESPONSAVEL": "Responsável",
       "SEGMENTO": {
@@ -901,11 +905,10 @@
     },
     "DRAWER": {
       "NAME": "Nome",
-      "PRIORITY": "Prioridade do lead",
       "SDR": "SDR",
       "CLOSER": "Closer",
       "VALUE": "Valor (R$)",
-      "VALUE_AUTO": "estimado",
+      "VALUE_AUTO": "auto",
       "VALUE_AUTO_TIP": "Estimado automaticamente pela regra da tese — editar o campo trava como manual",
       "SOURCE": "Origem",
       "CHANNEL": "Canal",
@@ -1400,7 +1403,10 @@
       "OPEN_FUNIL": "Ver no funil"
     },
     "LEAD_PANEL": {
-      "TITLE": "Lead",
+      "ABA_FORA": {
+        "CONTRATO": "Contrato: só em etapa aberta ou no ganho",
+        "DOCS": "Docs: só com tese ou conversa"
+      },
       "SEM_LEAD": "Esta conversa é do atendimento do escritório e não está no funil comercial.",
       "ENCAMINHAR_COMERCIAL": "Encaminhar ao comercial",
       "TABS": {
@@ -1408,8 +1414,8 @@
         "NOTES": "Notas",
         "PLAYBOOK": "Scripts",
         "IA": "IA",
-        "SIMULADOR": "Simulador",
-        "DOCUMENTS": "Documentos",
+        "SIMULADOR": "Simular",
+        "DOCUMENTS": "Docs",
         "CONTRACT": "Contrato",
         "ACTIVITY": "Atividade"
       },
@@ -1432,8 +1438,44 @@
       "NAV_LABEL": "Seções do painel do lead",
       "HISTORY_IN_FICHA": "Histórico completo na ficha",
       "SIMULADOR_BACK": "Voltar ao painel",
-      "MACROS_TITLE": "Macros da conversa",
-      "CONVERSATION_EXTRAS": "Mais da conversa",
+      "SECAO": {
+        "ATENDIMENTO": "Atendimento",
+        "CASO": "Caso"
+      },
+      "LINHA": {
+        "PROTOCOLO": "Protocolo",
+        "ATENDENTE": "Atendente",
+        "TIME": "Time",
+        "CANAL": "Canal",
+        "SDR": "SDR",
+        "CLOSER": "Closer",
+        "TESE": "Tese",
+        "DCB": "DCB",
+        "ORIGEM": "Origem",
+        "ETIQUETAS": "Etiquetas",
+        "CONTATO_DESDE": "Contato desde"
+      },
+      "PRIORIDADE_DICA": "Uma prioridade só: a mesma no cartão do funil e na conversa",
+      "VAZIO": {
+        "PRIORIDADE": "Sem prioridade",
+        "ATENDENTE": "Sem atendente",
+        "TIME": "Sem time",
+        "SDR": "Sem SDR",
+        "CLOSER": "Sem Closer",
+        "TESE": "Escolher tese",
+        "DCB": "Sem DCB",
+        "ORIGEM": "Sem origem",
+        "ETIQUETAS": "Nenhuma"
+      },
+      "ATENDENTE": {
+        "ia": "IA atendendo",
+        "rascunho": "IA só rascunho",
+        "pausada": "IA pausada"
+      },
+      "ETIQUETA_ADICIONAR": "Adicionar etiquetas",
+      "PROTOCOLO_COPIAR": "Copiar protocolo",
+      "PROTOCOLO_COPIADO": "Protocolo copiado",
+      "CANAL_WHATSAPP": "WhatsApp",
       "NOTES": {
         "PLACEHOLDER": "Adicionar nota…",
         "SAVE": "Salvar",
@@ -1480,11 +1522,8 @@
       },
       "CONTACT_DATA": "Dados do contato",
       "FIELDS": {
-        "DCB": "DCB",
-        "CHANNEL": "Canal",
         "STAGE": "Etapa do funil",
-        "CASE": "Caso",
-        "OWNERS": "Responsáveis"
+        "ETAPA": "Etapa"
       },
       "DISCARD": "Não é lead",
       "CLOSE": "Fechar painel",
@@ -1539,15 +1578,16 @@
           "DRIVE_LIXEIRA_FALHOU": "Dados eliminados, mas a pasta do Drive não foi para a lixeira: apagar à mão"
         }
       },
-      "LOADING": "Carregando lead…",
-      "LOAD_ERROR": "Não foi possível carregar o lead desta conversa.",
-      "RETRY": "Tentar novamente",
+      "LOAD_ERROR": "Não foi possível carregar o lead.",
+      "RETRY": "Tentar de novo",
       "DISCARD_TITLE": "Tirar do funil?",
       "DISCARD_CONFIRM": "O lead sai do funil e some dos relatórios. A conversa continua no WhatsApp.",
       "DISCARD_ACTION": "Tirar do funil",
       "MORE_ACTIONS": "Mais ações",
+      "REABRIR": "Reabrir lead",
+      "MOTIVO_PERDA": "Motivo da perda",
       "DISCARD_ERROR": "Não foi possível remover o lead — tente de novo",
-      "VALUE_ADD": "+ valor",
+      "VALUE_ADD": "Sem valor",
       "VALUE_EDIT": "Clique para editar o valor"
     },
     "PLAYBOOK": {
@@ -1899,8 +1939,8 @@
       "WORKING": "Gerando…",
       "SUMMARY_TITLE": "Resumo da IA",
       "GENERATE": "gerar →",
-      "SEE_ALL": "…Ver mais",
-      "SEE_LESS": "Ver menos",
+      "SEE_ALL": "ver mais",
+      "SEE_LESS": "ver menos",
       "DRAFT_READY": "Rascunho inserido no editor — revise antes de enviar",
       "ERROR": "Não foi possível gerar. Tente de novo."
     },
@@ -2436,15 +2476,6 @@
       "PAUSA_FALHOU": "Não consegui pausar — tente de novo.",
       "PERFIL": "Perfil: {perfil} ({origem})",
       "DEVOLVER": "Devolver à IA",
-      "ESTADO": {
-        "PESSOA": "{nome} atendendo · IA parada"
-      },
-      "FAIXA": {
-        "ia": "IA atendendo esta conversa",
-        "rascunho": "IA escrevendo só rascunhos",
-        "pausada": "IA pausada nesta conversa",
-        "equipe": "Ninguém atendendo · IA parada"
-      },
       "CHIP": {
         "IA": "IA atendendo",
         "IA_ANDAMENTO": "IA de andamento",

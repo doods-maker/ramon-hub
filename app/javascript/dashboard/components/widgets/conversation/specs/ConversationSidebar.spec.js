@@ -1,6 +1,7 @@
 import { shallowMount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import ConversationSidebar from '../ConversationSidebar.vue';
+import { FADE_ENTRADA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const build = () =>
   createStore({
@@ -10,9 +11,9 @@ const build = () =>
     },
   });
 
-const mountSidebar = () =>
+const mountSidebar = (id = 42) =>
   shallowMount(ConversationSidebar, {
-    props: { currentChat: { id: 42, inbox_id: 1 } },
+    props: { currentChat: { id, inbox_id: 1 } },
     global: {
       plugins: [build()],
       mocks: { $t: k => k },
@@ -41,5 +42,25 @@ describe('ConversationSidebar', () => {
     expect(
       wrapper.findComponent({ name: 'LeadConversationPanel' }).exists()
     ).toBe(false);
+  });
+
+  it.each([
+    ['com lead', false],
+    ['sem lead (descartado)', true],
+  ])('painel com 340 fixo %s', async (_, descartar) => {
+    // id próprio: o descarte é estado de módulo e vaza entre testes
+    const w = mountSidebar(descartar ? 77 : 78);
+    if (descartar) {
+      w.findComponent({ name: 'LeadConversationPanel' }).vm.$emit('discarded');
+      await w.vm.$nextTick();
+    }
+    expect(w.classes()).toEqual(
+      expect.arrayContaining(['md:w-[340px]', 'md:min-w-[340px]'])
+    );
+    expect(w.html()).not.toMatch(/420px|480px|320px|360px/);
+  });
+
+  it('abre com fade curto, sem deslizar', () => {
+    expect(mountSidebar().classes()).toContain(FADE_ENTRADA);
   });
 });

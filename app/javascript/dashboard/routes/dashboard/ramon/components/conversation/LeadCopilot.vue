@@ -14,7 +14,8 @@ import { useAlert } from 'dashboard/composables';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CARTAO, TITULO } from '../../helpers/ui';
+import AvatarIniciais from '../AvatarIniciais.vue';
+import { CARTAO, SOMBRA_XS, TITULO_CARTAO } from '../../helpers/ui';
 
 // Linha "Resumo da IA" do Resumo (o "Sugerir resposta" fica no cabeçalho).
 const props = defineProps({
@@ -64,7 +65,7 @@ const generate = async () => {
 </script>
 
 <template>
-  <div data-testid="lead-copilot" :class="CARTAO">
+  <div data-testid="lead-copilot" :class="[CARTAO, SOMBRA_XS]">
     <!-- sem resumo: uma linha só, clicar gera -->
     <button
       v-if="!summary"
@@ -74,7 +75,10 @@ const generate = async () => {
       :disabled="loading"
       @click="generate"
     >
-      <span class="i-lucide-sparkles size-3.5 shrink-0 text-n-blue-11" />
+      <span
+        class="i-lucide-sparkles size-3.5 shrink-0 text-n-blue-11"
+        aria-hidden="true"
+      />
       <span class="font-medium text-n-slate-12">
         {{ $t('RAMON.COPILOT.SUMMARY_TITLE') }}
       </span>
@@ -87,22 +91,22 @@ const generate = async () => {
     </button>
     <template v-else>
       <div class="flex items-center gap-2">
-        <p :class="TITULO">
+        <AvatarIniciais nome="IA" :tamanho="20" tipo="ia" />
+        <p :class="TITULO_CARTAO">
           {{ $t('RAMON.COPILOT.SUMMARY_TITLE') }}
-          <span
-            data-testid="copilot-summary-time"
-            class="normal-case tracking-normal font-normal text-n-slate-9"
-          >
-            {{ `· ${generatedAgo}` }}
-          </span>
         </p>
+        <span
+          data-testid="copilot-summary-time"
+          class="ml-auto font-mono text-xs tabular-nums text-n-slate-10"
+        >
+          {{ generatedAgo }}
+        </span>
         <Button
           data-testid="copilot-summarize"
           xs
           ghost
           slate
           icon="i-lucide-refresh-cw"
-          class="ml-auto"
           :class="{ 'animate-spin': loading }"
           :disabled="loading"
           :aria-label="$t('RAMON.COPILOT.REFRESH')"
@@ -110,11 +114,11 @@ const generate = async () => {
           @click="generate"
         />
       </div>
-      <!-- resumo num quadro cinza com filete à esquerda (como na referência) -->
-      <div class="mt-2 rounded-lg bg-n-alpha-1 px-3 py-2">
+      <!-- citação com filete à esquerda (como no mockup) -->
+      <div class="mt-2.5">
         <p
           data-testid="copilot-summary"
-          class="border-l-2 border-n-slate-6 pl-2.5 text-[12.5px] leading-[1.55] text-n-slate-11 whitespace-pre-wrap break-words"
+          class="border-l-2 border-n-weak pl-2.5 text-[13px] leading-5 text-n-slate-11 whitespace-pre-wrap break-words"
           :class="{ 'line-clamp-3': !expanded }"
         >
           {{ summary }}
@@ -124,7 +128,7 @@ const generate = async () => {
           data-testid="copilot-toggle"
           link
           xs
-          class="mt-1"
+          class="mt-1.5"
           :label="
             expanded
               ? $t('RAMON.COPILOT.SEE_LESS')

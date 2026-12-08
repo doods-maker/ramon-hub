@@ -77,6 +77,20 @@ describe('LeadNextAction', () => {
     expect(wrapper.text()).toContain('RAMON.TASKS.OVERDUE');
   });
 
+  it('filete de 3 px âmbar também no prazo (antes: azul)', () => {
+    const futuro = new Date(Date.now() + 3 * 86400000).toISOString();
+    const card = mountCard({ tasks: [{ ...task, due_at: futuro }] }).find(
+      '[data-testid="lead-next-action"]'
+    );
+    expect(card.classes()).toEqual(
+      expect.arrayContaining([
+        '!border-l-[3px]',
+        'border-l-[rgb(var(--ramon-atencao-texto))]',
+      ])
+    );
+    expect(card.classes()).not.toContain('border-l-n-blue-9');
+  });
+
   it('reunião marcada mostra o cabeçalho de reunião com dia e hora absolutos', () => {
     const futuro = new Date(Date.now() + 3 * 86400000);
     futuro.setHours(14, 0, 0, 0);

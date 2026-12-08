@@ -224,7 +224,7 @@ onMounted(async () => {
           >
             <span :class="classes(icone, ICONE_DADO)" />
             <span :class="ROTULO_DADO">{{ rotulo }}</span>
-            <span :class="VALOR_DADO">
+            <span :class="classes(VALOR_DADO, 'text-n-slate-12')">
               <span
                 :class="
                   classes(

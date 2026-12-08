@@ -7,9 +7,9 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import LeadsAPI from 'dashboard/api/leads';
 import { formatBrl, parseBrlInput } from '../../helpers/currency';
 import { formatCpf, stripCpf } from '../../helpers/cpf';
-import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { SECAO, TITULO, CAMPO, SELECT, TOM, AVISO } from '../../helpers/ui';
+import LinhaDado from './LinhaDado.vue';
+import { SECAO, TITULO, TOM, AVISO, CONTROLE_NU } from '../../helpers/ui';
 
 // "Dados do contato": só o que o Resumo NÃO edita. Etapa, valor, caso
 // (tese/benefício/DCB/canal) e responsáveis (campos rotulados), tarefas
@@ -231,66 +231,46 @@ const toggleConsent = () =>
 
 <template>
   <div>
-    <label class="block mb-1 text-xs text-n-slate-10">{{
-      $t('RAMON.DRAWER.NAME')
-    }}</label>
-    <input
-      v-model="name"
-      data-testid="field-name"
-      class="!mb-3"
-      :class="CAMPO"
-      @blur="saveName"
-    />
+    <LinhaDado :rotulo="$t('RAMON.DRAWER.NAME')">
+      <input
+        v-model="name"
+        data-testid="field-name"
+        :aria-label="$t('RAMON.DRAWER.NAME')"
+        :class="CONTROLE_NU"
+        @blur="saveName"
+      />
+    </LinhaDado>
 
-    <label class="block mb-1 text-xs text-n-slate-10">{{
-      $t('RAMON.DRAWER.PRIORITY')
-    }}</label>
-    <select
-      :value="lead.priority || ''"
-      data-testid="lead-priority"
-      class="!mb-3"
-      :class="SELECT"
-      @change="e => saveSelect('priority', e.target.value)"
-    >
-      <option value="">—</option>
-      <option v-for="p in PRIORIDADES" :key="p" :value="p">
-        {{ $t(chavePrioridade(p)) }}
-      </option>
-    </select>
+    <LinhaDado :rotulo="$t('RAMON.DRAWER.SOURCE')">
+      <input
+        v-model="source"
+        data-testid="field-source"
+        :aria-label="$t('RAMON.DRAWER.SOURCE')"
+        :class="CONTROLE_NU"
+        @blur="saveSource"
+      />
+    </LinhaDado>
 
-    <label class="block mb-1 text-xs text-n-slate-10">{{
-      $t('RAMON.DRAWER.SOURCE')
-    }}</label>
-    <input
-      v-model="source"
-      data-testid="field-source"
-      class="!mb-3"
-      :class="CAMPO"
-      @blur="saveSource"
-    />
+    <LinhaDado :rotulo="$t('RAMON.DRAWER.BENEFIT_MONTHLY_LABEL')">
+      <input
+        v-model="benefitMonthlyValue"
+        data-testid="field-benefit-monthly-value"
+        type="text"
+        inputmode="decimal"
+        :aria-label="$t('RAMON.DRAWER.BENEFIT_MONTHLY_LABEL')"
+        class="font-mono"
+        :class="CONTROLE_NU"
+        @blur="saveBenefitMonthlyValue"
+      />
+    </LinhaDado>
 
-    <label class="block mb-1 text-xs text-n-slate-10">{{
-      $t('RAMON.DRAWER.BENEFIT_MONTHLY_LABEL')
-    }}</label>
-    <input
-      v-model="benefitMonthlyValue"
-      data-testid="field-benefit-monthly-value"
-      type="text"
-      inputmode="decimal"
-      class="!mb-3 font-mono"
-      :class="CAMPO"
-      @blur="saveBenefitMonthlyValue"
-    />
-
-    <template v-if="isLostStage">
-      <label class="block mb-1 text-xs text-n-slate-10">{{
-        $t('RAMON.DRAWER.LOST_REASON')
-      }}</label>
+    <LinhaDado v-if="isLostStage" :rotulo="$t('RAMON.DRAWER.LOST_REASON')" seta>
       <select
         data-testid="field-lost-reason"
         :value="lead.lost_reason"
-        class="!mb-3"
-        :class="SELECT"
+        :aria-label="$t('RAMON.DRAWER.LOST_REASON')"
+        class="cursor-pointer"
+        :class="CONTROLE_NU"
         @change="e => saveSelect('lost_reason', e.target.value)"
       >
         <!-- perdido sem motivo não existe: o vazio não é escolha -->
@@ -305,28 +285,28 @@ const toggleConsent = () =>
           {{ r.name }}
         </option>
       </select>
-    </template>
+    </LinhaDado>
 
     <template v-if="lead.won_at">
-      <label class="block mb-1 text-xs text-n-slate-10">{{
-        $t('RAMON.NPS.LABEL')
-      }}</label>
-      <input
-        v-model="npsScore"
-        data-testid="field-nps"
-        type="number"
-        min="0"
-        max="10"
-        step="1"
-        inputmode="numeric"
-        class="font-mono"
-        :class="[CAMPO, npsRecordedAt ? '!mb-1' : '!mb-3']"
-        @blur="saveNps"
-      />
+      <LinhaDado :rotulo="$t('RAMON.NPS.LABEL')">
+        <input
+          v-model="npsScore"
+          data-testid="field-nps"
+          type="number"
+          min="0"
+          max="10"
+          step="1"
+          inputmode="numeric"
+          :aria-label="$t('RAMON.NPS.LABEL')"
+          class="font-mono"
+          :class="CONTROLE_NU"
+          @blur="saveNps"
+        />
+      </LinhaDado>
       <p
         v-if="npsRecordedAt"
         data-testid="nps-recorded-at"
-        class="mb-3 text-xs text-n-slate-9"
+        class="mx-3 mb-2 text-xs text-n-slate-10"
       >
         {{ $t('RAMON.NPS.RECORDED_AT', { date: npsRecordedAt }) }}
       </p>
@@ -334,7 +314,7 @@ const toggleConsent = () =>
 
     <div
       v-if="lead.custom_attributes?.advbox"
-      class="flex items-center gap-2 mb-4 text-xs"
+      class="mx-3 mb-4 mt-2 flex items-center gap-2 text-xs"
       :class="SECAO"
       data-testid="advbox-sync"
     >
@@ -357,7 +337,10 @@ const toggleConsent = () =>
       </span>
     </div>
 
-    <div class="flex items-center justify-between gap-2 mb-4" :class="SECAO">
+    <div
+      class="mx-3 mb-4 mt-2 flex items-center justify-between gap-2"
+      :class="SECAO"
+    >
       <span :class="TITULO">{{ $t('RAMON.PORTAL.LABEL') }}</span>
       <Button
         data-testid="portal-copy-link"
@@ -371,61 +354,62 @@ const toggleConsent = () =>
     </div>
 
     <!-- contato (telefone fica em "Dados do contato", no Resumo) -->
-    <div class="mt-2" :class="SECAO">
-      <p class="mb-2" :class="TITULO">
+    <!-- filete com mx-3 como os blocos ADVBOX/Portal acima; as linhas seguem a 4 da borda -->
+    <div class="mt-2">
+      <p class="mx-3 mb-1" :class="[TITULO, SECAO]">
         {{ $t('RAMON.DRAWER.CONTACT') }}
       </p>
-      <p v-if="lead.contact_email" class="text-xs text-n-slate-10">
+      <p v-if="lead.contact_email" class="mx-3 text-xs text-n-slate-10">
         {{ lead.contact_email }}
       </p>
 
       <template v-if="lead.contact_id">
-        <label class="block mt-3 mb-1 text-xs text-n-slate-10">{{
-          $t('RAMON.DRAWER.PESSOA.CPF')
-        }}</label>
-        <input
-          v-model="contactCpf"
-          data-testid="field-contact-cpf"
-          type="text"
-          inputmode="numeric"
-          :placeholder="$t('RAMON.DRAWER.PESSOA.CPF_PLACEHOLDER')"
-          class="!mb-3 font-mono"
-          :class="CAMPO"
-          @blur="saveContactCpf"
-        />
+        <LinhaDado :rotulo="$t('RAMON.DRAWER.PESSOA.CPF')">
+          <input
+            v-model="contactCpf"
+            data-testid="field-contact-cpf"
+            type="text"
+            inputmode="numeric"
+            :aria-label="$t('RAMON.DRAWER.PESSOA.CPF')"
+            :placeholder="$t('RAMON.DRAWER.PESSOA.CPF_PLACEHOLDER')"
+            class="font-mono"
+            :class="CONTROLE_NU"
+            @blur="saveContactCpf"
+          />
+        </LinhaDado>
 
-        <label class="block mb-1 text-xs text-n-slate-10">{{
-          $t('RAMON.DRAWER.PESSOA.BIRTHDATE')
-        }}</label>
-        <input
-          v-model="contactNascimento"
-          data-testid="field-contact-nascimento"
-          type="date"
-          class="!mb-3 font-mono"
-          :class="CAMPO"
-          @change="saveContactNascimento"
-        />
+        <LinhaDado :rotulo="$t('RAMON.DRAWER.PESSOA.BIRTHDATE')">
+          <input
+            v-model="contactNascimento"
+            data-testid="field-contact-nascimento"
+            type="date"
+            :aria-label="$t('RAMON.DRAWER.PESSOA.BIRTHDATE')"
+            class="font-mono"
+            :class="CONTROLE_NU"
+            @change="saveContactNascimento"
+          />
+        </LinhaDado>
 
-        <label class="block mb-1 text-xs text-n-slate-10">{{
-          $t('RAMON.DRAWER.PESSOA.SEX')
-        }}</label>
-        <select
-          v-model="contactSexo"
-          data-testid="field-contact-sexo"
-          class="!mb-3"
-          :class="SELECT"
-          @change="saveContactSexo"
-        >
-          <option value="">—</option>
-          <option value="M">{{ $t('RAMON.DRAWER.PESSOA.SEX_M') }}</option>
-          <option value="F">{{ $t('RAMON.DRAWER.PESSOA.SEX_F') }}</option>
-        </select>
+        <LinhaDado :rotulo="$t('RAMON.DRAWER.PESSOA.SEX')" seta>
+          <select
+            v-model="contactSexo"
+            data-testid="field-contact-sexo"
+            :aria-label="$t('RAMON.DRAWER.PESSOA.SEX')"
+            class="cursor-pointer"
+            :class="CONTROLE_NU"
+            @change="saveContactSexo"
+          >
+            <option value="">—</option>
+            <option value="M">{{ $t('RAMON.DRAWER.PESSOA.SEX_M') }}</option>
+            <option value="F">{{ $t('RAMON.DRAWER.PESSOA.SEX_F') }}</option>
+          </select>
+        </LinhaDado>
 
-        <label class="block mb-1 text-xs text-n-slate-10">{{
+        <label class="mx-3 mb-1 mt-3 block text-xs text-n-slate-10">{{
           $t('RAMON.DRAWER.CONSENT.LABEL')
         }}</label>
         <div
-          class="flex items-center justify-between gap-2 mb-3"
+          class="mx-3 mb-3 flex items-center justify-between gap-2"
           :class="[AVISO, TOM.slate]"
         >
           <span
@@ -467,6 +451,7 @@ const toggleConsent = () =>
             data-testid="field-linha-da-vida-link"
             link
             xs
+            class="mx-3"
             icon="i-lucide-git-commit-vertical"
             :label="$t('RAMON.LINHA_DA_VIDA.OPEN')"
             @click="navigate"
@@ -487,6 +472,7 @@ const toggleConsent = () =>
           <Button
             link
             xs
+            class="mx-3"
             icon="i-lucide-panels-top-left"
             :label="$t('RAMON.PORTAL_CLIENTES.OPEN_PORTAL_CLIENT')"
             @click="navigate"

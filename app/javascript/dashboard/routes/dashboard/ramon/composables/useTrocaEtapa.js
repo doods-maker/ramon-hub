@@ -12,23 +12,27 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { tipoDaTroca, proximaEtapa } from '../helpers/stage';
 import { usePulaDocumentos } from './usePulaDocumentos';
 
-// `salvar` de um lead só (cabeçalho da conversa e painel do lead).
-export const useSalvarUmLead = lead => {
+// Grava um campo (ou vários) de um lead: leads/update; no erro avisa e devolve false.
+// Usado pelos campos do painel do lead (valor, SDR/Closer, prioridade, tese/DCB/origem).
+export const useSalvarCampoLead = lead => {
   const store = useStore();
   const { t } = useI18n();
-  return async ({ destino, extra }) => {
+  return async payload => {
     try {
-      await store.dispatch('leads/update', {
-        id: lead().id,
-        lead_stage_id: destino.id,
-        ...extra,
-      });
+      await store.dispatch('leads/update', { id: lead().id, ...payload });
       return true;
     } catch (e) {
       useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
       return false;
     }
   };
+};
+
+// `salvar` de um lead só (cabeçalho da conversa e painel do lead).
+export const useSalvarUmLead = lead => {
+  const salvarCampo = useSalvarCampoLead(lead);
+  return ({ destino, extra }) =>
+    salvarCampo({ lead_stage_id: destino.id, ...extra });
 };
 
 export const useTrocaEtapa = ({

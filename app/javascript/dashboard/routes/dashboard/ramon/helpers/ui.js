@@ -71,14 +71,6 @@ export const TOM = {
   verde:
     'bg-[rgb(var(--ramon-nao-lida)/0.16)] text-[rgb(var(--ramon-nao-lida-texto))]',
 };
-// Navegação do painel do lead: só ícone (nome no title/aria-label), itens
-// distribuídos por igual no topo do painel. Ativo = pílula translúcida azul.
-export const NAV_ICONE =
-  'flex flex-1 min-w-0 items-center justify-center rounded-lg py-2';
-export const NAV_ICONE_ATIVO = TOM.blue;
-export const NAV_ICONE_INATIVO =
-  'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12';
-
 // Aviso em bloco (dentro ou fora de cartão): fundo translúcido, sem borda.
 export const AVISO = 'rounded-lg px-3 py-2 text-xs';
 
@@ -119,6 +111,8 @@ export const TEXTO_CORPO = 'text-sm leading-[22px]'; // corpo da bolha
 export const TEXTO_TITULO = 'text-base leading-6 font-semibold';
 export const TEXTO_DESTAQUE =
   'text-2xl leading-8 font-semibold tracking-[-0.01em]';
+// Título de cartão do painel do lead (Resumo da IA, Documentos): 13/20 600.
+export const TITULO_CARTAO = `${TEXTO_UI} font-semibold text-n-slate-12`;
 
 // Raios fora do Tailwind padrão (6 rounded-md, 8 rounded-lg, 12 rounded-xl,
 // 16 rounded-2xl, pílula rounded-full são direto).
@@ -155,6 +149,13 @@ export const FOCO_ANEL =
 
 // Aba da página da Intranet (declarada aqui por causa do FOCO_ANEL, acima).
 export const ABA_PAGINA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5 ${FOCO_ANEL}`;
+
+// Barra de ícones do painel do lead (48): aba 32, ativa rebaixada, "fora" apagada
+// no lugar (aria-disabled, sem hover). Depois de FOCO_ANEL (template string).
+export const NAV_ICONE = `relative grid size-8 shrink-0 place-items-center rounded-lg ${FOCO_ANEL}`;
+export const NAV_ICONE_ATIVO = 'bg-n-sunken text-n-slate-12';
+export const NAV_ICONE_INATIVO = 'text-n-slate-10 hover:bg-n-hover';
+export const NAV_ICONE_FORA = 'cursor-default text-n-slate-10 opacity-40';
 
 // Menu lateral (Conversas e Intranet): item, ícone, título de grupo, contador.
 // Vêm DEPOIS de FOCO_ANEL (template string avalia na carga do módulo).
@@ -198,6 +199,8 @@ export const CHIP_20 =
   'inline-flex h-5 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-md px-1.5 text-xs font-medium';
 // Chip neutro (bg-n-sunken): "vN", Rascunho, Só admin, Só leitura, caixas.
 export const CHIP_NEUTRO = `${CHIP_20} bg-n-sunken text-n-slate-11`;
+// Etiqueta com a cor do banco (--stage em style) + bolinha .ramon-stage-dot: o .tag do mockup (painel do lead).
+export const CHIP_TAG = `ramon-stage-pill ${CHIP_20}`;
 // Item de menu ⋯ (nó do quadro e lista de fluxos); ITEM_PERIGO = o "Excluir".
 const ITEM_BASE = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} hover:bg-n-hover ${FOCO_ANEL}`;
 export const ITEM_MENU = `${ITEM_BASE} text-n-slate-12`;
@@ -217,12 +220,29 @@ export const ANEL_PERIGO =
 
 // Linha chave–valor: seções ATENDIMENTO/CASO do painel do lead e painel de
 // cliente ADVBOX. Valor vazio por extenso em text-n-slate-10 (sem "—").
-export const LINHA_DADO =
-  'mx-1 grid h-8 w-[calc(100%-8px)] grid-cols-[16px_88px_minmax(0,1fr)_auto] items-center gap-x-2 rounded-md px-2 text-[13px] leading-5';
+const LINHA_DADO_BASE =
+  'mx-1 grid w-[calc(100%-8px)] grid-cols-[16px_88px_minmax(0,1fr)_auto] gap-x-2 rounded-md px-2 text-[13px] leading-5';
+export const LINHA_DADO = `${LINHA_DADO_BASE} h-8 items-center`;
+// Linha "alta" (Etiquetas): cresce com o valor, que quebra.
+export const LINHA_DADO_ALTA = `${LINHA_DADO_BASE} h-auto min-h-8 items-start py-1.5`;
+// Título recolhível de seção do painel do lead (ATENDIMENTO, CASO).
+export const SECAO_TITULO = `${SOBRESCRITO} mt-6 flex h-7 w-full items-center gap-1 rounded-md px-3 text-n-slate-10 hover:text-n-slate-11 ${FOCO_ANEL}`;
 export const ICONE_DADO = 'size-4 text-n-slate-10';
 export const ROTULO_DADO = 'truncate text-n-slate-11';
-export const VALOR_DADO =
-  'flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-n-slate-12';
+const VALOR_BASE = 'flex min-w-0 items-center gap-1.5 overflow-hidden';
+export const VALOR_DADO = `${VALOR_BASE} whitespace-nowrap`;
+export const VALOR_DADO_ALTO = `${VALOR_BASE} flex-wrap gap-y-1 whitespace-normal`;
+// Campo nativo (input/select) transparente dentro do valor de uma LinhaDado. Tira a pele global
+// do _base.scss: reset-base (input), bg-none (seta do select), !outline-none (outline do field-base,
+// que o :focus/:hover do select pintaria), [font-size:inherit] (text-sm do select); o anel é da linha
+// (has-[:focus-visible]).
+export const CONTROLE_NU =
+  'reset-base min-w-0 flex-1 appearance-none truncate border-0 bg-transparent bg-none p-0 !m-0 !h-auto text-inherit [font-size:inherit] !outline-none';
+
+// Cabeçalho do painel do lead: botão secundário de 28 (.btn-sec do mockup) e
+// controle de 40 de ETAPA/VALOR (D4). Sobrescrito do controle = TITULO + mb-1.5.
+export const BOTAO_SEC_28 = `inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-solid border-n-weak bg-n-surface-1 px-2.5 text-xs font-medium text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-black2 disabled:opacity-50 ${FOCO_ANEL}`;
+export const CONTROLE_40 = `flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-solid border-n-weak bg-n-alpha-black2 px-2.5 text-left text-[13px] font-medium text-n-slate-12 hover:border-n-strong ${FOCO_ANEL}`;
 
 // Avatar da IA: forma e cor do quadrado; tamanho e robô (i-lucide-bot) por
 // quem usa. Usado por AvatarIniciais tipo="ia", sino/notificações e Assistente.

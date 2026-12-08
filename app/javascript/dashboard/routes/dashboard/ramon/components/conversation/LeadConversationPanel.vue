@@ -1,10 +1,14 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import LeadPanelBody from 'dashboard/routes/dashboard/ramon/components/lead/LeadPanelBody.vue';
-import FaixaQuemAtende from './FaixaQuemAtende.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import {
+  AVISO,
+  TOM,
+  ESQUELETO,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
@@ -12,6 +16,7 @@ const props = defineProps({
 const emit = defineEmits(['discarded', 'close']);
 
 defineOptions({ name: 'LeadConversationPanel' });
+const { t } = useI18n();
 const store = useStore();
 const leadByConv = useMapGetter('leads/getLeadByConversationId');
 const theses = useMapGetter('theses/getTheses');
@@ -57,6 +62,31 @@ const encaminhar = async () => {
   }
 };
 
+// O X da barra de carregamento tinha o foco (o botão do P05 foca o X ao abrir);
+// quando o lead chega, o X do slot herda o foco.
+const painel = ref(null);
+watch(lead, async (novo, antigo) => {
+  if (!novo || antigo) return;
+  const tinhaFoco =
+    document.activeElement?.dataset?.testid === 'lead-panel-close';
+  await nextTick();
+  if (tinhaFoco || document.activeElement === document.body) {
+    painel.value?.querySelector('[data-testid="lead-panel-close"]')?.focus();
+  }
+});
+
+// X do painel declarado uma vez: no slot #fechar da barra do LeadPanelBody e na barra sem lead.
+const botaoFechar = computed(() => ({
+  'data-testid': 'lead-panel-close',
+  sm: true,
+  ghost: true,
+  slate: true,
+  icon: 'i-lucide-x',
+  'aria-label': t('RAMON.LEAD_PANEL.CLOSE'),
+  title: t('RAMON.LEAD_PANEL.CLOSE'),
+  onClick: () => emit('close'),
+}));
+
 onMounted(() => {
   if (!theses.value.length) store.dispatch('theses/get');
 });
@@ -66,62 +96,105 @@ onMounted(() => {
   <!-- overflow-x-hidden + min-w-0: o painel NUNCA rola na horizontal; conteúdo
        largo (tabelas) rola dentro do próprio bloco, que já tem overflow-x-auto -->
   <div
+    ref="painel"
     class="flex flex-col flex-1 h-full min-w-0 max-w-full overflow-x-hidden"
     data-testid="lead-conversation-panel"
   >
-    <div class="flex h-12 items-center gap-2 border-b border-n-weak px-3">
-      <span class="text-sm font-semibold text-n-slate-12">
-        {{ $t('RAMON.LEAD_PANEL.TITLE') }}
-      </span>
-      <Button
-        data-testid="lead-panel-close"
-        sm
-        ghost
-        slate
-        icon="i-lucide-x"
-        class="ml-auto"
-        :aria-label="$t('RAMON.LEAD_PANEL.CLOSE')"
-        :title="$t('RAMON.LEAD_PANEL.CLOSE')"
-        @click="emit('close')"
-      />
-    </div>
-    <FaixaQuemAtende />
     <LeadPanelBody
       v-if="lead"
       :lead="lead"
       context="conversation"
       :conversation-id="conversationId"
       @discarded="emit('discarded')"
-    />
-    <div v-else-if="ensureFailed" class="flex-1 p-3 text-sm">
-      <p class="text-n-ruby-11">{{ $t('RAMON.LEAD_PANEL.LOAD_ERROR') }}</p>
-      <Button
-        data-testid="lead-panel-retry"
-        link
-        xs
-        class="mt-2"
-        :label="$t('RAMON.LEAD_PANEL.RETRY')"
-        @click="ensure"
-      />
-    </div>
-    <div v-else-if="semLead" class="flex-1 p-3 text-sm text-n-slate-11">
-      <p>{{ $t('RAMON.LEAD_PANEL.SEM_LEAD') }}</p>
-      <Button
-        v-if="naRecepcao"
-        data-testid="lead-panel-encaminhar-comercial"
-        sm
-        class="mt-2"
-        :label="$t('RAMON.LEAD_PANEL.ENCAMINHAR_COMERCIAL')"
-        :disabled="encaminhando"
-        @click="encaminhar"
-      />
-    </div>
-    <div
-      v-else
-      class="flex items-center gap-2 flex-1 p-3 text-sm text-n-slate-10"
     >
-      <Spinner :size="16" />
-      {{ $t('RAMON.LEAD_PANEL.LOADING') }}
-    </div>
+      <template #fechar>
+        <Button v-bind="botaoFechar" />
+      </template>
+    </LeadPanelBody>
+    <template v-else>
+      <!-- sem lead: barra de 48 própria, com o X -->
+      <div
+        data-testid="lead-panel-barra"
+        class="flex h-12 shrink-0 items-center gap-1 border-b border-n-weak px-2"
+      >
+        <template v-if="!ensureFailed && !semLead">
+          <span class="size-8 !rounded-lg" :class="[ESQUELETO]" />
+          <span
+            v-for="i in 4"
+            :key="i"
+            class="ml-1 size-5"
+            :class="[ESQUELETO]"
+          />
+        </template>
+        <span class="grow" />
+        <Button v-bind="botaoFechar" />
+      </div>
+      <div v-if="ensureFailed" class="flex-1 p-3 text-sm">
+        <p :class="[AVISO, TOM.ruby]">
+          {{ $t('RAMON.LEAD_PANEL.LOAD_ERROR') }}
+        </p>
+        <Button
+          data-testid="lead-panel-retry"
+          link
+          xs
+          class="mt-2"
+          :label="$t('RAMON.LEAD_PANEL.RETRY')"
+          @click="ensure"
+        />
+      </div>
+      <div v-else-if="semLead" class="flex-1 p-3 text-sm text-n-slate-11">
+        <p>{{ $t('RAMON.LEAD_PANEL.SEM_LEAD') }}</p>
+        <Button
+          v-if="naRecepcao"
+          data-testid="lead-panel-encaminhar-comercial"
+          sm
+          class="mt-2"
+          :label="$t('RAMON.LEAD_PANEL.ENCAMINHAR_COMERCIAL')"
+          :disabled="encaminhando"
+          @click="encaminhar"
+        />
+      </div>
+      <!-- esqueleto com as medidas do mockup (conversas.html) -->
+      <div
+        v-else
+        data-testid="lead-panel-esqueleto"
+        aria-busy="true"
+        class="flex flex-1 flex-col overflow-hidden"
+      >
+        <div class="flex items-center gap-3 px-3 pt-3.5">
+          <span class="size-10 !rounded-full" :class="[ESQUELETO]" />
+          <div class="flex flex-col gap-2">
+            <span class="h-2 w-[120px]" :class="[ESQUELETO]" />
+            <span class="h-2 w-24" :class="[ESQUELETO]" />
+          </div>
+        </div>
+        <span class="ml-3 mt-3.5 h-2 w-[200px]" :class="[ESQUELETO]" />
+        <div class="flex gap-2 px-3 pt-4">
+          <span class="h-7 w-[120px] !rounded-lg" :class="[ESQUELETO]" />
+          <span class="h-7 w-[72px] !rounded-lg" :class="[ESQUELETO]" />
+        </div>
+        <div class="grid grid-cols-2 gap-2 px-3 pt-5">
+          <span class="h-10 !rounded-lg" :class="[ESQUELETO]" />
+          <span class="h-10 !rounded-lg" :class="[ESQUELETO]" />
+        </div>
+        <span class="ml-3 mt-7 h-2 w-[88px]" :class="[ESQUELETO]" />
+        <div
+          v-for="valor in [
+            'w-12',
+            'w-[120px]',
+            'w-24',
+            'w-[84px]',
+            'w-[132px]',
+            'w-[104px]',
+          ]"
+          :key="valor"
+          class="flex h-8 items-center gap-2 px-3"
+        >
+          <span class="size-4" :class="[ESQUELETO]" />
+          <span class="h-2 w-[72px]" :class="[ESQUELETO]" />
+          <span class="ml-3 h-2" :class="[ESQUELETO, valor]" />
+        </div>
+      </div>
+    </template>
   </div>
 </template>

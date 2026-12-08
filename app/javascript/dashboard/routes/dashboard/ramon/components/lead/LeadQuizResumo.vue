@@ -1,12 +1,13 @@
 <script setup>
 import { computed } from 'vue';
-import { CHIP, TOM, TITULO, SECAO } from '../../helpers/ui';
+import { CARTAO, CHIP, SOMBRA_XS, TOM, TITULO } from '../../helpers/ui';
 
 const props = defineProps({
   lead: { type: Object, required: true },
 });
 
 defineOptions({ name: 'LeadQuizResumo' });
+// Cartão como os vizinhos da pilha do Resumo (antes SECAO: só filete em cima); raiz única (o pai passa mx-3 mt-3).
 
 const quiz = computed(() => props.lead?.custom_attributes?.quiz || null);
 const respostas = computed(() => quiz.value?.respostas || []);
@@ -14,7 +15,7 @@ const duvidas = computed(() => quiz.value?.duvidas || []);
 </script>
 
 <template>
-  <div v-if="quiz" data-testid="lead-quiz-resumo" :class="SECAO">
+  <div v-if="quiz" data-testid="lead-quiz-resumo" :class="[CARTAO, SOMBRA_XS]">
     <div class="flex items-center gap-2 mb-2">
       <p :class="TITULO">
         {{ $t('RAMON.LEAD_PANEL.QUIZ.TITLE') }}

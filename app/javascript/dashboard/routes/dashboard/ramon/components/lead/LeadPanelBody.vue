@@ -4,16 +4,19 @@ import { onKeyStroke, onClickOutside } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import ConversationAction from 'dashboard/routes/dashboard/conversation/ConversationAction.vue';
-import MacrosList from 'dashboard/routes/dashboard/conversation/Macros/List.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvatarIniciais from '../AvatarIniciais.vue';
 import LeadFields from './LeadFields.vue';
+import SecaoAtendimento from './SecaoAtendimento.vue';
+import SecaoCaso from './SecaoCaso.vue';
+import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import LeadNextAction from './LeadNextAction.vue';
 import MiniEsteira from './MiniEsteira.vue';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import {
   useTrocaEtapa,
   useSalvarUmLead,
+  useSalvarCampoLead,
 } from '../../composables/useTrocaEtapa';
 import MotivoPulaDocumentos from '../MotivoPulaDocumentos.vue';
 import LeadNotes from './LeadNotes.vue';
@@ -36,9 +39,11 @@ import ArquivosRecebidos from './ArquivosRecebidos.vue';
 import QualificacaoViva from './QualificacaoViva.vue';
 import { useLeadPanelTabs } from '../../composables/useLeadPanelSections';
 import { useTemperatura } from '../../composables/useTemperatura';
+import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { prescriptionInfo } from '../../helpers/prescription';
-import { formatBrl, parseBrlInput } from '../../helpers/currency';
+import { brlInteiro, formatBrl, parseBrlInput } from '../../helpers/currency';
 import { waMeUrl, formatPhoneBr } from '../../helpers/phone';
+import { dataCurta } from '../../helpers/dataLocal';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import LeadsAPI from 'dashboard/api/leads';
@@ -47,18 +52,24 @@ import {
   CARTAO,
   CARTAO_STATUS,
   FILETE,
-  SECAO,
   TITULO,
   CAMPO,
   NAV_ICONE,
   NAV_ICONE_ATIVO,
   NAV_ICONE_INATIVO,
+  NAV_ICONE_FORA,
   CHIP,
   TOM,
   LINHA,
   MENU,
-  CAMPO_GRANDE,
-  SELECT_GRANDE,
+  SOBRESCRITO,
+  SOMBRA_XS,
+  BOTAO_SEC_28,
+  CONTROLE_40,
+  CHIP_NEUTRO,
+  TEXTO_UI,
+  TITULO_CARTAO,
+  FOCO_ANEL,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -76,9 +87,7 @@ defineOptions({ name: 'LeadPanelBody' });
 const store = useStore();
 const { t } = useI18n();
 const stages = useMapGetter('leadConfig/getStages');
-const channels = useMapGetter('leadConfig/getChannels');
 const lostReasons = useMapGetter('leadConfig/getLostReasons');
-const theses = useMapGetter('theses/getTheses');
 
 // Etapas/motivos só eram buscados pelo Funil: abrir a conversa direto (F5)
 // deixava o chip de etapa VAZIO e o modal de perda sem motivos.
@@ -99,19 +108,13 @@ const avatarUrl = computed(
     contactById.value?.(props.lead?.contact_id)?.thumbnail ||
     ''
 );
-const iniciais = nome => {
-  const partes = (nome || '').trim().split(/\s+/).filter(Boolean);
-  if (!partes.length) return '';
-  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : '';
-  return `${partes[0][0]}${ultima}`.toUpperCase();
-};
 const leadDesde = computed(() => {
   const criado = props.lead?.created_at;
   const partes = [];
   if (criado)
     partes.push(
       t('RAMON.LEAD_PANEL.SINCE', {
-        date: new Date(criado).toLocaleDateString('pt-BR'),
+        date: dataCurta(criado),
       })
     );
   if (props.lead?.source)
@@ -145,7 +148,7 @@ const bleeding = computed(() => prescription.value?.lostInstallments > 0);
 const formattedValue = computed(() =>
   props.lead?.value == null || props.lead?.value === ''
     ? null
-    : formatBrl(props.lead.value)
+    : brlInteiro(props.lead.value)
 );
 
 // Badge "estimado": valor_estimado.origem === 'auto' (regra da tese calculou
@@ -154,15 +157,8 @@ const valorEstimadoAuto = computed(
   () => props.lead?.custom_attributes?.valor_estimado?.origem === 'auto'
 );
 
-// try/catch único dos campos editáveis do Resumo (valor, tese, benefício,
-// DCB, canal): no erro só avisa — o lead da store não mudou.
-const save = async payload => {
-  try {
-    await store.dispatch('leads/update', { id: props.lead.id, ...payload });
-  } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-  }
-};
+// Grava o valor; no erro só avisa — o lead da store não mudou.
+const save = useSalvarCampoLead(() => props.lead);
 
 // ----- valor: chip do cabeçalho vira input ao clicar -----
 const valueEditing = ref(false);
@@ -189,6 +185,11 @@ const saveValue = () => {
 // ----- etapa editável no chip (mesma guarda do LeadFields: perda pede motivo,
 // ganho sem valor pede valor — senão o backend recusa com 422) -----
 const stageId = ref(props.lead?.lead_stage_id ?? null);
+// Etapa pisca quando muda por fora (automação, outro usuário); a troca pelo próprio select não.
+const { piscando } = useFlashRemoto(
+  { etapa: () => props.lead?.lead_stage_id },
+  () => props.lead?.id
+);
 const wonValue = ref('');
 // sobe para recarregar as notas (nota-rascunho de confirmação que nasce no
 // backend, motivo do ganho que pulou Documentos)
@@ -559,46 +560,80 @@ const qualificacaoNoTopo = computed(() => {
   return abertas.slice(0, 2).some(s => s.id === props.lead?.lead_stage_id);
 });
 const simuladorDot = computed(() =>
-  props.lead?.custom_attributes?.ultima_simulacao ? 'bg-n-teal-9' : null
+  props.lead?.custom_attributes?.ultima_simulacao
+    ? 'bg-[rgb(var(--ramon-sucesso-texto))]'
+    : null
 );
 // Dot âmbar: existe item de documento ainda não recebido (docs_total/received
 // vêm do jbuilder — Task 3; antes dela o dot fica apagado, sem erro).
 const docsDot = computed(() =>
   props.lead?.docs_total > 0 &&
   props.lead?.docs_received < props.lead?.docs_total
-    ? 'bg-n-amber-9'
+    ? 'bg-[rgb(var(--ramon-atencao-texto))]'
     : null
 );
+// As 7 abas ficam sempre; a que não vale fica no lugar, apagada, com a dica (D23).
 const NAV = computed(() => [
-  { id: 'resumo', label: 'SUMMARY', icon: 'i-lucide-layout-list' },
-  ...(temDocs.value
-    ? [
-        {
-          id: 'documentos',
-          label: 'DOCUMENTS',
-          icon: 'i-lucide-file-check',
-          dot: docsDot,
-        },
-      ]
-    : []),
-  { id: 'playbook', label: 'PLAYBOOK', icon: 'i-lucide-message-square-text' },
+  {
+    id: 'resumo',
+    label: 'SUMMARY',
+    icon: 'i-lucide-user',
+    disponivel: true,
+  },
+  {
+    id: 'documentos',
+    label: 'DOCUMENTS',
+    icon: 'i-lucide-file-check',
+    disponivel: temDocs.value,
+    dica: 'ABA_FORA.DOCS',
+    dot: docsDot,
+  },
+  {
+    id: 'playbook',
+    label: 'PLAYBOOK',
+    icon: 'i-lucide-message-square-text',
+    disponivel: true,
+  },
   {
     id: 'notas',
     label: 'NOTES',
-    icon: 'i-lucide-notebook-pen',
+    icon: 'i-lucide-sticky-note',
+    disponivel: true,
     count: notes.value.length,
   },
   {
     id: 'simulador',
     label: 'SIMULADOR',
     icon: 'i-lucide-calculator',
+    disponivel: true,
     dot: simuladorDot,
   },
-  ...(showContrato.value
-    ? [{ id: 'contrato', label: 'CONTRACT', icon: 'i-lucide-file-pen-line' }]
-    : []),
-  { id: 'atividade', label: 'ACTIVITY', icon: 'i-lucide-activity' },
+  {
+    id: 'contrato',
+    label: 'CONTRACT',
+    icon: 'i-lucide-file-pen-line',
+    disponivel: showContrato.value,
+    dica: 'ABA_FORA.CONTRATO',
+  },
+  {
+    id: 'atividade',
+    label: 'ACTIVITY',
+    icon: 'i-lucide-history',
+    disponivel: true,
+  },
 ]);
+const nomeAba = item =>
+  item.disponivel
+    ? t(`RAMON.LEAD_PANEL.TABS.${item.label}`)
+    : t(`RAMON.LEAD_PANEL.${item.dica}`);
+const dicaAba = item =>
+  item.disponivel
+    ? nomeAba(item)
+    : {
+        content: nomeAba(item),
+        placement: 'bottom-start',
+        popperClass: 'ramon-tooltip-estreita',
+      };
 const shownTab = computed(() => {
   if (activeTab.value === 'documentos' && !temDocs.value) return 'resumo';
   if (activeTab.value === 'contrato' && !showContrato.value) return 'resumo';
@@ -612,6 +647,7 @@ const navAtivo = computed(() =>
   simuladorAberto.value ? 'simulador' : shownTab.value
 );
 const onNav = id => {
+  if (!NAV.value.find(item => item.id === id)?.disponivel) return;
   if (id === 'simulador') simuladorAberto.value = true;
   else setTab(id);
 };
@@ -654,29 +690,29 @@ const onCompleteData = async () => {
 const isAdmin = computed(
   () => store.getters.getCurrentRole === 'administrator'
 );
-const agentsGetter = useMapGetter('agents/getAgents');
-const agents = computed(() => agentsGetter.value || []);
-const responsaveis = computed(() => [
-  { campo: 'sdr', rotulo: 'RAMON.DRAWER.SDR', nome: props.lead?.sdr_name },
-  {
-    campo: 'closer',
-    rotulo: 'RAMON.DRAWER.CLOSER',
-    nome: props.lead?.closer_name,
-  },
-]);
-const activeTheses = computed(() =>
-  (theses.value || []).filter(thesis => thesis.active)
-);
-const thesisFora = computed(
-  () =>
-    props.lead?.thesis_id &&
-    !activeTheses.value.some(th => th.id === props.lead.thesis_id)
-);
-// select do Caso: '' = limpar (null); ids numéricos viram Number
-const saveSelect = (key, raw, numeric = true) => {
-  const val = raw === '' ? null : raw;
-  save({ [key]: numeric && val != null ? Number(val) : val });
+// ----- lead perdido: "Reabrir lead" abre o seletor de ETAPA (quem aplica a
+// regra é o useTrocaEtapa); cartão com o motivo e quando perdeu -----
+const selectEtapa = ref(null);
+const reabrir = () => {
+  selectEtapa.value?.focus();
+  selectEtapa.value?.showPicker?.();
 };
+const lostAtLabel = computed(() => {
+  if (!props.lead?.lost_at) return '';
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+      .formatToParts(new Date(props.lead.lost_at))
+      .map(x => [x.type, x.value])
+  );
+  return `${p.day}/${p.month}, ${p.hour}:${p.minute}`;
+});
 
 const copyPhone = async () => {
   try {
@@ -686,10 +722,6 @@ const copyPhone = async () => {
     useAlert(t('RAMON.DOCS.COPY_FAILED'));
   }
 };
-
-// ----- seções nativas do Chatwoot (agente/time/prioridade/etiquetas/macros)
-// recolhidas: não existem no mock 1f e "sujavam" o fim do Resumo -----
-const conversationExtrasOpen = ref(false);
 
 // ----- "Não é lead" (destrutivo: confirmação inline, só na conversa) -----
 // Excluir lead é só do administrador (regra 06/10; o backend também recusa).
@@ -731,168 +763,177 @@ const discard = async () => {
 
 <template>
   <div class="flex flex-col flex-1 h-full min-w-0 overflow-hidden">
-    <!-- navegação só por ícone, no topo do painel (nome no title) -->
+    <!-- barra de ícones de 48: 7 abas, espaçador e o X (slot #fechar) -->
     <nav
-      class="flex shrink-0 gap-1 px-3 py-2 border-b border-n-weak"
+      class="flex h-12 shrink-0 items-center gap-1 border-b border-n-weak px-2"
       :aria-label="$t('RAMON.LEAD_PANEL.NAV_LABEL')"
     >
       <button
         v-for="item in NAV"
         :key="item.id"
+        v-tooltip.bottom="dicaAba(item)"
         type="button"
-        :aria-label="$t(`RAMON.LEAD_PANEL.TABS.${item.label}`)"
-        :title="$t(`RAMON.LEAD_PANEL.TABS.${item.label}`)"
+        :aria-label="nomeAba(item)"
+        :aria-disabled="item.disponivel ? undefined : 'true'"
         :aria-current="navAtivo === item.id ? 'page' : undefined"
         :data-testid="`lead-nav-${item.id}`"
         :class="[
           NAV_ICONE,
-          navAtivo === item.id ? NAV_ICONE_ATIVO : NAV_ICONE_INATIVO,
+          !item.disponivel
+            ? NAV_ICONE_FORA
+            : navAtivo === item.id
+              ? NAV_ICONE_ATIVO
+              : NAV_ICONE_INATIVO,
         ]"
         @click="onNav(item.id)"
       >
-        <span class="relative">
-          <span class="block size-5" :class="item.icon" />
-          <span
-            v-if="item.dot?.value"
-            :data-testid="`lead-nav-dot-${item.id}`"
-            class="absolute -top-0.5 -right-1 size-2 rounded-full"
-            :class="item.dot.value"
-          />
-          <span
-            v-if="item.count"
-            :data-testid="`lead-nav-count-${item.id}`"
-            class="absolute -top-1.5 left-3 min-w-4 rounded-full px-1 font-mono text-[9.5px] font-medium leading-4 text-center"
-            :class="TOM.slate"
-          >
-            {{ item.count }}
-          </span>
+        <span class="block size-4" :class="item.icon" aria-hidden="true" />
+        <span
+          v-if="item.dot?.value"
+          :data-testid="`lead-nav-dot-${item.id}`"
+          class="absolute right-[5px] top-[5px] size-1.5 rounded-full"
+          :class="item.dot.value"
+        />
+        <span
+          v-if="item.count"
+          :data-testid="`lead-nav-count-${item.id}`"
+          class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[10px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2"
+          :class="inConversation ? 'ring-n-surface-2' : 'ring-n-solid-1'"
+        >
+          {{ item.count }}
         </span>
       </button>
+      <span class="grow" />
+      <slot name="fechar" />
     </nav>
 
     <!-- corpo da aba ativa -->
     <div
       data-testid="lead-panel-corpo"
-      class="flex flex-col flex-1 gap-3 min-w-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] p-3"
+      class="flex flex-col flex-1 min-w-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]"
+      :class="shownTab === 'resumo' ? 'pb-6' : 'gap-3 p-3'"
     >
       <template v-if="shownTab === 'resumo'">
         <!-- identidade: foto, nome (+ ficha e ⋯), telefone, desde quando -->
         <div
           data-testid="panel-identidade"
-          class="flex flex-col items-center gap-1 pt-1 text-center min-w-0"
+          class="flex items-center gap-3 min-w-0 px-3 pt-3.5"
         >
           <img
             v-if="avatarUrl"
             data-testid="panel-avatar"
             :src="avatarUrl"
             alt=""
-            class="size-[72px] rounded-full object-cover"
+            class="size-10 shrink-0 rounded-full object-cover"
           />
-          <span
+          <AvatarIniciais
             v-else
             data-testid="panel-avatar-iniciais"
-            class="flex items-center justify-center size-[72px] rounded-full text-2xl font-semibold"
-            :class="TOM.blue"
-          >
-            {{ iniciais(lead.name) }}
-          </span>
-          <div class="flex items-center justify-center gap-0.5 max-w-full mt-2">
-            <h2 class="min-w-0 truncate text-xl font-semibold text-n-slate-12">
-              {{ lead.name }}
-            </h2>
-            <router-link
-              v-if="lead?.id"
-              v-slot="{ navigate }"
-              custom
-              :to="dossieRoute"
-            >
-              <Button
-                data-testid="lead-abrir-ficha"
-                xs
-                ghost
-                slate
-                icon="i-lucide-external-link"
-                class="shrink-0"
-                :title="$t('RAMON.FICHA.OPEN_FULL')"
-                :aria-label="$t('RAMON.FICHA.OPEN_FULL')"
-                @click="
-                  navigate($event);
-                  emit('navigate');
-                "
-              />
-            </router-link>
-            <div
-              v-if="podeDescartar || podeRodarFluxo"
-              ref="menuEl"
-              class="relative shrink-0"
-            >
-              <Button
-                data-testid="lead-more"
-                xs
-                ghost
-                slate
-                icon="i-lucide-ellipsis"
-                :aria-label="$t('RAMON.LEAD_PANEL.MORE_ACTIONS')"
-                :aria-expanded="menuAberto"
-                @click="menuAberto = !menuAberto"
-              />
-              <div
-                v-if="menuAberto"
-                class="absolute right-0 top-full z-20 mt-1 w-44 text-left"
-                :class="MENU"
-              >
-                <button
-                  v-if="podeDescartar"
-                  type="button"
-                  data-testid="lead-discard"
-                  class="flex items-center gap-2 text-n-ruby-11"
-                  :class="LINHA"
-                  @click="pedirDescarte"
-                >
-                  <span class="i-lucide-user-x size-4 shrink-0" />
-                  {{ $t('RAMON.LEAD_PANEL.DISCARD') }}
-                </button>
-                <button
-                  v-if="podeRodarFluxo"
-                  type="button"
-                  data-testid="lead-rodar-fluxo"
-                  class="flex items-center gap-2"
-                  :class="LINHA"
-                  @click="abrirRodarFluxo"
-                >
-                  <span class="i-lucide-workflow size-4 shrink-0" />
-                  {{ $t('CAPTAIN_RAMON.FLUXOS.RODAR.ITEM') }}
-                </button>
-              </div>
-            </div>
-          </div>
-          <Button
-            v-if="lead.contact_phone"
-            data-testid="panel-phone"
-            link
-            slate
-            class="!text-[15px] tabular-nums"
-            :title="$t('RAMON.KANBAN.CARD.COPY_PHONE')"
-            :label="formatPhoneBr(lead.contact_phone)"
-            @click="copyPhone"
+            :nome="lead.name"
+            :tamanho="40"
+            tipo="pessoa"
+            class="shrink-0"
           />
-          <p
-            v-if="leadDesde"
-            data-testid="panel-lead-desde"
-            class="text-xs italic text-n-slate-10"
-          >
-            {{ leadDesde }}
-          </p>
-          <span
-            v-if="prescriptionLabel"
-            data-testid="panel-prescription-chip"
-            class="mt-1"
-            :class="[CHIP, bleeding ? TOM.ruby : TOM.amber]"
-          >
-            <span class="i-lucide-hourglass size-3 shrink-0" />
-            {{ prescriptionLabel }}
-          </span>
+          <div class="min-w-0 grow">
+            <div class="flex items-center gap-0.5 min-w-0">
+              <h2
+                class="min-w-0 truncate text-sm font-semibold text-n-slate-12"
+              >
+                {{ lead.name }}
+              </h2>
+              <span class="ml-auto flex shrink-0 gap-0.5">
+                <router-link
+                  v-if="lead?.id"
+                  v-slot="{ navigate }"
+                  custom
+                  :to="dossieRoute"
+                >
+                  <Button
+                    data-testid="lead-abrir-ficha"
+                    sm
+                    ghost
+                    slate
+                    icon="i-lucide-id-card"
+                    class="shrink-0 !size-7"
+                    :title="$t('RAMON.FICHA.OPEN_FULL')"
+                    :aria-label="$t('RAMON.FICHA.OPEN_FULL')"
+                    @click="
+                      navigate($event);
+                      emit('navigate');
+                    "
+                  />
+                </router-link>
+                <div
+                  v-if="podeDescartar || podeRodarFluxo"
+                  ref="menuEl"
+                  class="relative shrink-0"
+                >
+                  <Button
+                    data-testid="lead-more"
+                    sm
+                    ghost
+                    slate
+                    icon="i-lucide-ellipsis"
+                    :aria-label="$t('RAMON.LEAD_PANEL.MORE_ACTIONS')"
+                    :aria-expanded="menuAberto"
+                    @click="menuAberto = !menuAberto"
+                  />
+                  <div
+                    v-if="menuAberto"
+                    class="absolute right-0 top-full z-20 mt-1 w-44 text-left"
+                    :class="MENU"
+                  >
+                    <button
+                      v-if="podeDescartar"
+                      type="button"
+                      data-testid="lead-discard"
+                      class="flex items-center gap-2 text-n-ruby-11"
+                      :class="LINHA"
+                      @click="pedirDescarte"
+                    >
+                      <span
+                        class="i-lucide-user-x size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      {{ $t('RAMON.LEAD_PANEL.DISCARD') }}
+                    </button>
+                    <button
+                      v-if="podeRodarFluxo"
+                      type="button"
+                      data-testid="lead-rodar-fluxo"
+                      class="flex items-center gap-2"
+                      :class="LINHA"
+                      @click="abrirRodarFluxo"
+                    >
+                      <span
+                        class="i-lucide-workflow size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      {{ $t('CAPTAIN_RAMON.FLUXOS.RODAR.ITEM') }}
+                    </button>
+                  </div>
+                </div>
+              </span>
+            </div>
+            <Button
+              v-if="lead.contact_phone"
+              data-testid="panel-phone"
+              link
+              slate
+              class="!h-5 max-w-full !justify-start !font-mono !text-[13px] !leading-5 tabular-nums !text-n-slate-11 hover:!text-n-slate-12"
+              :title="$t('RAMON.KANBAN.CARD.COPY_PHONE')"
+              :label="formatPhoneBr(lead.contact_phone)"
+              @click="copyPhone"
+            />
+          </div>
         </div>
+        <p
+          v-if="leadDesde"
+          data-testid="panel-lead-desde"
+          class="px-3 pt-1.5 text-xs leading-4 text-n-slate-10"
+        >
+          {{ leadDesde }}
+        </p>
 
         <RodarFluxo
           v-if="rodandoFluxo"
@@ -946,54 +987,73 @@ const discard = async () => {
              conversa); no painel da conversa ela já está aberta — botão sai.
              Resolver NÃO entra aqui: já existe no cabeçalho da conversa, e um
              2º ResolveAction registrava o atalho Alt+E em dobro. -->
-        <div class="flex gap-1.5">
-          <Button
+        <div
+          data-testid="panel-acoes"
+          class="flex flex-wrap items-center gap-2 px-3 pt-3"
+        >
+          <button
             v-if="lead.conversation_id && !inConversation"
+            type="button"
             data-testid="panel-whatsapp"
-            sm
-            icon="i-lucide-message-square"
-            :label="$t('RAMON.KANBAN.CARD.WHATSAPP')"
-            class="flex-1"
+            :class="BOTAO_SEC_28"
             @click="emit('openConversation', lead.conversation_id)"
-          />
+          >
+            <span class="i-lucide-message-square size-3.5" aria-hidden="true" />
+            {{ $t('RAMON.KANBAN.CARD.WHATSAPP') }}
+          </button>
           <a
             v-else-if="!lead.conversation_id && lead.contact_phone"
             data-testid="panel-whatsapp-wa-me"
             :href="waMeUrl(lead.contact_phone)"
             target="_blank"
             rel="noopener noreferrer"
-            class="flex flex-1 min-w-0"
+            :class="BOTAO_SEC_28"
           >
-            <Button
-              sm
-              tabindex="-1"
-              icon="i-lucide-message-square"
-              :label="$t('RAMON.KANBAN.CARD.WHATSAPP')"
-              class="w-full"
-            />
+            <span class="i-lucide-message-square size-3.5" aria-hidden="true" />
+            {{ $t('RAMON.KANBAN.CARD.WHATSAPP') }}
           </a>
-          <!-- Sugerir resposta (copiloto) divide a linha com o + Tarefa -->
+          <!-- lead perdido: reabrir = escolher uma etapa aberta (o useTrocaEtapa aplica as regras) -->
+          <button
+            v-if="leadStage?.is_lost"
+            type="button"
+            data-testid="lead-reabrir"
+            :class="BOTAO_SEC_28"
+            @click="reabrir"
+          >
+            <span class="i-lucide-rotate-ccw size-3.5" aria-hidden="true" />
+            {{ $t('RAMON.LEAD_PANEL.REABRIR') }}
+          </button>
           <LeadSugerirResposta
-            v-if="inConversation && conversationId"
+            v-else-if="inConversation && conversationId"
             :conversation-id="conversationId"
-            class="flex-1"
           />
-          <Button
+          <button
+            type="button"
             data-testid="panel-add-task"
-            sm
-            faded
-            slate
-            :label="$t('RAMON.TASKS.ADD')"
-            class="flex-1"
+            :class="BOTAO_SEC_28"
             @click="taskFormOpen = !taskFormOpen"
-          />
+          >
+            <span class="i-lucide-plus size-3.5" aria-hidden="true" />
+            {{ $t('RAMON.TASKS.ADD') }}
+          </button>
+          <span
+            v-if="prescriptionLabel"
+            data-testid="panel-prescription-chip"
+            :class="[CHIP, bleeding ? TOM.ruby : TOM.amber]"
+          >
+            <span
+              class="i-lucide-hourglass size-3 shrink-0"
+              aria-hidden="true"
+            />
+            {{ prescriptionLabel }}
+          </span>
         </div>
 
         <div
           v-if="taskFormOpen"
           data-testid="panel-task-form"
-          class="flex flex-col gap-2 mt-2"
-          :class="CARTAO"
+          class="flex flex-col gap-2 mx-3 mt-3"
+          :class="[CARTAO, SOMBRA_XS]"
         >
           <div class="flex gap-1.5">
             <Button
@@ -1058,29 +1118,90 @@ const discard = async () => {
 
         <!-- campos rotulados (como na referência): rótulo em cima, controle
              largo embaixo; editar = mexer no próprio controle -->
-        <div data-testid="panel-campos" class="flex flex-col gap-4">
-          <div>
+        <div
+          data-testid="panel-campos"
+          class="mx-3 mt-4 grid grid-cols-2 gap-2"
+        >
+          <div class="min-w-0">
             <p class="mb-1.5" :class="TITULO">
-              {{ $t('RAMON.LEAD_PANEL.FIELDS.STAGE') }}
+              {{ $t('RAMON.LEAD_PANEL.FIELDS.ETAPA') }}
             </p>
             <div class="relative">
               <span
-                class="absolute left-3 top-1/2 -translate-y-1/2 size-2.5 rounded-full pointer-events-none"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 size-2 rounded-full pointer-events-none"
                 :style="{ backgroundColor: corEtapa }"
+                aria-hidden="true"
               />
               <select
+                ref="selectEtapa"
                 data-testid="panel-stage"
                 :value="stageId"
                 :aria-label="$t('RAMON.LEAD_PANEL.FIELDS.STAGE')"
-                class="!pl-8 font-medium"
-                :class="SELECT_GRANDE"
+                class="reset-base !mb-0 cursor-pointer appearance-none bg-none py-0 !pl-[26px] pr-7"
+                :class="[CONTROLE_40, piscando('etapa') && 'ramon-flash']"
                 @change="e => onStageChange(Number(e.target.value))"
               >
                 <option v-for="s in stages" :key="s.id" :value="s.id">
                   {{ s.name }}
                 </option>
               </select>
+              <span
+                class="i-lucide-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 size-3 pointer-events-none text-n-slate-10"
+                aria-hidden="true"
+              />
             </div>
+          </div>
+
+          <!-- valor: clicar edita no lugar (Enter/fora salva, Esc desiste) -->
+          <div class="min-w-0">
+            <p class="mb-1.5" :class="TITULO">
+              {{ $t('RAMON.DRAWER.VALUE') }}
+            </p>
+            <input
+              v-if="valueEditing"
+              ref="valueInput"
+              v-model="valueDraft"
+              data-testid="field-value"
+              type="text"
+              inputmode="decimal"
+              :aria-label="$t('RAMON.DRAWER.VALUE')"
+              class="reset-base font-mono"
+              :class="CONTROLE_40"
+              @blur="saveValue"
+              @keyup.enter="saveValue"
+              @keyup.esc="valueEditing = false"
+            />
+            <button
+              v-else
+              type="button"
+              data-testid="panel-value-chip"
+              :title="$t('RAMON.LEAD_PANEL.VALUE_EDIT')"
+              :class="CONTROLE_40"
+              @click="editValue"
+            >
+              <span
+                class="truncate"
+                :class="
+                  formattedValue
+                    ? 'font-mono text-sm font-semibold tabular-nums text-n-slate-12'
+                    : 'text-n-slate-11'
+                "
+              >
+                {{ formattedValue || $t('RAMON.LEAD_PANEL.VALUE_ADD') }}
+              </span>
+              <span
+                v-if="valorEstimadoAuto"
+                data-testid="value-auto-badge"
+                :title="$t('RAMON.DRAWER.VALUE_AUTO_TIP')"
+                class="ml-auto"
+                :class="CHIP_NEUTRO"
+              >
+                {{ $t('RAMON.DRAWER.VALUE_AUTO') }}
+              </span>
+            </button>
+          </div>
+
+          <div class="col-span-2 empty:hidden">
             <LostReasonModal
               v-if="lostModalOpen"
               :lost-reasons="lostReasons"
@@ -1090,7 +1211,7 @@ const discard = async () => {
             <div
               v-if="wonPrompt"
               data-testid="stage-won-prompt"
-              class="flex flex-col gap-2 mt-2"
+              class="flex flex-col gap-2"
               :class="CARTAO"
             >
               <label class="text-xs text-n-slate-10">{{
@@ -1130,182 +1251,100 @@ const discard = async () => {
               </div>
             </div>
           </div>
-
-          <!-- valor: clicar edita no lugar (Enter/fora salva, Esc desiste) -->
-          <div>
-            <p class="mb-1.5" :class="TITULO">
-              {{ $t('RAMON.DRAWER.VALUE') }}
-            </p>
-            <input
-              v-if="valueEditing"
-              ref="valueInput"
-              v-model="valueDraft"
-              data-testid="field-value"
-              type="text"
-              inputmode="decimal"
-              :aria-label="$t('RAMON.DRAWER.VALUE')"
-              class="font-mono"
-              :class="CAMPO_GRANDE"
-              @blur="saveValue"
-              @keyup.enter="saveValue"
-              @keyup.esc="valueEditing = false"
-            />
-            <button
-              v-else
-              type="button"
-              data-testid="panel-value-chip"
-              :title="$t('RAMON.LEAD_PANEL.VALUE_EDIT')"
-              class="flex items-center gap-2 text-left"
-              :class="CAMPO_GRANDE"
-              @click="editValue"
-            >
-              <span
-                :class="
-                  formattedValue ? 'font-mono font-medium' : 'text-n-slate-10'
-                "
-              >
-                {{ formattedValue || $t('RAMON.LEAD_PANEL.VALUE_ADD') }}
-              </span>
-              <span
-                v-if="valorEstimadoAuto"
-                data-testid="value-auto-badge"
-                :title="$t('RAMON.DRAWER.VALUE_AUTO_TIP')"
-                class="inline-flex items-center gap-0.5 rounded px-1 text-[10px]"
-                :class="TOM.blue"
-              >
-                <span class="i-lucide-sparkles size-2.5" />{{
-                  $t('RAMON.DRAWER.VALUE_AUTO')
-                }}
-              </span>
-            </button>
-          </div>
-
-          <!-- caso: tese; DCB · canal -->
-          <div data-testid="panel-caso">
-            <p class="mb-1.5" :class="TITULO">
-              {{ $t('RAMON.LEAD_PANEL.FIELDS.CASE') }}
-            </p>
-            <select
-              data-testid="field-thesis"
-              :value="lead.thesis_id ?? ''"
-              :aria-label="$t('RAMON.DRAWER.THESIS')"
-              :class="SELECT_GRANDE"
-              @change="e => saveSelect('thesis_id', e.target.value)"
-            >
-              <option value="">{{ $t('RAMON.DRAWER.THESIS') }}</option>
-              <!-- tese inativa (ou lista ainda não carregada): mostra a do lead -->
-              <option v-if="thesisFora" :value="lead.thesis_id">
-                {{ lead.thesis_name }}
-              </option>
-              <option v-for="th in activeTheses" :key="th.id" :value="th.id">
-                {{ th.name }}
-              </option>
-            </select>
-            <div class="grid grid-cols-[3fr_2fr] gap-2 mt-2">
-              <label class="relative block">
-                <span
-                  class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-n-slate-10 pointer-events-none"
-                >
-                  {{ $t('RAMON.LEAD_PANEL.FIELDS.DCB') }}
-                </span>
-                <input
-                  data-testid="field-dcb-em"
-                  type="date"
-                  :value="lead.dcb_em || ''"
-                  class="!pl-11 font-mono"
-                  :class="[CAMPO_GRANDE, bleeding ? '!text-n-ruby-11' : '']"
-                  @change="e => save({ dcb_em: e.target.value || null })"
-                />
-              </label>
-              <select
-                data-testid="field-channel"
-                :value="lead.channel ?? ''"
-                :aria-label="$t('RAMON.LEAD_PANEL.FIELDS.CHANNEL')"
-                :class="SELECT_GRANDE"
-                @change="e => saveSelect('channel', e.target.value, false)"
-              >
-                <option value="">
-                  {{ $t('RAMON.LEAD_PANEL.FIELDS.CHANNEL') }}
-                </option>
-                <option v-for="c in channels" :key="c.key" :value="c.key">
-                  {{ c.label }}
-                </option>
-              </select>
-            </div>
-            <p
-              v-if="!lead.thesis_id"
-              data-testid="no-thesis-hint"
-              class="mt-1 text-xs text-n-slate-9"
-            >
-              {{ $t('RAMON.DRAWER.NO_THESIS_HINT') }}
-            </p>
-          </div>
-
-          <!-- responsáveis: só o gestor troca (playbook §13); os outros leem -->
-          <div data-testid="panel-responsaveis">
-            <p class="mb-1.5" :class="TITULO">
-              {{ $t('RAMON.LEAD_PANEL.FIELDS.OWNERS') }}
-            </p>
-            <div class="flex flex-col gap-2">
-              <div
-                v-for="r in responsaveis"
-                :key="r.campo"
-                class="flex items-center gap-2"
-              >
-                <span class="w-12 shrink-0 text-xs text-n-slate-10">
-                  {{ $t(r.rotulo) }}
-                </span>
-                <div class="relative flex-1 min-w-0">
-                  <span
-                    class="absolute left-2 top-1/2 -translate-y-1/2 flex items-center justify-center size-6 rounded-full text-[10px] font-semibold pointer-events-none"
-                    :class="r.nome ? TOM.blue : TOM.slate"
-                  >
-                    {{ iniciais(r.nome) || '?' }}
-                  </span>
-                  <select
-                    v-if="isAdmin"
-                    :data-testid="`field-${r.campo}`"
-                    :value="lead[`${r.campo}_id`] ?? ''"
-                    :aria-label="$t(r.rotulo)"
-                    class="!pl-10"
-                    :class="SELECT_GRANDE"
-                    @change="e => saveSelect(`${r.campo}_id`, e.target.value)"
-                  >
-                    <option value="">—</option>
-                    <option v-for="a in agents" :key="a.id" :value="a.id">
-                      {{ a.name }}
-                    </option>
-                  </select>
-                  <p
-                    v-else
-                    :data-testid="`panel-${r.campo}`"
-                    class="flex items-center !pl-10 truncate"
-                    :class="CAMPO_GRANDE"
-                  >
-                    {{ r.nome || '—' }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- próximo passo (tarefa aberta mais próxima) -->
-          <LeadNextAction :lead-id="lead.id" @notes-changed="notesTick += 1" />
         </div>
+
+        <!-- lead perdido: motivo e quando (quem moveu não vem no payload) -->
+        <div
+          v-if="leadStage?.is_lost && lead.lost_reason"
+          data-testid="lead-row-motivo-perda"
+          class="mx-3 mt-4 !p-3"
+          :class="[CARTAO, SOMBRA_XS]"
+        >
+          <p class="text-n-slate-10" :class="[SOBRESCRITO]">
+            {{ $t('RAMON.LEAD_PANEL.MOTIVO_PERDA') }}
+          </p>
+          <p class="mt-1.5 text-n-slate-12" :class="TEXTO_UI">
+            {{ lead.lost_reason }}
+          </p>
+          <p
+            v-if="lostAtLabel"
+            class="mt-1 font-mono text-xs leading-4 text-n-slate-10"
+          >
+            {{ lostAtLabel }}
+          </p>
+        </div>
+
+        <SecaoAtendimento :lead="lead" :in-conversation="inConversation" />
+        <!-- mb-3 + mt-3 dos cartões = os 24 entre a seção CASO e o 1º cartão -->
+        <SecaoCaso
+          class="mb-3"
+          :lead="lead"
+          :in-conversation="inConversation"
+        />
+
+        <!-- cartões: cada um é filho direto do corpo, com as próprias margens -->
+        <!-- próximo passo (tarefa aberta mais próxima) -->
+        <LeadNextAction
+          class="mx-3 mt-3"
+          :lead-id="lead.id"
+          @notes-changed="notesTick += 1"
+        />
 
         <QualificacaoViva
           v-if="qualificacaoNoTopo"
+          class="mx-3 mt-3"
           :lead="lead"
           :context="context"
         />
 
         <LeadCopilot
           v-if="inConversation && conversationId"
+          class="mx-3 mt-3"
           :conversation-id="conversationId"
         />
 
+        <!-- Documentos (cartão inteiro clicável → aba Documentos) -->
+        <button
+          v-if="lead.thesis_id && lead.docs_total"
+          type="button"
+          :class="[CARTAO, SOMBRA_XS, FOCO_ANEL]"
+          class="mx-3 mt-3 text-left border-solid hover:border-n-strong"
+          data-testid="panel-card-docs"
+          @click="setTab('documentos')"
+        >
+          <div class="flex items-center gap-2">
+            <span
+              class="i-lucide-file-check size-4 shrink-0 text-n-slate-10"
+              aria-hidden="true"
+            />
+            <p :class="TITULO_CARTAO">
+              {{ $t('RAMON.DOCS.TITLE') }}
+            </p>
+            <span
+              class="ml-auto font-mono text-xs tabular-nums text-n-slate-11"
+            >
+              {{
+                $t('RAMON.DOCS.COUNT', {
+                  received: lead.docs_received || 0,
+                  total: lead.docs_total,
+                })
+              }}
+            </span>
+          </div>
+          <div class="mt-2.5 h-1 overflow-hidden rounded-full bg-n-sunken">
+            <div
+              class="h-full rounded-full bg-n-brand"
+              :style="{ width: `${docsPct}%` }"
+            />
+          </div>
+        </button>
+
         <!-- Andamento -->
-        <div :class="CARTAO" data-testid="panel-card-andamento">
+        <div
+          :class="[CARTAO, SOMBRA_XS]"
+          class="mx-3 mt-3"
+          data-testid="panel-card-andamento"
+        >
           <p :class="TITULO">
             {{ $t('RAMON.LEAD_PANEL.ANDAMENTO.TITLE') }}
           </p>
@@ -1346,7 +1385,8 @@ const discard = async () => {
         <!-- Temperatura (só na conversa; heurística local) -->
         <div
           v-if="inConversation && nivel"
-          :class="CARTAO"
+          :class="[CARTAO, SOMBRA_XS]"
+          class="mx-3 mt-3"
           data-testid="panel-card-termometro"
         >
           <p :class="TITULO">
@@ -1389,7 +1429,8 @@ const discard = async () => {
         <!-- Risco de esfriar (stalled) -->
         <div
           v-if="risco"
-          :class="[CARTAO_STATUS, FILETE.ruby]"
+          :class="[CARTAO_STATUS, FILETE.ruby, SOMBRA_XS]"
+          class="mx-3 mt-3"
           data-testid="panel-card-risco"
         >
           <p class="text-[12.5px] font-bold text-n-ruby-11">
@@ -1422,47 +1463,21 @@ const discard = async () => {
           </p>
         </div>
 
-        <!-- Documentos (cartão inteiro clicável → aba Documentos) -->
-        <button
-          v-if="lead.thesis_id && lead.docs_total"
-          type="button"
-          :class="CARTAO"
-          class="text-left w-full border-solid hover:border-n-blue-9/40"
-          data-testid="panel-card-docs"
-          @click="setTab('documentos')"
-        >
-          <div class="flex items-center justify-between">
-            <p :class="TITULO">
-              {{ $t('RAMON.DOCS.TITLE') }}
-            </p>
-            <span class="font-mono text-xs font-semibold text-n-slate-12">
-              {{
-                $t('RAMON.DOCS.COUNT', {
-                  received: lead.docs_received || 0,
-                  total: lead.docs_total,
-                })
-              }}
-            </span>
-          </div>
-          <div class="mt-2 h-1.5 rounded-full bg-n-alpha-2 overflow-hidden">
-            <div class="h-full bg-n-blue-9" :style="{ width: `${docsPct}%` }" />
-          </div>
-        </button>
-
         <QualificacaoViva
           v-if="!qualificacaoNoTopo"
+          class="mx-3 mt-3"
           :lead="lead"
           :context="context"
         />
 
-        <LeadQuizResumo :lead="lead" />
+        <LeadQuizResumo class="mx-3 mt-3" :lead="lead" />
 
         <!-- só a última nota, numa linha; a lista inteira mora no item Notas -->
         <button
           v-if="ultimaNota"
           type="button"
           data-testid="panel-ultima-nota"
-          class="flex items-center w-full gap-1 p-0 text-left text-xs text-n-slate-11 hover:text-n-slate-12"
+          class="mx-3 mt-3 flex items-center gap-1 p-0 text-left text-xs text-n-slate-11 hover:text-n-slate-12"
           @click="setTab('notas')"
         >
           <span class="shrink-0 text-n-slate-10">
@@ -1474,68 +1489,21 @@ const discard = async () => {
           </span>
         </button>
 
-        <!-- Dados do contato (recolhido — mesmo padrão do "Mais da conversa") -->
-        <div class="min-w-0" :class="SECAO">
-          <button
-            type="button"
-            data-testid="contact-data-toggle"
-            class="flex items-center w-full gap-1.5 hover:text-n-slate-12"
-            :class="TITULO"
-            @click="contactOpen = !contactOpen"
-          >
-            {{ $t('RAMON.LEAD_PANEL.CONTACT_DATA') }}
-            <span
-              class="size-3.5 shrink-0"
-              :class="
-                contactOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'
-              "
-            />
-          </button>
+        <!-- Dados do contato: seção recolhível, fechada de saída -->
+        <SecaoRecolhivel
+          v-model:aberta="contactOpen"
+          :titulo="$t('RAMON.LEAD_PANEL.CONTACT_DATA')"
+          botao-testid="contact-data-toggle"
+        >
           <div
             v-if="contactOpen"
             ref="fieldsEl"
             data-testid="lead-all-fields"
-            class="mt-3 min-w-0"
+            class="min-w-0"
           >
             <LeadFields :lead="lead" />
           </div>
-        </div>
-
-        <div
-          v-if="inConversation && conversationId"
-          class="min-w-0"
-          :class="SECAO"
-        >
-          <button
-            type="button"
-            data-testid="conversation-extras-toggle"
-            class="flex items-center w-full gap-1.5 hover:text-n-slate-12"
-            :class="TITULO"
-            @click="conversationExtrasOpen = !conversationExtrasOpen"
-          >
-            {{ $t('RAMON.LEAD_PANEL.CONVERSATION_EXTRAS') }}
-            <span
-              class="size-3.5 shrink-0"
-              :class="
-                conversationExtrasOpen
-                  ? 'i-lucide-chevron-up'
-                  : 'i-lucide-chevron-down'
-              "
-            />
-          </button>
-          <div
-            v-if="conversationExtrasOpen"
-            class="flex flex-col gap-2 mt-3 min-w-0"
-          >
-            <ConversationAction :conversation-id="conversationId" />
-            <div :class="SECAO">
-              <p class="mb-2" :class="TITULO">
-                {{ $t('RAMON.LEAD_PANEL.MACROS_TITLE') }}
-              </p>
-              <MacrosList :conversation-id="conversationId" />
-            </div>
-          </div>
-        </div>
+        </SecaoRecolhivel>
       </template>
 
       <LeadPlaybook v-else-if="shownTab === 'playbook'" :lead="lead" />
