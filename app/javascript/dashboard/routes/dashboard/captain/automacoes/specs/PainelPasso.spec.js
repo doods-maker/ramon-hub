@@ -11,7 +11,6 @@ const store = createStore({
           { id: 3, name: 'Contrato assinado' },
           { id: 9, name: 'Perdido', is_lost: true },
         ],
-        getPriorities: () => [],
         getLostReasons: () => [{ id: 1, name: 'Sem interesse' }],
       },
     },

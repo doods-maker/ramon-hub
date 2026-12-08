@@ -5,25 +5,15 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import RamonLeadImportsAPI from 'dashboard/api/ramonLeadImports';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
-import ConfirmModal from '../components/ConfirmModal.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { DEFAULT_STAGE_COLOR } from '../helpers/stage';
 import { mensagemErro } from '../helpers/erro';
-import {
-  CARTAO,
-  SECAO,
-  TITULO,
-  CAMPO,
-  ARQUIVO,
-  AVISO,
-  TOM,
-} from '../helpers/ui';
+import { CARTAO, TITULO, CAMPO, ARQUIVO, AVISO, TOM } from '../helpers/ui';
 
 const store = useStore();
 const getters = useStoreGetters();
 const { t } = useI18n();
 
-const priorities = computed(() => getters['leadConfig/getPriorities'].value);
 const stages = computed(() => getters['leadConfig/getStages'].value);
 // chave RAMON_ETAPA_DOCUMENTOS: desligada, o assistente da etapa não vale (nem o aviso de que mudou de tela)
 const etapaDocumentos = computed(
@@ -49,41 +39,6 @@ const saveProbability = (stage, raw) => {
   store
     .dispatch('leadConfig/updateStage', { id: stage.id, probability: value })
     .catch(e => useAlert(mensagemErro(e, t('RAMON.FUNIL.SAVE_ERROR'))));
-};
-
-const newPriority = ref('');
-const newWeight = ref(1);
-
-const addingPriority = ref(false);
-const addPriority = async () => {
-  const name = newPriority.value.trim();
-  if (!name || addingPriority.value) return;
-  addingPriority.value = true;
-  try {
-    await store.dispatch('leadConfig/createPriority', {
-      name,
-      weight: Number(newWeight.value) || 0,
-    });
-    newPriority.value = '';
-    newWeight.value = 1;
-  } catch {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-  } finally {
-    addingPriority.value = false;
-  }
-};
-const priorityToRemove = ref(null);
-const removePriority = priority => {
-  priorityToRemove.value = priority;
-};
-const confirmRemovePriority = () => {
-  const priority = priorityToRemove.value;
-  if (!priority) return;
-  // Fecha o modal antes do await: sem janela pra duplo-clique despachar 2x.
-  priorityToRemove.value = null;
-  store
-    .dispatch('leadConfig/deletePriority', priority.id)
-    .catch(() => useAlert(t('RAMON.FUNIL_CONFIG.REMOVE_ERROR')));
 };
 
 const loadError = ref(false);
@@ -180,67 +135,6 @@ const submitImport = async () => {
           />
         </router-link>
       </p>
-
-      <section class="flex flex-col gap-3" :class="CARTAO">
-        <h2 class="m-0" :class="TITULO">
-          {{ $t('RAMON.FUNIL_CONFIG.PRIORITIES') }}
-        </h2>
-        <ul class="m-0 flex list-none flex-col divide-y divide-n-weak p-0">
-          <li
-            v-for="p in priorities"
-            :key="p.id"
-            class="flex items-center justify-between py-1.5"
-          >
-            <span class="text-sm text-n-slate-12">{{ p.name }}</span>
-            <span class="flex items-center gap-3">
-              <span class="font-mono text-xs text-n-slate-10">
-                {{ $t('RAMON.FUNIL_CONFIG.WEIGHT_OF', { weight: p.weight }) }}
-              </span>
-              <Button
-                data-testid="priority-remove"
-                xs
-                ghost
-                slate
-                icon="i-lucide-trash-2"
-                :aria-label="$t('RAMON.FUNIL_CONFIG.REMOVE')"
-                :title="$t('RAMON.FUNIL_CONFIG.REMOVE')"
-                @click="removePriority(p)"
-              />
-            </span>
-          </li>
-          <li v-if="!priorities.length" class="py-1.5 text-sm text-n-slate-10">
-            {{ $t('RAMON.FUNIL_CONFIG.PRIORITIES_EMPTY') }}
-          </li>
-        </ul>
-        <div class="flex items-center gap-2" :class="SECAO">
-          <input
-            v-model="newPriority"
-            data-testid="priority-new-input"
-            class="flex-1"
-            :class="CAMPO"
-            :placeholder="$t('RAMON.FUNIL_CONFIG.PRIORITY_PLACEHOLDER')"
-            @keyup.enter="addPriority"
-          />
-          <label class="flex items-center gap-1.5 text-xs text-n-slate-10">
-            {{ $t('RAMON.FUNIL_CONFIG.WEIGHT') }}
-            <input
-              v-model="newWeight"
-              type="number"
-              data-testid="priority-weight"
-              class="!w-16 font-mono"
-              :class="CAMPO"
-            />
-          </label>
-          <Button
-            data-testid="priority-add"
-            sm
-            class="shrink-0"
-            :label="$t('RAMON.FUNIL_CONFIG.ADD')"
-            :disabled="addingPriority"
-            @click="addPriority"
-          />
-        </div>
-      </section>
 
       <section class="flex flex-col gap-3" :class="CARTAO">
         <div>
@@ -348,13 +242,5 @@ const submitImport = async () => {
         </div>
       </section>
     </div>
-    <ConfirmModal
-      v-if="priorityToRemove"
-      :title="$t('RAMON.FUNIL_CONFIG.REMOVE_PRIORITY_CONFIRM')"
-      :message="priorityToRemove.name"
-      :confirm-label="$t('RAMON.FUNIL_CONFIG.REMOVE')"
-      @confirm="confirmRemovePriority"
-      @cancel="priorityToRemove = null"
-    />
   </div>
 </template>

@@ -367,10 +367,6 @@ const API = {
       { id: 1, name: 'Sem qualidade de segurado' },
       { id: 2, name: 'Fechou com outro escritório' },
     ],
-    priorities: [
-      { id: 1, name: 'Alta' },
-      { id: 2, name: 'Normal' },
-    ],
   },
   leads: { payload: LEADS },
   agents: [

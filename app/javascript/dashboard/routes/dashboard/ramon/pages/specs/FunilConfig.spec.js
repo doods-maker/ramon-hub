@@ -22,9 +22,6 @@ const buildStore = ({
       leadConfig: {
         namespaced: true,
         getters: {
-          getPriorities: () => [
-            { id: 1, name: 'Alta', weight: 3, position: 0 },
-          ],
           getStages: () => stages,
           getEtapaDocumentos: () => etapaDocumentos,
         },
@@ -45,6 +42,14 @@ const mountPage = ({ updateStage, stages, etapaDocumentos } = {}) => {
     },
   });
 };
+
+it('não mostra a lista de prioridades (a lista é fixa)', () => {
+  const wrapper = mountPage();
+  expect(wrapper.find('[data-testid="priority-new-input"]').exists()).toBe(
+    false
+  );
+  expect(wrapper.find('[data-testid="priority-remove"]').exists()).toBe(false);
+});
 
 it('aponta as teses para Playbooks (sem tipos de benefício)', () => {
   const wrapper = mountPage();

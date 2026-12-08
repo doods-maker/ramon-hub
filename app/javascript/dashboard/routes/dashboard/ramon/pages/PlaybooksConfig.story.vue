@@ -199,11 +199,6 @@ const ETAPAS = [
 
 const LEAD_CONFIG = {
   stages: ETAPAS,
-  priorities: [
-    { id: 1, name: 'Urgente (prescrição)', weight: 10 },
-    { id: 2, name: 'Alta', weight: 5 },
-    { id: 3, name: 'Normal', weight: 1 },
-  ],
 };
 
 const API = {

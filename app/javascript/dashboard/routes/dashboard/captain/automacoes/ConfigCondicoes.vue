@@ -10,6 +10,7 @@ import {
   ROTULO,
   SELECT,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import { ROTULO_PRIORIDADE } from 'dashboard/routes/dashboard/ramon/helpers/prioridade';
 import { CAMPOS, OPERADORES, SEM_VALOR } from './fluxo';
 import JanelaHorario from './JanelaHorario.vue';
 
@@ -22,7 +23,6 @@ const teses = useMapGetter('theses/getTheses');
 const caixas = useMapGetter('inboxes/getInboxes');
 const pessoas = useMapGetter('agents/getAgents');
 const etiquetas = useMapGetter('labels/getLabels');
-const prioridades = useMapGetter('leadConfig/getPriorities');
 
 const sugestoes = computed(() => ({
   etapa: etapas.value.map(x => x.name),
@@ -30,7 +30,7 @@ const sugestoes = computed(() => ({
   caixa: caixas.value.map(x => x.name),
   responsavel: pessoas.value.map(x => x.name),
   etiquetas: etiquetas.value.map(x => x.title),
-  prioridade: prioridades.value.map(x => x.name),
+  prioridade: Object.values(ROTULO_PRIORIDADE),
   status: ['open', 'resolved', 'pending', 'snoozed'],
 }));
 const condicoes = computed(() => props.config.condicoes || []);
