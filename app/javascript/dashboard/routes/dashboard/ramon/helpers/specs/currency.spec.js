@@ -1,4 +1,4 @@
-import { formatBrl, parseBrlInput } from '../currency';
+import { formatBrl, parseBrlInput, brlInteiro } from '../currency';
 
 describe('formatBrl', () => {
   it('formats a number as BRL', () => {
@@ -28,5 +28,13 @@ describe('parseBrlInput', () => {
     expect(parseBrlInput('')).toBeNull();
     expect(parseBrlInput(null)).toBeNull();
     expect(parseBrlInput('abc')).toBeNull();
+  });
+});
+
+describe('brlInteiro', () => {
+  it('sem centavos', () => {
+    expect(brlInteiro(7200)).toBe('R$\u00a07.200');
+    expect(brlInteiro(0)).toBe('R$\u00a00');
+    expect(brlInteiro(7200.6)).toBe('R$\u00a07.201');
   });
 });

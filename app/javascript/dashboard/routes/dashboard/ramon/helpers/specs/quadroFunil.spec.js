@@ -1,0 +1,89 @@
+import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
+import {
+  rotuloContagem,
+  alertasDaColuna,
+  resumoDoQuadro,
+  buscaCompacta,
+  temFiltro,
+  ESQUELETOS_POR_COLUNA,
+} from '../quadroFunil';
+
+const agora = new Date(2026, 11, 6, 10, 0).getTime();
+const foraDoSla = { sla: { due_at: new Date(agora - 60000).toISOString() } };
+const prescrevendo = { dcb_em: '2020-01-15' };
+const parado = { stalled: true };
+
+describe('rotuloContagem', () => {
+  it('contagem · conversão: "4 · 62%"; 0 leads e etapa sem taxa = só a contagem', () => {
+    expect(rotuloContagem(4, 62)).toEqual({ texto: '4 · 62%', comTaxa: true });
+    expect(rotuloContagem(0, 72)).toEqual({ texto: '0', comTaxa: false });
+    expect(rotuloContagem(1, null)).toEqual({ texto: '1', comTaxa: false });
+  });
+});
+
+describe('alertasDaColuna', () => {
+  const leads = [prescrevendo, foraDoSla, foraDoSla, parado];
+  it('prescrevendo > SLA > parado, no máximo 2, com a contagem de leads', () => {
+    const r = alertasDaColuna(leads, { aplicaSla: true, agora });
+    expect(r.map(a => [a.chave, a.n, a.perigo])).toEqual([
+      ['prescribing', 1, true],
+      ['sla', 2, true],
+    ]);
+    expect(r.every(a => a.icone.startsWith('i-lucide-'))).toBe(true);
+  });
+  it('sem prescrição: SLA e parado', () => {
+    const r = alertasDaColuna([foraDoSla, parado], { aplicaSla: true, agora });
+    expect(r.map(a => [a.chave, a.perigo])).toEqual([
+      ['sla', true],
+      ['stalled', false],
+    ]);
+  });
+  it('fora da etapa de entrada não conta SLA', () => {
+    const r = alertasDaColuna(leads, { aplicaSla: false, agora });
+    expect(r.map(a => a.chave)).toEqual(['prescribing', 'stalled']);
+  });
+  it('SLA respondido ou ainda no prazo não alerta; coluna calma = nada', () => {
+    const respondido = {
+      sla: { due_at: foraDoSla.sla.due_at, replied_at: foraDoSla.sla.due_at },
+    };
+    const noPrazo = { sla: { due_at: new Date(agora + 60000).toISOString() } };
+    expect(
+      alertasDaColuna([respondido, noPrazo, {}], { aplicaSla: true, agora })
+    ).toEqual([]);
+  });
+});
+
+describe('resumoDoQuadro', () => {
+  it('soma todos os cartões, inclusive ganho e perda', () => {
+    expect(
+      resumoDoQuadro([{ value: 4800 }, { value: null }, { value: '7200' }])
+    ).toEqual({ n: 3, soma: 12000 });
+    expect(resumoDoQuadro([])).toEqual({ n: 0, soma: 0 });
+  });
+});
+
+describe('buscaCompacta', () => {
+  it('compacta abaixo de 1050 de área (1280 de tela); inteira a 1366', () => {
+    expect(buscaCompacta(1049)).toBe(true);
+    expect(buscaCompacta(1050)).toBe(false);
+    expect(buscaCompacta(1088)).toBe(false);
+  });
+  it('largura 0 (ainda não medida / jsdom) fica inteira (A4)', () => {
+    expect(buscaCompacta(0)).toBe(false);
+  });
+});
+
+describe('temFiltro', () => {
+  it('busca, responsável ou atalho do Centro contam; tudo vazio não', () => {
+    expect(temFiltro(EMPTY_FILTERS)).toBe(false);
+    expect(temFiltro({ ...EMPTY_FILTERS, q: 'Kowalski' })).toBe(true);
+    expect(temFiltro({ ...EMPTY_FILTERS, agentId: 3 })).toBe(true);
+    expect(temFiltro({ ...EMPTY_FILTERS, overdueTask: true })).toBe(true);
+  });
+});
+
+describe('ESQUELETOS_POR_COLUNA', () => {
+  it('9 colunas conhecidas; o resto usa 1 pelo índice', () => {
+    expect(ESQUELETOS_POR_COLUNA).toEqual([3, 2, 3, 2, 2, 2, 2, 1, 1]);
+  });
+});

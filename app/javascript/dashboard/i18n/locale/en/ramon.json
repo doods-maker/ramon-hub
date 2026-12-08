@@ -747,7 +747,25 @@
         "NEXT_NONE": "no next action",
         "NEXT_MEETING": "Meeting {when}",
         "OWNER_SDR": "SDR: {name}",
-        "OWNER_CLOSER": "Closer: {name}"
+        "OWNER_CLOSER": "Closer: {name}",
+        "SEM_VALOR": "No value",
+        "AGE_NOW": "now",
+        "AGE_TIP": "Time in this stage",
+        "RESPONSAVEL": "Owner: {nome}",
+        "RESPONSAVEL_IA": "Owner: AI",
+        "ABRIR_CONVERSA": "Open conversation with {nome}",
+        "SEM_PROXIMO_PASSO": "No next step",
+        "PASSO_ATRASADO": "{passo} · overdue",
+        "PASSO_REUNIAO": "Meeting {data} {hora} · {closer}",
+        "PASSO_REUNIAO_SO": "Meeting {data} {hora}",
+        "PRIORIDADE": "Priority: {nome}",
+        "SINAL_REUNIAO": "Had a meeting (logged on {data})",
+        "SINAL_APOIO_CONTRATO": "Closer assigned to help with the contract documents",
+        "SINAL_APOIO_GOVBR": "Closer assigned to help with the gov.br password",
+        "SINAL_ZAPSIGN_ENVIADO": "Contract sent on ZapSign",
+        "SINAL_TEMPERATURA": "Temperature: {nivel}",
+        "DURACAO_MIN": "{n} min",
+        "DURACAO_H": "{n}h"
       },
       "BELL": {
         "TITLE": "Schedule follow-up",
@@ -762,7 +780,8 @@
         "COL_BREACHED": "{count} outside SLA",
         "RESPOND_NOW": "Reply now",
         "REMAINING": "SLA · {time} left",
-        "OVERDUE_SINCE": "SLA breached {time} ago"
+        "OVERDUE_SINCE": "SLA breached {time} ago",
+        "HA": "{tempo} ago"
       },
       "COLUMN": {
         "CONVERSION_TIP": "% of leads that advance from this stage (90d)",
@@ -1754,7 +1773,8 @@
       "IA_MOVEU": "AI: {texto}",
       "AGUARDANDO": "Waiting: {itens}",
       "DESFAZER": "Undo",
-      "ERRO": "Could not undo the action"
+      "ERRO": "Could not undo the action",
+      "IA_MOVEU_CURTO": "AI moved ·"
     },
     "DOCS": {
       "TITLE": "Documents",

@@ -738,7 +738,25 @@
         "NEXT_NONE": "sem próxima ação",
         "NEXT_MEETING": "Reunião {when}",
         "OWNER_SDR": "SDR: {name}",
-        "OWNER_CLOSER": "Closer: {name}"
+        "OWNER_CLOSER": "Closer: {name}",
+        "SEM_VALOR": "Sem valor",
+        "AGE_NOW": "agora",
+        "AGE_TIP": "Tempo nesta etapa",
+        "RESPONSAVEL": "Responsável: {nome}",
+        "RESPONSAVEL_IA": "Responsável: IA",
+        "ABRIR_CONVERSA": "Abrir conversa com {nome}",
+        "SEM_PROXIMO_PASSO": "Sem próximo passo",
+        "PASSO_ATRASADO": "{passo} · atrasado",
+        "PASSO_REUNIAO": "Reunião {data} {hora} · {closer}",
+        "PASSO_REUNIAO_SO": "Reunião {data} {hora}",
+        "PRIORIDADE": "Prioridade: {nome}",
+        "SINAL_REUNIAO": "Teve reunião (registrada em {data})",
+        "SINAL_APOIO_CONTRATO": "Closer atribuído para ajudar com os documentos do contrato",
+        "SINAL_APOIO_GOVBR": "Closer atribuído para ajudar com a senha do gov.br",
+        "SINAL_ZAPSIGN_ENVIADO": "Contrato enviado no ZapSign",
+        "SINAL_TEMPERATURA": "Temperatura: {nivel}",
+        "DURACAO_MIN": "{n} min",
+        "DURACAO_H": "{n}h"
       },
       "BELL": {
         "TITLE": "Agendar follow-up",
@@ -753,7 +771,8 @@
         "COL_BREACHED": "{count} fora do SLA",
         "RESPOND_NOW": "Responder agora",
         "REMAINING": "SLA · restam {time}",
-        "OVERDUE_SINCE": "SLA estourado há {time}"
+        "OVERDUE_SINCE": "SLA estourado há {time}",
+        "HA": "há {tempo}"
       },
       "COLUMN": {
         "CONVERSION_TIP": "% de leads que avançam desta etapa (90d)",
@@ -1745,7 +1764,8 @@
       "IA_MOVEU": "IA: {texto}",
       "AGUARDANDO": "Aguardando: {itens}",
       "DESFAZER": "Desfazer",
-      "ERRO": "Não foi possível desfazer a ação"
+      "ERRO": "Não foi possível desfazer a ação",
+      "IA_MOVEU_CURTO": "IA moveu ·"
     },
     "DOCS": {
       "TITLE": "Documentos",
