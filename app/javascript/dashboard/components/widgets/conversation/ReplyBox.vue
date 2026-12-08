@@ -236,7 +236,12 @@ export default {
         this.currentChat.equipe_tipo
       );
     },
+    // ramon: primeira carga da conversa (mesma regra do fio no MessagesView)
+    carregandoConversa() {
+      return !this.equipe && this.currentChat?.dataFetched === undefined;
+    },
     messagePlaceHolder() {
+      if (this.carregandoConversa) return this.$t('RAMON.CAIXA.CARREGANDO');
       if (this.isEditorDisabled) {
         if (this.isAWhatsAppChannel) {
           return this.$t('CONVERSATION.FOOTER.MESSAGING_RESTRICTED_WHATSAPP');
@@ -1415,7 +1420,7 @@ export default {
           :placeholder="messagePlaceHolder"
           :update-selection-with="updateEditorSelectionWith"
           :min-height="4"
-          :disabled="isEditorDisabled"
+          :disabled="isEditorDisabled || carregandoConversa"
           enable-variables
           :variables="messageVariables"
           :signature="messageSignature"
@@ -1519,7 +1524,7 @@ export default {
       >
         <template #chave>
           <ChaveManterIa
-            v-if="!isPrivate && !equipe"
+            v-if="!isPrivate && !equipe && !carregandoConversa"
             v-model="manterIa"
             :com-rotulo="degraus.rotuloManterIa"
           />

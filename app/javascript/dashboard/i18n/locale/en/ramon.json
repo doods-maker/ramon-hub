@@ -6,6 +6,7 @@
       "RESPONDER": "Reply",
       "PLACEHOLDER": "Write to {nome}…  Type / for canned replies",
       "PLACEHOLDER_SEM_NOME": "Write a message…  Type / for canned replies",
+      "CARREGANDO": "Loading conversation…",
       "PLACEHOLDER_NOTA": "Note for the team only — use @ to mention",
       "COPILOTO": "Copilot: suggest a reply",
       "COPILOTO_DICA": "Suggest a reply",

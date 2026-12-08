@@ -176,6 +176,7 @@ const variantes = reactive([
   { titulo: '1280', largura: 342, conversa: 212 },
   { titulo: 'nota-1280', largura: 342, conversa: 212, acao: 'nota' },
   { titulo: 'sem-nome', largura: 502, conversa: 213 },
+  { titulo: 'carregando', largura: 502, conversa: 214 },
   { titulo: 'equipe', largura: 502, conversa: 400 },
 ]);
 </script>

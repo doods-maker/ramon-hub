@@ -14,7 +14,8 @@ vi.mock('vue-i18n', async original => ({
   useI18n: () => ({ t: k => k }),
 }));
 
-const { messagePlaceHolder, replyBoxClass, degraus } = ReplyBox.computed;
+const { messagePlaceHolder, replyBoxClass, degraus, carregandoConversa } =
+  ReplyBox.computed;
 const t = (k, p) => (p ? `${k}:${p.nome}` : k);
 const ctx = extra => ({
   isEditorDisabled: false,
@@ -76,5 +77,31 @@ describe('ReplyBox: placeholder, moldura e degraus', () => {
       rotuloAcao: false,
     });
     expect(degraus.call({ larguraCaixa: 728 }).rotuloManterIa).toBe(true);
+  });
+
+  it('primeira carga fora da Equipe: carregando; com as mensagens ou na Equipe, não', () => {
+    expect(
+      carregandoConversa.call({ equipe: false, currentChat: { id: 212 } })
+    ).toBe(true);
+    expect(
+      carregandoConversa.call({
+        equipe: false,
+        currentChat: { id: 212, dataFetched: true },
+      })
+    ).toBe(false);
+    expect(
+      carregandoConversa.call({ equipe: true, currentChat: { id: 400 } })
+    ).toBe(false);
+  });
+
+  it('carregando: "Carregando a conversa…" antes de qualquer outro ramo', () => {
+    expect(messagePlaceHolder.call(ctx({ carregandoConversa: true }))).toBe(
+      'RAMON.CAIXA.CARREGANDO'
+    );
+    expect(
+      messagePlaceHolder.call(
+        ctx({ carregandoConversa: true, isPrivate: true })
+      )
+    ).toBe('RAMON.CAIXA.CARREGANDO');
   });
 });

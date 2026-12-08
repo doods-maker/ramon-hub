@@ -6,6 +6,7 @@
       "RESPONDER": "Responder",
       "PLACEHOLDER": "Escreva para {nome}…  Digite / para respostas prontas",
       "PLACEHOLDER_SEM_NOME": "Escreva uma mensagem…  Digite / para respostas prontas",
+      "CARREGANDO": "Carregando a conversa…",
       "PLACEHOLDER_NOTA": "Nota só para a equipe — use @ para mencionar",
       "COPILOTO": "Copiloto: sugerir resposta",
       "COPILOTO_DICA": "Sugerir resposta",
