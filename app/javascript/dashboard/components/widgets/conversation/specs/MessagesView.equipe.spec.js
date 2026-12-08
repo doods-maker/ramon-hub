@@ -70,3 +70,15 @@ describe('MessagesView · digitando', () => {
     expect(c.conversationPanel.scrollTop).toBe(0);
   });
 });
+
+describe('MessagesView · abrir conversa sobre o vazio', () => {
+  const { classeAbrir } = MessagesView.computed;
+  it('fora da Equipe, a raiz entra com fade de 100 (motion-safe)', () => {
+    expect(classeAbrir.call({ equipe: false })).toBe(
+      'motion-safe:animate-[ramon-fade_100ms_ease-out]'
+    );
+  });
+  it('na Equipe, sem fade (fica como hoje)', () => {
+    expect(classeAbrir.call({ equipe: true })).toBe('');
+  });
+});

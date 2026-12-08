@@ -171,6 +171,12 @@ export default {
         this.currentChat.agent_last_seen_at
       );
     },
+    // FORK(ramon): abrir sobre o vazio = fade de 100, sem deslizar (Equipe fica como hoje)
+    classeAbrir() {
+      return this.equipe
+        ? ''
+        : 'motion-safe:animate-[ramon-fade_100ms_ease-out]';
+    },
     // FORK(ramon): primeira carga = esqueleto do fio (mesma regra do ReplyBox)
     carregandoFio() {
       return !this.equipe && this.currentChat?.dataFetched === undefined;
@@ -518,6 +524,7 @@ export default {
   <div
     ref="messagesViewRef"
     class="flex flex-col justify-between flex-grow h-full min-w-0 m-0"
+    :class="classeAbrir"
   >
     <div ref="topBannerRef">
       <Banner
