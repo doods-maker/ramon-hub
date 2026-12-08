@@ -15,18 +15,19 @@ defineOptions({ name: 'RamonTesesConteudo' });
 const { t } = useI18n();
 const teses = ref([]);
 const podeEditar = ref(false);
-const nova = ref({ nome: '', foco: '', peso: 0 });
+const novaTese = () => ({ nome: '', foco: '', peso: 0 });
+const nova = ref(novaTese());
 const removendo = ref(null);
 
 const soma = computed(() =>
   teses.value
-    .filter(x => x.ativa)
-    .reduce((s, x) => s + (Number(x.peso) || 0), 0)
+    .filter(tese => tese.ativa)
+    .reduce((s, tese) => s + (Number(tese.peso) || 0), 0)
 );
 
 const carregar = async () => {
   const { data } = await RamonConteudoTesesAPI.lista();
-  teses.value = data.payload.map(x => ({ ...x }));
+  teses.value = data.payload.map(tese => ({ ...tese }));
   podeEditar.value = !!data.pode_editar;
 };
 const rodar = async acao => {
@@ -38,20 +39,20 @@ const rodar = async acao => {
     carregar().catch(() => {});
   }
 };
-const salvar = (x, campos) =>
-  rodar(() => RamonConteudoTesesAPI.atualizar(x.id, campos));
+const salvar = (tese, campos) =>
+  rodar(() => RamonConteudoTesesAPI.atualizar(tese.id, campos));
 const adicionar = () =>
   rodar(async () => {
     const { nome, foco, peso } = nova.value;
     await RamonConteudoTesesAPI.criar({ nome, foco, peso: Number(peso) || 0 });
-    nova.value = { nome: '', foco: '', peso: 0 };
+    nova.value = novaTese();
     await carregar();
   });
 const confirmarRemocao = () => {
-  const x = removendo.value;
+  const tese = removendo.value;
   removendo.value = null;
   rodar(async () => {
-    await RamonConteudoTesesAPI.remover(x.id);
+    await RamonConteudoTesesAPI.remover(tese.id);
     await carregar();
   });
 };
@@ -118,31 +119,31 @@ onMounted(() => rodar(carregar));
       {{ t('RAMON.TEMAS.TESES.VAZIO') }}
     </p>
     <div
-      v-for="x in teses"
-      :key="x.id"
+      v-for="tese in teses"
+      :key="tese.id"
       data-testid="tese-item"
       class="flex flex-wrap items-center gap-2 rounded-md border border-n-weak p-3"
     >
       <input
-        v-model="x.nome"
+        v-model="tese.nome"
         data-testid="tese-nome"
         :aria-label="t('RAMON.TEMAS.TESES.NOME')"
         :disabled="!podeEditar"
         :class="CAMPO"
         class="!w-48"
-        @change="salvar(x, { nome: x.nome })"
+        @change="salvar(tese, { nome: tese.nome })"
       />
       <input
-        v-model="x.foco"
+        v-model="tese.foco"
         data-testid="tese-foco"
         :aria-label="t('RAMON.TEMAS.TESES.FOCO')"
         :disabled="!podeEditar"
         :class="CAMPO"
         class="min-w-40 flex-1"
-        @change="salvar(x, { foco: x.foco })"
+        @change="salvar(tese, { foco: tese.foco })"
       />
       <input
-        v-model.number="x.peso"
+        v-model.number="tese.peso"
         type="number"
         min="0"
         max="100"
@@ -151,16 +152,16 @@ onMounted(() => rodar(carregar));
         :disabled="!podeEditar"
         :class="CAMPO"
         class="!w-20"
-        @change="salvar(x, { peso: Number(x.peso) || 0 })"
+        @change="salvar(tese, { peso: Number(tese.peso) || 0 })"
       />
       <label class="flex items-center gap-1 text-xs text-n-slate-10">
         <input
-          v-model="x.ativa"
+          v-model="tese.ativa"
           type="checkbox"
           data-testid="tese-ativa"
           :disabled="!podeEditar"
           class="reset-base !mb-0"
-          @change="salvar(x, { ativa: x.ativa })"
+          @change="salvar(tese, { ativa: tese.ativa })"
         />
         {{ t('RAMON.TEMAS.TESES.ATIVA') }}
       </label>
@@ -171,7 +172,7 @@ onMounted(() => rodar(carregar));
         ruby
         sm
         :label="t('RAMON.TEMAS.TESES.REMOVER')"
-        @click="removendo = x"
+        @click="removendo = tese"
       />
     </div>
 

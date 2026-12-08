@@ -50,6 +50,15 @@ RSpec.describe 'Ramon Conteudo Teses API', type: :request do
     expect(account.conteudo_teses.find_by(nome: 'Novo')).to be_present
   end
 
+  it 'tese criada sem position vai para o fim', :aggregate_failures do
+    headers = admin.create_new_auth_token
+    post base, params: { nome: 'A' }, headers: headers
+    post base, params: { nome: 'B' }, headers: headers
+    get base, headers: headers
+    expect(response.parsed_body['payload'].pluck('nome')).to eq %w[IR A B]
+    expect(response.parsed_body['payload'].pluck('position')).to eq [1, 2, 3]
+  end
+
   it 'admin edita tese' do
     patch "#{base}/#{item.id}", params: { peso: 40, ativa: false }, headers: admin.create_new_auth_token
     expect(response).to have_http_status(:ok)

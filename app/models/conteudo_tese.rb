@@ -10,7 +10,8 @@ class ConteudoTese < ApplicationRecord
   validates :nome, uniqueness: { scope: :account_id, message: 'já existe uma tese com esse nome' } # rubocop:disable Rails/I18nLocaleTexts
   validates :peso, numericality: { only_integer: true, in: 0..100 }
 
-  scope :ativas, -> { where(ativa: true).order(:position, :id) }
+  scope :ordenadas, -> { order(:position, :id) }
+  scope :ativas, -> { where(ativa: true).ordenadas }
 
   def json = { id: id, nome: nome, foco: foco, peso: peso, ativa: ativa, position: position }
 end
