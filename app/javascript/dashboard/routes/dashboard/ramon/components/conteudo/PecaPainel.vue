@@ -14,6 +14,7 @@ import {
   tomDoLimite,
 } from '../../helpers/legendaIg';
 import PostPrevia from './PostPrevia.vue';
+import CapaPrevista from '../planner/CapaPrevista.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 import {
   AVISO,
@@ -193,22 +194,35 @@ watch(
     <div
       v-if="peca.opcoes?.length"
       data-testid="peca-opcoes"
-      class="flex flex-wrap items-center gap-2"
+      class="flex flex-col gap-2"
     >
       <span class="text-xs text-n-slate-11">
         {{ t('RAMON.PLANNER.OPCOES_DO_HORARIO') }}
       </span>
-      <Button
-        v-for="(o, i) in peca.opcoes"
-        :key="o.id"
-        sm
-        slate
-        :faded="o.id !== peca.id"
-        :label="String(i + 1)"
-        :title="o.gancho"
-        :aria-pressed="o.id === peca.id ? 'true' : 'false'"
-        @click="o.id !== peca.id && emit('trocar', o.id)"
-      />
+      <div class="flex gap-2">
+        <button
+          v-for="(o, i) in peca.opcoes"
+          :key="o.id"
+          type="button"
+          data-testid="peca-opcao"
+          :aria-pressed="o.id === peca.id ? 'true' : 'false'"
+          :class="
+            o.id === peca.id
+              ? 'border-n-blue-9 ring-2 ring-n-blue-9/20'
+              : 'border-n-weak hover:border-n-slate-8'
+          "
+          class="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-solid bg-n-alpha-1 p-2 text-left"
+          @click="o.id !== peca.id && emit('trocar', o.id)"
+        >
+          <CapaPrevista :formato="peca.tipo" tamanho="opcao" />
+          <span class="flex min-w-0 flex-col gap-0.5 text-xs leading-tight">
+            <span class="text-[11px] font-semibold text-n-slate-10">
+              {{ t('RAMON.PLANNER.OPCAO_N', { n: i + 1 }) }}
+            </span>
+            <span class="line-clamp-2 text-n-slate-12">{{ o.gancho }}</span>
+          </span>
+        </button>
+      </div>
     </div>
     <p
       v-if="andamento"
@@ -289,8 +303,9 @@ watch(
         :class="TEXTAREA"
         :placeholder="t('RAMON.CONTEUDO.NOTA_PLACEHOLDER')"
       />
-      <div v-if="podeEditar" class="flex gap-2">
+      <div v-if="podeEditar" class="flex flex-wrap items-center gap-2">
         <Button
+          icon="i-lucide-check"
           :label="
             t(
               peca.opcoes?.length
@@ -309,6 +324,19 @@ watch(
           :is-loading="ocupado"
           @click="agir(() => RamonConteudoAPI.reprovar(peca.id, nota))"
         />
+        <span
+          v-if="peca.opcoes?.length"
+          data-testid="peca-aprovar-aviso"
+          class="ms-auto text-xs text-n-slate-10"
+        >
+          {{
+            t(
+              'RAMON.CONTEUDO.APROVAR_REPROVA_OUTRAS',
+              { n: peca.opcoes.length - 1 },
+              peca.opcoes.length - 1
+            )
+          }}
+        </span>
       </div>
     </template>
 

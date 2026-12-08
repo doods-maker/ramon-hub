@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Planner mais amigável — hoje × proposta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root{
+    --bg:#121212; --surface:#1a1a1a; --surface2:#222; --border:#2c2c2c; --text:#ededed; --muted:#9a9a9a; --faint:#6f6f6f;
+    --blue:#2563EB; --blue-t:rgba(37,99,235,.14); --blue-tx:#7aa2ff;
+    --violet-t:rgba(139,92,246,.15); --violet-tx:#b49bff; --violet:#8b5cf6;
+    --amber-t:rgba(245,158,11,.15); --amber-tx:#f5b544;
+    --teal-t:rgba(20,184,166,.14); --teal-tx:#4fd1c0;
+    --slate-t:rgba(148,163,184,.14); --slate-tx:#b6c0cc;
+    --green-t:rgba(34,197,94,.14); --green-tx:#5fd38a;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+  body.claro{
+    --bg:#ffffff; --surface:#ffffff; --surface2:#f6f7f9; --border:#e6e8ec; --text:#141414; --muted:#6b7280; --faint:#9aa1ac;
+    --blue-t:rgba(37,99,235,.09); --blue-tx:#1d4ed8;
+    --violet-t:rgba(139,92,246,.10); --violet-tx:#6d28d9;
+    --amber-t:rgba(245,158,11,.13); --amber-tx:#a16207;
+    --teal-t:rgba(20,184,166,.11); --teal-tx:#0f766e;
+    --slate-t:rgba(100,116,139,.10); --slate-tx:#475569;
+    --green-t:rgba(34,197,94,.11); --green-tx:#15803d;
+    --shadow:0 1px 3px rgba(16,24,40,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Geist,system-ui,sans-serif;font-size:14px;line-height:1.4}
+  .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:18px}
+  .top h1{font-size:18px;margin:0;font-weight:600}
+  .tabs{display:flex;gap:4px;margin-left:12px}
+  .tab{padding:7px 12px;border-radius:8px;cursor:pointer;color:var(--muted);border:0;background:none;font:inherit}
+  .tab.ativo{background:var(--blue-t);color:var(--blue-tx);font-weight:600}
+  .tema{margin-left:auto}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 12px;border-radius:9px;font:inherit;cursor:pointer}
+  .btn.primario{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .btn svg{width:16px;height:16px}
+  .tela{display:none;padding:22px 28px 60px}
+  .tela.ativa{display:block}
+  .bloco{margin-bottom:34px}
+  .rotulo{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .rotulo .tag{background:var(--blue-t);color:var(--blue-tx);padding:2px 8px;border-radius:99px;letter-spacing:0;text-transform:none}
+  .print{width:100%;border:1px solid var(--border);border-radius:12px;display:block}
+  .notas{margin:10px 0 0;padding-left:18px;color:var(--muted)}
+  .notas li{margin:3px 0}
+  .notas b{color:var(--text);font-weight:600}
+
+  /* moldura da proposta */
+  .app{border:1px solid var(--border);border-radius:14px;background:var(--bg);padding:22px;overflow:hidden}
+  .cab{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .cab h2{font-size:26px;margin:0;font-weight:700;letter-spacing:-.01em}
+  .visoes{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--border);padding:3px;border-radius:10px;margin-left:16px}
+  .visoes span{padding:5px 11px;border-radius:7px;color:var(--muted);font-size:13px}
+  .visoes span.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
+  .nav{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:600}
+  .nav .ic{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);display:grid;place-items:center;color:var(--muted)}
+  .nav .ic svg{width:15px;height:15px}
+  .faixa{display:flex;align-items:center;gap:10px;background:var(--amber-t);color:var(--amber-tx);border-radius:10px;padding:9px 12px;margin-bottom:16px;font-size:13px}
+  .faixa svg{width:16px;height:16px;flex:none}
+  .faixa .acao{margin-left:auto;font-weight:600;text-decoration:underline;cursor:pointer}
+
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;font-size:12px;font-weight:500;white-space:nowrap}
+  .chip svg{width:13px;height:13px}
+  .c-carrossel{background:var(--blue-t);color:var(--blue-tx)}
+  .c-estatico{background:var(--slate-t);color:var(--slate-tx)}
+  .c-reel{background:var(--violet-t);color:var(--violet-tx)}
+  .c-trial{background:var(--amber-t);color:var(--amber-tx)}
+  .c-story{background:var(--teal-t);color:var(--teal-tx)}
+  .s-opcoes{background:var(--amber-t);color:var(--amber-tx)}
+  .s-roteiro{background:var(--violet-t);color:var(--violet-tx)}
+  .s-ok{background:var(--green-t);color:var(--green-tx)}
+
+  /* semana */
+  .semana{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 230px;gap:12px}
+  .dia{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:420px}
+  .dia-cab{display:flex;align-items:baseline;gap:7px}
+  .dia-cab .num{font-size:24px;font-weight:700;letter-spacing:-.02em}
+  .dia-cab .sem{color:var(--muted);font-size:12px;text-transform:uppercase;font-weight:600;letter-spacing:.05em}
+  .dia-cab .hj{margin-left:auto}
+  .post{border:1px solid var(--border);border-radius:13px;overflow:hidden;background:var(--surface2);cursor:pointer;transition:border-color .15s, transform .15s}
+  .post:hover{border-color:var(--blue);transform:translateY(-1px)}
+  .capa{aspect-ratio:4/5;position:relative;padding:14px 13px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;overflow:hidden}
+  .capa .kick{position:absolute;top:12px;left:13px;font-size:10px;letter-spacing:.12em;font-weight:600;opacity:.75;text-transform:uppercase}
+  .capa .gancho{font-size:15px;font-weight:700;line-height:1.18;letter-spacing:-.01em}
+  .capa .marca{margin-top:10px;font-size:9px;letter-spacing:.14em;opacity:.65;font-weight:600}
+  .capa .pilha{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.35);border-radius:6px;padding:3px 5px;display:flex}
+  .capa .pilha svg{width:13px;height:13px}
+  .bg1{background:linear-gradient(160deg,#1e3a8a 0%,#0b1733 100%)}
+  .bg2{background:linear-gradient(160deg,#334155 0%,#0f172a 100%)}
+  .bg3{background:linear-gradient(160deg,#4c1d95 0%,#1a0b3a 100%)}
+  .post-pe{padding:9px 10px;display:flex;flex-direction:column;gap:7px}
+  .linha{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .hora{font-family:'Geist Mono',monospace;font-size:12px;color:var(--muted)}
+  .reel-card{border:1.5px dashed var(--violet);border-radius:13px;padding:12px;display:flex;flex-direction:column;gap:9px;background:var(--violet-t);cursor:pointer}
+  .reel-card .tit{font-weight:600;font-size:13.5px;line-height:1.3}
+  .pessoa{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+  .av{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#6d28d9);display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700}
+  .story{display:flex;align-items:center;gap:7px;border-radius:10px;padding:7px 9px;background:var(--teal-t);color:var(--teal-tx);font-size:12px}
+  .story svg{width:14px;height:14px}
+  .trial{display:flex;align-items:center;gap:7px;border-radius:10px;padding:7px 9px;border:1px dashed var(--amber-tx);color:var(--amber-tx);font-size:12px}
+  .trial svg{width:14px;height:14px}
+  .vazio{border:1.5px dashed var(--border);border-radius:13px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--faint);font-size:12.5px;text-align:center;padding:12px}
+  .vazio svg{width:20px;height:20px}
+  .lateral{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .lateral h3{margin:0;font-size:13px}
+  .lateral p{margin:0;color:var(--muted);font-size:12.5px}
+  .lateral .ilu{display:grid;place-items:center;height:90px;border-radius:12px;background:var(--surface2);color:var(--faint)}
+  .lateral .ilu svg{width:30px;height:30px}
+
+  /* mês */
+  .mes{display:grid;grid-template-columns:repeat(5,minmax(0,2fr)) repeat(2,minmax(3.5rem,1fr));border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .mes .h{padding:9px 10px;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--border)}
+  .cel{min-height:118px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:7px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+  .cel.fds{background:var(--surface2)}
+  .cel .n{font-size:12px;font-weight:600;color:var(--muted)}
+  .mini{display:flex;gap:7px;align-items:center;border-radius:9px;padding:5px;background:var(--surface2);border:1px solid var(--border)}
+  .cel.fds .mini{background:var(--surface)}
+  .mini .tb{width:30px;height:37px;border-radius:5px;flex:none;display:grid;place-items:center;color:#fff}
+  .mini .tb svg{width:14px;height:14px;opacity:.85}
+  .mini .tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .mini .t{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini .st{font-size:11px;display:flex;align-items:center;gap:4px;color:var(--muted)}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .d-am{background:#f59e0b}.d-vi{background:#8b5cf6}.d-gr{background:#22c55e}
+  .mini.reel{border-style:dashed;border-color:var(--violet)}
+  .mini.reel .tb{background:linear-gradient(160deg,#6d28d9,#2e1065)}
+  .legenda-mes{display:flex;gap:14px;margin-top:10px;color:var(--muted);font-size:12px}
+  .legenda-mes span{display:flex;align-items:center;gap:6px}
+
+  /* gaveta / editor */
+  .gaveta{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:18px}
+  .painel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .painel h3{margin:0;font-size:18px}
+  .opcoes{display:flex;gap:10px}
+  .opc{flex:1;border:1px solid var(--border);border-radius:12px;padding:8px;display:flex;gap:9px;align-items:center;cursor:pointer;background:var(--surface2)}
+  .opc.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-t)}
+  .opc .tb{width:34px;height:42px;border-radius:6px;flex:none}
+  .opc .t{font-size:12px;line-height:1.25}
+  .opc .t b{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:2px}
+  .campo label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .area{border:1px solid var(--border);border-radius:11px;padding:11px 12px;background:var(--surface2);font-size:13.5px;line-height:1.5;white-space:pre-wrap;outline:none;min-height:150px}
+  .area:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-t)}
+  .cont{font-size:11.5px;color:var(--faint);text-align:right;margin-top:4px;font-family:'Geist Mono',monospace}
+  .fecho{border:1px dashed var(--border);border-radius:11px;padding:10px 12px;font-size:13px;color:var(--muted);display:flex;gap:10px}
+  .fecho svg{width:16px;height:16px;flex:none;margin-top:2px}
+  .fecho b{color:var(--text);font-weight:600}
+  .acoes{display:flex;gap:8px;align-items:center}
+  .acoes .msg{color:var(--muted);font-size:12px;margin-left:auto}
+  .cards{display:flex;gap:8px;overflow:auto;padding-bottom:4px}
+  .cards .c{width:96px;flex:none;aspect-ratio:4/5;border-radius:9px;padding:8px;color:#fff;font-size:10.5px;font-weight:600;display:flex;align-items:flex-end;line-height:1.2}
+  .fone{background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:14px;max-width:360px;margin:0 auto;width:100%}
+  .ig-top{display:flex;align-items:center;gap:9px;padding:4px 4px 10px}
+  .ig-av{width:32px;height:32px;border-radius:50%;background:conic-gradient(#f59e0b,#ec4899,#8b5cf6,#f59e0b);padding:2px}
+  .ig-av div{width:100%;height:100%;border-radius:50%;background:#2a1d14;display:grid;place-items:center;color:#e8c9a0;font-size:11px;font-weight:700;border:2px solid var(--surface)}
+  .ig-nome{font-size:13px;font-weight:600}
+  .ig-nome small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+  .ig-img{aspect-ratio:4/5;border-radius:6px;padding:20px 18px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;position:relative}
+  .ig-img .gancho{font-size:22px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+  .ig-img .marca{margin-top:14px;font-size:10px;letter-spacing:.16em;opacity:.65;font-weight:600}
+  .ig-img .pag{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.5);border-radius:99px;padding:2px 8px;font-size:11px}
+  .ig-acoes{display:flex;gap:14px;padding:10px 4px 6px}
+  .ig-acoes svg{width:22px;height:22px}
+  .ig-acoes .sv{margin-left:auto}
+  .ig-dots{display:flex;gap:4px;justify-content:center;margin-top:-26px;margin-bottom:12px}
+  .ig-dots i{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+  .ig-dots i.on{background:var(--blue)}
+  .ig-leg{font-size:13px;padding:0 4px;line-height:1.45}
+  .ig-leg b{font-weight:600}
+  .ig-leg .mais{color:var(--muted)}
+  .pequeno{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Planner mais amigável</h1>
+  <div class="tabs">
+    <button class="tab ativo" data-t="semana">Semana</button>
+    <button class="tab" data-t="mes">Mês</button>
+    <button class="tab" data-t="gaveta">Gaveta + editor com prévia</button>
+  </div>
+  <button class="btn tema" id="tema"><i data-lucide="sun"></i><span>Tema claro</span></button>
+</div>
+
+<!-- ================= SEMANA ================= -->
+<section class="tela ativa" id="semana">
+  <div class="bloco">
+    <p class="rotulo">Hoje <span class="tag">print real · 04–08/01</span></p>
+    <img class="print" src="hoje-semana.jpg" alt="Semana hoje">
+  </div>
+  <div class="bloco">
+    <p class="rotulo">Proposta <span class="tag">mesmas cores e fundo do hub</span></p>
+    <div class="app">
+      <div class="cab">
+        <h2>Planner</h2>
+        <div class="visoes"><span>Mês</span><span class="on">Semana</span><span>Lista</span><span>Quadro</span><span>Grid</span></div>
+        <div class="nav"><span class="ic"><i data-lucide="chevron-left"></i></span>4 – 8 de janeiro<span class="ic"><i data-lucide="chevron-right"></i></span>
+          <button class="btn">Subir plano</button><button class="btn primario"><i data-lucide="plus"></i>Peça</button></div>
+      </div>
+      <div class="faixa"><i data-lucide="alarm-clock"></i>3 horários desta semana ainda sem opção aprovada · o 1º vence <b>&nbsp;qui 31/12</b><span class="acao">Ver quais</span></div>
+      <div class="semana">
+        <div class="dia">
+          <div class="dia-cab"><span class="num">4</span><span class="sem">seg</span></div>
+          <div class="post">
+            <div class="capa bg2"><span class="kick">Direito previdenciário</span><span class="pilha"><i data-lucide="square"></i></span><div class="gancho">Regra dos pontos em 2027: como ficou a tabela</div><div class="marca">RAMON ANTONIO ADVOGADOS</div></div>
+            <div class="post-pe"><div class="linha"><span class="chip c-estatico"><i data-lucide="image"></i>Estático</span><span class="hora">12:00</span></div><div class="linha"><span class="chip s-opcoes"><i data-lucide="layers-3"></i>3 opções para escolher</span></div></div>
+          </div>
+          <div class="story"><i data-lucide="circle-dashed"></i>Story 12h30 · sai junto da peça</div>
+        </div>
+        <div class="dia">
+          <div class="dia-cab"><span class="num">5</span><span class="sem">ter</span></div>
+          <div class="reel-card">
+            <div class="linha"><span class="chip c-reel"><i data-lucide="clapperboard"></i>Reel</span><span class="hora">12:00</span></div>
+            <div class="tit">Auxílio-acidente B94: o INSS paga mesmo você continuando a trabalhar</div>
+            <div class="pessoa"><span class="av">TF</span>Gravação · Tamires</div>
+            <div class="linha"><span class="chip s-roteiro"><i data-lucide="file-pen-line"></i>Roteiro a aprovar</span></div>
+          </div>
+          <div class="story"><i data-lucide="circle-dashed"></i>Story 12h30</div>
+        </div>
+        <div class="dia">
+          <div class="dia-cab"><span class="num">6</span><span class="sem">qua</span></div>
+          <div class="post">
+            <div class="capa bg1"><span class="kick">Auxílio-acidente</span><span class="pilha"><i data-lucide="copy"></i></span><div class="gancho">Voltar a trabalhar não trava o auxílio-acidente</div><div class="marca">RAMON ANTONIO ADVOGADOS</div></div>
+            <div class="post-pe"><div class="linha"><span class="chip c-carrossel"><i data-lucide="gallery-horizontal"></i>Carrossel · 7</span><span class="hora">12:00</span></div><div class="linha"><span class="chip s-opcoes"><i data-lucide="layers-3"></i>3 opções</span></div></div>
+          </div>
+          <div class="trial"><i data-lucide="flask-conical"></i>Trial Reel · corte do Reel de ter</div>
+        </div>
+        <div class="dia">
+          <div class="dia-cab"><span class="num">7</span><span class="sem">qui</span></div>
+          <div class="reel-card">
+            <div class="linha"><span class="chip c-reel"><i data-lucide="clapperboard"></i>Reel</span><span class="hora">12:00</span></div>
+            <div class="tit">Perícia domiciliar ou hospitalar do INSS para quem não consegue se locomover</div>
+            <div class="pessoa"><span class="av">BA</span>Gravação · Brenda</div>
+            <div class="linha"><span class="chip s-roteiro"><i data-lucide="file-pen-line"></i>Roteiro a aprovar</span></div>
+          </div>
+          <div class="story"><i data-lucide="circle-dashed"></i>Story 12h30</div>
+        </div>
+        <div class="dia">
+          <div class="dia-cab"><span class="num">8</span><span class="sem">sex</span></div>
+          <div class="post">
+            <div class="capa bg1"><span class="kick">Incapacidade</span><span class="pilha"><i data-lucide="copy"></i></span><div class="gancho">Incapacidade parcial também pode gerar benefício</div><div class="marca">RAMON ANTONIO ADVOGADOS</div></div>
+            <div class="post-pe"><div class="linha"><span class="chip c-carrossel"><i data-lucide="gallery-horizontal"></i>Carrossel</span><span class="hora">12:00</span></div><div class="linha"><span class="chip s-ok"><i data-lucide="check"></i>Aprovada · montando</span></div></div>
+          </div>
+          <div class="story"><i data-lucide="circle-dashed"></i>Story 12h30</div>
+        </div>
+        <div class="lateral">
+          <h3>Sem data</h3>
+          <div class="ilu"><i data-lucide="inbox"></i></div>
+          <p>Nada esperando horário. Quando uma pauta aprovada ficar sem dia, ela aparece aqui para você arrastar para um horário vazio.</p>
+        </div>
+      </div>
+    </div>
+    <ul class="notas">
+      <li><b>Capa prevista no cartão</b>: o gancho da opção 1 desenhado como um card do feed, para ver o post e não um texto. A arte de verdade continua vindo do motor depois de aprovar; aqui é só a prévia do texto.</li>
+      <li><b>Dia grande e legível</b> (4 · seg), hora em fonte de número, ícone por formato em vez de só a palavra.</li>
+      <li><b>Selos que dizem a ação</b>: "3 opções para escolher", "Roteiro a aprovar", "Aprovada · montando".</li>
+      <li><b>Reel mostra quem grava</b> (avatar da advogada) e a faixa do topo mostra o prazo para aprovar, com o link para ver quais.</li>
+      <li><b>Telas vazias explicam</b> o que fazer, em vez de "Sem data 0".</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= MÊS ================= -->
+<section class="tela" id="mes">
+  <div class="bloco">
+    <p class="rotulo">Hoje <span class="tag">print real · janeiro/2027</span></p>
+    <img class="print" src="hoje-mes.jpg" alt="Mês hoje">
+  </div>
+  <div class="bloco">
+    <p class="rotulo">Proposta</p>
+    <div class="app">
+      <div class="cab">
+        <h2>Planner</h2>
+        <div class="visoes"><span class="on">Mês</span><span>Semana</span><span>Lista</span><span>Quadro</span><span>Grid</span></div>
+        <div class="nav"><span class="ic"><i data-lucide="chevron-left"></i></span>Janeiro de 2027<span class="ic"><i data-lucide="chevron-right"></i></span><button class="btn primario"><i data-lucide="plus"></i>Peça</button></div>
+      </div>
+      <div class="mes" id="grade-mes"></div>
+      <div class="legenda-mes"><span><i class="dot d-am"></i>opções para escolher</span><span><i class="dot d-vi"></i>roteiro a aprovar</span><span><i class="dot d-gr"></i>aprovada</span><span>· Story 12h30 em todo dia útil (fica só na Semana, para limpar o Mês)</span></div>
+    </div>
+    <ul class="notas">
+      <li><b>Miniatura da capa + uma linha de título</b> por dia: o mês vira um "feed de calendário", dá para bater o olho no ritmo de formatos.</li>
+      <li><b>Status vira bolinha colorida</b> (com a legenda embaixo) em vez de selo grande: sobra espaço para o título.</li>
+      <li><b>Story sai do Mês</b> (ele aparece todo dia útil e ocupava metade da célula); continua na Semana e na Lista.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= GAVETA ================= -->
+<section class="tela" id="gaveta">
+  <div class="bloco">
+    <p class="rotulo">Hoje <span class="tag">print real · gaveta da opção 1</span></p>
+    <img class="print" src="hoje-gaveta.jpg" alt="Gaveta hoje">
+  </div>
+  <div class="bloco">
+    <p class="rotulo">Proposta <span class="tag">editor com prévia ao lado</span></p>
+    <div class="gaveta">
+      <div class="painel">
+        <div class="linha"><span class="chip c-estatico"><i data-lucide="image"></i>Estático</span><span class="hora">seg 04/01 · 12:00</span><span class="chip s-opcoes" style="margin-left:auto"><i data-lucide="layers-3"></i>Escolha 1 de 3</span></div>
+        <h3>Regra dos pontos em 2027: como ficou a tabela</h3>
+        <div class="opcoes">
+          <div class="opc on"><div class="tb bg2"></div><div class="t"><b>Opção 1</b>Regra dos pontos em 2027: como ficou…</div></div>
+          <div class="opc"><div class="tb bg1"></div><div class="t"><b>Opção 2</b>104 pontos: a conta que decide a sua…</div></div>
+          <div class="opc"><div class="tb bg3"></div><div class="t"><b>Opção 3</b>Idade mínima subiu de novo em 1º de…</div></div>
+        </div>
+        <div class="campo">
+          <label>Cards</label>
+          <div class="cards">
+            <div class="c bg2">Regra dos pontos em 2027</div><div class="c bg2">104 pontos (H) · 94 (M)</div><div class="c bg2">Idade mínima: 65 e 60</div><div class="c bg2">Sobe 1 por ano até 105/100</div><div class="c bg2">Quem já contribuía antes de 2019</div>
+          </div>
+        </div>
+        <div class="campo">
+          <label>Legenda (você pode ajustar antes de aprovar)</label>
+          <div class="area" contenteditable="true" id="leg">Regras de transição da aposentadoria em 2027: o que passou a valer em 1º de janeiro 📊
+
+Regra dos pontos: 104 pontos para homens e 94 para mulheres, somando idade + tempo de contribuição, com no mínimo 35 anos (homem) ou 30 anos (mulher) de contribuição.
+
+Idade mínima progressiva: 65 anos para homens e 60 para mulheres, com o mesmo tempo mínimo de contribuição.
+
+⚖️ Essas regras valem para quem já contribuía antes de 13/11/2019.
+
+📌 Salve para acompanhar a sua situação e compartilhe com quem está planejando a aposentadoria.</div>
+          <div class="cont"><span id="cc">0</span> / 2.200</div>
+        </div>
+        <div class="fecho"><i data-lucide="lock"></i><div><b>Fecho padrão · entra sozinho ao publicar</b><br>👤 Ramon Antonio Advogados · ⚖️ Direito Previdenciário e Trabalhista · #direitoprevidenciario #inss<br><span style="font-size:12px">Editado uma vez em Marketing › Configurações; a IA não escreve esta parte.</span></div></div>
+        <div class="acoes"><button class="btn primario"><i data-lucide="check"></i>Aprovar esta opção</button><button class="btn">Reprovar</button><button class="btn"><i data-lucide="message-square"></i>Nota</button><span class="msg">Aprovar esta reprova as outras 2</span></div>
+      </div>
+      <div>
+        <div class="fone">
+          <div class="ig-top"><div class="ig-av"><div>RA</div></div><div class="ig-nome">ramonantonioadvogados<small>Tubarão, Santa Catarina</small></div><i data-lucide="more-horizontal" style="margin-left:auto;width:18px"></i></div>
+          <div class="ig-img bg2"><span class="pag">1/5</span><div class="gancho">Regra dos pontos em 2027: como ficou a tabela</div><div class="marca">RAMON ANTONIO ADVOGADOS</div></div>
+          <div class="ig-acoes"><i data-lucide="heart"></i><i data-lucide="message-circle"></i><i data-lucide="send"></i><i data-lucide="bookmark" class="sv"></i></div>
+          <div class="ig-dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="ig-leg"><b>ramonantonioadvogados</b> <span id="prev"></span> <span class="mais">… mais</span></div>
+        </div>
+        <p class="pequeno">Prévia ao vivo: o que você digita à esquerda aparece aqui como no feed (corte do "… mais" igual ao do app).</p>
+      </div>
+    </div>
+    <ul class="notas">
+      <li><b>As 3 opções lado a lado com miniatura</b>: escolher fica visual, não "1 2 3".</li>
+      <li><b>Legenda editável com contador</b> e a <b>prévia do Instagram ao vivo</b> do lado (zero token: é só tela).</li>
+      <li><b>Fecho padrão travado</b>: entra sozinho na publicação, sempre igual; a IA para de escrever essa parte.</li>
+      <li><b>Botão principal azul</b> "Aprovar esta opção", com o aviso de que reprova as outras.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+  const meses = [
+    // [dia, fds, itens]  item: [tipo, titulo, status, bg]
+    [28,0,[]],[29,0,[]],[30,0,[]],[31,0,[]],[1,0,[]],[2,1,[]],[3,1,[]],
+    [4,0,[['estatico','Regra dos pontos em 2027','am','bg2']]],
+    [5,0,[['reel','Auxílio-acidente B94: o INSS paga…','vi']]],
+    [6,0,[['carrossel','Voltar a trabalhar não trava…','am','bg1']]],
+    [7,0,[['reel','Perícia domiciliar ou hospitalar…','vi']]],
+    [8,0,[['carrossel','Incapacidade parcial também…','gr','bg1']]],
+    [9,1,[]],[10,1,[]],
+    [11,0,[['reel','As regras de transição já mudaram','vi']]],
+    [12,0,[['carrossel','Auxílio-acidente vale mesmo fora…','am','bg1']]],
+    [13,0,[['estatico','Nem todo aposentado recebe o teto','am','bg2']]],
+    [14,0,[['carrossel','Trabalho insalubre até 2019 vale…','am','bg3']]],
+    [15,0,[['reel','Afastado por acidente de trabalho','vi']]],
+    [16,1,[]],[17,1,[]],
+    [18,0,[['reel','Perda auditiva pelo ruído…','vi']]],
+    [19,0,[['carrossel','Doença grave pode isentar o IR','am','bg1']]],
+    [20,0,[['carrossel','INSS pode cancelar benefício…','am','bg3']]],
+    [21,0,[['reel','Não pôde ir à perícia no dia?','vi']]],
+    [22,0,[['estatico','Empresa fechou? O CNIS guarda…','am','bg2']]],
+    [23,1,[]],[24,1,[]],
+  ];
+  const ICON = {carrossel:'gallery-horizontal', estatico:'image', reel:'clapperboard'};
+  const ST = {am:'3 opções', vi:'roteiro a aprovar', gr:'aprovada'};
+  const g = document.getElementById('grade-mes');
+  g.innerHTML = ['SEG','TER','QUA','QUI','SEX','SÁB','DOM'].map(h=>`<div class="h">${h}</div>`).join('') +
+    meses.map(([d,fds,its])=>`<div class="cel ${fds?'fds':''}"><span class="n">${d}</span>${its.map(([t,ti,s,bg])=>
+      `<div class="mini ${t==='reel'?'reel':''}"><div class="tb ${bg||''}"><i data-lucide="${ICON[t]}"></i></div><div class="tx"><span class="t">${ti}</span><span class="st"><i class="dot d-${s}"></i>${ST[s]}</span></div></div>`).join('')}</div>`).join('');
+
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('ativo',x===b));
+    document.querySelectorAll('.tela').forEach(s=>s.classList.toggle('ativa',s.id===b.dataset.t));
+  });
+  const tema=document.getElementById('tema');
+  tema.onclick=()=>{const c=document.body.classList.toggle('claro');tema.querySelector('span').textContent=c?'Tema escuro':'Tema claro';};
+  const leg=document.getElementById('leg'), prev=document.getElementById('prev'), cc=document.getElementById('cc');
+  const atual=()=>{const t=leg.innerText; prev.textContent=t.split('\n')[0].slice(0,110); cc.textContent=(t.length+92).toLocaleString('pt-BR');};
+  leg.addEventListener('input',atual); atual();
+  lucide.createIcons();
+</script>
+</body>
+</html>

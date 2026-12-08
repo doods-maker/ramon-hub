@@ -1,12 +1,12 @@
 <script setup>
-// Semana do Planner: 5 colunas (seg–sex), cartão grande com capa, buraco para soltar peça do "Sem data"
-// e a linha do Story de chamada. Sáb/dom ficam no Mês.
+// Semana do Planner: 5 colunas (seg–sex). Peça = capa prevista (o gancho como card do feed) + formato, hora e o
+// selo da ação; horário com tema = cartão tracejado do formato; buraco = quadrado tracejado com "+" (aceita a peça
+// arrastada do "Sem data"); Story e Trial Reel em linha compacta. Sáb/dom ficam no Mês.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CHIP, TITULO } from '../../helpers/ui';
+import { CHIP, TITULO, TOM } from '../../helpers/ui';
 import {
   TOM_FORMATO,
-  ddmm,
   horaBr,
   mostraStory,
   notasDoSlot,
@@ -15,9 +15,11 @@ import {
   slotsDoFiltro,
   temTemaOuRoteiro,
   textoStory,
+  tituloDoSlot,
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
+import CapaPrevista from './CapaPrevista.vue';
 import SeloNotas from './SeloNotas.vue';
 import TituloSlot from './TituloSlot.vue';
 import { useSlotsDoDia } from './useSlotsDoDia';
@@ -37,6 +39,11 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
   emit,
   t
 );
+// Fundo do cartão tracejado: o tom do formato, mais forte enquanto a peça arrastada está em cima.
+const fundoTracejado = s =>
+  sobre.value === s.id
+    ? TOM_FORMATO[s.formato]?.alvo
+    : TOM_FORMATO[s.formato]?.cheio;
 </script>
 
 <template>
@@ -49,17 +56,22 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
       :key="dia.data"
       data-testid="coluna-dia"
       :data-dia="dia.data"
-      class="flex min-h-72 flex-col gap-2 rounded-2xl border border-n-weak bg-n-solid-2 p-2.5"
+      class="flex min-h-72 flex-col gap-2.5 rounded-2xl border border-n-weak bg-n-solid-2 p-2.5"
     >
-      <h4 :class="TITULO" class="flex items-center justify-between">
-        <span>
-          {{ t(`RAMON.PLANNER.DIA_SEMANA.${i + 1}`) }} {{ ddmm(dia.data) }}
+      <h4 class="flex items-baseline gap-1.5">
+        <span
+          class="text-2xl font-semibold leading-none tracking-[-0.02em] text-n-slate-12"
+        >
+          {{ Number(dia.data.slice(8)) }}
+        </span>
+        <span :class="TITULO">
+          {{ t(`RAMON.PLANNER.DIA_SEMANA.${i + 1}`) }}
         </span>
         <button
           v-if="podeEditar"
           type="button"
           data-testid="evento-novo"
-          class="rounded-md px-1 text-n-slate-10 hover:bg-n-alpha-2 max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center max-sm:text-lg"
+          class="ms-auto rounded-md px-1 text-n-slate-10 hover:bg-n-alpha-2 max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center max-sm:text-lg"
           :title="t('RAMON.PLANNER.EVENTO.NOVO')"
           :aria-label="t('RAMON.PLANNER.EVENTO.NOVO')"
           @click="emit('evento', { data: dia.data, evento: null })"
@@ -83,66 +95,141 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
         :key="s.id"
         class="flex flex-col gap-1.5"
       >
+        <!-- Trial Reel: linha compacta tracejada (cheia ou buraco) -->
         <button
-          v-if="s.peca"
+          v-if="s.formato === 'trial_reel'"
           type="button"
-          data-testid="slot-cheio"
-          class="flex flex-col gap-1.5 rounded-xl border border-n-weak bg-n-solid-1 p-2 text-left"
-          @click="abrir(s)"
-        >
-          <span class="flex items-center gap-1">
-            <span :class="[CHIP, TOM_FORMATO[s.formato]?.cheio]">
-              {{ rotuloFormato(t, s.formato) }}
-            </span>
-            <span :class="[CHIP, tomStatus(s.peca.status)]" class="ms-auto">
-              {{ rotuloStatus(t, s.peca.status) }}
-            </span>
-          </span>
-          <img
-            v-if="s.peca.capa"
-            :src="s.peca.capa"
-            alt=""
-            class="h-24 w-full rounded-lg object-cover"
-          />
-          <span class="text-xs text-n-slate-12">{{ s.peca.gancho }}</span>
-          <span
-            v-if="notasDoSlot(s).notas || opcoesDoSlot(s)"
-            class="flex flex-wrap items-center gap-1"
-          >
-            <SeloNotas
-              :notas="notasDoSlot(s).notas"
-              :novas="notasDoSlot(s).novas"
-              :opcoes="opcoesDoSlot(s)"
-            />
-          </span>
-        </button>
-        <button
-          v-else
-          type="button"
-          data-testid="slot-vazio"
+          :data-testid="s.peca ? 'slot-cheio' : 'slot-vazio'"
           :class="[
-            TOM_FORMATO[s.formato]?.vazio,
-            sobre === s.id && TOM_FORMATO[s.formato]?.alvo,
+            TOM_FORMATO.trial_reel.vazio,
+            sobre === s.id && TOM_FORMATO.trial_reel.alvo,
           ]"
-          class="flex flex-col items-center gap-0.5 rounded-xl px-2 py-4 text-center text-xs"
+          class="flex flex-wrap items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px]"
           @click="abrir(s)"
           @dragenter="entrar(s)"
           @dragleave="sair($event, s)"
           @dragover="aceita(s) && $event.preventDefault()"
           @drop.prevent="aceita(s) && soltar($event, s)"
         >
-          <span class="font-semibold">
-            {{
-              temTemaOuRoteiro(s)
-                ? horaBr(s.inicio)
-                : t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) })
-            }}
-            · {{ rotuloFormato(t, s.formato) }}
+          <span :class="TOM_FORMATO.trial_reel.icone" class="size-3.5" />
+          <span class="font-semibold">{{ rotuloFormato(t, s.formato) }}</span>
+          <span class="font-mono tabular-nums">{{ horaBr(s.inicio) }}</span>
+          <span
+            v-if="s.peca?.gancho || tituloDoSlot(s)"
+            class="w-full text-n-slate-12"
+          >
+            {{ s.peca?.gancho || tituloDoSlot(s) }}
           </span>
-          <TituloSlot :horario="s" />
-          <span v-if="!temTemaOuRoteiro(s)" class="text-n-slate-10">
-            {{ t('RAMON.PLANNER.SEMANA.BURACO') }}
+          <span
+            v-if="s.peca"
+            :class="[CHIP, tomStatus(s.peca.status)]"
+            class="!px-1.5 !py-0 !text-[10px]"
+          >
+            {{ rotuloStatus(t, s.peca.status) }}
           </span>
+          <SeloNotas
+            :notas="notasDoSlot(s).notas"
+            :novas="notasDoSlot(s).novas"
+            :opcoes="opcoesDoSlot(s)"
+          />
+        </button>
+        <!-- Peça: capa prevista + formato, hora e o selo da ação -->
+        <button
+          v-else-if="s.peca"
+          type="button"
+          data-testid="slot-cheio"
+          class="flex flex-col overflow-hidden rounded-xl border border-solid border-n-weak bg-n-solid-1 p-0 text-left transition hover:-translate-y-px hover:border-n-blue-9"
+          @click="abrir(s)"
+        >
+          <CapaPrevista
+            :gancho="s.peca.gancho"
+            :formato="s.formato"
+            :tese="s.tese"
+            :capa="s.peca.capa"
+          />
+          <span class="flex flex-col gap-1.5 p-2">
+            <span class="flex flex-wrap items-center gap-1.5">
+              <span :class="[CHIP, TOM_FORMATO[s.formato]?.cheio]">
+                <span :class="TOM_FORMATO[s.formato]?.icone" class="size-3" />
+                {{ rotuloFormato(t, s.formato) }}
+              </span>
+              <span class="font-mono text-xs tabular-nums text-n-slate-10">
+                {{ horaBr(s.inicio) }}
+              </span>
+            </span>
+            <span class="flex flex-wrap items-center gap-1">
+              <span
+                v-if="opcoesDoSlot(s)"
+                data-testid="cartao-opcoes"
+                :class="[CHIP, TOM.amber]"
+              >
+                <span class="i-lucide-layers-3 size-3" />
+                {{ t('RAMON.PLANNER.OPCOES_ESCOLHER', { n: opcoesDoSlot(s) }) }}
+              </span>
+              <span v-else :class="[CHIP, tomStatus(s.peca.status)]">
+                <span
+                  v-if="s.peca.status === 'aprovado'"
+                  data-testid="selo-aprovada"
+                  class="i-lucide-check size-3"
+                />
+                {{ rotuloStatus(t, s.peca.status) }}
+              </span>
+              <SeloNotas
+                :notas="notasDoSlot(s).notas"
+                :novas="notasDoSlot(s).novas"
+              />
+            </span>
+          </span>
+        </button>
+        <!-- Sem peça: com tema = cartão tracejado do formato; sem = buraco com "+" -->
+        <button
+          v-else
+          type="button"
+          data-testid="slot-vazio"
+          :class="
+            temTemaOuRoteiro(s)
+              ? [
+                  TOM_FORMATO[s.formato]?.vazio,
+                  fundoTracejado(s),
+                  'items-start text-left',
+                ]
+              : [
+                  TOM_FORMATO[s.formato]?.vazio,
+                  sobre === s.id && TOM_FORMATO[s.formato]?.alvo,
+                  'min-h-36 items-center justify-center text-center',
+                ]
+          "
+          class="flex flex-col gap-1.5 rounded-xl p-2.5 text-xs"
+          @click="abrir(s)"
+          @dragenter="entrar(s)"
+          @dragleave="sair($event, s)"
+          @dragover="aceita(s) && $event.preventDefault()"
+          @drop.prevent="aceita(s) && soltar($event, s)"
+        >
+          <template v-if="temTemaOuRoteiro(s)">
+            <span class="flex flex-wrap items-center gap-1.5">
+              <span :class="[CHIP, TOM_FORMATO[s.formato]?.cheio]">
+                <span :class="TOM_FORMATO[s.formato]?.icone" class="size-3" />
+                {{ rotuloFormato(t, s.formato) }}
+              </span>
+              <span class="font-mono tabular-nums text-n-slate-10">
+                {{ horaBr(s.inicio) }}
+              </span>
+            </span>
+            <span class="flex flex-col gap-1.5 text-[13px] font-medium">
+              <TituloSlot :horario="s" />
+            </span>
+          </template>
+          <template v-else>
+            <span class="i-lucide-plus size-5" />
+            <span class="font-semibold">
+              {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) }) }}
+              · {{ rotuloFormato(t, s.formato) }}
+            </span>
+            <span class="text-n-slate-10">
+              {{ t('RAMON.PLANNER.SEMANA.BURACO') }}
+            </span>
+          </template>
           <span
             v-if="notasDoSlot(s).notas || opcoesDoSlot(s)"
             class="flex flex-wrap items-center gap-1"
@@ -156,11 +243,13 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
         </button>
         <span
           v-if="mostraStory(s)"
+          data-testid="linha-story"
           :class="
             s.peca?.story ? TOM_FORMATO.story.cheio : TOM_FORMATO.story.vazio
           "
-          class="rounded-md px-1.5 py-0.5 text-[10.5px]"
+          class="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px]"
         >
+          <span :class="TOM_FORMATO.story.icone" class="size-3.5 flex-none" />
           {{ textoStory(t, s) }}
         </span>
       </div>

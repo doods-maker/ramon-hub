@@ -225,12 +225,18 @@ describe('Planner', () => {
     expect(el.classes()).not.toContain('ring-2');
   });
 
-  it('Story segue o horário do slot (18h → 18h30)', async () => {
-    RamonPlannerAPI.periodo.mockResolvedValue(
-      resposta([{ ...vazio, inicio: '2026-12-02T21:00:00Z' }])
+  it('Story fica fora do Mês e, na Semana, segue o horário do slot (18h → 18h30)', async () => {
+    const slots = [{ ...vazio, inicio: '2026-12-08T21:00:00Z' }];
+    RamonPlannerAPI.periodo.mockImplementation(async (de, ate) =>
+      resposta(slots, {}, { de, ate })
     );
     const w = await montar();
-    expect(w.text()).toContain('"hora":"18h30"');
+    expect(w.text()).not.toContain('RAMON.PLANNER.STORY');
+    await w.get('[data-testid="aba-semana"]').trigger('click');
+    await flushPromises();
+    expect(w.get('[data-testid="linha-story"]').text()).toContain(
+      '"hora":"18h30"'
+    );
   });
 
   it('advogada (pode_editar false) não arrasta', async () => {

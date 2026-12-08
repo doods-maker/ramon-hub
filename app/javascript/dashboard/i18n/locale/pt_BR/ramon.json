@@ -1154,7 +1154,8 @@
       "TRAVADA": "Montagem demorando — confira o worker",
       "FALHOU": "Publicação falhou",
       "APROVAR": "Aprovar",
-      "ESCOLHER_APROVAR": "Escolher esta e aprovar",
+      "ESCOLHER_APROVAR": "Aprovar esta opção",
+      "APROVAR_REPROVA_OUTRAS": "Aprovar esta reprova a outra opção | Aprovar esta reprova as outras {n}",
       "REPROVAR": "Reprovar",
       "NOTA_PLACEHOLDER": "Motivo (opcional)",
       "MONTANDO_INFO": "A peça está na fila de montagem. A prévia aparece aqui quando ficar pronta.",
@@ -3512,6 +3513,14 @@
       "TITLE": "Planner",
       "OPCOES": "{n} opções",
       "OPCOES_DO_HORARIO": "Opções deste horário",
+      "OPCOES_ESCOLHER": "{n} opções para escolher",
+      "OPCAO_N": "Opção {n}",
+      "CAPA_MARCA": "RAMON ANTONIO ADVOGADOS",
+      "LEGENDA": {
+        "OPCOES": "opções para escolher",
+        "ROTEIRO": "roteiro a aprovar",
+        "APROVADA": "aprovada"
+      },
       "REVISAO": {
         "TITLE": "Revisão",
         "NOTAS": "Notas",
@@ -3566,6 +3575,7 @@
       "FILTRO": "Filtrar por formato",
       "SEM_DATA": "Sem data",
       "SEM_DATA_AJUDA": "Pauta aprovada sem horário. Arraste para um buraco tracejado do mesmo formato.",
+      "SEM_DATA_VAZIO": "Nada esperando horário. Quando uma pauta aprovada ficar sem dia, ela aparece aqui para você arrastar para um horário vazio.",
       "IDEIA_ENVIADA": "Ideia enviada para a aba Temas",
       "VAZIO_HORA": "vazio · {hora}",
       "ROTEIRO_A_APROVAR": "Roteiro a aprovar",
