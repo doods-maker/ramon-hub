@@ -958,6 +958,16 @@ RSpec.describe 'Leads API', type: :request do
       expect(lead.lead_activities.find_by(kind: 'reuniao_registrada').to_value).to eq('qualificada')
     end
 
+    it 'conta sem a etapa Proposta: grava o resultado, não move e não quebra', :aggregate_failures do
+      proposta.destroy!
+      lead.update!(closer: closer)
+      na_agenda
+      registrar(closer)
+
+      expect(response).to have_http_status(:success)
+      expect(lead.reload).to have_attributes(reuniao_resultado: 'qualificada', lead_stage: novo)
+    end
+
     it 'registrar com o lead em Assinatura não volta para Proposta', :aggregate_failures do
       assinatura = account.lead_stages.find_by!(label: 'fase-assinatura')
       lead.update!(closer: closer, lead_stage: assinatura)

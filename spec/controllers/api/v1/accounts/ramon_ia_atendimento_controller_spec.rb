@@ -32,7 +32,7 @@ RSpec.describe 'Ramon IA Atendimento API', type: :request do
     expect(body['acoes'].pluck('chave')).to eq(Ramon::PerfilIa::ACOES)
     expect(body['acoes'].find { |a| a['chave'] == 'citar_honorario' }).to include('etapas' => %w[fase-qualificacao fase-negociacao])
     expect(body['acoes'].find { |a| a['chave'] == 'logistica' })
-      .to include('sem_nunca' => true, 'etapas' => Ramon::PerfilIa::Tela::ETAPAS_DA_LOGISTICA)
+      .to include('sem_nunca' => true, 'etapas' => %w[fase-negociacao])
     expect(body['gatilhos'].find { |g| g['chave'] == 'irritado' }).to include('pendente' => true)
     expect(body['etapas'].pluck('chave')).to include('fase-novo', 'fase-qualificacao')
     expect(body['etapas'].pluck('chave')).not_to include(account.lead_stages.find_by(is_won: true).label.to_s)

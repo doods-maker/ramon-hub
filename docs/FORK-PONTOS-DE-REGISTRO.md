@@ -119,7 +119,7 @@
 | `app/views/api/v1/accounts/conversations/meta.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | `app/views/api/v1/accounts/conversations/index.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | `app/javascript/dashboard/store/modules/conversationStats.js` | estado statusCounts (null por padrão); SET_CONV_TAB_META lê status_counts (ausente → null) | chips de status com número (D14) | visual-liderhub P03 |
-| `spec/models/account_spec.rb` | bloco `ramon(fase2a)` "semeia a configuração de leads": contagem de etapas do seed 9 → 7 (E3) | cobertura do seed | visual-liderhub P14 |
+| `spec/models/account_spec.rb` | bloco `ramon(fase2a)` "semeia a configuração de leads": contagem de etapas do seed 9 → 7 (E3) | cobertura do seed | visual-liderhub P14, P15 |
 
 ### Decisão: Tipo NÃO exposto em Perfil → Notificações
 
