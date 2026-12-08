@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { emitter } from 'shared/helpers/mitt';
@@ -9,6 +9,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { CAIXA_ACAO, CAIXA_ICONE } from '../../helpers/ui';
 import { useAcaoDaCaixa } from '../../composables/useAcaoDaCaixa';
+import { useBuscaClienteAdvbox } from '../../composables/useBuscaClienteAdvbox';
 
 defineProps({ comRotulo: { type: Boolean, default: false } });
 
@@ -17,17 +18,24 @@ defineProps({ comRotulo: { type: Boolean, default: false } });
 // telefone, abre a busca por CPF ou nome.
 defineOptions({ name: 'BotaoAndamento' });
 
-const BUSCA_MIN = 3;
-const BUSCA_ESPERA_MS = 400;
-
 const { t } = useI18n();
 const { currentChat, escritorio } = useAcaoDaCaixa();
 
 const loading = ref(false);
 const dialogRef = ref(null);
-const termo = ref('');
-const clientes = ref([]);
-const buscou = ref(false);
+const { termo, clientes, buscou, limpar } = useBuscaClienteAdvbox(
+  () => currentChat.value?.id,
+  {
+    aoFalhar: s => {
+      if (s === 'advbox_fora') {
+        dialogRef.value?.close();
+        useAlert(t('RAMON.ANDAMENTO.ADVBOX_FORA'));
+      } else {
+        useAlert(t('RAMON.ANDAMENTO.ERRO'));
+      }
+    },
+  }
+);
 
 const buscarAndamento = async customerId => {
   if (loading.value) return;
@@ -56,50 +64,13 @@ const buscarAndamento = async customerId => {
 };
 
 const iniciar = () => {
-  termo.value = '';
-  clientes.value = [];
-  buscou.value = false;
+  limpar();
   buscarAndamento();
 };
 const escolher = cliente => buscarAndamento(cliente.id);
 
 // Esc ou clique fora: zera a busca.
-const aoFechar = () => {
-  termo.value = '';
-  clientes.value = [];
-  buscou.value = false;
-};
-
-// Busca no ADVBOX enquanto digita: espera a pessoa parar e só a partir de 3 caracteres;
-// resposta atrasada de busca velha é descartada.
-let espera = null;
-let ultima = '';
-watch(termo, valor => {
-  clearTimeout(espera);
-  const q = valor.trim();
-  if (q.length < BUSCA_MIN) {
-    ultima = '';
-    clientes.value = [];
-    buscou.value = false;
-    return;
-  }
-  espera = setTimeout(async () => {
-    ultima = q;
-    try {
-      const { data } = await AndamentoAPI.clientes(currentChat.value?.id, q);
-      if (ultima !== q) return;
-      if (data.situacao === 'advbox_fora') {
-        dialogRef.value?.close();
-        useAlert(t('RAMON.ANDAMENTO.ADVBOX_FORA'));
-        return;
-      }
-      clientes.value = data.clientes;
-      buscou.value = true;
-    } catch {
-      if (ultima === q) useAlert(t('RAMON.ANDAMENTO.ERRO'));
-    }
-  }, BUSCA_ESPERA_MS);
-});
+const aoFechar = limpar;
 </script>
 
 <!-- eslint-disable-next-line vue/no-root-v-if -->
