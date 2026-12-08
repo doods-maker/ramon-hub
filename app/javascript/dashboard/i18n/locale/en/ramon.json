@@ -1409,7 +1409,10 @@
       "OPEN_FUNIL": "Open in the pipeline"
     },
     "LEAD_PANEL": {
-      "TITLE": "Lead",
+      "ABA_FORA": {
+        "CONTRATO": "Contract: only in an open stage or after a win",
+        "DOCS": "Docs: only with a thesis or a conversation"
+      },
       "SEM_LEAD": "This conversation belongs to the office desk and is not in the sales funnel.",
       "ENCAMINHAR_COMERCIAL": "Forward to sales",
       "TABS": {
@@ -1548,7 +1551,6 @@
           "DRIVE_LIXEIRA_FALHOU": "Data erased, but the Drive folder was not moved to the trash: delete it by hand"
         }
       },
-      "LOADING": "Loading lead…",
       "LOAD_ERROR": "Couldn't load the lead for this conversation.",
       "RETRY": "Try again",
       "DISCARD_TITLE": "Remove from the funnel?",

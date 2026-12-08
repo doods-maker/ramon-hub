@@ -53,6 +53,7 @@ import {
   NAV_ICONE,
   NAV_ICONE_ATIVO,
   NAV_ICONE_INATIVO,
+  NAV_ICONE_FORA,
   CHIP,
   TOM,
   LINHA,
@@ -559,46 +560,80 @@ const qualificacaoNoTopo = computed(() => {
   return abertas.slice(0, 2).some(s => s.id === props.lead?.lead_stage_id);
 });
 const simuladorDot = computed(() =>
-  props.lead?.custom_attributes?.ultima_simulacao ? 'bg-n-teal-9' : null
+  props.lead?.custom_attributes?.ultima_simulacao
+    ? 'bg-[rgb(var(--ramon-sucesso-texto))]'
+    : null
 );
 // Dot âmbar: existe item de documento ainda não recebido (docs_total/received
 // vêm do jbuilder — Task 3; antes dela o dot fica apagado, sem erro).
 const docsDot = computed(() =>
   props.lead?.docs_total > 0 &&
   props.lead?.docs_received < props.lead?.docs_total
-    ? 'bg-n-amber-9'
+    ? 'bg-[rgb(var(--ramon-atencao-texto))]'
     : null
 );
+// As 7 abas ficam sempre; a que não vale fica no lugar, apagada, com a dica (D23).
 const NAV = computed(() => [
-  { id: 'resumo', label: 'SUMMARY', icon: 'i-lucide-layout-list' },
-  ...(temDocs.value
-    ? [
-        {
-          id: 'documentos',
-          label: 'DOCUMENTS',
-          icon: 'i-lucide-file-check',
-          dot: docsDot,
-        },
-      ]
-    : []),
-  { id: 'playbook', label: 'PLAYBOOK', icon: 'i-lucide-message-square-text' },
+  {
+    id: 'resumo',
+    label: 'SUMMARY',
+    icon: 'i-lucide-user',
+    disponivel: true,
+  },
+  {
+    id: 'documentos',
+    label: 'DOCUMENTS',
+    icon: 'i-lucide-file-check',
+    disponivel: temDocs.value,
+    dica: 'ABA_FORA.DOCS',
+    dot: docsDot,
+  },
+  {
+    id: 'playbook',
+    label: 'PLAYBOOK',
+    icon: 'i-lucide-message-square-text',
+    disponivel: true,
+  },
   {
     id: 'notas',
     label: 'NOTES',
-    icon: 'i-lucide-notebook-pen',
+    icon: 'i-lucide-sticky-note',
+    disponivel: true,
     count: notes.value.length,
   },
   {
     id: 'simulador',
     label: 'SIMULADOR',
     icon: 'i-lucide-calculator',
+    disponivel: true,
     dot: simuladorDot,
   },
-  ...(showContrato.value
-    ? [{ id: 'contrato', label: 'CONTRACT', icon: 'i-lucide-file-pen-line' }]
-    : []),
-  { id: 'atividade', label: 'ACTIVITY', icon: 'i-lucide-activity' },
+  {
+    id: 'contrato',
+    label: 'CONTRACT',
+    icon: 'i-lucide-file-pen-line',
+    disponivel: showContrato.value,
+    dica: 'ABA_FORA.CONTRATO',
+  },
+  {
+    id: 'atividade',
+    label: 'ACTIVITY',
+    icon: 'i-lucide-history',
+    disponivel: true,
+  },
 ]);
+const nomeAba = item =>
+  item.disponivel
+    ? t(`RAMON.LEAD_PANEL.TABS.${item.label}`)
+    : t(`RAMON.LEAD_PANEL.${item.dica}`);
+const dicaAba = item =>
+  item.disponivel
+    ? nomeAba(item)
+    : {
+        content: nomeAba(item),
+        placement: 'bottom-start',
+        popperClass: 'ramon-tooltip-estreita',
+      };
 const shownTab = computed(() => {
   if (activeTab.value === 'documentos' && !temDocs.value) return 'resumo';
   if (activeTab.value === 'contrato' && !showContrato.value) return 'resumo';
@@ -612,6 +647,7 @@ const navAtivo = computed(() =>
   simuladorAberto.value ? 'simulador' : shownTab.value
 );
 const onNav = id => {
+  if (!NAV.value.find(item => item.id === id)?.disponivel) return;
   if (id === 'simulador') simuladorAberto.value = true;
   else setTab(id);
 };
@@ -731,43 +767,47 @@ const discard = async () => {
 
 <template>
   <div class="flex flex-col flex-1 h-full min-w-0 overflow-hidden">
-    <!-- navegação só por ícone, no topo do painel (nome no title) -->
+    <!-- barra de ícones de 48: 7 abas, espaçador e o X (slot #fechar) -->
     <nav
-      class="flex shrink-0 gap-1 px-3 py-2 border-b border-n-weak"
+      class="flex h-12 shrink-0 items-center gap-1 border-b border-n-weak px-2"
       :aria-label="$t('RAMON.LEAD_PANEL.NAV_LABEL')"
     >
       <button
         v-for="item in NAV"
         :key="item.id"
+        v-tooltip.bottom="dicaAba(item)"
         type="button"
-        :aria-label="$t(`RAMON.LEAD_PANEL.TABS.${item.label}`)"
-        :title="$t(`RAMON.LEAD_PANEL.TABS.${item.label}`)"
+        :aria-label="nomeAba(item)"
+        :aria-disabled="item.disponivel ? undefined : 'true'"
         :aria-current="navAtivo === item.id ? 'page' : undefined"
         :data-testid="`lead-nav-${item.id}`"
         :class="[
           NAV_ICONE,
-          navAtivo === item.id ? NAV_ICONE_ATIVO : NAV_ICONE_INATIVO,
+          !item.disponivel
+            ? NAV_ICONE_FORA
+            : navAtivo === item.id
+              ? NAV_ICONE_ATIVO
+              : NAV_ICONE_INATIVO,
         ]"
         @click="onNav(item.id)"
       >
-        <span class="relative">
-          <span class="block size-5" :class="item.icon" />
-          <span
-            v-if="item.dot?.value"
-            :data-testid="`lead-nav-dot-${item.id}`"
-            class="absolute -top-0.5 -right-1 size-2 rounded-full"
-            :class="item.dot.value"
-          />
-          <span
-            v-if="item.count"
-            :data-testid="`lead-nav-count-${item.id}`"
-            class="absolute -top-1.5 left-3 min-w-4 rounded-full px-1 font-mono text-[9.5px] font-medium leading-4 text-center"
-            :class="TOM.slate"
-          >
-            {{ item.count }}
-          </span>
+        <span class="block size-4" :class="item.icon" />
+        <span
+          v-if="item.dot?.value"
+          :data-testid="`lead-nav-dot-${item.id}`"
+          class="absolute right-[5px] top-[5px] size-1.5 rounded-full"
+          :class="item.dot.value"
+        />
+        <span
+          v-if="item.count"
+          :data-testid="`lead-nav-count-${item.id}`"
+          class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[10px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2 ring-n-surface-2"
+        >
+          {{ item.count }}
         </span>
       </button>
+      <span class="grow" />
+      <slot name="fechar" />
     </nav>
 
     <!-- corpo da aba ativa -->

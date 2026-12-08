@@ -7,6 +7,7 @@ import { useWindowSize } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import wootConstants from 'dashboard/constants/globals';
 import { useDescarteDoLead } from 'dashboard/routes/dashboard/ramon/composables/useDescarteDoLead';
+import { FADE_ENTRADA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const props = defineProps({
   currentChat: {
@@ -66,15 +67,13 @@ const closeSidebar = () => {
         ],
       },
     ]"
-    class="bg-n-surface-2 h-full overflow-hidden flex flex-col fixed top-0 z-40 w-full max-w-sm transition-transform duration-300 ease-in-out ltr:right-0 rtl:left-0 md:static ltr:border-l rtl:border-r border-n-weak shadow-lg md:shadow-none"
+    class="bg-n-surface-2 h-full overflow-hidden flex flex-col fixed top-0 z-40 w-full max-w-sm transition-transform duration-300 ease-in-out ltr:right-0 rtl:left-0 md:static ltr:border-l rtl:border-r border-n-weak shadow-lg md:shadow-none md:w-[340px] md:min-w-[340px]"
     :class="[
       {
         'md:flex': activeTab === 0,
         'md:hidden': activeTab !== 0,
       },
-      showLeadPanel
-        ? 'md:w-[420px] md:min-w-[420px] 2xl:min-w-[480px] 2xl:w-[480px]'
-        : 'md:w-[320px] md:min-w-[320px] 2xl:min-w-[360px] 2xl:w-[360px]',
+      FADE_ENTRADA,
     ]"
   >
     <div class="flex flex-1 overflow-auto">

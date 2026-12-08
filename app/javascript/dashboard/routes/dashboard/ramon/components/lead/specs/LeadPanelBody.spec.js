@@ -159,6 +159,7 @@ const mountBody = ({ props = {}, spies = {} } = {}) =>
     global: {
       plugins: [build(spies)],
       mocks: { $t: k => k },
+      directives: { tooltip: {} },
       stubs,
     },
   });
@@ -398,7 +399,7 @@ describe('LeadPanelBody', () => {
     const temContrato = leadProps =>
       mountBody({ props: { lead: { ...lead, ...leadProps } } })
         .find('[data-testid="lead-nav-contrato"]')
-        .exists();
+        .attributes('aria-disabled') !== 'true';
 
     it('é só ícone, no topo do painel, com o nome no title e no aria-label', () => {
       const wrapper = mountBody();
@@ -406,8 +407,9 @@ describe('LeadPanelBody', () => {
       expect(wrapper.element.firstElementChild).toBe(nav.element);
       nav.findAll('button').forEach(botao => {
         expect(botao.text()).toBe('');
-        expect(botao.attributes('title')).toMatch(/^RAMON\.LEAD_PANEL\.TABS\./);
-        expect(botao.attributes('aria-label')).toBe(botao.attributes('title'));
+        expect(botao.attributes('aria-label')).toMatch(
+          /^RAMON\.LEAD_PANEL\.(TABS|ABA_FORA)\./
+        );
       });
     });
 
@@ -464,6 +466,55 @@ describe('LeadPanelBody', () => {
       expect(temContrato({ lead_stage_id: 3 })).toBe(false);
     });
 
+    it('as 7 abas na ordem, com os ícones novos', () => {
+      const abas = mountBody().findAll('nav [data-testid^="lead-nav-"]');
+      expect(abas.map(b => b.attributes('data-testid'))).toEqual([
+        'lead-nav-resumo',
+        'lead-nav-documentos',
+        'lead-nav-playbook',
+        'lead-nav-notas',
+        'lead-nav-simulador',
+        'lead-nav-contrato',
+        'lead-nav-atividade',
+      ]);
+      expect(
+        abas.map(b => b.find('span').classes().join(' ')).join(' ')
+      ).toMatch(
+        /user.*file-check.*message-square-text.*sticky-note.*calculator.*file-pen-line.*history/
+      );
+    });
+
+    it('lead perdido: Contrato fica no lugar, apagado, com aria-disabled e a dica', async () => {
+      const w = mountBody({ props: { lead: { ...lead, lead_stage_id: 3 } } });
+      const aba = w.find('[data-testid="lead-nav-contrato"]');
+      expect(aba.attributes('aria-disabled')).toBe('true');
+      expect(aba.attributes('disabled')).toBeUndefined();
+      expect(aba.classes()).toContain('opacity-40');
+      expect(aba.attributes('aria-label')).toBe(
+        'RAMON.LEAD_PANEL.ABA_FORA.CONTRATO'
+      );
+      await aba.trigger('click');
+      expect(w.findComponent({ name: 'LeadZapsignCard' }).exists()).toBe(false);
+    });
+
+    it('a barra termina com o espaçador e o slot do X', () => {
+      const w = shallowMount(LeadPanelBody, {
+        props: { lead, context: 'conversation', conversationId: 42 },
+        slots: { fechar: '<button data-testid="x-fechar" />' },
+        global: {
+          plugins: [build({})],
+          mocks: { $t: k => k },
+          directives: { tooltip: {} },
+          stubs,
+        },
+      });
+      const nav = w.find('nav');
+      expect(nav.classes()).toEqual(
+        expect.arrayContaining(['h-12', 'px-2', 'gap-1'])
+      );
+      expect(nav.find('[data-testid="x-fechar"]').exists()).toBe(true);
+    });
+
     it('Contrato aparece até no perdido quando o ZapSign já foi gerado', () => {
       expect(
         temContrato({
@@ -499,7 +550,9 @@ describe('LeadPanelBody', () => {
 
     it('Docs aparece com tese ou com conversa (arquivos recebidos)', () => {
       const temDocs = opts =>
-        mountBody(opts).find('[data-testid="lead-nav-documentos"]').exists();
+        mountBody(opts)
+          .find('[data-testid="lead-nav-documentos"]')
+          .attributes('aria-disabled') !== 'true';
       // sem tese e sem conversa (gaveta, lead sem conversa): não aparece
       expect(
         temDocs({
@@ -568,7 +621,7 @@ describe('LeadPanelBody', () => {
       });
       const dot = wrapper.find('[data-testid="lead-nav-dot-simulador"]');
       expect(dot.exists()).toBe(true);
-      expect(dot.classes()).toContain('bg-n-teal-9');
+      expect(dot.classes()).toContain('bg-[rgb(var(--ramon-sucesso-texto))]');
     });
   });
 

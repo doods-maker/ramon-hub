@@ -63,24 +63,24 @@ onKeyStroke('Escape', () => {
       <aside
         class="relative z-10 flex flex-col w-96 max-w-full h-full bg-n-solid-1 border-l border-n-weak shadow-xl"
       >
-        <Button
-          data-testid="drawer-close"
-          sm
-          ghost
-          slate
-          icon="i-lucide-x"
-          class="absolute top-2 ltr:right-2 rtl:left-2 z-10"
-          @click="close"
-        />
-
         <!-- corpo compartilhado com o painel da conversa (redesign 1f) -->
         <LeadPanelBody
           :lead="lead"
           context="drawer"
-          class="pt-1 [&>:first-child]:pr-10"
           @open-conversation="openConversation"
           @navigate="close"
-        />
+        >
+          <template #fechar>
+            <Button
+              data-testid="drawer-close"
+              sm
+              ghost
+              slate
+              icon="i-lucide-x"
+              @click="close"
+            />
+          </template>
+        </LeadPanelBody>
       </aside>
     </div>
   </Transition>

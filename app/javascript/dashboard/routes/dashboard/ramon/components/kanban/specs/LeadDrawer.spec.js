@@ -38,7 +38,13 @@ const mountDrawer = (selectSpy = vi.fn(), upsertSpy = vi.fn()) =>
     global: {
       plugins: [buildStore(selectSpy, upsertSpy)],
       mocks: { $t: k => k },
-      stubs: { LeadPanelBody: true },
+      stubs: {
+        LeadPanelBody: {
+          name: 'LeadPanelBody',
+          props: ['lead', 'context'],
+          template: '<div><slot name="fechar" /></div>',
+        },
+      },
     },
   });
 

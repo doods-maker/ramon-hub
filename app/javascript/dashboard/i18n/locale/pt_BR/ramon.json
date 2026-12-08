@@ -1400,7 +1400,10 @@
       "OPEN_FUNIL": "Ver no funil"
     },
     "LEAD_PANEL": {
-      "TITLE": "Lead",
+      "ABA_FORA": {
+        "CONTRATO": "Contrato: só em etapa aberta ou no ganho",
+        "DOCS": "Docs: só com tese ou conversa"
+      },
       "SEM_LEAD": "Esta conversa é do atendimento do escritório e não está no funil comercial.",
       "ENCAMINHAR_COMERCIAL": "Encaminhar ao comercial",
       "TABS": {
@@ -1408,8 +1411,8 @@
         "NOTES": "Notas",
         "PLAYBOOK": "Scripts",
         "IA": "IA",
-        "SIMULADOR": "Simulador",
-        "DOCUMENTS": "Documentos",
+        "SIMULADOR": "Simular",
+        "DOCUMENTS": "Docs",
         "CONTRACT": "Contrato",
         "ACTIVITY": "Atividade"
       },
@@ -1539,9 +1542,8 @@
           "DRIVE_LIXEIRA_FALHOU": "Dados eliminados, mas a pasta do Drive não foi para a lixeira: apagar à mão"
         }
       },
-      "LOADING": "Carregando lead…",
-      "LOAD_ERROR": "Não foi possível carregar o lead desta conversa.",
-      "RETRY": "Tentar novamente",
+      "LOAD_ERROR": "Não foi possível carregar o lead.",
+      "RETRY": "Tentar de novo",
       "DISCARD_TITLE": "Tirar do funil?",
       "DISCARD_CONFIRM": "O lead sai do funil e some dos relatórios. A conversa continua no WhatsApp.",
       "DISCARD_ACTION": "Tirar do funil",

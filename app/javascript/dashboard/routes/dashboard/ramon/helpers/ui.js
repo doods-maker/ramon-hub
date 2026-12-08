@@ -71,14 +71,6 @@ export const TOM = {
   verde:
     'bg-[rgb(var(--ramon-nao-lida)/0.16)] text-[rgb(var(--ramon-nao-lida-texto))]',
 };
-// Navegação do painel do lead: só ícone (nome no title/aria-label), itens
-// distribuídos por igual no topo do painel. Ativo = pílula translúcida azul.
-export const NAV_ICONE =
-  'flex flex-1 min-w-0 items-center justify-center rounded-lg py-2';
-export const NAV_ICONE_ATIVO = TOM.blue;
-export const NAV_ICONE_INATIVO =
-  'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12';
-
 // Aviso em bloco (dentro ou fora de cartão): fundo translúcido, sem borda.
 export const AVISO = 'rounded-lg px-3 py-2 text-xs';
 
@@ -155,6 +147,17 @@ export const FOCO_ANEL =
 
 // Aba da página da Intranet (declarada aqui por causa do FOCO_ANEL, acima).
 export const ABA_PAGINA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5 ${FOCO_ANEL}`;
+
+// Barra de ícones do painel do lead (48): aba 32, ativa rebaixada, "fora" apagada
+// no lugar (aria-disabled, sem hover). Depois de FOCO_ANEL (template string).
+export const NAV_ICONE = `relative grid size-8 shrink-0 place-items-center rounded-lg ${FOCO_ANEL}`;
+export const NAV_ICONE_ATIVO = 'bg-n-sunken text-n-slate-12';
+export const NAV_ICONE_INATIVO = 'text-n-slate-10 hover:bg-n-hover';
+export const NAV_ICONE_FORA = 'cursor-default text-n-slate-10 opacity-40';
+
+// Bloco do esqueleto de carregamento (pulsa; parado em reduced motion).
+export const ESQUELETO =
+  'block rounded bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';
 
 // Menu lateral (Conversas e Intranet): item, ícone, título de grupo, contador.
 // Vêm DEPOIS de FOCO_ANEL (template string avalia na carga do módulo).

@@ -391,3 +391,8 @@
   border: 1px solid rgb(var(--border-strong));
   color: rgb(var(--slate-12));
 }
+
+// Painel do lead: tooltip estreita da aba apagada (o floating-vue põe a largura no .v-popper__inner).
+.ramon-tooltip-estreita.v-popper--theme-tooltip .v-popper__inner {
+  max-width: 160px;
+}
