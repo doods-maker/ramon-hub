@@ -380,6 +380,7 @@ Rails.application.routes.draw do
           resources :ramon_conteudo_teses, only: [:index, :create, :update, :destroy], controller: 'ramon_conteudo_teses'
           resources :ramon_planner, only: [:index], controller: 'ramon_planner' do
             collection do
+              get :instagram
               post :vincular
               post :desvincular
               post :eventos, action: :criar_evento

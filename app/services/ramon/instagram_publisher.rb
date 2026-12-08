@@ -55,6 +55,12 @@ class Ramon::InstagramPublisher
     Array(get('me/media', fields: 'id,permalink', limit: 50)['data']).find { |m| normalizar_link(m['permalink']) == alvo }&.dig('id')
   end
 
+  # Últimos posts do feed (Grid do Planner, Ramon::InstagramFeed).
+  def recentes(limite)
+    campos = 'id,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count'
+    Array(get('me/media', fields: campos, limit: limite)['data'])
+  end
+
   def permalink(media_id)
     get(media_id, fields: 'permalink')['permalink']
   rescue StandardError

@@ -3415,7 +3415,14 @@
       "GRID": {
         "PLANEJADA": "planejada",
         "VAZIO": "Nenhuma peça neste período.",
-        "ABRIR_POST": "Abrir o post no Instagram"
+        "ABRIR_POST": "Abrir o post no Instagram",
+        "OPCOES": "{n} opções",
+        "NAO_CONECTADO": "Instagram não conectado: os posts reais aparecem aqui quando o token for colado no Super Admin (Instagram).",
+        "ERRO": "Não deu para ler o Instagram agora: {motivo}",
+        "CURTIDAS": "Curtidas",
+        "COMENTARIOS": "Comentários",
+        "ALCANCE": "Alcance",
+        "SALVOS": "Salvamentos"
       },
       "MES_ANTERIOR": "Mês anterior",
       "MES_PROXIMO": "Próximo mês",

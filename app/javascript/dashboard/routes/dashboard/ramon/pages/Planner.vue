@@ -68,6 +68,28 @@ watch(alvo, a => {
   }
 });
 
+// Feed real do Instagram para o Grid: busca ao entrar no Grid (o servidor guarda 15 min); deu certo uma vez,
+// não busca de novo; com erro, tenta outra vez na próxima entrada.
+const instagram = ref(null);
+let buscandoInstagram = false;
+const carregarInstagram = async () => {
+  if (buscandoInstagram || (instagram.value && !instagram.value.erro)) return;
+  buscandoInstagram = true;
+  try {
+    const { data } = await RamonPlannerAPI.instagram();
+    instagram.value = data;
+  } catch (e) {
+    instagram.value = {
+      conectado: true,
+      erro: mensagemErro(e, t('RAMON.PLANNER.LOAD_ERROR')),
+      posts: [],
+    };
+  } finally {
+    buscandoInstagram = false;
+  }
+};
+watch(visao, v => v === 'grid' && carregarInstagram(), { immediate: true });
+
 const periodo = computed(() => periodoDaVisao(visao.value, ancora.value));
 const titulo = computed(() => {
   if (visao.value === 'semana') {
@@ -270,6 +292,7 @@ onMounted(() => {
       v-else-if="visao === 'grid' && dados"
       :dias="dados.dias"
       :hoje="hoje"
+      :instagram="instagram"
       @abrir="alvo = $event"
     />
     <div

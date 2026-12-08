@@ -164,32 +164,71 @@ export const hojeBr = () =>
 // Prévia do grid do Instagram, data mais nova primeiro: publicadas + planejadas (o que vem: data de hoje em diante
 // e fora de rascunho/reprovada/falhou). Sem trial reel, que só não seguidores veem.
 // A data é a do agendamento (dia de São Paulo); sem ela, a do dia em que a peça está.
-const FORA_DO_GRID = ['rascunho', 'reprovado', 'falhou'];
-export const gradeInstagram = (dias, hoje = hojeBr()) =>
-  dias
-    .flatMap(d =>
-      [...d.slots.map(s => s.peca), ...d.avulsas]
-        .filter(
-          p =>
-            p && p.formato !== 'trial_reel' && !(p.tipo === 'reel' && p.trial)
-        )
-        .map(peca => ({
-          peca,
-          quando: peca.agendado_para || d.data,
-          dia: peca.agendado_para
-            ? new Date(peca.agendado_para).toLocaleDateString('en-CA', {
-                timeZone: 'America/Sao_Paulo',
-              })
-            : d.data,
-        }))
-        .filter(
-          ({ peca, dia }) =>
-            peca.status === 'publicado' ||
-            (!FORA_DO_GRID.includes(peca.status) && dia >= hoje)
-        )
-    )
-    .sort((a, b) => (a.quando < b.quando ? 1 : -1))
-    .map(({ peca }) => ({ peca, planejada: peca.status !== 'publicado' }));
+// Grid: o que vem (horários de dia >= hoje, tracejados: rascunho com opções, peça em andamento ou horário vazio)
+// sobre o feed (publicadas pelo hub + posts reais do Instagram, sem repetir o mesmo post). Trial Reel e Story não
+// vão ao feed. Mais nova no topo. Cada célula: { id, tipo: 'peca'|'slot'|'post', quando, planejada, opcoes, ... }.
+const FORA_DO_FEED = ['trial_reel', 'story'];
+const AVULSA_FORA = ['rascunho', 'reprovado', 'falhou'];
+const SLOT_VAZIO = ['reprovado', 'falhou']; // peça que não vai ao ar: o horário volta a ser buraco
+// Mesmo post com link diferente (/p/ × /reel/, www, ?igsh=): compara pelo código do post.
+const codigoDoPost = link =>
+  (link || '').match(/\/(?:p|reel|tv)\/([^/?#]+)/)?.[1] || link || '';
+export const diaSp = iso =>
+  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const meioDia = data => `${data}T12:00:00-03:00`; // data sem hora ordena como o horário da grade
+const vaiAoFeed = p =>
+  !FORA_DO_FEED.includes(p.formato) && !(p.tipo === 'reel' && p.trial);
+
+export const gradeInstagram = (dias, hoje = hojeBr(), posts = []) => {
+  const feed = new Map(posts.map(p => [codigoDoPost(p.permalink), p]));
+  const casados = new Set();
+  const celula = (tipo, quando, dados) => ({
+    id: `${tipo}-${(dados.peca || dados.slot || dados.post).id}`,
+    tipo,
+    quando,
+    planejada: tipo !== 'post' && dados.peca?.status !== 'publicado',
+    opcoes: 0,
+    ...dados,
+  });
+  const publicada = (peca, quando) => {
+    const codigo = peca.permalink && codigoDoPost(peca.permalink);
+    const post = codigo ? feed.get(codigo) : undefined;
+    if (post) casados.add(post);
+    return celula('peca', quando, { peca, post });
+  };
+  const doHorario = (dia, s) => {
+    const peca =
+      s.peca && !SLOT_VAZIO.includes(s.peca.status) && vaiAoFeed(s.peca)
+        ? s.peca
+        : null;
+    const quando = peca?.agendado_para || s.inicio;
+    if (peca?.status === 'publicado') return publicada(peca, quando);
+    if (dia.data < hoje) return null;
+    return peca
+      ? celula('peca', quando, { peca, opcoes: opcoesDoSlot(s) })
+      : celula('slot', quando, { slot: s });
+  };
+  const daAvulsa = (dia, peca) => {
+    const quando = peca.agendado_para || meioDia(dia.data);
+    if (peca.status === 'publicado') return publicada(peca, quando);
+    const data = peca.agendado_para ? diaSp(peca.agendado_para) : dia.data;
+    return AVULSA_FORA.includes(peca.status) || data < hoje
+      ? null
+      : celula('peca', quando, { peca });
+  };
+  const doHub = dias.flatMap(dia => [
+    ...dia.slots
+      .filter(s => !FORA_DO_FEED.includes(s.formato))
+      .map(s => doHorario(dia, s)),
+    ...dia.avulsas.filter(vaiAoFeed).map(p => daAvulsa(dia, p)),
+  ]);
+  const soNoInstagram = posts
+    .filter(p => !casados.has(p))
+    .map(post => celula('post', post.quando, { post }));
+  return [...doHub.filter(Boolean), ...soNoInstagram].sort(
+    (a, b) => new Date(b.quando) - new Date(a.quando)
+  );
+};
 
 // Horário sem peça: o tema vira título do cartão (a "Pauta livre" não diz nada).
 export const tituloDoSlot = slot => {
