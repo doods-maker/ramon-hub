@@ -122,6 +122,14 @@ RSpec.describe 'Ramon::PrioridadeUnica::Alinhamento' do
 
     def quadros_de(user) = user.reload.ui_settings['ramon_lead_boards']
 
+    # Quantas vezes o bloco conferiu no banco se um id de lead_priorities existe (o exists? do destino do filtro). Pelo SQL,
+    # e não espiando LeadPriority.unscoped: a associação account.lead_priorities também passa por ele.
+    def consultas_de_existencia(&)
+      sqls = []
+      ActiveSupport::Notifications.subscribed(->(*, payload) { sqls << payload[:sql] }, 'sql.active_record', &)
+      sqls.grep(/SELECT 1 AS one FROM "lead_priorities"/).size
+    end
+
     it 'converte pelo peso e mantém os outros filtros, o resto do quadro e o resto dos ui_settings' do
       quadro = { 'id' => 1, 'name' => 'Quentes', 'color' => 'red', 'groupBy' => 'priority',
                  'filters' => { 'leadPriorityId' => alta_id.to_s, 'agentId' => 3, 'q' => 'ana' } }
@@ -141,7 +149,8 @@ RSpec.describe 'Ramon::PrioridadeUnica::Alinhamento' do
     it 'id de prioridade que não existe mais: descarta só esse filtro e loga' do
       allow(Rails.logger).to receive(:warn)
       usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 9, 'filters' => { 'leadPriorityId' => '999999', 'source' => 'lp-meta' } }] })
-      r = described_class.alinhar!(account, aplicar: true)
+      r = nil
+      expect(consultas_de_existencia { r = described_class.alinhar!(account, aplicar: true) }).to eq(1)
       expect([quadros_de(usuario).first['filters'], r[:filtros_descartados]]).to eq([{ 'source' => 'lp-meta' }, 1])
       expect(Rails.logger).to have_received(:warn).with(/quadro 9/)
     end
@@ -155,12 +164,11 @@ RSpec.describe 'Ramon::PrioridadeUnica::Alinhamento' do
 
     it 'leadPriorityId que não é texto nem número: descarta com log, sem consultar o banco' do
       allow(Rails.logger).to receive(:warn)
-      allow(LeadPriority).to receive(:unscoped).and_call_original
       usuario.update!(ui_settings: { 'ramon_lead_boards' => [{ 'id' => 4, 'filters' => { 'leadPriorityId' => { 'x' => 1 }, 'q' => 'ana' } }] })
-      r = described_class.alinhar!(account, aplicar: true)
+      r = nil
+      expect(consultas_de_existencia { r = described_class.alinhar!(account, aplicar: true) }).to eq(0)
       expect([quadros_de(usuario).first['filters'], r[:filtros_descartados]]).to eq([{ 'q' => 'ana' }, 1])
       expect(Rails.logger).to have_received(:warn).with(/quadro 4/)
-      expect(LeadPriority).not_to have_received(:unscoped)
     end
 
     it 'id da lista de OUTRA conta fica intocado: nem converte nem descarta (o rake daquela conta converte)' do
