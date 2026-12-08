@@ -91,7 +91,7 @@ RSpec.describe Ramon::Roteiro, '.reabrir' do
     expect(lead.reload.lost_at).to be_present
     expect(conversation.reload.custom_attributes['ia_pausa']).to eq('pausada')
 
-    lead.update!(lead_stage: account.lead_stages.find_by!(name: 'Reunião agendada'))
+    lead.update!(lead_stage: account.lead_stages.find_by!(label: 'fase-negociacao'))
 
     expect(conversation.reload.custom_attributes).not_to have_key('ia_pausa')
     expect(Ramon::PerfilIa.de(conversation).estado).to eq(:rascunho)

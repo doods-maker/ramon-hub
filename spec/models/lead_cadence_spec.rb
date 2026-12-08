@@ -11,7 +11,7 @@ RSpec.describe Lead do
       lead = create(:lead, account: account, lead_stage: active_stage)
       original = lead.stage_entered_at
       travel_to(1.hour.from_now) do
-        lead.update!(lead_stage: account.lead_stages.find_by(name: 'Reunião agendada'))
+        lead.update!(lead_stage: account.lead_stages.find_by(label: 'fase-negociacao'))
         expect(lead.stage_entered_at).to be > original
       end
     end
@@ -47,7 +47,7 @@ RSpec.describe Lead do
     end
 
     it 'is false when the stage has no stalled_after_days' do
-      stage = account.lead_stages.find_by(name: 'Reunião agendada')
+      stage = account.lead_stages.find_by(label: 'fase-negociacao').tap { |s| s.update!(stalled_after_days: nil) }
       lead = create(:lead, account: account, lead_stage: stage)
       lead.update!(stage_entered_at: 30.days.ago)
       expect(lead.stalled?).to be(false)

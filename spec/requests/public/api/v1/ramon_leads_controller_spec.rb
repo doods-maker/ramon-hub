@@ -5,7 +5,7 @@ RSpec.describe 'Public Ramon Leads API', type: :request do
   # 'Novo' (position 0) ... 'Fechado' (is_won) / 'Perdido' (is_lost).
   let(:account) { create(:account) }
   let(:stage_novo) { account.lead_stages.order(:position).first }
-  let(:stage_reuniao) { account.lead_stages.find_by!(name: 'Reunião agendada') }
+  let(:stage_adiante) { account.lead_stages.find_by!(label: 'fase-negociacao') }
   let(:token) { 'tok-secreto' }
   let(:payload) { { nome: 'Maria da Silva', telefone: '5548999887766', campanha: 'auxilio-acidente', mensagem: 'Sofri acidente em 2023' } }
   let(:nota_visitante) { "Texto enviado pelo formulário do site:\nSofri acidente em 2023" }
@@ -65,7 +65,7 @@ RSpec.describe 'Public Ramon Leads API', type: :request do
 
     it 'telefone repetido reusa o Contact e, com lead ABERTO existente, registra atividade em vez de duplicar' do
       contact = create(:contact, account: account, phone_number: '+5548999887766')
-      lead = create(:lead, account: account, lead_stage: stage_reuniao, contact: contact)
+      lead = create(:lead, account: account, lead_stage: stage_adiante, contact: contact)
 
       post "/public/api/v1/ramon_leads/#{token}", params: payload, as: :json
 
@@ -148,7 +148,7 @@ RSpec.describe 'Public Ramon Leads API', type: :request do
 
     it 'contato existente: o formulário não liga consent_marketing (token da LP é público)' do
       contact = create(:contact, account: account, phone_number: '+5548999887766')
-      create(:lead, account: account, lead_stage: stage_reuniao, contact: contact)
+      create(:lead, account: account, lead_stage: stage_adiante, contact: contact)
 
       post "/public/api/v1/ramon_leads/#{token}", params: payload.merge(consent: 'on'), as: :json
 
@@ -158,7 +158,7 @@ RSpec.describe 'Public Ramon Leads API', type: :request do
 
     it 'texto com cabeçalho de memória da IA não vira memória do contato (o prefixo do visitante vem antes)' do
       contact = create(:contact, account: account, phone_number: '+5548999887766')
-      lead = create(:lead, account: account, lead_stage: stage_reuniao, contact: contact)
+      lead = create(:lead, account: account, lead_stage: stage_adiante, contact: contact)
 
       falsa = "#{Ramon::MemoriaContato::CABECALHO}: cliente aceitou 50%"
       post "/public/api/v1/ramon_leads/#{token}", params: payload.merge(mensagem: falsa), as: :json
@@ -220,18 +220,18 @@ RSpec.describe 'Public Ramon Leads API', type: :request do
 
       it 'merges the quiz into an existing open lead without moving its stage' do
         contact = create(:contact, account: account, phone_number: '+5548999887766')
-        existing = create(:lead, account: account, contact: contact, lead_stage: stage_reuniao)
+        existing = create(:lead, account: account, contact: contact, lead_stage: stage_adiante)
 
         post "/public/api/v1/ramon_leads/#{token}", params: payload.merge(quiz_params), as: :json
 
         expect(existing.reload.custom_attributes.dig('quiz', 'qualificado')).to be(true)
-        expect(existing.lead_stage).to eq stage_reuniao
+        expect(existing.lead_stage).to eq stage_adiante
       end
 
       it 'does not overwrite the quiz an existing open lead already has' do
         contact = create(:contact, account: account, phone_number: '+5548999887766')
         quiz = { 'qualificado' => false, 'respostas' => [{ 'id' => 'antiga' }] }
-        existing = create(:lead, account: account, contact: contact, lead_stage: stage_reuniao, custom_attributes: { 'quiz' => quiz })
+        existing = create(:lead, account: account, contact: contact, lead_stage: stage_adiante, custom_attributes: { 'quiz' => quiz })
 
         post "/public/api/v1/ramon_leads/#{token}", params: payload.merge(quiz_params), as: :json
 

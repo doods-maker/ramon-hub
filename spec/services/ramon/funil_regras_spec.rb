@@ -2,27 +2,20 @@ require 'rails_helper'
 
 RSpec.describe Ramon::FunilRegras do
   let(:account) { create(:account) }
-  let(:lead) { create(:lead, account: account, lead_stage: account.lead_stages.find_by(label: 'fase-reuniao-realizada')) }
+  let(:lead) { create(:lead, account: account, lead_stage: account.lead_stages.find_by(label: 'fase-qualificacao')) }
 
   let(:assinatura) { account.lead_stages.find_by!(label: 'fase-assinatura') }
 
   def ligar(peca, modo = 'on') = Ramon::FunilAutomatico.mudar!(account, peca, modo)
 
   describe '.contrato_criado' do
-    it 'com a peça on leva de Reunião realizada a Assinatura e registra' do
+    it 'com a peça on leva de Qualificação a Assinatura e registra' do
       ligar('zapsign_negociacao')
 
       described_class.contrato_criado(lead)
 
       expect(lead.reload.lead_stage.label).to eq('fase-assinatura')
       expect(FunilAcao.last).to have_attributes(acao: 'mover_etapa', alvo: 'Assinatura', peca: 'zapsign_negociacao')
-    end
-
-    it 'leva de Qualificação a Assinatura' do
-      ligar('zapsign_negociacao')
-      lead.update!(lead_stage: account.lead_stages.find_by!(label: 'fase-qualificacao'))
-      described_class.contrato_criado(lead)
-      expect(lead.reload.lead_stage).to eq(assinatura)
     end
 
     it 'leva de Proposta a Assinatura, com o desfazer de volta a Proposta' do
@@ -46,7 +39,7 @@ RSpec.describe Ramon::FunilRegras do
       ligar('zapsign_negociacao')
       assinatura.destroy!
       expect { described_class.contrato_criado(lead) }.not_to raise_error
-      expect(lead.reload.lead_stage.label).to eq('fase-reuniao-realizada')
+      expect(lead.reload.lead_stage.label).to eq('fase-qualificacao')
       expect(FunilAcao.count).to eq(0)
     end
 
@@ -75,7 +68,7 @@ RSpec.describe Ramon::FunilRegras do
     it 'com a peça off não muda nada' do
       described_class.contrato_criado(lead)
 
-      expect(lead.reload.lead_stage.label).to eq('fase-reuniao-realizada')
+      expect(lead.reload.lead_stage.label).to eq('fase-qualificacao')
       expect(FunilAcao.count).to eq(0)
     end
   end
