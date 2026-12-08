@@ -37,6 +37,16 @@ describe('CapaPrevista', () => {
     expect(el.attributes('alt')).toBe('G');
   });
 
+  it('capa real pequena (título já ao lado): alt vazio', () => {
+    const el = capa({
+      gancho: 'G',
+      formato: 'carrossel',
+      capa: 'c.jpg',
+      tamanho: 'mini',
+    });
+    expect(el.attributes('alt')).toBe('');
+  });
+
   it('mini e opcao: só fundo + ícone, no tamanho pedido', () => {
     const mini = capa({ gancho: 'G', formato: 'reel', tamanho: 'mini' });
     expect(mini.text()).toBe('');

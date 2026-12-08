@@ -163,13 +163,15 @@ export const opcoesDoSlot = s => (s.opcoes?.length >= 2 ? s.opcoes.length : 0);
 
 // Bolinha de status do Mês: âmbar = opções para escolher, verde (teal, o sucesso do hub) = aprovada/agendada/
 // publicada; os demais pelo tom do status (tomStatus). Roteiro a aprovar (roxo) fica no SeloRoteiro.
+// Bate com a legenda do Mês: âmbar = opções para escolher, roxo = roteiro a aprovar, verde = aprovada em diante
+// (montando, montado, agendada, publicando, publicada); vermelho só para falhou.
 const PONTO_STATUS = {
   aprovado: 'bg-n-teal-9',
+  montando: 'bg-n-teal-9',
+  montado: 'bg-n-teal-9',
   agendado: 'bg-n-teal-9',
+  publicando: 'bg-n-teal-9',
   publicado: 'bg-n-teal-9',
-  montado: 'bg-n-amber-9',
-  publicando: 'bg-n-amber-9',
-  montando: 'bg-n-iris-9',
   falhou: 'bg-n-ruby-9',
 };
 export const pontoDoSlot = s =>

@@ -35,7 +35,7 @@ const icone = computed(() => tom.value.icone);
     data-testid="capa-prevista"
     :data-tamanho="tamanho"
     :src="capa"
-    :alt="gancho"
+    :alt="tamanho === 'grande' ? gancho : ''"
     :class="TAMANHO[tamanho]"
     class="flex-none object-cover"
   />
