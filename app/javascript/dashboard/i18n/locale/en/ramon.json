@@ -1025,6 +1025,17 @@
       }
     },
     "CONTEUDO": {
+      "PREVIA": {
+        "CARD": "Card {n} · {tipo}",
+        "CAPA": "Cover",
+        "TEXTO": "Text",
+        "LISTA": "List",
+        "CONTRASTE": "Contrast",
+        "NUMEROS": "Numbers",
+        "FECHAMENTO": "Closing",
+        "ESTATICO": "Static",
+        "OUTROS": "Other"
+      },
       "COM_ERRO": "Has an error — open to see",
       "TITLE": "Instagram content",
       "LOAD_ERROR": "Could not load posts",
@@ -3258,6 +3269,9 @@
       "SEM_DATA_AJUDA": "Approved topic with no slot. Drag it to a dashed slot of the same format.",
       "IDEIA_ENVIADA": "Idea sent to the Topics tab",
       "VAZIO_HORA": "empty · {hora}",
+      "ROTEIRO_A_APROVAR": "Script to approve",
+      "ROTEIRO_APROVADO": "Script approved",
+      "ROTEIRO_GRAVADO": "Recorded",
       "STORY": "Story {hora} · {status}",
       "FORMATO_ERRADO": "That post is a different format — drop it on a {formato} slot.",
       "OUTRAS": "Other posts",

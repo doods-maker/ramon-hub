@@ -10,11 +10,14 @@ import {
   horaBr,
   notasDoSlot,
   opcoesDoSlot,
+  estadoRoteiro,
   rotuloStatus,
+  tituloDoSlot,
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
 import SeloNotas from './SeloNotas.vue';
+import SeloRoteiro from './SeloRoteiro.vue';
 
 const props = defineProps({
   dias: { type: Array, default: () => [] },
@@ -37,6 +40,8 @@ const linhas = computed(() =>
       hora: horaBr(s.inicio),
       formato: s.formato,
       peca: s.peca,
+      titulo: tituloDoSlot(s),
+      roteiro: estadoRoteiro(s),
       ...notasDoSlot(s),
       opcoes: opcoesDoSlot(s),
       alvo: alvoDoSlot(s),
@@ -119,9 +124,14 @@ const COLUNAS = ['DIA', 'HORA', 'FORMATO', 'TEMA', 'STATUS'];
               class="text-left"
               :class="l.peca ? 'text-n-slate-12' : 'italic text-n-slate-10'"
             >
-              {{ l.peca ? l.peca.gancho : t('RAMON.PLANNER.LISTA.VAZIO') }}
+              {{
+                l.peca
+                  ? l.peca.gancho
+                  : l.titulo || t('RAMON.PLANNER.LISTA.VAZIO')
+              }}
             </button>
             <span class="ms-1.5 inline-flex items-center gap-1">
+              <SeloRoteiro v-if="!l.peca" :estado="l.roteiro" />
               <SeloNotas :notas="l.notas" :novas="l.novas" :opcoes="l.opcoes" />
             </span>
           </td>

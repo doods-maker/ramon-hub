@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n';
 import { CHIP, TITULO } from '../../helpers/ui';
 import {
   TOM_FORMATO,
-  horaBr,
   mostraStory,
   notasDoSlot,
   opcoesDoSlot,
@@ -17,6 +16,7 @@ import {
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
 import SeloNotas from './SeloNotas.vue';
+import TituloSlot from './TituloSlot.vue';
 import { useSlotsDoDia } from './useSlotsDoDia';
 
 const props = defineProps({
@@ -157,9 +157,7 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
             <span v-if="s.peca" class="text-n-slate-12">
               {{ s.peca.gancho }}
             </span>
-            <span v-else class="text-n-slate-10">
-              {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) }) }}
-            </span>
+            <TituloSlot v-else :horario="s" vazio-com-hora />
           </button>
           <span
             v-if="mostraStory(s)"

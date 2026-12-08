@@ -157,3 +157,19 @@ describe('SlotPainel', () => {
     expect(cor('marcar-gravado')).not.toMatch(/bg-n-brand|teal/);
   });
 });
+
+describe('SlotPainel Esc e data', () => {
+  it('Esc emite close', () => {
+    const w = montar();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(w.emitted('close')).toHaveLength(1);
+    w.unmount();
+  });
+
+  it('data sem capitalize, com 1ª letra maiúscula', () => {
+    const w = montar({ horario: slot({ inicio: '2027-01-11T15:00:00Z' }) });
+    const p = w.find('header p');
+    expect(p.classes()).not.toContain('capitalize');
+    expect(p.text()).toMatch(/^Segunda-feira, 11 de janeiro de 2027/);
+  });
+});

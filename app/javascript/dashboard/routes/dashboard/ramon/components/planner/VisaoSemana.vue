@@ -18,6 +18,7 @@ import {
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
 import SeloNotas from './SeloNotas.vue';
+import TituloSlot from './TituloSlot.vue';
 import { useSlotsDoDia } from './useSlotsDoDia';
 
 const props = defineProps({
@@ -133,6 +134,7 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
             {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) }) }}
             · {{ rotuloFormato(t, s.formato) }}
           </span>
+          <TituloSlot :horario="s" />
           <span class="text-n-slate-10">
             {{ t('RAMON.PLANNER.SEMANA.BURACO') }}
           </span>

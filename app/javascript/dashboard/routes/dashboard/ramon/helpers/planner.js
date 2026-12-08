@@ -190,3 +190,15 @@ export const gradeInstagram = (dias, hoje = hojeBr()) =>
     )
     .sort((a, b) => (a.quando < b.quando ? 1 : -1))
     .map(({ peca }) => ({ peca, planejada: peca.status !== 'publicado' }));
+
+// Horário sem peça: o tema vira título do cartão (a "Pauta livre" não diz nada).
+export const tituloDoSlot = slot => {
+  const tema = (slot?.tema || '').trim();
+  return tema && tema !== 'Pauta livre' ? tema : null;
+};
+
+export const estadoRoteiro = slot => {
+  if (slot?.gravado) return 'gravado';
+  if (!slot?.roteiro?.trim()) return null;
+  return slot.roteiro_aprovado ? 'aprovado' : 'a_aprovar';
+};

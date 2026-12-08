@@ -16,6 +16,8 @@ import {
   gradeInstagram,
   formatarQuando,
   opcoesDoSlot,
+  tituloDoSlot,
+  estadoRoteiro,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -213,5 +215,26 @@ describe('planner', () => {
     expect(formatarQuando('2026-12-10T15:00:00Z')).toMatch(
       /^10\/12\/2026,? 12:00$/
     );
+  });
+});
+
+describe('titulo e estado do roteiro do horario', () => {
+  it('tituloDoSlot devolve o tema, exceto vazio ou Pauta livre', () => {
+    expect(tituloDoSlot({ tema: 'BPC' })).toBe('BPC');
+    expect(tituloDoSlot({ tema: 'Pauta livre' })).toBeNull();
+    expect(tituloDoSlot({ tema: '  ' })).toBeNull();
+    expect(tituloDoSlot({})).toBeNull();
+  });
+
+  it('estadoRoteiro: gravado > aprovado > a_aprovar > null', () => {
+    expect(estadoRoteiro({ gravado: true, roteiro_aprovado: true })).toBe(
+      'gravado'
+    );
+    expect(estadoRoteiro({ roteiro: 'x', roteiro_aprovado: true })).toBe(
+      'aprovado'
+    );
+    expect(estadoRoteiro({ roteiro: 'x' })).toBe('a_aprovar');
+    expect(estadoRoteiro({ roteiro: ' ' })).toBeNull();
+    expect(estadoRoteiro({})).toBeNull();
   });
 });

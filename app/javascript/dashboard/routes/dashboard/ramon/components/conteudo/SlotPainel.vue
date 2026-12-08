@@ -3,6 +3,7 @@
 // aprova o roteiro e marca como gravado; a advogada só lê.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onKeyStroke } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonCalendarioAPI from 'dashboard/api/ramonCalendario';
@@ -27,6 +28,7 @@ const props = defineProps({
 const emit = defineEmits(['changed', 'close']);
 
 const { t } = useI18n();
+onKeyStroke('Escape', () => emit('close'));
 const ocupado = ref(false);
 const form = ref({});
 // Só reinicia ao trocar de horário: recarregar o mesmo (depois de salvar) não apaga o que está sendo digitado.
@@ -44,13 +46,14 @@ watch(
   { immediate: true }
 );
 
-const quando = computed(() =>
-  new Date(props.horario.inicio).toLocaleString('pt-BR', {
+const quando = computed(() => {
+  const texto = new Date(props.horario.inicio).toLocaleString('pt-BR', {
     dateStyle: 'full',
     timeStyle: 'short',
     timeZone: 'America/Sao_Paulo',
-  })
-);
+  });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+});
 const formato = f => rotuloFormato(t, f);
 const semRoteiro = computed(() => !form.value.roteiro.trim());
 
@@ -96,7 +99,7 @@ const gravar = () =>
         <h2 class="text-lg font-semibold leading-snug text-n-slate-12">
           {{ horario.tema || formato(horario.formato) }}
         </h2>
-        <p class="text-xs capitalize text-n-slate-10">{{ quando }}</p>
+        <p class="text-xs text-n-slate-10">{{ quando }}</p>
         <span
           v-if="horario.editado"
           data-testid="editado"
