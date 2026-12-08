@@ -22,6 +22,17 @@ RSpec.describe 'Ramon andamento da conversa API', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'cliente: agente sem acesso à caixa dá 401' do
+    ler("#{base}/cliente")
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'cliente: caixa comercial dá 404, mesmo admin' do
+    inbox.update!(portaria_enabled: false)
+    ler("#{base}/cliente", admin)
+    expect(response).to have_http_status(:not_found)
+  end
+
   context 'with acesso à caixa' do
     before { create(:inbox_member, inbox: inbox, user: agente) }
 
@@ -66,6 +77,33 @@ RSpec.describe 'Ramon andamento da conversa API', type: :request do
       allow(Ramon::Andamento).to receive(:buscar_clientes).with('maria').and_return(lista)
       ler("#{base}/clientes?q=maria")
       expect(response.parsed_body).to eq('clientes' => [{ 'id' => 1, 'nome' => 'MARIA DA SILVA', 'cidade' => 'TUBARÃO' }])
+    end
+
+    it 'cliente: repassa o resultado do Ramon::ClienteDaConversa', :aggregate_failures do
+      allow(Ramon::ClienteDaConversa).to receive(:consultar)
+        .and_return({ situacao: 'fora_do_expediente', cliente: nil, processos: [], atualizado_em: nil, em_cache: false })
+      ler("#{base}/cliente")
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('situacao' => 'fora_do_expediente', 'cliente' => nil, 'processos' => [],
+                                         'atualizado_em' => nil, 'em_cache' => false)
+      expect(Ramon::ClienteDaConversa).to have_received(:consultar).with(conversa, customer_id: nil)
+    end
+
+    it 'cliente: customer_id numérico vai como Integer; lixo vira nil' do
+      allow(Ramon::ClienteDaConversa).to receive(:consultar).and_return({ situacao: 'escolher' })
+      ler("#{base}/cliente?customer_id=7")
+      ler("#{base}/cliente?customer_id=abc")
+      expect(Ramon::ClienteDaConversa).to have_received(:consultar).with(conversa, customer_id: 7).ordered
+      expect(Ramon::ClienteDaConversa).to have_received(:consultar).with(conversa, customer_id: nil).ordered
+    end
+
+    it 'cliente: integração com relógio fixo fora do expediente não chama o ADVBOX' do
+      travel_to(Time.zone.parse('2026-12-05 13:00:00 UTC')) do # sábado 10h SP
+        allow(Ramon::AdvboxClient).to receive(:customers)
+        ler("#{base}/cliente")
+        expect(response.parsed_body['situacao']).to eq('fora_do_expediente')
+        expect(Ramon::AdvboxClient).not_to have_received(:customers)
+      end
     end
   end
 end

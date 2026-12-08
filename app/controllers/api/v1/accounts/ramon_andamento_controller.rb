@@ -1,4 +1,5 @@
-# Botão "Andamento" da conversa da caixa do escritório: rascunho do andamento do processo (ADVBOX) e busca de cliente.
+# Botão "Andamento" da conversa da caixa do escritório: rascunho do andamento do processo (ADVBOX), busca de cliente
+# e o painel de cliente ADVBOX (cliente).
 # :conversation_id = display_id. Só traduz HTTP; a lógica é de Ramon::Andamento.
 class Api::V1::Accounts::RamonAndamentoController < Api::V1::Accounts::BaseController
   before_action :conversa
@@ -12,6 +13,10 @@ class Api::V1::Accounts::RamonAndamentoController < Api::V1::Accounts::BaseContr
     render json: { clientes: Ramon::Andamento.buscar_clientes(params[:q].to_s) }
   rescue Ramon::AdvboxClient::UnavailableError, Ramon::AdvboxClient::RequestError
     render json: { situacao: 'advbox_fora', clientes: [] }
+  end
+
+  def cliente
+    render json: Ramon::ClienteDaConversa.consultar(@conversa, customer_id: Integer(params[:customer_id], exception: false))
   end
 
   private
