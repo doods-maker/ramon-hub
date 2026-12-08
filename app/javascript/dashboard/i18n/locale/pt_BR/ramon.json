@@ -26,6 +26,12 @@
       "MANTER_IA_DICA": "A mensagem que você envia agora sai sem tirar a IA",
       "MANTER_IA_LIGADO": "Ligado · vale só para esta mensagem"
     },
+    "FIO": {
+      "NAO_ENVIADA": "Não enviada",
+      "TENTAR_DE_NOVO": "Tentar de novo",
+      "IA": "IA",
+      "CARREGANDO": "Carregando a conversa"
+    },
     "ANDAMENTO": {
       "BOTAO": "Andamento do processo",
       "SEM_PROCESSO": "Não achei processo deste cliente no ADVBOX.",

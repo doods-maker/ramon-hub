@@ -44,7 +44,7 @@ const handleSeeOriginal = () => {
 
 <template>
   <BaseBubble
-    :class="isEquipe ? 'px-2.5 pt-1.5 pb-[5px]' : 'px-4 py-3'"
+    :class="isEquipe ? 'px-2.5 pt-1.5 pb-[5px]' : 'px-3.5 py-3'"
     data-bubble-name="text"
   >
     <!-- FORK(ramon): padding da bolha na Equipe (.bolha do mockup) -->

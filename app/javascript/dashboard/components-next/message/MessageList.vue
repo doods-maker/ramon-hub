@@ -6,7 +6,9 @@ import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import MessageApi from 'dashboard/api/inbox/message.js';
 import { useI18n } from 'vue-i18n';
-import { rotuloDia } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
+import { blocosDoFio } from 'dashboard/routes/dashboard/ramon/helpers/fio';
+import { nomesDaHora } from 'dashboard/routes/dashboard/ramon/helpers/listaConversas';
+import { PILULA_DIA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 /**
  * Props definition for the component
@@ -52,35 +54,30 @@ const allMessages = computed(() => {
 
 const currentChat = useMapGetter('getSelectedChat');
 
-// FORK(ramon): caixa Equipe: blocos por autor e dia, com separador de dia.
+// FORK(ramon): blocos por autor e dia em toda caixa, com separador de dia.
 const { t } = useI18n();
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const isEquipe = computed(
   () => !!inboxGetter.value(currentChat.value?.inbox_id)?.equipe
 );
-const rotulosDia = computed(() => {
-  if (!isEquipe.value) return [];
-  const agora = Date.now();
-  return allMessages.value.map(m => rotuloDia(m.createdAt, agora));
-});
+const blocos = computed(() => blocosDoFio(allMessages.value, Date.now()));
+const nomes = computed(() => nomesDaHora(t));
 const separadorDia = index => {
-  const rotulo = rotulosDia.value[index];
-  if (!rotulo || rotulo === rotulosDia.value[index - 1]) return null;
-  if (rotulo === 'HOJE') return t('RAMON.EQUIPE.HOJE');
-  return rotulo === 'ONTEM' ? t('RAMON.EQUIPE.ONTEM') : rotulo;
+  const { tipo, valor } = blocos.value[index]?.dia ?? {};
+  if (!tipo) return null;
+  if (tipo === 'hoje') return t('RAMON.EQUIPE.HOJE');
+  if (tipo === 'ontem') return nomes.value.ontem;
+  return tipo === 'semana' ? nomes.value.dias[valor] : valor;
 };
-const mesmoBlocoEquipe = (i, j) => {
-  const [a, b] = [allMessages.value[i], allMessages.value[j]];
-  return (
-    !!a &&
-    !!b &&
-    a.messageType === b.messageType &&
-    (a.senderId ?? a.sender?.id) === (b.senderId ?? b.sender?.id) &&
-    rotulosDia.value[i] === rotulosDia.value[j]
-  );
+const ehData = index => blocos.value[index].dia?.tipo === 'data';
+// Fora da Equipe, 16 acima e abaixo: a atividade anterior deixa 12 (mb-3), a pílula soma 4.
+const margemDoDia = index => {
+  if (isEquipe.value) return 'my-2';
+  const anterior = allMessages.value[index - 1];
+  return anterior?.messageType === MESSAGE_TYPES.ACTIVITY
+    ? 'mt-1 mb-4'
+    : 'mb-4';
 };
-const primeiroDoAutor = index =>
-  isEquipe.value && !mesmoBlocoEquipe(index - 1, index);
 
 // Cache for fetched reply messages to avoid duplicate API calls
 const fetchedReplyMessages = reactive(new Map());
@@ -123,46 +120,6 @@ const fetchReplyMessage = async (messageId, conversationId) => {
 };
 
 /**
- * Determines if a message should be grouped with the next message
- * @param {Number} index - Index of the current message
- * @param {Array} searchList - Array of messages to check
- * @returns {Boolean} - Whether the message should be grouped with next
- */
-const shouldGroupWithNext = (index, searchList) => {
-  if (index === searchList.length - 1) return false;
-
-  const current = searchList[index];
-  const next = searchList[index + 1];
-
-  if (next.status === 'failed') return false;
-
-  const nextSenderId = next.senderId ?? next.sender?.id;
-  const currentSenderId = current.senderId ?? current.sender?.id;
-  const hasSameSender = nextSenderId === currentSenderId;
-
-  const nextMessageType = next.messageType;
-  const currentMessageType = current.messageType;
-
-  const areBothTemplates =
-    nextMessageType === MESSAGE_TYPES.TEMPLATE &&
-    currentMessageType === MESSAGE_TYPES.TEMPLATE;
-
-  if (!hasSameSender || areBothTemplates) return false;
-
-  if (currentMessageType !== nextMessageType) return false;
-
-  // Check if messages are in the same minute by rounding down to nearest minute
-  return Math.floor(next.createdAt / 60) === Math.floor(current.createdAt / 60);
-};
-
-// FORK(ramon): na Equipe o bloco é por autor e dia; fora dela, a regra nativa.
-const agruparComProxima = index =>
-  isEquipe.value
-    ? allMessages.value[index + 1]?.status !== 'failed' &&
-      mesmoBlocoEquipe(index, index + 1)
-    : shouldGroupWithNext(index, allMessages.value);
-
-/**
  * Gets the message that was replied to
  * @param {Object} parentMessage - The message containing the reply reference
  * @returns {Object|null} - The message being replied to, or null if not found
@@ -202,18 +159,23 @@ const getInReplyToMessage = parentMessage => {
 </script>
 
 <template>
-  <ul class="px-4 bg-n-surface-1" :class="{ 'md:px-[8%]': isEquipe }">
-    <!-- FORK(ramon): na Equipe, a mesma margem da caixa de escrever (.reply-box--equipe) -->
+  <ul
+    class="px-4 bg-n-surface-1"
+    :class="isEquipe ? 'md:px-[8%]' : 'md:px-[max(1rem,calc((100%-728px)/2))]'"
+  >
+    <!-- FORK(ramon): Equipe = mesma margem da caixa de escrever; as outras, fio de 760 centrado -->
     <slot name="beforeAll" />
     <template v-for="(message, index) in allMessages" :key="message.id">
-      <!-- FORK(ramon): separador de dia, só na Equipe -->
+      <!-- FORK(ramon): separador de dia, em toda caixa -->
       <li
         v-if="separadorDia(index)"
-        class="flex justify-center my-2 list-none"
+        class="flex justify-center list-none"
+        :class="margemDoDia(index)"
         data-testid="equipe-dia"
       >
         <span
-          class="px-2.5 py-[3px] text-[11px] rounded-lg text-n-slate-11 bg-n-slate-3"
+          class="text-n-slate-11"
+          :class="[PILULA_DIA, { 'font-mono tabular-nums': ehData(index) }]"
         >
           {{ separadorDia(index) }}
         </span>
@@ -228,8 +190,8 @@ const getInReplyToMessage = parentMessage => {
         :inbox-id="message.inboxId ?? currentChat?.inbox_id"
         :is-email-inbox="isAnEmailChannel"
         :in-reply-to="getInReplyToMessage(message)"
-        :group-with-next="agruparComProxima(index)"
-        :primeiro-do-autor="primeiroDoAutor(index)"
+        :group-with-next="blocos[index].agruparComProxima"
+        :primeiro-do-autor="blocos[index].primeiroDoAutor"
         :inbox-supports-reply-to="inboxSupportsReplyTo"
         :current-user-id="currentUserId"
         data-clarity-mask="True"

@@ -26,6 +26,12 @@
       "MANTER_IA_DICA": "The message you send now goes out without removing the AI",
       "MANTER_IA_LIGADO": "On · applies to this message only"
     },
+    "FIO": {
+      "NAO_ENVIADA": "Not sent",
+      "TENTAR_DE_NOVO": "Try again",
+      "IA": "AI",
+      "CARREGANDO": "Loading conversation"
+    },
     "ANDAMENTO": {
       "BOTAO": "Case progress",
       "SEM_PROCESSO": "Could not find a case for this client in ADVBOX.",

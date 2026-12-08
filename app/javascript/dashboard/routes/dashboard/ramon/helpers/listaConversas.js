@@ -23,18 +23,38 @@ export const nomesDaHora = t => ({
   ],
 });
 
-// Hora da linha: hoje "HH:mm"; ontem; 2 a 6 dias atrás o dia da semana; 7+ "dd/MM".
-// ponytail: "Seg" = últimos 6 dias, como o WhatsApp (Eduardo confirma no print)
-export const horaDaLista = (segundos, agoraMs, nomes) => {
+// Dias de calendário (fuso de SP) entre a mensagem e agora; <= 0 = hoje ou relógio adiantado.
+// Um lugar só para a hora da lista e o separador de dia do fio.
+const diasAtras = (segundos, agoraMs) => {
   const [a, m, d] = dia(segundos * 1000).split('-');
   const [ha, hm, hd] = dia(agoraMs).split('-');
-  const atras = Math.round(
+  return Math.round(
     (Date.UTC(ha, hm - 1, hd) - Date.UTC(a, m - 1, d)) / 86400000
   );
-  if (atras <= 0) return HORA.format(new Date(segundos * 1000));
-  if (atras === 1) return nomes.ontem;
-  if (atras < 7) return nomes.dias[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
-  return `${d}/${m}`;
+};
+
+// Dia da mensagem visto de agora (SP): { tipo: 'hoje' | 'ontem' } | { tipo: 'semana', valor: 0–6 }
+// (2 a 6 dias atrás) | { tipo: 'data', valor: 'dd/MM' } (7+). Lista e separador do fio.
+// ponytail: "Seg" = últimos 6 dias, como o WhatsApp (Eduardo confirma no print)
+export const diaRelativo = (segundos, agoraMs) => {
+  const [a, m, d] = dia(segundos * 1000).split('-');
+  const atras = diasAtras(segundos, agoraMs);
+  if (atras <= 0) return { tipo: 'hoje' };
+  if (atras === 1) return { tipo: 'ontem' };
+  if (atras < 7)
+    return {
+      tipo: 'semana',
+      valor: new Date(Date.UTC(a, m - 1, d)).getUTCDay(),
+    };
+  return { tipo: 'data', valor: `${d}/${m}` };
+};
+
+// Hora da linha: hoje "HH:mm"; ontem; 2 a 6 dias atrás o dia da semana; 7+ "dd/MM".
+export const horaDaLista = (segundos, agoraMs, nomes) => {
+  const { tipo, valor } = diaRelativo(segundos, agoraMs);
+  if (tipo === 'hoje') return HORA.format(new Date(segundos * 1000));
+  if (tipo === 'ontem') return nomes.ontem;
+  return tipo === 'semana' ? nomes.dias[valor] : valor;
 };
 
 // Hora da última carga boa no aviso de falha: hoje "HH:mm"; outro dia "dd/MM HH:mm".

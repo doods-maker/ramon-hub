@@ -7,6 +7,13 @@ import { useDocSugestao } from 'dashboard/routes/dashboard/ramon/composables/use
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useAlert } from 'dashboard/composables';
+import Icon from 'next/icon/Icon.vue';
+import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conversation/AvatarDaMensagem.vue';
+import {
+  EVENTO_IA,
+  FOCO_ANEL,
+  TOM,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const { content, contentAttributes } = useMessageContext();
 
@@ -59,14 +66,26 @@ const usar = opcao => {
 <template>
   <div
     data-bubble-name="ramon-event"
-    class="mx-auto max-w-[78%] rounded-xl border px-4 py-2 text-center text-xs"
-    :class="
-      isCoach
-        ? 'border-n-amber-9/40 bg-n-amber-9/15 text-n-amber-11'
-        : 'border-n-iris-9/25 bg-n-iris-9/10 text-n-iris-11'
-    "
+    class="mx-auto max-w-[78%] flex flex-col items-center text-center text-xs text-n-slate-11"
   >
-    <span v-dompurify-html="content" />
+    <span data-testid="evento-linha" :class="EVENTO_IA">
+      <span
+        v-if="isCoach"
+        data-testid="evento-coach-icone"
+        class="size-4 shrink-0 rounded-[25%] grid place-items-center"
+        :class="TOM.amber"
+      >
+        <Icon icon="i-lucide-bot" class="size-[62%]" />
+      </span>
+      <AvatarDaMensagem v-else tipo="ia" :tamanho="16" />
+      <span v-dompurify-html="content" />
+      <span
+        v-if="!sugestaoAtiva && !opcoes.length"
+        data-testid="evento-ok"
+        aria-hidden="true"
+        class="i-lucide-check size-3 shrink-0 text-[rgb(var(--ramon-ia-check))]"
+      />
+    </span>
     <div
       v-if="sugestaoAtiva"
       class="mt-1.5 flex items-center justify-center gap-4"
@@ -74,7 +93,8 @@ const usar = opcao => {
       <button
         type="button"
         data-testid="ramon-event-confirm"
-        class="font-semibold underline disabled:opacity-60"
+        class="rounded font-medium text-n-blue-11 hover:underline disabled:opacity-60"
+        :class="FOCO_ANEL"
         :disabled="pending"
         @click="responder(true)"
       >
@@ -83,27 +103,33 @@ const usar = opcao => {
       <button
         type="button"
         data-testid="ramon-event-dismiss"
-        class="underline opacity-70 disabled:opacity-40"
+        class="rounded font-medium text-n-slate-11 hover:underline disabled:opacity-40"
+        :class="FOCO_ANEL"
         :disabled="pending"
         @click="responder(false)"
       >
         {{ $t('RAMON.DOCS.SUGESTAO.DISPENSAR') }}
       </button>
     </div>
-    <div v-if="opcoes.length" class="mt-2 flex flex-col gap-1.5 text-left">
+    <div
+      v-if="opcoes.length"
+      data-testid="coach-opcoes"
+      class="mt-2 flex w-full flex-col gap-1.5 text-left"
+    >
       <button
         v-for="(opcao, index) in opcoes"
         :key="index"
         type="button"
         data-testid="coach-usar"
-        class="flex items-center gap-2 rounded-lg border border-n-amber-9/30 bg-n-solid-1/60 px-3 py-2 text-xs text-n-slate-12 hover:border-n-amber-9"
+        class="flex items-center gap-2 rounded-lg border border-n-weak bg-n-solid-1/60 px-3 py-2 text-xs text-n-slate-12 hover:border-n-strong"
+        :class="FOCO_ANEL"
         @click="usar(opcao)"
       >
         <span class="min-w-0"
           ><b>{{ opcao.titulo }}:</b> {{ opcao.texto }}</span
         >
         <span
-          class="ml-auto shrink-0 rounded-md bg-n-iris-9 px-2.5 py-1 font-semibold text-white"
+          class="ml-auto shrink-0 rounded-md bg-n-brand px-2.5 py-1 font-semibold text-white"
           >{{ $t('RAMON.COACH.USAR') }}</span
         >
       </button>

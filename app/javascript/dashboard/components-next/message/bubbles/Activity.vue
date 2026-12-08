@@ -14,7 +14,7 @@ const readableTime = computed(() =>
 <template>
   <BaseBubble
     v-tooltip.top="readableTime"
-    class="px-3 py-1 !rounded-xl flex min-w-0 items-center gap-2"
+    class="min-h-5 flex min-w-0 items-center gap-1.5"
     data-bubble-name="activity"
   >
     <span v-dompurify-html="content" :title="content" />

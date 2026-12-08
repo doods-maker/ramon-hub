@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { format, fromUnixTime } from 'date-fns';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
 
 import MessageStatus from './MessageStatus.vue';
 import Icon from 'next/icon/Icon.vue';
@@ -40,16 +39,15 @@ const {
   orientation,
   conversationId,
   currentUserId,
+  sender,
 } = useMessageContext();
 
 const { t } = useI18n();
 
-// FORK(ramon): Equipe = só a hora. Direto no date-fns: messageTimestamp troca o
+// FORK(ramon): toda caixa em HH:mm. Direto no date-fns: messageTimestamp troca o
 // formato em mensagem de outro ano.
 const readableTime = computed(() =>
-  isEquipe.value
-    ? format(fromUnixTime(createdAt.value), 'HH:mm')
-    : messageTimestamp(createdAt.value, 'LLL d, h:mm a')
+  format(fromUnixTime(createdAt.value), 'HH:mm')
 );
 
 const showStatusIndicator = computed(() => {
@@ -187,14 +185,28 @@ const statusToShow = computed(() => {
 
 <template>
   <div
-    class="flex items-center gap-1.5"
-    :class="isEquipe ? 'text-[10px] font-mono' : 'text-xs'"
+    class="flex items-center"
+    :class="
+      isEquipe
+        ? 'text-[10px] font-mono gap-1.5'
+        : 'gap-1 text-xs font-mono tabular-nums text-n-slate-10'
+    "
   >
-    <!-- FORK(ramon): na Equipe, hora pequena e mono (.rodape do mockup) -->
+    <!-- FORK(ramon): hora mono; nota privada = cadeado + hora + autor em sans -->
+    <Icon v-if="isPrivate && !isEquipe" icon="i-lucide-lock" class="size-3.5" />
     <div class="inline">
       <time class="inline">{{ readableTime }}</time>
     </div>
-    <Icon v-if="isPrivate" icon="i-lucide-lock-keyhole" class="size-3" />
+    <template v-if="isPrivate && !isEquipe && sender?.name">
+      <!-- eslint-disable-next-line @intlify/vue-i18n/no-raw-text -->
+      <span>{{ '·' }}</span>
+      <span data-testid="nota-autor" class="font-sans">{{ sender.name }}</span>
+    </template>
+    <Icon
+      v-if="isPrivate && isEquipe"
+      icon="i-lucide-lock-keyhole"
+      class="size-3"
+    />
     <MessageStatus
       v-if="showStatusIndicator"
       :status="statusToShow"
@@ -203,4 +215,3 @@ const statusToShow = computed(() => {
     />
   </div>
 </template>
-`

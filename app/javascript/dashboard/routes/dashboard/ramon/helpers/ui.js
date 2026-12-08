@@ -125,6 +125,23 @@ export const TEXTO_DESTAQUE =
 export const RAIO_MEDIO = 'rounded-[10px]';
 export const RAIO_BOLHA = 'rounded-[20px]';
 
+// Bolhas do fio (D1/D9): enviada no verde do WhatsApp; recebida branca com borda (fora da Equipe).
+export const BOLHA_ENVIADA = 'bg-[rgb(var(--ramon-enviada))] text-n-slate-12';
+export const BOLHA_RECEBIDA =
+  'bg-[rgb(var(--ramon-recebida))] border border-[rgb(var(--ramon-recebida-borda))] text-n-slate-12';
+
+// Pílula do separador de dia do fio e da "não lidas" (a cor do texto vai junto, por quem usa).
+export const PILULA_DIA =
+  'inline-flex items-center h-6 px-2.5 rounded-full bg-n-sunken text-xs font-medium';
+
+// Primeira linha do rastro da IA no fio (RamonEvent); o P17 estende com os tipos de tool.
+export const EVENTO_IA =
+  'inline-flex min-h-5 max-w-full items-center justify-center gap-1.5 text-center text-xs leading-4 text-n-slate-11';
+
+// Entrada do fio e da bolha recém-nascida (@keyframes ramon-fade em _ramon-brand.scss); parado em reduced motion.
+export const FADE_ENTRADA =
+  'motion-safe:animate-[ramon-fade_var(--ramon-dur-xs)_var(--ramon-ease-out)]';
+
 // Anel de seleção/foco (item ativo de lista, cartão selecionado).
 export const ANEL =
   'ring-[1.5px] ring-n-brand shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:ring-n-blue-11 dark:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';

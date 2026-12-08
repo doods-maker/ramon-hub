@@ -23,6 +23,7 @@ import {
 } from './constants';
 
 import Avatar from 'next/avatar/Avatar.vue';
+import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conversation/AvatarDaMensagem.vue';
 
 import TextBubble from './bubbles/Text/Index.vue';
 import ActivityBubble from './bubbles/Activity.vue';
@@ -44,14 +45,21 @@ import FormBubble from './bubbles/Form.vue';
 import VoiceCallBubble from './bubbles/VoiceCall.vue';
 
 import MessageError from './MessageError.vue';
+import MessageMeta from './MessageMeta.vue';
 import PilotoCarimbo from './PilotoCarimbo.vue';
 import RascunhoCarimbo from './RascunhoCarimbo.vue';
 import RascunhoAcoes from './RascunhoAcoes.vue';
 import EquipeReacoes from 'dashboard/routes/dashboard/ramon/components/equipe/EquipeReacoes.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
+import { useInbox } from 'dashboard/composables/useInbox';
 import { useBranding } from 'shared/composables/useBranding';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { marcaUsuario } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
+import {
+  pendenteLocal,
+  tipoDoAutor,
+} from 'dashboard/routes/dashboard/ramon/helpers/fio';
+import { FADE_ENTRADA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 /**
  * @typedef {Object} Attachment
@@ -156,6 +164,8 @@ const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const inbox = computed(() => inboxGetter.value(props.inboxId) || {});
 const { replaceInstallationName } = useBranding();
+const { isAWhatsAppChannel } = useInbox(props.inboxId);
+const currentUser = useMapGetter('getCurrentUser');
 
 // FORK(ramon): caixa Equipe (chat interno) com cara de WhatsApp. Só ramifica aqui.
 const isEquipe = computed(() => !!inbox.value.equipe);
@@ -332,6 +342,13 @@ const gridClass = computed(() => {
       : 'grid grid-cols-1fr';
   }
 
+  // FORK(ramon): fio LiderHub: coluna do avatar de 28 e bolha até o menor de 65 % e 560 px.
+  if (variant.value !== MESSAGE_VARIANTS.EMAIL) {
+    return orientation.value === ORIENTATION.LEFT
+      ? 'grid w-full justify-start grid-cols-[28px_fit-content(min(65%,560px))]'
+      : 'grid w-full justify-end grid-cols-[fit-content(min(65%,560px))_28px]';
+  }
+
   const map = {
     [ORIENTATION.LEFT]: 'grid grid-cols-1fr',
     [ORIENTATION.RIGHT]: 'grid grid-cols-[1fr_24px]',
@@ -351,6 +368,18 @@ const gridTemplate = computed(() => {
       : `
       "bubble"
       "meta"
+    `;
+  }
+
+  if (variant.value !== MESSAGE_VARIANTS.EMAIL) {
+    return orientation.value === ORIENTATION.LEFT
+      ? `
+      "avatar bubble"
+      "spacer meta"
+    `
+      : `
+      "bubble avatar"
+      "meta spacer"
     `;
   }
 
@@ -381,10 +410,44 @@ const shouldShowAvatar = computed(() => {
   if (isEquipe.value) {
     return mostrarAutor.value && props.primeiroDoAutor && !!props.sender;
   }
-  if (orientation.value === ORIENTATION.LEFT) return false;
+  // FORK(ramon): fora do e-mail o contato também tem avatar (à esquerda).
+  if (
+    orientation.value === ORIENTATION.LEFT &&
+    variant.value === MESSAGE_VARIANTS.EMAIL
+  ) {
+    return false;
+  }
 
   return true;
 });
+
+// FORK(ramon): visual LiderHub. tipoAutor decide o avatar; horaFora põe a hora na grade.
+const tipoAutor = computed(() => tipoDoAutor(props));
+const falhou = computed(
+  () =>
+    props.status === MESSAGE_STATUS.FAILED ||
+    !!props.contentAttributes?.externalError
+);
+const horaFora = computed(
+  () =>
+    !isEquipe.value &&
+    variant.value !== MESSAGE_VARIANTS.EMAIL &&
+    !shouldGroupWithNext.value &&
+    props.messageType !== MESSAGE_TYPES.ACTIVITY &&
+    props.contentType !== CONTENT_TYPES.VOICE_CALL
+);
+// ponytail: relógio do cliente, teto de 10 s; para precisão, marcar no store as mensagens que chegam pelo cable.
+const nasceuAgora = Date.now() / 1000 - props.createdAt < 10;
+// FORK(ramon): Equipe 2 / 8 (bloco / entre blocos); fora dela 4 / 16 e atividade 12 (o P17 conta com o mb-3).
+const margemDaLinha = computed(() => {
+  if (isEquipe.value) return shouldGroupWithNext.value ? 'mb-0.5' : 'mb-2';
+  if (props.messageType === MESSAGE_TYPES.ACTIVITY) return 'mb-3';
+  return shouldGroupWithNext.value ? 'mb-1' : 'mb-4';
+});
+// FORK(ramon): o fio LiderHub e o e-mail (que mantém a trilha de hoje) usam folga fixa de 32 no balão.
+const folgaNaBolha = computed(
+  () => isEquipe.value || variant.value === MESSAGE_VARIANTS.EMAIL
+);
 
 const componentToRender = computed(() => {
   if (props.isEmailInbox && !props.private) {
@@ -624,12 +687,21 @@ const avatarInfo = computed(() => {
   };
 });
 
+// A pendente local (em envio ou falha local) não tem autor gravado: é do usuário atual.
+const autorDoAvatar = computed(() => {
+  if (tipoAutor.value !== 'pessoa' || !pendenteLocal(props))
+    return avatarInfo.value;
+  return {
+    name: currentUser.value?.name ?? '',
+    src: currentUser.value?.avatar_url ?? '',
+  };
+});
 const avatarTooltip = computed(() => {
   if (props.contentAttributes?.externalEcho) {
     return replaceInstallationName(t('CONVERSATION.NATIVE_APP_ADVISORY'));
   }
-  if (avatarInfo.value.name === '') return '';
-  return `${t('CONVERSATION.SENT_BY')} ${avatarInfo.value.name}`;
+  if (autorDoAvatar.value.name === '') return '';
+  return `${t('CONVERSATION.SENT_BY')} ${autorDoAvatar.value.name}`;
 });
 
 const setupHighlightTimer = () => {
@@ -670,7 +742,8 @@ provideMessageContext({
     :data-message-id="props.id"
     :class="[
       flexOrientationClass,
-      isEquipe && shouldGroupWithNext ? 'mb-0.5' : 'mb-2',
+      margemDaLinha,
+      nasceuAgora && !isEquipe ? FADE_ENTRADA : '',
       {
         'group-with-next': shouldGroupWithNext,
         'bg-n-alpha-1': showBackgroundHighlight,
@@ -687,7 +760,6 @@ provideMessageContext({
       :class="[
         gridClass,
         {
-          'gap-y-2': contentAttributes.externalError,
           'w-full': variant === MESSAGE_VARIANTS.EMAIL,
           // FORK(ramon): âncora da barra de reações; o tabindex abre a barra no toque
           'relative outline-none group/equipe': isEquipe,
@@ -706,16 +778,28 @@ provideMessageContext({
         class="[grid-area:avatar] flex items-end"
       >
         <Avatar
+          v-if="folgaNaBolha"
           v-bind="avatarInfo"
           :size="isEquipe ? 28 : 24"
           :rounded-full="isEquipe"
+        />
+        <AvatarDaMensagem
+          v-else
+          :tipo="tipoAutor"
+          :nome="autorDoAvatar.name"
+          :foto="autorDoAvatar.src"
+          :icon-name="autorDoAvatar.iconName"
+          :tamanho="28"
+          :selo="tipoAutor === 'contato' && isAWhatsAppChannel"
         />
       </div>
       <div
         class="[grid-area:bubble] flex min-w-0 relative"
         :class="{
-          'ltr:ml-8 rtl:mr-8 justify-end': orientation === ORIENTATION.RIGHT,
-          'ltr:mr-8 rtl:ml-8': orientation === ORIENTATION.LEFT,
+          'justify-end': orientation === ORIENTATION.RIGHT,
+          'ltr:ml-8 rtl:mr-8':
+            folgaNaBolha && orientation === ORIENTATION.RIGHT,
+          'ltr:mr-8 rtl:ml-8': folgaNaBolha && orientation === ORIENTATION.LEFT,
         }"
         @contextmenu="openContextMenu($event)"
       >
@@ -728,7 +812,8 @@ provideMessageContext({
       </div>
       <div
         v-if="
-          contentAttributes.externalError ||
+          horaFora ||
+          falhou ||
           contentAttributes.ramonPiloto ||
           contentAttributes.ramonRascunhoIa ||
           ehRascunho ||
@@ -737,9 +822,14 @@ provideMessageContext({
         class="[grid-area:meta] flex flex-col gap-0.5"
         :class="{ 'items-end': orientation === ORIENTATION.RIGHT }"
       >
+        <MessageMeta
+          v-if="horaFora && !falhou"
+          class="mt-1 px-1.5"
+          :class="{ 'justify-end': orientation === ORIENTATION.RIGHT }"
+        />
         <MessageError
-          v-if="contentAttributes.externalError"
-          :error="contentAttributes.externalError"
+          v-if="falhou"
+          :error="contentAttributes.externalError || ''"
           @retry="emit('retry')"
         />
         <PilotoCarimbo v-if="contentAttributes.ramonPiloto" />

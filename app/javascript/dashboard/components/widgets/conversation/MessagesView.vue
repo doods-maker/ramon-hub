@@ -9,6 +9,12 @@ import { useEquipeStore } from 'dashboard/stores/equipe';
 // components
 import ReplyBox from './ReplyBox.vue';
 import MessageList from 'next/message/MessageList.vue';
+import DigitandoNoFio from 'dashboard/routes/dashboard/ramon/components/conversation/DigitandoNoFio.vue';
+import FioCarregando from 'dashboard/routes/dashboard/ramon/components/conversation/FioCarregando.vue';
+import {
+  FADE_ENTRADA,
+  PILULA_DIA,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import ConversationLabelSuggestion from './conversation/LabelSuggestion.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -44,6 +50,8 @@ export default {
     ReplyBox,
     Banner,
     ConversationLabelSuggestion,
+    DigitandoNoFio,
+    FioCarregando,
     Spinner,
     ResizableEditorWrapper,
   },
@@ -75,6 +83,7 @@ export default {
       containerHeight,
       topBannerHeight,
       equipeStore: useEquipeStore(),
+      PILULA_DIA,
     };
   },
   data() {
@@ -164,6 +173,14 @@ export default {
         this.getMessages,
         this.currentChat.agent_last_seen_at
       );
+    },
+    // FORK(ramon): abrir sobre o vazio = fade de 100, sem deslizar (Equipe fica como hoje)
+    classeAbrir() {
+      return this.equipe ? '' : FADE_ENTRADA;
+    },
+    // FORK(ramon): primeira carga = esqueleto do fio (mesma regra do ReplyBox)
+    carregandoFio() {
+      return !this.equipe && this.currentChat?.dataFetched === undefined;
     },
     shouldShowSpinner() {
       return (
@@ -270,6 +287,16 @@ export default {
         if (!conversationId) return;
         this.equipeStore.carregarParticipantes(conversationId).catch(() => {});
       },
+    },
+    isAnyoneTyping(digitando) {
+      // FORK(ramon): só fora da Equipe, e direto ao fim (onde fica a pílula), sem saltar para a primeira não lida.
+      if (digitando && !this.equipe && !this.hasUserScrolled) {
+        this.$nextTick(() => {
+          this.isProgrammaticScroll = true;
+          this.conversationPanel.scrollTop =
+            this.conversationPanel.scrollHeight;
+        });
+      }
     },
     currentChat(newChat, oldChat) {
       if (newChat.id === oldChat.id) {
@@ -465,15 +492,20 @@ export default {
     },
 
     handleScroll(e) {
+      const { scrollTop, scrollHeight, clientHeight } = e.target;
+      // FORK(ramon): fora da Equipe, estar no fim (mesmo limiar de 100 do topo) não é "rolou à mão";
+      // senão a saída da pílula do digitando, ou rolar até o fim, prenderia a rolagem.
+      const noFim =
+        !this.equipe && scrollHeight - scrollTop - clientHeight <= 100;
       if (this.isProgrammaticScroll) {
         // Reset the flag
         this.isProgrammaticScroll = false;
         this.hasUserScrolled = false;
       } else {
-        this.hasUserScrolled = true;
+        this.hasUserScrolled = !noFim;
       }
       emitter.emit(BUS_EVENTS.ON_MESSAGE_LIST_SCROLL);
-      this.fetchPreviousMessages(e.target.scrollTop);
+      this.fetchPreviousMessages(scrollTop);
     },
 
     makeMessagesRead() {
@@ -498,6 +530,7 @@ export default {
   <div
     ref="messagesViewRef"
     class="flex flex-col justify-between flex-grow h-full min-w-0 m-0"
+    :class="classeAbrir"
   >
     <div ref="topBannerRef">
       <Banner
@@ -522,13 +555,15 @@ export default {
       :first-unread-id="unReadMessages[0]?.id"
       :is-an-email-channel="isAnEmailChannel"
       :inbox-supports-reply-to="inboxSupportsReplyTo"
-      :messages="getMessages"
+      :messages="carregandoFio ? [] : getMessages"
       @retry="handleMessageRetry"
     >
       <template #beforeAll>
+        <FioCarregando v-if="carregandoFio" />
         <transition name="slide-up">
           <!-- eslint-disable-next-line vue/require-toggle-inside-transition -->
           <li
+            v-if="!carregandoFio"
             class="min-h-[4rem] flex flex-shrink-0 flex-grow-0 items-center flex-auto justify-center max-w-full mt-0 mr-0 mb-1 ml-0 relative first:mt-auto last:mb-0"
           >
             <Spinner v-if="shouldShowSpinner" class="text-n-brand" />
@@ -541,14 +576,18 @@ export default {
           v-show="unreadMessageCount != 0"
           class="list-none flex justify-center items-center"
         >
-          <span
-            class="shadow-lg rounded-full bg-n-brand text-white text-xs font-medium my-2.5 mx-auto px-2.5 py-1.5"
-          >
+          <span class="text-n-blue-11 mb-4" :class="[PILULA_DIA]">
             {{ unreadMessageLabel }}
           </span>
         </li>
       </template>
       <template #after>
+        <DigitandoNoFio
+          v-if="isAnyoneTyping && !equipe"
+          :pessoa="typingUsersList[0]"
+          :rotulo="typingUserNames"
+          :selo="isAWhatsAppChannel"
+        />
         <ConversationLabelSuggestion
           v-if="shouldShowLabelSuggestions"
           :suggested-labels="labelSuggestions"
@@ -558,21 +597,6 @@ export default {
       </template>
     </MessageList>
     <div class="flex relative flex-col bg-n-surface-1">
-      <div
-        v-if="isAnyoneTyping && !equipe"
-        class="absolute flex items-center w-full h-0 -top-7"
-      >
-        <div
-          class="flex py-2 pr-4 pl-5 shadow-md rounded-full bg-white dark:bg-n-solid-3 text-n-slate-11 text-xs font-semibold my-2.5 mx-auto"
-        >
-          {{ typingUserNames }}
-          <img
-            class="w-6 ltr:ml-2 rtl:mr-2"
-            src="assets/images/typing.gif"
-            alt="Someone is typing"
-          />
-        </div>
-      </div>
       <div
         v-if="equipeSoLeitura"
         class="px-4 py-3 text-sm text-center border-t border-solid border-n-weak text-n-slate-11"

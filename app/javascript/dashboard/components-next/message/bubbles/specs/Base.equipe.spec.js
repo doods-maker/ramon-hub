@@ -109,3 +109,164 @@ describe('Base: citação fora da Equipe', () => {
     expect(w.find('.prose.line-clamp-2').text()).toBe('Oi');
   });
 });
+
+const META = { name: 'MessageMeta' };
+const bolha = w => w.find('div').classes();
+
+const montarPele = ({ variant, orientation, isEquipe = false }) =>
+  mount(
+    {
+      components: { Base },
+      setup() {
+        provideMessageContext({
+          variant: ref(variant),
+          orientation: ref(orientation),
+          inReplyTo: ref(null),
+          shouldGroupWithNext: ref(false),
+          isEquipe: ref(isEquipe),
+          mostrarAutor: ref(false),
+          marcadoEquipe: ref(false),
+          primeiroDoAutor: ref(false),
+          sender: ref(null),
+          content: ref('Oi'),
+          attachments: ref([]),
+          currentUserId: ref(1),
+        });
+      },
+      template: '<Base><span class="prose">Oi</span></Base>',
+    },
+    {
+      global: {
+        stubs: { MessageMeta: { name: 'MessageMeta', render: () => null } },
+        directives: { 'dompurify-html': () => {} },
+      },
+    }
+  );
+
+describe('Base: pele LiderHub fora da Equipe', () => {
+  it('recebida branca com borda, sem o cinza', () => {
+    const w = montarPele({ variant: 'user', orientation: 'left' });
+    expect(bolha(w)).toEqual(
+      expect.arrayContaining([
+        'bg-[rgb(var(--ramon-recebida))]',
+        'border',
+        'border-[rgb(var(--ramon-recebida-borda))]',
+      ])
+    );
+    expect(bolha(w)).not.toContain('bg-n-slate-4');
+  });
+  it('raio 20 nos quatro cantos, sem rabicho', () => {
+    ['left', 'right'].forEach(orientation => {
+      const classes = bolha(montarPele({ variant: 'agent', orientation }));
+      expect(classes).toContain('rounded-[20px]');
+      expect(classes.join(' ')).not.toMatch(
+        /rounded-(bl|br)-sm|left-bubble|right-bubble/
+      );
+    });
+  });
+  it('quebra palavra longa dentro da bolha', () => {
+    expect(
+      bolha(montarPele({ variant: 'user', orientation: 'left' }))
+    ).toContain('[overflow-wrap:anywhere]');
+  });
+  it('falhou: tinta de perigo, texto do corpo', () => {
+    const classes = bolha(
+      montarPele({ variant: 'error', orientation: 'right' })
+    );
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'bg-n-ruby-9/[.12]',
+        'dark:bg-n-ruby-9/[.18]',
+        'text-n-slate-12',
+      ])
+    );
+    expect(classes).not.toContain('bg-n-ruby-4');
+  });
+  it('nota: rótulo 11/600 no âmbar do kit', () => {
+    const rotulo = montarPele({
+      variant: 'private',
+      orientation: 'right',
+    }).find('[data-testid="nota-privada-rotulo"]');
+    expect(rotulo.classes()).toEqual(
+      expect.arrayContaining([
+        'text-[11px]',
+        'font-semibold',
+        'mb-0.5',
+        'text-[rgb(var(--ramon-atencao-texto))]',
+      ])
+    );
+  });
+  it('corpo 14/22 fora da Equipe', () => {
+    expect(bolha(montarPele({ variant: 'user', orientation: 'left' }))).toEqual(
+      expect.arrayContaining(['text-sm', 'leading-[22px]'])
+    );
+  });
+  it('hora sai da bolha (vai para a grade do Message)', () => {
+    expect(
+      montarPele({ variant: 'user', orientation: 'left' })
+        .findComponent(META)
+        .exists()
+    ).toBe(false);
+  });
+  it('e-mail mantém a hora dentro', () => {
+    expect(
+      montarPele({ variant: 'email', orientation: 'left' })
+        .findComponent(META)
+        .exists()
+    ).toBe(true);
+  });
+  it('e-mail: cartão no mapa de hoje (sem raio 20, sem quebra forçada, sem 22 de entrelinha)', () => {
+    const classes = bolha(
+      montarPele({ variant: 'email', orientation: 'left' })
+    );
+    expect(classes).toEqual(
+      expect.arrayContaining(['w-full', 'rounded-xl', 'text-sm'])
+    );
+    expect(classes).not.toContain('rounded-[20px]');
+    expect(classes).not.toContain('[overflow-wrap:anywhere]');
+    expect(classes).not.toContain('leading-[22px]');
+  });
+  it('atividade sem fundo, 12 no cinza secundário, sem o text-sm que venceria o text-xs', () => {
+    const classes = bolha(
+      montarPele({ variant: 'activity', orientation: 'center' })
+    );
+    expect(classes).not.toContain('bg-n-alpha-1');
+    expect(classes).not.toContain('text-sm');
+    expect(classes).toEqual(
+      expect.arrayContaining(['text-xs', 'text-n-slate-11'])
+    );
+  });
+});
+
+describe('Base: Equipe sem mudança', () => {
+  it('colega no cinza, cantos de hoje, corpo 14, hora dentro', () => {
+    const w = montarPele({
+      variant: 'user',
+      orientation: 'left',
+      isEquipe: true,
+    });
+    expect(bolha(w)).toEqual(
+      expect.arrayContaining([
+        'bg-n-slate-4',
+        'rounded-xl',
+        'left-bubble',
+        'text-sm',
+      ])
+    );
+    expect(w.findComponent(META).exists()).toBe(true);
+  });
+  it('erro na Equipe segue a pele de hoje', () => {
+    const classes = bolha(
+      montarPele({ variant: 'error', orientation: 'right', isEquipe: true })
+    );
+    expect(classes).toEqual(
+      expect.arrayContaining(['bg-n-ruby-4', 'text-n-ruby-12'])
+    );
+    expect(classes).not.toContain('bg-n-ruby-9/[.12]');
+  });
+  it('atividade não empurra rounded-lg na raiz', () => {
+    expect(
+      bolha(montarPele({ variant: 'activity', orientation: 'center' }))
+    ).not.toContain('rounded-lg');
+  });
+});

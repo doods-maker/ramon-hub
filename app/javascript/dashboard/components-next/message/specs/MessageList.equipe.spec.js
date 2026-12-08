@@ -57,6 +57,7 @@ describe('MessageList na caixa Equipe', () => {
         .find('ul')
         .classes();
     expect(classes()).toContain('md:px-[8%]');
+    expect(classes()).not.toContain('md:px-[max(1rem,calc((100%-728px)/2))]');
     selecionada.value = { id: 44, inbox_id: 8 };
     expect(classes()).not.toContain('md:px-[8%]');
     expect(classes()).toContain('px-4');
@@ -113,10 +114,33 @@ describe('MessageList na caixa Equipe', () => {
       msg(4, 2, SEG),
     ]);
     expect(dias(w)).toEqual([
-      '30/10/2026',
+      'RAMON.LISTA.DIAS.5',
       'RAMON.EQUIPE.ONTEM',
       'RAMON.EQUIPE.HOJE',
     ]);
+  });
+
+  it('falha local e atividade abrem bloco novo (regra única do fio)', () => {
+    const w = montar([
+      msg(1, 1, SEG - 300),
+      msg(2, undefined, SEG - 200, { status: 'failed' }),
+      msg(3, 1, SEG - 150),
+      msg(4, 1, SEG - 100, { message_type: 2 }),
+      msg(5, 1, SEG - 50),
+    ]);
+    expect(mensagens(w).map(m => m.props('primeiroDoAutor'))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('pílula do dia com a margem de antes (8 em cima e embaixo)', () => {
+    const li = montar([msg(1, 2, SEG)]).find('[data-testid="equipe-dia"]');
+    expect(li.classes()).toContain('my-2');
+    expect(li.classes()).not.toContain('mb-4');
   });
 
   it('mensagem em envio (sem caixa) recebe a caixa da conversa', () => {
@@ -129,16 +153,16 @@ describe('MessageList na caixa Equipe', () => {
       selecionada.value = { id: 44, inbox_id: 8 };
     });
 
-    it('sem separador de dia e sem primeiroDoAutor', () => {
+    it('separador de dia e bloco por autor, como na Equipe', () => {
       const w = montar([msg(1, 2, SEG - DIA), msg(2, 2, SEG)]);
-      expect(dias(w)).toEqual([]);
+      expect(dias(w)).toEqual(['RAMON.EQUIPE.ONTEM', 'RAMON.EQUIPE.HOJE']);
       expect(mensagens(w).map(m => m.props('primeiroDoAutor'))).toEqual([
-        false,
-        false,
+        true,
+        true,
       ]);
     });
 
-    it('agrupa só no mesmo minuto, como sempre', () => {
+    it('agrupa o mesmo autor em minutos diferentes', () => {
       const w = montar([
         msg(1, 2, SEG),
         msg(2, 2, SEG + 30),
@@ -146,9 +170,63 @@ describe('MessageList na caixa Equipe', () => {
       ]);
       expect(mensagens(w).map(m => m.props('groupWithNext'))).toEqual([
         true,
-        false,
+        true,
         false,
       ]);
+    });
+
+    it('conteúdo em 760 centrado só fora da Equipe', () => {
+      const classes = montar([msg(1, 2, SEG)])
+        .find('ul')
+        .classes();
+      expect(classes).toContain('md:px-[max(1rem,calc((100%-728px)/2))]');
+      expect(classes).toContain('px-4');
+    });
+
+    it('pílula do dia: 16 embaixo; depois de atividade (mb-3) ganha 4 em cima', () => {
+      const w = montar([
+        msg(1, 2, SEG - DIA),
+        msg(2, 2, SEG - DIA + 60, { message_type: 2 }),
+        msg(3, 2, SEG),
+      ]);
+      const [primeira, depoisDaAtividade] = w.findAll(
+        '[data-testid="equipe-dia"]'
+      );
+      expect(primeira.classes()).toContain('mb-4');
+      expect(primeira.classes()).not.toContain('mt-1');
+      expect(depoisDaAtividade.classes()).toEqual(
+        expect.arrayContaining(['mb-4', 'mt-1'])
+      );
+    });
+
+    it('pílula do dia: data em mono, dia da semana e Hoje em sans', () => {
+      const w = montar([
+        msg(1, 2, SEG - 10 * DIA),
+        msg(2, 2, SEG - 3 * DIA),
+        msg(3, 2, SEG),
+      ]);
+      expect(dias(w)).toEqual([
+        '23/10',
+        'RAMON.LISTA.DIAS.5',
+        'RAMON.EQUIPE.HOJE',
+      ]);
+      const [data, semana, hoje] = w.findAll('[data-testid="equipe-dia"] span');
+      expect(data.classes()).toEqual(
+        expect.arrayContaining(['font-mono', 'tabular-nums'])
+      );
+      expect(semana.classes()).not.toContain('font-mono');
+      expect(hoje.classes()).not.toContain('font-mono');
+      expect(hoje.classes()).toEqual(
+        expect.arrayContaining([
+          'h-6',
+          'px-2.5',
+          'rounded-full',
+          'bg-n-sunken',
+          'text-xs',
+          'font-medium',
+          'text-n-slate-11',
+        ])
+      );
     });
   });
 });
