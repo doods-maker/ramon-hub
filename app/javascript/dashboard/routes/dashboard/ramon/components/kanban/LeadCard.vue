@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
-import { useAdmin } from 'dashboard/composables/useAdmin';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { brlInteiro } from '../../helpers/currency';
 import { proximoPasso } from '../../helpers/nextAction';
@@ -64,7 +63,7 @@ watch(
 
 const { t } = useI18n();
 
-// O cartão precisa de um store (o useAdmin lê os getters); as leituras daqui
+// O cartão precisa de um store; as leituras daqui
 // ficam defensivas para testes com store mínimo (só alguns getters).
 const store = useStore();
 const stages = computed(() => store?.getters?.['leadConfig/getStages'] || []);
@@ -112,8 +111,11 @@ const sla = computed(() => estadoSla(props.lead, stages.value, agora.value));
 
 // Barra de ações (hover/foco): o cartão só repassa o mover; o resto é efeito daqui.
 const agents = computed(() => store?.getters?.['agents/getAgents'] || []);
-// Mesma regra de papel do BulkActionsBar: só o administrador troca o SDR.
-const { isAdmin: podeAtribuir } = useAdmin();
+// Mesma regra de papel do useAdmin (só o administrador troca o SDR), sem ele:
+// o useAdmin monta um computed por getter do store, em cada cartão do quadro.
+const podeAtribuir = computed(
+  () => store?.getters?.getCurrentRole === 'administrator'
+);
 const slaEstourado = computed(() => sla.value?.tipo === 'estourado');
 const menuAberto = ref(false);
 
