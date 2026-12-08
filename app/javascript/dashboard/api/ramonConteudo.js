@@ -48,6 +48,14 @@ class RamonConteudoAPI extends ApiClient {
     return axios.post(`${this.url}/${id}/tentar_de_novo`, { conferido });
   }
 
+  pedirBlog(id) {
+    return axios.post(`${this.url}/${id}/pedir_blog`);
+  }
+
+  cancelarBlog(id) {
+    return axios.delete(`${this.url}/${id}/pedir_blog`);
+  }
+
   notas(id) {
     return axios.get(`${this.url}/${id}/notas`);
   }

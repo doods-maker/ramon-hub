@@ -12,6 +12,8 @@ vi.mock('dashboard/api/ramonConteudo', () => ({
     tentarDeNovo: vi.fn(),
     voltarProntas: vi.fn(),
     marcarPublicada: vi.fn(),
+    pedirBlog: vi.fn(),
+    cancelarBlog: vi.fn(),
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -379,5 +381,57 @@ describe('PecaPainel prévia do rascunho e Esc', () => {
     esc();
     expect(w.emitted('close')).toHaveLength(1);
     w.unmount();
+  });
+});
+
+describe('PecaPainel post de blog', () => {
+  beforeEach(() => vi.clearAllMocks());
+  const comBlog = extra => ({ ...montada, pode_blog: true, ...extra });
+
+  it('admin pede o blog; vira "Blog pedido" com Cancelar pedido', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({ data: comBlog() });
+    RamonConteudoAPI.pedirBlog.mockResolvedValue({
+      data: comBlog({ blog_pedido_em: '2026-12-08T12:00:00Z' }),
+    });
+    const w = montar();
+    await flushPromises();
+    await w.find('[data-testid="blog-pedir"]').trigger('click');
+    await flushPromises();
+    expect(RamonConteudoAPI.pedirBlog).toHaveBeenCalledWith(3);
+    const bloco = w.get('[data-testid="peca-blog"]');
+    expect(bloco.text()).toContain('RAMON.CONTEUDO.BLOG.PEDIDO');
+    expect(bloco.find('[data-testid="blog-pedir"]').exists()).toBe(false);
+    await w.find('[data-testid="blog-cancelar"]').trigger('click');
+    expect(RamonConteudoAPI.cancelarBlog).toHaveBeenCalledWith(3);
+  });
+
+  it('com o link devolvido mostra "Rascunho no site" sem cancelar', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: comBlog({
+        blog_pedido_em: '2026-12-08T12:00:00Z',
+        blog_url: 'https://github.com/x/pull/9',
+      }),
+    });
+    const w = montar();
+    await flushPromises();
+    const link = w.get('[data-testid="peca-blog"] a');
+    expect(link.attributes()).toMatchObject({
+      href: 'https://github.com/x/pull/9',
+      target: '_blank',
+    });
+    expect(link.text()).toBe('RAMON.CONTEUDO.BLOG.RASCUNHO');
+    expect(w.find('[data-testid="blog-cancelar"]').exists()).toBe(false);
+  });
+
+  it('sem pode_blog, ou advogada só lendo, não há botão de pedir', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({ data: montada });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="peca-blog"]').exists()).toBe(false);
+
+    RamonConteudoAPI.show.mockResolvedValue({ data: comBlog() });
+    const leitora = montar({ podeEditar: false });
+    await flushPromises();
+    expect(leitora.find('[data-testid="blog-pedir"]').exists()).toBe(false);
   });
 });
