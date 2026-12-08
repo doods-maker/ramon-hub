@@ -45,4 +45,22 @@ RSpec.describe Ramon::MetaConversoes do
     lead.update!(lead_stage: account.lead_stages.find_by(is_won: true), value: 1500)
     expect(eventos.pluck(:evento)).to eq(['Purchase'])
   end
+
+  it 'reunião não qualificada indo para Proposta não avisa QualifiedLead' do
+    lead.update!(reuniao_resultado: 'nao_qualificada', lead_stage: etapa('fase-negociacao'))
+    expect(eventos('QualifiedLead').count).to eq(0)
+  end
+
+  it 'reunião qualificada indo para Proposta avisa QualifiedLead' do
+    lead.update!(reuniao_resultado: 'qualificada', lead_stage: etapa('fase-negociacao'))
+    expect(eventos('QualifiedLead').count).to eq(1)
+  end
+
+  it 'não qualificado arrastado depois para Proposta não avisa, mas Assinatura avisa InitiateCheckout' do
+    lead.update!(reuniao_resultado: 'nao_qualificada')
+    lead.update!(lead_stage: etapa('fase-negociacao'))
+    expect(eventos.count).to eq(0)
+    lead.update!(lead_stage: etapa('fase-assinatura'))
+    expect(eventos.pluck(:evento)).to eq(['InitiateCheckout'])
+  end
 end
