@@ -96,6 +96,12 @@ store.commit(types.SET_ALL_CONVERSATION, [
     { ...CHAT_ESCRITORIO, id: 319 },
     { name: 'Maria Aparecida de Fátima Rodrigues dos Santos' }
   ),
+  // triagem da Recepção: sem responsável e sem time (o ⋯ com Encaminhar ao comercial)
+  conversa({
+    ...CHAT_ESCRITORIO,
+    id: 320,
+    meta: { ...CHAT_ESCRITORIO.meta, assignee: null, team: null },
+  }),
 ]);
 
 const com =
@@ -105,6 +111,13 @@ const com =
     store.commit(types.SET_CURRENT_CHAT_WINDOW, { id: chat });
     return {};
   };
+// Abre um menu por clique depois do carregamento (o padrão clicando() do LeadPanelBody.story).
+const clicando = (variante, chat, testId) => () => {
+  setTimeout(() => {
+    document.querySelector(`[data-testid="${testId}"]`)?.click();
+  }, 600);
+  return com(variante, chat)();
+};
 </script>
 
 <template>
@@ -115,6 +128,14 @@ const com =
     <Variant title="escritorio" :init-state="com('escritorio')">
       <div class="flex h-screen w-[340px] bg-n-surface-2">
         <ClientePanel :conversation-id="318" />
+      </div>
+    </Variant>
+    <Variant
+      title="menu-cliente"
+      :init-state="clicando('escritorio', 320, 'cliente-mais')"
+    >
+      <div class="flex h-screen w-[340px] bg-n-surface-2">
+        <ClientePanel :conversation-id="320" />
       </div>
     </Variant>
     <Variant title="nome-longo" :init-state="com('nome-longo', 319)">

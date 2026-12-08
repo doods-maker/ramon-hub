@@ -1477,7 +1477,19 @@
       "BUSCAR": "Search by CPF or name",
       "CACHE": "ADVBOX data from {quando}. Updates at the next business hours.",
       "SEM_CACHE": "ADVBOX is not queried outside business hours. Client data shows up at the next business hours.",
-      "ERRO": "Could not load the client."
+      "ERRO": "Could not load the client.",
+      "MAIS_ACOES": "More client actions",
+      "AVISO_ATRIBUIDA_A": "Assigned to",
+      "AVISO_MENU": "menu {menu}",
+      "DEVOLVER": "Return",
+      "ATRIBUIR": "Assign to…",
+      "ABRIR_ADVBOX": "Open in ADVBOX",
+      "DO_PROCESSO": "from the case",
+      "CONTROLADORIA": "Controllership",
+      "ERRO_ATRIBUIR": "Could not assign. Try again.",
+      "ERRO_ENCAMINHAR": "Could not forward to sales. Try again.",
+      "SUGESTAO": "from the case: {nome}",
+      "ATRIBUIR_SUGESTAO": "Assign"
     },
     "LEAD_PANEL": {
       "ABA_FORA": {

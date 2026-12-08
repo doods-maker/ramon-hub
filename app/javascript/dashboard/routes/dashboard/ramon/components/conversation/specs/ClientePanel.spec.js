@@ -1,4 +1,4 @@
-import { h } from 'vue';
+import { h, reactive } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import API from 'dashboard/api/ramonAndamento';
@@ -30,6 +30,14 @@ const stub = name => ({
 });
 
 let chat;
+// Times em minúsculas, como o Chatwoot grava.
+const TIMES = [
+  { id: 3, name: 'recepção' },
+  { id: 4, name: 'controladoria' },
+  { id: 5, name: 'advogados' },
+];
+let membros;
+let acoes;
 const montar = (props = {}, opcoes = {}) =>
   mount(ClientePanel, {
     props: { conversationId: 318, ...props },
@@ -41,10 +49,14 @@ const montar = (props = {}, opcoes = {}) =>
             getSelectedChat: () => chat,
             'inboxes/getInbox': () => id =>
               id === INBOX_ESCRITORIO.id ? INBOX_ESCRITORIO : undefined,
-            'teams/getTeams': () => [],
-            'teamMembers/getTeamMembers': () => () => [],
+            'teams/getTeams': () => TIMES,
+            'teamMembers/getTeamMembers': () => id => membros[id] || [],
           },
-          actions: { assignAgent: () => {}, assignTeam: () => {} },
+          actions: {
+            assignAgent: (_, p) => acoes.assignAgent(p),
+            assignTeam: (_, p) => acoes.assignTeam(p),
+            'teamMembers/get': (_, p) => acoes.membros(p),
+          },
         }),
       ],
       stubs: {
@@ -65,7 +77,18 @@ describe('ClientePanel', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(AGORA);
-    chat = structuredClone(CHAT_ESCRITORIO);
+    chat = reactive(structuredClone(CHAT_ESCRITORIO));
+    membros = {};
+    // As actions do core só gravam no estado quando o servidor aceita.
+    acoes = {
+      assignAgent: vi.fn(({ agentId }) => {
+        chat.meta.assignee = agentId ? { id: agentId, name: 'Fulana' } : null;
+      }),
+      assignTeam: vi.fn(({ teamId }) => {
+        chat.meta.team = TIMES.find(x => x.id === teamId) || null;
+      }),
+      membros: vi.fn(),
+    };
     API.cliente.mockReset();
     API.clientes.mockReset();
     useAlert.mockReset();
@@ -322,5 +345,210 @@ describe('ClientePanel', () => {
     await flushPromises();
     expect(w.text()).toContain('RAMON.ANDAMENTO.ADVBOX_FORA');
     expect(existe(w, 'cliente-retry')).toBe(true);
+  });
+  describe('atribuição e menu', () => {
+    const triagem = () => {
+      chat.meta.assignee = null;
+      chat.meta.team = null;
+    };
+    const textoDe = el => el.text().replace(/\s+/g, ' ');
+
+    it('aviso: "Atribuída a Helena Duarte (recepção) · menu Meu processo · Devolver"', async () => {
+      const w = montar();
+      await flushPromises();
+      const aviso = pegar(w, 'cliente-aviso-atribuicao');
+      expect(aviso.get('b').text()).toBe('Helena Duarte');
+      expect(aviso.get('.capitalize').text()).toBe('(recepção)');
+      expect(textoDe(aviso)).toBe(
+        'RAMON.CLIENTE_PANEL.AVISO_ATRIBUIDA_A Helena Duarte (recepção) · RAMON.CLIENTE_PANEL.AVISO_MENU(RAMON.LISTA.ASSUNTO.meu_processo) · RAMON.CLIENTE_PANEL.DEVOLVER'
+      );
+    });
+
+    it('aviso sem menu do escritório e sem time mostra só o nome e Devolver', async () => {
+      chat.additional_attributes = {};
+      chat.meta.team = null;
+      const w = montar();
+      await flushPromises();
+      expect(textoDe(pegar(w, 'cliente-aviso-atribuicao'))).toBe(
+        'RAMON.CLIENTE_PANEL.AVISO_ATRIBUIDA_A Helena Duarte · RAMON.CLIENTE_PANEL.DEVOLVER'
+      );
+    });
+
+    it('triagem: sem aviso, com o ⋯ e Encaminhar ao comercial', async () => {
+      triagem();
+      const w = montar();
+      await flushPromises();
+      expect(existe(w, 'cliente-aviso-atribuicao')).toBe(false);
+      expect(existe(w, 'cliente-atribuir')).toBe(true);
+      await pegar(w, 'cliente-mais').trigger('click');
+      await pegar(w, 'lead-panel-encaminhar-comercial').trigger('click');
+      expect(w.emitted('encaminhar')).toHaveLength(1);
+      expect(existe(w, 'lead-panel-encaminhar-comercial')).toBe(false);
+    });
+
+    it.each([
+      ['com responsável', { assignee: { id: 9, name: 'Helena Duarte' } }],
+      ['com time', { team: { id: 4, name: 'controladoria' } }],
+    ])('fora da triagem (%s) o ⋯ some', async (_, meta) => {
+      chat.meta = { ...chat.meta, assignee: null, team: null, ...meta };
+      const w = montar();
+      await flushPromises();
+      expect(existe(w, 'cliente-mais')).toBe(false);
+    });
+
+    it('Encaminhar fica desabilitado enquanto encaminhando', async () => {
+      triagem();
+      const w = montar({ encaminhando: true });
+      await flushPromises();
+      await pegar(w, 'cliente-mais').trigger('click');
+      expect(
+        pegar(w, 'lead-panel-encaminhar-comercial').attributes('disabled')
+      ).toBeDefined();
+    });
+
+    it('Devolver tira o time e depois o responsável, nessa ordem', async () => {
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-devolver').trigger('click');
+      await flushPromises();
+      expect(acoes.assignTeam).toHaveBeenCalledWith({
+        conversationId: 318,
+        teamId: 0,
+      });
+      expect(acoes.assignAgent).toHaveBeenCalledWith({
+        conversationId: 318,
+        agentId: null,
+      });
+      expect(acoes.assignTeam.mock.invocationCallOrder[0]).toBeLessThan(
+        acoes.assignAgent.mock.invocationCallOrder[0]
+      );
+      expect(useAlert).toHaveBeenCalledWith('CONVERSATION.CHANGE_AGENT');
+    });
+
+    it('Devolver para no 1º passo se o time não saiu', async () => {
+      acoes.assignTeam = vi.fn();
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-devolver').trigger('click');
+      await flushPromises();
+      expect(acoes.assignAgent).not.toHaveBeenCalled();
+      expect(useAlert).toHaveBeenCalledWith(
+        'RAMON.CLIENTE_PANEL.ERRO_ATRIBUIR'
+      );
+    });
+
+    it('sugestão só quando a advogada do processo não é a responsável; Atribuir atribui a ela', async () => {
+      const w = montar();
+      await flushPromises();
+      expect(pegar(w, 'cliente-linha-atribuida').text()).toContain(
+        'RAMON.CLIENTE_PANEL.SUGESTAO(Dra. Camila Rocha)'
+      );
+      await pegar(w, 'cliente-atribuir-sugestao').trigger('click');
+      await flushPromises();
+      expect(acoes.assignAgent).toHaveBeenCalledWith({
+        conversationId: 318,
+        agentId: 7,
+      });
+      expect(useAlert).toHaveBeenCalledWith('CONVERSATION.CHANGE_AGENT');
+      // agora a responsável é a advogada do processo (id 7): a sugestão some
+      expect(existe(w, 'cliente-atribuir-sugestao')).toBe(false);
+    });
+
+    it('Atribuir a… lista a advogada do processo primeiro e a Controladoria no fim', async () => {
+      membros = {
+        5: [
+          { id: 5, name: 'Dr. Paulo Mendes' },
+          { id: 7, name: 'Dra. Camila Rocha' },
+        ],
+      };
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-atribuir').trigger('click');
+      const menu = pegar(w, 'cliente-menu-pessoas');
+      const pessoas = menu.findAll('[data-testid="cliente-pessoa"]');
+      expect(pessoas.map(p => p.get('.truncate').text())).toEqual([
+        'Dra. Camila Rocha',
+        'Dr. Paulo Mendes',
+      ]);
+      expect(pessoas[0].text()).toContain('RAMON.CLIENTE_PANEL.DO_PROCESSO');
+      expect(pessoas[1].text()).not.toContain('DO_PROCESSO');
+      const itens = menu.findAll('button');
+      expect(itens.at(-1).attributes('data-testid')).toBe(
+        'cliente-controladoria'
+      );
+      expect(acoes.membros).not.toHaveBeenCalled();
+      await pegar(w, 'cliente-controladoria').trigger('click');
+      await flushPromises();
+      expect(acoes.assignTeam).toHaveBeenCalledWith({
+        conversationId: 318,
+        teamId: 4,
+      });
+      expect(useAlert).toHaveBeenCalledWith('CONVERSATION.CHANGE_TEAM');
+      expect(existe(w, 'cliente-menu-pessoas')).toBe(false);
+    });
+
+    it('membros que faltam carregam ao abrir; erro engolido e Esc fecha', async () => {
+      acoes.membros = vi.fn().mockRejectedValue(new Error('rede'));
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-atribuir').trigger('click');
+      await flushPromises();
+      expect(acoes.membros).toHaveBeenCalledWith({ teamId: 5 });
+      expect(existe(w, 'cliente-pessoa')).toBe(false);
+      expect(existe(w, 'cliente-controladoria')).toBe(true);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await flushPromises();
+      expect(existe(w, 'cliente-menu-pessoas')).toBe(false);
+    });
+
+    it('atribuição que não mudou o estado avisa o erro', async () => {
+      acoes.assignAgent = vi.fn();
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-atribuir-sugestao').trigger('click');
+      await flushPromises();
+      expect(useAlert).toHaveBeenCalledWith(
+        'RAMON.CLIENTE_PANEL.ERRO_ATRIBUIR'
+      );
+      expect(useAlert).not.toHaveBeenCalledWith('CONVERSATION.CHANGE_AGENT');
+    });
+
+    it('Time troca pelo assignTeam', async () => {
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-linha-time').trigger('click');
+      const opcao = w
+        .findAll('[data-testid="cliente-time-opcao"]')
+        .find(o => o.text() === 'controladoria');
+      expect(opcao.classes()).toContain('capitalize');
+      await opcao.trigger('click');
+      await flushPromises();
+      expect(acoes.assignTeam).toHaveBeenCalledWith({
+        conversationId: 318,
+        teamId: 4,
+      });
+      expect(useAlert).toHaveBeenCalledWith('CONVERSATION.CHANGE_TEAM');
+      expect(pegar(w, 'cliente-linha-time').attributes('aria-expanded')).toBe(
+        'false'
+      );
+    });
+
+    it('Abrir no ADVBOX aponta para advbox_url em nova aba; sem url, sem botão', async () => {
+      const w = montar();
+      await flushPromises();
+      const link = pegar(w, 'cliente-abrir-advbox');
+      expect(link.attributes()).toMatchObject({
+        href: 'https://advbox.exemplo/cliente/1',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      });
+      responde({
+        ...CLIENTE_OK,
+        cliente: { ...CLIENTE_OK.cliente, advbox_url: null },
+      });
+      const semUrl = montar();
+      await flushPromises();
+      expect(existe(semUrl, 'cliente-abrir-advbox')).toBe(false);
+    });
   });
 });

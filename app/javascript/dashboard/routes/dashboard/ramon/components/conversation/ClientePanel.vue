@@ -1,17 +1,20 @@
 <script setup>
 // Painel de cliente ADVBOX (caixa do Escritório, conversa sem lead): abas, identidade do contato,
-// ATENDIMENTO (da conversa), CLIENTE e PROCESSOS (do ADVBOX, via P10) e os estados da consulta.
+// ATENDIMENTO (da conversa), CLIENTE e PROCESSOS (do ADVBOX, via P10), os estados da consulta e a
+// atribuição (aviso + Devolver, Atribuir a…, sugestão, Time, ⋯ Encaminhar ao comercial).
 // Só texto interno: nada daqui vai ao cliente.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onClickOutside, onKeyStroke } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import AndamentoAPI from 'dashboard/api/ramonAndamento';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ContactConversations from 'dashboard/routes/dashboard/conversation/ContactConversations.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import EstadoVazio from '../EstadoVazio.vue';
+import ItemPop from '../lead/ItemPop.vue';
 import ArquivosRecebidos from '../lead/ArquivosRecebidos.vue';
 import LinhaDado from '../lead/LinhaDado.vue';
 import SecaoRecolhivel from '../lead/SecaoRecolhivel.vue';
@@ -20,17 +23,23 @@ import { useBuscaClienteAdvbox } from '../../composables/useBuscaClienteAdvbox';
 import {
   diaMesAno,
   mesAno,
+  mostraSugestao,
+  naTriagem,
   nomeProprio,
   quando,
 } from '../../helpers/clienteAdvbox';
 import { aparenciaDoStatus, textoDoStatus } from '../../helpers/cabecalho';
+import { assuntoDoEscritorio } from '../../helpers/listaConversas';
 import { formatPhoneBr } from '../../helpers/phone';
+import { semAcento } from '../../helpers/texto';
 import {
   AVISO,
   BOTAO_SEC_28,
   CAMPO,
+  DIVISOR_MENU,
   ESQUELETO,
   ITEM_POP,
+  MENU_FLUTUANTE,
   NAV_ICONE,
   NAV_ICONE_ATIVO,
   NAV_ICONE_INATIVO,
@@ -41,13 +50,17 @@ import {
 
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
+  encaminhando: { type: Boolean, default: false },
 });
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'encaminhar']);
 defineOptions({ name: 'ClientePanel' });
 
 const { t } = useI18n();
+const store = useStore();
 const chat = useMapGetter('getSelectedChat');
 const inboxGetter = useMapGetter('inboxes/getInbox');
+const teams = useMapGetter('teams/getTeams');
+const membrosDe = useMapGetter('teamMembers/getTeamMembers');
 
 const ABAS = [
   {
@@ -173,7 +186,98 @@ const copiarProtocolo = () =>
 const copiarTelefone = () =>
   copiar(contato.value.phone_number, t('RAMON.KANBAN.CARD.PHONE_COPIED'));
 
+// ----- atribuição (regras do ca84cb7, ADR 0004) -----
+// Aviso "Atribuída a <nome> (time) · menu Meu processo/Recepção · Devolver"; o menu é o mesmo
+// assunto da LinhaConversa e o time (minúsculo no Chatwoot) sai em capitalize.
+const PONTO = ' · ';
+const avisoTime = computed(() =>
+  meta.value.team?.name ? ` (${meta.value.team.name})` : ''
+);
+const avisoMenu = computed(() => {
+  const assunto = assuntoDoEscritorio(chat.value, inbox.value);
+  return assunto
+    ? PONTO +
+        t('RAMON.CLIENTE_PANEL.AVISO_MENU', {
+          menu: t(`RAMON.LISTA.ASSUNTO.${assunto}`),
+        })
+    : '';
+});
+const advogada = computed(() => cliente.value?.advogada);
+const sugestao = computed(() =>
+  mostraSugestao(advogada.value, meta.value.assignee) ? advogada.value : null
+);
+// Times do Chatwoot são minúsculos; acha pelo nome sem acento.
+const timeChamado = nome =>
+  (teams.value || []).find(time => semAcento(time.name).trim() === nome);
+const advogados = computed(() => timeChamado('advogados'));
+const controladoria = computed(() => timeChamado('controladoria'));
+const pessoas = computed(() => {
+  const membros = advogados.value ? membrosDe.value(advogados.value.id) : [];
+  const doProcesso = advogada.value?.user_id;
+  return [...membros].sort(
+    (a, b) => Number(b.id === doProcesso) - Number(a.id === doProcesso)
+  );
+});
+
+// Um menu aberto por vez: 'mais' (⋯) ou 'pessoas' (Atribuir a…). Esc e clique fora fecham.
+const menu = ref(null);
+const menuMais = ref(null);
+const menuPessoas = ref(null);
+const fecharMenu = qual => {
+  if (!qual || menu.value === qual) menu.value = null;
+};
+onClickOutside(menuMais, () => fecharMenu('mais'));
+onClickOutside(menuPessoas, () => fecharMenu('pessoas'));
+onKeyStroke('Escape', () => fecharMenu());
+const alternar = qual => {
+  menu.value = menu.value === qual ? null : qual;
+};
+const abrirPessoas = () => {
+  alternar('pessoas');
+  const time = advogados.value;
+  if (menu.value && time && !membrosDe.value(time.id).length) {
+    // sem a lista o menu fica vazio, mas o painel segue
+    store.dispatch('teamMembers/get', { teamId: time.id }).catch(() => {});
+  }
+};
+const encaminhar = () => {
+  menu.value = null;
+  emit('encaminhar');
+};
+
+// assignAgent/assignTeam do core engolem o erro e só gravam no estado no sucesso:
+// sem escrita otimista, o resultado se confere pelo estado (A10).
+const conversa = () => Number(props.conversationId);
+const avisar = (mudou, ok) =>
+  useAlert(mudou ? ok : t('RAMON.CLIENTE_PANEL.ERRO_ATRIBUIR'));
+const atribuirPessoa = async agentId => {
+  menu.value = null;
+  await store.dispatch('assignAgent', { conversationId: conversa(), agentId });
+  avisar(meta.value.assignee?.id === agentId, t('CONVERSATION.CHANGE_AGENT'));
+};
+const atribuirTime = async teamId => {
+  menu.value = null;
+  await store.dispatch('assignTeam', { conversationId: conversa(), teamId });
+  avisar(meta.value.team?.id === teamId, t('CONVERSATION.CHANGE_TEAM'));
+};
+// Devolver = volta à triagem. Time primeiro: quem devolve ainda é a responsável (acesso
+// garantido) e nenhum dos passos regrava quem atribuiu. Se o time não saiu, para ali.
+const devolver = async () => {
+  await store.dispatch('assignTeam', { conversationId: conversa(), teamId: 0 });
+  if (meta.value.team) {
+    avisar(false);
+    return;
+  }
+  await store.dispatch('assignAgent', {
+    conversationId: conversa(),
+    agentId: null,
+  });
+  avisar(!meta.value.assignee, t('CONVERSATION.CHANGE_AGENT'));
+};
+
 const AVISO_NEUTRO = `mx-3 mt-3 ${AVISO} !px-2.5 bg-n-sunken text-n-slate-11`;
+const LINK = 'font-medium text-n-blue-11 hover:underline';
+const MENU = `absolute top-8 min-w-[232px] ${MENU_FLUTUANTE}`;
 const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
 </script>
 
@@ -329,6 +433,47 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                 >
                   {{ contato.name }}
                 </h2>
+                <div
+                  v-if="naTriagem(meta)"
+                  ref="menuMais"
+                  class="relative ml-auto shrink-0"
+                >
+                  <Button
+                    data-testid="cliente-mais"
+                    sm
+                    ghost
+                    slate
+                    icon="i-lucide-ellipsis"
+                    class="!size-7"
+                    aria-haspopup="menu"
+                    :aria-expanded="String(menu === 'mais')"
+                    :aria-label="t('RAMON.CLIENTE_PANEL.MAIS_ACOES')"
+                    :title="t('RAMON.CLIENTE_PANEL.MAIS_ACOES')"
+                    @click="alternar('mais')"
+                  />
+                  <div
+                    v-if="menu === 'mais'"
+                    role="menu"
+                    class="right-0"
+                    :class="MENU"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="lead-panel-encaminhar-comercial"
+                      class="disabled:cursor-not-allowed disabled:opacity-50"
+                      :class="ITEM_POP"
+                      :disabled="encaminhando"
+                      @click="encaminhar"
+                    >
+                      <span
+                        class="i-lucide-send size-4 shrink-0 text-n-slate-10"
+                        aria-hidden="true"
+                      />
+                      {{ t('RAMON.LEAD_PANEL.ENCAMINHAR_COMERCIAL') }}
+                    </button>
+                  </div>
+                </div>
               </div>
               <Button
                 v-if="contato.phone_number"
@@ -352,6 +497,97 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
               t('RAMON.CLIENTE_PANEL.DESDE', { data: mesAno(cliente.desde) })
             }}
           </p>
+
+          <p
+            v-if="meta.assignee"
+            data-testid="cliente-aviso-atribuicao"
+            :class="AVISO_NEUTRO"
+          >
+            {{ t('RAMON.CLIENTE_PANEL.AVISO_ATRIBUIDA_A') }}
+            <b class="font-semibold text-n-slate-12">{{
+              meta.assignee.name
+            }}</b>
+            <span v-if="avisoTime" class="capitalize">{{ avisoTime }}</span>
+            {{ avisoMenu }}{{ PONTO }}
+            <button
+              type="button"
+              data-testid="cliente-devolver"
+              :class="LINK"
+              @click="devolver"
+            >
+              {{ t('RAMON.CLIENTE_PANEL.DEVOLVER') }}
+            </button>
+          </p>
+
+          <div class="flex gap-2 px-3 pt-3">
+            <div ref="menuPessoas" class="relative">
+              <button
+                type="button"
+                data-testid="cliente-atribuir"
+                aria-haspopup="menu"
+                :aria-expanded="String(menu === 'pessoas')"
+                :class="BOTAO_SEC_28"
+                @click="abrirPessoas"
+              >
+                <span class="i-lucide-user-plus size-4" aria-hidden="true" />
+                {{ t('RAMON.CLIENTE_PANEL.ATRIBUIR') }}
+              </button>
+              <div
+                v-if="menu === 'pessoas'"
+                role="menu"
+                data-testid="cliente-menu-pessoas"
+                class="left-0"
+                :class="MENU"
+              >
+                <button
+                  v-for="pessoa in pessoas"
+                  :key="pessoa.id"
+                  type="button"
+                  role="menuitem"
+                  data-testid="cliente-pessoa"
+                  :class="ITEM_POP"
+                  @click="atribuirPessoa(pessoa.id)"
+                >
+                  <AvatarIniciais :nome="pessoa.name" :tamanho="20" />
+                  <span class="min-w-0 flex-1 truncate">{{ pessoa.name }}</span>
+                  <span
+                    v-if="pessoa.id === advogada?.user_id"
+                    class="shrink-0 text-n-slate-10"
+                    :class="TEXTO_META"
+                  >
+                    {{ t('RAMON.CLIENTE_PANEL.DO_PROCESSO') }}
+                  </span>
+                </button>
+                <template v-if="controladoria">
+                  <div v-if="pessoas.length" :class="DIVISOR_MENU" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="cliente-controladoria"
+                    :class="ITEM_POP"
+                    @click="atribuirTime(controladoria.id)"
+                  >
+                    <span
+                      class="i-lucide-users size-4 shrink-0 text-n-slate-10"
+                      aria-hidden="true"
+                    />
+                    {{ t('RAMON.CLIENTE_PANEL.CONTROLADORIA') }}
+                  </button>
+                </template>
+              </div>
+            </div>
+            <a
+              v-if="cliente?.advbox_url"
+              data-testid="cliente-abrir-advbox"
+              :href="cliente.advbox_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              :class="BOTAO_SEC_28"
+            >
+              <span class="i-lucide-external-link size-4" aria-hidden="true" />
+              {{ t('RAMON.CLIENTE_PANEL.ABRIR_ADVBOX') }}
+            </a>
+          </div>
 
           <SecaoRecolhivel
             data-testid="cliente-secao-atendimento"
@@ -380,6 +616,21 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
               <span v-else class="min-w-0 truncate">
                 {{ t('RAMON.CLIENTE_PANEL.SEM_RESPONSAVEL') }}
               </span>
+              <span v-if="sugestao" :class="SEGUNDA_LINHA">
+                {{
+                  t('RAMON.CLIENTE_PANEL.SUGESTAO', {
+                    nome: nomeProprio(sugestao.nome),
+                  })
+                }}{{ PONTO }}
+                <button
+                  type="button"
+                  data-testid="cliente-atribuir-sugestao"
+                  :class="LINK"
+                  @click.stop="atribuirPessoa(sugestao.user_id)"
+                >
+                  {{ t('RAMON.CLIENTE_PANEL.ATRIBUIR_SUGESTAO') }}
+                </button>
+              </span>
             </LinhaDado>
             <LinhaDado
               data-testid="cliente-linha-time"
@@ -390,6 +641,20 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
               <span class="min-w-0 truncate capitalize">
                 {{ meta.team?.name || t('RAMON.LEAD_PANEL.VAZIO.TIME') }}
               </span>
+              <template #menu="{ fechar }">
+                <ItemPop
+                  v-for="time in teams"
+                  :key="time.id"
+                  data-testid="cliente-time-opcao"
+                  class="capitalize"
+                  :rotulo="time.name"
+                  :marcado="meta.team?.id === time.id"
+                  @click="
+                    atribuirTime(time.id);
+                    fechar();
+                  "
+                />
+              </template>
             </LinhaDado>
             <LinhaDado
               data-testid="cliente-linha-status"

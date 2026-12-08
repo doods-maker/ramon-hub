@@ -1468,7 +1468,19 @@
       "BUSCAR": "Buscar por CPF ou nome",
       "CACHE": "Dados do ADVBOX de {quando}. Atualiza no próximo horário de expediente.",
       "SEM_CACHE": "Fora do expediente o ADVBOX não é consultado. Os dados do cliente aparecem no próximo horário.",
-      "ERRO": "Não foi possível carregar o cliente."
+      "ERRO": "Não foi possível carregar o cliente.",
+      "MAIS_ACOES": "Mais ações do cliente",
+      "AVISO_ATRIBUIDA_A": "Atribuída a",
+      "AVISO_MENU": "menu {menu}",
+      "DEVOLVER": "Devolver",
+      "ATRIBUIR": "Atribuir a…",
+      "ABRIR_ADVBOX": "Abrir no ADVBOX",
+      "DO_PROCESSO": "do processo",
+      "CONTROLADORIA": "Controladoria",
+      "ERRO_ATRIBUIR": "Não consegui atribuir. Tente de novo.",
+      "ERRO_ENCAMINHAR": "Não consegui encaminhar ao comercial. Tente de novo.",
+      "SUGESTAO": "do processo: {nome}",
+      "ATRIBUIR_SUGESTAO": "Atribuir"
     },
     "LEAD_PANEL": {
       "ABA_FORA": {
