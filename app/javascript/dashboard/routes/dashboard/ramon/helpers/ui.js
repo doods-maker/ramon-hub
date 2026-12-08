@@ -239,3 +239,37 @@ export const CAIXA_NOTA_TRILHO = 'bg-[rgb(var(--ramon-atencao-texto)/0.10)]';
 export const AVISO_TEXTO = 'text-[rgb(var(--ramon-atencao-texto))]';
 export const DICA_INVERTIDA = `rounded-lg bg-n-slate-12 px-2.5 py-1.5 text-xs font-medium text-n-background ${SOMBRA_POP}`;
 export const POP_MENCAO = `w-[272px] rounded-xl bg-n-solid-2 p-1 ${SOMBRA_POP}`;
+
+// P05 (cabeçalho da conversa): botões, menus e itens de popover. Valores do
+// mockup (.btn-sec, .btn-div, .pop, .pop-item). Hover = n-hover (A1); foco por
+// teclado = FOCO_ANEL (A2). border-solid: o _base.scss zera a borda do <button>.
+const BOTAO_CABECALHO_BASE = `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-solid border-n-weak bg-n-surface-1 font-medium text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-black2 ${TEXTO_UI} ${FOCO_ANEL}`;
+export const BOTAO_CABECALHO = `${BOTAO_CABECALHO_BASE} px-3`;
+// Chip da IA (base.css .h-ia): 8 de lado; só ícone + bolinha = 44 (7 de lado).
+export const BOTAO_CABECALHO_COMPACTO = `${BOTAO_CABECALHO_BASE} px-2`;
+export const BOTAO_CABECALHO_COMPACTO_ICONE = `${BOTAO_CABECALHO_BASE} px-[7px]`;
+// Botão dividido (etapa, Resolver): o fundo vai por uso (etapa bg-n-alpha-black2,
+// Resolver bg-n-surface-1). Os segmentos de dentro usam SEGMENTO_DIVIDIDO: o
+// overflow-hidden corta o halo de fora, então o anel vai por dentro.
+export const BOTAO_DIVIDIDO =
+  'inline-flex h-8 shrink-0 items-stretch overflow-hidden rounded-lg border border-solid border-n-weak';
+export const SEGMENTO_DIVIDIDO = `inline-flex items-center hover:bg-n-hover focus-visible:ring-inset ${FOCO_ANEL}`;
+export const ICONE_CABECALHO = `inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12 ${FOCO_ANEL}`;
+// Âncora com o menu aberto (.is-aberto).
+export const ABERTO_SECUNDARIO = 'border-n-strong bg-n-alpha-black2';
+export const ABERTO_DIVIDIDO = 'border-n-strong';
+export const ABERTO_SEGMENTO = 'bg-n-hover';
+
+export const MENU_FLUTUANTE = `z-50 rounded-xl bg-n-solid-2 p-1 ${SOMBRA_POP}`;
+const ITEM_POP_BASE = `flex w-full gap-2 rounded-md px-2 text-left ${TEXTO_UI} text-n-slate-12 hover:bg-n-hover ${FOCO_ANEL}`;
+export const ITEM_POP = `${ITEM_POP_BASE} h-8 items-center`;
+export const ITEM_POP_ALTO = `${ITEM_POP_BASE} min-h-11 items-start py-1.5`;
+// Linha alta do menu da IA sem as 3 opções (Assumir, Devolver, Perfil): centrada.
+export const ITEM_POP_ALTO_CENTRO = `${ITEM_POP_BASE} min-h-11 items-center py-1.5`;
+export const DIVISOR_MENU = '-mx-1 my-1 h-px bg-n-weak';
+export const TITULO_MENU = `px-2 pb-1 pt-2 ${TITULO}`;
+// Campo de busca do menu (o <input>; a lupa de 16 fica absoluta ao lado, a 11).
+// 11 e 34 vêm do mockup (base.css .busca: lupa left 11px, input padding 34px).
+export const BUSCA_MENU = `reset-base !mb-0 block h-8 w-full rounded-lg border border-n-weak bg-n-alpha-black2 pl-[34px] pr-2.5 text-n-slate-12 placeholder:text-n-slate-11 hover:border-n-strong focus:!border-n-brand ${TEXTO_UI} ${FOCO_ANEL}`;
+// Pílula de status da conversa (.pil-st); ícone e cor vêm de aparenciaDoStatus.
+export const PILULA_STATUS = `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-n-sunken pl-2 pr-2.5 font-medium text-n-slate-11 ${TEXTO_META}`;

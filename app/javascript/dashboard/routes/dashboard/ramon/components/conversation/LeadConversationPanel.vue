@@ -69,7 +69,7 @@ onMounted(() => {
     class="flex flex-col flex-1 h-full min-w-0 max-w-full overflow-x-hidden"
     data-testid="lead-conversation-panel"
   >
-    <div class="flex items-center gap-2 border-b border-n-weak px-3 py-2">
+    <div class="flex h-12 items-center gap-2 border-b border-n-weak px-3">
       <span class="text-sm font-semibold text-n-slate-12">
         {{ $t('RAMON.LEAD_PANEL.TITLE') }}
       </span>

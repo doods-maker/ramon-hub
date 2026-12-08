@@ -5,6 +5,8 @@ import ContactAPI from '../../api/contacts';
 import BulkActionsAPI from '../../api/bulkActions';
 
 const FILTERS_KEY = 'ramon_lead_filters';
+// ensureForConversation em curso, por conversa (ver a action).
+const ensureEmCurso = new Map();
 
 export const toParams = (filters = {}) => {
   const map = {
@@ -260,15 +262,23 @@ export const actions = {
     await LeadsAPI.delete(id);
     commit(types.DELETE_LEAD, id);
   },
-  ensureForConversation: async ({ commit }, { conversationId }) => {
-    const response = await LeadsAPI.forConversation(conversationId);
-    // 204 = caixa com Portaria: a conversa não está no funil, nada a mesclar
-    const lead = response.status === 204 ? null : response.data;
-    if (lead?.id) commit(types.MERGE_LEAD, lead);
-    // Não seleciona: selectedId é da gaveta do Kanban — o painel da conversa
-    // lê por getLeadByConversationId. Selecionar aqui fazia a gaveta abrir
-    // sozinha ao entrar no Funil com o último lead visto na conversa.
-    return lead;
+  ensureForConversation: ({ commit }, { conversationId }) => {
+    // Uma promessa por conversa em curso: o índice leads.conversation_id não é
+    // único e o painel e o cabeçalho pedem o lead juntos (2 POSTs = 2 leads).
+    const chave = Number(conversationId);
+    if (ensureEmCurso.has(chave)) return ensureEmCurso.get(chave);
+    const promessa = (async () => {
+      const response = await LeadsAPI.forConversation(conversationId);
+      // 204 = caixa com Portaria: a conversa não está no funil, nada a mesclar
+      const lead = response.status === 204 ? null : response.data;
+      if (lead?.id) commit(types.MERGE_LEAD, lead);
+      // Não seleciona: selectedId é da gaveta do Kanban — o painel da conversa
+      // lê por getLeadByConversationId. Selecionar aqui fazia a gaveta abrir
+      // sozinha ao entrar no Funil com o último lead visto na conversa.
+      return lead;
+    })().finally(() => ensureEmCurso.delete(chave));
+    ensureEmCurso.set(chave, promessa);
+    return promessa;
   },
   // Portaria: Recepção manda a conversa pro comercial (time + lead no funil).
   encaminharComercial: async ({ commit }, { conversationId }) => {

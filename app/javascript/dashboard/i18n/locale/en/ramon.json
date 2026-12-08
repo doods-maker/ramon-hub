@@ -2331,6 +2331,51 @@
       "TICKER": "{closer} closed {lead} — {value} · {benefit}",
       "STALE": "out of date for {min} min"
     },
+    "CABECALHO": {
+      "ETAPA": {
+        "ARIA": "Stage: {etapa}. Change stage",
+        "BUSCAR": "Search stage…",
+        "FUNIL": "Sales funnel",
+        "PEDE_VALOR": "asks value",
+        "PEDE_MOTIVO": "asks reason",
+        "AVANCAR": "Move to {etapa}",
+        "ULTIMA": "{etapa} is the last stage",
+        "MENU_ARIA": "Change stage",
+        "VAZIO": "No stage"
+      },
+      "STATUS": {
+        "ABERTA": "Open",
+        "PENDENTE": "Pending",
+        "MOTIVO_ESCRITORIO": "Check case status",
+        "ADIADA": "Snoozed until {quando}",
+        "ADIADA_SEM_DATA": "Snoozed",
+        "RESOLVIDA": "Resolved",
+        "ARIA": "Status: {status}"
+      },
+      "MACROS": {
+        "BOTAO": "Macros",
+        "BUSCAR": "Search macro…",
+        "GERENCIAR": "Manage macros",
+        "VAZIO_BUSCA": "No macro"
+      },
+      "RESOLVER": {
+        "ADIAR": "Snooze until…",
+        "ADIAR_TITULO": "Snooze until",
+        "UMA_HORA": "In 1 hour",
+        "AMANHA": "Tomorrow morning",
+        "PROXIMA_SEMANA": "Next week",
+        "ESCOLHER": "Pick date and time…",
+        "PENDENTE": "Mark as pending",
+        "MENU_ARIA": "Snooze or mark as pending",
+        "MENU_TITLE": "Snooze · Mark as pending"
+      },
+      "PAINEL": {
+        "ABRIR_LEAD": "Open lead panel",
+        "TITULO_LEAD": "Lead panel",
+        "ABRIR_CLIENTE": "Open client panel",
+        "TITULO_CLIENTE": "Client panel"
+      }
+    },
     "IA_CONVERSA": {
       "BTN": "AI: {perfil} ({origem}) · {etapa}",
       "BTN_SEM_ETAPA": "AI: {perfil} ({origem})",
@@ -2340,12 +2385,6 @@
         "padrao": "from the default",
         "teste": "from the test"
       },
-      "PAUSADA": "AI paused",
-      "RASCUNHO": "Draft only",
-      "TITULO": "AI — this conversation only",
-      "PAUSAR": "Pause the AI in this conversation",
-      "SO_RASCUNHO": "Draft only in this conversation",
-      "VOLTAR": "Follow the profile again",
       "TRILHA": "See in the track",
       "ASSUMIR": "Take over",
       "CARIMBO": "sent by the AI ({perfil})",
@@ -2355,18 +2394,37 @@
       "PERFIL": "Profile: {perfil} ({origem})",
       "DEVOLVER": "Give back to AI",
       "ESTADO": {
-        "IA": "AI handling",
-        "IA_ETAPA": "AI handling · {etapa}",
-        "RASCUNHO": "AI drafts only",
-        "RASCUNHO_ETAPA": "AI drafts only · {etapa}",
-        "PESSOA": "{nome} handling · AI stopped",
-        "EQUIPE": "Waiting for the team · AI stopped"
+        "PESSOA": "{nome} handling · AI stopped"
       },
       "FAIXA": {
         "ia": "AI is handling this conversation",
         "rascunho": "AI is writing drafts only",
         "pausada": "AI paused in this conversation",
         "equipe": "Nobody handling · AI stopped"
+      },
+      "CHIP": {
+        "IA": "AI handling",
+        "IA_ANDAMENTO": "Case-status AI",
+        "IA_ANDAMENTO_TITULO": "Case-status AI handling",
+        "RASCUNHO": "Drafts only",
+        "PAUSADA": "Paused",
+        "EQUIPE": "Waiting for the team",
+        "PESSOA_TITULO": "{nome} handling",
+        "ARIA": "{titulo}. Change who handles"
+      },
+      "MENU": {
+        "NOME_COMERCIAL": "Sales AI",
+        "NOME_ANDAMENTO": "Case-status AI",
+        "IA": "AI handling",
+        "IA_SUB": "Replies on its own in Pending conversations",
+        "RASCUNHO": "Drafts only",
+        "RASCUNHO_SUB": "The AI writes; the team reviews and sends",
+        "PAUSAR": "Pause AI in this conversation",
+        "PAUSAR_SUB": "It stops replying until someone gives it back",
+        "ASSUMIR": "Take over the conversation",
+        "ASSUMIR_SUB": "You become the handler and the AI stops",
+        "DEVOLVER": "Give back to the AI",
+        "PERFIL": "AI profile"
       }
     },
     "RASCUNHO_ACOES": {

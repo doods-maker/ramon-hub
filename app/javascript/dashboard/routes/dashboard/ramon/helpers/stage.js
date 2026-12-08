@@ -32,3 +32,52 @@ export const pulaDocumentos = (destino, origem, lead, etapas, ligada) =>
   Boolean(lead?.thesis_passa_documentos) &&
   Number(lead?.docs_total) > 0 &&
   (etapas || []).some(e => e.label === DOCUMENTOS && e.is_won);
+
+// Troca de etapa: o que ela dispara. Perda pede motivo, ganho pede valor, o
+// resto grava direto. Reordenar dentro do Perdido não é perda nova.
+export const tipoDaTroca = (destino, origem) => {
+  if (destino?.is_lost && origem?.id !== destino.id) return 'perda';
+  if (entraNoGanho(destino, origem)) return 'ganho';
+  return 'direto';
+};
+
+export const ULTIMA_CHANCE = 'fase-ultima-chance';
+const FECHADO = 'fase-fechado';
+
+// Etapas na ordem do funil (posição, depois id), numa cópia.
+export const porPosicao = etapas =>
+  [...(etapas || [])].sort(
+    (a, b) => (a.position ?? 0) - (b.position ?? 0) || a.id - b.id
+  );
+
+// Espelho de Ramon::EtapaDeGanho.entrada: onde o ganho cai. Acha por label.
+export const entradaNoGanho = (lead, etapas, ligada) => {
+  const ordenadas = porPosicao(etapas);
+  const ganhos = ordenadas.filter(e => e.is_won);
+  const doc = ganhos.find(e => e.label === DOCUMENTOS);
+  if (
+    ligada &&
+    lead?.thesis_passa_documentos &&
+    Number(lead?.docs_total) > 0 &&
+    doc
+  )
+    return doc;
+  return ganhos.find(e => e.label === FECHADO) || ganhos[0] || null;
+};
+
+// Destino do "›" do cabeçalho. null = não há próxima.
+export const proximaEtapa = (atual, etapas, lead, ligada) => {
+  if (!atual || atual.is_lost) return null;
+  const ordenadas = porPosicao(etapas);
+  const depois = ordenadas.filter(
+    e =>
+      (e.position ?? 0) > (atual.position ?? 0) ||
+      (e.position === atual.position && e.id > atual.id)
+  );
+  if (atual.is_won) return depois.find(e => e.is_won) || null;
+  const aberta = depois.find(
+    e => !e.is_won && !e.is_lost && e.label !== ULTIMA_CHANCE
+  );
+  if (aberta && atual.label !== ULTIMA_CHANCE) return aberta;
+  return entradaNoGanho(lead, etapas, ligada);
+};

@@ -1,31 +1,46 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useAlert } from 'dashboard/composables';
-import { useToggle } from '@vueuse/core';
+import { onKeyStroke } from '@vueuse/core';
+import { vOnClickOutside } from '@vueuse/components';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
 
-import WootDropdownItem from 'shared/components/ui/dropdown/DropdownItem.vue';
-import WootDropdownMenu from 'shared/components/ui/dropdown/DropdownMenu.vue';
 import wootConstants from 'dashboard/constants/globals';
 import {
   CMD_REOPEN_CONVERSATION,
   CMD_RESOLVE_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
 
-import ButtonGroup from 'dashboard/components-next/buttonGroup/ButtonGroup.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import MenuAdiarPendente from 'dashboard/routes/dashboard/ramon/components/conversation/MenuAdiarPendente.vue';
+import {
+  acaoPrincipal,
+  CMD_MUDAR_STATUS,
+} from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
+import { navegarMenu } from 'dashboard/routes/dashboard/ramon/helpers/navegarMenu';
+import {
+  BOTAO_CABECALHO,
+  BOTAO_DIVIDIDO,
+  SEGMENTO_DIVIDIDO,
+  ABERTO_DIVIDIDO,
+  ABERTO_SEGMENTO,
+  MENU_FLUTUANTE,
+  ITEM_POP,
+  TEXTO_UI,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 
-// FORK-PONTO: painel do lead pinta o Resolver de teal-soft (mock 1f do
-// redesign) — cor/variante viram props com o default original (slate/solid).
-defineProps({
-  color: { type: String, default: 'slate' },
-  variant: { type: String, default: null },
+// FORK-PONTO (ramon, visual P05): pele do cabeçalho. semMenu (degrau 900) tira o
+// ⌄ (Adiar/Pendente vão para o ⋯); soIcone (degrau 640) deixa só o ícone.
+// Sem o ⌄, Alt+M emite abrirMais (o ⋯ abre). Status muda só por toggleStatus.
+const props = defineProps({
+  semMenu: { type: Boolean, default: false },
+  soIcone: { type: Boolean, default: false },
 });
+const emit = defineEmits(['abrirMais']);
 
 const store = useStore();
 const getters = useStoreGetters();
@@ -36,42 +51,35 @@ const arrowDownButtonRef = ref(null);
 const isLoading = ref(false);
 const resolveAttributesModalRef = ref(null);
 
-const [showActionsDropdown, toggleDropdown] = useToggle();
-const closeDropdown = () => toggleDropdown(false);
-const openDropdown = () => toggleDropdown(true);
+const menuAberto = ref(false);
+const fecharMenu = () => {
+  menuAberto.value = false;
+};
+onKeyStroke('Escape', () => {
+  if (menuAberto.value) fecharMenu();
+});
 
 const currentChat = computed(() => getters.getSelectedChat.value);
 
-const isOpen = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.OPEN
-);
 const isPending = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.PENDING
-);
-const isResolved = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.RESOLVED
 );
 const isSnoozed = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
 );
 
 // FORK-PONTO (ramon): na caixa do escritório, Pendente = a IA respondeu e a Recepção confere ("Conferir andamento");
-// conferir é Resolver, num clique — sem passar por "Abrir" (decisão Eduardo 03/12).
-const resolverDireto = computed(
+// conferir é Resolver, num clique — sem passar por "Abrir" (decisão Eduardo 03/12). Regra em acaoPrincipal.
+const escritorio = computed(
   () =>
-    isPending.value &&
     !!getters['inboxes/getInbox'].value(currentChat.value.inbox_id)
       ?.portaria_enabled
 );
+const resolverDireto = computed(() => isPending.value && escritorio.value);
 
 const showAdditionalActions = computed(
   () => !isPending.value && !isSnoozed.value
 );
-
-const showOpenButton = computed(() => {
-  return (isPending.value && !resolverDireto.value) || isSnoozed.value;
-});
-
 const getConversationParams = () => {
   const allConversations = document.querySelectorAll(
     '.conversations-list .conversation'
@@ -92,13 +100,11 @@ const getConversationParams = () => {
   };
 };
 
-const openSnoozeModal = () => {
-  const ninja = document.querySelector('ninja-keys');
-  ninja.open({ parent: 'snooze_conversation' });
-};
-
-const toggleStatus = (status, snoozedUntil, customAttributes = null) => {
-  closeDropdown();
+// Único caminho para mudar o status (⌄, ⋯, atalhos). Clique duplo não grava
+// duas vezes; o menu fecha antes do await; falha avisa e destrava.
+const toggleStatus = async (status, snoozedUntil, customAttributes = null) => {
+  if (isLoading.value) return;
+  fecharMenu();
   isLoading.value = true;
 
   const payload = {
@@ -111,10 +117,14 @@ const toggleStatus = (status, snoozedUntil, customAttributes = null) => {
     payload.customAttributes = customAttributes;
   }
 
-  store.dispatch('toggleStatus', payload).then(() => {
+  try {
+    await store.dispatch('toggleStatus', payload);
     useAlert(t('CONVERSATION.CHANGE_STATUS'));
+  } catch (e) {
+    useAlert(t('CONVERSATION.CHANGE_STATUS_FAILED'));
+  } finally {
     isLoading.value = false;
-  });
+  }
 };
 
 const handleResolveWithAttributes = ({ attributes, context }) => {
@@ -154,9 +164,31 @@ const onCmdResolveConversation = () => {
   }
 };
 
+// Qual é o botão principal agora (rótulo, ícone e ação): helpers/cabecalho.
+const principal = computed(() => {
+  const a = acaoPrincipal(currentChat.value.status, escritorio.value);
+  return {
+    rotulo: t(a.chave),
+    icone: a.icone,
+    acao: a.resolve ? onCmdResolveConversation : onCmdOpenConversation,
+  };
+});
+const iconeDoPrincipal = computed(() =>
+  isLoading.value
+    ? 'i-lucide-loader-circle animate-spin'
+    : principal.value.icone
+);
+// Dividido só com ⌄ (abertas/resolvidas, sem os degraus que o tiram).
+const dividido = computed(
+  () => showAdditionalActions.value && !props.semMenu && !props.soIcone
+);
+
 const keyboardEvents = {
   'Alt+KeyM': {
-    action: () => arrowDownButtonRef.value?.$el.click(),
+    action: () => {
+      if (dividido.value) arrowDownButtonRef.value?.click();
+      else if (props.semMenu && showAdditionalActions.value) emit('abrirMais');
+    },
     allowOnFocusedInput: true,
   },
   'Alt+KeyE': {
@@ -184,102 +216,88 @@ useKeyboardEvents(keyboardEvents);
 
 useEmitter(CMD_REOPEN_CONVERSATION, onCmdOpenConversation);
 useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
+useEmitter(CMD_MUDAR_STATUS, ({ status, snoozedUntil }) =>
+  toggleStatus(status, snoozedUntil)
+);
 </script>
 
 <template>
-  <div class="flex relative justify-end items-center resolve-actions">
-    <ButtonGroup
-      class="flex-shrink-0 rounded-lg shadow outline-1 outline"
-      :class="!showOpenButton ? 'outline-n-container' : 'outline-transparent'"
-    >
-      <Button
-        v-if="resolverDireto"
-        data-testid="resolver-direto"
-        :label="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
-        size="sm"
-        :color="color"
-        :variant="variant"
-        no-animation
-        :is-loading="isLoading"
-        @click="onCmdResolveConversation"
-      />
-      <Button
-        v-else-if="isOpen"
-        :label="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
-        size="sm"
-        :color="color"
-        :variant="variant"
-        no-animation
-        class="ltr:rounded-r-none rtl:rounded-l-none !outline-0"
-        :is-loading="isLoading"
-        @click="onCmdResolveConversation"
-      />
-      <Button
-        v-else-if="isResolved"
-        :label="t('CONVERSATION.HEADER.REOPEN_ACTION')"
-        size="sm"
-        :color="color"
-        :variant="variant"
-        no-animation
-        class="ltr:rounded-r-none rtl:rounded-l-none !outline-0"
-        :is-loading="isLoading"
-        @click="onCmdOpenConversation"
-      />
-      <Button
-        v-else-if="showOpenButton"
-        :label="t('CONVERSATION.HEADER.OPEN_ACTION')"
-        size="sm"
-        :color="color"
-        :variant="variant"
-        no-animation
-        :is-loading="isLoading"
-        @click="onCmdOpenConversation"
-      />
-      <Button
-        v-if="showAdditionalActions"
-        ref="arrowDownButtonRef"
-        icon="i-lucide-chevron-down"
-        :disabled="isLoading"
-        size="sm"
-        no-animation
-        class="ltr:rounded-l-none rtl:rounded-r-none !outline-0"
-        :color="color"
-        :variant="variant"
-        trailing-icon
-        @click="openDropdown"
-      />
-    </ButtonGroup>
+  <div
+    v-on-click-outside="fecharMenu"
+    class="relative flex items-center resolve-actions"
+    @keydown="navegarMenu"
+  >
+    <!-- Dividido "Resolver | ⌄" (aberta) ou "Reabrir | ⌄" (resolvida) -->
     <div
-      v-if="showActionsDropdown"
-      v-on-clickaway="closeDropdown"
-      class="border rounded-lg shadow-lg border-n-strong dark:border-n-strong box-content p-2 w-fit z-10 bg-n-alpha-3 backdrop-blur-[100px] absolute block left-auto top-full mt-0.5 start-0 xl:start-auto xl:end-0 max-w-[12.5rem] min-w-[9.75rem] [&_ul>li]:mb-0"
+      v-if="dividido"
+      class="bg-n-surface-1"
+      :class="[BOTAO_DIVIDIDO, menuAberto && ABERTO_DIVIDIDO]"
     >
-      <WootDropdownMenu class="mb-0">
-        <WootDropdownItem v-if="!isPending">
-          <Button
-            :label="t('CONVERSATION.RESOLVE_DROPDOWN.SNOOZE_UNTIL')"
-            ghost
-            slate
-            sm
-            start
-            icon="i-lucide-alarm-clock-minus"
-            class="w-full"
-            @click="() => openSnoozeModal()"
-          />
-        </WootDropdownItem>
-        <WootDropdownItem v-if="!isPending">
-          <Button
-            :label="t('CONVERSATION.RESOLVE_DROPDOWN.MARK_PENDING')"
-            ghost
-            slate
-            sm
-            start
-            icon="i-lucide-circle-dot-dashed"
-            class="w-full"
-            @click="() => toggleStatus(wootConstants.STATUS_TYPE.PENDING)"
-          />
-        </WootDropdownItem>
-      </WootDropdownMenu>
+      <button
+        type="button"
+        data-testid="resolver-principal"
+        :disabled="isLoading"
+        class="gap-1.5 px-3 font-medium text-n-slate-12"
+        :class="[SEGMENTO_DIVIDIDO, TEXTO_UI]"
+        @click="principal.acao"
+      >
+        <span :class="iconeDoPrincipal" class="size-4 shrink-0" />
+        {{ principal.rotulo }}
+      </button>
+      <button
+        ref="arrowDownButtonRef"
+        type="button"
+        aria-haspopup="menu"
+        :aria-expanded="menuAberto"
+        :aria-label="t('RAMON.CABECALHO.RESOLVER.MENU_ARIA')"
+        :title="t('RAMON.CABECALHO.RESOLVER.MENU_TITLE')"
+        :disabled="isLoading"
+        class="w-[30px] justify-center border-l border-solid border-n-weak text-n-slate-11"
+        :class="[SEGMENTO_DIVIDIDO, menuAberto && ABERTO_SEGMENTO]"
+        @click="menuAberto = !menuAberto"
+      >
+        <span class="i-lucide-chevron-down size-3" />
+      </button>
+    </div>
+    <!-- Um botão só: Abrir (Pendente do comercial / Adiada), resolver-direto (Escritório) ou sem ⌄ -->
+    <button
+      v-else
+      type="button"
+      :data-testid="resolverDireto ? 'resolver-direto' : 'resolver-principal'"
+      :disabled="isLoading"
+      :aria-label="soIcone ? principal.rotulo : undefined"
+      :title="soIcone ? principal.rotulo : undefined"
+      :class="[BOTAO_CABECALHO, soIcone && 'w-8 justify-center !px-0']"
+      @click="principal.acao"
+    >
+      <span :class="iconeDoPrincipal" class="size-4 shrink-0" />
+      <template v-if="!soIcone">{{ principal.rotulo }}</template>
+    </button>
+    <div
+      v-if="menuAberto && dividido"
+      role="menu"
+      data-testid="resolver-menu"
+      class="absolute right-0 top-full mt-1.5 w-[232px]"
+      :class="MENU_FLUTUANTE"
+    >
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="resolver-menu-principal"
+        :class="ITEM_POP"
+        @click="principal.acao"
+      >
+        <span
+          :class="principal.icone"
+          class="size-4 shrink-0 text-n-slate-10"
+        />
+        <span>{{ principal.rotulo }}</span>
+      </button>
+      <MenuAdiarPendente
+        prefixo="resolver"
+        @mudar="toggleStatus"
+        @feito="fecharMenu"
+      />
     </div>
     <ConversationResolveAttributesModal
       ref="resolveAttributesModalRef"

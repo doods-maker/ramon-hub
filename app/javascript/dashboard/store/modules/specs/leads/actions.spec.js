@@ -84,6 +84,28 @@ describe('leads actions', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it('ensureForConversation em curso: duas chamadas para a mesma conversa fazem um POST só', async () => {
+    axios.post.mockClear();
+    let solta;
+    axios.post.mockReturnValue(
+      new Promise(r => {
+        solta = r;
+      })
+    );
+    const commit = vi.fn();
+    const a = actions.ensureForConversation({ commit }, { conversationId: 99 });
+    const b = actions.ensureForConversation(
+      { commit },
+      { conversationId: '99' }
+    );
+    solta({ data: { id: 7, conversation_id: 99 } });
+    expect(await a).toEqual(await b);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    axios.post.mockResolvedValue({ data: { id: 7, conversation_id: 99 } });
+    await actions.ensureForConversation({ commit }, { conversationId: 99 });
+    expect(axios.post).toHaveBeenCalledTimes(2); // terminada, a próxima busca de novo
+  });
+
   it('encaminharComercial posta e mescla o lead devolvido', async () => {
     const lead = { id: 9, conversation_id: 99, channel: 'indicacao' };
     axios.post.mockResolvedValue({ data: lead });

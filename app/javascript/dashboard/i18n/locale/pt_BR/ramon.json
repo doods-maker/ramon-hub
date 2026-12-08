@@ -2322,6 +2322,51 @@
       "TICKER": "{closer} fechou {lead} — {value} · {benefit}",
       "STALE": "desatualizado há {min} min"
     },
+    "CABECALHO": {
+      "ETAPA": {
+        "ARIA": "Etapa: {etapa}. Trocar etapa",
+        "BUSCAR": "Buscar etapa…",
+        "FUNIL": "Funil Comercial",
+        "PEDE_VALOR": "pede valor",
+        "PEDE_MOTIVO": "pede motivo",
+        "AVANCAR": "Avançar para {etapa}",
+        "ULTIMA": "{etapa} é a última etapa",
+        "MENU_ARIA": "Trocar etapa",
+        "VAZIO": "Nenhuma etapa"
+      },
+      "STATUS": {
+        "ABERTA": "Aberta",
+        "PENDENTE": "Pendente",
+        "MOTIVO_ESCRITORIO": "Conferir andamento",
+        "ADIADA": "Adiada até {quando}",
+        "ADIADA_SEM_DATA": "Adiada",
+        "RESOLVIDA": "Resolvida",
+        "ARIA": "Status: {status}"
+      },
+      "MACROS": {
+        "BOTAO": "Macros",
+        "BUSCAR": "Buscar macro…",
+        "GERENCIAR": "Gerenciar macros",
+        "VAZIO_BUSCA": "Nenhuma macro"
+      },
+      "RESOLVER": {
+        "ADIAR": "Adiar até…",
+        "ADIAR_TITULO": "Adiar até",
+        "UMA_HORA": "Daqui a 1 hora",
+        "AMANHA": "Amanhã de manhã",
+        "PROXIMA_SEMANA": "Próxima semana",
+        "ESCOLHER": "Escolher data e hora…",
+        "PENDENTE": "Marcar como pendente",
+        "MENU_ARIA": "Adiar ou marcar como pendente",
+        "MENU_TITLE": "Adiar · Marcar como pendente"
+      },
+      "PAINEL": {
+        "ABRIR_LEAD": "Abrir painel do lead",
+        "TITULO_LEAD": "Painel do lead",
+        "ABRIR_CLIENTE": "Abrir painel do cliente",
+        "TITULO_CLIENTE": "Painel do cliente"
+      }
+    },
     "IA_CONVERSA": {
       "BTN": "IA: {perfil} ({origem}) · {etapa}",
       "BTN_SEM_ETAPA": "IA: {perfil} ({origem})",
@@ -2331,12 +2376,6 @@
         "padrao": "do padrão",
         "teste": "do teste"
       },
-      "PAUSADA": "IA pausada",
-      "RASCUNHO": "Só rascunho",
-      "TITULO": "IA — só nesta conversa",
-      "PAUSAR": "Pausar a IA nesta conversa",
-      "SO_RASCUNHO": "Só rascunho nesta conversa",
-      "VOLTAR": "Voltar a seguir o perfil",
       "TRILHA": "Ver na trilha",
       "ASSUMIR": "Assumir",
       "CARIMBO": "enviada pela IA ({perfil})",
@@ -2346,18 +2385,37 @@
       "PERFIL": "Perfil: {perfil} ({origem})",
       "DEVOLVER": "Devolver à IA",
       "ESTADO": {
-        "IA": "IA atendendo",
-        "IA_ETAPA": "IA atendendo · {etapa}",
-        "RASCUNHO": "IA só rascunho",
-        "RASCUNHO_ETAPA": "IA só rascunho · {etapa}",
-        "PESSOA": "{nome} atendendo · IA parada",
-        "EQUIPE": "Aguardando a equipe · IA parada"
+        "PESSOA": "{nome} atendendo · IA parada"
       },
       "FAIXA": {
         "ia": "IA atendendo esta conversa",
         "rascunho": "IA escrevendo só rascunhos",
         "pausada": "IA pausada nesta conversa",
         "equipe": "Ninguém atendendo · IA parada"
+      },
+      "CHIP": {
+        "IA": "IA atendendo",
+        "IA_ANDAMENTO": "IA de andamento",
+        "IA_ANDAMENTO_TITULO": "IA de andamento atendendo",
+        "RASCUNHO": "Só rascunho",
+        "PAUSADA": "Pausada",
+        "EQUIPE": "Aguardando a equipe",
+        "PESSOA_TITULO": "{nome} atendendo",
+        "ARIA": "{titulo}. Mudar quem atende"
+      },
+      "MENU": {
+        "NOME_COMERCIAL": "IA do Comercial",
+        "NOME_ANDAMENTO": "IA de andamento",
+        "IA": "IA atendendo",
+        "IA_SUB": "Responde sozinha nas conversas Pendentes",
+        "RASCUNHO": "Só rascunho",
+        "RASCUNHO_SUB": "A IA escreve; a equipe revisa e envia",
+        "PAUSAR": "Pausar IA nesta conversa",
+        "PAUSAR_SUB": "Ela para de responder até alguém devolver",
+        "ASSUMIR": "Assumir a conversa",
+        "ASSUMIR_SUB": "Você vira o atendente e a IA para",
+        "DEVOLVER": "Devolver à IA",
+        "PERFIL": "Perfil da IA"
       }
     },
     "RASCUNHO_ACOES": {

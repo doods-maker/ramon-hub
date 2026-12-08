@@ -43,13 +43,19 @@ vi.mock('vue-i18n', async original => ({
   }),
 }));
 vi.mock('dashboard/composables/useInbox', () => ({
-  useInbox: () => ({ isAWebWidgetInbox: { value: false } }),
+  useInbox: () => ({
+    isAWebWidgetInbox: { value: false },
+    isAWhatsAppChannel: { value: false },
+  }),
+}));
+vi.mock('dashboard/composables/useUISettings', () => ({
+  useUISettings: () => ({ uiSettings: { value: {} } }),
 }));
 
 const STUBS = {
   Avatar: {
     name: 'AvatarFalso',
-    props: ['name', 'src', 'size', 'roundedFull'],
+    props: { name: String, src: String, size: Number, roundedFull: Boolean },
     template: '<i />',
   },
   BackButton: true,
@@ -59,6 +65,12 @@ const STUBS = {
   ConversationCallButton: true,
   LeadPanelToggle: true,
   IaDaConversa: true,
+  EtapaNoCabecalho: true,
+  PilulaStatus: true,
+  BotaoMacros: true,
+  LeadFollowUpBanner: true,
+  AvatarIniciais: true,
+  SeloWhats: true,
   FluentIcon: true,
 };
 
@@ -125,16 +137,17 @@ describe('ConversationHeader', () => {
     expect(w.text()).not.toContain('PARTICIPANTES');
   });
 
-  it('foto redonda de 40 px só na Equipe', () => {
+  it('foto redonda de 40 px na Equipe; fora dela, 36 redonda', () => {
     const avatar = w => w.findComponent({ name: 'AvatarFalso' }).props();
     expect(avatar(montarTopo(grupo))).toMatchObject({
       size: 40,
       roundedFull: true,
     });
     estado.equipe = false;
+    // fora da Equipe: pessoa é redonda e o avatar do cabeçalho tem 36 (visual P05)
     expect(avatar(montarTopo(grupo))).toMatchObject({
-      size: 32,
-      roundedFull: false,
+      size: 36,
+      roundedFull: true,
     });
   });
 

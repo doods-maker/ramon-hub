@@ -10,8 +10,11 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import LeadFields from './LeadFields.vue';
 import LeadNextAction from './LeadNextAction.vue';
 import MiniEsteira from './MiniEsteira.vue';
-import { DEFAULT_STAGE_COLOR, entraNoGanho } from '../../helpers/stage';
-import { usePulaDocumentos } from '../../composables/usePulaDocumentos';
+import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
+import {
+  useTrocaEtapa,
+  useSalvarUmLead,
+} from '../../composables/useTrocaEtapa';
 import MotivoPulaDocumentos from '../MotivoPulaDocumentos.vue';
 import LeadNotes from './LeadNotes.vue';
 import LeadReuniao from './LeadReuniao.vue';
@@ -186,28 +189,41 @@ const saveValue = () => {
 // ----- etapa editável no chip (mesma guarda do LeadFields: perda pede motivo,
 // ganho sem valor pede valor — senão o backend recusa com 422) -----
 const stageId = ref(props.lead?.lead_stage_id ?? null);
-const lostModalOpen = ref(false);
-const wonPrompt = ref(false);
 const wonValue = ref('');
 // sobe para recarregar as notas (nota-rascunho de confirmação que nasce no
 // backend, motivo do ganho que pulou Documentos)
 const notesTick = ref(0);
-// Ganho que pula Documentos: o motivo é obrigatório e vira nota do lead.
-const wonPedeMotivo = ref(false);
 const wonMotivo = ref('');
 const wonFicar = ref(false); // padrão: "Ir para Documentos"
+
+// Grava a troca (o lote é sempre este lead); erro avisa, volta o select e devolve false.
+const salvarLead = useSalvarUmLead(() => props.lead);
+const salvar = async lote => {
+  const ok = await salvarLead(lote);
+  if (!ok) stageId.value = props.lead?.lead_stage_id ?? null;
+  return ok;
+};
+// A regra (perda pede motivo, ganho pede valor, pular Documentos) mora aqui.
+// As notas recarregam só quando a nota do motivo grava.
+const troca = useTrocaEtapa({
+  salvar,
+  aoAnotar: () => {
+    notesTick.value += 1;
+  },
+});
+const lostModalOpen = computed(() => troca.pedido.value?.tipo === 'perda');
+const wonPrompt = computed(() => troca.pedido.value?.tipo === 'ganho');
+const wonPedeMotivo = computed(() => !!troca.pedido.value?.pedeMotivo);
 const faltaMotivo = computed(
   () => wonPedeMotivo.value && wonFicar.value && !wonMotivo.value.trim()
 );
-const { pedeMotivo, anotar, documentos } = usePulaDocumentos();
 
 watch(
   () => props.lead,
   (l, prev) => {
     if (l?.id !== prev?.id) {
       stageId.value = l?.lead_stage_id ?? null;
-      lostModalOpen.value = false;
-      wonPrompt.value = false;
+      troca.cancelar();
       valueEditing.value = false;
       return;
     }
@@ -327,72 +343,43 @@ const docsPct = computed(() => {
 });
 const contactOpen = ref(false);
 
-const commitStage = async (targetId, extra = {}) => {
-  try {
-    await store.dispatch('leads/update', {
-      id: props.lead.id,
-      lead_stage_id: targetId,
-      ...extra,
-    });
-    return true;
-  } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+const onStageChange = async targetId => {
+  troca.cancelar();
+  const alvo = stages.value.find(s => s.id === targetId);
+  if (!alvo) {
     stageId.value = props.lead?.lead_stage_id ?? null;
-    return false;
-  } finally {
-    lostModalOpen.value = false;
-    wonPrompt.value = false;
-  }
-};
-
-const onStageChange = targetId => {
-  stageId.value = targetId;
-  lostModalOpen.value = false;
-  wonPrompt.value = false;
-  const target = stages.value.find(s => s.id === targetId);
-  // Entrar em Perdido SEMPRE pede o motivo (regra 06/10).
-  if (target?.is_lost) {
-    lostModalOpen.value = true;
     return;
   }
-  // Entrar no ganho: SEMPRE pede confirmação, pré-preenchida quando o lead já
-  // tem valor (o automático da Onda 3 não pode virar "valor de contrato" em
-  // silêncio). Ganho → ganho não é ganho novo: grava direto.
-  const origem = stages.value.find(s => s.id === props.lead?.lead_stage_id);
-  if (entraNoGanho(target, origem)) {
-    wonValue.value = formatBrl(props.lead?.value);
-    wonPedeMotivo.value = pedeMotivo(target, origem, props.lead);
+  stageId.value = targetId;
+  const tipo = await troca.trocar([props.lead], alvo);
+  if (tipo === 'ganho') {
+    wonValue.value = formatBrl(troca.pedido.value.valorInicial);
     wonMotivo.value = '';
     wonFicar.value = false;
-    wonPrompt.value = true;
-    return;
   }
-  commitStage(targetId);
 };
 
-const confirmLostStage = ({ lostReason }) =>
-  commitStage(stageId.value, { lost_reason: lostReason });
-const cancelLostStage = () => {
-  lostModalOpen.value = false;
+// Salvar/Pular do ganho. Falhou: fecha a janela e volta a etapa (como hoje).
+const volta = () => {
+  troca.cancelar();
   stageId.value = props.lead?.lead_stage_id ?? null;
 };
-// Move e, se pulou Documentos, grava o motivo nas notas (só depois do ganho gravado).
-const commitWon = async extra => {
-  if (faltaMotivo.value) return;
-  // "Ir para Documentos" (o padrão): a coluna vira Documentos, sem nota.
-  const pula = wonPedeMotivo.value;
-  const motivo = pula && wonFicar.value ? wonMotivo.value.trim() : '';
-  const target = pula && !wonFicar.value ? documentos.value.id : stageId.value;
-  const ok = await commitStage(target, extra);
-  if (!ok || !motivo) return;
-  const etapa = stages.value.find(s => s.id === target);
-  if (await anotar(props.lead.id, etapa, motivo)) notesTick.value += 1;
+const commitWon = async value => {
+  if (faltaMotivo.value) return false;
+  const motivo = wonFicar.value ? wonMotivo.value.trim() : '';
+  const ok = await troca.confirmarGanho({
+    value,
+    motivo,
+    paraDocumentos: wonPedeMotivo.value && !wonFicar.value,
+  });
+  if (!ok) volta();
+  return ok;
 };
-const confirmWonStage = () => {
-  const parsed = parseBrlInput(wonValue.value);
-  commitWon(parsed == null ? {} : { value: parsed });
+const confirmWonStage = () => commitWon(parseBrlInput(wonValue.value));
+const skipWonStage = () => commitWon(null);
+const confirmLostStage = async ({ lostReason }) => {
+  if (!(await troca.confirmarPerda({ lostReason }))) volta();
 };
-const skipWonStage = () => commitWon({});
 
 // ----- + Tarefa: form inline. Tipo Reunião = no backend: etapa,
 // Closer, Google (rascunho de confirmação, lembretes internos) -----
@@ -1101,7 +1088,7 @@ const discard = async () => {
               v-if="lostModalOpen"
               :lost-reasons="lostReasons"
               @confirm-move="confirmLostStage"
-              @cancel-move="cancelLostStage"
+              @cancel-move="volta"
             />
             <div
               v-if="wonPrompt"

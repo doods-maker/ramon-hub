@@ -4,9 +4,11 @@ import ConversationHeader from './ConversationHeader.vue';
 import DashboardAppFrame from '../DashboardApp/Frame.vue';
 import EmptyState from './EmptyState/EmptyState.vue';
 import MessagesView from './MessagesView.vue';
+import CabecalhoEsqueleto from 'dashboard/routes/dashboard/ramon/components/conversation/CabecalhoEsqueleto.vue';
 
 export default {
   components: {
+    CabecalhoEsqueleto,
     ConversationHeader,
     DashboardAppFrame,
     EmptyState,
@@ -39,7 +41,22 @@ export default {
       currentChat: 'getSelectedChat',
       appsDaConta: 'dashboardApps/getRecords',
       getInbox: 'inboxes/getInbox',
+      chatListLoading: 'getChatListLoadingStatus',
     }),
+    // FORK(ramon, visual P05): a Equipe mantém o cabeçalho de hoje (com o !pt-2)
+    cabecalhoEquipe() {
+      return !!this.getInbox(this.currentChat.inbox_id)?.equipe;
+    },
+    // Mesma condição do ReplyBox (P07): conversa atual sem dataFetched; ou a conversa
+    // aberta por link enquanto a lista ainda carrega.
+    carregandoCabecalho() {
+      if (this.currentChat.id) {
+        return (
+          !this.cabecalhoEquipe && this.currentChat.dataFetched === undefined
+        );
+      }
+      return !!(this.$route?.params?.conversation_id && this.chatListLoading);
+    },
     // FORK(ramon): o frame recebe o contexto da conversa; não abre no chat interno (ADR 0011)
     dashboardApps() {
       return this.getInbox(this.currentChat.inbox_id)?.equipe
@@ -104,13 +121,15 @@ export default {
     }"
   >
     <ConversationHeader
-      v-if="currentChat.id"
+      v-if="currentChat.id && !carregandoCabecalho"
       :chat="currentChat"
       :show-back-button="isOnExpandedLayout && !isInboxView"
       :class="{
-        'border-b border-b-n-weak !pt-2': !dashboardApps.length,
+        'border-b border-b-n-weak': !dashboardApps.length,
+        '!pt-2': !dashboardApps.length && cabecalhoEquipe,
       }"
     />
+    <CabecalhoEsqueleto v-else-if="carregandoCabecalho" />
     <woot-tabs
       v-if="dashboardApps.length && currentChat.id"
       :index="activeIndex"

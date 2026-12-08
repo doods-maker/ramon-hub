@@ -6,6 +6,11 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CHIP, TOM } from '../../helpers/ui';
 
+defineProps({
+  // abaixo de 900 (recolhimento.bannerCompacto): só o ícone (texto no aria-label e no title)
+  compacto: { type: Boolean, default: false },
+});
+
 defineOptions({ name: 'LeadFollowUpBanner' });
 
 const { t } = useI18n();
@@ -124,7 +129,7 @@ const openPanel = () => {
       :class="[CHIP, slaChip.tone]"
     >
       <span class="size-3.5 shrink-0" :class="slaChip.icon" />
-      <span class="truncate max-w-40">{{ slaChip.text }}</span>
+      <span v-if="!compacto" class="truncate max-w-40">{{ slaChip.text }}</span>
     </span>
     <Button
       v-if="label"
@@ -135,7 +140,8 @@ const openPanel = () => {
       icon="i-lucide-history"
       class="max-w-48"
       :title="label"
-      :label="label"
+      :aria-label="label"
+      :label="compacto ? undefined : label"
       @click="openPanel"
     />
   </span>

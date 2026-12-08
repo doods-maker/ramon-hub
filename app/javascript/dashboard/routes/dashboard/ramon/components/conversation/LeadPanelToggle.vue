@@ -1,8 +1,12 @@
 <script setup>
-import { computed } from 'vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import { computed, nextTick } from 'vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-import LeadFollowUpBanner from './LeadFollowUpBanner.vue';
+import { ICONE_CABECALHO } from '../../helpers/ui';
+
+defineProps({
+  // caixa do escritório: o painel se chama "do cliente"
+  escritorio: { type: Boolean, default: false },
+});
 
 defineOptions({ name: 'LeadPanelToggle' });
 
@@ -12,24 +16,40 @@ const isOpen = computed(() =>
   Boolean(uiSettings.value.is_contact_sidebar_open)
 );
 
-const toggle = () => {
+// Só abre: com o painel aberto quem fecha é o X da barra do painel, que leva o
+// foco (este botão some ao abrir).
+const abrir = async () => {
   updateUISettings({
-    is_contact_sidebar_open: !isOpen.value,
+    is_contact_sidebar_open: true,
     is_copilot_panel_open: false,
   });
+  await nextTick();
+  document.querySelector('[data-testid="lead-panel-close"]')?.focus();
 };
 </script>
 
 <template>
-  <LeadFollowUpBanner />
-  <Button
-    ghost
-    slate
-    sm
+  <button
+    v-if="!isOpen"
+    type="button"
     data-testid="lead-panel-toggle"
-    icon="i-lucide-user"
-    :label="$t('CONVERSATION.SIDEBAR.CONTACT')"
-    :class="{ 'bg-n-alpha-2 !text-n-slate-12': isOpen }"
-    @click="toggle"
-  />
+    :class="ICONE_CABECALHO"
+    :aria-label="
+      $t(
+        escritorio
+          ? 'RAMON.CABECALHO.PAINEL.ABRIR_CLIENTE'
+          : 'RAMON.CABECALHO.PAINEL.ABRIR_LEAD'
+      )
+    "
+    :title="
+      $t(
+        escritorio
+          ? 'RAMON.CABECALHO.PAINEL.TITULO_CLIENTE'
+          : 'RAMON.CABECALHO.PAINEL.TITULO_LEAD'
+      )
+    "
+    @click="abrir"
+  >
+    <span class="i-lucide-panel-right size-4" />
+  </button>
 </template>
