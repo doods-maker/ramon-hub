@@ -1425,6 +1425,28 @@
       "HISTORY_MORE": "Show more ({count})",
       "OPEN_FUNIL": "Open in the pipeline"
     },
+    "CARTAO_PROCESSO": {
+      "PROCESSO": "Case {numero}",
+      "REQUERIMENTO": "Request {protocolo}",
+      "FASE": "Stage: {fase}",
+      "COMPROMISSO": {
+        "PERICIA": "Medical exam scheduled",
+        "AUDIENCIA": "Hearing scheduled"
+      },
+      "SEM_COMPROMISSO": "No appointment scheduled",
+      "QUANDO": "{data} at {hora}",
+      "FORMATO": {
+        "PRESENCIAL": "in person",
+        "POR_VIDEO": "by video"
+      },
+      "ATUALIZADO_HOJE": "Updated today, {hora}",
+      "ATUALIZADO_HOJE_SEM_HORA": "Updated today",
+      "ATUALIZADO_EM": "Updated on {dia}",
+      "VER_ADVBOX": "View in ADVBOX",
+      "ARIA_PROCESSO": "Case in ADVBOX",
+      "ARIA_REQUERIMENTO": "Request in ADVBOX",
+      "CONSULTADO": "Case looked up in ADVBOX"
+    },
     "LEAD_PANEL": {
       "ABA_FORA": {
         "CONTRATO": "Contract: only in an open stage or after a win",

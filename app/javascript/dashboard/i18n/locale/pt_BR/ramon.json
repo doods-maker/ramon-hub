@@ -1416,6 +1416,28 @@
       "HISTORY_MORE": "Ver mais ({count})",
       "OPEN_FUNIL": "Ver no funil"
     },
+    "CARTAO_PROCESSO": {
+      "PROCESSO": "Processo {numero}",
+      "REQUERIMENTO": "Requerimento {protocolo}",
+      "FASE": "Fase: {fase}",
+      "COMPROMISSO": {
+        "PERICIA": "Perícia médica designada",
+        "AUDIENCIA": "Audiência designada"
+      },
+      "SEM_COMPROMISSO": "Nenhum compromisso marcado",
+      "QUANDO": "{data}, às {hora}",
+      "FORMATO": {
+        "PRESENCIAL": "presencial",
+        "POR_VIDEO": "por vídeo"
+      },
+      "ATUALIZADO_HOJE": "Atualizado hoje, {hora}",
+      "ATUALIZADO_HOJE_SEM_HORA": "Atualizado hoje",
+      "ATUALIZADO_EM": "Atualizado em {dia}",
+      "VER_ADVBOX": "Ver no ADVBOX",
+      "ARIA_PROCESSO": "Processo no ADVBOX",
+      "ARIA_REQUERIMENTO": "Requerimento no ADVBOX",
+      "CONSULTADO": "Processo consultado no ADVBOX"
+    },
     "LEAD_PANEL": {
       "ABA_FORA": {
         "CONTRATO": "Contrato: só em etapa aberta ou no ganho",
