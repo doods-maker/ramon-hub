@@ -24,12 +24,16 @@ const finais = computed(() => ordenadas.value.filter(final));
 const atual = computed(() => props.stages.find(s => s.id === props.atualId));
 
 // Mesma regra do portão de troca: dica e janela nunca divergem.
-const dica = etapa => {
-  const tipo = tipoDaTroca(etapa, atual.value);
-  if (tipo === 'ganho') return t('RAMON.KANBAN.MOVER_PARA.PEDE_VALOR');
-  if (tipo === 'perda') return t('RAMON.KANBAN.MOVER_PARA.PEDE_MOTIVO');
-  return null;
-};
+// Uma vez por etapa (id → texto), não a cada leitura no template.
+const dicas = computed(() => {
+  const texto = {
+    ganho: t('RAMON.KANBAN.MOVER_PARA.PEDE_VALOR'),
+    perda: t('RAMON.KANBAN.MOVER_PARA.PEDE_MOTIVO'),
+  };
+  return new Map(
+    props.stages.map(e => [e.id, texto[tipoDaTroca(e, atual.value)] ?? null])
+  );
+});
 
 const escolher = etapa => {
   if (etapa.id !== props.atualId) emit('pick', etapa);
@@ -70,13 +74,14 @@ const escolher = etapa => {
         <span
           v-if="etapa.id === atualId"
           class="i-lucide-check size-4 ms-auto text-n-slate-12"
+          aria-hidden="true"
         />
         <span
-          v-else-if="dica(etapa)"
+          v-else-if="dicas.get(etapa.id)"
           data-testid="move-hint"
           class="ms-auto text-[11px] text-n-slate-10"
         >
-          {{ dica(etapa) }}
+          {{ dicas.get(etapa.id) }}
         </span>
       </button>
     </template>

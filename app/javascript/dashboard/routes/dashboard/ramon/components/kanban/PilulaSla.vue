@@ -36,6 +36,8 @@ const pilula = computed(() => {
 });
 </script>
 
+<!-- Sem SLA a pílula não existe: o cartão e a Lista não reservam o lugar dela. -->
+<!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
   <span
     v-if="pilula"

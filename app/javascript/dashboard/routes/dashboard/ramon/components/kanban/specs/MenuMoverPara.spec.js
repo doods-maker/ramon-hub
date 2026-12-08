@@ -44,9 +44,17 @@ const dicas = w => w.findAll('[data-testid="move-hint"]').map(h => h.text());
 describe('MenuMoverPara.vue', () => {
   it('abertas em cima e finais embaixo, cada grupo pela position, com um divisor entre eles', () => {
     const w = montar();
-    expect(opcoes(w).map(o => o.text())).toEqual(
-      expect.arrayContaining(['Novo'])
-    );
+    expect(opcoes(w).map(o => o.text())).toEqual([
+      'Novo',
+      'Qualificação',
+      'Proposta',
+      'Assinatura',
+      'Última chance',
+      `Fechado ${K}PEDE_VALOR`,
+      `Documentos ${K}PEDE_VALOR`,
+      `Jurídico ${K}PEDE_VALOR`,
+      `Perdido ${K}PEDE_MOTIVO`,
+    ]);
     expect(opcoes(w).map(o => Number(o.attributes('data-stage-id')))).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9,
     ]);
@@ -60,7 +68,9 @@ describe('MenuMoverPara.vue', () => {
     expect(atual.attributes('aria-checked')).toBe('true');
     expect(atual.classes()).toContain('font-semibold');
     expect(atual.attributes('role')).toBe('menuitemradio');
-    expect(atual.find('.i-lucide-check').exists()).toBe(true);
+    expect(atual.find('.i-lucide-check').attributes('aria-hidden')).toBe(
+      'true'
+    );
     const outra = opcoes(w).find(o => o.attributes('data-stage-id') === '1');
     expect(outra.attributes('aria-checked')).toBe('false');
   });
