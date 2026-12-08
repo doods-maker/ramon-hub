@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import Message from '../Message.vue';
 import MessageMeta from '../MessageMeta.vue';
+import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conversation/AvatarDaMensagem.vue';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -14,6 +15,7 @@ const COLEGA = 2;
 
 const conversas = { 43: {} };
 const papel = ref('agent');
+const canalWhats = ref(false);
 
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: key =>
@@ -21,11 +23,19 @@ vi.mock('dashboard/composables/store', () => ({
       'inboxes/getInbox': ref(id => ({ id, equipe: id === 7 })),
       getConversationById: ref(id => conversas[id]),
       getCurrentRole: papel,
+      getCurrentUser: ref({ id: 1, name: 'Eduardo Schlata', avatar_url: '' }),
       getSelectedChatAttachments: ref([]),
     })[key] ?? ref(null),
 }));
 vi.mock('dashboard/composables/useInbox', () => ({
-  useInbox: () => new Proxy({}, { get: () => ref(false) }),
+  useInbox: () =>
+    new Proxy(
+      {},
+      {
+        get: (_, chave) =>
+          chave === 'isAWhatsAppChannel' ? canalWhats : ref(false),
+      }
+    ),
 }));
 vi.mock('dashboard/composables/useTranslations', () => ({
   useTranslations: () => ({
@@ -109,6 +119,7 @@ describe('Message na caixa Equipe', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     papel.value = 'agent';
+    canalWhats.value = false;
     conversas[43] = { id: 43, equipe_tipo: 'grupo', equipe_pessoas: [] };
   });
 
@@ -199,13 +210,16 @@ describe('Message na caixa Equipe', () => {
       expect(avatar.props()).toMatchObject({ size: 28, roundedFull: true });
     });
 
-    it('fora da Equipe a foto segue quadrada, de 24 px', () => {
-      const avatar = montar({ inboxId: CAIXA_CLIENTE, ...minha }).findComponent(
-        {
-          name: 'AvatarFalso',
-        }
-      );
-      expect(avatar.props()).toMatchObject({ size: 24, roundedFull: false });
+    it('fora da Equipe a minha foto é de pessoa, 28', () => {
+      const avatar = montar({
+        inboxId: CAIXA_CLIENTE,
+        ...minha,
+      }).findComponent(AvatarDaMensagem);
+      expect(avatar.props()).toMatchObject({
+        tipo: 'pessoa',
+        tamanho: 28,
+        nome: 'Eduardo',
+      });
     });
 
     it('grupo: foto só na primeira do bloco, junto do nome', () => {
@@ -221,10 +235,11 @@ describe('Message na caixa Equipe', () => {
       expect(foto(w)).toBe(false);
     });
 
-    it('fora da Equipe a foto segue a regra nativa', () => {
+    it('fora da Equipe o avatar some só quando agrupada', () => {
       const cliente = { ...minha, inboxId: CAIXA_CLIENTE };
-      expect(foto(montar({ ...cliente, groupWithNext: false }))).toBe(true);
-      expect(foto(montar({ ...cliente, groupWithNext: true }))).toBe(false);
+      const avatar = w => w.findComponent(AvatarDaMensagem).exists();
+      expect(avatar(montar({ ...cliente, groupWithNext: false }))).toBe(true);
+      expect(avatar(montar({ ...cliente, groupWithNext: true }))).toBe(false);
     });
 
     it('minha mensagem não tem nome nem foto', () => {
@@ -382,8 +397,29 @@ describe('Message na caixa Equipe', () => {
       expect(bolha(w)).not.toContain('after:inline-block');
     });
 
-    // P06 A3: a hora saiu do Base (Task 3); a grade do Message a recoloca na Task 4.
-    it.todo('fora da Equipe a hora fica na grade, abaixo da bolha (Task 4)');
+    it('fora da Equipe a hora fica fora da bolha, 4 abaixo e recuada 6', () => {
+      const w = montar({ inboxId: CAIXA_CLIENTE });
+      const meta = w.findComponent(MessageMeta);
+      expect(
+        w.find('[data-bubble-name="text"]').findComponent(MessageMeta).exists()
+      ).toBe(false);
+      expect(meta.classes()).toEqual(
+        expect.arrayContaining(['mt-1', 'px-1.5'])
+      );
+    });
+
+    it('e-mail: uma hora só, dentro do cartão', () => {
+      const w = montar({
+        inboxId: CAIXA_CLIENTE,
+        isEmailInbox: true,
+        messageType: 1,
+        ...semAutor,
+      });
+      expect(w.findAllComponents(MessageMeta)).toHaveLength(1);
+      expect(
+        w.find('[data-bubble-name="email"]').findComponent(MessageMeta).exists()
+      ).toBe(true);
+    });
   });
 
   describe('áudio', () => {
@@ -492,5 +528,90 @@ describe('Message na caixa Equipe', () => {
     const status = w => w.findComponent({ name: 'MessageStatus' }).exists();
     expect(status(montar())).toBe(false);
     expect(status(montar(minha))).toBe(true);
+  });
+
+  describe('fora da Equipe: fio LiderHub', () => {
+    const cliente = { inboxId: CAIXA_CLIENTE };
+    const contato = {
+      ...cliente,
+      messageType: 0,
+      senderType: 'Contact',
+      sender: { id: 50, name: 'Valdir Rosa', thumbnail: '', type: 'contact' },
+    };
+
+    it('contato à esquerda com avatar 28 e selo na caixa WhatsApp', () => {
+      canalWhats.value = true;
+      const w = montar(contato);
+      expect(container(w)).toContain('justify-start');
+      expect(w.findComponent(AvatarDaMensagem).props()).toMatchObject({
+        tipo: 'contato',
+        tamanho: 28,
+        selo: true,
+      });
+    });
+    it('Instagram: avatar do contato sem selo', () => {
+      canalWhats.value = false;
+      expect(
+        montar(contato).findComponent(AvatarDaMensagem).props('selo')
+      ).toBe(false);
+    });
+    it('IA: avatar quadrado', () => {
+      expect(
+        montar({ ...cliente, ...semAutor })
+          .findComponent(AvatarDaMensagem)
+          .props('tipo')
+      ).toBe('ia');
+    });
+    it('em envio ou com falha local, sem autor: meu avatar, nunca o da IA', () => {
+      ['progress', 'failed'].forEach(status => {
+        const avatar = montar({
+          ...cliente,
+          ...semAutor,
+          status,
+        }).findComponent(AvatarDaMensagem);
+        expect(avatar.props()).toMatchObject({
+          tipo: 'pessoa',
+          nome: 'Eduardo Schlata',
+        });
+      });
+    });
+    it('agrupada: sem avatar e sem hora, 4 px até a próxima; última a 16', () => {
+      const agrupada = montar({ ...contato, groupWithNext: true });
+      expect(agrupada.findComponent(AvatarDaMensagem).exists()).toBe(false);
+      expect(agrupada.findComponent(MessageMeta).exists()).toBe(false);
+      expect(container(agrupada)).toContain('mb-1');
+      expect(container(montar(contato))).toContain('mb-4');
+    });
+    it('bolha limitada ao menor de 65 % e 560 px, coluna de 28 reservada', () => {
+      expect(montar(contato).find('.grid').classes()).toContain(
+        'grid-cols-[28px_fit-content(min(65%,560px))]'
+      );
+      expect(
+        montar({ ...cliente, ...minha })
+          .find('.grid')
+          .classes()
+      ).toContain('grid-cols-[fit-content(min(65%,560px))_28px]');
+    });
+    it('enviada: hora alinhada à direita', () => {
+      expect(
+        montar({ ...cliente, ...minha })
+          .findComponent(MessageMeta)
+          .classes()
+      ).toContain('justify-end');
+    });
+    it('bolha nova entra com fade de 100 ms; a antiga não pisca', () => {
+      const agora = Math.floor(Date.now() / 1000);
+      expect(container(montar({ ...contato, createdAt: agora }))).toContain(
+        'motion-safe:animate-[ramon-fade_100ms_ease-out]'
+      );
+      expect(container(montar(contato))).not.toContain(
+        'motion-safe:animate-[ramon-fade_100ms_ease-out]'
+      );
+    });
+    it('atividade: 12 abaixo (o P17 conta com este mb-3)', () => {
+      const w = montar({ ...cliente, messageType: 2, content: 'Reaberta' });
+      expect(container(w)).toContain('mb-3');
+      expect(container(w)).not.toContain('mb-4');
+    });
   });
 });

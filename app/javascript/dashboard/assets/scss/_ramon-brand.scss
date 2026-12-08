@@ -281,6 +281,13 @@
   background-color: rgba(96, 165, 250, 0.3);
 }
 
+// Entrada da bolha nova (P06): só opacidade; o `motion-safe:` do uso já desliga em reduced motion.
+@keyframes ramon-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 // Flash e anel continuam (são cor); o digitando (P06) e o halo (P18) param pelos próprios `motion-reduce:`.
 @media (prefers-reduced-motion: reduce) {
   :root {
