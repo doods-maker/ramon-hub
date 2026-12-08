@@ -399,4 +399,50 @@ describe('Lista de automações', () => {
       'runs in a flow'
     );
   });
+
+  describe('menu ⋯ fixo', () => {
+    const abrir = async () => {
+      const w = mount(Lista);
+      await flushPromises();
+      await w.get('[data-testid="fluxo-opcoes"]').trigger('click');
+      expect(w.find('[data-testid="fluxo-menu"]').exists()).toBe(true);
+      return w;
+    };
+    it('fecha ao rolar, redimensionar ou apertar Esc', async () => {
+      const w = await abrir();
+      window.dispatchEvent(new Event('scroll'));
+      await nextTick();
+      expect(w.find('[data-testid="fluxo-menu"]').exists()).toBe(false);
+      await w.get('[data-testid="fluxo-opcoes"]').trigger('click');
+      window.dispatchEvent(new Event('resize'));
+      await nextTick();
+      expect(w.find('[data-testid="fluxo-menu"]').exists()).toBe(false);
+      await w.get('[data-testid="fluxo-opcoes"]').trigger('click');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await nextTick();
+      expect(w.find('[data-testid="fluxo-menu"]').exists()).toBe(false);
+    });
+    it('fecha ao trocar de aba e ao mudar a busca', async () => {
+      const w = await abrir();
+      await w.get('[data-testid="aba-sistema"]').trigger('click');
+      expect(w.find('[data-testid="fluxo-menu"]').exists()).toBe(false);
+      await w.get('[data-testid="aba-meus"]').trigger('click');
+      await w.get('[data-testid="fluxo-opcoes"]').trigger('click');
+      await w.get('[data-testid="busca-fluxos"]').setValue('a');
+      expect(w.find('[data-testid="fluxo-menu"]').exists()).toBe(false);
+    });
+    it('clicar no mesmo ⋯ com o menu aberto fecha', async () => {
+      const w = await abrir();
+      await w.get('[data-testid="fluxo-opcoes"]').trigger('click');
+      expect(w.find('[data-testid="fluxo-menu"]').exists()).toBe(false);
+    });
+    it('célula da última execução tem uma cor só', async () => {
+      const w = mount(Lista);
+      await flushPromises();
+      w.findAll('[data-testid="fluxo-ultima"]').forEach(el => {
+        const cores = el.classes().filter(c => /^text-(n-|\[rgb)/.test(c));
+        expect(cores).toHaveLength(1);
+      });
+    });
+  });
 });

@@ -6,7 +6,7 @@
 // "Hoje" só onde o código tem contador barato (senão "—").
 // 08/10: 22 com o selo "regra fixa (fica no código)"; as 7 do fluxo, "roda no fluxo". Clique = a ficha.
 import { computed, onMounted, ref, watch } from 'vue';
-import { onClickOutside } from '@vueuse/core';
+import { onClickOutside, useEventListener } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -202,9 +202,17 @@ const hojeTitulo = f =>
 // ⋯ da linha: menu fixo (a caixa da tabela corta o que passa dela)
 const menu = ref(null);
 const menuEl = ref(null);
-onClickOutside(menuEl, () => {
+const fecharMenu = () => {
   menu.value = null;
+};
+// o botão ⋯ fica de fora: clicar de novo nele fecha pelo abrirMenu
+onClickOutside(menuEl, fecharMenu, {
+  ignore: ['[data-testid="fluxo-opcoes"]'],
 });
+useEventListener(window, 'scroll', fecharMenu, true);
+useEventListener(window, 'resize', fecharMenu);
+useEventListener(window, 'keydown', e => e.key === 'Escape' && fecharMenu());
+watch([aba, busca], fecharMenu);
 const abrirMenu = (f, ev) => {
   const r = ev.currentTarget.getBoundingClientRect();
   menu.value =
@@ -232,7 +240,9 @@ const ITEM_MENU = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXT
 const TH =
   'h-9 whitespace-nowrap border-b border-n-weak px-3 text-left text-xs font-medium text-n-slate-11';
 const TD =
-  'h-14 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak px-3 text-[13px] text-n-slate-11 group-last:border-b-0';
+  'h-14 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak px-3 group-last:border-b-0';
+// cor e tamanho do texto: uma de cada por célula (as que trazem a sua usam TD puro)
+const TDC = `${TD} text-[13px] text-n-slate-11`;
 const ABAS = [
   ['meus', 'ABA_MEUS', 'aba-meus'],
   ['sistema', 'ABA_SISTEMA', 'aba-sistema'],
@@ -385,7 +395,7 @@ const NUMEROS = [
                 class="group cursor-pointer hover:bg-n-hover"
                 @click="abrir(f)"
               >
-                <td :class="TD" class="pl-4" @click.stop>
+                <td :class="TDC" class="pl-4" @click.stop>
                   <Chave
                     :model-value="f.ativo"
                     :disabled="!f.versao"
@@ -394,7 +404,7 @@ const NUMEROS = [
                     @update:model-value="v => ligar(f, v)"
                   />
                 </td>
-                <td :class="TD">
+                <td :class="TDC">
                   <span class="block truncate font-medium text-n-slate-12">
                     {{ f.nome }}
                   </span>
@@ -405,10 +415,10 @@ const NUMEROS = [
                     {{ subtitulo(f) }}
                   </span>
                 </td>
-                <td :class="TD">
+                <td :class="TDC">
                   <GatilhoCelula :fluxo="f" />
                 </td>
-                <td :class="TD">
+                <td :class="TDC">
                   <span
                     data-testid="fluxo-status"
                     :class="[CHIP_20, selo(f).tom]"
@@ -422,17 +432,18 @@ const NUMEROS = [
                     {{ t(`${K}.SELO.${selo(f).chave}`) }}
                   </span>
                 </td>
-                <td :class="TD">
+                <td :class="TDC">
                   <span
                     data-testid="fluxo-ultima"
                     class="text-xs"
                     :class="[
                       f.ultima_em
-                        ? 'font-mono tabular-nums text-n-slate-11'
+                        ? 'font-mono tabular-nums'
                         : 'font-sans text-n-slate-10',
-                      f.ultima_em && f.falharam_24h
-                        ? 'text-[rgb(var(--ramon-perigo-texto))]'
-                        : '',
+                      f.ultima_em && !f.falharam_24h && 'text-n-slate-11',
+                      f.ultima_em &&
+                        f.falharam_24h &&
+                        'text-[rgb(var(--ramon-perigo-texto))]',
                     ]"
                   >
                     {{ ultima(f) }}
@@ -446,7 +457,7 @@ const NUMEROS = [
                       ? 'font-medium text-n-slate-12'
                       : 'font-normal text-n-slate-10',
                   ]"
-                  class="text-right font-mono tabular-nums"
+                  class="text-right font-mono text-[13px] tabular-nums"
                   :title="
                     f.limite_dia
                       ? t(`${K}.TABELA.HOJE_TITULO`, {
@@ -458,7 +469,7 @@ const NUMEROS = [
                 >
                   {{ f.hoje }}
                 </td>
-                <td :class="TD" class="px-2" @click.stop>
+                <td :class="TDC" class="px-2" @click.stop>
                   <button
                     type="button"
                     data-testid="fluxo-opcoes"
@@ -469,7 +480,7 @@ const NUMEROS = [
                         ? 'visible'
                         : 'invisible group-hover:visible group-focus-within:visible',
                     ]"
-                    class="grid size-6 place-items-center rounded-md text-n-slate-10 hover:bg-n-hover"
+                    class="grid size-6 place-items-center rounded-md text-n-slate-10 hover:bg-n-hover focus-visible:visible"
                     @click="abrirMenu(f, $event)"
                   >
                     <i class="i-lucide-ellipsis size-4" />
@@ -528,7 +539,7 @@ const NUMEROS = [
                 class="group cursor-pointer hover:bg-n-hover"
                 @click="abrirEditor(f.id)"
               >
-                <td :class="TD">
+                <td :class="TDC">
                   <span class="block truncate font-medium text-n-slate-12">
                     {{ f.nome }}
                     <span
@@ -548,17 +559,17 @@ const NUMEROS = [
                     {{ f.resumo }}
                   </span>
                 </td>
-                <td :class="TD">
+                <td :class="TDC">
                   <GatilhoCelula :fluxo="f" />
                 </td>
                 <td
-                  :class="TD"
-                  class="font-mono text-xs tabular-nums"
+                  :class="TDC"
+                  class="font-mono text-xs tabular-nums text-n-slate-11"
                   :title="hojeTitulo(f)"
                 >
                   {{ hojeLimite(f) }}
                 </td>
-                <td :class="TD">
+                <td :class="TDC">
                   <span
                     v-if="f.fixa"
                     data-testid="sistema-fixa"
@@ -587,6 +598,7 @@ const NUMEROS = [
     <div
       v-if="menu"
       ref="menuEl"
+      data-testid="fluxo-menu"
       class="fixed z-20 w-48"
       :class="MENU"
       :style="{ top: `${menu.top}px`, right: `${menu.right}px` }"
