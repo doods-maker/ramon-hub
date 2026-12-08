@@ -45,7 +45,7 @@ const sugerir = async () => {
     :disabled="loading"
     @click="sugerir"
   >
-    <span class="i-lucide-sparkles size-3.5" />
+    <span class="i-lucide-sparkles size-3.5" aria-hidden="true" />
     {{ loading ? $t('RAMON.COPILOT.WORKING') : $t('RAMON.COPILOT.SUGGEST') }}
   </button>
 </template>

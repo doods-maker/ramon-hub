@@ -354,8 +354,9 @@ const toggleConsent = () =>
     </div>
 
     <!-- contato (telefone fica em "Dados do contato", no Resumo) -->
-    <div class="mt-2" :class="SECAO">
-      <p class="mx-3 mb-1" :class="TITULO">
+    <!-- filete com mx-3 como os blocos ADVBOX/Portal acima; as linhas seguem a 4 da borda -->
+    <div class="mt-2">
+      <p class="mx-3 mb-1" :class="[TITULO, SECAO]">
         {{ $t('RAMON.DRAWER.CONTACT') }}
       </p>
       <p v-if="lead.contact_email" class="mx-3 text-xs text-n-slate-10">

@@ -69,6 +69,7 @@ import {
   CHIP_NEUTRO,
   TEXTO_UI,
   TITULO_CARTAO,
+  FOCO_ANEL,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -786,7 +787,7 @@ const discard = async () => {
         ]"
         @click="onNav(item.id)"
       >
-        <span class="block size-4" :class="item.icon" />
+        <span class="block size-4" :class="item.icon" aria-hidden="true" />
         <span
           v-if="item.dot?.value"
           :data-testid="`lead-nav-dot-${item.id}`"
@@ -796,7 +797,8 @@ const discard = async () => {
         <span
           v-if="item.count"
           :data-testid="`lead-nav-count-${item.id}`"
-          class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[10px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2 ring-n-surface-2"
+          class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[10px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2"
+          :class="inConversation ? 'ring-n-surface-2' : 'ring-n-solid-1'"
         >
           {{ item.count }}
         </span>
@@ -889,7 +891,10 @@ const discard = async () => {
                       :class="LINHA"
                       @click="pedirDescarte"
                     >
-                      <span class="i-lucide-user-x size-4 shrink-0" />
+                      <span
+                        class="i-lucide-user-x size-4 shrink-0"
+                        aria-hidden="true"
+                      />
                       {{ $t('RAMON.LEAD_PANEL.DISCARD') }}
                     </button>
                     <button
@@ -900,7 +905,10 @@ const discard = async () => {
                       :class="LINHA"
                       @click="abrirRodarFluxo"
                     >
-                      <span class="i-lucide-workflow size-4 shrink-0" />
+                      <span
+                        class="i-lucide-workflow size-4 shrink-0"
+                        aria-hidden="true"
+                      />
                       {{ $t('CAPTAIN_RAMON.FLUXOS.RODAR.ITEM') }}
                     </button>
                   </div>
@@ -990,7 +998,7 @@ const discard = async () => {
             :class="BOTAO_SEC_28"
             @click="emit('openConversation', lead.conversation_id)"
           >
-            <span class="i-lucide-message-square size-3.5" />
+            <span class="i-lucide-message-square size-3.5" aria-hidden="true" />
             {{ $t('RAMON.KANBAN.CARD.WHATSAPP') }}
           </button>
           <a
@@ -1001,7 +1009,7 @@ const discard = async () => {
             rel="noopener noreferrer"
             :class="BOTAO_SEC_28"
           >
-            <span class="i-lucide-message-square size-3.5" />
+            <span class="i-lucide-message-square size-3.5" aria-hidden="true" />
             {{ $t('RAMON.KANBAN.CARD.WHATSAPP') }}
           </a>
           <!-- lead perdido: reabrir = escolher uma etapa aberta (o useTrocaEtapa aplica as regras) -->
@@ -1012,7 +1020,7 @@ const discard = async () => {
             :class="BOTAO_SEC_28"
             @click="reabrir"
           >
-            <span class="i-lucide-rotate-ccw size-3.5" />
+            <span class="i-lucide-rotate-ccw size-3.5" aria-hidden="true" />
             {{ $t('RAMON.LEAD_PANEL.REABRIR') }}
           </button>
           <LeadSugerirResposta
@@ -1025,7 +1033,7 @@ const discard = async () => {
             :class="BOTAO_SEC_28"
             @click="taskFormOpen = !taskFormOpen"
           >
-            <span class="i-lucide-plus size-3.5" />
+            <span class="i-lucide-plus size-3.5" aria-hidden="true" />
             {{ $t('RAMON.TASKS.ADD') }}
           </button>
           <span
@@ -1033,7 +1041,10 @@ const discard = async () => {
             data-testid="panel-prescription-chip"
             :class="[CHIP, bleeding ? TOM.ruby : TOM.amber]"
           >
-            <span class="i-lucide-hourglass size-3 shrink-0" />
+            <span
+              class="i-lucide-hourglass size-3 shrink-0"
+              aria-hidden="true"
+            />
             {{ prescriptionLabel }}
           </span>
         </div>
@@ -1042,7 +1053,7 @@ const discard = async () => {
           v-if="taskFormOpen"
           data-testid="panel-task-form"
           class="flex flex-col gap-2 mx-3 mt-3"
-          :class="CARTAO"
+          :class="[CARTAO, SOMBRA_XS]"
         >
           <div class="flex gap-1.5">
             <Button
@@ -1119,6 +1130,7 @@ const discard = async () => {
               <span
                 class="absolute left-2.5 top-1/2 -translate-y-1/2 size-2 rounded-full pointer-events-none"
                 :style="{ backgroundColor: corEtapa }"
+                aria-hidden="true"
               />
               <select
                 ref="selectEtapa"
@@ -1135,6 +1147,7 @@ const discard = async () => {
               </select>
               <span
                 class="i-lucide-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 size-3 pointer-events-none text-n-slate-10"
+                aria-hidden="true"
               />
             </div>
           </div>
@@ -1294,7 +1307,7 @@ const discard = async () => {
         <button
           v-if="lead.thesis_id && lead.docs_total"
           type="button"
-          :class="[CARTAO, SOMBRA_XS]"
+          :class="[CARTAO, SOMBRA_XS, FOCO_ANEL]"
           class="mx-3 mt-3 text-left border-solid hover:border-n-strong"
           data-testid="panel-card-docs"
           @click="setTab('documentos')"

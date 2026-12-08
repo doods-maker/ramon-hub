@@ -489,6 +489,18 @@ describe('LeadPanelBody', () => {
       );
     });
 
+    it('anel do contador = cor do painel: surface-2 na conversa, solid-1 na gaveta', async () => {
+      LeadsAPI.getNotes.mockResolvedValue(notesPayload([nota(1, 'a')]));
+      const conversa = mountBody();
+      const gaveta = mountBody({ props: { context: 'drawer' } });
+      await flushPromises();
+      const anel = w =>
+        w.find('[data-testid="lead-nav-count-notas"]').classes();
+      expect(anel(conversa)).toContain('ring-n-surface-2');
+      expect(anel(gaveta)).toContain('ring-n-solid-1');
+      expect(anel(gaveta)).not.toContain('ring-n-surface-2');
+    });
+
     it('sem notas: sem número no ícone e sem "Última nota" no Resumo', async () => {
       const wrapper = await comNotas([]);
       expect(

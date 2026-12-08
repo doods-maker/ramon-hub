@@ -75,7 +75,10 @@ const generate = async () => {
       :disabled="loading"
       @click="generate"
     >
-      <span class="i-lucide-sparkles size-3.5 shrink-0 text-n-blue-11" />
+      <span
+        class="i-lucide-sparkles size-3.5 shrink-0 text-n-blue-11"
+        aria-hidden="true"
+      />
       <span class="font-medium text-n-slate-12">
         {{ $t('RAMON.COPILOT.SUMMARY_TITLE') }}
       </span>

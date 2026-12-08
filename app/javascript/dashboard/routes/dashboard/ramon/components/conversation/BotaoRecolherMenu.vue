@@ -7,6 +7,8 @@ const { t } = useI18n();
 const { mostrarBotao, alternar } = useMenuConversas();
 </script>
 
+<!-- só com o painel aberto e no desktop: sem botão não há o que pôr no lugar (v-else) -->
+<!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
   <NextButton
     v-if="mostrarBotao"
