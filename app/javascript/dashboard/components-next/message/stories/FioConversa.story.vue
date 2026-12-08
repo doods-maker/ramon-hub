@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
 import MessageList from 'next/message/MessageList.vue';
+import DigitandoNoFio from 'dashboard/routes/dashboard/ramon/components/conversation/DigitandoNoFio.vue';
 import { fioComercial } from '../fixtures/fioComercial.js';
 
 const { locale } = useI18n({ useScope: 'global' });
@@ -104,8 +105,14 @@ const mensagensDe = x => x.equipe || fioComercial(agora, x.opcoes);
           class="flex flex-col px-4 py-4"
           :current-user-id="EU"
           :messages="mensagensDe(x)"
-        />
-        <!-- DigitandoNoFio entra na Task 7 (comercial: IA digitando) -->
+        >
+          <template v-if="x.v === 'comercial'" #after>
+            <DigitandoNoFio
+              :pessoa="{ id: 1, type: 'agent_bot', name: 'IA' }"
+              rotulo="IA"
+            />
+          </template>
+        </MessageList>
       </div>
     </Variant>
   </Story>

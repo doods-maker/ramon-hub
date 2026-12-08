@@ -9,6 +9,8 @@ import { useEquipeStore } from 'dashboard/stores/equipe';
 // components
 import ReplyBox from './ReplyBox.vue';
 import MessageList from 'next/message/MessageList.vue';
+import DigitandoNoFio from 'dashboard/routes/dashboard/ramon/components/conversation/DigitandoNoFio.vue';
+import { PILULA_DIA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import ConversationLabelSuggestion from './conversation/LabelSuggestion.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -44,6 +46,7 @@ export default {
     ReplyBox,
     Banner,
     ConversationLabelSuggestion,
+    DigitandoNoFio,
     Spinner,
     ResizableEditorWrapper,
   },
@@ -75,6 +78,7 @@ export default {
       containerHeight,
       topBannerHeight,
       equipeStore: useEquipeStore(),
+      PILULA_DIA,
     };
   },
   data() {
@@ -270,6 +274,11 @@ export default {
         if (!conversationId) return;
         this.equipeStore.carregarParticipantes(conversationId).catch(() => {});
       },
+    },
+    isAnyoneTyping(digitando) {
+      if (digitando && !this.hasUserScrolled) {
+        this.$nextTick(() => this.scrollToBottom());
+      }
     },
     currentChat(newChat, oldChat) {
       if (newChat.id === oldChat.id) {
@@ -541,14 +550,18 @@ export default {
           v-show="unreadMessageCount != 0"
           class="list-none flex justify-center items-center"
         >
-          <span
-            class="shadow-lg rounded-full bg-n-brand text-white text-xs font-medium my-2.5 mx-auto px-2.5 py-1.5"
-          >
+          <span class="text-n-blue-11 mb-4" :class="[PILULA_DIA]">
             {{ unreadMessageLabel }}
           </span>
         </li>
       </template>
       <template #after>
+        <DigitandoNoFio
+          v-if="isAnyoneTyping && !equipe"
+          :pessoa="typingUsersList[0]"
+          :rotulo="typingUserNames"
+          :selo="isAWhatsAppChannel"
+        />
         <ConversationLabelSuggestion
           v-if="shouldShowLabelSuggestions"
           :suggested-labels="labelSuggestions"
@@ -558,21 +571,6 @@ export default {
       </template>
     </MessageList>
     <div class="flex relative flex-col bg-n-surface-1">
-      <div
-        v-if="isAnyoneTyping && !equipe"
-        class="absolute flex items-center w-full h-0 -top-7"
-      >
-        <div
-          class="flex py-2 pr-4 pl-5 shadow-md rounded-full bg-white dark:bg-n-solid-3 text-n-slate-11 text-xs font-semibold my-2.5 mx-auto"
-        >
-          {{ typingUserNames }}
-          <img
-            class="w-6 ltr:ml-2 rtl:mr-2"
-            src="assets/images/typing.gif"
-            alt="Someone is typing"
-          />
-        </div>
-      </div>
       <div
         v-if="equipeSoLeitura"
         class="px-4 py-3 text-sm text-center border-t border-solid border-n-weak text-n-slate-11"
