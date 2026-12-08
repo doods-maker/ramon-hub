@@ -1,0 +1,79 @@
+<script setup>
+import { computed, unref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useMessageContext } from '../provider.js';
+import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conversation/AvatarDaMensagem.vue';
+import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
+import CartaoProcesso from 'dashboard/routes/dashboard/ramon/components/conversation/CartaoProcesso.vue';
+import {
+  RASTRO_ADVBOX,
+  RASTRO_CARTAO,
+  RASTRO_CHECK,
+  RASTRO_LINHA,
+  RASTRO_SPINNER,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
+
+const SPINNER_PRESO_S = 120;
+
+const { content, contentAttributes, createdAt } = useMessageContext();
+const { t } = useI18n();
+
+const attrs = computed(() => contentAttributes.value || {});
+const tipo = computed(() => attrs.value.ramonEvent);
+const estado = computed(() => attrs.value.estado || 'ok');
+// ponytail: sem relógio reativo; quem abre a conversa depois já vê parado
+const girando = computed(
+  () =>
+    estado.value === 'andamento' &&
+    Date.now() / 1000 - unref(createdAt) <= SPINNER_PRESO_S
+);
+const ehAdvbox = computed(() => tipo.value === 'tool_advbox');
+const mostraCartao = computed(
+  () => ehAdvbox.value && estado.value === 'ok' && !!attrs.value.processo
+);
+</script>
+
+<template>
+  <div data-bubble-name="ramon-event" class="flex w-full flex-col">
+    <p
+      data-testid="rastro-ia"
+      :class="RASTRO_LINHA"
+      :role="girando ? 'status' : undefined"
+    >
+      <span
+        v-if="girando"
+        data-testid="rastro-spinner"
+        :class="RASTRO_SPINNER"
+        aria-hidden="true"
+      />
+      <AvatarIniciais
+        v-else-if="ehAdvbox && estado !== 'ok'"
+        tipo="integracao"
+        :tamanho="16"
+        :nome="t('RAMON.RASTRO.ADVBOX')"
+        :class="RASTRO_ADVBOX"
+        aria-hidden="true"
+      />
+      <AvatarDaMensagem v-else tipo="ia" :tamanho="16" aria-hidden="true" />
+      <span>{{ content }}</span>
+      <span
+        v-if="attrs.valor"
+        data-testid="rastro-valor"
+        class="font-mono tabular-nums"
+        >{{ attrs.valor }}</span
+      >
+      <span
+        v-if="estado === 'ok'"
+        data-testid="evento-ok"
+        :class="RASTRO_CHECK"
+        aria-hidden="true"
+      />
+    </p>
+    <CartaoProcesso
+      v-if="mostraCartao"
+      :processo="attrs.processo"
+      variante="fio"
+      :class="RASTRO_CARTAO"
+    />
+  </div>
+</template>

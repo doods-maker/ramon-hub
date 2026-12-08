@@ -2595,6 +2595,9 @@
         "PERFIL": "Perfil da IA"
       }
     },
+    "RASTRO": {
+      "ADVBOX": "ADVBOX"
+    },
     "RASCUNHO_ACOES": {
       "ENVIAR": "Enviar e assumir",
       "ENVIAR_IA_SEGUE": "Enviar, IA segue",
