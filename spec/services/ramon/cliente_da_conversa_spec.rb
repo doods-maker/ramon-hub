@@ -7,7 +7,7 @@ RSpec.describe Ramon::ClienteDaConversa do
   let(:contact_inbox) { create(:contact_inbox, contact: contato, inbox: inbox) }
   let(:conversa) { create(:conversation, account: account, inbox: inbox, contact: contato, contact_inbox: contact_inbox) }
   let(:joao) { { 'id' => 1, 'name' => 'JOAO DA SILVA', 'identification' => '111.444.777-35', 'cellphone' => '(48) 99999-0001' } }
-  let(:irmao) { joao.merge('id' => 2, 'name' => 'MARIA DA SILVA', 'identification' => '222.555.888-46') }
+  let(:maria) { joao.merge('id' => 2, 'name' => 'MARIA DA SILVA', 'identification' => '222.555.888-46') }
   let(:lawsuit) do
     { 'id' => 50, 'process_number' => '5001234-56.2025.8.24.0000', 'type' => 'AUXÍLIO-ACIDENTE - COMUM (B36)', 'stage' => 'ACAO PROTOCOLADA',
       'step' => 'JUDICIAL' }
@@ -75,7 +75,7 @@ RSpec.describe Ramon::ClienteDaConversa do
   end
 
   context 'with telefone de dois cadastros' do
-    let(:clientes) { [joao, irmao] }
+    let(:clientes) { [joao, maria] }
 
     it 'escolher também é guardado (não vira o primeiro)', :aggregate_failures do
       expect(consultar(seg10)).to include(situacao: 'escolher', cliente: nil)
@@ -86,8 +86,18 @@ RSpec.describe Ramon::ClienteDaConversa do
 
   it 'customer_id tem chave própria e chama customer', :aggregate_failures do
     consultar(seg10)
+    antes = advbox.chamadas.size
     consultar(seg10, customer_id: 1)
-    expect(advbox.chamadas).to include(:customer)
+    expect(advbox.chamadas.size).to be > antes
+    expect(advbox.chamadas.drop(antes)).to include(:customer)
+  end
+
+  it 'ADVBOX fora no expediente: atualizado_em nil, em_cache false e nada gravado', :aggregate_failures do
+    allow(cache).to receive(:write)
+    fora = Ramon::AdvboxFake.new(fora: true)
+    r = described_class.consultar(conversa, agora: seg10, advbox: fora)
+    expect(r).to include(situacao: 'advbox_fora', atualizado_em: nil, em_cache: false)
+    expect(cache).not_to have_received(:write)
   end
 
   context 'without telefone' do

@@ -97,6 +97,12 @@ RSpec.describe 'Ramon andamento da conversa API', type: :request do
       expect(Ramon::ClienteDaConversa).to have_received(:consultar).with(conversa, customer_id: nil).ordered
     end
 
+    it 'cliente: customer_id com zero à esquerda é decimal (010 vira 10, não octal)' do
+      allow(Ramon::ClienteDaConversa).to receive(:consultar).and_return({ situacao: 'escolher' })
+      ler("#{base}/cliente?customer_id=010")
+      expect(Ramon::ClienteDaConversa).to have_received(:consultar).with(conversa, customer_id: 10)
+    end
+
     it 'cliente: integração com relógio fixo fora do expediente não chama o ADVBOX' do
       travel_to(Time.zone.parse('2026-12-05 13:00:00 UTC')) do # sábado 10h SP
         allow(Ramon::AdvboxClient).to receive(:customers)

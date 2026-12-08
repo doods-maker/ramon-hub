@@ -354,6 +354,15 @@ RSpec.describe Ramon::Andamento do
       end
     end
 
+    context 'with 11 processos arquivados e 1 ativo' do
+      let(:arquivados) { (60..70).map { |i| lawsuit.merge('id' => i, 'step' => 'ARQUIVAMENTO') } }
+      let(:processos) { { cpf => arquivados + [lawsuit] } }
+
+      it 'o limite é dos ativos: o ativo não se perde' do
+        expect(ficha(customer_id: 1)[:processos].map { |p| p[:id] }).to eq([50])
+      end
+    end
+
     context 'with processo arquivado (step ARQUIVAMENTO)' do
       let(:processos) { { cpf => [lawsuit.merge('step' => 'ARQUIVAMENTO', 'responsible' => 'CAMILA ROCHA', 'process_date' => '2024-03-12')] } }
 

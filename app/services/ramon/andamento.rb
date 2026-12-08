@@ -16,6 +16,7 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
   SITUACAO_BOTAO = { ok: 'ok', nao_identificado: 'escolher', varios_clientes: 'escolher', sem_processo: 'sem_processo',
                      advbox_fora: 'advbox_fora' }.freeze
   # Links do ADVBOX web (format com id:). nil até o Eduardo passar as URLs (07/12): aí o P11 esconde os botões.
+  BUSCA_PROCESSOS = 100 # a ficha busca mais que o LIMITE_PROCESSOS: o limite é dos ativos, aplicado depois de filtrar
   ADVBOX_WEB_CLIENTE = nil
   ADVBOX_WEB_PROCESSO = nil
 
@@ -70,16 +71,20 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
     # Ficha do painel de cliente ADVBOX (caixa do escritório): cliente, advogada e processos ativos. Situação 'ok',
     # 'escolher' (ninguém ou vários cadastros: nunca o primeiro) ou 'advbox_fora'. Com customer_id o telefone é ignorado.
     def ficha(account, telefone: nil, customer_id: nil, advbox: Ramon::AdvboxClient)
-      clientes = identificar(advbox, telefone: telefone, cpf: nil, customer_id: customer_id) # customer_id vem primeiro
+      clientes = identificar_ficha(advbox, telefone, customer_id)
       return ficha_vazia('escolher') unless clientes.size == 1
 
       lawsuits = processos_por_cpf(advbox, digitos(clientes.first['identification']))
-      ativos = lawsuits.map { |l| [l, processo(advbox, l)] }.reject { |_l, p| T.encerrado?(p) }
+      # O limite vale para os ativos (filtrados antes): cliente com muitos arquivados não perde processo ativo.
+      ativos = lawsuits.lazy.map { |l| [l, processo(advbox, l)] }.reject { |_l, p| T.encerrado?(p) }.first(SYNC::LIMITE_PROCESSOS)
       { situacao: 'ok', cliente: cartao_cliente(account, clientes.first, lawsuits, ativos.map(&:first)),
         processos: ativos.map { |l, p| cartao_processo(l, p) } }
     rescue Ramon::AdvboxClient::UnavailableError, Ramon::AdvboxClient::RequestError
       ficha_vazia('advbox_fora')
     end
+
+    # Ficha sem cliente (também a base do vazio do Ramon::ClienteDaConversa).
+    def ficha_vazia(situacao) = { situacao: situacao, cliente: nil, processos: [] }
 
     # Telefone canônico: só dígitos, sem o 55, sem o 9 do celular (DDD + 8). Sem DDD não identifica ninguém.
     def mesmo_telefone?(primeiro, segundo)
@@ -153,14 +158,17 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
       { 'numero' => lawsuit['process_number'], 'protocolo' => lawsuit['protocol_number'], 'tipo' => lawsuit['type'],
         'etapa' => lawsuit['stage'], 'fase' => lawsuit['step'], 'andamentos' => andamentos,
         'tribunal' => T.achado_do_tribunal(andamentos), 'agenda' => SYNC.agenda(tarefas), 'docs_pendentes' => pedidos(tarefas),
-        'ultimo_andamento_em' => movimentos.filter_map { |m| m['date'].presence }.max } # cru (com hora, se o ADVBOX der)
+        'ultimo_andamento_em' => movimentos.filter_map { |m| m['date'].presence }.max } # cru: o andamento real vem sem hora (AAAA-MM-DD)
     end
 
-    def ficha_vazia(situacao) = { situacao: situacao, cliente: nil, processos: [] }
+    # Com customer_id o telefone nem entra (não depende da ordem interna de identificar).
+    def identificar_ficha(advbox, telefone, customer_id)
+      identificar(advbox, telefone: (telefone if customer_id.blank?), cpf: nil, customer_id: customer_id)
+    end
 
     # 404 em lawsuits = cliente sem processo (resgatado aqui: NotFoundError < UnavailableError, que vira advbox_fora).
     def processos_por_cpf(advbox, cpf)
-      cpf.empty? ? [] : lista(avisando_404 { advbox.lawsuits(identification: cpf, limit: SYNC::LIMITE_PROCESSOS) })
+      cpf.empty? ? [] : lista(avisando_404 { advbox.lawsuits(identification: cpf, limit: BUSCA_PROCESSOS) })
     end
 
     # nome/cidade como o ADVBOX grava (MAIÚSCULAS): quem formata é o P11. Advogada do 1º processo ativo com responsável.
