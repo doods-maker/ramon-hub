@@ -319,7 +319,11 @@ describe('KanbanBoard.vue', () => {
   });
 
   it('pedido de ganho do Ctrl K abre o modal de valor e grava no confirmar', async () => {
-    const wrapper = mountBoard({ wonRequest: { id: 10, leadStageId: 5 } });
+    const wrapper = mountBoard({
+      // a etapa 5 precisa existir (e ser de ganho) para o useTrocaEtapa pedir o valor
+      stages: [...STAGES, { id: 5, name: 'Fechado', is_won: true }],
+      wonRequest: { id: 10, leadStageId: 5 },
+    });
     await wrapper.vm.$nextTick();
     // consome o pedido para não reabrir
     expect(dispatch).toHaveBeenCalledWith('leads/requestWon', null);

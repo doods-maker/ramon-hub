@@ -13,8 +13,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import { CAMPO } from '../../helpers/ui';
 import { leadsToCsv } from '../../helpers/leadsCsv';
 import { mensagemErro } from '../../helpers/erro';
-import { entraNoGanho } from '../../helpers/stage';
-import { usePulaDocumentos } from '../../composables/usePulaDocumentos';
+import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
 import KanbanColumn from './KanbanColumn.vue';
 import KanbanFilters from './KanbanFilters.vue';
 import FilterChips from './FilterChips.vue';
@@ -85,10 +84,6 @@ const loadLeads = async () => {
   }
 };
 
-// Guarda o movimento até o modal de perda/ganho resolver.
-const pendingMove = ref(null);
-const lostModalOpen = ref(false);
-const wonModalOpen = ref(false);
 // Bump para forçar o recomputo de stageLeads e devolver o card à origem quando
 // o usuário cancela um movimento para etapa de perda (o store não mudou).
 const boardVersion = ref(0);
@@ -143,38 +138,26 @@ const activeFilterCount = computed(() => {
   return FILTER_KEYS.filter(key => f[key]).length;
 });
 
-const onMove = async ({ id, leadStageId, newIndex }) => {
-  const stage = findStage(leadStageId);
+// Movimento em curso (id, coluna de destino, posição): o `salvar` precisa dele
+// tanto no arrastar quanto no Ctrl K. A regra de perda/ganho vive no useTrocaEtapa.
+const movimento = ref({ id: null, leadStageId: null, position: undefined });
+
+// Caminho de hoje para troca direta: `leads/move`, desfazer só ao trocar de coluna.
+const salvarDireto = async () => {
+  const { id, leadStageId, position } = movimento.value;
   const lead = findLead(id);
-  // Entrar em Perdido SEMPRE pede o motivo (regra 06/10); reordenar dentro
-  // da coluna Perdido não. Cancelar a janela devolve o card à origem.
-  if (stage?.is_lost && lead?.lead_stage_id !== leadStageId) {
-    pendingMove.value = { id, leadStageId, position: newIndex };
-    lostModalOpen.value = true;
-    return;
-  }
-  // Entrar no ganho: SEMPRE segura o movimento e pede confirmação do
-  // valor (pré-preenchido quando já existe), para o valor estimado automático
-  // nunca virar "valor de contrato" sem 1 clique/Enter humano. Ganho → ganho
-  // (Fechado → Documentos → Jurídico) não é ganho novo: move direto.
-  if (entraNoGanho(stage, findStage(lead?.lead_stage_id))) {
-    pendingMove.value = { id, leadStageId, position: newIndex };
-    wonModalOpen.value = true;
-    return;
-  }
   // Guarda a origem ANTES de persistir, para o desfazer do toast.
   const previous = {
     leadStageId: lead?.lead_stage_id,
     position: lead?.position,
     lostReason: lead?.lost_reason,
   };
-  // Demais casos persistem na hora.
   try {
-    await store.dispatch('leads/move', { id, leadStageId, position: newIndex });
+    await store.dispatch('leads/move', { id, leadStageId, position });
   } catch (e) {
     useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
     boardVersion.value += 1; // devolve o card à origem
-    return;
+    return false;
   }
   // Só oferece desfazer quando trocou de coluna (reordenar não pede undo).
   if (previous.leadStageId && previous.leadStageId !== leadStageId) {
@@ -192,87 +175,60 @@ const onMove = async ({ id, leadStageId, newIndex }) => {
         }),
     });
   }
+  return true;
 };
 
-const confirmLost = async ({ lostReason }) => {
-  if (!pendingMove.value) return;
-  const { id, leadStageId, position } = pendingMove.value;
+// Perda e ganho: a posição do arrasto não vem no `lote` do useTrocaEtapa; este
+// adaptador a lê de `movimento` por closure. Um update só (move + motivo/valor); erro mantém a janela aberta.
+const salvar = async ({ ids, destino, extra }) => {
+  const m = movimento.value;
+  const alvo = ids ?? [m.id];
   try {
-    await store.dispatch('leads/update', {
-      id,
-      lead_stage_id: leadStageId,
-      position,
-      lost_reason: lostReason,
-    });
+    await Promise.all(
+      alvo.map(id =>
+        store.dispatch('leads/update', {
+          id,
+          lead_stage_id: destino.id,
+          ...(destino.id === m.leadStageId && m.position != null
+            ? { position: m.position }
+            : {}),
+          ...extra,
+        })
+      )
+    );
   } catch (e) {
-    // modal fica aberto para o retry
     useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-    return;
+    return false;
   }
-  pendingMove.value = null;
-  lostModalOpen.value = false;
+  return true;
 };
 
-const cancelLost = () => {
-  pendingMove.value = null;
-  lostModalOpen.value = false;
+const troca = useTrocaEtapa({ salvar, salvarDireto });
+
+const onMove = ({ id, leadStageId, newIndex }) => {
+  movimento.value = { id, leadStageId, position: newIndex };
+  return troca.trocar([findLead(id) ?? { id }], findStage(leadStageId));
+};
+
+const cancelarTroca = () => {
+  troca.cancelar();
   boardVersion.value += 1; // devolve o card à origem
 };
 
-// Ganho que pula Documentos: o modal de valor pede o motivo (vira nota do lead).
-// Lead do ganho pendente: o da lista; o do Ctrl K pode estar fora dos filtros
-// (não carregado) e vem no próprio pedido.
-const pendingLead = computed(
-  () =>
-    pendingMove.value &&
-    (findLead(pendingMove.value.id) || pendingMove.value.lead)
-);
-const { pedeMotivo, anotar, documentos } = usePulaDocumentos();
-const wonPedeMotivo = computed(() =>
-  pedeMotivo(
-    findStage(pendingMove.value?.leadStageId),
-    findStage(pendingLead.value?.lead_stage_id),
-    pendingLead.value
-  )
-);
-
-const confirmWon = async ({ value, motivo, paraDocumentos }) => {
-  if (!pendingMove.value) return;
-  const { id, leadStageId, position } = pendingMove.value;
-  // "Ir para Documentos": a coluna vira Documentos (a posição era da outra).
-  const destino = paraDocumentos
-    ? { lead_stage_id: documentos.value.id }
-    : { lead_stage_id: leadStageId, position };
-  // Um único update: move e (quando informado) grava o valor no mesmo passo.
-  try {
-    await store.dispatch('leads/update', {
-      id,
-      ...destino,
-      ...(value != null ? { value } : {}),
-    });
-  } catch (e) {
-    // modal fica aberto para o retry
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-    return;
-  }
-  if (motivo) anotar(id, findStage(leadStageId), motivo);
-  pendingMove.value = null;
-  wonModalOpen.value = false;
-};
-
-const cancelWon = () => {
-  pendingMove.value = null;
-  wonModalOpen.value = false;
-  boardVersion.value += 1; // devolve o card à origem
-};
-
-// Ctrl K → etapa de ganho: o palette só pede; o modal de valor é o mesmo.
+// Ctrl K → etapa de ganho: o palette só pede; a janela de valor é a mesma.
 watch(
   () => getters['leads/getWonRequest']?.value,
   request => {
     if (!request) return;
-    pendingMove.value = { ...request };
-    wonModalOpen.value = true;
+    movimento.value = {
+      id: request.id,
+      leadStageId: request.leadStageId,
+      position: request.position,
+    };
+    troca.trocar(
+      [request.lead ?? findLead(request.id) ?? { id: request.id }],
+      findStage(request.leadStageId)
+    );
     store.dispatch('leads/requestWon', null);
   },
   { immediate: true }
@@ -373,8 +329,7 @@ const focusedLead = () => flatLeads().find(l => l.id === focusedLeadId.value);
 
 // Com qualquer modal aberto, os atalhos do board ficam mudos.
 const anyModalOpen = () =>
-  lostModalOpen.value ||
-  wonModalOpen.value ||
+  !!troca.pedido.value ||
   !!stageToRemove.value ||
   !!stageTypeToConfirm.value ||
   newStageModalOpen.value;
@@ -779,10 +734,10 @@ const exportCsv = () => {
       leave-to-class="opacity-0"
     >
       <LostReasonModal
-        v-if="lostModalOpen"
+        v-if="troca.pedido.value?.tipo === 'perda'"
         :lost-reasons="lostReasons"
-        @confirm-move="confirmLost"
-        @cancel-move="cancelLost"
+        @confirm-move="troca.confirmarPerda"
+        @cancel-move="cancelarTroca"
       />
     </Transition>
     <Transition
@@ -792,11 +747,11 @@ const exportCsv = () => {
       leave-to-class="opacity-0"
     >
       <WonValueModal
-        v-if="wonModalOpen"
-        :initial-value="pendingLead?.value ?? null"
-        :pede-motivo="wonPedeMotivo"
-        @confirm-value="confirmWon"
-        @cancel-value="cancelWon"
+        v-if="troca.pedido.value?.tipo === 'ganho'"
+        :initial-value="troca.pedido.value.valorInicial"
+        :pede-motivo="troca.pedido.value.pedeMotivo"
+        @confirm-value="troca.confirmarGanho"
+        @cancel-value="cancelarTroca"
       />
     </Transition>
     <Transition
