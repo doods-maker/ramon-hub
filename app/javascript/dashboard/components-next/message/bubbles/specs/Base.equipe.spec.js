@@ -244,4 +244,18 @@ describe('Base: Equipe sem mudança', () => {
     );
     expect(w.findComponent(META).exists()).toBe(true);
   });
+  it('erro na Equipe segue a pele de hoje', () => {
+    const classes = bolha(
+      montarPele({ variant: 'error', orientation: 'right', isEquipe: true })
+    );
+    expect(classes).toEqual(
+      expect.arrayContaining(['bg-n-ruby-4', 'text-n-ruby-12'])
+    );
+    expect(classes).not.toContain('bg-n-ruby-9/[.12]');
+  });
+  it('atividade não empurra rounded-lg na raiz', () => {
+    expect(
+      bolha(montarPele({ variant: 'activity', orientation: 'center' }))
+    ).not.toContain('rounded-lg');
+  });
 });

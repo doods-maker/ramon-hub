@@ -14,7 +14,8 @@ import GalleryView from 'dashboard/components/widgets/conversation/components/Ga
 
 const { t } = useI18n();
 
-const { filteredCurrentChatAttachments, attachments } = useMessageContext();
+const { filteredCurrentChatAttachments, attachments, isEquipe } =
+  useMessageContext();
 
 const attachment = computed(() => {
   return attachments.value[0];
@@ -60,7 +61,11 @@ const handleImageError = () => {
         {{ $t('COMPONENTS.MEDIA.IMAGE_UNAVAILABLE') }}
       </p>
     </div>
-    <div v-else-if="isLoaded" class="relative group rounded-xl overflow-hidden">
+    <div
+      v-else-if="isLoaded"
+      class="relative group overflow-hidden"
+      :class="isEquipe ? 'rounded-lg' : 'rounded-xl'"
+    >
       <img
         class="skip-context-menu"
         :src="attachment.dataUrl"

@@ -68,7 +68,7 @@ const varaintBaseMap = {
   [MESSAGE_VARIANTS.ACTIVITY]: 'text-n-slate-11 text-xs',
   [MESSAGE_VARIANTS.BOT]: ENVIADA,
   [MESSAGE_VARIANTS.TEMPLATE]: ENVIADA,
-  [MESSAGE_VARIANTS.ERROR]: FALHOU,
+  [MESSAGE_VARIANTS.ERROR]: 'bg-n-ruby-4 text-n-ruby-12',
   [MESSAGE_VARIANTS.EMAIL]: 'w-full',
   [MESSAGE_VARIANTS.UNSUPPORTED]:
     'bg-n-amber-9/10 border border-dashed border-n-amber-9 text-n-slate-12',
@@ -112,6 +112,10 @@ const messageClass = computed(() => {
   if (!isEquipe.value && variant.value === MESSAGE_VARIANTS.USER) {
     classToApply[0] = RECEBIDA;
   }
+  // Na Equipe o erro mantém a pele de hoje; a tinta de perigo é só fora dela.
+  if (!isEquipe.value && variant.value === MESSAGE_VARIANTS.ERROR) {
+    classToApply[0] = FALHOU;
+  }
 
   if (!ehAtividade) {
     classToApply.push(
@@ -119,8 +123,6 @@ const messageClass = computed(() => {
         orientation.value
       ]
     );
-  } else {
-    classToApply.push('rounded-lg');
   }
 
   // O text-sm fixo da raiz vencia o text-xs da atividade; agora o tamanho vem daqui.
