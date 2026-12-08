@@ -7,14 +7,18 @@ import { vOnClickOutside } from '@vueuse/components';
 import { REPLY_EDITOR_MODES, CHAR_LENGTH_WARNING } from './constants';
 import { CAPTAIN_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import EditorModeToggle from './EditorModeToggle.vue';
+import {
+  CAIXA_ABERTO,
+  CAIXA_ICONE,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import ModoDaResposta from 'dashboard/routes/dashboard/ramon/components/conversation/ModoDaResposta.vue';
 import CopilotMenuBar from './CopilotMenuBar.vue';
 
 export default {
   name: 'ReplyTopPanel',
   components: {
     NextButton,
-    EditorModeToggle,
+    ModoDaResposta,
     CopilotMenuBar,
   },
   directives: {
@@ -70,14 +74,6 @@ export default {
     const handleNoteClick = () => {
       setReplyMode(REPLY_EDITOR_MODES.NOTE);
     };
-    const handleModeToggle = () => {
-      const newMode =
-        props.mode === REPLY_EDITOR_MODES.REPLY
-          ? REPLY_EDITOR_MODES.NOTE
-          : REPLY_EDITOR_MODES.REPLY;
-      setReplyMode(newMode);
-    };
-
     const { captainTasksEnabled } = useCaptain();
     const showCopilotMenu = ref(false);
     const copilotToggleRef = ref(null);
@@ -115,7 +111,9 @@ export default {
     useKeyboardEvents(keyboardEvents);
 
     return {
-      handleModeToggle,
+      setReplyMode,
+      CAIXA_ICONE,
+      CAIXA_ABERTO,
       handleReplyClick,
       handleNoteClick,
       REPLY_EDITOR_MODES,
@@ -147,60 +145,70 @@ export default {
         : `${this.charactersRemaining} ${CHAR_LENGTH_WARNING.UNDER_50}`;
     },
   },
+  watch: {
+    // Nota não tem Copiloto: o menu aberto não pode ficar para trás.
+    mode(novo) {
+      if (novo === REPLY_EDITOR_MODES.NOTE) this.showCopilotMenu = false;
+    },
+  },
 };
 </script>
 
 <template>
-  <div
-    class="flex justify-between gap-2 h-[3.25rem] items-center ltr:pl-3 ltr:pr-2 rtl:pr-3 rtl:pl-2"
-  >
-    <EditorModeToggle
+  <div class="flex h-7 items-center gap-1">
+    <ModoDaResposta
       :mode="mode"
       :disabled="disabled"
       :is-reply-restricted="isReplyRestricted"
-      @toggle-mode="handleModeToggle"
+      @escolher="setReplyMode"
     />
-    <div class="flex items-center mx-4 my-0">
+    <div class="flex flex-1 items-center">
       <div v-if="isMessageLengthReachingThreshold" class="text-xs">
         <span :class="charLengthClass">
           {{ characterLengthWarning }}
         </span>
       </div>
     </div>
-    <div v-if="captainTasksEnabled" class="flex items-center gap-2">
-      <div class="relative">
-        <NextButton
-          ref="copilotToggleRef"
-          ghost
-          :disabled="disabled || isEditorDisabled"
-          :class="{
-            'text-n-violet-9 hover:enabled:!bg-n-violet-3': !showCopilotMenu,
-            'text-n-violet-9 bg-n-violet-3': showCopilotMenu,
-          }"
-          sm
-          icon="i-ph-sparkle-fill"
-          @click="toggleCopilotMenu"
-        />
-        <CopilotMenuBar
-          v-if="showCopilotMenu"
-          v-on-click-outside="[
-            handleClickOutside,
-            { ignore: [copilotToggleRef] },
-          ]"
-          :has-selection="false"
-          :has-content="hasContent"
-          :conversation-id="conversationId"
-          class="ltr:right-0 rtl:left-0 bottom-full mb-2"
-          @execute-copilot-action="handleCopilotAction"
-        />
-      </div>
+    <div
+      v-if="captainTasksEnabled && mode !== REPLY_EDITOR_MODES.NOTE"
+      class="relative"
+    >
       <NextButton
+        ref="copilotToggleRef"
+        v-tooltip.top="$t('RAMON.CAIXA.COPILOTO_DICA')"
         ghost
-        class="text-n-slate-11"
+        slate
         sm
-        icon="i-lucide-maximize-2"
-        @click="$emit('toggleEditorSize')"
+        icon="i-lucide-sparkles"
+        data-testid="caixa-copiloto"
+        :aria-label="$t('RAMON.CAIXA.COPILOTO')"
+        :disabled="disabled || isEditorDisabled"
+        :class="[CAIXA_ICONE, showCopilotMenu && CAIXA_ABERTO]"
+        @click="toggleCopilotMenu"
+      />
+      <CopilotMenuBar
+        v-if="showCopilotMenu"
+        v-on-click-outside="[
+          handleClickOutside,
+          { ignore: [copilotToggleRef] },
+        ]"
+        :has-selection="false"
+        :has-content="hasContent"
+        :conversation-id="conversationId"
+        class="ltr:right-0 rtl:left-0 bottom-full mb-2"
+        @execute-copilot-action="handleCopilotAction"
       />
     </div>
+    <NextButton
+      v-tooltip.top="$t('RAMON.CAIXA.AMPLIAR_DICA')"
+      ghost
+      slate
+      sm
+      icon="i-lucide-maximize-2"
+      data-testid="caixa-ampliar"
+      :class="CAIXA_ICONE"
+      :aria-label="$t('RAMON.CAIXA.AMPLIAR')"
+      @click="$emit('toggleEditorSize')"
+    />
   </div>
 </template>

@@ -244,10 +244,11 @@ const actions = {
           before: data.messages[0].id,
           conversationId: data.id,
         });
-        commit(types.SET_CHAT_DATA_FETCHED, data.id);
       } catch (error) {
         // Ignore error
       }
+      // ramon: a primeira busca terminou (com ou sem erro) — libera o spinner do fio e a caixa
+      commit(types.SET_CHAT_DATA_FETCHED, data.id);
     }
   },
 

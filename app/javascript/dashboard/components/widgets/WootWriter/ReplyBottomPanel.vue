@@ -10,10 +10,45 @@ import { getAllowedFileTypesByChannel } from '@chatwoot/utils';
 import VideoCallButton from '../VideoCallButton.vue';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { mapGetters } from 'vuex';
+import { vOnClickOutside } from '@vueuse/components';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import {
+  CAIXA_ABERTO,
+  CAIXA_ICONE,
+  CAIXA_BOTAO,
+  AVISO_TEXTO,
+  MENU,
+  LINHA,
+  FOCO_ANEL,
+  TEXTO_META,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import BotaoSugerirHorarios from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoSugerirHorarios.vue';
 import BotaoAndamento from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoAndamento.vue';
+import { useAcaoDaCaixa } from 'dashboard/routes/dashboard/ramon/composables/useAcaoDaCaixa';
 
+// Ícones por pele: a caixa Equipe segue em Phosphor, o resto em Lucide.
+const ICONES = {
+  equipe: {
+    emoji: 'i-ph-smiley-sticker',
+    clipe: 'i-ph-paperclip',
+    mic: 'i-ph-microphone',
+    micOff: 'i-ph-microphone-slash',
+    modelos: 'i-ph-whatsapp-logo',
+    pause: 'i-ph-pause',
+    play: 'i-ph-play',
+    stop: 'i-ph-stop',
+  },
+  padrao: {
+    emoji: 'i-lucide-smile',
+    clipe: 'i-lucide-paperclip',
+    mic: 'i-lucide-mic',
+    micOff: 'i-lucide-mic-off',
+    modelos: 'i-lucide-file-text',
+    pause: 'i-lucide-pause',
+    play: 'i-lucide-play',
+    stop: 'i-lucide-square',
+  },
+};
 export default {
   name: 'ReplyBottomPanel',
   components: {
@@ -22,6 +57,9 @@ export default {
     VideoCallButton,
     BotaoSugerirHorarios,
     BotaoAndamento,
+  },
+  directives: {
+    OnClickOutside: vOnClickOutside,
   },
   mixins: [inboxMixin],
   props: {
@@ -138,12 +176,23 @@ export default {
       type: Boolean,
       default: false,
     },
+    // FORK(ramon): a lista "Mencionar" está aberta (estado do @).
+    mencaoAberta: {
+      type: Boolean,
+      default: false,
+    },
+    // FORK(ramon): degraus da caixa (caixaDeResposta.js): rotuloAcao, modelosNoMais.
+    degraus: {
+      type: Object,
+      default: () => ({}),
+    },
   },
   emits: [
     'toggleInsertArticle',
     'selectWhatsappTemplate',
     'selectContentTemplate',
     'toggleQuotedReply',
+    'mencionar',
   ],
   setup(props) {
     const { setSignatureFlagForInbox, fetchSignatureFlagFromUISettings } =
@@ -172,10 +221,23 @@ export default {
 
     useKeyboardEvents(keyboardEvents);
 
+    const { temAcao } = useAcaoDaCaixa();
+
     return {
+      temAcao,
       setSignatureFlagForInbox,
       fetchSignatureFlagFromUISettings,
       uploadRef,
+      maisRef: ref(null),
+      maisAberto: ref(false),
+      CAIXA_ABERTO,
+      CAIXA_ICONE,
+      CAIXA_BOTAO,
+      AVISO_TEXTO,
+      MENU,
+      LINHA,
+      FOCO_ANEL,
+      TEXTO_META,
     };
   },
   computed: {
@@ -236,17 +298,19 @@ export default {
     enableDragAndDrop() {
       return !this.newConversationModalActive;
     },
+    icones() {
+      return ICONES[this.equipe ? 'equipe' : 'padrao'];
+    },
     audioRecorderPlayStopIcon() {
       switch (this.recordingAudioState) {
         // playing paused recording stopped inactive destroyed
         case 'playing':
-          return 'i-ph-pause';
+          return this.icones.pause;
         case 'paused':
-          return 'i-ph-play';
         case 'stopped':
-          return 'i-ph-play';
+          return this.icones.play;
         default:
-          return 'i-ph-stop';
+          return this.icones.stop;
       }
     },
     showMessageSignatureButton() {
@@ -265,8 +329,57 @@ export default {
     enableInsertArticleInReply() {
       return !this.equipe && this.portalSlug;
     },
-    iconButtonVariant() {
-      return this.equipe ? 'ghost' : null;
+    iconeClasse() {
+      return this.equipe ? '' : CAIXA_ICONE;
+    },
+    modelosNaLinha() {
+      return (
+        (this.enableWhatsAppTemplates || this.enableContentTemplates) &&
+        // janela de 24 h fechada: os Modelos são a única forma de falar com o cliente
+        (this.isEditorDisabled || !this.degraus.modelosNoMais)
+      );
+    },
+    itensDoMais() {
+      if (this.equipe) return [];
+      const itens = [];
+      if (this.showMessageSignatureButton) {
+        itens.push({
+          id: 'assinatura',
+          texto: this.signatureToggleTooltip,
+          acao: this.toggleMessageSignature,
+        });
+      }
+      if (this.showQuotedReplyToggle) {
+        itens.push({
+          id: 'citar',
+          texto: this.quotedReplyToggleTooltip,
+          acao: () => this.$emit('toggleQuotedReply'),
+        });
+      }
+      // Na Nota o ⋯ some inteiro (6.1.7): artigo é resposta ao cliente.
+      if (this.enableInsertArticleInReply && !this.isNote) {
+        itens.push({
+          id: 'artigo',
+          texto: this.$t('HELP_CENTER.ARTICLE_SEARCH.OPEN_ARTICLE_SEARCH'),
+          acao: this.toggleInsertArticle,
+        });
+      }
+      if (
+        !this.modelosNaLinha &&
+        (this.enableWhatsAppTemplates || this.enableContentTemplates)
+      ) {
+        itens.push({
+          id: 'modelos',
+          texto: this.$t('RAMON.CAIXA.MODELOS'),
+          acao: () =>
+            this.$emit(
+              this.enableWhatsAppTemplates
+                ? 'selectWhatsappTemplate'
+                : 'selectContentTemplate'
+            ),
+        });
+      }
+      return itens;
     },
     isFetchingAppIntegrations() {
       return this.uiFlags.isFetching;
@@ -275,6 +388,11 @@ export default {
       return this.quotedReplyEnabled
         ? this.$t('CONVERSATION.REPLYBOX.QUOTED_REPLY.DISABLE_TOOLTIP')
         : this.$t('CONVERSATION.REPLYBOX.QUOTED_REPLY.ENABLE_TOOLTIP');
+    },
+  },
+  watch: {
+    itensDoMais(itens) {
+      if (!itens.length) this.maisAberto = false;
     },
   },
   mounted() {
@@ -287,20 +405,31 @@ export default {
     toggleInsertArticle() {
       this.$emit('toggleInsertArticle');
     },
+    escolherDoMais(item) {
+      this.maisAberto = false;
+      item.acao();
+    },
   },
 };
 </script>
 
 <template>
-  <div :class="[equipe ? 'contents' : 'flex justify-between p-3', wrapClass]">
-    <div class="left-wrap" :class="{ 'order-1 h-10 !gap-0.5': equipe }">
+  <div :class="[equipe ? 'contents' : 'flex items-center gap-0.5', wrapClass]">
+    <div
+      :class="
+        equipe
+          ? 'left-wrap order-1 h-10 !gap-0.5'
+          : 'flex min-w-0 items-center gap-0.5'
+      "
+    >
       <NextButton
         v-if="!isEditorDisabled"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_EMOJI_ICON')"
-        icon="i-ph-smiley-sticker"
-        :variant="iconButtonVariant"
+        :icon="icones.emoji"
+        variant="ghost"
+        :class="iconeClasse"
         slate
-        faded
+        :faded="equipe"
         sm
         @click="toggleEmojiPicker"
       />
@@ -323,43 +452,50 @@ export default {
         <NextButton
           v-if="showAttachButton"
           v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON')"
-          icon="i-ph-paperclip"
-          :variant="iconButtonVariant"
+          :icon="icones.clipe"
+          variant="ghost"
+          :class="iconeClasse"
           slate
-          faded
+          :faded="equipe"
           sm
         />
       </FileUpload>
       <NextButton
+        v-if="!equipe && isNote && !isEditorDisabled"
+        v-tooltip.top-end="$t('RAMON.CAIXA.MENCIONAR_ARIA')"
+        icon="i-lucide-at-sign"
+        data-testid="caixa-mencionar"
+        :aria-label="$t('RAMON.CAIXA.MENCIONAR_ARIA')"
+        :aria-expanded="mencaoAberta"
+        variant="ghost"
+        :class="[CAIXA_ICONE, mencaoAberta && CAIXA_ABERTO]"
+        slate
+        sm
+        @click="$emit('mencionar')"
+      />
+      <NextButton
         v-if="showAudioRecorderButton"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
-        :icon="!isRecordingAudio ? 'i-ph-microphone' : 'i-ph-microphone-slash'"
-        :variant="iconButtonVariant"
+        :icon="isRecordingAudio ? icones.micOff : icones.mic"
+        variant="ghost"
+        :class="iconeClasse"
         slate
-        faded
+        :faded="equipe"
         sm
         @click="toggleAudioRecorder"
       />
       <NextButton
         v-if="showAudioPlayStopButton"
         :icon="audioRecorderPlayStopIcon"
+        :variant="equipe ? undefined : 'ghost'"
         slate
-        faded
+        :faded="equipe"
         sm
         :label="recordingAudioDurationText"
         @click="toggleAudioRecorderPlayPause"
       />
       <NextButton
-        v-if="showMessageSignatureButton"
-        v-tooltip.top-end="signatureToggleTooltip"
-        icon="i-ph-signature"
-        slate
-        faded
-        sm
-        @click="toggleMessageSignature"
-      />
-      <NextButton
-        v-if="showQuotedReplyToggle"
+        v-if="equipe && showQuotedReplyToggle"
         v-tooltip.top-end="quotedReplyToggleTooltip"
         icon="i-ph-quotes"
         :variant="quotedReplyEnabled ? 'solid' : 'faded'"
@@ -369,20 +505,26 @@ export default {
         @click="$emit('toggleQuotedReply')"
       />
       <NextButton
-        v-if="enableWhatsAppTemplates"
+        v-if="enableWhatsAppTemplates && (equipe || modelosNaLinha)"
         v-tooltip.top-end="$t('CONVERSATION.FOOTER.WHATSAPP_TEMPLATES')"
-        icon="i-ph-whatsapp-logo"
+        :icon="icones.modelos"
+        :aria-label="equipe ? undefined : $t('RAMON.CAIXA.MODELOS')"
+        variant="ghost"
+        :class="iconeClasse"
         slate
-        faded
+        :faded="equipe"
         sm
         @click="$emit('selectWhatsappTemplate')"
       />
       <NextButton
-        v-if="enableContentTemplates"
+        v-if="enableContentTemplates && (equipe || modelosNaLinha)"
         v-tooltip.top-end="'Content Templates'"
-        icon="i-ph-whatsapp-logo"
+        :icon="icones.modelos"
+        :aria-label="equipe ? undefined : $t('RAMON.CAIXA.MODELOS')"
+        variant="ghost"
+        :class="iconeClasse"
         slate
-        faded
+        :faded="equipe"
         sm
         @click="$emit('selectContentTemplate')"
       />
@@ -406,8 +548,58 @@ export default {
           </h4>
         </div>
       </transition>
+      <span
+        v-if="temAcao && !isNote && !isEditorDisabled && !equipe"
+        data-testid="caixa-divisor"
+        aria-hidden="true"
+        class="mx-1 h-4 w-px bg-n-weak"
+      />
+      <BotaoSugerirHorarios
+        v-if="!isNote && !isEditorDisabled && !equipe"
+        :com-rotulo="!!degraus.rotuloAcao"
+      />
+      <BotaoAndamento
+        v-if="!isNote && !isEditorDisabled && !equipe"
+        :com-rotulo="!!degraus.rotuloAcao"
+      />
+      <div v-if="itensDoMais.length" class="relative">
+        <NextButton
+          ref="maisRef"
+          v-tooltip.top-end="$t('RAMON.CAIXA.MAIS')"
+          icon="i-lucide-ellipsis"
+          data-testid="caixa-mais"
+          :aria-label="$t('RAMON.CAIXA.MAIS')"
+          :aria-expanded="maisAberto"
+          variant="ghost"
+          :class="[CAIXA_ICONE, maisAberto && CAIXA_ABERTO]"
+          slate
+          sm
+          @click="maisAberto = !maisAberto"
+        />
+        <div
+          v-if="maisAberto"
+          v-on-click-outside="[
+            () => (maisAberto = false),
+            { ignore: [maisRef] },
+          ]"
+          data-testid="caixa-mais-menu"
+          class="absolute bottom-full start-0 z-20 mb-1.5 min-w-[200px]"
+          :class="[MENU]"
+        >
+          <button
+            v-for="item in itensDoMais"
+            :key="item.id"
+            type="button"
+            class="text-n-slate-12"
+            :class="[LINHA, FOCO_ANEL]"
+            @click="escolherDoMais(item)"
+          >
+            {{ item.texto }}
+          </button>
+        </div>
+      </div>
       <NextButton
-        v-if="enableInsertArticleInReply"
+        v-if="equipe && enableInsertArticleInReply"
         v-tooltip.top-end="$t('HELP_CENTER.ARTICLE_SEARCH.OPEN_ARTICLE_SEARCH')"
         icon="i-ph-article-ny-times"
         slate
@@ -415,10 +607,12 @@ export default {
         sm
         @click="toggleInsertArticle"
       />
-      <BotaoSugerirHorarios v-if="!isNote && !isEditorDisabled && !equipe" />
-      <BotaoAndamento v-if="!isNote && !isEditorDisabled && !equipe" />
     </div>
-    <div class="right-wrap" :class="{ 'order-3': equipe }">
+    <div
+      :class="
+        equipe ? 'right-wrap order-3' : 'ms-auto flex items-center gap-0.5'
+      "
+    >
       <NextButton
         v-if="equipe"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.SEND')"
@@ -430,16 +624,34 @@ export default {
         class="flex-shrink-0 !size-10 !rounded-full"
         @click="onSend"
       />
-      <NextButton
-        v-else
-        :label="sendButtonText"
-        type="submit"
-        sm
-        :color="isNote ? 'amber' : 'blue'"
-        :disabled="isSendDisabled"
-        class="flex-shrink-0"
-        @click="onSend"
-      />
+      <template v-else>
+        <span
+          v-if="isNote"
+          data-testid="caixa-so-equipe"
+          class="me-2 inline-flex items-center gap-1 truncate"
+          :class="[AVISO_TEXTO, TEXTO_META]"
+        >
+          <span class="i-lucide-lock size-3 shrink-0" aria-hidden="true" />
+          <span class="truncate">{{ $t('RAMON.CAIXA.SO_EQUIPE') }}</span>
+        </span>
+        <slot v-if="!isNote && !isEditorDisabled" name="chave" />
+        <NextButton
+          v-tooltip.top-end="sendButtonText"
+          data-testid="caixa-enviar"
+          :icon="isNote ? 'i-lucide-lock' : 'i-lucide-send-horizontal'"
+          :label="
+            isNote ? $t('RAMON.CAIXA.SALVAR_NOTA') : $t('RAMON.CAIXA.ENVIAR')
+          "
+          :aria-label="sendButtonText"
+          type="submit"
+          sm
+          color="blue"
+          :disabled="isSendDisabled"
+          class="flex-shrink-0"
+          :class="[CAIXA_BOTAO]"
+          @click="onSend"
+        />
+      </template>
     </div>
   </div>
 </template>
