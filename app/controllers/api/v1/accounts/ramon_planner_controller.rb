@@ -25,7 +25,7 @@ class Api::V1::Accounts::RamonPlannerController < Api::V1::Accounts::BaseControl
   # Grid: últimos posts reais do Instagram (Ramon::InstagramFeed).
   def instagram
     feed = Ramon::InstagramFeed.recentes
-    render json: feed.merge(posts: com_leads(feed[:posts]))
+    render json: feed.merge(posts: com_seguidores(com_leads(feed[:posts])))
   end
 
   def vincular
@@ -61,6 +61,15 @@ class Api::V1::Accounts::RamonPlannerController < Api::V1::Accounts::BaseControl
     contagem = Current.account.leads.unscope(:order).where("#{LEAD_POST_SQL} IN (?)", posts.map { |p| p[:id].to_s })
                       .group(Arel.sql(LEAD_POST_SQL)).count
     posts.map { |p| p.merge(leads: contagem.fetch(p[:id].to_s, 0)) }
+  end
+
+  # Saldo de seguidores do dia (SP) em que cada post saiu (Ramon::IgSeguidoresJob), numa consulta só; nil = sem dado.
+  def com_seguidores(posts)
+    return posts if posts.blank?
+
+    dia = ->(p) { p[:quando].present? ? Time.zone.parse(p[:quando].to_s).in_time_zone(Ramon::GradeConteudo::FUSO).to_date : nil }
+    saldos = Current.account.ig_seguidores_dia.where(data: posts.filter_map(&dia).uniq).to_h { |s| [s.data, s.seguiram - s.deixaram] }
+    posts.map { |p| p.merge(seguidores_dia: saldos[dia.call(p)]) }
   end
 
   def check_authorization

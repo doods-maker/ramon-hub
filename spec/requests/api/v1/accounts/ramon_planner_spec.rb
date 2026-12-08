@@ -77,6 +77,18 @@ RSpec.describe 'Ramon Planner API', type: :request do
       contagem = response.parsed_body['posts'].map { |p| p.slice('id', 'leads') }
       expect(contagem).to eq [{ 'id' => '111', 'leads' => 2 }, { 'id' => '222', 'leads' => 0 }]
     end
+
+    it 'dá o saldo de seguidores do dia (SP) em que cada post saiu; sem dado = nil' do
+      posts = [{ id: '111', quando: '2026-12-08T02:30:00Z' }, { id: '222', quando: '2026-12-08T15:00:00Z' }, { id: '333', quando: nil }]
+      allow(Ramon::InstagramFeed).to receive(:recentes).and_return(conectado: true, posts: posts)
+      account.ig_seguidores_dia.create!(data: Date.new(2026, 12, 7), seguiram: 10, deixaram: 4)
+      create(:account).ig_seguidores_dia.create!(data: Date.new(2026, 12, 8), seguiram: 9, deixaram: 0)
+
+      get "#{base}/instagram", headers: headers
+      saldos = response.parsed_body['posts'].map { |p| p.slice('id', 'seguidores_dia') }
+      expect(saldos).to eq [{ 'id' => '111', 'seguidores_dia' => 6 }, { 'id' => '222', 'seguidores_dia' => nil },
+                            { 'id' => '333', 'seguidores_dia' => nil }]
+    end
   end
 
   describe 'vincular' do

@@ -88,6 +88,18 @@ class Ramon::InstagramPublisher
     post('me/messages', recipient: { comment_id: comment_id }.to_json, message: { text: texto }.to_json)
   end
 
+  # Seguiram/deixaram de seguir entre inicio e fim (Ramon::IgSeguidoresJob). nil = sem dado (conta < 100 seguidores).
+  def seguidores_do_dia(inicio, fim)
+    params = { metric: 'follows_and_unfollows', period: 'day', metric_type: 'total_value', breakdown: 'follow_type',
+               since: inicio.to_i, until: fim.to_i }
+    item = Array(get('me/insights', params)['data']).first
+    resultados = Array(item&.dig('total_value', 'breakdowns', 0, 'results'))
+    return if resultados.empty?
+
+    valor = ->(tipo) { resultados.find { |r| Array(r['dimension_values']).include?(tipo) }&.dig('value').to_i }
+    { seguiram: valor.call('FOLLOWER'), deixaram: valor.call('NON_FOLLOWER') }
+  end
+
   private
 
   def normalizar_link(link)

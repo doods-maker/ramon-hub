@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_08_200001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_300001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1792,6 +1792,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_200001) do
     t.index ["account_id", "palavra"], name: "index_ramon_ig_regras_dm_on_account_id_and_palavra", unique: true
   end
 
+  create_table "ramon_ig_seguidores_dia", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.date "data", null: false
+    t.integer "seguiram", default: 0, null: false
+    t.integer "deixaram", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "data"], name: "index_ramon_ig_seguidores_dia_on_account_id_and_data", unique: true
+  end
+
   create_table "ramon_llm_chamadas", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "funcao", null: false
@@ -2369,6 +2379,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_200001) do
   add_foreign_key "ramon_google_agendas", "users", on_delete: :cascade
   add_foreign_key "ramon_ig_comentarios", "accounts", on_delete: :cascade
   add_foreign_key "ramon_ig_regras_dm", "accounts", on_delete: :cascade
+  add_foreign_key "ramon_ig_seguidores_dia", "accounts", on_delete: :cascade
   add_foreign_key "ramon_marketing_custos", "accounts", on_delete: :cascade
   add_foreign_key "ramon_marketing_custos", "theses", on_delete: :nullify
   add_foreign_key "ramon_marketing_metas", "accounts", on_delete: :cascade
@@ -2613,6 +2624,22 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_200001) do
       mae_id
      FROM ramon_pecas
     WHERE ((status)::text = 'publicado'::text);
+  SQL
+  create_view "bi_ig_seguidores_dia", sql_definition: <<-SQL
+      SELECT account_id,
+      data,
+      (EXTRACT(isodow FROM data))::integer AS dia_semana,
+      seguiram,
+      deixaram,
+      (seguiram - deixaram) AS saldo,
+      ( SELECT string_agg(DISTINCT (
+                  CASE
+                      WHEN p.trial THEN 'trial_reel'::character varying
+                      ELSE p.tipo
+                  END)::text, ', '::text) AS string_agg
+             FROM ramon_pecas p
+            WHERE ((p.account_id = s.account_id) AND ((p.status)::text = 'publicado'::text) AND (p.mae_id IS NULL) AND ((((COALESCE(p.agendado_para, p.updated_at) AT TIME ZONE 'UTC'::text) AT TIME ZONE 'America/Sao_Paulo'::text))::date = s.data))) AS formatos
+     FROM ramon_ig_seguidores_dia s;
   SQL
   create_trigger("accounts_after_insert_row_tr", :generated => true, :compatibility => 1).
       on("accounts").
