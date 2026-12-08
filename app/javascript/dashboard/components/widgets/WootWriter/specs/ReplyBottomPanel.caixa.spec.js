@@ -1,0 +1,178 @@
+import { mount } from '@vue/test-utils';
+import { createStore } from 'vuex';
+import ReplyBottomPanel from '../ReplyBottomPanel.vue';
+
+const setSignatureFlagForInbox = vi.fn();
+
+vi.mock('dashboard/composables/useUISettings', () => ({
+  useUISettings: () => ({
+    setSignatureFlagForInbox,
+    fetchSignatureFlagFromUISettings: () => false,
+  }),
+}));
+vi.mock('dashboard/composables/useKeyboardEvents', () => ({
+  useKeyboardEvents: () => {},
+}));
+vi.mock('activestorage', () => ({ start: () => {} }));
+
+const store = createStore({
+  getters: {
+    getCurrentAccountId: () => 1,
+    'accounts/isFeatureEnabledonAccount': () => () => true,
+    'integrations/getUIFlags': () => ({}),
+  },
+});
+
+const montar = (props = {}, slots = {}) =>
+  mount(ReplyBottomPanel, {
+    props: {
+      inbox: { channel_type: 'Channel::Whatsapp' },
+      conversationId: 1,
+      portalSlug: '',
+      showFileUpload: true,
+      showAudioRecorder: true,
+      enableWhatsAppTemplates: true,
+      isSendDisabled: true,
+      ...props,
+    },
+    slots,
+    global: {
+      plugins: [store],
+      mocks: { $t: k => k },
+      directives: { tooltip: {} },
+      stubs: {
+        FileUpload: { template: '<div><slot /></div>' },
+        VideoCallButton: true,
+        BotaoSugerirHorarios: true,
+        BotaoAndamento: true,
+        NextButton: {
+          props: ['icon', 'label', 'disabled'],
+          template:
+            '<button :data-icon="icon" :disabled="disabled" v-bind="$attrs">{{ label }}<slot name="icon" /><slot /></button>',
+        },
+      },
+    },
+  });
+
+const icones = w =>
+  w.findAll('button[data-icon]').map(b => b.attributes('data-icon'));
+
+describe('ReplyBottomPanel.vue (caixa)', () => {
+  beforeEach(() => setSignatureFlagForInbox.mockClear());
+
+  it('Responder: emoji, anexo, áudio, Modelos e ⋯ em Lucide; Enviar com send-horizontal', () => {
+    const w = montar();
+    expect(icones(w)).toEqual([
+      'i-lucide-smile',
+      'i-lucide-paperclip',
+      'i-lucide-mic',
+      'i-lucide-file-text',
+      'i-lucide-ellipsis',
+      'i-lucide-send-horizontal',
+    ]);
+    expect(w.find('[data-testid="caixa-enviar"]').text()).toBe(
+      'RAMON.CAIXA.ENVIAR'
+    );
+  });
+
+  it('Enviar desabilitado com o campo vazio: fica na linha, desabilitado', () => {
+    expect(
+      montar().find('[data-testid="caixa-enviar"]').attributes('disabled')
+    ).toBeDefined();
+  });
+
+  it('a chave entra pelo slot, antes do Enviar', () => {
+    const w = montar({}, { chave: '<i data-testid="chave" />' });
+    const html = w.html();
+    expect(html.indexOf('data-testid="chave"')).toBeLessThan(
+      html.indexOf('data-testid="caixa-enviar"')
+    );
+  });
+
+  it('Nota: sai áudio, Modelos, ação e ⋯; entra @; "Só a equipe vê" e "Salvar nota" com cadeado', () => {
+    const w = montar(
+      {
+        isNote: true,
+        isOnPrivateNote: true,
+        showAudioRecorder: false,
+        enableWhatsAppTemplates: false,
+        isSendDisabled: false,
+      },
+      { chave: '<i data-testid="chave" />' }
+    );
+    expect(icones(w)).toEqual([
+      'i-lucide-smile',
+      'i-lucide-paperclip',
+      'i-lucide-at-sign',
+      'i-lucide-lock',
+    ]);
+    expect(w.find('[data-testid="caixa-so-equipe"]').text()).toBe(
+      'RAMON.CAIXA.SO_EQUIPE'
+    );
+    expect(w.find('[data-testid="caixa-enviar"]').text()).toBe(
+      'RAMON.CAIXA.SALVAR_NOTA'
+    );
+    expect(w.findComponent({ name: 'BotaoSugerirHorarios' }).exists()).toBe(
+      false
+    );
+    expect(w.find('[data-testid="chave"]').exists()).toBe(false);
+  });
+
+  it('clicar no @ emite mencionar', async () => {
+    const w = montar({ isNote: true, isOnPrivateNote: true });
+    await w.find('[data-testid="caixa-mencionar"]').trigger('click');
+    expect(w.emitted('mencionar')).toHaveLength(1);
+  });
+
+  it('editor desabilitado (janela de 24 h): só Modelos, sem chave', () => {
+    const w = montar(
+      { isEditorDisabled: true },
+      { chave: '<i data-testid="chave" />' }
+    );
+    expect(icones(w)).toEqual([
+      'i-lucide-file-text',
+      'i-lucide-send-horizontal',
+    ]);
+    expect(w.find('[data-testid="chave"]').exists()).toBe(false);
+    expect(w.find('[data-testid="caixa-mais"]').exists()).toBe(false);
+  });
+
+  it('⋯ abre o menu com Assinatura e alterna a assinatura', async () => {
+    const w = montar();
+    await w.find('[data-testid="caixa-mais"]').trigger('click');
+    const menu = w.find('[data-testid="caixa-mais-menu"]');
+    expect(menu.text()).toContain('CONVERSATION.FOOTER.ENABLE_SIGN_TOOLTIP');
+    await menu.find('button').trigger('click');
+    expect(setSignatureFlagForInbox).toHaveBeenCalledWith(
+      'Channel::Whatsapp',
+      true
+    );
+  });
+
+  it('caixa estreita (modelosNoMais): Modelos do WhatsApp sai da linha e entra no ⋯', async () => {
+    const w = montar({ degraus: { modelosNoMais: true } });
+    expect(icones(w)).not.toContain('i-lucide-file-text');
+    await w.find('[data-testid="caixa-mais"]').trigger('click');
+    const modelos = w
+      .findAll('[data-testid="caixa-mais-menu"] button')
+      .find(b => b.text() === 'RAMON.CAIXA.MODELOS');
+    await modelos.trigger('click');
+    expect(w.emitted('selectWhatsappTemplate')).toHaveLength(1);
+  });
+
+  it('rotuloAcao chega aos botões da caixa como comRotulo', () => {
+    const w = montar({ degraus: { rotuloAcao: true } });
+    expect(
+      w.findComponent({ name: 'BotaoSugerirHorarios' }).attributes('comrotulo')
+    ).toBe('true');
+  });
+
+  it('Equipe: mantém a caixa de hoje', () => {
+    const w = montar({ equipe: true, isSendDisabled: false });
+    expect(icones(w)).toContain('i-ph-smiley-sticker');
+    expect(icones(w)).toContain('i-ph-paper-plane-right-fill');
+    ['caixa-mais', 'caixa-mencionar', 'caixa-so-equipe'].forEach(id =>
+      expect(w.find(`[data-testid="${id}"]`).exists()).toBe(false)
+    );
+  });
+});
