@@ -39,3 +39,34 @@ describe('MessagesView · clicar na citação', () => {
     expect(await rolar(false)).toEqual(['rolou', 'carregando', 'carregou']);
   });
 });
+
+describe('MessagesView · digitando', () => {
+  const digitar = ctx => {
+    const c = {
+      hasUserScrolled: false,
+      isProgrammaticScroll: false,
+      $nextTick: fn => fn(),
+      scrollToBottom: vi.fn(),
+      conversationPanel: { scrollTop: 0, scrollHeight: 900 },
+      ...ctx,
+    };
+    MessagesView.watch.isAnyoneTyping.call(c, true);
+    return c;
+  };
+
+  it('fora da Equipe rola direto ao fim, sem saltar para a primeira não lida', () => {
+    const c = digitar({ equipe: false });
+    expect(c.conversationPanel.scrollTop).toBe(900);
+    expect(c.scrollToBottom).not.toHaveBeenCalled();
+  });
+
+  it('na Equipe não rola sozinha', () => {
+    const c = digitar({ equipe: true });
+    expect(c.conversationPanel.scrollTop).toBe(0);
+  });
+
+  it('quem leu o histórico não é puxado', () => {
+    const c = digitar({ equipe: false, hasUserScrolled: true });
+    expect(c.conversationPanel.scrollTop).toBe(0);
+  });
+});

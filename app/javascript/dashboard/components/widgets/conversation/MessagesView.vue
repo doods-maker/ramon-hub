@@ -276,8 +276,13 @@ export default {
       },
     },
     isAnyoneTyping(digitando) {
-      if (digitando && !this.hasUserScrolled) {
-        this.$nextTick(() => this.scrollToBottom());
+      // FORK(ramon): só fora da Equipe, e direto ao fim (onde fica a pílula), sem saltar para a primeira não lida.
+      if (digitando && !this.equipe && !this.hasUserScrolled) {
+        this.$nextTick(() => {
+          this.isProgrammaticScroll = true;
+          this.conversationPanel.scrollTop =
+            this.conversationPanel.scrollHeight;
+        });
       }
     },
     currentChat(newChat, oldChat) {
