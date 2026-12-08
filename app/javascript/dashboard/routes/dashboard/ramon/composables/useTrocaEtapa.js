@@ -67,6 +67,9 @@ export const useTrocaEtapa = ({ salvar, salvarDireto = salvar }) => {
   } = {}) => {
     const p = pedido.value;
     if (p?.tipo !== 'ganho') return false;
+    // Pular Documentos pede motivo: a regra vale aqui, não só na janela.
+    const nota = motivo?.trim();
+    if (p.pedeMotivo && !paraDocumentos && !nota) return false;
     const { destino, pulando } = p;
     const resto = p.leads.map(l => l.id).filter(id => !pulando.includes(id));
     const lotes =
@@ -80,8 +83,8 @@ export const useTrocaEtapa = ({ salvar, salvarDireto = salvar }) => {
     const ok = (
       await Promise.all(lotes.map(l => salvar({ ...l, extra })))
     ).every(Boolean);
-    if (ok && motivo && !paraDocumentos) {
-      await Promise.all(pulando.map(id => anotar(id, destino, motivo)));
+    if (ok && nota && !paraDocumentos) {
+      await Promise.all(pulando.map(id => anotar(id, destino, nota)));
     }
     if (ok) pedido.value = null;
     return ok;

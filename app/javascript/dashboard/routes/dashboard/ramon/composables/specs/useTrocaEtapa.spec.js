@@ -188,6 +188,16 @@ describe('useTrocaEtapa', () => {
     expect(t.pedido.value).toBeNull();
   });
 
+  it.each([[''], ['   '], [undefined]])(
+    'pula Documentos e fica: motivo vazio (%j) não grava e o pedido continua aberto',
+    async motivo => {
+      await t.trocar([pulador], fechado);
+      expect(await t.confirmarGanho({ motivo })).toBe(false);
+      expect(salvar).not.toHaveBeenCalled();
+      expect(t.pedido.value).not.toBeNull();
+    }
+  );
+
   it('cancelar limpa o pedido sem gravar', async () => {
     await t.trocar([comum], perdido);
     t.cancelar();
