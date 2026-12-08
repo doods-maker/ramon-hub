@@ -7,6 +7,7 @@ import { CHIP, TITULO } from '../../helpers/ui';
 import {
   TOM_FORMATO,
   ddmm,
+  estadoRoteiro,
   horaBr,
   mostraStory,
   notasDoSlot,
@@ -14,6 +15,7 @@ import {
   rotuloStatus,
   slotsDoFiltro,
   textoStory,
+  tituloDoSlot,
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
@@ -31,6 +33,8 @@ const { t } = useI18n();
 
 const uteis = computed(() => props.dias.slice(0, 5));
 const slotsVisiveis = dia => slotsDoFiltro(dia, props.filtro);
+// Horário com tema ou roteiro já diz o que vem: sai o "vazio" e a dica de arrastar.
+const temMiolo = s => Boolean(tituloDoSlot(s) || estadoRoteiro(s));
 const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
   props,
   emit,
@@ -131,11 +135,15 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
           @drop.prevent="aceita(s) && soltar($event, s)"
         >
           <span class="font-semibold">
-            {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) }) }}
+            {{
+              temMiolo(s)
+                ? horaBr(s.inicio)
+                : t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) })
+            }}
             · {{ rotuloFormato(t, s.formato) }}
           </span>
           <TituloSlot :horario="s" />
-          <span class="text-n-slate-10">
+          <span v-if="!temMiolo(s)" class="text-n-slate-10">
             {{ t('RAMON.PLANNER.SEMANA.BURACO') }}
           </span>
           <span
