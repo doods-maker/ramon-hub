@@ -703,7 +703,7 @@ const resumoExec = ex => {
       </div>
 
       <aside
-        class="flex shrink-0 flex-col border-l border-n-weak bg-n-solid-1"
+        class="flex shrink-0 flex-col border-l border-n-weak bg-n-surface-2"
         :class="somenteLeitura ? 'w-[420px]' : 'w-[340px]'"
       >
         <PainelPasso

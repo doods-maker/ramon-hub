@@ -518,3 +518,26 @@ describe('PainelPasso', () => {
     expect(opcoes).toEqual(['resumo_do_dia']);
   });
 });
+
+describe('PainelPasso — texto inválido não derruba o resto da cadeia', () => {
+  const comErro = (tipo, config) =>
+    montarCom({
+      no: { id: 'n4', data: { tipo, config } },
+      camposComErro: new Set(['texto']),
+    });
+  it('rascunho_texto com erro em texto ainda mostra o textarea e a prévia', () => {
+    const w = comErro('rascunho_texto', { texto: 'Oi' });
+    expect(w.find('textarea').exists()).toBe(true);
+    expect(w.find('[data-testid="previa-rascunho"]').exists()).toBe(true);
+  });
+  it('avisar_sino com erro em texto ainda mostra o campo de texto', () => {
+    expect(comErro('avisar_sino', {}).find('textarea').exists()).toBe(true);
+  });
+  it('prévia não aparece com texto só de espaços', () => {
+    expect(
+      comErro('rascunho_texto', { texto: '   ' })
+        .find('[data-testid="previa-rascunho"]')
+        .exists()
+    ).toBe(false);
+  });
+});

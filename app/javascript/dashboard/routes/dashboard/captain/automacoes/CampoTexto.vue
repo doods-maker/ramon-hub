@@ -56,7 +56,7 @@ const inserir = token => {
         :rows="linhas"
         :value="modelValue"
         :aria-invalid="invalido || undefined"
-        :aria-describedby="idAjuda"
+        :aria-describedby="invalido ? idAjuda : undefined"
         @input="emit('update:modelValue', $event.target.value)"
       />
     </label>

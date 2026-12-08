@@ -247,26 +247,27 @@ const escolheMotivo = valor => {
         @update:config="c => emit('update:config', c)"
       />
 
-      <CampoTexto
-        v-else-if="tipo === 'nota_privada'"
-        :invalido="invalido('texto')"
-        :id-ajuda="idAjuda('texto')"
-        :rotulo="t(`${K}.PAINEL.TEXTO`)"
-        :model-value="config.texto || ''"
-        @update:model-value="v => muda('texto', v)"
-      />
-      <p
-        v-if="invalido('texto')"
-        :id="idAjuda('texto')"
-        :class="[AJUDA_ERRO, TEXTO_META]"
-      >
-        <i class="i-lucide-circle-alert size-3" />
-        {{
-          t(`${K}.PAINEL.AJUDA_PREENCHA`, {
-            campo: t(`${K}.CAMPOS_OBRIGATORIOS.texto`),
-          })
-        }}
-      </p>
+      <template v-else-if="tipo === 'nota_privada'">
+        <CampoTexto
+          :invalido="invalido('texto')"
+          :id-ajuda="idAjuda('texto')"
+          :rotulo="t(`${K}.PAINEL.TEXTO`)"
+          :model-value="config.texto || ''"
+          @update:model-value="v => muda('texto', v)"
+        />
+        <p
+          v-if="invalido('texto')"
+          :id="idAjuda('texto')"
+          :class="[AJUDA_ERRO, TEXTO_META]"
+        >
+          <i class="i-lucide-circle-alert size-3" />
+          {{
+            t(`${K}.PAINEL.AJUDA_PREENCHA`, {
+              campo: t(`${K}.CAMPOS_OBRIGATORIOS.texto`),
+            })
+          }}
+        </p>
+      </template>
 
       <template v-else-if="tipo === 'rascunho_texto'">
         <label :class="ROTULO_CAMPO">
@@ -313,7 +314,7 @@ const escolheMotivo = valor => {
           }}
         </p>
         <div
-          v-if="config.texto"
+          v-if="config.texto?.trim()"
           data-testid="previa-rascunho"
           class="flex flex-col gap-1.5"
         >
