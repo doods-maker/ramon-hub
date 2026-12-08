@@ -6,7 +6,7 @@ import {
   prioridadeNoCartao,
   estadoSla,
   duracaoCurta,
-  closerDeApoio,
+  closerNoCartao,
   riscoDoCartao,
   sinaisDoCartao,
   textoDoRotulo,
@@ -108,40 +108,29 @@ describe('duracaoCurta', () => {
   });
 });
 
-describe('closerDeApoio (decisão 1a, A)', () => {
-  it('Closer sem reunião; motivo pela etapa', () => {
-    expect(closerDeApoio({ closer_name: 'Bruno Teixeira' }, aberta)).toBe(
-      'contrato'
-    );
-    expect(closerDeApoio({ closer_name: 'Bruno Teixeira' }, ganho)).toBe(
-      'gov_br'
-    );
+describe('closerNoCartao (decisão Q4 08/12)', () => {
+  const closer = { closer_name: 'Bruno Teixeira' };
+  it('com Closer, devolve o nome em etapa aberta, ganha ou nula', () => {
+    expect(closerNoCartao(closer, aberta)).toBe('Bruno Teixeira');
+    expect(closerNoCartao(closer, ganho)).toBe('Bruno Teixeira');
+    expect(closerNoCartao(closer, null)).toBe('Bruno Teixeira');
   });
-  it('reunião marcada ou registrada, ou sem Closer: não é apoio', () => {
-    const closer = { closer_name: 'Bruno Teixeira' };
+  it('acende mesmo com reunião registrada ou tarefa de reunião', () => {
     expect(
-      closerDeApoio({ ...closer, next_task_kind: 'meeting' }, aberta)
-    ).toBeNull();
+      closerNoCartao({ ...closer, next_task_kind: 'meeting' }, aberta)
+    ).toBe('Bruno Teixeira');
     expect(
-      closerDeApoio(
+      closerNoCartao(
         { ...closer, reuniao_registrada_em: '2026-12-05T13:00:00Z' },
         aberta
       )
-    ).toBeNull();
-    expect(closerDeApoio({ sdr_name: 'Larissa Prado' }, aberta)).toBeNull();
+    ).toBe('Bruno Teixeira');
   });
-  it('etapa nula (cartão sem store) vale como aberta', () => {
-    expect(closerDeApoio({ closer_name: 'Bruno Teixeira' }, null)).toBe(
-      'contrato'
-    );
+  it('sem Closer (só SDR): nada', () => {
+    expect(closerNoCartao({ sdr_name: 'Larissa Prado' }, aberta)).toBeNull();
   });
-});
-
-describe('closerDeApoio em Perdido', () => {
-  it('Perdido não acende "apoio"', () => {
-    expect(
-      closerDeApoio({ closer_name: 'Bruno Teixeira' }, { is_lost: true })
-    ).toBeNull();
+  it('Perdido continua apagado', () => {
+    expect(closerNoCartao(closer, { is_lost: true })).toBeNull();
   });
 });
 
@@ -271,16 +260,21 @@ describe('sinaisDoCartao', () => {
     expect(aVencer.perigo).toBeFalsy();
     expect(chaves({ dcb_em: '2026-11-01' })).toEqual([]);
   });
-  it('apoio: Closer sem reunião, com o motivo pela etapa', () => {
+  it('closer: sinal com o nome, mesmo com reunião registrada', () => {
     const lead = { closer_name: 'Bruno Teixeira' };
-    expect(sinais(lead).itens[0]).toMatchObject({
-      chave: 'apoio',
+    const esperado = {
+      chave: 'closer',
       icone: 'i-lucide-user-round-check',
-      rotulo: { key: 'RAMON.KANBAN.CARD.SINAL_APOIO_CONTRATO' },
-    });
-    expect(sinais(lead, ganho).itens[0].rotulo.key).toBe(
-      'RAMON.KANBAN.CARD.SINAL_APOIO_GOVBR'
-    );
+      rotulo: {
+        key: 'RAMON.KANBAN.CARD.SINAL_CLOSER',
+        params: { nome: 'Bruno Teixeira' },
+      },
+    };
+    expect(sinais(lead).itens[0]).toMatchObject(esperado);
+    expect(sinais(lead, ganho).itens[0]).toMatchObject(esperado);
+    expect(
+      chaves({ ...lead, reuniao_registrada_em: '2026-12-05T13:00:00Z' })
+    ).toContain('closer');
   });
   it('temperatura: sinal neutro por último, só para quente/morno/frio', () => {
     const { itens } = sinais({ temperatura: 'quente' });

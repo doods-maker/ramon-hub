@@ -61,19 +61,11 @@ export const duracaoCurta = ms =>
     ? { n: Math.round(ms / 60000), unidade: 'min' }
     : { n: Math.floor(ms / 3600000), unidade: 'h' };
 
-// Decisão 1a (A): apoio = Closer sem reunião registrada nem tarefa `meeting`
-// aberta. Borda conhecida: o `next_task_kind` é o da tarefa mais próxima.
-// Etapa nula (cartão sem store) vale como aberta; Perdido não tem apoio.
-export const closerDeApoio = (lead, etapa) => {
-  if (
-    etapa?.is_lost ||
-    !lead?.closer_name ||
-    lead.reuniao_registrada_em ||
-    lead.next_task_kind === 'meeting'
-  )
-    return null;
-  return etapa?.is_won ? 'gov_br' : 'contrato';
-};
+// Decisão Q4 08/12: o sinal acende sempre que o lead tem Closer, sem olhar
+// reunião nem tarefa. Etapa nula (cartão sem store) vale como aberta; Perdido
+// continua sem o sinal (ruling do 1a/#409).
+export const closerNoCartao = (lead, etapa) =>
+  (!etapa?.is_lost && lead?.closer_name) || null;
 
 const sinalDocs = lead => {
   const total = Number(lead.docs_total) || 0;
@@ -192,18 +184,13 @@ const sinalReuniao = lead =>
     },
   };
 
-const sinalApoio = (lead, etapa) => {
-  const motivo = closerDeApoio(lead, etapa);
+const sinalCloser = (lead, etapa) => {
+  const nome = closerNoCartao(lead, etapa);
   return (
-    motivo && {
-      chave: 'apoio',
+    nome && {
+      chave: 'closer',
       icone: 'i-lucide-user-round-check',
-      rotulo: {
-        key:
-          motivo === 'gov_br'
-            ? 'RAMON.KANBAN.CARD.SINAL_APOIO_GOVBR'
-            : 'RAMON.KANBAN.CARD.SINAL_APOIO_CONTRATO',
-      },
+      rotulo: { key: 'RAMON.KANBAN.CARD.SINAL_CLOSER', params: { nome } },
     }
   );
 };
@@ -231,7 +218,7 @@ export const sinaisDoCartao = (lead, { etapa, agora }) => {
     sinalContrato(lead, agora),
     sinalPrescricao(lead, agora),
     sinalReuniao(lead),
-    sinalApoio(lead, etapa),
+    sinalCloser(lead, etapa),
     sinalTemperatura(lead),
   ].filter(Boolean);
   return { itens: todos.slice(0, 3), extra: todos.slice(3) };
