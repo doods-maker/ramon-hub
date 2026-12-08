@@ -11,7 +11,10 @@ import ReplyBox from './ReplyBox.vue';
 import MessageList from 'next/message/MessageList.vue';
 import DigitandoNoFio from 'dashboard/routes/dashboard/ramon/components/conversation/DigitandoNoFio.vue';
 import FioCarregando from 'dashboard/routes/dashboard/ramon/components/conversation/FioCarregando.vue';
-import { PILULA_DIA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  FADE_ENTRADA,
+  PILULA_DIA,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import ConversationLabelSuggestion from './conversation/LabelSuggestion.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -173,9 +176,7 @@ export default {
     },
     // FORK(ramon): abrir sobre o vazio = fade de 100, sem deslizar (Equipe fica como hoje)
     classeAbrir() {
-      return this.equipe
-        ? ''
-        : 'motion-safe:animate-[ramon-fade_100ms_ease-out]';
+      return this.equipe ? '' : FADE_ENTRADA;
     },
     // FORK(ramon): primeira carga = esqueleto do fio (mesma regra do ReplyBox)
     carregandoFio() {
@@ -491,15 +492,20 @@ export default {
     },
 
     handleScroll(e) {
+      const { scrollTop, scrollHeight, clientHeight } = e.target;
+      // FORK(ramon): fora da Equipe, estar no fim (mesmo limiar de 100 do topo) não é "rolou à mão";
+      // senão a saída da pílula do digitando, ou rolar até o fim, prenderia a rolagem.
+      const noFim =
+        !this.equipe && scrollHeight - scrollTop - clientHeight <= 100;
       if (this.isProgrammaticScroll) {
         // Reset the flag
         this.isProgrammaticScroll = false;
         this.hasUserScrolled = false;
       } else {
-        this.hasUserScrolled = true;
+        this.hasUserScrolled = !noFim;
       }
       emitter.emit(BUS_EVENTS.ON_MESSAGE_LIST_SCROLL);
-      this.fetchPreviousMessages(e.target.scrollTop);
+      this.fetchPreviousMessages(scrollTop);
     },
 
     makeMessagesRead() {

@@ -8,6 +8,7 @@ import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conver
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { FADE_ENTRADA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const CAIXA_EQUIPE = 7;
 const CAIXA_CLIENTE = 8;
@@ -624,11 +625,9 @@ describe('Message na caixa Equipe', () => {
     it('bolha nova entra com fade de 100 ms; a antiga não pisca', () => {
       const agora = Math.floor(Date.now() / 1000);
       expect(container(montar({ ...contato, createdAt: agora }))).toContain(
-        'motion-safe:animate-[ramon-fade_100ms_ease-out]'
+        FADE_ENTRADA
       );
-      expect(container(montar(contato))).not.toContain(
-        'motion-safe:animate-[ramon-fade_100ms_ease-out]'
-      );
+      expect(container(montar(contato))).not.toContain(FADE_ENTRADA);
     });
     it('atividade: 12 abaixo (o P17 conta com este mb-3)', () => {
       const w = montar({ ...cliente, messageType: 2, content: 'Reaberta' });

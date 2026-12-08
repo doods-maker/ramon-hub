@@ -59,6 +59,7 @@ import {
   pendenteLocal,
   tipoDoAutor,
 } from 'dashboard/routes/dashboard/ramon/helpers/fio';
+import { FADE_ENTRADA } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 /**
  * @typedef {Object} Attachment
@@ -743,9 +744,7 @@ provideMessageContext({
           ? 'mb-1'
           : 'mb-4'
         : '',
-      nasceuAgora && !isEquipe
-        ? 'motion-safe:animate-[ramon-fade_100ms_ease-out]'
-        : '',
+      nasceuAgora && !isEquipe ? FADE_ENTRADA : '',
       {
         'group-with-next': shouldGroupWithNext,
         'bg-n-alpha-1': showBackgroundHighlight,
