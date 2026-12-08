@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import SecaoCaso from '../SecaoCaso.vue';
 import { CHIP_20 } from '../../../helpers/ui';
@@ -26,6 +26,7 @@ const CONTA = [
 const update = vi.fn();
 const show = vi.fn();
 const leadsUpdate = vi.fn();
+let portao = null; // promessa que segura a gravação das etiquetas
 
 const montar = ({
   inConversation = true,
@@ -57,8 +58,9 @@ const montar = ({
           },
         },
         actions: {
-          update: ({ commit }, payload) => {
+          update: async ({ commit }, payload) => {
             update(payload);
+            if (portao) await portao;
             commit('set', payload.labels);
           },
         },
@@ -84,6 +86,7 @@ const abrir = w =>
 describe('SecaoCaso', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    portao = null;
   });
 
   it('Tese, DCB, Origem, Etiquetas e Contato desde, nessa ordem (conversa)', () => {
@@ -209,6 +212,52 @@ describe('SecaoCaso', () => {
       .trigger('click');
     const depois = update.mock.calls.at(-1)[0].labels;
     expect([...depois].sort()).toEqual(['fase-novo', 'tese-x', 'urgente']);
+  });
+
+  it('dois cliques rápidos: uma gravação só até a primeira voltar', async () => {
+    let solta;
+    portao = new Promise(r => {
+      solta = r;
+    });
+    const w = montar({ labels: ['fase-novo'] });
+    await abrir(w);
+    const urgente = w.find('[data-testid="lead-opcao-etiqueta-urgente"]');
+    await urgente.trigger('click');
+    await urgente.trigger('click');
+    expect(update).toHaveBeenCalledTimes(1);
+    solta();
+    await flushPromises();
+    await w
+      .find('[data-testid="lead-opcao-etiqueta-acompanhar"]')
+      .trigger('click');
+    expect(update).toHaveBeenCalledTimes(2);
+    expect([...update.mock.calls[1][0].labels].sort()).toEqual([
+      'acompanhar',
+      'fase-novo',
+      'urgente',
+    ]);
+  });
+
+  it('"+" fora da ordem de tab e lista do popover rola', async () => {
+    const w = montar();
+    expect(
+      w.find('[data-testid="lead-etiqueta-mais"]').attributes('tabindex')
+    ).toBe('-1');
+    await abrir(w);
+    const item = w.find('[data-testid="lead-opcao-etiqueta-urgente"]');
+    expect(item.element.parentElement.className).toContain('max-h-72');
+    expect(item.element.parentElement.className).toContain('overflow-y-auto');
+  });
+
+  it('Origem e DCB vazia: o anel de foco mora no envoltório do controle transparente', () => {
+    const w = montar({ lead: { ...lead, dcb_em: null } });
+    const ring = 'has-[:focus-visible]:ring-[1.5px]';
+    expect(w.find('[data-testid="lead-origem-texto"]').classes()).toContain(
+      ring
+    );
+    expect(
+      w.find('[data-testid="field-dcb-em"]').element.parentElement.className
+    ).toContain(ring);
   });
 
   it('"+" abre o mesmo popover', async () => {

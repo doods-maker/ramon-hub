@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -25,12 +25,8 @@ const store = useStore();
 const theses = useMapGetter('theses/getTheses');
 const channels = useMapGetter('leadConfig/getChannels');
 const getContact = useMapGetter('contacts/getContact');
-const {
-  accountLabels,
-  savedLabels,
-  addLabelToConversation,
-  removeLabelFromConversation,
-} = useConversationLabels();
+const { accountLabels, savedLabels, activeLabels, onUpdateLabels } =
+  useConversationLabels();
 
 const salvar = async payload => {
   try {
@@ -75,10 +71,26 @@ const chips = computed(() =>
   }))
 );
 const marcada = title => savedLabels.value.includes(title);
-const alternar = label =>
-  marcada(label.title)
-    ? removeLabelFromConversation(label.title)
-    : addLabelToConversation(label);
+// Uma gravação por vez: dois cliques rápidos reenviariam a lista velha (fase-* antiga).
+// Parte de activeLabels (com fase-*/tese-*), igual ao add/remove do composable, que não
+// devolve a promessa e por isso não dá para esperar.
+const gravando = ref(false);
+const alternar = async label => {
+  if (gravando.value) return;
+  gravando.value = true;
+  try {
+    const atuais = activeLabels.value.map(l => l.title);
+    await onUpdateLabels(
+      marcada(label.title)
+        ? atuais.filter(x => x !== label.title)
+        : [...atuais, label.title]
+    );
+  } catch (e) {
+    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+  } finally {
+    gravando.value = false;
+  }
+};
 
 const contato = computed(() => getContact.value?.(props.lead?.contact_id));
 const contatoDesde = computed(() => dataCurta(contato.value?.created_at));
@@ -88,6 +100,9 @@ onMounted(() => {
   }
 });
 
+// anel no envoltório: o controle nativo é transparente (opacity-0) e o anel dele não aparece
+const ANEL_ENVOLTORIO =
+  'rounded-sm has-[:focus-visible]:ring-[1.5px] has-[:focus-visible]:ring-n-brand';
 const CONTROLE_NU =
   'min-w-0 flex-1 cursor-pointer appearance-none truncate border-0 bg-transparent p-0 !m-0 !h-auto text-inherit';
 </script>
@@ -136,7 +151,10 @@ const CONTROLE_NU =
       :vazio="!lead.dcb_em"
       seta
     >
-      <span class="relative flex min-w-0 flex-1">
+      <span
+        class="relative flex min-w-0 flex-1"
+        :class="lead.dcb_em ? '' : ANEL_ENVOLTORIO"
+      >
         <!-- sem DCB: o texto cinza aparece e o campo nativo fica transparente por cima -->
         <span v-if="!lead.dcb_em" class="truncate">
           {{ t('RAMON.LEAD_PANEL.VAZIO.DCB') }}
@@ -169,6 +187,7 @@ const CONTROLE_NU =
       <span
         data-testid="lead-origem-texto"
         class="relative block min-w-0 flex-1 truncate"
+        :class="ANEL_ENVOLTORIO"
       >
         {{ origem || t('RAMON.LEAD_PANEL.VAZIO.ORIGEM') }}
         <!-- troca o canal da captação; transparente sobre o valor -->
@@ -217,34 +236,37 @@ const CONTROLE_NU =
         type="button"
         data-testid="lead-etiqueta-mais"
         :aria-label="t('RAMON.LEAD_PANEL.ETIQUETA_ADICIONAR')"
+        tabindex="-1"
         class="grid size-5 shrink-0 place-items-center rounded-md hover:bg-n-hover"
         :class="FOCO_ANEL"
       >
         <span class="i-lucide-plus size-3" aria-hidden="true" />
       </button>
       <template #menu>
-        <button
-          v-for="l in visiveis"
-          :key="l.title"
-          type="button"
-          role="menuitemcheckbox"
-          :aria-checked="marcada(l.title)"
-          :data-testid="`lead-opcao-etiqueta-${l.title}`"
-          :class="ITEM_POP"
-          @click="alternar(l)"
-        >
-          <span
-            class="ramon-stage-dot size-2 shrink-0 self-center rounded-full"
-            :style="{ '--stage': l.color }"
-            aria-hidden="true"
-          />
-          <span class="min-w-0 flex-1 truncate">{{ l.title }}</span>
-          <span
-            v-if="marcada(l.title)"
-            class="i-lucide-check size-4 shrink-0"
-            aria-hidden="true"
-          />
-        </button>
+        <div role="presentation" class="max-h-72 overflow-y-auto">
+          <button
+            v-for="l in visiveis"
+            :key="l.title"
+            type="button"
+            role="menuitemcheckbox"
+            :aria-checked="marcada(l.title)"
+            :data-testid="`lead-opcao-etiqueta-${l.title}`"
+            :class="ITEM_POP"
+            @click="alternar(l)"
+          >
+            <span
+              class="ramon-stage-dot size-2 shrink-0 self-center rounded-full"
+              :style="{ '--stage': l.color }"
+              aria-hidden="true"
+            />
+            <span class="min-w-0 flex-1 truncate">{{ l.title }}</span>
+            <span
+              v-if="marcada(l.title)"
+              class="i-lucide-check size-4 shrink-0"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
       </template>
     </LinhaDado>
 
