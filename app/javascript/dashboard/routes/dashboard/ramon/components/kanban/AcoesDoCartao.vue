@@ -5,6 +5,7 @@ import { vOnClickOutside } from '@vueuse/components';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import MenuMoverPara from './MenuMoverPara.vue';
 import TaskBellMenu from './TaskBellMenu.vue';
+import { posicaoDoMenu } from '../../helpers/menuFixo';
 import {
   FOCO_ANEL,
   ITEM_POP,
@@ -67,15 +68,6 @@ const altura = () => {
   return 8 + 32 * (mostraResponder.value ? 4 : 3);
 };
 
-const posicionar = rect => {
-  const h = altura();
-  let top = rect.bottom + 4;
-  if (top + h > window.innerHeight - 8) {
-    top = Math.max(8, rect.top - 4 - h);
-  }
-  pos.value = { top, left: Math.max(8, rect.right - LARGURA) };
-};
-
 const fechar = (devolverFoco = false) => {
   if (menu.value === null) return;
   menu.value = null;
@@ -126,7 +118,10 @@ const abrir = async (qual, botao) => {
   if (!estava) emit('menuChange', true);
   await nextTick();
   if (menu.value === null || !barraRef.value) return;
-  posicionar(barraRef.value.getBoundingClientRect());
+  pos.value = posicaoDoMenu(barraRef.value.getBoundingClientRect(), {
+    largura: LARGURA,
+    altura: altura(),
+  });
   await nextTick();
   focarInicial();
 };

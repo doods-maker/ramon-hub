@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { BOTAO_COMPACTO, CAMPO, LINHA, MENU, SECAO } from '../../helpers/ui';
+import { posicaoDoMenu } from '../../helpers/menuFixo';
 
 const props = defineProps({
   label: { type: String, default: '' },
@@ -20,8 +21,7 @@ const customDate = ref('');
 
 // O menu é teleportado pro body com position:fixed — a lista de cards da
 // coluna tem overflow-y-auto e cortaria um dropdown absolute dentro do card.
-const MENU_WIDTH = 224; // w-56
-const MENU_HEIGHT = 300; // estimativa p/ decidir abrir pra cima
+const TAMANHO = { largura: 224, altura: 300 }; // w-56; altura estimada
 const pos = ref({ top: 0, left: 0 });
 
 // Piso do datetime-local: agora, em horário local (YYYY-MM-DDTHH:mm) —
@@ -59,12 +59,7 @@ const unbindGlobal = () => {
 
 // rect = retângulo âncora (o sino, ou o botão que abre o menu por fora).
 const abrirEm = rect => {
-  let top = rect.bottom + 4;
-  if (top + MENU_HEIGHT > window.innerHeight) {
-    top = Math.max(8, rect.top - 4 - MENU_HEIGHT);
-  }
-  const left = Math.max(8, rect.right - MENU_WIDTH);
-  pos.value = { top, left };
+  pos.value = posicaoDoMenu(rect, TAMANHO);
   minDate.value = localNow();
   open.value = true;
 };
