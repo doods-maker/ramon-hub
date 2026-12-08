@@ -3,7 +3,8 @@ require 'rails_helper'
 RSpec.describe Ramon::IaDigitando do
   let(:account) { create(:account) }
   let(:conversation) { create(:conversation, account: account) }
-  let(:assistant) { create(:captain_assistant, account: account) }
+  # dublê por nome, não constante: o CI FOSS apaga enterprise/ (Captain::Assistant não existe lá); aqui só se usa push_event_data
+  let(:assistant) { instance_double('Captain::Assistant', push_event_data: { id: 1, name: 'IA', type: 'captain_assistant' }) } # rubocop:disable RSpec/VerifiedDoubleReference
   let(:listener) { ActionCableListener.instance }
 
   before { allow(listener).to receive(:ia_digitando) }
@@ -42,5 +43,47 @@ RSpec.describe Ramon::IaDigitando do
     expect(dispatcher).not_to receive(:dispatch).with(Events::Types::CONVERSATION_TYPING_OFF, any_args)
 
     described_class.durante(conversation, assistant) { :valor }
+  end
+
+  # O ResponseBuilderJob é do enterprise/ (o CI FOSS apaga): o prepend é provado numa classe falsa com o mesmo método.
+  describe 'prepend no turno v2' do
+    let(:turno) do
+      Class.new do
+        attr_accessor :ordem, :falhar
+
+        def initialize(conversation, assistant)
+          @conversation = conversation
+          @assistant = assistant
+          @ordem = []
+        end
+
+        def rodar = generate_response_with_v2
+
+        private
+
+        def generate_response_with_v2
+          ordem << :turno
+          raise ArgumentError, 'LLM fora' if falhar
+        end
+
+        prepend Ramon::IaDigitando
+      end.new(conversation, assistant)
+    end
+
+    before { allow(listener).to receive(:ia_digitando) { |_c, _a, ligado| turno.ordem << (ligado ? :on : :off) } }
+
+    it 'o turno fica entre o on e o off, com a conversa e o assistente', :aggregate_failures do
+      turno.rodar
+
+      expect(turno.ordem).to eq(%i[on turno off])
+      expect(listener).to have_received(:ia_digitando).with(conversation, assistant, true)
+    end
+
+    it 'o turno levantou: o off roda e a exceção sobe', :aggregate_failures do
+      turno.falhar = true
+
+      expect { turno.rodar }.to raise_error(ArgumentError, 'LLM fora')
+      expect(turno.ordem).to eq(%i[on turno off])
+    end
   end
 end

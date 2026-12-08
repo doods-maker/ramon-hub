@@ -310,12 +310,10 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
           expect(conversation.reload.status).to eq('open')
         end
 
-        it 'nem o dispatcher nem webhook algum recebem o typing (n8n, pontes de canal)' do
+        it 'o typing não passa pelo dispatcher (webhooks, n8n e pontes de canal não recebem)' do
           allow(ActionCableListener.instance).to receive(:ia_digitando).and_call_original
           allow(Rails.configuration.dispatcher).to receive(:dispatch).and_call_original
           expect(Rails.configuration.dispatcher).not_to receive(:dispatch).with(Events::Types::CONVERSATION_TYPING_ON, any_args)
-          expect_any_instance_of(WebhookListener).not_to receive(:conversation_typing_on) # rubocop:disable RSpec/AnyInstance
-          expect_any_instance_of(WebhookListener).not_to receive(:conversation_typing_off) # rubocop:disable RSpec/AnyInstance
 
           described_class.perform_now(conversation, assistant)
         end

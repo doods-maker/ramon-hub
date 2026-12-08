@@ -191,7 +191,8 @@ describe ActionCableListener do
 
   # ramon (R8): "IA digitando" só para a equipe — o contato (widget) nunca recebe
   describe '#ia_digitando' do
-    let!(:assistant) { create(:captain_assistant, account: account) }
+    # dublê por nome, não constante: o CI FOSS apaga enterprise/ (Captain::Assistant não existe lá); o listener só chama push_event_data
+    let(:assistant) { instance_double('Captain::Assistant', push_event_data: { id: 1, name: 'IA', type: 'captain_assistant' }) } # rubocop:disable RSpec/VerifiedDoubleReference
 
     it 'liga: manda typing_on com o assistente aos agentes e admins, sem o contato' do
       expect(conversation.inbox.reload.inbox_members.count).to eq(1)
