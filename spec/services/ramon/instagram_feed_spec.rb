@@ -26,9 +26,15 @@ RSpec.describe Ramon::InstagramFeed do
 
     expect(r[:conectado]).to be true
     expect(r[:posts].first).to include(id: 'm1', capa: 't1.jpg', permalink: 'https://www.instagram.com/reel/a/',
-                                       quando: '2026-12-02T15:00:00+0000', curtidas: 12, comentarios: 3,
+                                       quando: '2026-12-02T15:00:00Z', curtidas: 12, comentarios: 3,
                                        alcance: 972, salvamentos: 14)
     expect(r[:posts].second).to include(id: 'm2', capa: 'c2.jpg', curtidas: 5, alcance: nil, salvamentos: nil)
+  end
+
+  it 'erro de rede fora da Meta também vira motivo' do
+    stub_request(:get, media).to_raise(Errno::ECONNRESET)
+
+    expect(described_class.recentes(token: 'tk')).to include(conectado: true, posts: [], erro: a_string_including('reset'))
   end
 
   it 'erro da Meta na lista: conectado com o motivo e sem posts' do

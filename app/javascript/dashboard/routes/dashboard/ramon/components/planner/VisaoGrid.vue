@@ -7,6 +7,7 @@ import {
   TOM_FORMATO,
   alvoDoSlot,
   ddmm,
+  diaSp,
   gradeInstagram,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
@@ -19,28 +20,37 @@ const props = defineProps({
 });
 const emit = defineEmits(['abrir']);
 const { t } = useI18n();
-const grade = computed(() =>
-  gradeInstagram(props.dias, props.hoje, props.instagram?.posts || [])
-);
 const tracejado = formato =>
   `${TOM_FORMATO[formato]?.vazio || 'border border-dashed border-n-slate-9'} bg-n-alpha-1`;
-const diaDo = iso =>
-  ddmm(
-    new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
-  );
-const numeros = post =>
-  post
-    ? [
-        ['i-lucide-heart', post.curtidas, t('RAMON.PLANNER.GRID.CURTIDAS')],
-        [
-          'i-lucide-message-circle',
-          post.comentarios,
-          t('RAMON.PLANNER.GRID.COMENTARIOS'),
-        ],
-        ['i-lucide-eye', post.alcance, t('RAMON.PLANNER.GRID.ALCANCE')],
-        ['i-lucide-bookmark', post.salvamentos, t('RAMON.PLANNER.GRID.SALVOS')],
-      ].filter(([, valor]) => valor !== null && valor !== undefined)
-    : [];
+const diaDo = iso => ddmm(diaSp(iso));
+const numerosDo = post =>
+  [
+    {
+      icone: 'i-lucide-heart',
+      valor: post?.curtidas,
+      rotulo: t('RAMON.PLANNER.GRID.CURTIDAS'),
+    },
+    {
+      icone: 'i-lucide-message-circle',
+      valor: post?.comentarios,
+      rotulo: t('RAMON.PLANNER.GRID.COMENTARIOS'),
+    },
+    {
+      icone: 'i-lucide-eye',
+      valor: post?.alcance,
+      rotulo: t('RAMON.PLANNER.GRID.ALCANCE'),
+    },
+    {
+      icone: 'i-lucide-bookmark',
+      valor: post?.salvamentos,
+      rotulo: t('RAMON.PLANNER.GRID.SALVOS'),
+    },
+  ].filter(n => n.valor !== null && n.valor !== undefined);
+const celulas = computed(() =>
+  gradeInstagram(props.dias, props.hoje, props.instagram?.posts || []).map(
+    c => ({ ...c, numeros: numerosDo(c.post) })
+  )
+);
 </script>
 
 <template>
@@ -56,86 +66,90 @@ const numeros = post =>
           : t('RAMON.PLANNER.GRID.NAO_CONECTADO')
       }}
     </p>
-    <p v-if="!grade.length" class="text-sm text-n-slate-10">
+    <p v-if="!celulas.length" class="text-sm text-n-slate-10">
       {{ t('RAMON.PLANNER.GRID.VAZIO') }}
     </p>
     <div v-else class="grid grid-cols-3 gap-1">
       <div
-        v-for="g in grade"
-        :key="`${g.tipo}-${(g.peca || g.slot || g.post).id}`"
+        v-for="celula in celulas"
+        :key="celula.id"
         class="relative aspect-[4/5]"
       >
         <a
-          v-if="g.tipo === 'post'"
+          v-if="celula.tipo === 'post'"
           data-testid="grid-post"
-          :href="g.post.permalink"
+          :href="celula.post.permalink"
           target="_blank"
           rel="noopener noreferrer"
           :title="t('RAMON.PLANNER.GRID.ABRIR_POST')"
           class="relative flex size-full items-start overflow-hidden rounded-md bg-n-alpha-2 p-1.5"
         >
           <img
-            v-if="g.post.capa"
-            :src="g.post.capa"
+            v-if="celula.post.capa"
+            :src="celula.post.capa"
             alt=""
             class="absolute inset-0 size-full object-cover"
           />
           <span
             class="relative rounded bg-n-solid-1 px-1.5 py-0.5 text-xs text-n-slate-12"
           >
-            {{ diaDo(g.quando) }}
+            {{ diaDo(celula.quando) }}
           </span>
         </a>
         <button
-          v-else-if="g.tipo === 'slot'"
+          v-else-if="celula.tipo === 'slot'"
           type="button"
           data-testid="grid-slot"
-          :class="tracejado(g.slot.formato)"
+          :class="tracejado(celula.slot.formato)"
           class="flex size-full flex-col items-start justify-between gap-1 overflow-hidden rounded-md p-1.5 text-start text-xs"
-          @click="emit('abrir', alvoDoSlot(g.slot))"
+          @click="emit('abrir', alvoDoSlot(celula.slot))"
         >
           <span class="flex gap-1">
-            <span>{{ rotuloFormato(t, g.slot.formato) }}</span>
-            <span>{{ diaDo(g.quando) }}</span>
+            <span>{{ rotuloFormato(t, celula.slot.formato) }}</span>
+            <span>{{ diaDo(celula.quando) }}</span>
           </span>
-          <TituloSlot :horario="g.slot" />
+          <TituloSlot :horario="celula.slot" />
         </button>
         <button
           v-else
           type="button"
           data-testid="grid-peca"
-          :class="g.planejada ? tracejado(g.peca.formato) : 'bg-n-alpha-2'"
+          :class="
+            celula.planejada ? tracejado(celula.peca.formato) : 'bg-n-alpha-2'
+          "
           class="relative flex size-full flex-col items-start justify-end gap-1 overflow-hidden rounded-md p-1.5 text-start"
-          @click="emit('abrir', { tipo: 'peca', id: g.peca.id })"
+          @click="emit('abrir', { tipo: 'peca', id: celula.peca.id })"
         >
           <img
-            v-if="g.peca.capa"
-            :src="g.peca.capa"
+            v-if="celula.peca.capa"
+            :src="celula.peca.capa"
             alt=""
-            :class="g.planejada && 'opacity-50'"
+            :class="celula.planejada && 'opacity-50'"
             class="absolute inset-0 size-full object-cover"
           />
           <span
-            v-if="g.planejada"
+            v-if="celula.planejada"
             class="relative rounded bg-n-solid-1 px-1.5 py-0.5 text-xs text-n-slate-12"
           >
             {{
-              g.opcoes
-                ? t('RAMON.PLANNER.GRID.OPCOES', { n: g.opcoes })
+              celula.opcoes
+                ? t('RAMON.PLANNER.GRID.OPCOES', { n: celula.opcoes })
                 : t('RAMON.PLANNER.GRID.PLANEJADA')
             }}
           </span>
           <span
-            v-if="!g.peca.capa"
+            v-if="!celula.peca.capa"
             class="relative line-clamp-4 text-xs text-n-slate-12"
           >
-            {{ g.peca.gancho }}
+            {{ celula.peca.gancho }}
           </span>
         </button>
         <a
-          v-if="g.tipo === 'peca' && !g.planejada && g.peca.permalink"
+          v-if="
+            celula.tipo === 'peca' && !celula.planejada && celula.peca.permalink
+          "
           data-testid="grid-link"
-          :href="g.peca.permalink"
+          :href="celula.peca.permalink"
           target="_blank"
           rel="noopener noreferrer"
           class="absolute end-1 top-1 flex size-11 items-center justify-center rounded-full bg-n-solid-1 text-n-blue-11 underline"
@@ -144,19 +158,19 @@ const numeros = post =>
           <span class="i-lucide-external-link size-4" />
         </a>
         <ul
-          v-if="numeros(g.post).length"
+          v-if="celula.numeros.length"
           data-testid="grid-numeros"
           class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap gap-x-2 rounded-b-md bg-n-solid-1/90 px-1.5 py-0.5 text-xs text-n-slate-12"
         >
           <li
-            v-for="[icone, valor, rotulo] in numeros(g.post)"
-            :key="rotulo"
+            v-for="n in celula.numeros"
+            :key="n.icone"
             class="flex items-center gap-0.5"
-            :title="rotulo"
+            :title="n.rotulo"
           >
-            <span :class="icone" class="size-3" aria-hidden="true" />
-            <span class="sr-only">{{ rotulo }}</span>
-            {{ valor }}
+            <span :class="n.icone" class="size-3" aria-hidden="true" />
+            <span class="sr-only">{{ n.rotulo }}</span>
+            {{ n.valor }}
           </li>
         </ul>
       </div>

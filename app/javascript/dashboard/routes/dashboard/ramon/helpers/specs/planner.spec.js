@@ -189,6 +189,7 @@ describe('planner', () => {
             { id: 9 },
           ]),
           s(16, '2026-12-10T15:00:00Z', 'estatico', p(4, 'reprovado')),
+          s(17, '2026-12-10T14:00:00Z', 'carrossel', p(18, 'falhou')),
         ],
         avulsas: [],
       },
@@ -199,6 +200,7 @@ describe('planner', () => {
     ).toEqual([
       ['peca', 3, true, 3],
       ['slot', 16, true, 0],
+      ['slot', 17, true, 0],
       ['slot', 12, true, 0],
       ['peca', 1, false, 0],
     ]);
@@ -214,7 +216,7 @@ describe('planner', () => {
             id: 1,
             status: 'publicado',
             agendado_para: '2026-12-01T15:00:00Z',
-            permalink: 'https://www.instagram.com/p/a/?igsh=x',
+            permalink: 'https://instagram.com/reel/a/?igsh=x',
           },
         ],
       },

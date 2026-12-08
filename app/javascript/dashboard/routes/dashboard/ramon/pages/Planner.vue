@@ -68,10 +68,13 @@ watch(alvo, a => {
   }
 });
 
-// Feed real do Instagram para o Grid: busca uma vez ao entrar no Grid (o servidor guarda 15 min).
+// Feed real do Instagram para o Grid: busca ao entrar no Grid (o servidor guarda 15 min); deu certo uma vez,
+// não busca de novo; com erro, tenta outra vez na próxima entrada.
 const instagram = ref(null);
+let buscandoInstagram = false;
 const carregarInstagram = async () => {
-  if (instagram.value) return;
+  if (buscandoInstagram || (instagram.value && !instagram.value.erro)) return;
+  buscandoInstagram = true;
   try {
     const { data } = await RamonPlannerAPI.instagram();
     instagram.value = data;
@@ -81,6 +84,8 @@ const carregarInstagram = async () => {
       erro: mensagemErro(e, t('RAMON.PLANNER.LOAD_ERROR')),
       posts: [],
     };
+  } finally {
+    buscandoInstagram = false;
   }
 };
 watch(visao, v => v === 'grid' && carregarInstagram(), { immediate: true });
