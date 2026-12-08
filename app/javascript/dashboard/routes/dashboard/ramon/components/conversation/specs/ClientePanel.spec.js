@@ -913,11 +913,23 @@ describe('ClientePanel', () => {
         .filter(a => a.attributes('aria-selected') === 'true')
         .map(a => a.attributes('data-testid'));
 
-    it('montado com pedido pendente desta conversa: abre em Processos e consome', async () => {
+    it('montado com pedido pendente desta conversa: abre em Processos, foca a aba e consome', async () => {
       useAbaDoCliente().pedirAba(318, 'processos');
-      const w = montar();
+      const w = montar({}, { attachTo: document.body });
       await flushPromises();
       expect(selecionada(w)).toEqual(['cliente-aba-processos']);
+      expect(document.activeElement).toBe(
+        pegar(w, 'cliente-aba-processos').element
+      );
+      expect(useAbaDoCliente().pedido.value).toBeNull();
+    });
+
+    it('pedido órfão (feito onde o painel não montou) não abre Processos depois', async () => {
+      useAbaDoCliente().pedirAba(318, 'processos');
+      vi.setSystemTime(new Date(AGORA.getTime() + 60000));
+      const w = montar();
+      await flushPromises();
+      expect(selecionada(w)).toEqual(['cliente-aba-cliente']);
       expect(useAbaDoCliente().pedido.value).toBeNull();
     });
 

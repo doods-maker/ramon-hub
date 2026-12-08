@@ -98,11 +98,11 @@ const abrirPedida = () => {
   aba.value = pedida;
   return true;
 };
-watch(pedidoDeAba, async () => {
-  if (!abrirPedida()) return;
+const focarAba = async () => {
   await nextTick();
   document.querySelector(`[data-testid="cliente-aba-${aba.value}"]`)?.focus();
-});
+};
+watch(pedidoDeAba, () => abrirPedida() && focarAba());
 
 // ----- consulta ao ADVBOX (uma por montagem; o cache do P10 protege a cota) -----
 const resposta = ref(null);
@@ -155,7 +155,7 @@ watch(
   () => props.conversationId,
   () => {
     aba.value = 'cliente';
-    abrirPedida();
+    if (abrirPedida()) focarAba();
     buscando.value = false;
     limpar();
     carregar();
