@@ -7,6 +7,7 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import ConversationAction from 'dashboard/routes/dashboard/conversation/ConversationAction.vue';
 import MacrosList from 'dashboard/routes/dashboard/conversation/Macros/List.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvatarIniciais from '../AvatarIniciais.vue';
 import LeadFields from './LeadFields.vue';
 import LeadNextAction from './LeadNextAction.vue';
 import MiniEsteira from './MiniEsteira.vue';
@@ -39,6 +40,7 @@ import { useTemperatura } from '../../composables/useTemperatura';
 import { prescriptionInfo } from '../../helpers/prescription';
 import { formatBrl, parseBrlInput } from '../../helpers/currency';
 import { waMeUrl, formatPhoneBr } from '../../helpers/phone';
+import { dataCurta } from '../../helpers/dataLocal';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import LeadsAPI from 'dashboard/api/leads';
@@ -60,6 +62,11 @@ import {
   MENU,
   CAMPO_GRANDE,
   SELECT_GRANDE,
+  SOBRESCRITO,
+  SOMBRA_XS,
+  BOTAO_SEC_28,
+  CONTROLE_40,
+  CHIP_NEUTRO,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -112,7 +119,7 @@ const leadDesde = computed(() => {
   if (criado)
     partes.push(
       t('RAMON.LEAD_PANEL.SINCE', {
-        date: new Date(criado).toLocaleDateString('pt-BR'),
+        date: dataCurta(criado),
       })
     );
   if (props.lead?.source)
@@ -714,6 +721,30 @@ const saveSelect = (key, raw, numeric = true) => {
   save({ [key]: numeric && val != null ? Number(val) : val });
 };
 
+// ----- lead perdido: "Reabrir lead" abre o seletor de ETAPA (quem aplica a
+// regra é o useTrocaEtapa); cartão com o motivo e quando perdeu -----
+const selectEtapa = ref(null);
+const reabrir = () => {
+  selectEtapa.value?.focus();
+  selectEtapa.value?.showPicker?.();
+};
+const lostAtLabel = computed(() => {
+  if (!props.lead?.lost_at) return '';
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+      .formatToParts(new Date(props.lead.lost_at))
+      .map(x => [x.type, x.value])
+  );
+  return `${p.day}/${p.month}, ${p.hour}:${p.minute}`;
+});
+
 const copyPhone = async () => {
   try {
     await copyTextToClipboard(props.lead.contact_phone);
@@ -819,120 +850,117 @@ const discard = async () => {
         <!-- identidade: foto, nome (+ ficha e ⋯), telefone, desde quando -->
         <div
           data-testid="panel-identidade"
-          class="flex flex-col items-center gap-1 pt-1 text-center min-w-0"
+          class="flex items-center gap-3 min-w-0 pt-0.5"
         >
           <img
             v-if="avatarUrl"
             data-testid="panel-avatar"
             :src="avatarUrl"
             alt=""
-            class="size-[72px] rounded-full object-cover"
+            class="size-10 shrink-0 rounded-full object-cover"
           />
-          <span
+          <AvatarIniciais
             v-else
             data-testid="panel-avatar-iniciais"
-            class="flex items-center justify-center size-[72px] rounded-full text-2xl font-semibold"
-            :class="TOM.blue"
-          >
-            {{ iniciais(lead.name) }}
-          </span>
-          <div class="flex items-center justify-center gap-0.5 max-w-full mt-2">
-            <h2 class="min-w-0 truncate text-xl font-semibold text-n-slate-12">
-              {{ lead.name }}
-            </h2>
-            <router-link
-              v-if="lead?.id"
-              v-slot="{ navigate }"
-              custom
-              :to="dossieRoute"
-            >
-              <Button
-                data-testid="lead-abrir-ficha"
-                xs
-                ghost
-                slate
-                icon="i-lucide-external-link"
-                class="shrink-0"
-                :title="$t('RAMON.FICHA.OPEN_FULL')"
-                :aria-label="$t('RAMON.FICHA.OPEN_FULL')"
-                @click="
-                  navigate($event);
-                  emit('navigate');
-                "
-              />
-            </router-link>
-            <div
-              v-if="podeDescartar || podeRodarFluxo"
-              ref="menuEl"
-              class="relative shrink-0"
-            >
-              <Button
-                data-testid="lead-more"
-                xs
-                ghost
-                slate
-                icon="i-lucide-ellipsis"
-                :aria-label="$t('RAMON.LEAD_PANEL.MORE_ACTIONS')"
-                :aria-expanded="menuAberto"
-                @click="menuAberto = !menuAberto"
-              />
-              <div
-                v-if="menuAberto"
-                class="absolute right-0 top-full z-20 mt-1 w-44 text-left"
-                :class="MENU"
-              >
-                <button
-                  v-if="podeDescartar"
-                  type="button"
-                  data-testid="lead-discard"
-                  class="flex items-center gap-2 text-n-ruby-11"
-                  :class="LINHA"
-                  @click="pedirDescarte"
-                >
-                  <span class="i-lucide-user-x size-4 shrink-0" />
-                  {{ $t('RAMON.LEAD_PANEL.DISCARD') }}
-                </button>
-                <button
-                  v-if="podeRodarFluxo"
-                  type="button"
-                  data-testid="lead-rodar-fluxo"
-                  class="flex items-center gap-2"
-                  :class="LINHA"
-                  @click="abrirRodarFluxo"
-                >
-                  <span class="i-lucide-workflow size-4 shrink-0" />
-                  {{ $t('CAPTAIN_RAMON.FLUXOS.RODAR.ITEM') }}
-                </button>
-              </div>
-            </div>
-          </div>
-          <Button
-            v-if="lead.contact_phone"
-            data-testid="panel-phone"
-            link
-            slate
-            class="!text-[15px] tabular-nums"
-            :title="$t('RAMON.KANBAN.CARD.COPY_PHONE')"
-            :label="formatPhoneBr(lead.contact_phone)"
-            @click="copyPhone"
+            :nome="lead.name"
+            :tamanho="40"
+            tipo="pessoa"
+            class="shrink-0"
           />
-          <p
-            v-if="leadDesde"
-            data-testid="panel-lead-desde"
-            class="text-xs italic text-n-slate-10"
-          >
-            {{ leadDesde }}
-          </p>
-          <span
-            v-if="prescriptionLabel"
-            data-testid="panel-prescription-chip"
-            class="mt-1"
-            :class="[CHIP, bleeding ? TOM.ruby : TOM.amber]"
-          >
-            <span class="i-lucide-hourglass size-3 shrink-0" />
-            {{ prescriptionLabel }}
-          </span>
+          <div class="min-w-0 grow">
+            <div class="flex items-center gap-0.5 min-w-0">
+              <h2
+                class="min-w-0 truncate text-sm font-semibold text-n-slate-12"
+              >
+                {{ lead.name }}
+              </h2>
+              <span class="ml-auto flex shrink-0 gap-0.5">
+                <router-link
+                  v-if="lead?.id"
+                  v-slot="{ navigate }"
+                  custom
+                  :to="dossieRoute"
+                >
+                  <Button
+                    data-testid="lead-abrir-ficha"
+                    sm
+                    ghost
+                    slate
+                    icon="i-lucide-id-card"
+                    class="shrink-0 !size-7"
+                    :title="$t('RAMON.FICHA.OPEN_FULL')"
+                    :aria-label="$t('RAMON.FICHA.OPEN_FULL')"
+                    @click="
+                      navigate($event);
+                      emit('navigate');
+                    "
+                  />
+                </router-link>
+                <div
+                  v-if="podeDescartar || podeRodarFluxo"
+                  ref="menuEl"
+                  class="relative shrink-0"
+                >
+                  <Button
+                    data-testid="lead-more"
+                    sm
+                    ghost
+                    slate
+                    icon="i-lucide-ellipsis"
+                    :aria-label="$t('RAMON.LEAD_PANEL.MORE_ACTIONS')"
+                    :aria-expanded="menuAberto"
+                    @click="menuAberto = !menuAberto"
+                  />
+                  <div
+                    v-if="menuAberto"
+                    class="absolute right-0 top-full z-20 mt-1 w-44 text-left"
+                    :class="MENU"
+                  >
+                    <button
+                      v-if="podeDescartar"
+                      type="button"
+                      data-testid="lead-discard"
+                      class="flex items-center gap-2 text-n-ruby-11"
+                      :class="LINHA"
+                      @click="pedirDescarte"
+                    >
+                      <span class="i-lucide-user-x size-4 shrink-0" />
+                      {{ $t('RAMON.LEAD_PANEL.DISCARD') }}
+                    </button>
+                    <button
+                      v-if="podeRodarFluxo"
+                      type="button"
+                      data-testid="lead-rodar-fluxo"
+                      class="flex items-center gap-2"
+                      :class="LINHA"
+                      @click="abrirRodarFluxo"
+                    >
+                      <span class="i-lucide-workflow size-4 shrink-0" />
+                      {{ $t('CAPTAIN_RAMON.FLUXOS.RODAR.ITEM') }}
+                    </button>
+                  </div>
+                </div>
+              </span>
+            </div>
+            <Button
+              v-if="lead.contact_phone"
+              data-testid="panel-phone"
+              link
+              slate
+              class="!h-5 max-w-full !justify-start !font-mono !text-[13px] !leading-5 tabular-nums !text-n-slate-11 hover:!text-n-slate-12"
+              :title="$t('RAMON.KANBAN.CARD.COPY_PHONE')"
+              :label="formatPhoneBr(lead.contact_phone)"
+              @click="copyPhone"
+            />
+          </div>
         </div>
+        <p
+          v-if="leadDesde"
+          data-testid="panel-lead-desde"
+          class="-mt-1.5 text-xs leading-4 text-n-slate-10"
+        >
+          {{ leadDesde }}
+        </p>
 
         <RodarFluxo
           v-if="rodandoFluxo"
@@ -986,47 +1014,60 @@ const discard = async () => {
              conversa); no painel da conversa ela já está aberta — botão sai.
              Resolver NÃO entra aqui: já existe no cabeçalho da conversa, e um
              2º ResolveAction registrava o atalho Alt+E em dobro. -->
-        <div class="flex gap-1.5">
-          <Button
+        <div class="flex flex-wrap items-center gap-2">
+          <button
             v-if="lead.conversation_id && !inConversation"
+            type="button"
             data-testid="panel-whatsapp"
-            sm
-            icon="i-lucide-message-square"
-            :label="$t('RAMON.KANBAN.CARD.WHATSAPP')"
-            class="flex-1"
+            :class="BOTAO_SEC_28"
             @click="emit('openConversation', lead.conversation_id)"
-          />
+          >
+            <span class="i-lucide-message-square size-3.5" />
+            {{ $t('RAMON.KANBAN.CARD.WHATSAPP') }}
+          </button>
           <a
             v-else-if="!lead.conversation_id && lead.contact_phone"
             data-testid="panel-whatsapp-wa-me"
             :href="waMeUrl(lead.contact_phone)"
             target="_blank"
             rel="noopener noreferrer"
-            class="flex flex-1 min-w-0"
+            :class="BOTAO_SEC_28"
           >
-            <Button
-              sm
-              tabindex="-1"
-              icon="i-lucide-message-square"
-              :label="$t('RAMON.KANBAN.CARD.WHATSAPP')"
-              class="w-full"
-            />
+            <span class="i-lucide-message-square size-3.5" />
+            {{ $t('RAMON.KANBAN.CARD.WHATSAPP') }}
           </a>
-          <!-- Sugerir resposta (copiloto) divide a linha com o + Tarefa -->
+          <!-- lead perdido: reabrir = escolher uma etapa aberta (o useTrocaEtapa aplica as regras) -->
+          <button
+            v-if="leadStage?.is_lost"
+            type="button"
+            data-testid="lead-reabrir"
+            :class="BOTAO_SEC_28"
+            @click="reabrir"
+          >
+            <span class="i-lucide-rotate-ccw size-3.5" />
+            {{ $t('RAMON.LEAD_PANEL.REABRIR') }}
+          </button>
           <LeadSugerirResposta
-            v-if="inConversation && conversationId"
+            v-else-if="inConversation && conversationId"
             :conversation-id="conversationId"
-            class="flex-1"
           />
-          <Button
+          <button
+            type="button"
             data-testid="panel-add-task"
-            sm
-            faded
-            slate
-            :label="$t('RAMON.TASKS.ADD')"
-            class="flex-1"
+            :class="BOTAO_SEC_28"
             @click="taskFormOpen = !taskFormOpen"
-          />
+          >
+            <span class="i-lucide-plus size-3.5" />
+            {{ $t('RAMON.TASKS.ADD') }}
+          </button>
+          <span
+            v-if="prescriptionLabel"
+            data-testid="panel-prescription-chip"
+            :class="[CHIP, bleeding ? TOM.ruby : TOM.amber]"
+          >
+            <span class="i-lucide-hourglass size-3 shrink-0" />
+            {{ prescriptionLabel }}
+          </span>
         </div>
 
         <div
@@ -1098,29 +1139,85 @@ const discard = async () => {
 
         <!-- campos rotulados (como na referência): rótulo em cima, controle
              largo embaixo; editar = mexer no próprio controle -->
-        <div data-testid="panel-campos" class="flex flex-col gap-4">
-          <div>
+        <div data-testid="panel-campos" class="mt-1 grid grid-cols-2 gap-2">
+          <div class="min-w-0">
             <p class="mb-1.5" :class="TITULO">
               {{ $t('RAMON.LEAD_PANEL.FIELDS.STAGE') }}
             </p>
             <div class="relative">
               <span
-                class="absolute left-3 top-1/2 -translate-y-1/2 size-2.5 rounded-full pointer-events-none"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 size-2 rounded-full pointer-events-none"
                 :style="{ backgroundColor: corEtapa }"
               />
               <select
+                ref="selectEtapa"
                 data-testid="panel-stage"
                 :value="stageId"
                 :aria-label="$t('RAMON.LEAD_PANEL.FIELDS.STAGE')"
-                class="!pl-8 font-medium"
-                :class="SELECT_GRANDE"
+                class="reset-base !mb-0 cursor-pointer appearance-none bg-none py-0 !pl-[26px] pr-7"
+                :class="CONTROLE_40"
                 @change="e => onStageChange(Number(e.target.value))"
               >
                 <option v-for="s in stages" :key="s.id" :value="s.id">
                   {{ s.name }}
                 </option>
               </select>
+              <span
+                class="i-lucide-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 size-3 pointer-events-none text-n-slate-10"
+              />
             </div>
+          </div>
+
+          <!-- valor: clicar edita no lugar (Enter/fora salva, Esc desiste) -->
+          <div class="min-w-0">
+            <p class="mb-1.5" :class="TITULO">
+              {{ $t('RAMON.DRAWER.VALUE') }}
+            </p>
+            <input
+              v-if="valueEditing"
+              ref="valueInput"
+              v-model="valueDraft"
+              data-testid="field-value"
+              type="text"
+              inputmode="decimal"
+              :aria-label="$t('RAMON.DRAWER.VALUE')"
+              class="font-mono"
+              :class="CAMPO_GRANDE"
+              @blur="saveValue"
+              @keyup.enter="saveValue"
+              @keyup.esc="valueEditing = false"
+            />
+            <button
+              v-else
+              type="button"
+              data-testid="panel-value-chip"
+              :title="$t('RAMON.LEAD_PANEL.VALUE_EDIT')"
+              :class="CONTROLE_40"
+              @click="editValue"
+            >
+              <span
+                class="truncate"
+                :class="
+                  formattedValue
+                    ? 'font-mono text-sm font-semibold tabular-nums text-n-slate-12'
+                    : 'text-n-slate-11'
+                "
+              >
+                {{ formattedValue || $t('RAMON.LEAD_PANEL.VALUE_ADD') }}
+              </span>
+              <span
+                v-if="valorEstimadoAuto"
+                data-testid="value-auto-badge"
+                :title="$t('RAMON.DRAWER.VALUE_AUTO_TIP')"
+                class="ml-auto"
+                :class="CHIP_NEUTRO"
+              >
+                {{ $t('RAMON.DRAWER.VALUE_AUTO') }}
+              </span>
+            </button>
+          </div>
+
+          <div class="col-span-2 empty:hidden">
             <LostReasonModal
               v-if="lostModalOpen"
               :lost-reasons="lostReasons"
@@ -1130,7 +1227,7 @@ const discard = async () => {
             <div
               v-if="wonPrompt"
               data-testid="stage-won-prompt"
-              class="flex flex-col gap-2 mt-2"
+              class="flex flex-col gap-2"
               :class="CARTAO"
             >
               <label class="text-xs text-n-slate-10">{{
@@ -1170,56 +1267,30 @@ const discard = async () => {
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- valor: clicar edita no lugar (Enter/fora salva, Esc desiste) -->
-          <div>
-            <p class="mb-1.5" :class="TITULO">
-              {{ $t('RAMON.DRAWER.VALUE') }}
-            </p>
-            <input
-              v-if="valueEditing"
-              ref="valueInput"
-              v-model="valueDraft"
-              data-testid="field-value"
-              type="text"
-              inputmode="decimal"
-              :aria-label="$t('RAMON.DRAWER.VALUE')"
-              class="font-mono"
-              :class="CAMPO_GRANDE"
-              @blur="saveValue"
-              @keyup.enter="saveValue"
-              @keyup.esc="valueEditing = false"
-            />
-            <button
-              v-else
-              type="button"
-              data-testid="panel-value-chip"
-              :title="$t('RAMON.LEAD_PANEL.VALUE_EDIT')"
-              class="flex items-center gap-2 text-left"
-              :class="CAMPO_GRANDE"
-              @click="editValue"
-            >
-              <span
-                :class="
-                  formattedValue ? 'font-mono font-medium' : 'text-n-slate-10'
-                "
-              >
-                {{ formattedValue || $t('RAMON.LEAD_PANEL.VALUE_ADD') }}
-              </span>
-              <span
-                v-if="valorEstimadoAuto"
-                data-testid="value-auto-badge"
-                :title="$t('RAMON.DRAWER.VALUE_AUTO_TIP')"
-                class="inline-flex items-center gap-0.5 rounded px-1 text-[10px]"
-                :class="TOM.blue"
-              >
-                <span class="i-lucide-sparkles size-2.5" />{{
-                  $t('RAMON.DRAWER.VALUE_AUTO')
-                }}
-              </span>
-            </button>
-          </div>
+        <!-- lead perdido: motivo e quando (quem moveu não vem no payload) -->
+        <div
+          v-if="leadStage?.is_lost && lead.lost_reason"
+          data-testid="lead-row-motivo-perda"
+          class="mt-1 !p-3"
+          :class="[CARTAO, SOMBRA_XS]"
+        >
+          <p class="text-n-slate-10" :class="[SOBRESCRITO]">
+            {{ $t('RAMON.LEAD_PANEL.MOTIVO_PERDA') }}
+          </p>
+          <p class="mt-1.5 text-[13px] leading-5 text-n-slate-12">
+            {{ lead.lost_reason }}
+          </p>
+          <p
+            v-if="lostAtLabel"
+            class="mt-1 font-mono text-xs leading-4 text-n-slate-10"
+          >
+            {{ lostAtLabel }}
+          </p>
+        </div>
 
+        <div data-testid="panel-demais" class="flex flex-col gap-4">
           <!-- caso: tese; DCB · canal -->
           <div data-testid="panel-caso">
             <p class="mb-1.5" :class="TITULO">

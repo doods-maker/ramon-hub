@@ -914,7 +914,7 @@
       "SDR": "SDR",
       "CLOSER": "Closer",
       "VALUE": "Value (R$)",
-      "VALUE_AUTO": "estimated",
+      "VALUE_AUTO": "auto",
       "VALUE_AUTO_TIP": "Automatically estimated by the thesis rule — editing the field locks it as manual",
       "SOURCE": "Source",
       "CHANNEL": "Channel",
@@ -1557,8 +1557,10 @@
       "DISCARD_CONFIRM": "The lead leaves the funnel and disappears from the reports. The conversation stays on WhatsApp.",
       "DISCARD_ACTION": "Remove from funnel",
       "MORE_ACTIONS": "More actions",
+      "REABRIR": "Reopen lead",
+      "MOTIVO_PERDA": "Lost reason",
       "DISCARD_ERROR": "Could not remove the lead — try again",
-      "VALUE_ADD": "+ value",
+      "VALUE_ADD": "No value",
       "VALUE_EDIT": "Click to edit the value"
     },
     "PLAYBOOK": {

@@ -233,6 +233,11 @@ const VALOR_BASE = 'flex min-w-0 items-center gap-1.5 overflow-hidden';
 export const VALOR_DADO = `${VALOR_BASE} whitespace-nowrap`;
 export const VALOR_DADO_ALTO = `${VALOR_BASE} flex-wrap gap-y-1 whitespace-normal`;
 
+// Cabeçalho do painel do lead: botão secundário de 28 (.btn-sec do mockup) e
+// controle de 40 de ETAPA/VALOR (D4). Sobrescrito do controle = TITULO + mb-1.5.
+export const BOTAO_SEC_28 = `inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-solid border-n-weak bg-n-surface-1 px-2.5 text-xs font-medium text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-black2 disabled:opacity-50 ${FOCO_ANEL}`;
+export const CONTROLE_40 = `flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-solid border-n-weak bg-n-alpha-black2 px-2.5 text-left text-[13px] font-medium text-n-slate-12 hover:border-n-strong ${FOCO_ANEL}`;
+
 // Avatar da IA: forma e cor do quadrado; tamanho e robô (i-lucide-bot) por
 // quem usa. Usado por AvatarIniciais tipo="ia", sino/notificações e Assistente.
 export const AVATAR_IA =

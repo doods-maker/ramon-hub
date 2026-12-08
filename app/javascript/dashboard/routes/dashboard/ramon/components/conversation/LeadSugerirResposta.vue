@@ -5,9 +5,10 @@ import { useAlert } from 'dashboard/composables';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
-import Button from 'dashboard/components-next/button/Button.vue';
+import { BOTAO_SEC_28 } from '../../helpers/ui';
 
 // "Sugerir resposta" do copiloto, na linha de ações do cabeçalho do painel.
+// Pele: secundário de 28 do kit (BOTAO_SEC_28).
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
 });
@@ -37,12 +38,14 @@ const sugerir = async () => {
 </script>
 
 <template>
-  <Button
+  <button
+    type="button"
     data-testid="copilot-suggest"
-    sm
-    icon="i-lucide-sparkles"
+    :class="BOTAO_SEC_28"
     :disabled="loading"
-    :label="loading ? $t('RAMON.COPILOT.WORKING') : $t('RAMON.COPILOT.SUGGEST')"
     @click="sugerir"
-  />
+  >
+    <span class="i-lucide-sparkles size-3.5" />
+    {{ loading ? $t('RAMON.COPILOT.WORKING') : $t('RAMON.COPILOT.SUGGEST') }}
+  </button>
 </template>

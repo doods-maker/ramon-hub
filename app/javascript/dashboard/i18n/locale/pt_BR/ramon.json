@@ -905,7 +905,7 @@
       "SDR": "SDR",
       "CLOSER": "Closer",
       "VALUE": "Valor (R$)",
-      "VALUE_AUTO": "estimado",
+      "VALUE_AUTO": "auto",
       "VALUE_AUTO_TIP": "Estimado automaticamente pela regra da tese — editar o campo trava como manual",
       "SOURCE": "Origem",
       "CHANNEL": "Canal",
@@ -1548,8 +1548,10 @@
       "DISCARD_CONFIRM": "O lead sai do funil e some dos relatórios. A conversa continua no WhatsApp.",
       "DISCARD_ACTION": "Tirar do funil",
       "MORE_ACTIONS": "Mais ações",
+      "REABRIR": "Reabrir lead",
+      "MOTIVO_PERDA": "Motivo da perda",
       "DISCARD_ERROR": "Não foi possível remover o lead — tente de novo",
-      "VALUE_ADD": "+ valor",
+      "VALUE_ADD": "Sem valor",
       "VALUE_EDIT": "Clique para editar o valor"
     },
     "PLAYBOOK": {

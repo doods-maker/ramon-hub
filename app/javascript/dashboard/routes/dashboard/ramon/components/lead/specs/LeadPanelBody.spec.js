@@ -12,7 +12,9 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import LeadsAPI from 'dashboard/api/leads';
 import MotivoPulaDocumentos from '../../MotivoPulaDocumentos.vue';
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (k, p) => (p?.date ? `${k} ${p.date}` : k) }),
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('shared/helpers/clipboard', () => ({ copyTextToClipboard: vi.fn() }));
 vi.mock('dashboard/api/leads', () => ({
@@ -145,6 +147,7 @@ const stubs = {
   LeadZapsignCard: true,
   LeadCopilot: true,
   LeadFields: true,
+  AvatarIniciais: false,
   LeadPlaybook: true,
   LeadSimulador: true,
   ConversationAction: true,
@@ -181,6 +184,9 @@ describe('LeadPanelBody', () => {
       expect(wrapper.find('[data-testid="panel-avatar-iniciais"]').text()).toBe(
         'ML'
       );
+      expect(
+        wrapper.find('[data-testid="panel-avatar-iniciais"]').classes()
+      ).toContain('size-10');
     });
 
     it('na conversa usa a foto do remetente', () => {
@@ -198,7 +204,7 @@ describe('LeadPanelBody', () => {
         props: { lead: { ...lead, contact_phone: '+5548998123456' } },
       });
       const fone = wrapper.find('[data-testid="panel-phone"]');
-      expect(fone.attributes('label')).toBe('+55 (48) 99812-3456');
+      expect(fone.attributes('label')).toBe('+55 48 99812-3456');
       await fone.trigger('click');
       expect(copyTextToClipboard).toHaveBeenCalledWith('+5548998123456');
     });
@@ -214,7 +220,7 @@ describe('LeadPanelBody', () => {
         },
       });
       expect(wrapper.find('[data-testid="panel-lead-desde"]').text()).toBe(
-        'RAMON.LEAD_PANEL.SINCE · RAMON.LEAD_PANEL.VIA'
+        'RAMON.LEAD_PANEL.SINCE 28 set 2026 · RAMON.LEAD_PANEL.VIA'
       );
       expect(
         mountBody().find('[data-testid="panel-lead-desde"]').exists()
@@ -227,10 +233,46 @@ describe('LeadPanelBody', () => {
       const ficha = identidade(wrapper).find(
         '[data-testid="lead-abrir-ficha"]'
       );
-      expect(ficha.attributes('icon')).toBe('i-lucide-external-link');
+      expect(ficha.attributes('icon')).toBe('i-lucide-id-card');
       await ficha.trigger('click');
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(wrapper.emitted('navigate')).toHaveLength(1);
+    });
+
+    it('identidade compacta: avatar 40 à esquerda e nome 14/600 truncado antes de ficha e ⋯', () => {
+      const w = mountBody({
+        props: {
+          lead: {
+            ...lead,
+            name: 'Maria Aparecida dos Santos Figueiredo Albuquerque',
+          },
+        },
+        spies: { role: 'administrator' },
+      });
+      const ident = w.find('[data-testid="panel-identidade"]');
+      expect(ident.classes()).toEqual(
+        expect.arrayContaining(['flex', 'items-center', 'gap-3'])
+      );
+      expect(ident.find('h2').classes()).toEqual(
+        expect.arrayContaining([
+          'truncate',
+          'min-w-0',
+          'text-sm',
+          'font-semibold',
+        ])
+      );
+      expect(ident.find('[data-testid="lead-abrir-ficha"]').exists()).toBe(
+        true
+      );
+      expect(ident.find('[data-testid="lead-more"]').exists()).toBe(true);
+    });
+
+    it('"Lead desde" sem itálico, com a data curta', () => {
+      const d = mountBody({
+        props: { lead: { ...lead, created_at: '2026-09-28T15:00:00Z' } },
+      }).find('[data-testid="panel-lead-desde"]');
+      expect(d.classes()).not.toContain('italic');
+      expect(d.text()).toContain('28 set 2026');
     });
   });
 
@@ -266,7 +308,7 @@ describe('LeadPanelBody', () => {
   });
 
   describe('campos rotulados', () => {
-    const campos = w => w.find('[data-testid="panel-campos"]');
+    const campos = w => w.find('[data-testid="lead-panel-corpo"]');
 
     it('Etapa, Valor, Caso, Responsáveis e Próximo passo, nessa ordem', () => {
       const wrapper = mountBody();
@@ -321,6 +363,44 @@ describe('LeadPanelBody', () => {
         id: 7,
         closer_id: 1,
       });
+    });
+  });
+
+  describe('lead perdido', () => {
+    const perdido = {
+      ...lead,
+      lead_stage_id: 3,
+      lost_reason: 'sem qualidade de segurado',
+      lost_at: '2026-11-30T19:41:00Z',
+    };
+
+    it('"Reabrir lead" no lugar de "Sugerir resposta" e abre o seletor de etapa', async () => {
+      const w = mountBody({ props: { lead: perdido } });
+      expect(w.findComponent({ name: 'LeadSugerirResposta' }).exists()).toBe(
+        false
+      );
+      const select = w.find('[data-testid="panel-stage"]').element;
+      select.focus = vi.fn();
+      await w.find('[data-testid="lead-reabrir"]').trigger('click');
+      expect(select.focus).toHaveBeenCalled();
+    });
+
+    it('cartão Motivo da perda logo abaixo de ETAPA/VALOR, com motivo e data', () => {
+      const w = mountBody({ props: { lead: perdido } });
+      const card = w.find('[data-testid="lead-row-motivo-perda"]');
+      expect(
+        w.find('[data-testid="panel-campos"]').element.nextElementSibling
+      ).toBe(card.element);
+      expect(card.text()).toContain('sem qualidade de segurado');
+      expect(card.text()).toMatch(/30\/11, 16:41/); // America/Sao_Paulo
+    });
+
+    it('lead aberto não tem Reabrir nem cartão de motivo', () => {
+      const w = mountBody();
+      expect(w.find('[data-testid="lead-reabrir"]').exists()).toBe(false);
+      expect(w.find('[data-testid="lead-row-motivo-perda"]').exists()).toBe(
+        false
+      );
     });
   });
 
@@ -1044,11 +1124,12 @@ describe('LeadPanelBody', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
-    it('lead sem valor mostra "+ valor" no chip', () => {
-      const wrapper = mountBody({ props: { lead: { ...lead, value: null } } });
-      expect(wrapper.find('[data-testid="panel-value-chip"]').text()).toBe(
-        'RAMON.LEAD_PANEL.VALUE_ADD'
-      );
+    it('VALOR vazio mostra "Sem valor" em slate-11 (sobre campo cinza)', () => {
+      const v = mountBody({
+        props: { lead: { ...lead, value: null } },
+      }).find('[data-testid="panel-value-chip"]');
+      expect(v.text()).toContain('RAMON.LEAD_PANEL.VALUE_ADD');
+      expect(v.find('.text-n-slate-11').exists()).toBe(true);
     });
   });
 
