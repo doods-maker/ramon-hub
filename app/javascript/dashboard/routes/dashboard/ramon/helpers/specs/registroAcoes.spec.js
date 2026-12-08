@@ -98,6 +98,17 @@ describe('fraseDoRegistro', () => {
     );
   });
 
+  it('conversa: quem viu o CPF inteiro (sem mudanças, não é troca de time)', () => {
+    const r = {
+      modelo: 'Conversation',
+      acao: 'ver_cpf',
+      comentario: 'advbox_cliente:9',
+      mudancas: {},
+      alvo: { conversa: 42 },
+    };
+    expect(fraseDoRegistro(r, t)).toBe(`${F}.CONVERSA_VIU_CPF 42`);
+  });
+
   it('dinheiro e acesso falam da pessoa do registro', () => {
     const alvo = { nome: 'Bruno' };
     expect(

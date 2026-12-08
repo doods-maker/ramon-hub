@@ -107,6 +107,10 @@ watch(pedidoDeAba, async () => {
 // ----- consulta ao ADVBOX (uma por montagem; o cache do P10 protege a cota) -----
 const resposta = ref(null);
 const erro = ref(false);
+// CPF inteiro (LGPD): só no clique, só no estado do componente; some a cada consulta (troca de conversa,
+// escolher outro cliente, Tentar de novo). Cada clique que mostra vira uma linha no Registro de ações.
+const cpfInteiro = ref(null);
+const pedindoCpf = ref(false);
 // O cadastro escolhido na busca vale também para o "Tentar de novo".
 let escolhido;
 const carregar = async customerId => {
@@ -114,6 +118,8 @@ const carregar = async customerId => {
   escolhido = customerId;
   resposta.value = null;
   erro.value = false;
+  cpfInteiro.value = null;
+  pedindoCpf.value = false;
   try {
     const { data } = await AndamentoAPI.cliente(pedido, customerId);
     if (pedido !== props.conversationId) return;
@@ -156,6 +162,24 @@ watch(
   },
   { immediate: true }
 );
+
+const mostrarCpf = async () => {
+  const pedido = props.conversationId;
+  pedindoCpf.value = true;
+  try {
+    const { data } = await AndamentoAPI.cpf(pedido, resposta.value.cliente.id);
+    if (pedido === props.conversationId) cpfInteiro.value = data.cpf;
+  } catch (e) {
+    if (pedido !== props.conversationId) return;
+    useAlert(
+      e?.response?.data?.situacao === 'advbox_fora'
+        ? t('RAMON.ANDAMENTO.ADVBOX_FORA')
+        : t('RAMON.CLIENTE_PANEL.CPF_ERRO')
+    );
+  } finally {
+    if (pedido === props.conversationId) pedindoCpf.value = false;
+  }
+};
 
 const situacao = computed(() =>
   erro.value ? 'erro' : resposta.value?.situacao || 'carregando'
@@ -783,17 +807,31 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
             data-testid="cliente-secao-cliente"
             :titulo="t('RAMON.CLIENTE_PANEL.SECOES.CLIENTE')"
           >
+            <!-- key: o LinhaDado lê o onClick dos attrs uma vez; remonta quando deixa de ser clicável -->
             <LinhaDado
+              :key="cpfInteiro ? 'cpf-inteiro' : 'cpf-mascarado'"
               data-testid="cliente-linha-cpf"
               icone="i-lucide-id-card"
               :rotulo="t('RAMON.CLIENTE_PANEL.LINHAS.CPF')"
               :vazio="!cliente.cpf_mascarado"
+              v-bind="
+                cliente.cpf_mascarado && !cpfInteiro
+                  ? {
+                      title: t('RAMON.CLIENTE_PANEL.MOSTRAR_CPF'),
+                      onClick: () => pedindoCpf || mostrarCpf(),
+                    }
+                  : {}
+              "
             >
               <span
                 class="min-w-0 truncate"
                 :class="{ 'font-mono': cliente.cpf_mascarado }"
               >
-                {{ cliente.cpf_mascarado || t('RAMON.CLIENTE_PANEL.SEM_CPF') }}
+                {{
+                  cpfInteiro ||
+                  cliente.cpf_mascarado ||
+                  t('RAMON.CLIENTE_PANEL.SEM_CPF')
+                }}
               </span>
             </LinhaDado>
             <LinhaDado

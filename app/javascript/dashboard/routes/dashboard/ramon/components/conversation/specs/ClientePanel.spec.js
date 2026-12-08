@@ -14,7 +14,7 @@ import {
 } from './fixtures/clienteAdvbox';
 
 vi.mock('dashboard/api/ramonAndamento', () => ({
-  default: { cliente: vi.fn(), clientes: vi.fn() },
+  default: { cliente: vi.fn(), clientes: vi.fn(), cpf: vi.fn() },
 }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -100,6 +100,7 @@ describe('ClientePanel', () => {
     };
     API.cliente.mockReset();
     API.clientes.mockReset();
+    API.cpf.mockReset();
     useAlert.mockReset();
     copyTextToClipboard.mockReset();
     responde(CLIENTE_OK);
@@ -220,6 +221,102 @@ describe('ClientePanel', () => {
     expect(pegar(w, 'cliente-linha-cpf').text()).toContain('•••.456.789-••');
     expect(pegar(w, 'cliente-linha-cidade').text()).toContain('Tubarão/SC');
     expect(pegar(w, 'cliente-linha-desde').text()).toContain('12 mar 2024');
+  });
+
+  describe('CPF inteiro no clique', () => {
+    const CPF = '123.456.789-01';
+    // O data-testid vai para a linha (role=button) do LinhaDado.
+    const linhaCpf = w => pegar(w, 'cliente-linha-cpf');
+
+    it('sem clique: mascarado, linha botão com title "Mostrar CPF"', async () => {
+      const w = montar();
+      await flushPromises();
+      const linha = linhaCpf(w);
+      expect(linha.text()).toContain('•••.456.789-••');
+      expect(linha.attributes('role')).toBe('button');
+      expect(linha.attributes('title')).toBe('RAMON.CLIENTE_PANEL.MOSTRAR_CPF');
+      expect(API.cpf).not.toHaveBeenCalled();
+    });
+
+    it('clique: pede uma vez à API e mostra o inteiro em mono; outro clique não pede de novo', async () => {
+      API.cpf.mockResolvedValue({ data: { cpf: CPF } });
+      const w = montar();
+      await flushPromises();
+      await linhaCpf(w).trigger('click');
+      await flushPromises();
+      expect(API.cpf).toHaveBeenCalledTimes(1);
+      expect(API.cpf).toHaveBeenCalledWith(318, 1);
+      expect(pegar(w, 'cliente-linha-cpf').get('.font-mono').text()).toBe(CPF);
+      expect(linhaCpf(w).attributes('role')).toBeUndefined();
+      await linhaCpf(w).trigger('click');
+      await flushPromises();
+      expect(API.cpf).toHaveBeenCalledTimes(1);
+    });
+
+    it('Enter na linha também mostra', async () => {
+      API.cpf.mockResolvedValue({ data: { cpf: CPF } });
+      const w = montar();
+      await flushPromises();
+      await linhaCpf(w).trigger('keydown', { key: 'Enter' });
+      await flushPromises();
+      expect(API.cpf).toHaveBeenCalledTimes(1);
+      expect(pegar(w, 'cliente-linha-cpf').text()).toContain(CPF);
+    });
+
+    it('trocar de conversa volta ao mascarado (sem guardar o CPF)', async () => {
+      API.cpf.mockResolvedValue({ data: { cpf: CPF } });
+      const w = montar();
+      await flushPromises();
+      await linhaCpf(w).trigger('click');
+      await flushPromises();
+      await w.setProps({ conversationId: 319 });
+      await flushPromises();
+      expect(pegar(w, 'cliente-linha-cpf').text()).toContain('•••.456.789-••');
+      expect(pegar(w, 'cliente-linha-cpf').text()).not.toContain(CPF);
+    });
+
+    it('resposta atrasada da conversa anterior não aparece na nova', async () => {
+      let resolver;
+      API.cpf.mockReturnValue(
+        new Promise(r => {
+          resolver = r;
+        })
+      );
+      const w = montar();
+      await flushPromises();
+      await linhaCpf(w).trigger('click');
+      await w.setProps({ conversationId: 319 });
+      await flushPromises();
+      resolver({ data: { cpf: CPF } });
+      await flushPromises();
+      expect(pegar(w, 'cliente-linha-cpf').text()).not.toContain(CPF);
+    });
+
+    it.each([
+      [503, 'advbox_fora', 'RAMON.ANDAMENTO.ADVBOX_FORA'],
+      [422, 'sem_cpf', 'RAMON.CLIENTE_PANEL.CPF_ERRO'],
+      [500, undefined, 'RAMON.CLIENTE_PANEL.CPF_ERRO'],
+    ])('erro %i: avisa e fica mascarado', async (status, situacao, aviso) => {
+      API.cpf.mockRejectedValue({ response: { status, data: { situacao } } });
+      const w = montar();
+      await flushPromises();
+      await linhaCpf(w).trigger('click');
+      await flushPromises();
+      expect(useAlert).toHaveBeenCalledWith(aviso);
+      expect(pegar(w, 'cliente-linha-cpf').text()).toContain('•••.456.789-••');
+    });
+
+    it('sem CPF no cadastro: linha não é clicável', async () => {
+      responde({
+        ...CLIENTE_OK,
+        cliente: { ...CLIENTE_OK.cliente, cpf_mascarado: null },
+      });
+      const w = montar();
+      await flushPromises();
+      await linhaCpf(w).trigger('click');
+      expect(linhaCpf(w).attributes('role')).toBeUndefined();
+      expect(API.cpf).not.toHaveBeenCalled();
+    });
   });
 
   it('PROCESSOS: um CartaoProcesso de painel por processo, na ordem', async () => {
