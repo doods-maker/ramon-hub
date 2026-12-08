@@ -12,7 +12,7 @@ import LinhaDado from './LinhaDado.vue';
 import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { useQuemAtende } from '../../composables/useQuemAtende';
-import { FOCO_ANEL, ITEM_POP } from '../../helpers/ui';
+import { ITEM_POP } from '../../helpers/ui';
 
 const props = defineProps({
   lead: { type: Object, required: true },
@@ -214,8 +214,7 @@ const salvarResponsavel = async (campo, raw) => {
         :data-testid="`field-${o.campo}`"
         :value="idDe(o.campo) ?? ''"
         :aria-label="t(`RAMON.LEAD_PANEL.LINHA.${o.campo.toUpperCase()}`)"
-        class="min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent text-inherit"
-        :class="FOCO_ANEL"
+        class="min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent text-inherit focus-visible:outline-none"
         @change="e => salvarResponsavel(o.campo, e.target.value)"
       >
         <option value="">

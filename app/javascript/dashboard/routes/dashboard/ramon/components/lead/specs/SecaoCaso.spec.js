@@ -249,16 +249,18 @@ describe('SecaoCaso', () => {
     expect(item.element.parentElement.className).toContain('overflow-y-auto');
   });
 
-  it('Origem e DCB vazia: o anel de foco mora no envoltório do controle transparente', () => {
-    const w = montar({ lead: { ...lead, dcb_em: null } });
-    const ring = 'has-[:focus-visible]:ring-[1.5px]';
-    expect(w.find('[data-testid="lead-origem-texto"]').classes()).toContain(
-      ring
-    );
-    expect(
-      w.find('[data-testid="field-dcb-em"]').element.parentElement.className
-    ).toContain(ring);
-  });
+  // O valor da linha tem overflow-hidden (trunca) e cortaria o anel externo do controle: o anel mora na linha.
+  it.each(['tese', 'dcb', 'origem'])(
+    'linha %s: anel de foco na própria linha, nenhum anel dentro do valor',
+    campo => {
+      const w = montar({ lead: { ...lead, dcb_em: null } });
+      const linha = w.find(`[data-testid="lead-row-${campo}"]`);
+      expect(linha.classes()).toContain('has-[:focus-visible]:ring-[1.5px]');
+      const valorDaLinha = linha.find('[data-testid="linha-dado-valor"]');
+      expect(valorDaLinha.html()).not.toMatch(/focus-visible:(ring|shadow)/);
+      expect(valorDaLinha.html()).not.toContain('has-[:focus-visible]');
+    }
+  );
 
   it('"+" abre o mesmo popover', async () => {
     const w = montar();

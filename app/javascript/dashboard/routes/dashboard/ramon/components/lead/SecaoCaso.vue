@@ -99,6 +99,7 @@ const alternar = async label => {
         : [...atuais, label.title]
     );
   } catch (e) {
+    // ponytail: a action do core engole o erro, então este catch quase não dispara; fica por segurança.
     useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
   } finally {
     gravando.value = false;
@@ -112,10 +113,6 @@ onMounted(() => {
     store.dispatch('contacts/show', { id: props.lead.contact_id });
   }
 });
-
-// anel no envoltório: o controle nativo é transparente (opacity-0) e o anel dele não aparece
-const ANEL_ENVOLTORIO =
-  'rounded-sm has-[:focus-visible]:ring-[1.5px] has-[:focus-visible]:ring-n-brand';
 </script>
 
 <template>
@@ -134,8 +131,8 @@ const ANEL_ENVOLTORIO =
         data-testid="field-thesis"
         :value="lead.thesis_id ?? ''"
         :aria-label="t('RAMON.LEAD_PANEL.LINHA.TESE')"
-        class="cursor-pointer"
-        :class="[CONTROLE_NU, FOCO_ANEL]"
+        class="cursor-pointer focus-visible:outline-none"
+        :class="CONTROLE_NU"
         @change="e => salvarSelect('thesis_id', e.target.value)"
       >
         <option value="">{{ t('RAMON.LEAD_PANEL.VAZIO.TESE') }}</option>
@@ -163,10 +160,7 @@ const ANEL_ENVOLTORIO =
       :vazio="!lead.dcb_em"
       seta
     >
-      <span
-        class="relative flex min-w-0 flex-1"
-        :class="lead.dcb_em ? '' : ANEL_ENVOLTORIO"
-      >
+      <span class="relative flex min-w-0 flex-1">
         <!-- sem DCB: o texto cinza aparece e o campo nativo fica transparente por cima -->
         <span v-if="!lead.dcb_em" class="truncate">
           {{ t('RAMON.LEAD_PANEL.VAZIO.DCB') }}
@@ -176,10 +170,9 @@ const ANEL_ENVOLTORIO =
           type="date"
           :value="lead.dcb_em || ''"
           :aria-label="t('RAMON.LEAD_PANEL.LINHA.DCB')"
-          class="cursor-pointer font-mono"
+          class="cursor-pointer font-mono focus-visible:outline-none"
           :class="[
             CONTROLE_NU,
-            FOCO_ANEL,
             sangrando ? '!text-n-ruby-11' : '',
             lead.dcb_em ? '' : 'absolute inset-0 size-full opacity-0',
           ]"
@@ -199,7 +192,6 @@ const ANEL_ENVOLTORIO =
       <span
         data-testid="lead-origem-texto"
         class="relative block min-w-0 flex-1 truncate"
-        :class="ANEL_ENVOLTORIO"
       >
         {{ origem || t('RAMON.LEAD_PANEL.VAZIO.ORIGEM') }}
         <!-- troca o canal da captação; transparente sobre o valor -->
@@ -207,8 +199,7 @@ const ANEL_ENVOLTORIO =
           data-testid="field-channel"
           :value="lead.channel ?? ''"
           :aria-label="t('RAMON.LEAD_PANEL.LINHA.ORIGEM')"
-          class="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
-          :class="FOCO_ANEL"
+          class="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 focus-visible:outline-none"
           @change="e => salvarSelect('channel', e.target.value, false)"
         >
           <option value="">{{ t('RAMON.LEAD_PANEL.VAZIO.ORIGEM') }}</option>

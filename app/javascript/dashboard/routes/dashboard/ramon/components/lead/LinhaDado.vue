@@ -42,6 +42,8 @@ const classeLinha = computed(() => [
   'group',
   interativa.value && 'cursor-pointer hover:bg-n-hover',
   focavel.value && FOCO_ANEL,
+  // controle dentro do valor (select/input): o valor tem overflow-hidden e cortaria o anel dele
+  'has-[:focus-visible]:ring-[1.5px] has-[:focus-visible]:ring-n-brand dark:has-[:focus-visible]:ring-n-blue-11',
 ]);
 const classeValor = computed(() => [
   props.alta ? VALOR_DADO_ALTO : VALOR_DADO,
