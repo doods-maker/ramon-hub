@@ -10,6 +10,8 @@ import AvatarIniciais from '../AvatarIniciais.vue';
 import FaixaQuemAtende from '../conversation/FaixaQuemAtende.vue';
 import LinhaDado from './LinhaDado.vue';
 import SecaoRecolhivel from './SecaoRecolhivel.vue';
+import { useFlashRemoto } from '../../composables/useFlashRemoto';
+import { useQuemAtende } from '../../composables/useQuemAtende';
 import { FOCO_ANEL, ITEM_POP } from '../../helpers/ui';
 
 const props = defineProps({
@@ -33,6 +35,15 @@ const isAdmin = computed(
 const conversationId = computed(() => chat.value?.id);
 const assignee = computed(() => chat.value?.meta?.assignee);
 const team = computed(() => chat.value?.meta?.team);
+// Atendente e Time piscam quando mudam por fora (IA ou colega reatribui); edição local não pisca.
+const { estado } = useQuemAtende();
+const { piscando } = useFlashRemoto(
+  {
+    atendente: () => [assignee.value?.id, estado.value],
+    time: () => team.value?.id,
+  },
+  () => conversationId.value
+);
 const teamsList = computed(() => [
   ...(team.value ? [{ id: 0, name: t('TEAMS_SETTINGS.LIST.NONE') }] : []),
   ...(teams.value || []),
@@ -118,10 +129,16 @@ const salvarResponsavel = async (campo, raw) => {
 
       <LinhaDado
         data-testid="lead-row-atendente"
+        :class="{ 'ramon-flash': piscando('atendente') }"
         icone="i-lucide-user-check"
         :rotulo="t('RAMON.LEAD_PANEL.LINHA.ATENDENTE')"
       >
-        <FaixaQuemAtende />
+        <span
+          class="flex min-w-0 flex-1"
+          :class="{ 'ramon-entra': piscando('atendente') }"
+        >
+          <FaixaQuemAtende />
+        </span>
         <template #menu="{ fechar }">
           <button
             v-for="a in agentsList"
@@ -145,11 +162,14 @@ const salvarResponsavel = async (campo, raw) => {
 
       <LinhaDado
         data-testid="lead-row-time"
+        :class="{ 'ramon-flash': piscando('time') }"
         icone="i-lucide-users"
         :rotulo="t('RAMON.LEAD_PANEL.LINHA.TIME')"
         :vazio="!team?.name"
       >
-        {{ team?.name || t('RAMON.LEAD_PANEL.VAZIO.TIME') }}
+        <span :class="{ 'ramon-entra': piscando('time') }">
+          {{ team?.name || t('RAMON.LEAD_PANEL.VAZIO.TIME') }}
+        </span>
         <template #menu="{ fechar }">
           <button
             v-for="item in teamsList"

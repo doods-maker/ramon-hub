@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { createStore } from 'vuex';
 import SecaoAtendimento from '../SecaoAtendimento.vue';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -30,6 +30,8 @@ const lead = {
   closer_name: null,
 };
 
+// chat reativo: os testes de flash trocam o valor como o actionCable faria
+const chatAtual = ref(chat);
 const assignAgent = vi.fn();
 const assignTeam = vi.fn();
 const setCurrentChatAssignee = vi.fn();
@@ -42,15 +44,16 @@ const montar = ({
   inbox: i = inbox,
   lead: l = lead,
   role = 'agent',
-} = {}) =>
-  mount(SecaoAtendimento, {
+} = {}) => {
+  chatAtual.value = c;
+  return mount(SecaoAtendimento, {
     props: { lead: l, inConversation },
     attachTo: document.body,
     global: {
       plugins: [
         createStore({
           getters: {
-            getSelectedChat: () => c,
+            getSelectedChat: () => chatAtual.value,
             getCurrentUser: () => ({ id: 9 }),
             getCurrentRole: () => role,
             'teams/getTeams': () => [{ id: 3, name: 'Comercial' }],
@@ -77,6 +80,7 @@ const montar = ({
       stubs: { transition: true },
     },
   });
+};
 
 const ids = w =>
   w.findAll('[data-testid^="lead-row-"]').map(r => r.attributes('data-testid'));
@@ -88,6 +92,7 @@ describe('SecaoAtendimento', () => {
     w = montar();
   });
   afterEach(() => {
+    vi.useRealTimers();
     w.unmount();
     document.body.innerHTML = '';
   });
@@ -213,5 +218,41 @@ describe('SecaoAtendimento', () => {
     await flushPromises();
     expect(useAlert).toHaveBeenCalledWith('RAMON.FUNIL.SAVE_ERROR');
     adm.unmount();
+  });
+
+  it('IA reatribui com o popover do Time aberto: o popover continua aberto, Atendente pisca e Time não', async () => {
+    vi.useFakeTimers();
+    await w
+      .find('[data-testid="lead-row-time"]')
+      .trigger('keydown', { key: 'Enter' });
+    vi.advanceTimersByTime(2100);
+    chatAtual.value = {
+      ...chat,
+      meta: { assignee: { id: 9, name: 'Bruno' } },
+    };
+    await nextTick();
+    expect(w.find('[data-testid="lead-row-atendente"]').classes()).toContain(
+      'ramon-flash'
+    );
+    expect(w.find('[data-testid="lead-row-time"]').classes()).not.toContain(
+      'ramon-flash'
+    );
+    expect(
+      w.find('[data-testid="lead-row-time"]').attributes('aria-expanded')
+    ).toBe('true');
+  });
+
+  it('escolher o Time pelo teclado (Enter no item vira click do botão) não pisca a linha', async () => {
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(2100);
+    await w
+      .find('[data-testid="lead-row-time"]')
+      .trigger('keydown', { key: 'Enter' });
+    await w.find('[data-testid="lead-opcao-time-3"]').trigger('click');
+    chatAtual.value = { ...chat, meta: { team: { id: 3, name: 'Comercial' } } };
+    await nextTick();
+    expect(w.find('[data-testid="lead-row-time"]').classes()).not.toContain(
+      'ramon-flash'
+    );
   });
 });

@@ -1,9 +1,10 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
+import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import LinhaDado from './LinhaDado.vue';
 import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { dataCurta } from '../../helpers/dataLocal';
@@ -70,6 +71,18 @@ const chips = computed(() =>
     color: accountLabels.value.find(l => l.title === title)?.color,
   }))
 );
+// Etiquetas piscam quando a lista muda por fora; só os chips novos entram, em cascata.
+const { piscando } = useFlashRemoto(
+  { etiquetas: () => savedLabels.value },
+  () => props.lead?.id
+);
+const novos = ref([]);
+watch(savedLabels, (atual, antes = []) => {
+  novos.value = atual.filter(x => !antes.includes(x));
+});
+const atrasoChip = title => ({
+  animationDelay: `calc(${novos.value.indexOf(title)} * var(--ramon-stagger))`,
+});
 const marcada = title => savedLabels.value.includes(title);
 // Uma gravação por vez: dois cliques rápidos reenviariam a lista velha (fase-* antiga).
 // Parte de activeLabels (com fase-*/tese-*), igual ao add/remove do composable, que não
@@ -209,6 +222,7 @@ const ANEL_ENVOLTORIO =
     <LinhaDado
       v-if="inConversation"
       data-testid="lead-row-etiquetas"
+      :class="{ 'ramon-flash': piscando('etiquetas') }"
       icone="i-lucide-tag"
       :rotulo="t('RAMON.LEAD_PANEL.LINHA.ETIQUETAS')"
       :vazio="!chips.length"
@@ -218,8 +232,16 @@ const ANEL_ENVOLTORIO =
         v-for="c in chips"
         :key="c.title"
         data-testid="lead-chip-etiqueta"
-        :class="CHIP_TAG"
-        :style="{ '--stage': c.color }"
+        :class="[
+          CHIP_TAG,
+          piscando('etiquetas') &&
+            novos.includes(c.title) &&
+            'ramon-entra-chip',
+        ]"
+        :style="{
+          '--stage': c.color,
+          ...(novos.includes(c.title) && atrasoChip(c.title)),
+        }"
       >
         <span
           class="ramon-stage-dot size-1.5 shrink-0 rounded-full"

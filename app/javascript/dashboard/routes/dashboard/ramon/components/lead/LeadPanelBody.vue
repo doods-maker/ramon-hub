@@ -38,6 +38,7 @@ import ArquivosRecebidos from './ArquivosRecebidos.vue';
 import QualificacaoViva from './QualificacaoViva.vue';
 import { useLeadPanelTabs } from '../../composables/useLeadPanelSections';
 import { useTemperatura } from '../../composables/useTemperatura';
+import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { prescriptionInfo } from '../../helpers/prescription';
 import { formatBrl, parseBrlInput } from '../../helpers/currency';
 import { waMeUrl, formatPhoneBr } from '../../helpers/phone';
@@ -188,6 +189,11 @@ const saveValue = () => {
 // ----- etapa editável no chip (mesma guarda do LeadFields: perda pede motivo,
 // ganho sem valor pede valor — senão o backend recusa com 422) -----
 const stageId = ref(props.lead?.lead_stage_id ?? null);
+// Etapa pisca quando muda por fora (automação, outro usuário); a troca pelo próprio select não.
+const { piscando } = useFlashRemoto(
+  { etapa: () => props.lead?.lead_stage_id },
+  () => props.lead?.id
+);
 const wonValue = ref('');
 // sobe para recarregar as notas (nota-rascunho de confirmação que nasce no
 // backend, motivo do ganho que pulou Documentos)
@@ -1125,7 +1131,7 @@ const discard = async () => {
                 :value="stageId"
                 :aria-label="$t('RAMON.LEAD_PANEL.FIELDS.STAGE')"
                 class="reset-base !mb-0 cursor-pointer appearance-none bg-none py-0 !pl-[26px] pr-7"
-                :class="CONTROLE_40"
+                :class="[CONTROLE_40, piscando('etapa') && 'ramon-flash']"
                 @change="e => onStageChange(Number(e.target.value))"
               >
                 <option v-for="s in stages" :key="s.id" :value="s.id">

@@ -6,7 +6,6 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 
-const emit = defineEmits(['agindo']);
 // Valor da linha Atendente do painel do lead (conversa): quem atende agora — a IA, uma pessoa ou ninguém — e o atalho
 // Devolver à IA / Assumir (o mesmo do botão da IA no cabeçalho).
 defineOptions({ name: 'FaixaQuemAtende' });
@@ -24,7 +23,6 @@ const texto = computed(() =>
 
 const agir = async acao => {
   if (ocupado.value) return;
-  emit('agindo');
   ocupado.value = true;
   try {
     await acao();
