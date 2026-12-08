@@ -320,6 +320,13 @@ export const FILETE_RISCO = {
     'shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto)),0_1px_2px_rgba(16,24,40,.05)] dark:shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto))]',
 };
 
+// Mesmo filete, só o inset 3px (sem a sombra xs): para a 1ª célula da Lista.
+// Classes literais: o Tailwind só gera o que aparece escrito.
+export const FILETE_CELULA = {
+  perigo: 'shadow-[inset_3px_0_0_rgb(var(--ramon-perigo-texto))]',
+  alerta: 'shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto))]',
+};
+
 // Arrasto do cartão (D19): clone girado pelo CSS (.ramon-drag-lift), vaga invisível
 // na origem, reflow de 340 ms. fallbackOnBody: sem ele o clone nasce dentro da
 // coluna (overflow-hidden) e é cortado; fallbackTolerance: até 3 px de tremida

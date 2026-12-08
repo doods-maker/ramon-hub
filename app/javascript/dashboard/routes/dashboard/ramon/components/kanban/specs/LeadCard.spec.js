@@ -30,6 +30,7 @@ const mountCard = (props = {}, { stages } = {}) =>
   shallowMount(LeadCard, {
     props: { lead, ...props },
     global: {
+      stubs: { PilulaSla: false },
       plugins: [
         createI18n({
           legacy: false,

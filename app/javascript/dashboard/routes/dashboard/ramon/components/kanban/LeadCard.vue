@@ -10,7 +10,6 @@ import {
   diasNaEtapa,
   prioridadeNoCartao,
   estadoSla,
-  duracaoCurta,
   riscoDoCartao,
   sinaisDoCartao,
   textoDoRotulo,
@@ -19,8 +18,8 @@ import { useRelogio } from '../../composables/useRelogio';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import MiniEsteira from '../lead/MiniEsteira.vue';
+import PilulaSla from './PilulaSla.vue';
 import {
-  TOM,
   ANEL,
   SOMBRA_XS,
   FILETE_RISCO,
@@ -104,29 +103,7 @@ const rotuloPrioridade = computed(
     prioridade.value && t(prioridade.value.rotulo)
 );
 
-const sla = computed(() => {
-  const estado = estadoSla(props.lead, stages.value, agora.value);
-  if (!estado) return null;
-  const { n, unidade } = duracaoCurta(estado.ms);
-  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys -- só DURACAO_MIN ou DURACAO_H, as duas literais
-  const texto = t(
-    unidade === 'min'
-      ? 'RAMON.KANBAN.CARD.DURACAO_MIN'
-      : 'RAMON.KANBAN.CARD.DURACAO_H',
-    { n }
-  );
-  return estado.tipo === 'restam'
-    ? {
-        tom: TOM.amber,
-        texto,
-        title: t('RAMON.KANBAN.SLA.REMAINING', { time: texto }),
-      }
-    : {
-        tom: TOM.ruby,
-        texto: t('RAMON.KANBAN.SLA.HA', { tempo: texto }),
-        title: t('RAMON.KANBAN.SLA.OVERDUE_SINCE', { time: texto }),
-      };
-});
+const sla = computed(() => estadoSla(props.lead, stages.value, agora.value));
 
 // Risco = filete à esquerda por box-shadow (regra em riscoDoCartao).
 const risco = computed(() =>
@@ -223,16 +200,7 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
               {{ lead.name }}
             </p>
           </button>
-          <span
-            v-if="sla"
-            data-testid="sla-pill"
-            :title="sla.title"
-            class="inline-flex items-center gap-[3px] h-[18px] px-[5px] rounded-md shrink-0 text-[11px] font-medium font-mono tabular-nums leading-none"
-            :class="sla.tom"
-          >
-            <span class="i-lucide-timer size-3" />
-            {{ sla.texto }}
-          </span>
+          <PilulaSla :estado="sla" />
         </div>
         <p
           v-if="lead.thesis_name"
