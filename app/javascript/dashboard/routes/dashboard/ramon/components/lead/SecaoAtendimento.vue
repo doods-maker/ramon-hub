@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAgentsList } from 'dashboard/composables/useAgentsList';
 import { getReadableInboxByType } from 'dashboard/helper/inbox';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -12,6 +13,7 @@ import LinhaDado from './LinhaDado.vue';
 import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { useQuemAtende } from '../../composables/useQuemAtende';
+import { useSalvarCampoLead } from '../../composables/useTrocaEtapa';
 import { CONTROLE_NU, ITEM_POP } from '../../helpers/ui';
 import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 
@@ -29,9 +31,7 @@ const teams = useMapGetter('teams/getTeams');
 const agents = useMapGetter('agents/getAgents');
 const inboxById = useMapGetter('inboxes/getInboxById');
 const { agentsList } = useAgentsList(true);
-const isAdmin = computed(
-  () => store.getters.getCurrentRole === 'administrator'
-);
+const { isAdmin } = useAdmin();
 
 const conversationId = computed(() => chat.value?.id);
 const assignee = computed(() => chat.value?.meta?.assignee);
@@ -70,6 +70,8 @@ const copiarProtocolo = async () => {
   }
 };
 
+// ponytail: sem .catch — assignAgent/assignTeam do core engolem o erro (try/catch vazio) e nunca
+// rejeitam; no erro o aviso de sucesso aparece igual ao ConversationAction nativo.
 const escolherAgente = (agent, fechar) => {
   fechar();
   const agentId = agent.id;
@@ -93,38 +95,27 @@ const escolherTime = (item, fechar) => {
     .then(() => useAlert(t('CONVERSATION.CHANGE_TEAM')));
 };
 
-// SDR/Closer: mesmo try/catch do save do Resumo (no erro só avisa).
+// SDR/Closer e Prioridade gravam por useSalvarCampoLead (leads/update; no erro só avisa).
+const salvarCampo = useSalvarCampoLead(() => props.lead);
 const OWNERS = [
   { campo: 'sdr', icone: 'i-lucide-headset' },
   { campo: 'closer', icone: 'i-lucide-briefcase' },
 ];
 const nomeDe = campo => props.lead?.[`${campo}_name`];
 const idDe = campo => props.lead?.[`${campo}_id`];
-const salvarResponsavel = async (campo, raw) => {
-  try {
-    await store.dispatch('leads/update', {
-      id: props.lead.id,
-      [`${campo}_id`]: raw === '' ? null : Number(raw),
-    });
-  } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-  }
-};
+const salvarResponsavel = (campo, raw) =>
+  salvarCampo({ [`${campo}_id`]: raw === '' ? null : Number(raw) });
 
 // Prioridade única do lead (a mesma no cartão do funil e na conversa; o backend leva à conversa).
-// Grava como o save do SDR/Closer; null limpa ("Nenhuma").
+// null limpa ("Nenhuma").
 const COR_PRIORIDADE = {
   urgent: 'bg-[rgb(var(--ramon-perigo-texto))]',
   high: 'bg-[rgb(var(--ramon-atencao-texto))]',
 };
 const corPrioridade = p => COR_PRIORIDADE[p] || 'bg-n-slate-10';
-const escolherPrioridade = async (priority, fechar) => {
+const escolherPrioridade = (priority, fechar) => {
   fechar();
-  try {
-    await store.dispatch('leads/update', { id: props.lead.id, priority });
-  } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-  }
+  salvarCampo({ priority });
 };
 </script>
 

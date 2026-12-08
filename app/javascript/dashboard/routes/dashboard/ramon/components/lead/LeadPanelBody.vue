@@ -16,6 +16,7 @@ import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import {
   useTrocaEtapa,
   useSalvarUmLead,
+  useSalvarCampoLead,
 } from '../../composables/useTrocaEtapa';
 import MotivoPulaDocumentos from '../MotivoPulaDocumentos.vue';
 import LeadNotes from './LeadNotes.vue';
@@ -153,15 +154,8 @@ const valorEstimadoAuto = computed(
   () => props.lead?.custom_attributes?.valor_estimado?.origem === 'auto'
 );
 
-// try/catch único dos campos editáveis do Resumo (valor, tese, benefício,
-// DCB, canal): no erro só avisa — o lead da store não mudou.
-const save = async payload => {
-  try {
-    await store.dispatch('leads/update', { id: props.lead.id, ...payload });
-  } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-  }
-};
+// Grava o valor; no erro só avisa — o lead da store não mudou.
+const save = useSalvarCampoLead(() => props.lead);
 
 // ----- valor: chip do cabeçalho vira input ao clicar -----
 const valueEditing = ref(false);

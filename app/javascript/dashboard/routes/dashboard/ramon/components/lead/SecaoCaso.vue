@@ -5,6 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
+import { useSalvarCampoLead } from '../../composables/useTrocaEtapa';
 import LinhaDado from './LinhaDado.vue';
 import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { dataCurta } from '../../helpers/dataLocal';
@@ -17,7 +18,7 @@ const props = defineProps({
   inConversation: { type: Boolean, default: false },
 });
 // Seção CASO do painel do lead: Tese, DCB, Origem, Etiquetas (só na conversa) e Contato desde.
-// Tese/DCB/Origem gravam por leads/update (mesmo try/catch do Resumo de antes).
+// Tese/DCB/Origem gravam por useSalvarCampoLead (leads/update; no erro só avisa).
 // Etiquetas gravam SÓ por add/remove do useConversationLabels (uma por vez): a lista
 // visível não tem fase-*/tese-*, e regravá-la apagaria as que movem o funil (A11).
 defineOptions({ name: 'SecaoCaso' });
@@ -29,13 +30,7 @@ const getContact = useMapGetter('contacts/getContact');
 const { accountLabels, savedLabels, activeLabels, onUpdateLabels } =
   useConversationLabels();
 
-const salvar = async payload => {
-  try {
-    await store.dispatch('leads/update', { id: props.lead.id, ...payload });
-  } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-  }
-};
+const salvar = useSalvarCampoLead(() => props.lead);
 const salvarSelect = (key, raw, numerico = true) => {
   const val = raw === '' ? null : raw;
   salvar({ [key]: numerico && val != null ? Number(val) : val });
