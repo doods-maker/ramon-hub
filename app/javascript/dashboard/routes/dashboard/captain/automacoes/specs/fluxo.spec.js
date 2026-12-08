@@ -2,9 +2,14 @@ import {
   adicionarPasso,
   caminhoAceso,
   deVueFlow,
+  DESVIO_RAMO,
   duplicarPasso,
+  ESPACO_Y,
   GATILHOS,
   idDoErro,
+  inserirNaSeta,
+  ladoDaSaida,
+  LARGURA_NO,
   ligar,
   novaChave,
   paraVueFlow,
@@ -65,10 +70,12 @@ const DESENHO = {
   ],
 };
 
+const DESENHO_440 = { largura_no: 440, nos: DESENHO.nos, setas: DESENHO.setas };
+
 describe('conversor desenho ↔ Vue Flow', () => {
   it('salvar e reabrir devolve o mesmo desenho', () => {
-    const { nodes, edges } = paraVueFlow(DESENHO);
-    expect(deVueFlow(nodes, edges)).toEqual(DESENHO);
+    const { nodes, edges } = paraVueFlow(DESENHO_440);
+    expect(deVueFlow(nodes, edges)).toEqual(DESENHO_440);
   });
 
   it('gera nós do tipo passo, gatilho não apagável e setas com id de porta', () => {
@@ -221,7 +228,7 @@ describe('adicionar, duplicar, trocar config', () => {
     const r = adicionarPasso(nodes, edges, { tipo: 'esperar' }, 'n3');
     expect(r.id).toBe('n6');
     const novo = r.nodes.find(n => n.id === 'n6');
-    expect(novo.position).toEqual({ x: -130, y: 440 });
+    expect(novo.position).toEqual({ x: -270, y: 496 });
     expect(novo.data).toEqual({
       tipo: 'esperar',
       config: { quantidade: 1, unidade: 'dias' },
@@ -247,8 +254,8 @@ describe('adicionar, duplicar, trocar config', () => {
       null
     );
     expect(r.nodes.find(n => n.id === r.id).position).toEqual({
-      x: -260,
-      y: 600,
+      x: -540,
+      y: 656,
     });
     expect(r.edges).toBe(edges);
   });
@@ -271,7 +278,7 @@ describe('adicionar, duplicar, trocar config', () => {
     const r = duplicarPasso(nodes, 'n4');
     const copia = r.nodes.find(n => n.id === r.id);
     expect(r.id).toBe('n6');
-    expect(copia.position).toEqual({ x: 170, y: 340 });
+    expect(copia.position).toEqual({ x: 310, y: 340 });
     expect(copia.data).toEqual(nodes.find(n => n.id === 'n4').data);
     expect(copia.data).not.toBe(nodes.find(n => n.id === 'n4').data);
   });
@@ -344,4 +351,140 @@ describe('rotinas prontas', () => {
       'rotina',
     ]);
   });
+});
+
+describe('fluxo salvo com nó de 212 (x × 440/212 só no front)', () => {
+  it('desenho antigo abre com x escalado e y igual', () => {
+    expect(paraVueFlow(DESENHO).nodes.map(n => n.position)).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 140 },
+      { x: -270, y: 300 },
+      { x: 270, y: 300 },
+      { x: -540, y: 460 },
+    ]);
+  });
+  it('desenho novo (largura_no 440) abre como está e salvar devolve igual', () => {
+    const { nodes, edges } = paraVueFlow(DESENHO_440);
+    expect(deVueFlow(nodes, edges)).toEqual(DESENHO_440);
+  });
+  it('salvar grava o marcador e reabrir não escala de novo', () => {
+    const salvo = deVueFlow(...Object.values(paraVueFlow(DESENHO)));
+    expect(salvo.largura_no).toBe(440);
+    expect(paraVueFlow(salvo).nodes[2].position.x).toBe(-270);
+  });
+  it('dois passos lado a lado sem sobreposição a 212 continuam sem sobreposição a 440', () => {
+    const [a, b] = paraVueFlow({
+      nos: [
+        { id: 'a', tipo: 'gatilho', config: {}, posicao: { x: 0, y: 0 } },
+        { id: 'b', tipo: 'parar', config: {}, posicao: { x: 212, y: 0 } },
+      ],
+    }).nodes;
+    expect(b.position.x - a.position.x).toBeGreaterThanOrEqual(LARGURA_NO);
+  });
+});
+
+describe('lado da saída', () => {
+  it('a 1ª saída desce pelo eixo; as outras saem para o lado', () => {
+    expect(ladoDaSaida('nota_privada', {}, 's')).toBe('eixo');
+    expect(ladoDaSaida('se', {}, 'sim')).toBe('eixo');
+    expect(ladoDaSaida('se', {}, 'nao')).toBe('lado');
+    expect(ladoDaSaida('perguntar_ia', {}, 'nao')).toBe('lado');
+    const casos = { casos: [{ chave: 'c1' }, { chave: 'c2' }] };
+    expect(ladoDaSaida('escolha', casos, 'c1')).toBe('eixo');
+    expect(ladoDaSaida('escolha', casos, 'c2')).toBe('lado');
+    expect(ladoDaSaida('escolha', casos, 'outro')).toBe('lado');
+  });
+});
+
+describe('inserir passo numa seta', () => {
+  const linha = () =>
+    paraVueFlow({
+      largura_no: 440,
+      nos: [
+        {
+          id: 'g',
+          tipo: 'gatilho',
+          config: { tipo: 'manual' },
+          posicao: { x: 0, y: 0 },
+        },
+        {
+          id: 'n2',
+          tipo: 'nota_privada',
+          config: { texto: 'a' },
+          posicao: { x: 0, y: 196 },
+        },
+        { id: 'n3', tipo: 'parar', config: {}, posicao: { x: 0, y: 392 } },
+      ],
+      setas: [
+        { de: 'g', saida: 's', para: 'n2' },
+        { de: 'n2', saida: 's', para: 'n3' },
+      ],
+    });
+  it('A→B vira A→N→B; N fica no lugar de B e o resto desce 196', () => {
+    const { nodes, edges } = linha();
+    const r = inserirNaSeta(nodes, edges, { tipo: 'esperar' }, 'g:s');
+    expect(r.id).toBe('n4');
+    const pos = Object.fromEntries(r.nodes.map(n => [n.id, n.position.y]));
+    expect(pos).toEqual({ g: 0, n2: 392, n3: 588, n4: 196 });
+    expect(r.edges.map(e => e.id).sort()).toEqual(['g:s', 'n2:s', 'n4:s']);
+    expect(r.edges.find(e => e.id === 'g:s').target).toBe('n4');
+    expect(r.edges.find(e => e.id === 'n4:s').target).toBe('n2');
+  });
+  it('não insere passo sem saída no meio, nem em seta que não existe', () => {
+    const { nodes, edges } = linha();
+    expect(inserirNaSeta(nodes, edges, { tipo: 'parar' }, 'g:s')).toBeNull();
+    expect(inserirNaSeta(nodes, edges, { tipo: 'webhook' }, 'g:s')).toBeNull();
+    expect(inserirNaSeta(nodes, edges, { tipo: 'esperar' }, 'x:s')).toBeNull();
+  });
+});
+
+it('saída lateral livre: o passo entra à direita (x + 472), centrado no meio do pai', () => {
+  const { nodes, edges } = paraVueFlow({
+    largura_no: 440,
+    nos: [
+      { id: 'g', tipo: 'gatilho', config: {}, posicao: { x: 0, y: 0 } },
+      {
+        id: 'n2',
+        tipo: 'se',
+        config: { condicoes: [] },
+        posicao: { x: 0, y: ESPACO_Y },
+      },
+      { id: 'n3', tipo: 'parar', config: {}, posicao: { x: 0, y: 392 } },
+    ],
+    setas: [
+      { de: 'g', saida: 's', para: 'n2' },
+      { de: 'n2', saida: 'sim', para: 'n3' },
+    ],
+  });
+  const r = adicionarPasso(nodes, edges, { tipo: 'parar' }, 'n2');
+  expect(r.nodes.find(n => n.id === r.id).position).toEqual({
+    x: DESVIO_RAMO,
+    y: 207,
+  });
+  expect(r.edges).toContainEqual(
+    expect.objectContaining({ id: 'n2:nao', target: r.id })
+  );
+});
+
+it('escolha: as saídas laterais empilham a 82, centradas no meio do pai', () => {
+  const casos = [{ chave: 'c1' }, { chave: 'c2' }, { chave: 'c3' }];
+  const { nodes, edges } = paraVueFlow({
+    largura_no: 440,
+    nos: [
+      {
+        id: 'e',
+        tipo: 'escolha',
+        config: { campo: 'origem', casos },
+        posicao: { x: 0, y: 0 },
+      },
+      { id: 'a', tipo: 'parar', config: {}, posicao: { x: 0, y: 196 } },
+      { id: 'b', tipo: 'parar', config: {}, posicao: { x: 472, y: -71 } },
+    ],
+    setas: [
+      { de: 'e', saida: 'c1', para: 'a' },
+      { de: 'e', saida: 'c2', para: 'b' },
+    ],
+  });
+  const r = adicionarPasso(nodes, edges, { tipo: 'parar' }, 'e');
+  expect(r.nodes.find(n => n.id === r.id).position).toEqual({ x: 472, y: 11 });
 });

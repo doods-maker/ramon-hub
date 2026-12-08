@@ -400,28 +400,48 @@ export const novaChave = casos =>
 export const proximoId = nodes =>
   `n${Math.max(0, ...nodes.map(n => numero(n.id))) + 1}`;
 
-export const paraVueFlow = ({ nos = [], setas = [] } = {}) => ({
-  nodes: nos.map(no => ({
-    id: no.id,
-    type: 'passo',
-    position: { x: no.posicao?.x ?? 0, y: no.posicao?.y ?? 0 },
-    data: { tipo: no.tipo, config: no.config ?? {} },
-    deletable: no.tipo !== 'gatilho',
-  })),
-  edges: setas.map(seta => ({
-    id: idSeta(seta.de, seta.saida),
-    source: seta.de,
-    sourceHandle: seta.saida,
-    target: seta.para,
-    targetHandle: 'e',
-  })),
-});
+// Medidas do nó (mockup): nó 440, ramo compacto 204, +32 de stub/tique até o ramo.
+export const LARGURA_NO = 440;
+export const LARGURA_NO_ANTIGA = 212;
+export const LARGURA_RAMO = 204;
+export const DESVIO_RAMO = LARGURA_NO + 32;
+export const ESPACO_Y = 196; // nó mais alto (mensagem 118) + conector 56 + rótulo 22
+export const ESPACO_RAMO = 82; // nó compacto 54 + 28
+
+// prompt 6.4: x × 440/212 só no front; o próximo save grava escalado, sem migração
+export const paraVueFlow = ({
+  nos = [],
+  setas = [],
+  largura_no: largura,
+} = {}) => {
+  const k = largura === LARGURA_NO ? 1 : LARGURA_NO / LARGURA_NO_ANTIGA;
+  return {
+    nodes: nos.map(no => ({
+      id: no.id,
+      type: 'passo',
+      position: {
+        x: Math.round((no.posicao?.x ?? 0) * k),
+        y: no.posicao?.y ?? 0,
+      },
+      data: { tipo: no.tipo, config: no.config ?? {} },
+      deletable: no.tipo !== 'gatilho',
+    })),
+    edges: setas.map(seta => ({
+      id: idSeta(seta.de, seta.saida),
+      source: seta.de,
+      sourceHandle: seta.saida,
+      target: seta.para,
+      targetHandle: 'e',
+    })),
+  };
+};
 
 export const deVueFlow = (nodes, edges) => {
   const saidas = Object.fromEntries(
     nodes.map(n => [n.id, saidasDe(n.data.tipo, n.data.config)])
   );
   return {
+    largura_no: LARGURA_NO,
     nos: nodes.map(n => ({
       id: n.id,
       tipo: n.data.tipo,
@@ -468,34 +488,42 @@ export const ligar = (edges, { source, sourceHandle, target }) => {
   ];
 };
 
-const ESPACO_Y = 140;
+// 'eixo' = a 1ª saída (desce pelo eixo); as demais saem para o lado
+export const ladoDaSaida = (tipo, config, saida) =>
+  saidasDe(tipo, config)[0] === saida ? 'eixo' : 'lado';
 
-export const adicionarPasso = (
-  nodes,
-  edges,
-  { tipo, config },
-  selecionadoId
-) => {
-  const id = proximoId(nodes);
+const novoNo = (nodes, { tipo, config }, position) => ({
+  id: proximoId(nodes),
+  type: 'passo',
+  position,
+  data: { tipo, config: config ? copia(config) : configInicial(tipo) },
+  deletable: true,
+});
+
+export const adicionarPasso = (nodes, edges, item, selecionadoId) => {
   const pai = nodes.find(n => n.id === selecionadoId);
   const base =
     pai ||
     nodes.reduce((a, n) => (n.position.y > a.position.y ? n : a), nodes[0]);
-  const no = {
-    id,
-    type: 'passo',
-    // quadro vazio (sem nem o gatilho): entra na origem
-    position: base
-      ? { x: base.position.x, y: base.position.y + ESPACO_Y }
-      : { x: 0, y: 0 },
-    data: { tipo, config: config ? copia(config) : configInicial(tipo) },
-    deletable: true,
-  };
-  const livre =
-    pai &&
-    saidasDe(pai.data.tipo, pai.data.config).find(
-      s => !edges.some(e => e.source === pai.id && e.sourceHandle === s)
-    );
+  const saidas = pai ? saidasDe(pai.data.tipo, pai.data.config) : [];
+  const livre = saidas.find(
+    s => !edges.some(e => e.source === pai.id && e.sourceHandle === s)
+  );
+  let position = { x: 0, y: 0 }; // quadro vazio (sem nem o gatilho): entra na origem
+  if (base) position = { x: base.position.x, y: base.position.y + ESPACO_Y };
+  if (livre && ladoDaSaida(pai.data.tipo, pai.data.config, livre) === 'lado') {
+    const laterais = saidas.slice(1);
+    const k = laterais.length;
+    position = {
+      x: pai.position.x + DESVIO_RAMO,
+      y:
+        pai.position.y +
+        38 -
+        (k * 54 + (k - 1) * 28) / 2 +
+        laterais.indexOf(livre) * ESPACO_RAMO,
+    };
+  }
+  const no = novoNo(nodes, item, position);
   return {
     nodes: [...nodes, no],
     edges: livre
@@ -505,12 +533,48 @@ export const adicionarPasso = (
             id: idSeta(pai.id, livre),
             source: pai.id,
             sourceHandle: livre,
-            target: id,
+            target: no.id,
             targetHandle: 'e',
           },
         ]
       : edges,
-    id,
+    id: no.id,
+  };
+};
+
+// Seta A→B vira A→N (mesma porta) + N→B (1ª saída de N); N entra no lugar de B.
+// ponytail: desce tudo que B alcança; ramo que reencontra o eixo desce junto (aceito)
+export const inserirNaSeta = (nodes, edges, item, setaId) => {
+  const seta = edges.find(e => e.id === setaId);
+  const alvo = seta && nodes.find(n => n.id === seta.target);
+  if (!alvo) return null;
+  const config = item.config ?? configInicial(item.tipo);
+  const saida = saidasDe(item.tipo, config)[0];
+  if (!saida) return null;
+  const no = novoNo(nodes, item, { ...alvo.position });
+  const descem = alcancaveis(deVueFlow(nodes, edges).setas, alvo.id);
+  const aresta = (source, sourceHandle, target) => ({
+    id: idSeta(source, sourceHandle),
+    source,
+    sourceHandle,
+    target,
+    targetHandle: 'e',
+  });
+  return {
+    nodes: [
+      ...nodes.map(n =>
+        descem.has(n.id)
+          ? { ...n, position: { ...n.position, y: n.position.y + ESPACO_Y } }
+          : n
+      ),
+      no,
+    ],
+    edges: [
+      ...edges.filter(e => e.id !== setaId),
+      { ...seta, target: no.id },
+      aresta(no.id, saida, alvo.id),
+    ],
+    id: no.id,
   };
 };
 
