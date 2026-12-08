@@ -1,6 +1,30 @@
 {
   "RAMON": {
     "NOTA_PRIVADA_ROTULO": "Private note",
+    "CAIXA": {
+      "TIPO": "Reply type",
+      "RESPONDER": "Reply",
+      "PLACEHOLDER": "Write to {nome}…  Type / for canned replies",
+      "PLACEHOLDER_SEM_NOME": "Write a message…  Type / for canned replies",
+      "PLACEHOLDER_NOTA": "Note for the team only — use @ to mention",
+      "COPILOTO": "Copilot: suggest a reply",
+      "COPILOTO_DICA": "Suggest a reply",
+      "AMPLIAR": "Expand the reply box",
+      "AMPLIAR_DICA": "Expand",
+      "MODELOS": "WhatsApp templates",
+      "MAIS": "More options: signature, quote",
+      "ANDAMENTO": "Progress",
+      "MENCIONAR": "Mention",
+      "MENCIONAR_ARIA": "Mention someone on the team",
+      "MENCAO_RODAPE": "↑↓ choose · Enter mentions",
+      "SO_EQUIPE": "Only the team sees it",
+      "ENVIAR": "Send",
+      "SALVAR_NOTA": "Save note",
+      "MANTER_IA_ROTULO": "Keep the AI",
+      "MANTER_IA_ARIA": "Keep the AI handling: the message you send now goes out without removing the AI",
+      "MANTER_IA_DICA": "The message you send now goes out without removing the AI",
+      "MANTER_IA_LIGADO": "On · applies to this message only"
+    },
     "ANDAMENTO": {
       "BOTAO": "Case progress",
       "SEM_PROCESSO": "Could not find a case for this client in ADVBOX.",

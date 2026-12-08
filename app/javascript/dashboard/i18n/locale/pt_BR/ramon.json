@@ -1,6 +1,30 @@
 {
   "RAMON": {
     "NOTA_PRIVADA_ROTULO": "Nota privada",
+    "CAIXA": {
+      "TIPO": "Tipo de resposta",
+      "RESPONDER": "Responder",
+      "PLACEHOLDER": "Escreva para {nome}…  Digite / para respostas prontas",
+      "PLACEHOLDER_SEM_NOME": "Escreva uma mensagem…  Digite / para respostas prontas",
+      "PLACEHOLDER_NOTA": "Nota só para a equipe — use @ para mencionar",
+      "COPILOTO": "Copiloto: sugerir resposta",
+      "COPILOTO_DICA": "Sugerir resposta",
+      "AMPLIAR": "Ampliar a caixa de resposta",
+      "AMPLIAR_DICA": "Ampliar",
+      "MODELOS": "Modelos do WhatsApp",
+      "MAIS": "Mais opções: assinatura, citar",
+      "ANDAMENTO": "Andamento",
+      "MENCIONAR": "Mencionar",
+      "MENCIONAR_ARIA": "Mencionar alguém da equipe",
+      "MENCAO_RODAPE": "↑↓ escolhe · Enter menciona",
+      "SO_EQUIPE": "Só a equipe vê",
+      "ENVIAR": "Enviar",
+      "SALVAR_NOTA": "Salvar nota",
+      "MANTER_IA_ROTULO": "Manter a IA",
+      "MANTER_IA_ARIA": "Manter a IA atendendo: a mensagem que você envia agora sai sem tirar a IA",
+      "MANTER_IA_DICA": "A mensagem que você envia agora sai sem tirar a IA",
+      "MANTER_IA_LIGADO": "Ligado · vale só para esta mensagem"
+    },
     "ANDAMENTO": {
       "BOTAO": "Andamento do processo",
       "SEM_PROCESSO": "Não achei processo deste cliente no ADVBOX.",
