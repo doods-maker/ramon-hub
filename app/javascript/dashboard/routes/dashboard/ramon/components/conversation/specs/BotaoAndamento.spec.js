@@ -25,11 +25,12 @@ const DialogStub = {
   template: '<div><slot /></div>',
   methods: { open() {}, close() {} },
 };
-const mountBotao = () =>
+const mountBotao = (props = {}) =>
   mount(BotaoAndamento, {
+    props,
     global: {
       mocks: { $t: k => k },
-      stubs: { Dialog: DialogStub },
+      stubs: { Dialog: DialogStub, NextButton: false },
     },
   });
 
@@ -42,6 +43,29 @@ describe('BotaoAndamento', () => {
   it('não aparece fora da caixa do escritório', () => {
     portaria.value = false;
     expect(mountBotao().find('[data-testid="botao-andamento"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('comRotulo: "Andamento" com file-search, depois do divisor', () => {
+    const w = mountBotao({ comRotulo: true });
+    const botao = w.find('[data-testid="botao-andamento"]');
+    expect(botao.text()).toContain('RAMON.CAIXA.ANDAMENTO');
+    expect(botao.find('.i-lucide-file-search').exists()).toBe(true);
+    expect(w.html().indexOf('caixa-divisor')).toBeLessThan(
+      w.html().indexOf('botao-andamento')
+    );
+  });
+
+  it('sem comRotulo: só o ícone', () => {
+    expect(mountBotao().find('[data-testid="botao-andamento"]').text()).toBe(
+      ''
+    );
+  });
+
+  it('fora da caixa do escritório: nem divisor', () => {
+    portaria.value = false;
+    expect(mountBotao().find('[data-testid="caixa-divisor"]').exists()).toBe(
       false
     );
   });

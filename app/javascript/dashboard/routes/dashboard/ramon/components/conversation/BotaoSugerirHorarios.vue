@@ -7,6 +7,9 @@ import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import LeadsAPI from 'dashboard/api/leads';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { CAIXA_ACAO, CAIXA_ICONE } from '../../helpers/ui';
+
+defineProps({ comRotulo: { type: Boolean, default: false } });
 
 // "Sugerir horários" na caixa de resposta: rascunho com os horários livres do Closer do lead.
 // Só aparece quando a conversa tem lead; quem revisa e envia é a pessoa.
@@ -49,15 +52,27 @@ const sugerir = async () => {
 
 <!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
-  <NextButton
-    v-if="lead"
-    v-tooltip.top-end="$t('RAMON.AGENDA.SUGERIR_HORARIOS')"
-    data-testid="sugerir-horarios"
-    icon="i-lucide-calendar-clock"
-    slate
-    faded
-    sm
-    :is-loading="loading"
-    @click="sugerir"
-  />
+  <div v-if="lead" class="contents">
+    <span
+      data-testid="caixa-divisor"
+      aria-hidden="true"
+      class="mx-1 h-4 w-px bg-n-weak"
+    />
+    <NextButton
+      v-tooltip.top-end="$t('RAMON.AGENDA.SUGERIR_HORARIOS')"
+      data-testid="sugerir-horarios"
+      ghost
+      slate
+      sm
+      :class="comRotulo ? CAIXA_ACAO : CAIXA_ICONE"
+      :label="comRotulo ? t('RAMON.AGENDA.SUGERIR_HORARIOS') : undefined"
+      :aria-label="t('RAMON.AGENDA.SUGERIR_HORARIOS')"
+      :is-loading="loading"
+      @click="sugerir"
+    >
+      <template #icon>
+        <span class="i-lucide-calendar-clock size-4 text-n-slate-10" />
+      </template>
+    </NextButton>
+  </div>
 </template>

@@ -7,6 +7,9 @@ import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import AndamentoAPI from 'dashboard/api/ramonAndamento';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { CAIXA_ACAO, CAIXA_ICONE } from '../../helpers/ui';
+
+defineProps({ comRotulo: { type: Boolean, default: false } });
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
 // "Andamento do processo" na caixa de escrever da caixa do escritório: põe no editor o texto
@@ -106,16 +109,27 @@ watch(termo, valor => {
 <!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
   <div v-if="escritorio" class="contents">
+    <span
+      data-testid="caixa-divisor"
+      aria-hidden="true"
+      class="mx-1 h-4 w-px bg-n-weak"
+    />
     <NextButton
       v-tooltip.top-end="t('RAMON.ANDAMENTO.BOTAO')"
       data-testid="botao-andamento"
-      icon="i-lucide-scale"
+      ghost
       slate
-      faded
       sm
+      :class="comRotulo ? CAIXA_ACAO : CAIXA_ICONE"
+      :label="comRotulo ? t('RAMON.CAIXA.ANDAMENTO') : undefined"
+      :aria-label="t('RAMON.CAIXA.ANDAMENTO')"
       :is-loading="loading"
       @click="iniciar"
-    />
+    >
+      <template #icon>
+        <span class="i-lucide-file-search size-4 text-n-slate-10" />
+      </template>
+    </NextButton>
     <Dialog
       ref="dialogRef"
       :title="t('RAMON.ANDAMENTO.ESCOLHER_TITULO')"
