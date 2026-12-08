@@ -7,6 +7,7 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import LeadsAPI from 'dashboard/api/leads';
 import { formatBrl, parseBrlInput } from '../../helpers/currency';
 import { formatCpf, stripCpf } from '../../helpers/cpf';
+import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { SECAO, TITULO, CAMPO, SELECT, TOM, AVISO } from '../../helpers/ui';
 
@@ -19,7 +20,6 @@ const props = defineProps({ lead: { type: Object, required: true } });
 const store = useStore();
 const { t } = useI18n();
 const stages = useMapGetter('leadConfig/getStages');
-const priorities = useMapGetter('leadConfig/getPriorities');
 const lostReasons = useMapGetter('leadConfig/getLostReasons');
 
 // Motivo da perda só aparece quando o lead está numa etapa marcada como perda.
@@ -246,20 +246,15 @@ const toggleConsent = () =>
       $t('RAMON.DRAWER.PRIORITY')
     }}</label>
     <select
-      :value="lead.lead_priority_id"
+      :value="lead.priority || ''"
+      data-testid="lead-priority"
       class="!mb-3"
       :class="SELECT"
-      @change="
-        e =>
-          saveSelect(
-            'lead_priority_id',
-            e.target.value ? Number(e.target.value) : null
-          )
-      "
+      @change="e => saveSelect('priority', e.target.value)"
     >
       <option value="">—</option>
-      <option v-for="p in priorities" :key="p.id" :value="p.id">
-        {{ p.name }}
+      <option v-for="p in PRIORIDADES" :key="p" :value="p">
+        {{ $t(chavePrioridade(p)) }}
       </option>
     </select>
 

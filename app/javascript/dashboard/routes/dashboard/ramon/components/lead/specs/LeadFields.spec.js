@@ -18,7 +18,7 @@ const lead = {
   value: 100,
   source: 'ig',
   notes: 'x',
-  lead_priority_id: null,
+  priority: null,
   sdr_id: null,
   closer_id: null,
   contact_name: 'Ana',
@@ -41,7 +41,6 @@ const build = (updateSpy = vi.fn()) =>
             { id: 2, name: 'Fechado', is_won: true },
             { id: 3, name: 'Perdido', is_lost: true },
           ],
-          getPriorities: () => [],
           getLostReasons: () => [],
         },
       },
@@ -66,6 +65,29 @@ describe('LeadFields.vue', () => {
       id: 3,
       name: 'Ana Maria',
     });
+  });
+
+  it('prioridade: 4 opções fixas e grava priority', async () => {
+    const update = vi.fn();
+    const wrapper = mountFields(update);
+    const select = wrapper.find('[data-testid="lead-priority"]');
+    expect(select.findAll('option').map(o => o.element.value)).toEqual([
+      '',
+      'urgent',
+      'high',
+      'medium',
+      'low',
+    ]);
+    await select.setValue('high');
+    expect(update).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ priority: 'high' })
+    );
+    await select.setValue('');
+    expect(update).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ priority: null })
+    );
   });
 
   it('does not save a text field on blur when unchanged', async () => {
