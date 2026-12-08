@@ -1,6 +1,12 @@
 {
   "RAMON": {
     "NOTA_PRIVADA_ROTULO": "Private note",
+    "FIO": {
+      "NAO_ENVIADA": "Not sent",
+      "TENTAR_DE_NOVO": "Try again",
+      "IA": "AI",
+      "CARREGANDO": "Loading conversation"
+    },
     "CAIXA": {
       "TIPO": "Reply type",
       "RESPONDER": "Reply",

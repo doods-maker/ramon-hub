@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import Message from '../Message.vue';
 import MessageMeta from '../MessageMeta.vue';
+import MessageError from '../MessageError.vue';
 import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conversation/AvatarDaMensagem.vue';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { emitter } from 'shared/helpers/mitt';
@@ -614,6 +615,22 @@ describe('Message na caixa Equipe', () => {
       const w = montar({ ...cliente, messageType: 2, content: 'Reaberta' });
       expect(container(w)).toContain('mb-3');
       expect(container(w)).not.toContain('mb-4');
+    });
+    it('falhou sem motivo do canal: a linha de falha fica no lugar da hora', () => {
+      const w = montar({ ...cliente, ...minha, status: 'failed' });
+      expect(w.findComponent(MessageError).exists()).toBe(true);
+      expect(w.findComponent(MessageMeta).exists()).toBe(false);
+    });
+    it('falhou com motivo do canal: 4 abaixo, sem o gap-y-2 de hoje', () => {
+      const w = montar({
+        ...cliente,
+        ...minha,
+        contentAttributes: { externalError: 'Janela de 24 h fechada' },
+      });
+      expect(w.findComponent(MessageError).props('error')).toBe(
+        'Janela de 24 h fechada'
+      );
+      expect(w.find('.grid').classes()).not.toContain('gap-y-2');
     });
   });
 });

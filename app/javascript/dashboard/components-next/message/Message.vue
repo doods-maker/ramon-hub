@@ -762,7 +762,6 @@ provideMessageContext({
       :class="[
         gridClass,
         {
-          'gap-y-2': contentAttributes.externalError,
           'w-full': variant === MESSAGE_VARIANTS.EMAIL,
           // FORK(ramon): âncora da barra de reações; o tabindex abre a barra no toque
           'relative outline-none group/equipe': isEquipe,
@@ -832,8 +831,8 @@ provideMessageContext({
           :class="{ 'justify-end': orientation === ORIENTATION.RIGHT }"
         />
         <MessageError
-          v-if="contentAttributes.externalError"
-          :error="contentAttributes.externalError"
+          v-if="falhou"
+          :error="contentAttributes.externalError || ''"
           @retry="emit('retry')"
         />
         <PilotoCarimbo v-if="contentAttributes.ramonPiloto" />
