@@ -139,8 +139,6 @@ export const RASTRO_CHECK =
   'i-lucide-check size-3 shrink-0 text-[rgb(var(--ramon-ia-check))]';
 export const RASTRO_SPINNER =
   'size-3 shrink-0 rounded-full border-2 border-solid border-n-sunken border-t-n-brand animate-spin [animation-duration:var(--ramon-spin)]';
-export const RASTRO_ADVBOX =
-  '!bg-n-card ring-1 ring-inset ring-n-strong !text-[9px]';
 // O CartaoProcesso do fio já põe w-full max-w-[440px] mx-auto; aqui só a margem vertical.
 export const RASTRO_CARTAO = 'mt-4 mb-1';
 

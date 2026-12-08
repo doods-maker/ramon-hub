@@ -14,7 +14,8 @@ const props = defineProps({
   tipo: {
     type: String,
     default: 'pessoa',
-    validator: v => ['pessoa', 'ia', 'integracao'].includes(v),
+    validator: v =>
+      ['pessoa', 'ia', 'integracao', 'integracao-evento'].includes(v),
   },
 });
 
@@ -52,6 +53,14 @@ const TIPO = {
   pessoa: 'ramon-avatar-iniciais rounded-full',
   ia: AVATAR_IA,
   integracao: 'rounded-[25%] bg-n-sunken text-n-slate-12',
+  // Ícone da integração na linha de evento do fio: cartão com contorno (ia.html:41).
+  'integracao-evento':
+    'rounded-[25%] bg-n-card text-n-slate-12 ring-1 ring-inset ring-n-strong',
+};
+const LETRA = {
+  integracao: LETRA_INTEGRACAO,
+  // ponytail: a linha de evento só usa 16 (letra 9 do ia.html:41); outro lado → completar o mapa.
+  'integracao-evento': { 16: 'text-[9px]' },
 };
 const PARTICULA = /^(de|da|do|das|dos|e|dr|dra|sr|sra)\.?$/i;
 
@@ -77,15 +86,13 @@ const iniciais = computed(() => {
 });
 
 const texto = computed(() =>
-  props.tipo === 'integracao' ? iniciais.value[0] : iniciais.value
+  props.tipo.startsWith('integracao') ? iniciais.value[0] : iniciais.value
 );
 
 const classes = computed(() => [
   'inline-grid shrink-0 select-none place-items-center font-semibold leading-none tracking-[-0.01em]',
   CAIXA[props.tamanho],
-  props.tipo === 'integracao'
-    ? LETRA_INTEGRACAO[props.tamanho]
-    : LETRA_PESSOA[props.tamanho],
+  (LETRA[props.tipo] || LETRA_PESSOA)[props.tamanho],
   TIPO[props.tipo],
 ]);
 </script>

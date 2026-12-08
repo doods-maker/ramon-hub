@@ -225,7 +225,7 @@ describe('rastro da IA', () => {
     );
     expect(w.find('[data-testid="rastro-spinner"]').exists()).toBe(false);
     expect(w.findComponent(AvatarIniciais).props()).toMatchObject({
-      tipo: 'integracao',
+      tipo: 'integracao-evento',
       tamanho: 16,
       nome: 'RAMON.RASTRO.ADVBOX',
     });
@@ -264,6 +264,20 @@ describe('rastro da IA', () => {
     );
     expect(w.find('[data-testid="evento-ok"]').exists()).toBe(false);
     expect(w.findComponent({ name: 'CartaoProcesso' }).exists()).toBe(false);
+  });
+
+  it('tool_advbox falhou: ícone do ADVBOX (variante da linha de evento), não o da IA', () => {
+    const w = mountRamonEvent(
+      { ramonEvent: 'tool_advbox', estado: 'falhou' },
+      { content: 'O ADVBOX não respondeu', createdAt: AGORA }
+    );
+    expect(w.findComponent(AvatarIniciais).props()).toMatchObject({
+      tipo: 'integracao-evento',
+      tamanho: 16,
+    });
+    expect(w.findComponent(AvatarIniciais).classes()).toContain('bg-n-card');
+    expect(w.findComponent(AvatarDaMensagem).exists()).toBe(false);
+    expect(w.find('[data-testid="rastro-spinner"]').exists()).toBe(false);
   });
 
   it('tool_advbox ok sem processo: check e sem cartão', () => {

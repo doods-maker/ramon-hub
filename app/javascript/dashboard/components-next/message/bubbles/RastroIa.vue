@@ -6,7 +6,6 @@ import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conver
 import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
 import CartaoProcesso from 'dashboard/routes/dashboard/ramon/components/conversation/CartaoProcesso.vue';
 import {
-  RASTRO_ADVBOX,
   RASTRO_CARTAO,
   RASTRO_CHECK,
   RASTRO_LINHA,
@@ -28,6 +27,8 @@ const girando = computed(
     Date.now() / 1000 - unref(createdAt) <= SPINNER_PRESO_S
 );
 const ehAdvbox = computed(() => tipo.value === 'tool_advbox');
+// Fora do ok (falhou ou spinner preso) o ícone é o do ADVBOX; no ok, o da IA (A1).
+const iconeAdvbox = computed(() => ehAdvbox.value && estado.value !== 'ok');
 const mostraCartao = computed(
   () => ehAdvbox.value && estado.value === 'ok' && !!attrs.value.processo
 );
@@ -47,11 +48,10 @@ const mostraCartao = computed(
         aria-hidden="true"
       />
       <AvatarIniciais
-        v-else-if="ehAdvbox && estado !== 'ok'"
-        tipo="integracao"
+        v-else-if="iconeAdvbox"
+        tipo="integracao-evento"
         :tamanho="16"
         :nome="t('RAMON.RASTRO.ADVBOX')"
-        :class="RASTRO_ADVBOX"
         aria-hidden="true"
       />
       <AvatarDaMensagem v-else tipo="ia" :tamanho="16" aria-hidden="true" />
