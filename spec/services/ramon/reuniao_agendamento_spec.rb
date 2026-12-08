@@ -4,7 +4,6 @@ RSpec.describe Ramon::ReuniaoAgendamento do
   # A conta seeda o funil no after_create (Leads::SeedDefaultConfigService).
   let(:account) { create(:account) }
   let(:novo) { account.lead_stages.order(:position).first }
-  let(:agendada) { account.lead_stages.find_by!(label: 'fase-reuniao-agendada') }
   let(:lead) { create(:lead, account: account, lead_stage: novo, name: 'João Pereira') }
   let(:user) { create(:user, account: account, role: :agent) }
   let(:starts_at) { Time.zone.parse('2026-07-15T14:00:00Z') }
@@ -38,7 +37,7 @@ RSpec.describe Ramon::ReuniaoAgendamento do
     end
   end
 
-  it 'cria a tarefa de reunião, a atividade e anda o lead pra Reunião agendada', :aggregate_failures do
+  it 'cria a tarefa de reunião e a atividade, e a etapa não muda (reunião é compromisso)', :aggregate_failures do
     agendar
 
     task = lead.lead_tasks.find_by!(kind: 'meeting')
@@ -46,7 +45,7 @@ RSpec.describe Ramon::ReuniaoAgendamento do
     expect(task.due_at).to eq starts_at
     expect(task.user).to eq user
     expect(lead.lead_activities.find_by!(kind: 'meeting_scheduled').to_value).to eq 'Primeiro Atendimento em 15/07/2026 11:00'
-    expect(lead.reload.lead_stage).to eq agendada
+    expect(lead.reload.lead_stage).to eq novo
   end
 
   it 'marcar e cancelar disparam os fluxos de reunião' do
@@ -62,12 +61,13 @@ RSpec.describe Ramon::ReuniaoAgendamento do
     expect(lead.lead_tasks.find_by!(kind: 'meeting').title).to eq 'Reunião Cal.com: Primeiro Atendimento'
   end
 
-  it 'nunca regride a etapa de quem já passou de Reunião agendada' do
-    negociacao = account.lead_stages.find_by!(label: 'fase-negociacao')
-    lead.update!(lead_stage: negociacao)
-
+  it 'marca reunião: Closer atribuído e etapa igual', :aggregate_failures do
+    closer = create(:user, account: account, role: :agent)
+    create(:team_member, team: create(:team, account: account, name: 'closer'), user: closer)
+    qualificacao = account.lead_stages.find_by!(label: 'fase-qualificacao')
+    lead.update!(lead_stage: qualificacao)
     agendar
-    expect(lead.reload.lead_stage).to eq negociacao
+    expect(lead.reload).to have_attributes(closer: closer, lead_stage: qualificacao)
   end
 
   it 'lead em Assinatura que marca reunião continua em Assinatura' do
@@ -296,11 +296,11 @@ RSpec.describe Ramon::ReuniaoAgendamento do
         .with('reuniao_cancelada', lead, hash_including('evento' => 'cancelada', 'tarefa_ids' => [task.id]))
     end
 
-    it 'chave desligada: um fluxo comum em reunião marcada dispara 1 vez, depois dos efeitos (vê a etapa já movida)' do
+    it 'chave desligada: um fluxo comum em reunião marcada dispara 1 vez, depois dos efeitos' do
       comum = fluxo_publicado(account, grafo_linear({ 'tipo' => 'reuniao_marcada' }, ['parar', {}]))
       agendar
       expect(comum.execucoes.map { |e| [e.ensaio, e.contexto['etapa_inicial_id'], e.contexto['gatilho'].key?('assumido')] })
-        .to eq([[false, agendada.id, false]])
+        .to eq([[false, novo.id, false]])
     end
 
     it 'o sino do código deixa rastro (Redis) para a comparação: marcada, remarcada e cancelada' do

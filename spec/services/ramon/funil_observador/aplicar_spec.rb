@@ -175,15 +175,14 @@ RSpec.describe Ramon::FunilObservador::Aplicar do
 
     before { ligar('reuniao_ia') }
 
-    it 'data futura vira tarefa de reunião, etapa Reunião agendada e desfazer com a tarefa' do
+    it 'data futura vira tarefa de reunião, a etapa fica e o desfazer leva só a tarefa' do
       aplicar(decisao)
 
       tarefa = lead.lead_tasks.find_by!(kind: 'meeting')
       expect(tarefa.due_at).to eq(inicio)
-      expect(lead.reload.lead_stage.label).to eq('fase-reuniao-agendada')
+      expect(lead.reload.lead_stage.label).to eq('fase-novo')
       expect(FunilAcao.last).to have_attributes(peca: 'reuniao_ia', acao: 'marcar_reuniao', motivo: 'quinta às 14h está ótimo')
-      expect(FunilAcao.last.desfazer).to eq('task_id' => tarefa.id, 'etapa_id' => account.lead_stages.find_by(label: 'fase-novo').id,
-                                            'etapa_produzida_id' => lead.lead_stage_id)
+      expect(FunilAcao.last.desfazer).to eq('task_id' => tarefa.id)
     end
 
     it 'horário ocupado pula: sem tarefa nem FunilAcao, com rastro no histórico (uma vez só)', :aggregate_failures do

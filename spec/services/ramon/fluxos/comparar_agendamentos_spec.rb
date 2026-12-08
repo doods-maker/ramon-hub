@@ -36,10 +36,10 @@ RSpec.describe Ramon::Fluxos::CompararAgendamentos do
   it 'o que só um dos lados fez aparece na linha (e não bate)' do
     marcar
     ensaio = FluxoExecucao.where(fluxo: Ramon::Fluxos::Reunioes.fluxo(account, 'reuniao_marcada')).last
-    ensaio.update!(trilha: ensaio.trilha.reject { |t| t['tipo'] == 'mover_etapa' })
+    ensaio.update!(trilha: ensaio.trilha.reject { |t| t['tipo'] == 'criar_tarefa' })
     linha = comparar.linhas.first
     expect(linha[:situacao]).to eq('diferente')
-    expect(linha[:so_no_codigo]).to contain_exactly(a_string_starting_with('mover para '))
+    expect(linha[:so_no_codigo]).to contain_exactly(a_string_starting_with('tarefa "Primeiro Atendimento" para '))
     expect(comparar.relatorio).to include('Resultado: NÃO BATEU')
   end
 

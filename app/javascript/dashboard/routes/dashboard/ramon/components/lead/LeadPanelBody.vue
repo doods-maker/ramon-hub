@@ -381,7 +381,7 @@ const confirmLostStage = async ({ lostReason }) => {
   if (!(await troca.confirmarPerda({ lostReason }))) volta();
 };
 
-// ----- + Tarefa: form inline. Tipo Reunião = no backend: etapa,
+// ----- + Tarefa: form inline. Tipo Reunião = no backend:
 // Closer, Google (rascunho de confirmação, lembretes internos) -----
 const TASK_KINDS = [
   { kind: 'follow_up', id: 'task', label: 'KIND_TASK' },

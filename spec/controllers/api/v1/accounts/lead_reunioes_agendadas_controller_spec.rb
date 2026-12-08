@@ -22,12 +22,11 @@ RSpec.describe 'Lead Reunião Agendada API', type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
-  it 'marca a reunião pelo painel e devolve o lead já em Reunião agendada', :aggregate_failures do
+  it 'marca a reunião pelo painel e devolve o lead na mesma etapa', :aggregate_failures do
     agendar(starts_at: starts_at.iso8601, title: 'Reunião com João')
 
     expect(response).to have_http_status(:success)
-    agendada = account.lead_stages.find_by!(label: 'fase-reuniao-agendada')
-    expect(response.parsed_body['lead_stage_id']).to eq agendada.id
+    expect(response.parsed_body['lead_stage_id']).to eq lead.lead_stage_id
     task = lead.lead_tasks.find_by!(kind: 'meeting')
     expect(task.title).to eq 'Reunião com João'
     expect(task.due_at).to eq starts_at

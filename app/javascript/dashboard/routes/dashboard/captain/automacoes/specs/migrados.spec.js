@@ -40,9 +40,8 @@ describe('fluxos migrados: agendamento de reuniões (B4.1)', () => {
       de('n2', 'c1'),
       de('n3', 's'),
       de('n4', 's'),
-      de('n5', 's'),
       de('n6', 's'),
-    ]).toEqual(['n3', 'n4', 'n5', 'n6', 'n9']);
+    ]).toEqual(['n3', 'n4', 'n6', 'n9']);
     expect([de('n2', 'c2'), de('n7', 's'), de('n9', 's')]).toEqual([
       'n7',
       'n9',
@@ -52,7 +51,7 @@ describe('fluxos migrados: agendamento de reuniões (B4.1)', () => {
       tipo: 'meeting',
       prazo: 'reuniao',
     });
-    expect(doTipo(marcada, 'mover_etapa')[0].config.so_para_frente).toBe(true);
+    expect(doTipo(marcada, 'mover_etapa')).toHaveLength(0); // a reunião é compromisso: a etapa não muda
     expect(doTipo(marcada, 'trocar_responsavel')[0].config).toMatchObject({
       papel: 'closer',
       so_se_vazio: true,
@@ -118,7 +117,6 @@ describe('fluxos migrados: agendamento de reuniões (B4.1)', () => {
       'escolha',
       'esperar',
       'gatilho',
-      'mover_etapa',
       'registrar_atividade',
       'se',
       'trocar_responsavel',
