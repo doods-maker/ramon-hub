@@ -264,3 +264,5 @@ export const DIVISOR_MENU = '-mx-1 my-1 h-px bg-n-weak';
 export const TITULO_MENU = `px-2 pb-1 pt-2 ${TITULO}`;
 // Campo de busca do menu (o <input>; a lupa de 16 fica absoluta ao lado, a 11).
 export const BUSCA_MENU = `reset-base !mb-0 block h-8 w-full rounded-lg border border-n-weak bg-n-alpha-black2 pl-[34px] pr-2.5 text-n-slate-12 placeholder:text-n-slate-11 hover:border-n-strong focus:!border-n-brand ${TEXTO_UI} ${FOCO_ANEL}`;
+// Pílula de status da conversa (.pil-st); ícone e cor vêm de aparenciaDoStatus.
+export const PILULA_STATUS = `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-n-sunken pl-2 pr-2.5 font-medium text-n-slate-11 ${TEXTO_META}`;

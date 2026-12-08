@@ -2342,6 +2342,21 @@
         "ULTIMA": "{etapa} is the last stage",
         "MENU_ARIA": "Change stage",
         "VAZIO": "No stage"
+      },
+      "STATUS": {
+        "ABERTA": "Open",
+        "PENDENTE": "Pending",
+        "MOTIVO_ESCRITORIO": "Check case status",
+        "ADIADA": "Snoozed until {quando}",
+        "ADIADA_SEM_DATA": "Snoozed",
+        "RESOLVIDA": "Resolved",
+        "ARIA": "Status: {status}"
+      },
+      "MACROS": {
+        "BOTAO": "Macros",
+        "BUSCAR": "Search macro…",
+        "GERENCIAR": "Manage macros",
+        "VAZIO_BUSCA": "No macro"
       }
     },
     "IA_CONVERSA": {

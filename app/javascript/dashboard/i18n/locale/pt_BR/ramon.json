@@ -2333,6 +2333,21 @@
         "ULTIMA": "{etapa} é a última etapa",
         "MENU_ARIA": "Trocar etapa",
         "VAZIO": "Nenhuma etapa"
+      },
+      "STATUS": {
+        "ABERTA": "Aberta",
+        "PENDENTE": "Pendente",
+        "MOTIVO_ESCRITORIO": "Conferir andamento",
+        "ADIADA": "Adiada até {quando}",
+        "ADIADA_SEM_DATA": "Adiada",
+        "RESOLVIDA": "Resolvida",
+        "ARIA": "Status: {status}"
+      },
+      "MACROS": {
+        "BOTAO": "Macros",
+        "BUSCAR": "Buscar macro…",
+        "GERENCIAR": "Gerenciar macros",
+        "VAZIO_BUSCA": "Nenhuma macro"
       }
     },
     "IA_CONVERSA": {

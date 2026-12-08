@@ -2,12 +2,16 @@
 // Story do cabeçalho da conversa (aprovação visual por print, claro/escuro).
 // Sem rede: o store é semeado direto (etapas do Desenho 2, lead fictício).
 // Cresce nas tasks seguintes do P05 (IA, status, macros, Resolver, ⋯).
+import { provide } from 'vue';
+import { routeLocationKey } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
 import RamonIaConversasAPI from 'dashboard/api/ramonIaConversas';
 import EtapaNoCabecalho from './EtapaNoCabecalho.vue';
 import IaDaConversa from './IaDaConversa.vue';
+import PilulaStatus from './PilulaStatus.vue';
+import BotaoMacros from './BotaoMacros.vue';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
@@ -75,6 +79,9 @@ const STAGES = [
     is_lost: true,
   },
 ].map((e, i) => ({ ...e, position: i + 1, probability: 0 }));
+
+// O harness não tem router: o link "Gerenciar macros" só precisa da conta.
+provide(routeLocationKey, { params: { accountId: '1' } });
 
 const store = useStore();
 store.commit(`leadConfig/${types.SET_LEAD_CONFIG}`, {
@@ -148,6 +155,51 @@ const semearIa =
     }
     return {};
   };
+
+// Macros fictícias (as ações do mockup); a ordem é a da lista.
+const MACROS = [
+  {
+    id: 1,
+    name: 'Pedir documentos',
+    actions: [
+      { action_name: 'send_message', action_params: ['Olá!'] },
+      { action_name: 'add_label', action_params: ['sem-documentacao'] },
+    ],
+  },
+  {
+    id: 2,
+    name: 'Confirmar reunião',
+    actions: [{ action_name: 'send_message', action_params: ['Combinado!'] }],
+  },
+  {
+    id: 3,
+    name: 'Passar ao jurídico',
+    actions: [
+      { action_name: 'add_label', action_params: ['juridico'] },
+      { action_name: 'assign_team', action_params: [1] },
+    ],
+  },
+  {
+    id: 4,
+    name: 'Encerrar sem retorno',
+    actions: [
+      { action_name: 'add_private_note', action_params: ['Sem retorno.'] },
+      { action_name: 'resolve_conversation', action_params: [] },
+    ],
+  },
+];
+const semearMacros = () => {
+  store.commit('macros/SET_MACROS', MACROS);
+  store.commit('labels/SET_LABELS', [
+    { id: 1, title: 'sem-documentacao' },
+    { id: 2, title: 'juridico' },
+  ]);
+  setTimeout(
+    () => document.querySelector('[data-testid="macros-abrir"]')?.click(),
+    800
+  );
+  return {};
+};
 </script>
 
 <template>
@@ -190,6 +242,25 @@ const semearIa =
         >
           <EtapaNoCabecalho :conversation-id="101" />
           <IaDaConversa escritorio so-icone />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="status" :init-state="semear(2)">
+      <div class="flex h-screen flex-col gap-3 bg-n-background p-6">
+        <PilulaStatus status="open" />
+        <PilulaStatus status="pending" />
+        <PilulaStatus status="pending" escritorio />
+        <PilulaStatus status="snoozed" />
+        <PilulaStatus status="resolved" />
+        <PilulaStatus status="pending" so-icone />
+      </div>
+    </Variant>
+    <Variant title="menu-macros" :init-state="semearMacros">
+      <div class="h-screen bg-n-background p-6">
+        <div
+          class="flex h-12 w-[502px] items-center justify-end border-b border-n-weak bg-n-surface-1 px-4"
+        >
+          <BotaoMacros :conversation-id="101" />
         </div>
       </div>
     </Variant>
