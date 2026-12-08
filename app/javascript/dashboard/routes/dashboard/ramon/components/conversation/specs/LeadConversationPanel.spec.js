@@ -262,6 +262,19 @@ describe('LeadConversationPanel', () => {
         conversationId: 42,
       });
     });
+
+    it('fora do Escritório, encaminhar que falha rejeita em silêncio (sem useAlert)', async () => {
+      useAlert.mockReset();
+      const encaminhar = vi.fn().mockRejectedValue(new Error('x'));
+      const wrapper = mountSemLead({}, encaminhar);
+      await flushPromises();
+      await wrapper
+        .find('[data-testid="lead-panel-encaminhar-comercial"]')
+        .trigger('click');
+      await flushPromises();
+      expect(encaminhar).toHaveBeenCalled();
+      expect(useAlert).not.toHaveBeenCalled();
+    });
   });
 
   describe('caixa do escritório com portaria_enabled', () => {
