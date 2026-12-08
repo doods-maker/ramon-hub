@@ -13,10 +13,19 @@ import {
 import { useI18n } from 'vue-i18n';
 import { onKeyStroke } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
-import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
-import { tipoDaTroca, DEFAULT_STAGE_COLOR } from '../../helpers/stage';
+import {
+  useTrocaEtapa,
+  useSalvarUmLead,
+} from '../../composables/useTrocaEtapa';
+import { useDescarteDoLead } from '../../composables/useDescarteDoLead';
+import {
+  tipoDaTroca,
+  porPosicao,
+  DEFAULT_STAGE_COLOR,
+} from '../../helpers/stage';
+import { semAcento } from '../../helpers/texto';
+import { navegarMenu } from '../../helpers/navegarMenu';
 import WonValueModal from '../kanban/WonValueModal.vue';
 import LostReasonModal from '../kanban/LostReasonModal.vue';
 import {
@@ -51,8 +60,10 @@ const atual = computed(() =>
 const corDe = etapa => etapa?.color || DEFAULT_STAGE_COLOR;
 
 // O lead nasce pela store (uma promessa por conversa): 204/erro = sem seletor.
+// Conversa descartada do funil no painel não ganha lead novo (nem seletor).
+const { descartada } = useDescarteDoLead();
 const garantirLead = async id => {
-  if (getLead.value(id)) return;
+  if (getLead.value(id) || descartada(id)) return;
   try {
     await store.dispatch('leads/ensureForConversation', { conversationId: id });
   } catch (e) {
@@ -64,21 +75,7 @@ onMounted(() => {
   if (!etapas.value?.length) store.dispatch('leadConfig/get');
 });
 
-// Adaptador do useTrocaEtapa: o lote é sempre este lead; erro avisa e devolve false.
-const salvar = async ({ destino, extra }) => {
-  try {
-    await store.dispatch('leads/update', {
-      id: lead.value.id,
-      lead_stage_id: destino.id,
-      ...extra,
-    });
-    return true;
-  } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-    return false;
-  }
-};
-const troca = useTrocaEtapa({ salvar });
+const troca = useTrocaEtapa({ salvar: useSalvarUmLead(() => lead.value) });
 const lostReasons = useMapGetter('leadConfig/getLostReasons');
 const pedido = computed(() => troca.pedido.value);
 
@@ -100,15 +97,11 @@ onKeyStroke('Escape', () => {
   if (aberto.value) fechar();
 });
 
-const semAcento = s =>
-  (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const porPosicao = (a, b) =>
-  (a.position ?? 0) - (b.position ?? 0) || a.id - b.id;
 const filtradas = computed(() => {
   const q = semAcento(busca.value.trim());
-  return [...(etapas.value || [])]
-    .sort(porPosicao)
-    .filter(e => !q || semAcento(e.name).includes(q));
+  return porPosicao(etapas.value).filter(
+    e => !q || semAcento(e.name).includes(q)
+  );
 });
 
 const dica = etapa => {
@@ -156,11 +149,12 @@ onBeforeUnmount(() => clearTimeout(timer));
 <!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
   <div
-    v-if="lead && atual"
+    v-if="lead && atual && !descartada(conversationId)"
     v-on-click-outside="fechar"
     data-testid="etapa-cabecalho"
     class="relative"
     :class="compacta ? 'flex min-w-24 shrink' : 'shrink-0'"
+    @keydown="navegarMenu"
   >
     <div
       class="bg-n-alpha-black2"
@@ -264,21 +258,18 @@ onBeforeUnmount(() => clearTimeout(timer));
             :style="{ backgroundColor: corDe(e) }"
           />
           <span :class="TEXTO_UI">{{ e.name }}</span>
+          <!-- a atual nunca tem dica (trocar para ela mesma não pede nada) -->
           <span
             v-if="dica(e)"
             data-testid="etapa-dica"
-            class="ml-auto"
-            :class="[
-              TEXTO_META,
-              e.id === atual.id ? 'text-n-slate-11' : 'text-n-slate-10',
-            ]"
+            class="ml-auto text-n-slate-10"
+            :class="TEXTO_META"
           >
             {{ dica(e) }}
           </span>
           <span
             v-if="e.id === atual.id"
-            class="i-lucide-check size-3.5 shrink-0 text-n-slate-12"
-            :class="!dica(e) && 'ml-auto'"
+            class="i-lucide-check ml-auto size-3.5 shrink-0 text-n-slate-12"
           />
         </button>
       </template>

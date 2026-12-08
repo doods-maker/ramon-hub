@@ -132,6 +132,22 @@ describe('useTrocaEtapa', () => {
     expect(t.pedido.value).toBeNull();
   });
 
+  it('aoAnotar só roda quando a nota de pular Documentos grava', async () => {
+    const aoAnotar = vi.fn();
+    const comAviso = useTrocaEtapa({ salvar, aoAnotar });
+    await comAviso.trocar([pulador], fechado);
+    await comAviso.confirmarGanho({ motivo: 'Pasta pronta' });
+    expect(aoAnotar).toHaveBeenCalledTimes(1);
+
+    aoAnotar.mockClear();
+    LeadsAPI.createNote.mockRejectedValue(new Error('500'));
+    await comAviso.trocar([pulador], fechado);
+    expect(await comAviso.confirmarGanho({ motivo: 'Pasta pronta' })).toBe(
+      true
+    );
+    expect(aoAnotar).not.toHaveBeenCalled();
+  });
+
   it('pula Documentos e fica no Fechado: grava na coluna escolhida e anota cada lead que pulou', async () => {
     await t.trocar([pulador, comum], fechado);
     expect(t.pedido.value).toMatchObject({

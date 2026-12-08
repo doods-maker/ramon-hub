@@ -7,6 +7,7 @@ import ChegadasAPI from 'dashboard/api/ramonChegadas';
 import RamonCalculosAPI from 'dashboard/api/ramonCalculos';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import { semAcento } from '../../helpers/texto';
 
 // Painel da Recepção (Equipe · Fatia 1): uma busca só (agendados de hoje +
 // clientes do ADVBOX + "usar como digitado"), motivo e quem atende em cartões;
@@ -57,8 +58,6 @@ const rotuloAvisar = computed(() =>
     : t('RAMON.CHEGADA.AVISAR')
 );
 
-const semAcento = s =>
-  (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const agendaFiltrada = computed(() => {
   const q = semAcento(termo.value.trim());
   return q

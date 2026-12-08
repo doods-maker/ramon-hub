@@ -727,6 +727,34 @@ describe('LeadPanelBody', () => {
       });
     });
 
+    it('perda que falha ao gravar: fecha a janela e volta a etapa (A11)', async () => {
+      const update = vi.fn(() => Promise.reject(new Error('500')));
+      const wrapper = mountBody({ spies: { update } });
+      const select = wrapper.find('[data-testid="panel-stage"]');
+      await select.setValue(3);
+      wrapper
+        .findComponent(LostReasonModal)
+        .vm.$emit('confirmMove', { lostReason: 'Sem retorno' });
+      await flushPromises();
+      expect(update).toHaveBeenCalled();
+      expect(wrapper.findComponent(LostReasonModal).exists()).toBe(false);
+      expect(select.element.value).toBe('1');
+    });
+
+    it('etapa que não existe no funil: não troca nada e o select volta', async () => {
+      const update = vi.fn();
+      useAlert.mockClear();
+      const wrapper = mountBody({ spies: { update } });
+      const select = wrapper.find('[data-testid="panel-stage"]');
+      select.element.value = '999';
+      await select.trigger('change');
+      await flushPromises();
+      expect(update).not.toHaveBeenCalled();
+      expect(useAlert).not.toHaveBeenCalled();
+      expect(wrapper.findComponent(LostReasonModal).exists()).toBe(false);
+      expect(select.element.value).toBe('1');
+    });
+
     it('pede o valor em etapa de ganho quando o lead não tem valor', async () => {
       const update = vi.fn();
       const wrapper = mountBody({
@@ -819,6 +847,29 @@ describe('LeadPanelBody', () => {
         7,
         'RAMON.FUNIL.WON.NOTA_PULA_DOCUMENTOS'
       );
+    });
+
+    it('nota do motivo que falha: as notas não recarregam (só recarregam quando a nota grava)', async () => {
+      const wrapper = mountBody({
+        props: {
+          lead: { ...lead, thesis_passa_documentos: true, docs_total: 2 },
+        },
+      });
+      await flushPromises();
+      const leituras = () => LeadsAPI.getNotes.mock.calls.length;
+      const antes = leituras();
+      LeadsAPI.createNote.mockRejectedValueOnce(new Error('500'));
+      await wrapper.find('[data-testid="panel-stage"]').setValue(2);
+      await wrapper
+        .findComponent(MotivoPulaDocumentos)
+        .vm.$emit('update:ficar', true);
+      await wrapper
+        .findComponent(MotivoPulaDocumentos)
+        .vm.$emit('update:modelValue', 'Já trouxe tudo');
+      await wrapper.find('[data-testid="stage-won-save"]').trigger('click');
+      await flushPromises();
+      expect(LeadsAPI.createNote).toHaveBeenCalled();
+      expect(leituras()).toBe(antes);
     });
 
     it('tese sem a chave: sem campo de motivo', async () => {

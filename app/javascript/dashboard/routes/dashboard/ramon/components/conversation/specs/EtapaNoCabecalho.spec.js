@@ -4,6 +4,7 @@ import { nextTick } from 'vue';
 import EtapaNoCabecalho from '../EtapaNoCabecalho.vue';
 import WonValueModal from '../../kanban/WonValueModal.vue';
 import LostReasonModal from '../../kanban/LostReasonModal.vue';
+import { useDescarteDoLead } from '../../../composables/useDescarteDoLead';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -141,6 +142,41 @@ describe('EtapaNoCabecalho', () => {
     });
     await flushPromises();
     expect(b.w.find('[data-testid="etapa-cabecalho"]').exists()).toBe(false);
+  });
+
+  it('conversa descartada do funil no painel ("Não é lead"): não recria o lead nem mostra o seletor', async () => {
+    useDescarteDoLead().descartar(4242);
+    const ensure = vi.fn(async () => null);
+    const { w } = montar({
+      leads: [{ id: 9, conversation_id: 4242, lead_stage_id: 2 }],
+      ensure,
+      props: { conversationId: 4242 },
+    });
+    await flushPromises();
+    expect(w.find('[data-testid="etapa-cabecalho"]').exists()).toBe(false);
+    const sem = montar({ leads: [], ensure, props: { conversationId: 4242 } });
+    await flushPromises();
+    expect(ensure).not.toHaveBeenCalled();
+    expect(sem.w.find('[data-testid="etapa-cabecalho"]').exists()).toBe(false);
+  });
+
+  it('menu: ↓ da busca vai à 1ª etapa; ↓/↑ andam; End/Home vão às pontas', async () => {
+    const { w } = montar();
+    await abrir(w);
+    const itens = w.findAll('[data-testid="etapa-opcao"]');
+    const raiz = w.find('[data-testid="etapa-cabecalho"]');
+    await w.find('[data-testid="etapa-busca"]').trigger('keydown', {
+      key: 'ArrowDown',
+    });
+    expect(document.activeElement).toBe(itens[0].element);
+    await raiz.trigger('keydown', { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(itens[1].element);
+    await raiz.trigger('keydown', { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(itens[0].element);
+    await raiz.trigger('keydown', { key: 'End' });
+    expect(document.activeElement).toBe(itens.at(-1).element);
+    await raiz.trigger('keydown', { key: 'Home' });
+    expect(document.activeElement).toBe(itens[0].element);
   });
 
   it('com o lead no store não pede de novo', async () => {

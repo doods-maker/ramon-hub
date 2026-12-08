@@ -11,7 +11,10 @@ import LeadFields from './LeadFields.vue';
 import LeadNextAction from './LeadNextAction.vue';
 import MiniEsteira from './MiniEsteira.vue';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
-import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
+import {
+  useTrocaEtapa,
+  useSalvarUmLead,
+} from '../../composables/useTrocaEtapa';
 import MotivoPulaDocumentos from '../MotivoPulaDocumentos.vue';
 import LeadNotes from './LeadNotes.vue';
 import LeadReuniao from './LeadReuniao.vue';
@@ -193,23 +196,21 @@ const notesTick = ref(0);
 const wonMotivo = ref('');
 const wonFicar = ref(false); // padrão: "Ir para Documentos"
 
-// Grava a troca (o lote é sempre este lead); erro avisa e devolve false.
-const salvar = async ({ destino, extra }) => {
-  try {
-    await store.dispatch('leads/update', {
-      id: props.lead.id,
-      lead_stage_id: destino.id,
-      ...extra,
-    });
-    return true;
-  } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-    stageId.value = props.lead?.lead_stage_id ?? null;
-    return false;
-  }
+// Grava a troca (o lote é sempre este lead); erro avisa, volta o select e devolve false.
+const salvarLead = useSalvarUmLead(() => props.lead);
+const salvar = async lote => {
+  const ok = await salvarLead(lote);
+  if (!ok) stageId.value = props.lead?.lead_stage_id ?? null;
+  return ok;
 };
 // A regra (perda pede motivo, ganho pede valor, pular Documentos) mora aqui.
-const troca = useTrocaEtapa({ salvar });
+// As notas recarregam só quando a nota do motivo grava.
+const troca = useTrocaEtapa({
+  salvar,
+  aoAnotar: () => {
+    notesTick.value += 1;
+  },
+});
 const lostModalOpen = computed(() => troca.pedido.value?.tipo === 'perda');
 const wonPrompt = computed(() => troca.pedido.value?.tipo === 'ganho');
 const wonPedeMotivo = computed(() => !!troca.pedido.value?.pedeMotivo);
@@ -343,9 +344,13 @@ const docsPct = computed(() => {
 const contactOpen = ref(false);
 
 const onStageChange = async targetId => {
-  stageId.value = targetId;
   troca.cancelar();
   const alvo = stages.value.find(s => s.id === targetId);
+  if (!alvo) {
+    stageId.value = props.lead?.lead_stage_id ?? null;
+    return;
+  }
+  stageId.value = targetId;
   const tipo = await troca.trocar([props.lead], alvo);
   if (tipo === 'ganho') {
     wonValue.value = formatBrl(troca.pedido.value.valorInicial);
@@ -368,7 +373,6 @@ const commitWon = async value => {
     paraDocumentos: wonPedeMotivo.value && !wonFicar.value,
   });
   if (!ok) volta();
-  else if (motivo) notesTick.value += 1;
   return ok;
 };
 const confirmWonStage = () => commitWon(parseBrlInput(wonValue.value));

@@ -19,6 +19,7 @@ import {
   TEXTO_META,
   TEXTO_UI,
 } from '../../helpers/ui';
+import { semAcento } from '../../helpers/texto';
 
 const props = defineProps({
   conversationId: { type: Number, required: true },
@@ -35,8 +36,6 @@ const labels = useMapGetter('labels/getLabels');
 
 const busca = ref('');
 const campoBusca = ref(null);
-const semAcento = s =>
-  (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // Mesma ordem do Macros/List.vue (macros_display_order; o que não está vai ao fim).
 const ordenadas = computed(() => {

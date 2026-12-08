@@ -1,11 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import ContactPanel from 'dashboard/routes/dashboard/conversation/ContactPanel.vue';
 import LeadConversationPanel from 'dashboard/routes/dashboard/ramon/components/conversation/LeadConversationPanel.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useWindowSize } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import wootConstants from 'dashboard/constants/globals';
+import { useDescarteDoLead } from 'dashboard/routes/dashboard/ramon/composables/useDescarteDoLead';
 
 const props = defineProps({
   currentChat: {
@@ -14,15 +15,11 @@ const props = defineProps({
   },
 });
 
-// Ramon — fase 1a: conversas descartadas do painel do lead nesta visita
-// voltam ao ContactPanel nativo até re-navegação (não persiste entre sessões).
-const discardedConversations = ref(new Set());
-const showLeadPanel = computed(
-  () => !discardedConversations.value.has(props.currentChat.id)
-);
-const onDiscard = id => {
-  discardedConversations.value.add(id);
-};
+// Ramon — fase 1a: conversas descartadas do painel do lead voltam ao ContactPanel
+// nativo (não persiste entre sessões). FORK(ramon, visual P05): o descarte mora
+// no useDescarteDoLead, que o cabeçalho também lê (não recria o lead).
+const { descartada, descartar: onDiscard } = useDescarteDoLead();
+const showLeadPanel = computed(() => !descartada(props.currentChat.id));
 
 const { uiSettings, updateUISettings } = useUISettings();
 const { width: windowWidth } = useWindowSize();

@@ -4,12 +4,38 @@
 // `tipoDaTroca` (helpers/stage.js). Quem usa só entrega `salvar(lote)`, que
 // grava, avisa o erro e devolve true/false:
 //   lote = { ids: number[] | null (null = todos do pedido), destino, extra }
+// `aoAnotar` (opcional) roda quando a nota de pular Documentos grava.
 import { ref } from 'vue';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
+import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { tipoDaTroca, proximaEtapa } from '../helpers/stage';
 import { usePulaDocumentos } from './usePulaDocumentos';
 
-export const useTrocaEtapa = ({ salvar, salvarDireto = salvar }) => {
+// `salvar` de um lead só (cabeçalho da conversa e painel do lead).
+export const useSalvarUmLead = lead => {
+  const store = useStore();
+  const { t } = useI18n();
+  return async ({ destino, extra }) => {
+    try {
+      await store.dispatch('leads/update', {
+        id: lead().id,
+        lead_stage_id: destino.id,
+        ...extra,
+      });
+      return true;
+    } catch (e) {
+      useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+      return false;
+    }
+  };
+};
+
+export const useTrocaEtapa = ({
+  salvar,
+  salvarDireto = salvar,
+  aoAnotar = () => {},
+}) => {
   const etapas = useMapGetter('leadConfig/getStages');
   const ligada = useMapGetter('leadConfig/getEtapaDocumentos');
   const { pedeMotivo, anotar, documentos } = usePulaDocumentos();
@@ -87,7 +113,10 @@ export const useTrocaEtapa = ({ salvar, salvarDireto = salvar }) => {
       await Promise.all(lotes.map(l => salvar({ ...l, extra })))
     ).every(Boolean);
     if (ok && nota && !paraDocumentos) {
-      await Promise.all(pulando.map(id => anotar(id, destino, nota)));
+      const notas = await Promise.all(
+        pulando.map(id => anotar(id, destino, nota))
+      );
+      if (notas.some(Boolean)) aoAnotar();
     }
     if (ok) pedido.value = null;
     return ok;

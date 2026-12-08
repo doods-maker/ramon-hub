@@ -44,7 +44,8 @@ export const tipoDaTroca = (destino, origem) => {
 export const ULTIMA_CHANCE = 'fase-ultima-chance';
 const FECHADO = 'fase-fechado';
 
-const porPosicao = etapas =>
+// Etapas na ordem do funil (posição, depois id), numa cópia.
+export const porPosicao = etapas =>
   [...(etapas || [])].sort(
     (a, b) => (a.position ?? 0) - (b.position ?? 0) || a.id - b.id
   );
