@@ -43,7 +43,7 @@ export const useFluxoEditor = () => {
   // Indicador do cabeçalho: falha do autosave vira 'erro' até um save dar certo (nunca "Salvo" mentiroso).
   const estadoSalvo = computed(() => {
     if (salvando.value) return 'salvando';
-    if (erroAutosave.value) return 'erro';
+    if (erroAutosave.value && sujo.value) return 'erro';
     return sujo.value ? 'salvando' : 'salvo';
   });
   const estadoRascunho = computed(() => {
@@ -59,6 +59,7 @@ export const useFluxoEditor = () => {
     edges.value = vf.edges;
     salvo.value = JSON.stringify(deVueFlow(vf.nodes, vf.edges));
     jsonPublicado.value = null;
+    erroAutosave.value = false;
     // nunca publicado: o erro é o motivo de não poder ligar, então já aparece
     mostrarErros.value = !data.versao;
   };

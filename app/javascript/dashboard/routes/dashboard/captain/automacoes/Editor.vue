@@ -255,8 +255,12 @@ const chave = computed(() =>
     nErros: nosComErro.value.size,
   })
 );
+const rotuloSalvo = computed(() => {
+  const k = { salvo: 'SALVO', erro: 'NAO_SALVO' }[estadoSalvo.value];
+  return t(`${K}.EDITOR.${k || 'SALVANDO'}`);
+});
 const motivoChave = computed(() =>
-  chave.value.rotulo.startsWith('CORRIJA') ? chave.value.rotulo : null
+  chave.value.corrija ? chave.value.rotulo : null
 );
 const textoErrosNos = computed(() =>
   t(
@@ -578,11 +582,7 @@ const resumoExec = ex => {
                   : 'i-lucide-check'
               "
             />
-            {{
-              t(
-                `${K}.EDITOR.${estadoSalvo === 'salvo' ? 'SALVO' : estadoSalvo === 'erro' ? 'NAO_SALVO' : 'SALVANDO'}`
-              )
-            }}
+            {{ rotuloSalvo }}
           </span>
           <Button
             sm

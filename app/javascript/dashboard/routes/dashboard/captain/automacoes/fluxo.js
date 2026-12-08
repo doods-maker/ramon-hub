@@ -651,14 +651,21 @@ export const estadoDaChave = ({ versao, ativo, nErros }) => {
       desabilitada: false,
       rotulo: ativo ? 'ATIVA' : 'DESLIGADA',
       titulo: null,
+      corrija: false,
     };
   if (nErros)
     return {
       desabilitada: true,
       rotulo: nErros === 1 ? 'CORRIJA_UM' : 'CORRIJA',
       titulo: 'EDITOR.CHAVE_BLOQUEADA',
+      corrija: true,
     };
-  return { desabilitada: true, rotulo: 'ATIVA', titulo: 'PUBLIQUE_ANTES' };
+  return {
+    desabilitada: true,
+    rotulo: 'ATIVA',
+    titulo: 'PUBLIQUE_ANTES',
+    corrija: false,
+  };
 };
 
 // ---- leitura do quadro (P16): seções, nó compacto, cor/ícone/título, geometria do conector ----

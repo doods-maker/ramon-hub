@@ -777,16 +777,19 @@ describe('estado da chave Ativa', () => {
       desabilitada: false,
       rotulo: 'ATIVA',
       titulo: null,
+      corrija: false,
     });
     expect(estadoDaChave({ versao: 3, ativo: false, nErros: 0 })).toEqual({
       desabilitada: false,
       rotulo: 'DESLIGADA',
       titulo: null,
+      corrija: false,
     });
     expect(estadoDaChave({ versao: 3, ativo: true, nErros: 2 })).toEqual({
       desabilitada: false,
       rotulo: 'ATIVA',
       titulo: null,
+      corrija: false,
     });
   });
 
@@ -795,16 +798,19 @@ describe('estado da chave Ativa', () => {
       desabilitada: true,
       rotulo: 'ATIVA',
       titulo: 'PUBLIQUE_ANTES',
+      corrija: false,
     });
     expect(estadoDaChave({ versao: null, ativo: false, nErros: 1 })).toEqual({
       desabilitada: true,
       rotulo: 'CORRIJA_UM',
       titulo: 'EDITOR.CHAVE_BLOQUEADA',
+      corrija: true,
     });
     expect(estadoDaChave({ versao: null, ativo: false, nErros: 2 })).toEqual({
       desabilitada: true,
       rotulo: 'CORRIJA',
       titulo: 'EDITOR.CHAVE_BLOQUEADA',
+      corrija: true,
     });
   });
 });

@@ -203,6 +203,35 @@ describe('useFluxoEditor', () => {
     expect(ed.estadoSalvo.value).toBe('salvo');
   });
 
+  it('falha de autosave e depois carregar outro fluxo: o indicador volta a "salvo"', async () => {
+    const ed = await carregado();
+    ed.nodes.value = comTexto(ed.nodes.value, 'novo');
+    await nextTick();
+    RamonFluxosAPI.update.mockRejectedValueOnce(new Error('rede'));
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(ed.estadoSalvo.value).toBe('erro');
+    RamonFluxosAPI.show.mockResolvedValueOnce({
+      data: { id: 8, nome: 'G', versao: 1, versoes: [], rascunho: RASCUNHO },
+    });
+    await ed.carregar(8);
+    expect(ed.estadoSalvo.value).toBe('salvo');
+  });
+
+  it('falha de autosave e desfazer a edição até o desenho voltar ao salvo: não mostra "erro"', async () => {
+    const ed = await carregado();
+    const original = ed.nodes.value;
+    ed.nodes.value = comTexto(original, 'novo');
+    await nextTick();
+    RamonFluxosAPI.update.mockRejectedValueOnce(new Error('rede'));
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(ed.estadoSalvo.value).toBe('erro');
+    ed.nodes.value = original;
+    await nextTick();
+    expect(ed.estadoSalvo.value).toBe('salvo');
+  });
+
   it('selo: nunca publicado → "nunca"; com versão → "rascunho"; logo após publicar → "publicado"; editar volta a "rascunho"', async () => {
     const nunca = useFluxoEditor();
     await nunca.carregar(7);
