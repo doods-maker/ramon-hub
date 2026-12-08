@@ -221,6 +221,10 @@
         "DA_CAIXA": "Inbox assistant"
       }
     },
+    "MENU_CONVERSAS": {
+      "RECOLHER": "Collapse or open the Conversations menu",
+      "RECOLHER_DICA": "Collapse/open the menu"
+    },
     "LISTA": {
       "RESPONSAVEL": "Assignee",
       "SEGMENTO": {

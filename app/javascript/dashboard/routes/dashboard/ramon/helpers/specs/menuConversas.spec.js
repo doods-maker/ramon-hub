@@ -1,5 +1,6 @@
 import {
   enxugarMenuConversas,
+  estadoMenuConversas,
   iconeDoCanal,
   monogramasDosTimes,
 } from '../menuConversas';
@@ -94,5 +95,50 @@ describe('monogramasDosTimes', () => {
   });
   it('sem colisão fica uma letra', () => {
     expect(monogramasDosTimes(['comercial'])).toEqual({ comercial: 'C' });
+  });
+});
+
+describe('estadoMenuConversas (botão que recolhe o menu, D24)', () => {
+  const base = {
+    uiSettings: {
+      is_contact_sidebar_open: true,
+      ramon_menu_conversas_recolhido: true,
+    },
+    temConversa: true,
+    larguraJanela: 1440,
+  };
+  it('painel aberto numa conversa: mostra o botão e recolhe pela preferência', () => {
+    expect(estadoMenuConversas(base)).toEqual({
+      mostrarBotao: true,
+      recolhido: true,
+    });
+  });
+  it('painel fechado: sem botão e o menu volta', () => {
+    expect(
+      estadoMenuConversas({
+        ...base,
+        uiSettings: { ...base.uiSettings, is_contact_sidebar_open: false },
+      })
+    ).toEqual({ mostrarBotao: false, recolhido: false });
+  });
+  it('fora de uma conversa: sem botão', () => {
+    expect(estadoMenuConversas({ ...base, temConversa: false })).toEqual({
+      mostrarBotao: false,
+      recolhido: false,
+    });
+  });
+  it('abaixo de 768 (gaveta): sem botão', () => {
+    expect(estadoMenuConversas({ ...base, larguraJanela: 767 })).toEqual({
+      mostrarBotao: false,
+      recolhido: false,
+    });
+  });
+  it('sem preferência gravada: abre igual a hoje', () => {
+    expect(
+      estadoMenuConversas({
+        ...base,
+        uiSettings: { is_contact_sidebar_open: true },
+      })
+    ).toEqual({ mostrarBotao: true, recolhido: false });
   });
 });

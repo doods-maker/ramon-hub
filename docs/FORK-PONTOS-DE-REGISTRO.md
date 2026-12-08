@@ -534,3 +534,6 @@ Spec: `docs/superpowers/specs/2026-11-20-coexistencia-completa-design.md`. Lógi
 | `components/widgets/ChatTypeTabs.vue` (rodada final) | rótulos por tabela `{ me, unassigned, all }` (useI18n) no lugar do ternário | limpeza | visual-liderhub P04 |
 | `components/ConversationList.vue` (rodada final) | sai a prop morta `isOnExpandedLayout` | limpeza | visual-liderhub P04 |
 | `components/specs/ChatList.spec.js`, `components/specs/ChatListHeader.spec.js`, `components/widgets/conversation/specs/ConversationBasicFilter.spec.js` (novos) | specs do fork em pasta do core: "Tentar de novo", hora do aviso, chip da caixa, linha dos chips/Equipe, menu de ordenar sem status | testes da rodada final | visual-liderhub P04 |
+| `app/javascript/dashboard/routes/dashboard/Dashboard.vue` | `useMenuConversas()` no setup + `:class="{ 'md:!hidden': menuConversasRecolhido }"` no `NextSidebar` (só desktop) | botão que recolhe o menu de Conversas (D24) | visual-liderhub P09 |
+| `app/javascript/dashboard/components/ChatListHeader.vue` | import + `<BotaoRecolherMenu />` antes do `<h1>` | botão que recolhe o menu de Conversas (D24) | visual-liderhub P09 |
+| `app/javascript/dashboard/components/specs/ChatListHeader.spec.js` | stub do `BotaoRecolherMenu` (usa `useRoute`) | spec do fork em pasta do core | visual-liderhub P09 |

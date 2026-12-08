@@ -221,6 +221,10 @@
         "DA_CAIXA": "Assistente da caixa"
       }
     },
+    "MENU_CONVERSAS": {
+      "RECOLHER": "Recolher ou abrir o menu de Conversas",
+      "RECOLHER_DICA": "Recolher/abrir o menu"
+    },
     "LISTA": {
       "RESPONSAVEL": "Responsável",
       "SEGMENTO": {

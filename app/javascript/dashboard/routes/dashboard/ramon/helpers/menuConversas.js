@@ -59,3 +59,21 @@ export const monogramasDosTimes = nomes => {
     })
   );
 };
+
+// D24: com o painel do lead aberto numa conversa (desktop), o botão da lista
+// recolhe o menu de Conversas; a preferência é por usuário.
+export const estadoMenuConversas = ({
+  uiSettings,
+  temConversa,
+  larguraJanela,
+}) => {
+  const mostrarBotao =
+    temConversa &&
+    uiSettings.is_contact_sidebar_open === true &&
+    larguraJanela >= 768;
+  return {
+    mostrarBotao,
+    recolhido:
+      mostrarBotao && uiSettings.ramon_menu_conversas_recolhido === true,
+  };
+};

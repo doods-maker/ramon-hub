@@ -39,6 +39,7 @@ const montar = (props = {}) =>
       directives: { tooltip: {} },
       stubs: {
         BuscaDaLista: true,
+        BotaoRecolherMenu: true,
         ConversationBasicFilter: true,
         ChipsStatus: CHIPS,
       },

@@ -6,6 +6,7 @@ import { formatNumber } from '@chatwoot/utils';
 import wootConstants from 'dashboard/constants/globals';
 import { CHIP_ETAPA } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 import BuscaDaLista from 'dashboard/routes/dashboard/ramon/components/conversation/BuscaDaLista.vue'; // FORK(ramon)
+import BotaoRecolherMenu from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoRecolherMenu.vue'; // FORK(ramon)
 import ChipsStatus from 'dashboard/routes/dashboard/ramon/components/conversation/ChipsStatus.vue'; // FORK(ramon)
 import { useStatusDaLista } from 'dashboard/routes/dashboard/ramon/composables/useStatusDaLista'; // FORK(ramon)
 
@@ -71,6 +72,7 @@ const toggleConversationLayout = () => {
 <template>
   <div class="flex flex-col gap-2 px-3 pb-2">
     <div class="flex h-11 items-center gap-2">
+      <BotaoRecolherMenu />
       <h1
         class="min-w-0 truncate text-n-slate-12 text-base leading-6 font-semibold"
         :title="t('CHAT_LIST.TAB_HEADING')"
