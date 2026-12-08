@@ -45,6 +45,17 @@ RSpec.describe Ramon::FunilObservador::Aplicar do
       expect(lead.reload.lead_stage.label).to eq('fase-ultima-chance')
     end
 
+    context 'with the lead in Assinatura' do
+      let(:etapa) { 'fase-assinatura' }
+
+      it 'ultima_chance leva Assinatura a Última chance' do
+        aplicar('etapa' => 'ultima_chance', 'etapa_motivo' => 'vou pensar no contrato')
+
+        expect(lead.reload.lead_stage.label).to eq('fase-ultima-chance')
+        expect(FunilAcao.last).to have_attributes(peca: 'etapa_ia')
+      end
+    end
+
     it 'não move se a ação foi desfeita há pouco' do
       allow(Ramon::FunilAutomatico).to receive(:desfeita_recente?).with(lead, acao: 'mover_etapa', alvo: 'Qualificação').and_return(true)
 

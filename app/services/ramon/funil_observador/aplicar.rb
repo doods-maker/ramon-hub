@@ -3,7 +3,7 @@
 class Ramon::FunilObservador::Aplicar
   # etapa decidida → [label destino, labels de origem permitidos]
   ETAPAS = { 'qualificacao' => ['fase-qualificacao', %w[fase-novo]],
-             'ultima_chance' => ['fase-ultima-chance', %w[fase-reuniao-realizada fase-negociacao]] }.freeze
+             'ultima_chance' => ['fase-ultima-chance', ['fase-reuniao-realizada', 'fase-negociacao', Ramon::EtapaAssinatura::LABEL]] }.freeze
   TEMPERATURAS = %w[quente morno frio].freeze
 
   def initialize(lead, decisao)
