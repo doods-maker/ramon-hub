@@ -1,0 +1,176 @@
+import { mount } from '@vue/test-utils';
+import { createStore } from 'vuex';
+import { nextTick } from 'vue';
+import MoreActions from '../MoreActions.vue';
+import ramon from 'dashboard/i18n/locale/pt_BR/ramon.json';
+import { emitter } from 'shared/helpers/mitt';
+import {
+  CMD_RESOLVE_CONVERSATION,
+  CMD_REOPEN_CONVERSATION,
+} from 'dashboard/helper/commandbar/events';
+
+// RAMON.* vem do pt_BR de verdade; o resto devolve a própria chave.
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({
+    t: (k, p = {}) =>
+      k
+        .split('.')
+        .reduce((o, c) => o?.[c], ramon)
+        ?.replace?.(/\{(\w+)\}/g, (_, n) => p[n]) ?? k,
+  }),
+}));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin: { value: true } }),
+}));
+
+const MenuMacrosFalso = {
+  template: '<div data-testid="menu-macros-falso" />',
+};
+const ResolveActionFalso = {
+  props: ['semMenu', 'soIcone', 'conversationId', 'status'],
+  template: '<div data-testid="resolve-action" />',
+};
+
+const montar = (chat = {}, degraus = {}, inbox = {}) => {
+  const store = createStore({
+    state: () => ({ chat: { id: 5, inbox_id: 1, status: 'open', ...chat } }),
+    getters: {
+      getSelectedChat: state => state.chat,
+      'inboxes/getInbox': () => () => inbox,
+    },
+    actions: { muteConversation: vi.fn(), toggleStatus: vi.fn() },
+  });
+  return mount(MoreActions, {
+    props: { degraus },
+    global: {
+      plugins: [store],
+      stubs: {
+        ResolveAction: ResolveActionFalso,
+        MenuMacros: MenuMacrosFalso,
+        EmailTranscriptModal: true,
+        RodarFluxo: true,
+      },
+    },
+  });
+};
+
+const abrir = async wrapper => {
+  await wrapper.find('[data-testid="mais-abrir"]').trigger('click');
+};
+describe('MoreActions.vue', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('⋯ ghost 32 com ellipsis e "Mais ações"; aberto em bg-n-alpha-2; menu de 224 alinhado à direita', async () => {
+    const wrapper = montar();
+    const mais = wrapper.find('[data-testid="mais-abrir"]');
+    expect(mais.classes()).toContain('size-8');
+    expect(mais.find('.i-lucide-ellipsis').exists()).toBe(true);
+    expect(mais.attributes('aria-label')).toBe(
+      'CONVERSATION.HEADER.MORE_ACTIONS'
+    );
+    expect(mais.attributes('title')).toBe('CONVERSATION.HEADER.MORE_ACTIONS');
+    expect(mais.classes()).not.toContain('bg-n-alpha-2');
+    await abrir(wrapper);
+    expect(mais.classes()).toContain('bg-n-alpha-2');
+    expect(wrapper.find('[role="menu"]').classes()).toEqual(
+      expect.arrayContaining(['w-[224px]', 'right-0', 'absolute'])
+    );
+  });
+
+  it('itens de hoje: Silenciar (ou Reativar), Enviar transcrição e, para admin, Rodar fluxo', async () => {
+    const wrapper = montar();
+    await abrir(wrapper);
+    expect(wrapper.findAll('[role="menuitem"]').map(i => i.text())).toEqual([
+      'CONTACT_PANEL.MUTE_CONTACT',
+      'CONTACT_PANEL.SEND_TRANSCRIPT',
+      ramon.CAPTAIN_RAMON.FLUXOS.RODAR.ITEM,
+    ]);
+    const silenciada = montar({ muted: true });
+    await abrir(silenciada);
+    expect(silenciada.findAll('[role="menuitem"]')[0].text()).toBe(
+      'CONTACT_PANEL.UNMUTE_CONTACT'
+    );
+  });
+
+  it('resolverSemMenu: entram "Adiar até…" (com o submenu) e "Marcar como pendente" antes de um divisor', async () => {
+    const wrapper = montar({}, { resolverSemMenu: true, status: 'open' });
+    await abrir(wrapper);
+    const rotulos = wrapper.findAll('[role="menuitem"]').map(i => i.text());
+    expect(rotulos.slice(0, 3)).toEqual([
+      'Adiar até…',
+      'Marcar como pendente',
+      'CONTACT_PANEL.MUTE_CONTACT',
+    ]);
+    expect(wrapper.find('[data-testid="mais-divisor"]').exists()).toBe(true);
+    await wrapper.find('[data-testid="mais-adiar"]').trigger('click');
+    expect(wrapper.find('[data-testid="submenu-adiar"]').exists()).toBe(true);
+  });
+
+  it('pilulaEMacrosNoMais: linha "Status: Pendente" (só leitura) e "Macros", que troca o menu pela lista do MenuMacros', async () => {
+    const wrapper = montar(
+      { status: 'pending' },
+      { pilulaEMacrosNoMais: true, status: 'pending' }
+    );
+    await abrir(wrapper);
+    const status = wrapper.find('[data-testid="mais-status"]');
+    expect(status.text()).toBe('Status: Pendente');
+    expect(status.element.tagName).not.toBe('BUTTON');
+    await wrapper.find('[data-testid="mais-macros"]').trigger('click');
+    expect(wrapper.find('[data-testid="menu-macros-falso"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.find('[data-testid="mais-status"]').exists()).toBe(false);
+  });
+
+  it('resolverNoMais: o ResolveAction continua montado e oculto (atalhos vivos); o item "Resolver" emite CMD_RESOLVE_CONVERSATION', async () => {
+    const emit = vi.spyOn(emitter, 'emit');
+    const wrapper = montar({}, { resolverNoMais: true });
+    const resolve = wrapper.find('[data-testid="resolve-action"]');
+    expect(resolve.exists()).toBe(true);
+    expect(resolve.element.style.display).toBe('none');
+    await abrir(wrapper);
+    await wrapper.find('[data-testid="mais-resolver"]').trigger('click');
+    expect(emit).toHaveBeenCalledWith(CMD_RESOLVE_CONVERSATION);
+  });
+
+  it('resolverNoMais em Pendente do comercial: o item é "Abrir" e emite CMD_REOPEN_CONVERSATION; no Escritório é "Resolver"', async () => {
+    const emit = vi.spyOn(emitter, 'emit');
+    const comercial = montar({ status: 'pending' }, { resolverNoMais: true });
+    await abrir(comercial);
+    const item = comercial.find('[data-testid="mais-resolver"]');
+    expect(item.text()).toBe('CONVERSATION.HEADER.OPEN_ACTION');
+    await item.trigger('click');
+    expect(emit).toHaveBeenCalledWith(CMD_REOPEN_CONVERSATION);
+
+    const escritorio = montar(
+      { status: 'pending' },
+      { resolverNoMais: true },
+      { portaria_enabled: true }
+    );
+    await abrir(escritorio);
+    expect(escritorio.find('[data-testid="mais-resolver"]').text()).toBe(
+      'CONVERSATION.HEADER.RESOLVE_ACTION'
+    );
+  });
+
+  it('passa semMenu e soIcone ao ResolveAction', async () => {
+    const wrapper = montar(
+      {},
+      { resolverSemMenu: true, resolverSoIcone: true }
+    );
+    await nextTick();
+    const props = wrapper.findComponent(ResolveActionFalso).props();
+    expect(props.semMenu).toBe(true);
+    expect(props.soIcone).toBe(true);
+  });
+
+  it('sem a prop degraus: só os itens de hoje, ResolveAction com menu', async () => {
+    const wrapper = montar();
+    const props = wrapper.findComponent(ResolveActionFalso).props();
+    expect(props.semMenu).toBe(false);
+    expect(props.soIcone).toBe(false);
+    await abrir(wrapper);
+    expect(wrapper.find('[data-testid="mais-divisor"]').exists()).toBe(false);
+  });
+});

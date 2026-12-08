@@ -12,6 +12,7 @@ import EtapaNoCabecalho from './EtapaNoCabecalho.vue';
 import IaDaConversa from './IaDaConversa.vue';
 import PilulaStatus from './PilulaStatus.vue';
 import BotaoMacros from './BotaoMacros.vue';
+import MoreActions from 'dashboard/components/widgets/conversation/MoreActions.vue';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
@@ -200,6 +201,53 @@ const semearMacros = () => {
   );
   return {};
 };
+
+// Barra completa (Resolver ⌄ e ⋯) com a Larissa atendendo, conversa Aberta, relógio
+// fixo em 06/12/2026 14:06 (os horários do "Adiar até" saem do relógio).
+const fixarRelogio = () => {
+  const Real = Date;
+  const agora = () => new Real(2026, 11, 6, 14, 6, 0);
+  window.Date = class extends Real {
+    constructor(...a) {
+      if (a.length) super(...a);
+      else super(agora().getTime());
+    }
+
+    static now() {
+      return agora().getTime();
+    }
+  };
+};
+const semearBarra = passos => () => {
+  fixarRelogio();
+  semear(2)();
+  store.commit('SET_CURRENT_USER', {
+    id: 7,
+    accounts: [{ id: 1, role: 'administrator' }],
+  });
+  if (!store.state.route)
+    store.registerModule('route', { state: { params: { accountId: 1 } } });
+  store.commit('SET_ALL_CONVERSATION', [
+    {
+      id: 101,
+      status: 'open',
+      inbox_id: 1,
+      meta: { assignee: { id: 7, name: 'Larissa Souza' } },
+      custom_attributes: {},
+      messages: [],
+    },
+  ]);
+  store.commit('SET_CURRENT_CHAT_WINDOW', { id: 101 });
+  passos.forEach(([seletor, espera]) =>
+    setTimeout(() => document.querySelector(seletor)?.click(), espera)
+  );
+  return {};
+};
+const ABRIR_RESOLVER = [
+  ['[aria-haspopup="menu"][aria-label="Adiar ou marcar como pendente"]', 800],
+  ['[data-testid="resolver-adiar"]', 1200],
+];
+const ABRIR_MAIS = [['[data-testid="mais-abrir"]', 800]];
 </script>
 
 <template>
@@ -261,6 +309,29 @@ const semearMacros = () => {
           class="flex h-12 w-[502px] items-center justify-end border-b border-n-weak bg-n-surface-1 px-4"
         >
           <BotaoMacros :conversation-id="101" />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="menu-resolver" :init-state="semearBarra(ABRIR_RESOLVER)">
+      <div class="h-screen bg-n-background p-6">
+        <div
+          class="flex h-12 w-[1042px] items-center gap-1.5 border-b border-n-weak bg-n-surface-1 px-4"
+        >
+          <EtapaNoCabecalho :conversation-id="101" />
+          <span class="grow" />
+          <IaDaConversa />
+          <PilulaStatus status="open" />
+          <BotaoMacros :conversation-id="101" />
+          <MoreActions />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="menu-mais" :init-state="semearBarra(ABRIR_MAIS)">
+      <div class="h-screen bg-n-background p-6">
+        <div
+          class="flex h-12 w-[502px] items-center justify-end gap-1.5 border-b border-n-weak bg-n-surface-1 px-4"
+        >
+          <MoreActions />
         </div>
       </div>
     </Variant>

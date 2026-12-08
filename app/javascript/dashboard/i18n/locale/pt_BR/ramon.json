@@ -2348,6 +2348,17 @@
         "BUSCAR": "Buscar macro…",
         "GERENCIAR": "Gerenciar macros",
         "VAZIO_BUSCA": "Nenhuma macro"
+      },
+      "RESOLVER": {
+        "ADIAR": "Adiar até…",
+        "ADIAR_TITULO": "Adiar até",
+        "UMA_HORA": "Daqui a 1 hora",
+        "AMANHA": "Amanhã de manhã",
+        "PROXIMA_SEMANA": "Próxima semana",
+        "ESCOLHER": "Escolher data e hora…",
+        "PENDENTE": "Marcar como pendente",
+        "MENU_ARIA": "Adiar ou marcar como pendente",
+        "MENU_TITLE": "Adiar · Marcar como pendente"
       }
     },
     "IA_CONVERSA": {

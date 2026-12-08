@@ -2357,6 +2357,17 @@
         "BUSCAR": "Search macro…",
         "GERENCIAR": "Manage macros",
         "VAZIO_BUSCA": "No macro"
+      },
+      "RESOLVER": {
+        "ADIAR": "Snooze until…",
+        "ADIAR_TITULO": "Snooze until",
+        "UMA_HORA": "In 1 hour",
+        "AMANHA": "Tomorrow morning",
+        "PROXIMA_SEMANA": "Next week",
+        "ESCOLHER": "Pick date and time…",
+        "PENDENTE": "Mark as pending",
+        "MENU_ARIA": "Snooze or mark as pending",
+        "MENU_TITLE": "Snooze · Mark as pending"
       }
     },
     "IA_CONVERSA": {
