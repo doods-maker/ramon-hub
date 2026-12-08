@@ -318,3 +318,9 @@ export const opcoesDeArrasto = reduzido => ({
 
 export const movimentoReduzido = () =>
   !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Aba da faixa de quadros do Funil (P12): "Todos", os quadros e "Agrupar por".
+export const ABA_QUADRO = `h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium ${FOCO_ANEL}`;
+export const ABA_QUADRO_INATIVA =
+  'text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12';
+export const ABA_QUADRO_ATIVA = 'bg-n-alpha-2 font-semibold text-n-slate-12';

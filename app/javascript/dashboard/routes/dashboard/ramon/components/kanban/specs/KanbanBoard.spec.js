@@ -1,5 +1,9 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { reactive } from 'vue';
+import { createI18n } from 'vue-i18n';
+import i18nMessages from 'dashboard/i18n';
+import * as vueuse from '@vueuse/core';
 import KanbanBoard from '../KanbanBoard.vue';
 import KanbanColumn from '../KanbanColumn.vue';
 import RemoveStageModal from '../RemoveStageModal.vue';
@@ -7,9 +11,20 @@ import WonValueModal from '../WonValueModal.vue';
 import LostReasonModal from '../LostReasonModal.vue';
 import ConfirmModal from '../../ConfirmModal.vue';
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal()),
   useI18n: () => ({ t: key => key }),
 }));
+// Largura da área do quadro: o teste a controla por `vueuse.larguraDaArea`.
+vi.mock('@vueuse/core', async importOriginal => {
+  const { ref } = await import('vue');
+  const largura = ref(0);
+  return {
+    ...(await importOriginal()),
+    useElementSize: () => ({ width: largura }),
+    larguraDaArea: largura,
+  };
+});
 
 import { useAlert } from 'dashboard/composables';
 
@@ -36,6 +51,7 @@ const COM_GANHOS = [
   { id: 7, name: 'Fechado', color: '#333', is_won: true },
   { id: 8, name: 'Documentos', color: '#444', is_won: true },
 ];
+const FILTROS_VAZIOS = { q: '', priority: null, agentId: null, source: '' };
 const buildStore = ({
   role = 'administrator',
   wonRequest = null,
@@ -43,6 +59,9 @@ const buildStore = ({
   stages = STAGES,
   etapaDocumentos = false,
   porEtapa = () => [],
+  // leads/flags/filtros que o teste pode mudar depois de montar
+  estado = reactive({ isFetching: false, leads, filters: FILTROS_VAZIOS }),
+  dashboard = null,
 } = {}) =>
   createStore({
     getters: { getCurrentRole: () => role },
@@ -51,18 +70,17 @@ const buildStore = ({
         namespaced: true,
         getters: {
           getLeadsByStage: () => porEtapa,
-          getLeads: () => leads,
+          getLeads: () => estado.leads,
           getSelectedIds: () => [],
           getDockConversationId: () => null,
           getWonRequest: () => wonRequest,
-          getUIFlags: () => ({ isFetching: false }),
-          getFilters: () => ({
-            q: '',
-            priority: null,
-            agentId: null,
-            source: '',
-          }),
+          getUIFlags: () => ({ isFetching: estado.isFetching }),
+          getFilters: () => estado.filters,
         },
+      },
+      ramonDashboard: {
+        namespaced: true,
+        getters: { getData: () => dashboard },
       },
       leadConfig: {
         namespaced: true,
@@ -81,13 +99,24 @@ const buildStore = ({
     },
   });
 
-const mountBoard = options => {
+// `pt`: texto real em pt_BR (resumo com <i18n-t>, rótulos); sem ele `$t` devolve a chave.
+const mountBoard = (options, { pt = false, attachTo } = {}) => {
   const store = buildStore(options);
   store.dispatch = dispatch;
   return mount(KanbanBoard, {
+    attachTo,
     global: {
-      plugins: [store],
-      mocks: { $t: k => k },
+      plugins: pt
+        ? [
+            store,
+            createI18n({
+              legacy: false,
+              locale: 'pt_BR',
+              messages: i18nMessages,
+            }),
+          ]
+        : [store],
+      mocks: pt ? {} : { $t: k => k },
       stubs: {
         LeadDrawer: true,
         ConversationDock: true,
@@ -102,7 +131,11 @@ const mountBoard = options => {
 };
 
 describe('KanbanBoard.vue', () => {
-  beforeEach(() => dispatch.mockClear());
+  beforeEach(() => {
+    dispatch.mockClear();
+    // visão (Colunas/Raias/Lista) e quadro ativo persistem no localStorage
+    localStorage.clear();
+  });
 
   it('toggles the dock (dispatch leads/toggleDock) when a column emits open-conversation', async () => {
     const wrapper = mountBoard();
@@ -396,11 +429,12 @@ describe('KanbanBoard.vue', () => {
     const wrapper = mountBoard();
     await wrapper.findAll('[data-testid="stage-new-lead"]')[1].trigger('click');
     expect(wrapper.emitted('newLead')[0]).toEqual([2]);
-    const topo = wrapper
-      .findAll('button')
-      .find(b => b.text().includes('RAMON.FUNIL.NEW_LEAD'));
-    await topo.trigger('click');
-    expect(wrapper.emitted('newLead')[1]).toEqual([null]);
+  });
+
+  it('Novo lead do cabeçalho emite newLead(null)', async () => {
+    const wrapper = mountBoard();
+    await wrapper.find('[data-testid="new-lead"]').trigger('click');
+    expect(wrapper.emitted('newLead')).toEqual([[null]]);
   });
 
   it('a coluna recebe quadroTemLeads, modoSoma e lote; trocarSoma vale para todas', async () => {
@@ -435,6 +469,259 @@ describe('KanbanBoard.vue', () => {
       q: '99812-3456',
     });
     vi.useRealTimers();
+  });
+
+  describe('cabeçalho de página e faixa de quadros', () => {
+    const SEM_ESPACOS = txt => txt.replace(/\s+/g, ' ').trim();
+    // 22 leads na 1ª etapa somando R$ 110.400
+    const leads22 = () =>
+      Array.from({ length: 22 }, (_, i) => ({
+        id: 100 + i,
+        name: `Lead ${i}`,
+        lead_stage_id: 1,
+        value: i === 0 ? 5400 : 5000,
+      }));
+    const porEtapaDe = estado => id =>
+      estado.leads.filter(l => l.lead_stage_id === id);
+    const montarComEstado = (inicial, extra = {}, opcoes = {}) => {
+      const estado = reactive({
+        isFetching: false,
+        leads: [],
+        filters: FILTROS_VAZIOS,
+        ...inicial,
+      });
+      const wrapper = mountBoard(
+        { estado, porEtapa: porEtapaDe(estado), ...extra },
+        { pt: true, ...opcoes }
+      );
+      return { wrapper, estado };
+    };
+    // uma carga do servidor: liga e desliga o isFetching
+    const carregar = async (estado, leads, filters) => {
+      estado.isFetching = true;
+      await Promise.resolve();
+      if (filters) estado.filters = filters;
+      estado.leads = leads;
+      estado.isFetching = false;
+      await flushPromises();
+    };
+    const resumo = wrapper => wrapper.find('[data-testid="pipeline-summary"]');
+
+    beforeEach(() => {
+      vueuse.larguraDaArea.value = 0;
+    });
+
+    it('resumo "22 leads · R$ 110.400" soma todos os cartões, números em mono', async () => {
+      const { wrapper } = montarComEstado({ leads: leads22() });
+      await wrapper.vm.$nextTick();
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('22 leads · R$ 110.400');
+      expect(resumo(wrapper).classes()).not.toContain('font-mono');
+      const numeros = resumo(wrapper).findAll('.font-mono.tabular-nums');
+      expect(numeros.map(n => SEM_ESPACOS(n.text()))).toEqual([
+        '22',
+        'R$ 110.400',
+      ]);
+    });
+
+    it('no singular: "1 lead · R$ 0"', () => {
+      const { wrapper } = montarComEstado({
+        leads: [{ id: 1, name: 'Ana', lead_stage_id: 1 }],
+      });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('1 lead · R$ 0');
+    });
+
+    it('enquanto o 1º carregamento não termina, "Carregando o funil…"', () => {
+      const { wrapper } = montarComEstado({ isFetching: true });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('Carregando o funil…');
+    });
+
+    it('com filtro depois de uma carga sem filtro: "0 de 22 leads · R$ 0" (totalSemFiltro)', async () => {
+      const { wrapper, estado } = montarComEstado({});
+      await carregar(estado, leads22());
+      await carregar(estado, [], { ...FILTROS_VAZIOS, q: 'Kowalski' });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('0 de 22 leads · R$ 0');
+      // o total fica quando o filtro sai e volta: nunca é zerado
+      await carregar(estado, leads22(), FILTROS_VAZIOS);
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('22 leads · R$ 110.400');
+    });
+
+    it('página aberta já filtrada: sem total conhecido, "0 leads · R$ 0" sem "de"', async () => {
+      const { wrapper, estado } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, q: 'Kowalski' },
+      });
+      await carregar(estado, []);
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('0 leads · R$ 0');
+    });
+
+    it('a busca pode trazer mais que o total (fura os 90 dias): "40 leads", sem "de"', async () => {
+      const { wrapper, estado } = montarComEstado({});
+      await carregar(estado, leads22());
+      const quarenta = Array.from({ length: 40 }, (_, i) => ({
+        id: 500 + i,
+        name: `Lead ${i}`,
+        lead_stage_id: 1,
+        value: 0,
+      }));
+      await carregar(estado, quarenta, { ...FILTROS_VAZIOS, q: 'Silva' });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('40 leads · R$ 0');
+    });
+
+    it('o total não usa o funnel do dashboard', async () => {
+      const { wrapper, estado } = montarComEstado(
+        {},
+        {
+          dashboard: { conversion: [], funnel: [{ stage_id: 1, count: 1480 }] },
+        }
+      );
+      await carregar(estado, leads22());
+      await carregar(estado, [], { ...FILTROS_VAZIOS, q: 'x' });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('0 de 22 leads · R$ 0');
+    });
+
+    it('com quadro ativo (sem filtro) o resumo também mostra "de"', async () => {
+      const { wrapper, estado } = montarComEstado({});
+      await carregar(estado, leads22());
+      wrapper
+        .findComponent({ name: 'SavedViews' })
+        .vm.$emit('update:quadro', { id: 1, name: 'Trabalhista' });
+      await carregar(estado, leads22().slice(0, 4));
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toMatch(/^4 de 22 leads/);
+    });
+
+    it('Filtros conta 1 com responsável + busca (a busca não conta)', () => {
+      const { wrapper } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, q: 'ana', agentId: 3 },
+      });
+      const toggle = wrapper.find('[data-testid="filters-toggle"]');
+      const contador = toggle.find('[data-testid="filters-active-count"]');
+      expect(contador.text()).toBe('1');
+      expect(contador.attributes('aria-label')).toBe('1 filtro ativo');
+    });
+
+    it('só a busca: o Filtros fica sem contador; atalho do Centro conta', () => {
+      const { wrapper: soBusca } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, q: 'ana' },
+      });
+      expect(
+        soBusca.find('[data-testid="filters-active-count"]').exists()
+      ).toBe(false);
+      const { wrapper: centro } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, overdueTask: true, stalled: true },
+      });
+      expect(
+        centro
+          .find('[data-testid="filters-active-count"]')
+          .attributes('aria-label')
+      ).toBe('2 filtros ativos');
+    });
+
+    it('o Filtros abre e fecha o painel (aria-expanded) e o chip de período abre', async () => {
+      const { wrapper } = montarComEstado({});
+      const toggle = wrapper.find('[data-testid="filters-toggle"]');
+      expect(toggle.attributes('aria-expanded')).toBe('false');
+      await toggle.trigger('click');
+      expect(toggle.attributes('aria-expanded')).toBe('true');
+      await toggle.trigger('click');
+      await wrapper.find('[data-testid="period-chip"]').trigger('click');
+      expect(toggle.attributes('aria-expanded')).toBe('true');
+    });
+
+    it('chip de período: "Qualquer data", "Desde 05/11" e "05/11 a 20/11"', () => {
+      const rotulo = filters =>
+        montarComEstado({ filters: { ...FILTROS_VAZIOS, ...filters } })
+          .wrapper.find('[data-testid="period-chip"]')
+          .text();
+      expect(rotulo({})).toBe('Qualquer data');
+      expect(rotulo({ createdAfter: '2026-11-05' })).toBe('Desde 05/11');
+      expect(
+        rotulo({ createdAfter: '2026-11-05', createdBefore: '2026-11-20' })
+      ).toBe('05/11 a 20/11');
+    });
+
+    it('a linha de chips do topo saiu', () => {
+      const { wrapper } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, agentId: 3 },
+      });
+      expect(wrapper.find('[data-testid="filter-chips"]').exists()).toBe(false);
+    });
+
+    it('a 1049 de área a busca vira lupa; clicar mostra o campo focado', async () => {
+      vueuse.larguraDaArea.value = 1049;
+      const { wrapper } = montarComEstado({}, {}, { attachTo: document.body });
+      expect(wrapper.find('[data-testid="funil-search"]').exists()).toBe(false);
+      const lupa = wrapper.find('[data-testid="funil-search-open"]');
+      expect(lupa.attributes('aria-label')).toBe('Buscar no funil');
+      expect(lupa.attributes('title')).toBe('Buscar');
+      await lupa.trigger('click');
+      await wrapper.vm.$nextTick();
+      const campo = wrapper.find('[data-testid="funil-search"]');
+      expect(campo.exists()).toBe(true);
+      expect(document.activeElement).toBe(campo.element);
+      expect(wrapper.find('[data-testid="funil-search-open"]').exists()).toBe(
+        false
+      );
+      // sair do campo vazio volta à lupa
+      await campo.trigger('blur');
+      expect(wrapper.find('[data-testid="funil-search"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="funil-search-open"]').exists()).toBe(
+        true
+      );
+      wrapper.unmount();
+    });
+
+    it('a 1049 com busca digitada o campo não volta para a lupa', async () => {
+      vueuse.larguraDaArea.value = 1049;
+      const { wrapper } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, q: 'ana' },
+      });
+      expect(wrapper.find('[data-testid="funil-search"]').exists()).toBe(true);
+    });
+
+    it('a 1088 de área (1366) a busca fica inteira', () => {
+      vueuse.larguraDaArea.value = 1088;
+      const { wrapper } = montarComEstado({});
+      const campo = wrapper.find('[data-testid="funil-search"]');
+      expect(campo.exists()).toBe(true);
+      expect(campo.attributes('placeholder')).toBe('Buscar leads…');
+      expect(wrapper.find('[data-testid="funil-search-open"]').exists()).toBe(
+        false
+      );
+    });
+
+    it('segmentado Colunas · Raias · Lista com aria-pressed', async () => {
+      const { wrapper } = montarComEstado({});
+      const grupo = wrapper.find('[data-testid="view-toggle"]');
+      expect(grupo.attributes('role')).toBe('group');
+      expect(grupo.attributes('aria-label')).toBe('Visão');
+      const botao = m => wrapper.find(`[data-testid="view-toggle-${m}"]`);
+      expect(botao('columns').attributes('aria-pressed')).toBe('true');
+      expect(botao('lanes').attributes('aria-pressed')).toBe('false');
+      await botao('lanes').trigger('click');
+      expect(botao('lanes').attributes('aria-pressed')).toBe('true');
+      expect(botao('columns').attributes('aria-pressed')).toBe('false');
+    });
+
+    it('"Agrupar por" só aparece nas Raias', async () => {
+      const { wrapper } = montarComEstado({});
+      const grupo = wrapper.find('[data-testid="lanes-group-by"]');
+      expect(grupo.attributes('style') ?? '').toContain('display: none');
+      await wrapper.find('[data-testid="view-toggle-lanes"]').trigger('click');
+      expect(grupo.attributes('style') ?? '').not.toContain('display: none');
+    });
+
+    it('Fila do dia continua abrindo a lista ordenada', async () => {
+      LeadsAPI.get.mockClear();
+      const { wrapper } = montarComEstado({});
+      const fila = wrapper.find('[data-testid="fila-toggle"]');
+      expect(fila.attributes('aria-pressed')).toBe('false');
+      await fila.trigger('click');
+      await flushPromises();
+      expect(LeadsAPI.get).toHaveBeenCalledWith(
+        expect.objectContaining({ ordem: 'fila' })
+      );
+      expect(fila.attributes('aria-pressed')).toBe('true');
+      expect(wrapper.find('[data-testid="fila-lista"]').exists()).toBe(true);
+    });
   });
 
   describe('undo do drag & drop', () => {

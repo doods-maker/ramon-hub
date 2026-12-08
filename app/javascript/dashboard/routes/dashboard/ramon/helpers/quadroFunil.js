@@ -51,3 +51,22 @@ export const buscaCompacta = largura => largura > 0 && largura < 1050;
 // Há filtro ativo? Todas as chaves do EMPTY_FILTERS (store `leads`).
 export const temFiltro = filters =>
   Object.keys(EMPTY_FILTERS).some(k => Boolean(filters?.[k]));
+
+// "2026-11-05" → "05/11".
+const diaMes = iso => String(iso).split('-').reverse().slice(0, 2).join('/');
+
+// Chip de período do cabeçalho (decisão 1b): chave i18n sob RAMON.FUNIL + parâmetros.
+export const periodoDoFiltro = ({
+  createdAfter: de,
+  createdBefore: ate,
+} = {}) => {
+  if (de && ate) {
+    return {
+      chave: 'PERIODO_ENTRE',
+      params: { de: diaMes(de), ate: diaMes(ate) },
+    };
+  }
+  if (de) return { chave: 'PERIODO_DESDE', params: { data: diaMes(de) } };
+  if (ate) return { chave: 'PERIODO_ATE', params: { data: diaMes(ate) } };
+  return { chave: 'PERIODO_QUALQUER', params: {} };
+};

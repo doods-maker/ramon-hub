@@ -5,6 +5,7 @@ import {
   resumoDoQuadro,
   buscaCompacta,
   temFiltro,
+  periodoDoFiltro,
   ESQUELETOS_POR_COLUNA,
 } from '../quadroFunil';
 
@@ -85,5 +86,31 @@ describe('temFiltro', () => {
 describe('ESQUELETOS_POR_COLUNA', () => {
   it('9 colunas conhecidas; o resto usa 1 pelo índice', () => {
     expect(ESQUELETOS_POR_COLUNA).toEqual([3, 2, 3, 2, 2, 2, 2, 1, 1]);
+  });
+});
+
+describe('periodoDoFiltro', () => {
+  it('Qualquer data, Desde dd/mm, Ate dd/mm e de a ate', () => {
+    expect(periodoDoFiltro(EMPTY_FILTERS)).toEqual({
+      chave: 'PERIODO_QUALQUER',
+      params: {},
+    });
+    expect(periodoDoFiltro({ createdAfter: '2026-11-05' })).toEqual({
+      chave: 'PERIODO_DESDE',
+      params: { data: '05/11' },
+    });
+    expect(periodoDoFiltro({ createdBefore: '2026-11-20' })).toEqual({
+      chave: 'PERIODO_ATE',
+      params: { data: '20/11' },
+    });
+    expect(
+      periodoDoFiltro({
+        createdAfter: '2026-11-05',
+        createdBefore: '2026-11-20',
+      })
+    ).toEqual({
+      chave: 'PERIODO_ENTRE',
+      params: { de: '05/11', ate: '20/11' },
+    });
   });
 });

@@ -1,23 +1,43 @@
 <script setup>
-import { computed, ref, onMounted, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { computed, ref, nextTick, onMounted, watch } from 'vue';
+import { useElementSize } from '@vueuse/core';
+import { useI18n, I18nT } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import Draggable from 'vuedraggable';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
 import LeadsAPI from 'dashboard/api/leads';
-import { toParams } from 'dashboard/store/modules/leads';
+import { EMPTY_FILTERS, toParams } from 'dashboard/store/modules/leads';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useAdmin } from 'dashboard/composables/useAdmin';
-import { CAMPO } from '../../helpers/ui';
+import {
+  ABA_QUADRO,
+  ABA_QUADRO_ATIVA,
+  ABA_QUADRO_INATIVA,
+  BOTAO_CABECALHO,
+  CAMPO,
+  FOCO_ANEL,
+  SEGMENTADO,
+  SEGMENTADO_ATIVO,
+  SEGMENTADO_BOTAO,
+  SOMBRA_XS,
+  TEXTO_TITULO,
+  TOM,
+} from '../../helpers/ui';
+import { brlInteiro } from '../../helpers/currency';
+import {
+  buscaCompacta,
+  periodoDoFiltro,
+  resumoDoQuadro,
+  temFiltro,
+} from '../../helpers/quadroFunil';
 import { leadsToCsv } from '../../helpers/leadsCsv';
 import { mensagemErro } from '../../helpers/erro';
 import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
 import { provideRelogio } from '../../composables/useRelogio';
 import KanbanColumn from './KanbanColumn.vue';
 import KanbanFilters from './KanbanFilters.vue';
-import FilterChips from './FilterChips.vue';
 import SavedViews from './SavedViews.vue';
 import SwimlaneBoard from './SwimlaneBoard.vue';
 import LeadListView from './LeadListView.vue';
@@ -30,7 +50,6 @@ import LostReasonModal from './LostReasonModal.vue';
 import WonValueModal from './WonValueModal.vue';
 import NamePromptModal from '../NamePromptModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
-import RamonPageHeader from '../RamonPageHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const emit = defineEmits(['newLead']);
@@ -102,6 +121,10 @@ const stageLeads = stageId => {
 const filters = computed(() => getters['leads/getFilters'].value);
 const onFilterUpdate = partial => store.dispatch('leads/setFilters', partial);
 
+// Largura da área do quadro (não da janela): abaixo de 1050 a busca vira lupa.
+const area = ref(null);
+const { width: larguraArea } = useElementSize(area);
+
 // Busca do board (nome/contato, server-side) sempre à vista no header, com
 // debounce ~300ms para não disparar um request por tecla.
 const search = ref(filters.value?.q ?? '');
@@ -119,25 +142,33 @@ watch(
   }
 );
 
+// Na lupa (área estreita), clicar mostra o campo no lugar, focado; sair dele
+// vazio volta à lupa. Com busca digitada o campo fica.
+const buscaAberta = ref(false);
+const campoBusca = ref(null);
+const mostrarCampo = computed(
+  () => !buscaCompacta(larguraArea.value) || buscaAberta.value || !!search.value
+);
+const abrirBusca = async () => {
+  buscaAberta.value = true;
+  await nextTick();
+  campoBusca.value?.focus();
+};
+const sairDaBusca = () => {
+  if (!search.value) buscaAberta.value = false;
+};
+
 // Painel de filtros recolhido por padrão — o kanban é o protagonista da tela.
-// O badge no botão mostra quantos filtros estão ativos mesmo com o painel fechado.
+// O contador no botão mostra quantos filtros estão ativos mesmo com o painel fechado.
 const filtersOpen = ref(false);
-const FILTER_KEYS = [
-  'q',
-  'priority',
-  'agentId',
-  'source',
-  'channel',
-  'leadStageId',
-  'createdAfter',
-  'createdBefore',
-  'stalled',
-  'noOpenTask',
-];
-const activeFilterCount = computed(() => {
-  const f = filters.value || {};
-  return FILTER_KEYS.filter(key => f[key]).length;
-});
+// A busca (q) já aparece no campo: só os demais filtros entram na contagem.
+const activeFilterCount = computed(
+  () =>
+    Object.keys(EMPTY_FILTERS).filter(
+      key => key !== 'q' && filters.value?.[key]
+    ).length
+);
+const periodo = computed(() => periodoDoFiltro(filters.value));
 
 // Movimento em curso (id, coluna de destino, posição): o `salvar` precisa dele
 // tanto no arrastar quanto no Ctrl K. A regra de perda/ganho vive no useTrocaEtapa.
@@ -318,6 +349,28 @@ const allLeads = computed(() =>
 );
 const flatLeads = () => allLeads.value;
 
+// Resumo do topo. "N de M": M = total do quadro sem filtro (fechados ≤ 90 dias),
+// lido na última carga sem filtro e sem quadro; nunca o funnel do dashboard (que
+// conta todos os perdidos da história). Página aberta já filtrada = sem M.
+const quadro = ref(null);
+const totalSemFiltro = ref(null);
+watch(
+  () => uiFlags.value.isFetching,
+  (now, prev) => {
+    if (!prev || now || loadError.value) return;
+    if (temFiltro(filters.value) || quadro.value) return;
+    totalSemFiltro.value = allLeads.value.length;
+  }
+);
+const resumo = computed(() => resumoDoQuadro(allLeads.value));
+// A busca fura a janela de 90 dias: N maior que M não vira "N de M".
+const resumoFiltrado = computed(
+  () =>
+    (temFiltro(filters.value) || !!quadro.value) &&
+    totalSemFiltro.value != null &&
+    resumo.value.n <= totalSemFiltro.value
+);
+
 const moveFocus = delta => {
   const all = flatLeads();
   if (!all.length) return;
@@ -478,122 +531,194 @@ const exportCsv = () => {
 </script>
 
 <template>
-  <div class="flex flex-col h-full">
-    <div class="px-4 pt-3">
-      <!-- mock 1d: título curto, sem subtítulo; a busca do board fica à vista
-           (o Ctrl K global continua abrindo o palette) -->
-      <RamonPageHeader compact :title="$t('RAMON.FUNIL.TITLE')">
-        <template #actions>
-          <label class="relative mb-0 w-44 md:w-56">
-            <span
-              class="absolute i-lucide-search size-3.5 text-n-slate-10 start-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            />
-            <input
-              v-model="search"
-              data-testid="funil-search"
-              class="!ps-8"
-              :class="[CAMPO, { '!outline-n-blue-8': filters?.q }]"
-              :title="$t('RAMON.FUNIL.HOTKEYS_HINT')"
-              :placeholder="$t('RAMON.FUNIL.FILTERS.SEARCH')"
-            />
-          </label>
-          <Button
-            data-testid="filters-toggle"
-            sm
-            faded
-            :color="filtersOpen || activeFilterCount ? 'blue' : 'slate'"
-            icon="i-lucide-sliders-horizontal"
-            @click="filtersOpen = !filtersOpen"
-          >
-            {{ $t('RAMON.FUNIL.FILTERS.TOGGLE') }}
-            <span
-              v-if="activeFilterCount"
-              data-testid="filters-active-count"
-              class="flex items-center justify-center min-w-4 h-4 px-1 font-mono text-[10px] rounded-full bg-n-brand text-white"
-            >
-              {{ activeFilterCount }}
-            </span>
-          </Button>
-          <Button
-            data-testid="export-csv"
-            sm
-            faded
-            slate
-            icon="i-lucide-download"
-            :label="$t('RAMON.FUNIL.EXPORT_CSV')"
-            @click="exportCsv"
-          />
-          <Button
-            sm
-            icon="i-lucide-plus"
-            :label="$t('RAMON.FUNIL.NEW_LEAD')"
-            @click="emit('newLead', null)"
-          />
+  <div ref="area" class="flex flex-col h-full">
+    <header
+      class="flex items-center gap-2 h-[52px] px-4 border-b border-n-weak shrink-0"
+    >
+      <h1 class="mb-0 text-n-slate-12" :class="TEXTO_TITULO">
+        {{ $t('RAMON.FUNIL.TITLE') }}
+      </h1>
+      <span
+        data-testid="pipeline-summary"
+        class="text-[13px] leading-5 text-n-slate-10 whitespace-nowrap"
+      >
+        <template v-if="initialLoading">
+          {{ $t('RAMON.FUNIL.RESUMO_CARREGANDO') }}
         </template>
-      </RamonPageHeader>
-    </div>
-    <!-- linha de controle: quadro ativo + toggle Colunas/Raias/Lista + agrupador -->
-    <div class="flex flex-wrap items-center gap-3 px-4 pb-1">
-      <SavedViews :view="viewMode" :group-by="groupBy" @apply="onApplyBoard" />
+        <I18nT
+          v-else
+          tag="span"
+          :keypath="
+            resumoFiltrado
+              ? 'RAMON.FUNIL.RESUMO_FILTRADO'
+              : 'RAMON.FUNIL.RESUMO'
+          "
+          :plural="resumoFiltrado ? totalSemFiltro : resumo.n"
+        >
+          <template #n>
+            <span class="font-mono tabular-nums">{{ resumo.n }}</span>
+          </template>
+          <template #total>
+            <span class="font-mono tabular-nums">{{ totalSemFiltro }}</span>
+          </template>
+          <template #valor>
+            <span class="font-mono tabular-nums">{{
+              brlInteiro(resumo.soma)
+            }}</span>
+          </template>
+        </I18nT>
+      </span>
+      <div class="flex-1" />
+      <label
+        v-if="mostrarCampo"
+        class="relative flex items-center mb-0 basis-[224px] shrink min-w-[160px]"
+      >
+        <span
+          class="absolute i-lucide-search size-4 text-n-slate-10 start-[11px] pointer-events-none"
+        />
+        <input
+          ref="campoBusca"
+          v-model="search"
+          data-testid="funil-search"
+          class="!ps-[34px] !text-[13px]"
+          :class="CAMPO"
+          :title="$t('RAMON.FUNIL.HOTKEYS_HINT')"
+          :placeholder="$t('RAMON.FUNIL.BUSCA')"
+          :aria-label="$t('RAMON.FUNIL.BUSCA_ROTULO')"
+          @blur="sairDaBusca"
+        />
+      </label>
+      <button
+        v-else
+        type="button"
+        data-testid="funil-search-open"
+        class="w-8 justify-center !px-0"
+        :class="BOTAO_CABECALHO"
+        :aria-label="$t('RAMON.FUNIL.BUSCA_ROTULO')"
+        :title="$t('RAMON.FUNIL.BUSCA_CURTA')"
+        @click="abrirBusca"
+      >
+        <span class="i-lucide-search size-4" />
+      </button>
+      <button
+        type="button"
+        data-testid="filters-toggle"
+        :class="BOTAO_CABECALHO"
+        :aria-expanded="filtersOpen"
+        @click="filtersOpen = !filtersOpen"
+      >
+        <span class="i-lucide-list-filter size-4" />
+        {{ $t('RAMON.FUNIL.FILTERS.TOGGLE') }}
+        <span
+          v-if="activeFilterCount"
+          data-testid="filters-active-count"
+          class="inline-grid place-items-center min-w-[18px] h-[18px] px-[5px] ms-0.5 rounded-full bg-n-brand text-white text-[11px] font-semibold font-mono leading-none"
+          :aria-label="
+            $t(
+              'RAMON.FUNIL.FILTROS_ATIVOS',
+              { n: activeFilterCount },
+              activeFilterCount
+            )
+          "
+        >
+          {{ activeFilterCount }}
+        </span>
+      </button>
       <div
-        class="flex gap-0.5 rounded-lg p-0.5 bg-n-alpha-2"
         data-testid="view-toggle"
+        role="group"
+        :class="SEGMENTADO"
+        :aria-label="$t('RAMON.FUNIL.VISAO')"
       >
         <button
-          v-for="mode in ['columns', 'lanes', 'list']"
+          v-for="mode in VIEW_MODES"
           :key="mode"
+          type="button"
           :data-testid="`view-toggle-${mode}`"
-          class="px-3 py-1 text-xs rounded-md"
-          :class="
-            viewMode === mode
-              ? 'bg-n-solid-1 text-n-slate-12 font-medium shadow-sm'
-              : 'text-n-slate-10 hover:text-n-slate-12'
-          "
+          class="px-3"
+          :class="[
+            SEGMENTADO_BOTAO,
+            FOCO_ANEL,
+            viewMode === mode && [SEGMENTADO_ATIVO, SOMBRA_XS],
+          ]"
+          :aria-pressed="viewMode === mode"
           @click="viewMode = mode"
         >
           {{ $t(`RAMON.KANBAN.VIEW.${mode.toUpperCase()}`) }}
         </button>
       </div>
       <button
-        data-testid="fila-toggle"
-        class="px-3 py-1 text-xs rounded-md"
-        :class="
-          filaAberta
-            ? 'bg-n-blue-9/[0.08] dark:bg-n-blue-9/[0.16] font-medium text-n-blue-11'
-            : 'bg-n-alpha-2 text-n-slate-10 hover:text-n-slate-12'
-        "
-        @click="toggleFila"
+        type="button"
+        data-testid="period-chip"
+        :class="BOTAO_CABECALHO"
+        @click="filtersOpen = true"
       >
-        {{ $t('RAMON.FUNIL_AUTO.FILA_DO_DIA') }}
+        <span class="i-lucide-calendar size-4" />
+        {{ $t(`RAMON.FUNIL.${periodo.chave}`, periodo.params) }}
       </button>
-      <!-- mock 2b: "agrupar por: tese · dono · canal · prioridade" inline,
-           ativo em azul — sem select (o CSS global de select desalinha) -->
+      <Button
+        data-testid="export-csv"
+        size="sm"
+        color="slate"
+        variant="ghost"
+        class="!text-[13px] !font-medium"
+        icon="i-lucide-download"
+        :label="$t('RAMON.FUNIL.CSV')"
+        :title="$t('RAMON.FUNIL.EXPORT_CSV')"
+        @click="exportCsv"
+      />
+      <Button
+        data-testid="new-lead"
+        size="sm"
+        class="!text-[13px] !font-medium"
+        icon="i-lucide-plus"
+        trailing-icon
+        :label="$t('RAMON.FUNIL.NEW_LEAD')"
+        @click="emit('newLead', null)"
+      />
+    </header>
+    <!-- faixa de quadros: abas + "Agrupar por" (só nas Raias) + Fila do dia -->
+    <div class="flex items-center gap-1 h-11 px-4 shrink-0">
+      <SavedViews
+        v-model:quadro="quadro"
+        :view="viewMode"
+        :group-by="groupBy"
+        @apply="onApplyBoard"
+      />
       <div
         v-show="viewMode === 'lanes'"
         data-testid="lanes-group-by"
-        class="flex items-center gap-0.5 text-xs text-n-slate-10"
+        class="flex items-center gap-1 text-[13px] text-n-slate-11"
       >
-        <span class="ltr:mr-1 rtl:ml-1">{{
-          $t('RAMON.KANBAN.VIEW.GROUP_BY')
-        }}</span>
+        <span class="mx-1">{{ $t('RAMON.KANBAN.VIEW.GROUP_BY') }}</span>
         <button
           v-for="group in GROUP_BYS"
           :key="group"
+          type="button"
           :data-testid="`lanes-group-${group}`"
-          class="rounded-md px-1.5 py-1 text-xs"
-          :class="
-            groupBy === group
-              ? 'bg-n-blue-9/[0.08] dark:bg-n-blue-9/[0.16] font-medium text-n-blue-11'
-              : 'text-n-slate-10 hover:text-n-slate-12'
-          "
+          :class="[
+            ABA_QUADRO,
+            groupBy === group ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
+          ]"
+          :aria-pressed="groupBy === group"
           @click="groupBy = group"
         >
           {{ $t(`RAMON.KANBAN.VIEW.GROUP.${group.toUpperCase()}`) }}
         </button>
       </div>
+      <div class="flex-1" />
+      <button
+        type="button"
+        data-testid="fila-toggle"
+        class="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[13px] font-medium whitespace-nowrap aria-pressed:font-semibold"
+        :class="[TOM.blue, FOCO_ANEL]"
+        :aria-pressed="filaAberta"
+        @click="toggleFila"
+      >
+        <span class="i-lucide-list-todo size-3.5" />
+        {{ $t('RAMON.FUNIL_AUTO.FILA_DO_DIA') }}
+      </button>
     </div>
-    <!-- chips removíveis dos filtros ativos + resumo do pipeline -->
-    <FilterChips :filters="filters" @update="onFilterUpdate" />
     <!-- v-show (não v-if): o board reage ao evento update do KanbanFilters
          mesmo com o painel fechado, e abrir/fechar não perde o estado da busca -->
     <div v-show="filtersOpen" class="pb-1 border-b border-n-weak">

@@ -602,6 +602,19 @@
       "NEW_LEAD": "New lead",
       "HOTKEYS_HINT": "j/k navigate · e edit · c conversation",
       "EXPORT_CSV": "Export CSV",
+      "RESUMO": "{n} lead · {valor} | {n} leads · {valor}",
+      "RESUMO_FILTRADO": "{n} of {total} lead · {valor} | {n} of {total} leads · {valor}",
+      "RESUMO_CARREGANDO": "Loading the funnel…",
+      "BUSCA": "Search leads…",
+      "BUSCA_ROTULO": "Search the funnel",
+      "BUSCA_CURTA": "Search",
+      "FILTROS_ATIVOS": "{n} active filter | {n} active filters",
+      "VISAO": "View",
+      "CSV": "CSV",
+      "PERIODO_QUALQUER": "Any date",
+      "PERIODO_DESDE": "Since {data}",
+      "PERIODO_ATE": "Until {data}",
+      "PERIODO_ENTRE": "{de} to {ate}",
       "LEAD_NAME": "Lead name",
       "LEAD_PHONE": "Phone",
       "PRIORITY": "Priority",
@@ -707,13 +720,12 @@
         "REMOVE_CONFIRM": "Remove this saved view?"
       },
       "CHIPS": {
-        "REMOVE": "Remove filter",
-        "SUMMARY": "{count} open · {total} · forecast",
-        "FORECAST": "{forecast}"
+        "REMOVE": "Remove filter"
       },
       "BOARDS": {
         "LABEL": "Board",
         "ALL": "All leads",
+        "TODOS": "All",
         "TITLE": "My boards",
         "NEW": "New board (from current filters)",
         "NEW_PROMPT": "Name for the new board",

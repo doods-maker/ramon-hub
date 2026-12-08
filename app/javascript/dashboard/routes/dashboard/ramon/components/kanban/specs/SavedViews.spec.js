@@ -80,31 +80,31 @@ describe('SavedViews (quadros salvos)', () => {
     expect(updateUISettings).not.toHaveBeenCalled();
   });
 
-  it('lista os quadros (sem contagem) e aplica ao clicar', async () => {
-    settings.current = {
-      ramon_lead_boards: [
-        {
-          id: 7,
-          name: 'WhatsApp',
-          color: '#c9a97c',
-          filters: { channel: 'whatsapp' },
-          collapsed: [3],
-          view: 'lanes',
-          groupBy: 'sdr',
-        },
-      ],
-    };
+  const BOARD_7 = {
+    id: 7,
+    name: 'WhatsApp',
+    color: '#c9a97c',
+    filters: { channel: 'whatsapp' },
+    collapsed: [3],
+    view: 'lanes',
+    groupBy: 'sdr',
+  };
+
+  it('mostra Todos + os quadros como abas e marca a ativa com aria-pressed', async () => {
+    settings.current = { ramon_lead_boards: [BOARD_7] };
     const wrapper = mountViews();
-    await wrapper
-      .find('[data-testid="board-dropdown-toggle"]')
-      .trigger('click');
+    const todos = wrapper.find('[data-testid="board-item-all"]');
+    const aba = wrapper.find('[data-testid="board-item"]');
+    expect(todos.text()).toBe('RAMON.FUNIL.BOARDS.TODOS');
+    expect(aba.text()).toBe('WhatsApp');
+    expect(todos.attributes('aria-pressed')).toBe('true');
+    expect(aba.attributes('aria-pressed')).toBe('false');
+    // sem o quadradinho de cor
+    expect(aba.find('span').exists()).toBe(false);
 
-    const item = wrapper.find('[data-testid="board-item"]');
-    expect(item.text()).toContain('WhatsApp');
-    // contagem saiu: só via ver os leads já filtrados (e datas davam 0)
-    expect(wrapper.find('[data-testid="board-count"]').exists()).toBe(false);
-
-    await item.trigger('click');
+    await aba.trigger('click');
+    expect(aba.attributes('aria-pressed')).toBe('true');
+    expect(todos.attributes('aria-pressed')).toBe('false');
     expect(dispatch).toHaveBeenCalledWith(
       'leads/setFilters',
       expect.objectContaining({ channel: 'whatsapp', q: '' })
@@ -112,6 +112,75 @@ describe('SavedViews (quadros salvos)', () => {
     expect(wrapper.emitted().apply[0][0]).toMatchObject({ id: 7 });
     // o quadro aplicado grava o colapso salvo das colunas
     expect(localStorage.getItem('ramon_kanban_collapsed')).toBe('[3]');
+  });
+
+  it('escreve o quadro ativo no v-model e volta para Todos quando o pai põe null', async () => {
+    settings.current = { ramon_lead_boards: [BOARD_7] };
+    localStorage.setItem('ramon_lead_board_active', '7');
+    let wrapper;
+    const escrito = [];
+    wrapper = mount(SavedViews, {
+      props: {
+        quadro: null,
+        'onUpdate:quadro': q => {
+          escrito.push(q);
+          wrapper?.setProps({ quadro: q });
+        },
+      },
+      global: {
+        mocks: { $t: k => k },
+        plugins: [
+          {
+            install: app => {
+              app.config.globalProperties.$store = stubStore;
+            },
+          },
+        ],
+      },
+    });
+    // lido do localStorage na montagem
+    expect(escrito[0]).toMatchObject({ id: 7 });
+    await wrapper.setProps({ quadro: escrito[0] });
+
+    await wrapper.setProps({ quadro: null });
+    await wrapper.vm.$nextTick();
+    const todos = wrapper.find('[data-testid="board-item-all"]');
+    expect(todos.attributes('aria-pressed')).toBe('true');
+    expect(dispatch).toHaveBeenCalledWith(
+      'leads/setFilters',
+      expect.objectContaining({ channel: '', q: '' })
+    );
+    expect(localStorage.getItem('ramon_lead_board_active')).toBe('null');
+  });
+
+  it('novo/renomear/excluir ficam no menu "Meus quadros"', async () => {
+    settings.current = { ramon_lead_boards: [BOARD_7] };
+    const wrapper = mountViews();
+    const toggle = wrapper.find('[data-testid="board-dropdown-toggle"]');
+    expect(toggle.attributes('aria-label')).toBe('RAMON.FUNIL.BOARDS.TITLE');
+    const menu = wrapper.find('[data-testid="board-dropdown"]');
+    expect(menu.attributes('style')).toContain('display: none');
+    await toggle.trigger('click');
+    expect(menu.attributes('style') ?? '').not.toContain('display: none');
+    ['board-new', 'board-rename', 'board-remove'].forEach(id =>
+      expect(menu.find(`[data-testid="${id}"]`).exists()).toBe(true)
+    );
+  });
+
+  it('com filtro diferente do quadro ativo, "Salvar no quadro" fica no menu', async () => {
+    settings.current = { ramon_lead_boards: [BOARD_7] };
+    localStorage.setItem('ramon_lead_board_active', '7');
+    const wrapper = mountViews();
+    await wrapper
+      .find('[data-testid="board-dropdown-toggle"]')
+      .trigger('click');
+    const salvar = wrapper
+      .find('[data-testid="board-dropdown"]')
+      .find('[data-testid="board-save-current"]');
+    expect(salvar.exists()).toBe(true);
+    await salvar.trigger('click');
+    const [payload] = updateUISettings.mock.calls.at(-1);
+    expect(payload.ramon_lead_boards[0].filters).toMatchObject({ q: '' });
   });
 
   it('cria quadro novo a partir dos filtros atuais', async () => {

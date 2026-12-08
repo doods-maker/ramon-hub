@@ -593,6 +593,19 @@
       "NEW_LEAD": "Novo lead",
       "HOTKEYS_HINT": "j/k navegar · e editar · c conversa",
       "EXPORT_CSV": "Exportar CSV",
+      "RESUMO": "{n} lead · {valor} | {n} leads · {valor}",
+      "RESUMO_FILTRADO": "{n} de {total} lead · {valor} | {n} de {total} leads · {valor}",
+      "RESUMO_CARREGANDO": "Carregando o funil…",
+      "BUSCA": "Buscar leads…",
+      "BUSCA_ROTULO": "Buscar no funil",
+      "BUSCA_CURTA": "Buscar",
+      "FILTROS_ATIVOS": "{n} filtro ativo | {n} filtros ativos",
+      "VISAO": "Visão",
+      "CSV": "CSV",
+      "PERIODO_QUALQUER": "Qualquer data",
+      "PERIODO_DESDE": "Desde {data}",
+      "PERIODO_ATE": "Até {data}",
+      "PERIODO_ENTRE": "{de} a {ate}",
       "LEAD_NAME": "Nome do lead",
       "LEAD_PHONE": "Telefone",
       "PRIORITY": "Prioridade",
@@ -698,13 +711,12 @@
         "REMOVE_CONFIRM": "Remover esta view salva?"
       },
       "CHIPS": {
-        "REMOVE": "Remover filtro",
-        "SUMMARY": "{count} em aberto · {total} · previsão",
-        "FORECAST": "{forecast}"
+        "REMOVE": "Remover filtro"
       },
       "BOARDS": {
         "LABEL": "Quadro",
         "ALL": "Todos os leads",
+        "TODOS": "Todos",
         "TITLE": "Meus quadros",
         "NEW": "Novo quadro (a partir dos filtros atuais)",
         "NEW_PROMPT": "Nome do novo quadro",

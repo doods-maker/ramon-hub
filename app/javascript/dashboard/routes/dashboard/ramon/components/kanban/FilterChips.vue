@@ -1,11 +1,9 @@
 <script setup>
-// Filtros ativos como chips removíveis + resumo do pipeline à direita
-// (mock 1d): "SDR: Eduardo ✕ · Canal: WhatsApp ✕ … 32 leads · R$ 616 mil ·
-// previsão R$ 187 mil". O painel completo de filtros continua atrás do botão.
+// Filtros ativos como chips removíveis ("SDR: Eduardo ✕ · Canal: WhatsApp ✕").
+// O resumo do funil mora no cabeçalho do board (helpers/quadroFunil).
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
-import { brlCompact } from '../../helpers/currency';
 import { CHIP, TOM } from '../../helpers/ui';
 import { chavePrioridade } from '../../helpers/prioridade';
 
@@ -20,7 +18,6 @@ const getters = useStoreGetters();
 const channels = computed(() => getters['leadConfig/getChannels']?.value ?? []);
 const stages = computed(() => getters['leadConfig/getStages']?.value ?? []);
 const agents = computed(() => getters['agents/getAgents']?.value ?? []);
-const leads = computed(() => getters['leads/getLeads']?.value ?? []);
 
 const nameOf = (list, id) =>
   list.find(item => String(item.id) === String(id))?.name || String(id);
@@ -110,27 +107,6 @@ const chips = computed(() => {
     });
   return list;
 });
-
-// Resumo do pipeline em aberto (leads carregados, já filtrados no server):
-// contagem, Σ valor e previsão ponderada Σ valor × probabilidade da etapa.
-// Ganho/perdido fica fora — já não é pipeline nem previsão.
-const summary = computed(() => {
-  const stageById = new Map(stages.value.map(s => [s.id, s]));
-  const open = leads.value.filter(lead => {
-    const stage = stageById.get(lead.lead_stage_id);
-    return !stage?.is_won && !stage?.is_lost;
-  });
-  let total = 0;
-  let forecast = 0;
-  open.forEach(lead => {
-    const value = Number(lead.value) || 0;
-    total += value;
-    const probability =
-      Number(stageById.get(lead.lead_stage_id)?.probability) || 0;
-    forecast += value * (probability / 100);
-  });
-  return { count: open.length, total, forecast };
-});
 </script>
 
 <template>
@@ -155,24 +131,6 @@ const summary = computed(() => {
       >
         <span class="i-lucide-x size-3" />
       </button>
-    </span>
-    <span
-      data-testid="pipeline-summary"
-      class="ms-auto font-mono text-[11px] whitespace-nowrap text-n-slate-10"
-    >
-      {{
-        $t('RAMON.FUNIL.CHIPS.SUMMARY', {
-          count: summary.count,
-          total: brlCompact(summary.total),
-        })
-      }}
-      <span class="text-n-blue-11">
-        {{
-          $t('RAMON.FUNIL.CHIPS.FORECAST', {
-            forecast: brlCompact(summary.forecast),
-          })
-        }}
-      </span>
     </span>
   </div>
 </template>

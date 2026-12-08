@@ -62,11 +62,11 @@ const mountChips = (filters = {}) =>
   });
 
 describe('FilterChips', () => {
-  it('não renderiza chips sem filtro ativo, mas mantém o resumo', () => {
+  it('não renderiza chips sem filtro ativo (o resumo foi para o cabeçalho do board)', () => {
     const wrapper = mountChips();
     expect(wrapper.findAll('[data-testid^="filter-chip-"]')).toHaveLength(0);
     expect(wrapper.find('[data-testid="pipeline-summary"]').exists()).toBe(
-      true
+      false
     );
   });
 
@@ -122,15 +122,6 @@ describe('FilterChips', () => {
       .find('[data-testid="filter-chip-remove-closedAll"]')
       .trigger('click');
     expect(wrapper.emitted().update[0][0]).toEqual({ closedAll: false });
-  });
-
-  it('resumo conta só o pipeline em aberto (sem ganhos e perdidos)', () => {
-    const wrapper = mountChips();
-    const summary = wrapper.find('[data-testid="pipeline-summary"]').text();
-    // 2 em aberto · R$ 140 · previsão = 100×50% + 40×80% = R$ 82
-    expect(summary).toContain('"count":2');
-    expect(summary).toContain('140');
-    expect(summary).toContain('82');
   });
 
   it('chip de prioridade com o rótulo e o ✕ que limpa só ele', async () => {
