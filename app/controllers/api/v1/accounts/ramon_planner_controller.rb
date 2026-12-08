@@ -57,7 +57,9 @@ class Api::V1::Accounts::RamonPlannerController < Api::V1::Accounts::BaseControl
   def com_leads(posts)
     return posts if posts.blank?
 
-    contagem = Current.account.leads.where("#{LEAD_POST_SQL} IN (?)", posts.map { |p| p[:id].to_s }).group(Arel.sql(LEAD_POST_SQL)).count
+    # unscope(:order): o default_scope de Lead ordena e quebraria o GROUP BY.
+    contagem = Current.account.leads.unscope(:order).where("#{LEAD_POST_SQL} IN (?)", posts.map { |p| p[:id].to_s })
+                      .group(Arel.sql(LEAD_POST_SQL)).count
     posts.map { |p| p.merge(leads: contagem.fetch(p[:id].to_s, 0)) }
   end
 
