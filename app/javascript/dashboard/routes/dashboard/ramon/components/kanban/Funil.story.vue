@@ -852,6 +852,21 @@ const funil = () => {
     original.classList.add('ramon-drag-vaga');
   }, 2000);
 };
+// Depois do arrasto (D19): Jéssica solta em Qualificação, 2ª posição, entrou agora.
+const solto = () => {
+  estado();
+  LEADS.forEach((l, i) => {
+    if (l.lead_stage_id === 2 && l.position >= 2)
+      LEADS[i] = { ...l, position: l.position + 1 };
+  });
+  const j = LEADS.findIndex(l => l.name === 'Jéssica Kowalski');
+  LEADS[j] = {
+    ...LEADS[j],
+    lead_stage_id: 2,
+    position: 2,
+    stage_entered_at: new Date().toISOString(),
+  };
+};
 const raias = () => estado({ view: 'lanes' });
 const raiasSdr = () => estado({ view: 'lanes', groupBy: 'sdr' });
 const raiasCloser = () => estado({ view: 'lanes', groupBy: 'closer' });
@@ -1070,6 +1085,11 @@ const vazio = () => {
       </div>
     </Variant>
     <Variant title="vazio" :init-state="vazio">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="solto" :init-state="solto">
       <div class="h-screen flex flex-col bg-n-background">
         <KanbanBoard />
       </div>

@@ -380,4 +380,33 @@ describe('KanbanColumn.vue', () => {
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });
+
+  describe('arrasto que levanta (D19)', () => {
+    it('o Draggable dos cartões recebe as opções de arrasto', () => {
+      const w = mountFull();
+      expect(w.findComponent(Draggable).vm.$attrs).toMatchObject({
+        forceFallback: true,
+        dragClass: 'ramon-drag-lift',
+        ghostClass: 'ramon-drag-vaga',
+        draggable: '.ramon-drag-item',
+      });
+    });
+
+    it('cada cartão vai dentro do invólucro ramon-drag-item', () => {
+      const w = mountFull({ leads: [...leads, { id: 11, name: 'Ana' }] });
+      const itens = w.findAll('.ramon-drag-item');
+      expect(itens).toHaveLength(2);
+      itens.forEach(i =>
+        expect(i.find('[data-testid="lead-card-body"]').exists()).toBe(true)
+      );
+    });
+
+    it('nenhum Draggable usa ramon-drag-ghost', () => {
+      const w = mountFull();
+      expect(w.html()).not.toContain('ramon-drag-ghost');
+      expect(w.findComponent(Draggable).vm.$attrs.ghostClass).not.toBe(
+        'ramon-drag-ghost'
+      );
+    });
+  });
 });

@@ -655,7 +655,7 @@ const exportCsv = () => {
         group="stages"
         item-key="id"
         :disabled="!isAdmin"
-        ghost-class="ramon-drag-ghost"
+        ghost-class="ramon-drag-vaga"
         class="flex h-full gap-3"
         handle=".stage-drag-handle"
         @change="onColumnsReorder"

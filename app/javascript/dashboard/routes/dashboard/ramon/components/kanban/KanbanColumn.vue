@@ -7,7 +7,13 @@ import { useStore } from 'dashboard/composables/store';
 import { DEFAULT_STAGE_COLOR, slaApplies } from '../../helpers/stage';
 import { formatBrl } from '../../helpers/currency';
 import { rotuloContagem, alertasDaColuna } from '../../helpers/quadroFunil';
-import { MENU_FLUTUANTE, ITEM_POP, FOCO_ANEL } from '../../helpers/ui';
+import {
+  MENU_FLUTUANTE,
+  ITEM_POP,
+  FOCO_ANEL,
+  opcoesDeArrasto,
+  movimentoReduzido,
+} from '../../helpers/ui';
 import { useRelogio } from '../../composables/useRelogio';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LeadCard from './LeadCard.vue';
@@ -130,10 +136,7 @@ const trocarSoma = modo => {
   emit('trocarSoma', modo);
 };
 
-// ponytail: o miolo `.ramon-drag-item` é o invólucro do arrasto (visual do
-// arrasto na Task 7); aqui só serve para o rodapé "Arraste um lead para cá"
-// não virar item arrastável do Sortable.
-const OPCOES_ARRASTO = { draggable: '.ramon-drag-item' };
+const OPCOES_ARRASTO = opcoesDeArrasto(movimentoReduzido());
 
 // Persistência do colapso por etapa (mesmo padrão do FILTERS_KEY em leads.js).
 const COLLAPSED_KEY = 'ramon_kanban_collapsed';
@@ -283,7 +286,6 @@ const toggleCollapsed = () => {
       v-model="localLeads"
       group="leads"
       item-key="id"
-      ghost-class="ramon-drag-ghost"
       v-bind="OPCOES_ARRASTO"
       class="flex flex-col gap-2 flex-1 min-h-[120px] overflow-y-auto overflow-x-hidden -mx-1 px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       @change="onChange"

@@ -118,19 +118,19 @@ const gridStyle = computed(() => ({
           v-for="lane in lanes"
           :key="lane.key"
           data-testid="swimlane"
-          class="grid gap-2.5 p-2.5 rounded-xl ramon-column border border-n-weak"
+          class="grid gap-2.5 p-2.5 rounded-xl ramon-column border border-solid border-n-weak"
           :style="gridStyle"
         >
           <div class="flex flex-col gap-1 p-1 min-w-0">
             <span
               data-testid="swimlane-name"
-              class="text-sm font-semibold truncate text-n-slate-12"
+              class="text-[13px] font-semibold truncate text-n-slate-12"
             >
               {{ lane.name }}
             </span>
             <span
               data-testid="swimlane-summary"
-              class="font-mono text-[11px] text-n-slate-10"
+              class="font-mono tabular-nums text-[11px] text-n-slate-11"
             >
               {{ lane.leads.length }}
               <span v-if="lane.total">{{ `· ${brlCompact(lane.total)}` }}</span>

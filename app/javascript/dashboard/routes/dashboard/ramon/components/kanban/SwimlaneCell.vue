@@ -4,6 +4,7 @@
 // "devolver" o card no drop. group único por raia = drag só dentro da raia.
 import { ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
+import { opcoesDeArrasto, movimentoReduzido } from '../../helpers/ui';
 import LeadCard from './LeadCard.vue';
 
 const props = defineProps({
@@ -20,6 +21,8 @@ const emit = defineEmits([
   'openDossie',
   'toggleSelect',
 ]);
+
+const OPCOES_ARRASTO = opcoesDeArrasto(movimentoReduzido());
 
 const localLeads = ref([...props.leads]);
 watch(
@@ -47,22 +50,24 @@ const onChange = evt => {
     v-model="localLeads"
     :group="`lane-${laneKey}`"
     item-key="id"
-    ghost-class="ramon-drag-ghost"
+    v-bind="OPCOES_ARRASTO"
     class="flex flex-col gap-1.5 min-h-[56px] p-1.5 rounded-lg bg-n-alpha-1"
     data-testid="swimlane-cell"
     @change="onChange"
   >
     <template #item="{ element }">
-      <LeadCard
-        :lead="element"
-        selectable
-        :selected="selectedLeadIds.includes(element.id)"
-        :lote="lote"
-        @open-conversation="id => emit('openConversation', id)"
-        @open-lead="lead => emit('openLead', lead)"
-        @open-dossie="lead => emit('openDossie', lead)"
-        @toggle-select="lead => emit('toggleSelect', lead)"
-      />
+      <div class="ramon-drag-item">
+        <LeadCard
+          :lead="element"
+          selectable
+          :selected="selectedLeadIds.includes(element.id)"
+          :lote="lote"
+          @open-conversation="id => emit('openConversation', id)"
+          @open-lead="lead => emit('openLead', lead)"
+          @open-dossie="lead => emit('openDossie', lead)"
+          @toggle-select="lead => emit('toggleSelect', lead)"
+        />
+      </div>
     </template>
   </Draggable>
 </template>
