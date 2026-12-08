@@ -8,11 +8,12 @@ import { useAlert } from 'dashboard/composables';
 vi.mock('shared/helpers/mitt', () => ({ emitter: { emit: vi.fn() } }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+const mockLead = vi.hoisted(() => ({ atual: undefined }));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: key => {
     if (key === 'getSelectedChat') return { value: { id: 1 } };
     if (key === 'leads/getLeadByConversationId')
-      return { value: () => undefined };
+      return { value: () => mockLead.atual };
     return { value: [] };
   },
 }));
@@ -115,6 +116,41 @@ describe('RamonEvent', () => {
       expect.arrayContaining(['size-4', 'rounded-[25%]'])
     );
     expect(w.find('[data-testid="evento-ok"]').exists()).toBe(false);
+  });
+
+  it('Dispensar em cinza secundário, sem opacidade (contraste ≥ 4,5:1)', () => {
+    mockLead.atual = {
+      custom_attributes: { doc_sugestao: { attachment_id: 99 } },
+    };
+    const w = mountRamonEvent({
+      ramonEvent: 'doc_match',
+      itemId: 3,
+      attachmentId: 99,
+    });
+    mockLead.atual = undefined;
+    const dispensar = w.find('[data-testid="ramon-event-dismiss"]');
+    expect(dispensar.classes()).toContain('text-n-slate-11');
+    expect(dispensar.classes().join(' ')).not.toMatch(
+      /(^|\s)opacity-|text-n-blue-11/
+    );
+    expect(w.find('[data-testid="ramon-event-confirm"]').classes()).toContain(
+      'text-n-blue-11'
+    );
+  });
+
+  it('coach: âmbar só no ícone; opções com borda neutra e largura toda', () => {
+    const w = mountRamonEvent({
+      ramonEvent: 'coach',
+      opcoes: [{ titulo: 'Empatia', texto: 'Entendo' }],
+    });
+    const opcao = w.find('[data-testid="coach-usar"]');
+    expect(opcao.classes()).toEqual(
+      expect.arrayContaining(['border-n-weak', 'hover:border-n-strong'])
+    );
+    expect(opcao.classes().join(' ')).not.toContain('amber');
+    expect(w.find('[data-testid="coach-opcoes"]').classes()).toContain(
+      'w-full'
+    );
   });
 
   it('"Usar" do coach no azul do hub, sem iris, com anel de foco', () => {

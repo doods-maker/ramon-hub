@@ -438,6 +438,12 @@ const horaFora = computed(
 );
 // ponytail: relógio do cliente, teto de 10 s; para precisão, marcar no store as mensagens que chegam pelo cable.
 const nasceuAgora = Date.now() / 1000 - props.createdAt < 10;
+// FORK(ramon): Equipe 2 / 8 (bloco / entre blocos); fora dela 4 / 16 e atividade 12 (o P17 conta com o mb-3).
+const margemDaLinha = computed(() => {
+  if (isEquipe.value) return shouldGroupWithNext.value ? 'mb-0.5' : 'mb-2';
+  if (props.messageType === MESSAGE_TYPES.ACTIVITY) return 'mb-3';
+  return shouldGroupWithNext.value ? 'mb-1' : 'mb-4';
+});
 // FORK(ramon): o fio LiderHub e o e-mail (que mantém a trilha de hoje) usam folga fixa de 32 no balão.
 const folgaNaBolha = computed(
   () => isEquipe.value || variant.value === MESSAGE_VARIANTS.EMAIL
@@ -736,14 +742,7 @@ provideMessageContext({
     :data-message-id="props.id"
     :class="[
       flexOrientationClass,
-      isEquipe && shouldGroupWithNext ? 'mb-0.5' : '',
-      isEquipe && !shouldGroupWithNext ? 'mb-2' : '',
-      !isEquipe && messageType === MESSAGE_TYPES.ACTIVITY ? 'mb-3' : '',
-      !isEquipe && messageType !== MESSAGE_TYPES.ACTIVITY
-        ? shouldGroupWithNext
-          ? 'mb-1'
-          : 'mb-4'
-        : '',
+      margemDaLinha,
       nasceuAgora && !isEquipe ? FADE_ENTRADA : '',
       {
         'group-with-next': shouldGroupWithNext,
@@ -815,7 +814,6 @@ provideMessageContext({
         v-if="
           horaFora ||
           falhou ||
-          contentAttributes.externalError ||
           contentAttributes.ramonPiloto ||
           contentAttributes.ramonRascunhoIa ||
           ehRascunho ||

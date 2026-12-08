@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import SeloWhats from '../SeloWhats.vue';
@@ -17,9 +17,19 @@ const props = defineProps({
   selo: { type: Boolean, default: false },
 });
 
+// Foto que não carrega cai nas iniciais pastel do kit (o erro do <img> do Avatar sobe na captura).
+const fotoQuebrada = ref(false);
+watch(
+  () => props.foto,
+  () => {
+    fotoQuebrada.value = false;
+  }
+);
 // role/aria-label só no ramo da foto; o AvatarIniciais já se anuncia.
 const comFoto = computed(
-  () => props.tipo !== 'ia' && !!(props.foto || props.iconName)
+  () =>
+    props.tipo !== 'ia' &&
+    !!((props.foto && !fotoQuebrada.value) || props.iconName)
 );
 </script>
 
@@ -28,6 +38,7 @@ const comFoto = computed(
     class="relative inline-flex shrink-0"
     :role="comFoto ? 'img' : undefined"
     :aria-label="comFoto ? nome : undefined"
+    @error.capture="fotoQuebrada = true"
   >
     <Avatar
       v-if="comFoto"

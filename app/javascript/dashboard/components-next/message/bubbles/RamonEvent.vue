@@ -103,7 +103,7 @@ const usar = opcao => {
       <button
         type="button"
         data-testid="ramon-event-dismiss"
-        class="rounded font-medium text-n-blue-11 opacity-70 hover:underline disabled:opacity-40"
+        class="rounded font-medium text-n-slate-11 hover:underline disabled:opacity-40"
         :class="FOCO_ANEL"
         :disabled="pending"
         @click="responder(false)"
@@ -111,13 +111,17 @@ const usar = opcao => {
         {{ $t('RAMON.DOCS.SUGESTAO.DISPENSAR') }}
       </button>
     </div>
-    <div v-if="opcoes.length" class="mt-2 flex flex-col gap-1.5 text-left">
+    <div
+      v-if="opcoes.length"
+      data-testid="coach-opcoes"
+      class="mt-2 flex w-full flex-col gap-1.5 text-left"
+    >
       <button
         v-for="(opcao, index) in opcoes"
         :key="index"
         type="button"
         data-testid="coach-usar"
-        class="flex items-center gap-2 rounded-lg border border-n-amber-9/30 bg-n-solid-1/60 px-3 py-2 text-xs text-n-slate-12 hover:border-n-amber-9"
+        class="flex items-center gap-2 rounded-lg border border-n-weak bg-n-solid-1/60 px-3 py-2 text-xs text-n-slate-12 hover:border-n-strong"
         :class="FOCO_ANEL"
         @click="usar(opcao)"
       >

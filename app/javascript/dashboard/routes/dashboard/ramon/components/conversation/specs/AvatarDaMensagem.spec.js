@@ -50,6 +50,21 @@ describe('AvatarDaMensagem', () => {
     expect(w.attributes('role')).toBe('img');
     expect(w.attributes('aria-label')).toBe('Larissa Prado');
   });
+  it('foto que não carrega: iniciais pastel do kit, não as do Avatar nativo', async () => {
+    const w = montar({
+      tipo: 'contato',
+      nome: 'Valdir Rosa',
+      foto: 'https://x.invalid/quebrada.png',
+    });
+    await w.find('img').trigger('error');
+    expect(w.findComponent(Avatar).exists()).toBe(false);
+    expect(iniciais(w).props()).toMatchObject({
+      tipo: 'pessoa',
+      nome: 'Valdir Rosa',
+    });
+    await w.setProps({ foto: 'https://x.invalid/outra.png' });
+    expect(w.findComponent(Avatar).exists()).toBe(true);
+  });
   it('contato com selo do WhatsApp de 12 e anel do fio, no canto', () => {
     const selo = montar({
       tipo: 'contato',

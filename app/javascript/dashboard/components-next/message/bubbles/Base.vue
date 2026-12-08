@@ -15,6 +15,8 @@ import {
   textoCitacao,
 } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
 import {
+  BOLHA_ENVIADA,
+  BOLHA_RECEBIDA,
   RAIO_BOLHA,
   TEXTO_CORPO,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -41,10 +43,7 @@ const { t } = useI18n();
 
 // Hub: o que o escritório envia (agente, automação, modelo) fica no verde do
 // WhatsApp; nota privada em âmbar translúcido com rótulo (05/10/2026).
-const ENVIADA = 'bg-[rgb(var(--ramon-enviada))] text-n-slate-12';
 // FORK(ramon): visual LiderHub fora da Equipe (recebida branca com borda; falha em tinta de perigo).
-const RECEBIDA =
-  'bg-[rgb(var(--ramon-recebida))] border border-[rgb(var(--ramon-recebida-borda))] text-n-slate-12';
 const FALHOU = 'bg-n-ruby-9/[.12] dark:bg-n-ruby-9/[.18] text-n-slate-12';
 
 // FORK(ramon): Equipe: @ em azul; marcação minha com fundo azul translúcido e fileta
@@ -61,20 +60,20 @@ const EQUIPE_HORA_NA_LINHA =
   "relative [&_.prose>:last-child]:after:inline-block [&_.prose>:last-child]:after:w-[3.75rem] [&_.prose>:last-child]:after:content-['']";
 
 const varaintBaseMap = {
-  [MESSAGE_VARIANTS.AGENT]: ENVIADA,
+  [MESSAGE_VARIANTS.AGENT]: BOLHA_ENVIADA,
   [MESSAGE_VARIANTS.PRIVATE]:
     'bg-n-amber-9/15 text-n-slate-12 [&_.prosemirror-mention-node]:font-semibold',
   [MESSAGE_VARIANTS.USER]: 'bg-n-slate-4 text-n-slate-12',
   [MESSAGE_VARIANTS.ACTIVITY]: 'text-n-slate-11 text-xs',
-  [MESSAGE_VARIANTS.BOT]: ENVIADA,
-  [MESSAGE_VARIANTS.TEMPLATE]: ENVIADA,
+  [MESSAGE_VARIANTS.BOT]: BOLHA_ENVIADA,
+  [MESSAGE_VARIANTS.TEMPLATE]: BOLHA_ENVIADA,
   [MESSAGE_VARIANTS.ERROR]: 'bg-n-ruby-4 text-n-ruby-12',
   [MESSAGE_VARIANTS.EMAIL]: 'w-full',
   [MESSAGE_VARIANTS.UNSUPPORTED]:
     'bg-n-amber-9/10 border border-dashed border-n-amber-9 text-n-slate-12',
 };
 
-// Só a Equipe mantém o rabicho de hoje; fora dela vale o raio 20 nos quatro cantos.
+// Só a Equipe e o e-mail mantêm os cantos de hoje; fora deles vale o raio 20 nos quatro cantos.
 const orientationMap = {
   [ORIENTATION.LEFT]:
     'left-bubble rounded-xl ltr:rounded-bl-sm rtl:rounded-br-sm',
@@ -83,9 +82,10 @@ const orientationMap = {
   [ORIENTATION.CENTER]: 'rounded-md',
 };
 
+const BOLHA_CLIENTE = `${RAIO_BOLHA} [overflow-wrap:anywhere]`;
 const orientationMapCliente = {
-  [ORIENTATION.LEFT]: `${RAIO_BOLHA} [overflow-wrap:anywhere]`,
-  [ORIENTATION.RIGHT]: `${RAIO_BOLHA} [overflow-wrap:anywhere]`,
+  [ORIENTATION.LEFT]: BOLHA_CLIENTE,
+  [ORIENTATION.RIGHT]: BOLHA_CLIENTE,
   [ORIENTATION.CENTER]: 'rounded-md',
 };
 
@@ -110,23 +110,23 @@ const messageClass = computed(() => {
   const ehAtividade = variant.value === MESSAGE_VARIANTS.ACTIVITY;
 
   if (!isEquipe.value && variant.value === MESSAGE_VARIANTS.USER) {
-    classToApply[0] = RECEBIDA;
+    classToApply[0] = BOLHA_RECEBIDA;
   }
   // Na Equipe o erro mantém a pele de hoje; a tinta de perigo é só fora dela.
   if (!isEquipe.value && variant.value === MESSAGE_VARIANTS.ERROR) {
     classToApply[0] = FALHOU;
   }
 
+  // O cartão de e-mail fica com a pele de hoje (cantos e corpo 14), como a Equipe.
+  const peleDeHoje = isEquipe.value || variant.value === MESSAGE_VARIANTS.EMAIL;
   if (!ehAtividade) {
     classToApply.push(
-      (isEquipe.value ? orientationMap : orientationMapCliente)[
-        orientation.value
-      ]
+      (peleDeHoje ? orientationMap : orientationMapCliente)[orientation.value]
     );
   }
 
   // O text-sm fixo da raiz vencia o text-xs da atividade; agora o tamanho vem daqui.
-  if (isEquipe.value) classToApply.push('text-sm');
+  if (peleDeHoje) classToApply.push('text-sm');
   else if (!ehAtividade) classToApply.push(TEXTO_CORPO);
 
   if (isEquipe.value) classToApply.push(EQUIPE_BOLHA);

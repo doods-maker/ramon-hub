@@ -125,6 +125,11 @@ export const TEXTO_DESTAQUE =
 export const RAIO_MEDIO = 'rounded-[10px]';
 export const RAIO_BOLHA = 'rounded-[20px]';
 
+// Bolhas do fio (D1/D9): enviada no verde do WhatsApp; recebida branca com borda (fora da Equipe).
+export const BOLHA_ENVIADA = 'bg-[rgb(var(--ramon-enviada))] text-n-slate-12';
+export const BOLHA_RECEBIDA =
+  'bg-[rgb(var(--ramon-recebida))] border border-[rgb(var(--ramon-recebida-borda))] text-n-slate-12';
+
 // Pílula do separador de dia do fio e da "não lidas" (a cor do texto vai junto, por quem usa).
 export const PILULA_DIA =
   'inline-flex items-center h-6 px-2.5 rounded-full bg-n-sunken text-xs font-medium';

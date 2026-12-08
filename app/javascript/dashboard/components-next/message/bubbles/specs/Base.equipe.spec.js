@@ -215,6 +215,17 @@ describe('Base: pele LiderHub fora da Equipe', () => {
         .exists()
     ).toBe(true);
   });
+  it('e-mail: cartão no mapa de hoje (sem raio 20, sem quebra forçada, sem 22 de entrelinha)', () => {
+    const classes = bolha(
+      montarPele({ variant: 'email', orientation: 'left' })
+    );
+    expect(classes).toEqual(
+      expect.arrayContaining(['w-full', 'rounded-xl', 'text-sm'])
+    );
+    expect(classes).not.toContain('rounded-[20px]');
+    expect(classes).not.toContain('[overflow-wrap:anywhere]');
+    expect(classes).not.toContain('leading-[22px]');
+  });
   it('atividade sem fundo, 12 no cinza secundário, sem o text-sm que venceria o text-xs', () => {
     const classes = bolha(
       montarPele({ variant: 'activity', orientation: 'center' })

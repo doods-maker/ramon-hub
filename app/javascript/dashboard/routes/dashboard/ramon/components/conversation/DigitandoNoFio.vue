@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { tipoDaPessoa } from '../../helpers/fio';
+import { BOLHA_ENVIADA, BOLHA_RECEBIDA } from '../../helpers/ui';
 import AvatarDaMensagem from './AvatarDaMensagem.vue';
 
 const props = defineProps({
@@ -31,11 +32,7 @@ const doContato = computed(() => lado.value === 'contato');
       role="status"
       :aria-label="rotulo"
       class="inline-flex items-center justify-center gap-1 w-14 h-9 rounded-full"
-      :class="
-        doContato
-          ? 'bg-[rgb(var(--ramon-recebida))] border border-[rgb(var(--ramon-recebida-borda))]'
-          : 'bg-[rgb(var(--ramon-enviada))]'
-      "
+      :class="doContato ? BOLHA_RECEBIDA : BOLHA_ENVIADA"
     >
       <i
         v-for="n in 3"
