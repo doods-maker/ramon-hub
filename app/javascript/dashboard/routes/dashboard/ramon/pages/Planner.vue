@@ -1,6 +1,6 @@
 <script setup>
-// Planner do Marketing (substitui Conteúdo + Calendário): mês/semana/lista com buracos a preencher, faixa da
-// fila, "Sem data" arrastável, datas comemorativas, "+ Peça" (ideia), subir plano e gaveta da peça/horário. Deep links: ?peca=<id> e ?slot=<id>&dia=AAAA-MM-DD.
+// Planner do Marketing (substitui Conteúdo + Calendário): mês/semana/lista com buracos a preencher, faixas da
+// fila e do prazo para aprovar, "Sem data" arrastável, datas comemorativas, "+ Peça" (ideia), subir plano e gaveta da peça/horário. Deep links: ?peca=<id> e ?slot=<id>&dia=AAAA-MM-DD.
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -17,6 +17,7 @@ import EventoJanela from '../components/planner/EventoJanela.vue';
 import IdeiaJanela from '../components/planner/IdeiaJanela.vue';
 import SubirPlano from '../components/planner/SubirPlano.vue';
 import FaixaFila from '../components/planner/FaixaFila.vue';
+import FaixaPrazo from '../components/planner/FaixaPrazo.vue';
 import PainelLateral from '../components/planner/PainelLateral.vue';
 import GavetaPeca from '../components/planner/GavetaPeca.vue';
 import { useConteudoIndice } from '../components/planner/useConteudoIndice';
@@ -280,6 +281,11 @@ onMounted(() => {
     </div>
 
     <FaixaFila v-if="!semNavegacao" :fila="dados?.fila" />
+    <FaixaPrazo
+      v-if="!semNavegacao && dados"
+      :dias="dados.dias"
+      @abrir="alvo = $event"
+    />
 
     <VisaoQuadro
       v-if="noQuadro"

@@ -3560,7 +3560,8 @@
         "COMENTARIOS": "Comments",
         "ALCANCE": "Reach",
         "SALVOS": "Saves",
-        "LEADS": "Leads from this post"
+        "LEADS": "Leads from this post",
+        "SEGUIDORES": "Followers on the day"
       },
       "MES_ANTERIOR": "Previous month",
       "MES_PROXIMO": "Next month",
@@ -3581,6 +3582,14 @@
         "NADA_COBERTO": "Nothing covered yet.",
         "ACABANDO": "Queue running out: only {n} day(s) covered (until {ate}).",
         "FALTAM": "Missing: {lista}."
+      },
+      "PRAZO": {
+        "TITULO": "Deadline to approve:",
+        "OPCAO": "{dia} {hora} still has no approved option — approve by {prazo}",
+        "OPCAO_ATRASADO": "{dia} {hora} still has no approved option — the deadline was {prazo}",
+        "ROTEIRO": "script for {dia} not approved yet — approve by {prazo} so the lawyer can record",
+        "ROTEIRO_ATRASADO": "script for {dia} not approved yet — the deadline was {prazo}",
+        "MAIS": "+{n}"
       },
       "STATUS": {
         "RASCUNHO": "Topic",

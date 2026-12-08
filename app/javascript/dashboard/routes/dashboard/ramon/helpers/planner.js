@@ -245,3 +245,60 @@ export const estadoRoteiro = slot => {
 // Horário sem peça que já diz o que vem (tema próprio ou roteiro): sai o "vazio".
 export const temTemaOuRoteiro = slot =>
   Boolean(tituloDoSlot(slot) || estadoRoteiro(slot));
+
+// Prazo para aprovar (spec 2026-12-08): horários dos próximos 7 dias perto de vencer.
+// Carrossel/estático sem peça aprovada: prazo = dia do horário − 2 dias úteis. Reel com roteiro não aprovado
+// (nem gravado): − 3 dias úteis. Entra quando o prazo já chegou (ou passou: atrasado) ou chega em até 2 dias úteis.
+// ponytail: dia útil = seg–sex, sem feriados.
+const PRAZO_UTEIS = { carrossel: 2, estatico: 2, reel: 3 };
+const AVISO_UTEIS = 2;
+const SEM_APROVACAO = ['rascunho', 'reprovado'];
+const SEMANA_MS = 7 * DIA;
+const fimDeSemana = iso => [0, 6].includes(new Date(toMs(iso)).getUTCDay());
+const somarUteis = (iso, n) => {
+  let dia = iso;
+  for (let falta = Math.abs(n); falta > 0; ) {
+    dia = somar(dia, Math.sign(n));
+    if (!fimDeSemana(dia)) falta -= 1;
+  }
+  return dia;
+};
+const pecaAprovada = s => s.peca && !SEM_APROVACAO.includes(s.peca.status);
+const tipoDoPrazo = s => {
+  if (pecaAprovada(s)) return null;
+  if (s.formato === 'reel')
+    return s.roteiro_aprovado || s.gravado ? null : 'roteiro';
+  return PRAZO_UTEIS[s.formato] ? 'opcao' : null;
+};
+
+export const prazosParaAprovar = (dias, agora = new Date()) => {
+  const hoje = diaSp(agora);
+  const limite = somarUteis(hoje, AVISO_UTEIS);
+  const ini = new Date(agora).getTime();
+  return (dias || [])
+    .flatMap(d => d.slots || [])
+    .filter(s => {
+      const ms = Date.parse(s.inicio);
+      return ms >= ini && ms < ini + SEMANA_MS;
+    })
+    .map(s => {
+      const tipo = tipoDoPrazo(s);
+      if (!tipo) return null;
+      const prazo = somarUteis(diaSp(s.inicio), -PRAZO_UTEIS[s.formato]);
+      return prazo > limite
+        ? null
+        : { tipo, slot: s, prazo, atrasado: prazo < hoje, alvo: alvoDoSlot(s) };
+    })
+    .filter(Boolean)
+    .sort(
+      (a, b) =>
+        a.prazo.localeCompare(b.prazo) ||
+        Date.parse(a.slot.inicio) - Date.parse(b.slot.inicio)
+    );
+};
+
+// "seg 11/01" e "12h" / "12h30" (São Paulo).
+export const diaSemanaBr = iso =>
+  `${new Date(toMs(iso)).toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '')} ${ddmm(iso)}`;
+export const horaCurta = iso =>
+  horaBr(iso).replace(':00', 'h').replace(':', 'h');

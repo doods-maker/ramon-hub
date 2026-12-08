@@ -19,6 +19,9 @@ import {
   tituloDoSlot,
   estadoRoteiro,
   temTemaOuRoteiro,
+  prazosParaAprovar,
+  diaSemanaBr,
+  horaCurta,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -280,5 +283,79 @@ describe('titulo e estado do roteiro do horario', () => {
     expect(estadoRoteiro({ roteiro: 'x' })).toBe('a_aprovar');
     expect(estadoRoteiro({ roteiro: ' ' })).toBeNull();
     expect(estadoRoteiro({})).toBeNull();
+  });
+
+  describe('prazosParaAprovar', () => {
+    // qui 07/01/2027 09h (SP). Dias úteis à frente: sex 08, seg 11 → limite seg 11/01.
+    const agora = new Date('2027-01-07T12:00:00Z');
+    const slot = (id, inicio, formato, extra = {}) => ({
+      id,
+      inicio,
+      formato,
+      ...extra,
+    });
+    const dias = slots => [{ data: '2027-01-07', slots }];
+    const ids = itens => itens.map(i => [i.slot.id, i.tipo, i.prazo]);
+
+    it('carrossel/estático sem peça aprovada: prazo = início − 2 dias úteis', () => {
+      const itens = prazosParaAprovar(
+        dias([
+          slot(1, '2027-01-11T15:00:00Z', 'carrossel'), // seg 11 → qui 07
+          slot(2, '2027-01-12T15:00:00Z', 'estatico', {
+            peca: { id: 9, status: 'rascunho' },
+          }), // ter 12 → sex 08
+          slot(3, '2027-01-13T15:00:00Z', 'carrossel', {
+            peca: { id: 10, status: 'reprovado' },
+          }), // qua 13 → seg 11
+          slot(4, '2027-01-14T15:00:00Z', 'carrossel'), // qui 14 → ter 12: depois do limite
+          slot(5, '2027-01-11T18:00:00Z', 'carrossel', {
+            peca: { id: 11, status: 'aprovado' },
+          }),
+        ]),
+        agora
+      );
+      expect(ids(itens)).toEqual([
+        [1, 'opcao', '2027-01-07'],
+        [2, 'opcao', '2027-01-08'],
+        [3, 'opcao', '2027-01-11'],
+      ]);
+      expect(itens[1].alvo).toEqual({ tipo: 'peca', id: 9 });
+      expect(itens[0].alvo).toEqual({ tipo: 'slot', id: 1 });
+      expect(itens.every(i => !i.atrasado)).toBe(true);
+    });
+
+    it('reel com roteiro não aprovado: − 3 dias úteis; trial, story, aprovado e gravado ficam de fora', () => {
+      const itens = prazosParaAprovar(
+        dias([
+          slot(1, '2027-01-13T15:00:00Z', 'reel', { roteiro: 'x' }), // qua 13 → sex 08
+          slot(2, '2027-01-13T16:00:00Z', 'reel', { roteiro_aprovado: true }),
+          slot(3, '2027-01-13T17:00:00Z', 'reel', { gravado: true }),
+          slot(4, '2027-01-08T15:00:00Z', 'trial_reel'),
+          slot(5, '2027-01-08T16:00:00Z', 'story'),
+        ]),
+        agora
+      );
+      expect(ids(itens)).toEqual([[1, 'roteiro', '2027-01-08']]);
+    });
+
+    it('prazo vencido continua na lista como atrasado; fora da janela de 7 dias não entra', () => {
+      const itens = prazosParaAprovar(
+        dias([
+          slot(1, '2027-01-08T15:00:00Z', 'carrossel'), // sex 08 → qua 06: atrasado
+          slot(2, '2027-01-07T11:00:00Z', 'carrossel'), // já passou
+          slot(3, '2027-01-14T13:00:00Z', 'reel'), // depois de 7 dias
+        ]),
+        agora
+      );
+      expect(ids(itens)).toEqual([[1, 'opcao', '2027-01-06']]);
+      expect(itens[0].atrasado).toBe(true);
+      expect(prazosParaAprovar([], agora)).toEqual([]);
+    });
+
+    it('diaSemanaBr e horaCurta formatam em pt-BR (São Paulo)', () => {
+      expect(diaSemanaBr('2027-01-11')).toBe('seg 11/01');
+      expect(horaCurta('2027-01-11T15:00:00Z')).toBe('12h');
+      expect(horaCurta('2027-01-11T15:30:00Z')).toBe('12h30');
+    });
   });
 });

@@ -233,3 +233,9 @@ ramon_ig_comentarios_job:
   cron: '*/5 * * * *'
   class: 'Ramon::IgComentariosJob'
   queue: scheduled_jobs
+
+# marketing: seguidores ganhos/perdidos por dia (05:00 BRT; relê os últimos 3 dias; sem token não faz nada)
+ramon_ig_seguidores_job:
+  cron: '0 8 * * *'
+  class: 'Ramon::IgSeguidoresJob'
+  queue: scheduled_jobs

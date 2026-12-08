@@ -23,6 +23,7 @@ const { t } = useI18n();
 const tracejado = formato =>
   `${TOM_FORMATO[formato]?.vazio || 'border border-dashed border-n-slate-9'} bg-n-alpha-1`;
 const diaDo = iso => ddmm(diaSp(iso));
+const saldo = n => (n > 0 ? `+${n}` : String(n));
 const numerosDo = post =>
   [
     {
@@ -50,6 +51,12 @@ const numerosDo = post =>
       icone: 'i-lucide-user-plus',
       valor: post?.leads || null,
       rotulo: t('RAMON.PLANNER.GRID.LEADS'),
+    },
+    // Saldo de seguidores do dia em que o post saiu (Ramon::IgSeguidoresJob): só com dado e diferente de 0.
+    {
+      icone: 'i-lucide-user-round-plus',
+      valor: post?.seguidores_dia ? saldo(post.seguidores_dia) : null,
+      rotulo: t('RAMON.PLANNER.GRID.SEGUIDORES'),
     },
   ].filter(n => n.valor !== null && n.valor !== undefined);
 const celulas = computed(() =>
