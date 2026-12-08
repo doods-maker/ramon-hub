@@ -55,16 +55,21 @@ describe('useFlashRemoto', () => {
     expect(piscando('time')).toBe(false);
   });
 
-  it.each(['keydown', 'pointerup'])(
-    '%s (Enter que grava, soltar do arrasto) também conta como local',
-    async tipo => {
-      vi.advanceTimersByTime(2100);
-      document.body.dispatchEvent(new Event(tipo, { bubbles: true }));
-      time.value = 2;
-      await nextTick();
-      expect(piscando('time')).toBe(false);
-    }
-  );
+  it('pointerup (soltar do arrasto) também conta como local', async () => {
+    vi.advanceTimersByTime(2100);
+    document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    time.value = 2;
+    await nextTick();
+    expect(piscando('time')).toBe(false);
+  });
+
+  it('keydown (digitar) NÃO conta como local: mudança remota ainda pisca', async () => {
+    vi.advanceTimersByTime(2100);
+    document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
+    time.value = 2;
+    await nextTick();
+    expect(piscando('time')).toBe(true);
+  });
 
   it('2,1 s depois do clique volta a piscar', async () => {
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));

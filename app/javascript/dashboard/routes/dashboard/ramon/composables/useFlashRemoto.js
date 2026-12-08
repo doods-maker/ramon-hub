@@ -3,18 +3,19 @@ import { reactive, watch } from 'vue';
 const JANELA_LOCAL = 2000;
 const DURACAO_FLASH = 360;
 
-// ponytail: "local" = houve clique, troca, tecla ou soltar do ponteiro nos últimos 2 s (relógio de
+// ponytail: "local" = houve clique, troca ou soltar do ponteiro nos últimos 2 s (relógio de
 // módulo: um ouvinte por tipo para o app inteiro). Tetos: (1) mudança remota que chega nesses 2 s
-// não pisca (e quem digita sem parar não vê flash); (2) a própria edição pisca se a gravação voltar
+// não pisca; (2) a própria edição pisca se a gravação voltar
 // depois de 2 s do último gesto (servidor lento) ou se nenhum desses eventos a acompanhar (edição
-// lenta sem tecla/clique no fim). keydown cobre o Enter que grava; pointerup, o soltar do arrasto.
+// lenta sem clique/troca no fim). pointerup cobre o soltar do arrasto. keydown NÃO conta: escolher
+// com o teclado já dispara click/change, e digitar apagava flash remoto legítimo.
 // Se incomodar: marcar a origem no mutation do actionCable.
 let ultimoLocal = 0;
 const marcarLocal = () => {
   ultimoLocal = Date.now();
 };
 if (typeof document !== 'undefined') {
-  ['click', 'change', 'keydown', 'pointerup'].forEach(tipo =>
+  ['click', 'change', 'pointerup'].forEach(tipo =>
     document.addEventListener(tipo, marcarLocal, { capture: true })
   );
 }
