@@ -769,10 +769,6 @@
         "PEDE_MOTIVO": "asks for reason"
       },
       "CARD": {
-        "NEXT_OVERDUE": "overdue: {title}",
-        "NEXT_TODAY": "today: {title}",
-        "NEXT_TOMORROW": "tomorrow: {title}",
-        "NEXT_IN_DAYS": "in {days}d: {title}",
         "DOSSIE": "30s dossier",
         "CONVERSATION": "Chat",
         "COPY_PHONE": "Copy phone number",
@@ -785,7 +781,6 @@
         "AGE": "{days}d",
         "NO_NEXT_ACTION": "No next action scheduled",
         "NEXT_NONE": "no next action",
-        "NEXT_MEETING": "Meeting {when}",
         "OWNER_SDR": "SDR: {name}",
         "OWNER_CLOSER": "Closer: {name}",
         "SEM_VALOR": "No value",
@@ -858,14 +853,17 @@
         "NO_GROUP": "No group"
       },
       "LIST": {
-        "NAME": "Name",
+        "LEAD": "Lead",
         "STAGE": "Stage",
-        "VALUE": "Value",
-        "NEXT": "Next action",
-        "SDR": "SDR",
-        "CLOSER": "Closer",
         "THESIS": "Thesis",
-        "PHONE": "Phone",
+        "VALUE": "Value",
+        "RESPONSAVEL": "Owner",
+        "NEXT": "Next step",
+        "AGE": "In stage",
+        "ACTIONS": "Actions",
+        "SELECT_ALL": "Select all",
+        "SELECT": "Select {name}",
+        "IA": "AI",
         "EMPTY": "No leads in the current filter."
       },
       "BULK": {

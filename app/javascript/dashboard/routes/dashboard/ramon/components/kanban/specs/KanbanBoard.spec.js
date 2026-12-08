@@ -639,6 +639,13 @@ describe('KanbanBoard.vue', () => {
         );
       });
 
+      it('na Lista, filtro sem resultado mostra o FunilSemResultado e não a tabela', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        await wrapper.find('[data-testid="view-toggle-list"]').trigger('click');
+        expect(cartao(wrapper).exists()).toBe(true);
+        expect(wrapper.find('[data-testid="lead-list"]').exists()).toBe(false);
+      });
+
       it('Limpar manda EMPTY_FILTERS sem quadro', async () => {
         const { wrapper } = await comFiltroSemLeads();
         dispatch.mockClear();

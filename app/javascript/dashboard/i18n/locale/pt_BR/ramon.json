@@ -760,10 +760,6 @@
         "PEDE_MOTIVO": "pede motivo"
       },
       "CARD": {
-        "NEXT_OVERDUE": "venceu: {title}",
-        "NEXT_TODAY": "hoje: {title}",
-        "NEXT_TOMORROW": "amanhã: {title}",
-        "NEXT_IN_DAYS": "em {days}d: {title}",
         "DOSSIE": "Dossiê 30s",
         "CONVERSATION": "Conversa",
         "COPY_PHONE": "Copiar telefone",
@@ -776,7 +772,6 @@
         "AGE": "{days}d",
         "NO_NEXT_ACTION": "Sem próxima ação agendada",
         "NEXT_NONE": "sem próxima ação",
-        "NEXT_MEETING": "Reunião {when}",
         "OWNER_SDR": "SDR: {name}",
         "OWNER_CLOSER": "Closer: {name}",
         "SEM_VALOR": "Sem valor",
@@ -849,14 +844,17 @@
         "NO_GROUP": "Sem grupo"
       },
       "LIST": {
-        "NAME": "Nome",
+        "LEAD": "Lead",
         "STAGE": "Etapa",
-        "VALUE": "Valor",
-        "NEXT": "Próxima ação",
-        "SDR": "SDR",
-        "CLOSER": "Closer",
         "THESIS": "Tese",
-        "PHONE": "Telefone",
+        "VALUE": "Valor",
+        "RESPONSAVEL": "Responsável",
+        "NEXT": "Próximo passo",
+        "AGE": "Na etapa",
+        "ACTIONS": "Ações",
+        "SELECT_ALL": "Selecionar todos",
+        "SELECT": "Selecionar {name}",
+        "IA": "IA",
         "EMPTY": "Nenhum lead no filtro atual."
       },
       "BULK": {

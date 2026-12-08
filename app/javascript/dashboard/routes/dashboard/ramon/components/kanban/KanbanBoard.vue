@@ -875,6 +875,16 @@ const exportCsv = () => {
       @open-dossie="onOpenDossie"
       @toggle-select="onToggleSelect"
     />
+    <FunilSemResultado
+      v-else-if="semResultado"
+      class="mx-auto mt-24 w-[400px]"
+      :total="totalSemFiltro"
+      :filters="filters"
+      :quadro="quadro"
+      @update="onFilterUpdate"
+      @remover-quadro="quadro = null"
+      @limpar="limparFiltros"
+    />
     <LeadListView
       v-else
       :leads="allLeads"
@@ -882,6 +892,9 @@ const exportCsv = () => {
       :selected-lead-ids="selectedIds"
       @open-lead="onOpenLead"
       @toggle-select="onToggleSelect"
+      @open-conversation="onOpenConversation"
+      @select-many="ids => store.dispatch('leads/selectMany', ids)"
+      @clear-selection="store.dispatch('leads/clearSelection')"
     />
     <BulkActionsBar v-if="selectedIds.length" :suspend-esc="anyModalOpen()" />
     <LeadDrawer @open-conversation="onOpenConversation" />

@@ -3,9 +3,19 @@
 // abre a gaveta; o checkbox por linha usa a MESMA seleção em lote do board.
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { formatBrl } from '../../helpers/currency';
+import { brlInteiro } from '../../helpers/currency';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
-import { nextActionInfo } from '../../helpers/nextAction';
+import { proximoPasso } from '../../helpers/nextAction';
+import {
+  diasNaEtapa,
+  estadoSla,
+  responsavelDoLead,
+  riscoDoCartao,
+} from '../../helpers/cartaoLead';
+import { FILETE_CELULA } from '../../helpers/ui';
+import { useRelogio } from '../../composables/useRelogio';
+import AvatarIniciais from '../AvatarIniciais.vue';
+import PilulaSla from './PilulaSla.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
@@ -13,15 +23,25 @@ const props = defineProps({
   stages: { type: Array, default: () => [] },
   selectedLeadIds: { type: Array, default: () => [] },
 });
-const emit = defineEmits(['openLead', 'toggleSelect']);
+const emit = defineEmits([
+  'openLead',
+  'toggleSelect',
+  'openConversation',
+  'selectMany',
+  'clearSelection',
+]);
 
 const { t } = useI18n();
+const agora = useRelogio();
 
 const stageById = computed(
   () => new Map(props.stages.map(stage => [stage.id, stage]))
 );
+const indiceDaEtapa = computed(
+  () => new Map(props.stages.map((stage, i) => [stage.id, i]))
+);
 
-const sortKey = ref('name');
+const sortKey = ref('stage');
 const sortDir = ref(1);
 const setSort = key => {
   if (sortKey.value === key) {
@@ -32,100 +52,211 @@ const setSort = key => {
   }
 };
 
+const nomeDoResponsavel = lead => {
+  const resp = responsavelDoLead(lead);
+  return resp.ia ? t('RAMON.KANBAN.LIST.IA') : resp.nome;
+};
+
 const sortValue = lead => {
   switch (sortKey.value) {
     case 'stage':
-      return stageById.value.get(lead.lead_stage_id)?.name || '';
+      return indiceDaEtapa.value.get(lead.lead_stage_id) ?? props.stages.length;
     case 'value':
       return Number(lead.value) || 0;
-    case 'next':
-      return lead.next_task_due_at || '9999';
-    case 'sdr':
-      return lead.sdr_name || '';
-    case 'closer':
-      return lead.closer_name || '';
+    case 'next': {
+      const due = new Date(lead.next_task_due_at).getTime();
+      return Number.isNaN(due) ? Infinity : due;
+    }
+    case 'age':
+      return diasNaEtapa(lead, agora.value) ?? 0;
+    case 'responsavel':
+      return nomeDoResponsavel(lead);
     case 'thesis':
       return lead.thesis_name || '';
-    case 'phone':
-      return lead.contact_phone || '';
     default:
       return lead.name || '';
   }
 };
 
+const comparar = (va, vb) => {
+  if (typeof va !== 'number' || typeof vb !== 'number')
+    return String(va).localeCompare(String(vb), 'pt-BR');
+  if (va === vb) return 0; // Infinity - Infinity = NaN
+  return va < vb ? -1 : 1;
+};
+
 const sorted = computed(() =>
   [...props.leads].sort((a, b) => {
-    const va = sortValue(a);
-    const vb = sortValue(b);
-    if (typeof va === 'number' && typeof vb === 'number')
-      return (va - vb) * sortDir.value;
-    return String(va).localeCompare(String(vb), 'pt-BR') * sortDir.value;
+    const principal = comparar(sortValue(a), sortValue(b)) * sortDir.value;
+    if (principal) return principal;
+    // desempate: posição no quadro e nome (sempre ↑)
+    return (
+      ((a.position ?? 0) - (b.position ?? 0)) * sortDir.value ||
+      String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR')
+    );
   })
 );
 
-// Próxima ação idêntica à do card (helpers/nextAction).
-const nextAction = lead => nextActionInfo(lead, t);
+const linhas = computed(() =>
+  sorted.value.map(lead => ({
+    lead,
+    etapa: stageById.value.get(lead.lead_stage_id),
+    resp: responsavelDoLead(lead),
+    risco: riscoDoCartao(lead, props.stages, agora.value),
+    sla: estadoSla(lead, props.stages, agora.value),
+    passo: proximoPasso(lead, t, agora.value),
+    dias: diasNaEtapa(lead, agora.value),
+  }))
+);
 
+const marcados = computed(
+  () => sorted.value.filter(l => props.selectedLeadIds.includes(l.id)).length
+);
+const todosMarcados = computed(
+  () => sorted.value.length > 0 && marcados.value === sorted.value.length
+);
+const estadoTodos = computed(() => {
+  if (todosMarcados.value) return 'true';
+  return marcados.value ? 'mixed' : 'false';
+});
+const selecionarTodos = () => {
+  if (todosMarcados.value) emit('clearSelection');
+  else
+    emit(
+      'selectMany',
+      sorted.value.map(l => l.id)
+    );
+};
+
+// À direita: Valor e Na etapa.
 const columns = [
-  { key: 'name', label: 'RAMON.KANBAN.LIST.NAME' },
+  { key: 'name', label: 'RAMON.KANBAN.LIST.LEAD' },
   { key: 'stage', label: 'RAMON.KANBAN.LIST.STAGE' },
-  { key: 'value', label: 'RAMON.KANBAN.LIST.VALUE' },
-  { key: 'next', label: 'RAMON.KANBAN.LIST.NEXT' },
-  { key: 'sdr', label: 'RAMON.KANBAN.LIST.SDR' },
-  { key: 'closer', label: 'RAMON.KANBAN.LIST.CLOSER' },
   { key: 'thesis', label: 'RAMON.KANBAN.LIST.THESIS' },
-  { key: 'phone', label: 'RAMON.KANBAN.LIST.PHONE' },
+  { key: 'value', label: 'RAMON.KANBAN.LIST.VALUE', right: true },
+  { key: 'responsavel', label: 'RAMON.KANBAN.LIST.RESPONSAVEL' },
+  { key: 'next', label: 'RAMON.KANBAN.LIST.NEXT' },
+  { key: 'age', label: 'RAMON.KANBAN.LIST.AGE', right: true },
 ];
+
+const CAIXA =
+  'grid size-4 place-items-center rounded-[4px] border-[1.5px] border-solid p-0';
 </script>
 
 <template>
-  <div class="flex-1 min-h-0 overflow-auto px-4 pb-4" data-testid="lead-list">
-    <table class="w-full text-sm border-separate border-spacing-0">
+  <div
+    class="mx-4 mb-3 flex-1 min-h-0 overflow-auto rounded-xl border border-n-weak bg-n-solid-1 focus-visible:outline-none focus-visible:border-n-strong"
+    tabindex="0"
+    data-testid="lead-list"
+  >
+    <table
+      class="w-full min-w-[1051px] table-fixed border-separate border-spacing-0"
+    >
+      <colgroup>
+        <col class="w-10" />
+        <col class="w-60" />
+        <col class="w-[139px]" />
+        <col />
+        <col class="w-24" />
+        <col class="w-[156px]" />
+        <col class="w-[196px]" />
+        <col class="w-20" />
+        <col class="w-11" />
+      </colgroup>
       <thead>
         <tr>
           <th
-            class="sticky top-0 z-10 w-8 px-2 py-2 bg-n-background border-b border-n-weak"
-          />
+            class="ramon-column sticky top-0 z-[1] h-9 ps-3.5 pe-0 border-b border-n-weak"
+          >
+            <button
+              type="button"
+              role="checkbox"
+              data-testid="list-select-all"
+              :aria-checked="estadoTodos"
+              :aria-label="$t('RAMON.KANBAN.LIST.SELECT_ALL')"
+              :class="[
+                CAIXA,
+                estadoTodos === 'false'
+                  ? 'border-n-strong bg-n-solid-1'
+                  : 'bg-n-brand border-n-brand',
+              ]"
+              @click="selecionarTodos"
+            >
+              <span
+                v-if="estadoTodos !== 'false'"
+                class="size-2.5 text-white"
+                :class="
+                  estadoTodos === 'mixed' ? 'i-lucide-minus' : 'i-lucide-check'
+                "
+              />
+            </button>
+          </th>
           <th
             v-for="column in columns"
             :key="column.key"
-            class="sticky top-0 z-10 px-2 py-2 text-left bg-n-background border-b border-n-weak"
+            :aria-sort="
+              sortKey === column.key
+                ? sortDir === 1
+                  ? 'ascending'
+                  : 'descending'
+                : 'none'
+            "
+            class="ramon-column sticky top-0 z-[1] h-9 px-3 border-b border-n-weak text-xs leading-4 font-medium text-n-slate-11"
+            :class="column.right ? 'text-right' : 'text-left'"
           >
-            <Button
+            <button
+              type="button"
               :data-testid="`list-sort-${column.key}`"
-              link
-              slate
-              xs
-              trailing-icon
-              class="!gap-1 font-semibold !no-underline"
-              :icon="
-                sortKey === column.key
-                  ? `size-3 ${sortDir === 1 ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'}`
-                  : ''
-              "
-              :label="$t(column.label)"
+              class="inline-flex h-6 items-center gap-1 px-1 rounded-md hover:bg-n-hover hover:text-n-slate-12"
+              :class="[
+                column.right ? '-me-1' : '-ms-1',
+                sortKey === column.key && 'font-semibold text-n-slate-12',
+              ]"
               @click="setSort(column.key)"
-            />
+            >
+              {{ $t(column.label) }}
+              <span
+                v-if="sortKey === column.key"
+                class="size-3 text-n-slate-12"
+                :class="
+                  sortDir === 1
+                    ? 'i-lucide-chevron-up'
+                    : 'i-lucide-chevron-down'
+                "
+              />
+            </button>
+          </th>
+          <th
+            class="ramon-column sticky top-0 z-[1] h-9 px-2 border-b border-n-weak"
+          >
+            <span class="sr-only">{{ $t('RAMON.KANBAN.LIST.ACTIONS') }}</span>
           </th>
         </tr>
       </thead>
       <tbody>
         <tr
-          v-for="lead in sorted"
+          v-for="{ lead, etapa, resp, risco, sla, passo, dias } in linhas"
           :key="lead.id"
           data-testid="list-row"
-          class="cursor-pointer hover:bg-n-alpha-2"
+          tabindex="0"
+          class="group h-10 cursor-pointer text-[13px] leading-5 text-n-slate-11 hover:bg-n-hover focus-visible:outline focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-n-brand dark:focus-visible:outline-n-blue-11 [&:last-child>td]:border-b-0"
           @click="emit('openLead', lead)"
+          @keydown.enter.self="emit('openLead', lead)"
         >
-          <td class="px-2 py-1.5 border-b border-n-weak">
+          <td
+            class="ps-3.5 pe-0 border-b border-n-weak"
+            :class="risco && FILETE_CELULA[risco]"
+          >
             <button
+              type="button"
               data-testid="list-select-toggle"
-              class="flex items-center justify-center size-3.5 p-0 rounded shrink-0 border-[1.5px] border-solid transition duration-150"
-              :class="
+              :aria-label="$t('RAMON.KANBAN.LIST.SELECT', { name: lead.name })"
+              :class="[
+                CAIXA,
                 selectedLeadIds.includes(lead.id)
                   ? 'bg-n-brand border-n-brand'
-                  : 'border-n-slate-8'
-              "
+                  : 'border-n-strong bg-n-solid-1',
+              ]"
               @click.stop="emit('toggleSelect', lead)"
             >
               <span
@@ -135,59 +266,121 @@ const columns = [
             </button>
           </td>
           <td
-            class="px-2 py-1.5 font-medium truncate max-w-56 border-b border-n-weak text-n-slate-12"
+            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak"
           >
-            {{ lead.name }}
+            <div class="flex items-center gap-2.5 min-w-0">
+              <AvatarIniciais
+                :nome="lead.name"
+                :tamanho="24"
+                aria-hidden="true"
+              />
+              <span
+                data-testid="list-nome"
+                class="min-w-0 truncate font-medium text-n-slate-12"
+              >
+                {{ lead.name }}
+              </span>
+              <PilulaSla :estado="sla" />
+            </div>
           </td>
-          <td class="px-2 py-1.5 border-b border-n-weak">
-            <span
-              class="ramon-stage-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-medium rounded-full border whitespace-nowrap"
-              :style="{
-                '--stage':
-                  stageById.get(lead.lead_stage_id)?.color ||
-                  DEFAULT_STAGE_COLOR,
-              }"
-            >
-              <span class="rounded-full size-1.5 shrink-0 ramon-stage-dot" />
-              {{ stageById.get(lead.lead_stage_id)?.name || '—' }}
+          <td
+            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak text-n-slate-12"
+          >
+            <span class="inline-flex items-center gap-2 max-w-full">
+              <span
+                class="size-2 rounded-full shrink-0"
+                :style="{
+                  backgroundColor: etapa?.color || DEFAULT_STAGE_COLOR,
+                }"
+              />
+              <span class="truncate">{{ etapa?.name || '' }}</span>
             </span>
+          </td>
+          <td
+            data-testid="list-tese"
+            :title="lead.thesis_name || undefined"
+            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak"
+          >
+            {{ lead.thesis_name || '' }}
           </td>
           <td
             data-testid="list-value"
-            class="px-2 py-1.5 font-mono text-xs whitespace-nowrap border-b border-n-weak"
-            :class="
-              lead.value ? 'text-n-blue-11 font-medium' : 'text-n-slate-10'
-            "
+            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak text-right"
+            :class="[
+              lead.value
+                ? 'font-mono tabular-nums font-semibold text-n-slate-12'
+                : 'text-xs text-n-slate-10',
+            ]"
           >
-            {{ lead.value ? formatBrl(lead.value) : '—' }}
+            {{
+              lead.value
+                ? brlInteiro(lead.value)
+                : $t('RAMON.KANBAN.CARD.SEM_VALOR')
+            }}
           </td>
           <td
-            class="px-2 py-1.5 text-xs truncate max-w-52 border-b border-n-weak"
+            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak"
           >
-            <span v-if="nextAction(lead)" :class="nextAction(lead).text">
-              {{ nextAction(lead).label }}
+            <span
+              data-testid="list-responsavel"
+              class="inline-flex items-center gap-2 max-w-full"
+            >
+              <AvatarIniciais
+                :nome="resp.ia ? $t('RAMON.KANBAN.LIST.IA') : resp.nome"
+                :tamanho="20"
+                :tipo="resp.ia ? 'ia' : 'pessoa'"
+                aria-hidden="true"
+              />
+              <span class="truncate">
+                {{ resp.ia ? $t('RAMON.KANBAN.LIST.IA') : resp.nome }}
+              </span>
             </span>
-            <span v-else class="text-n-slate-10">—</span>
           </td>
           <td
-            class="px-2 py-1.5 text-xs truncate max-w-36 border-b border-n-weak text-n-slate-11"
+            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak"
           >
-            {{ lead.sdr_name || '—' }}
+            <span
+              data-testid="list-passo"
+              class="inline-flex items-center gap-1.5 max-w-full text-xs leading-4"
+              :class="
+                passo.atrasado
+                  ? 'text-[rgb(var(--ramon-perigo-texto))]'
+                  : 'text-n-slate-10'
+              "
+            >
+              <span class="i-lucide-calendar size-3 shrink-0" />
+              <span class="truncate">{{ passo.texto }}</span>
+            </span>
           </td>
           <td
-            class="px-2 py-1.5 text-xs truncate max-w-36 border-b border-n-weak text-n-slate-11"
+            data-testid="list-age"
+            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak text-right font-mono tabular-nums text-xs leading-4 text-n-slate-10"
           >
-            {{ lead.closer_name || '—' }}
+            <template v-if="dias != null">
+              {{
+                dias === 0
+                  ? $t('RAMON.KANBAN.CARD.AGE_NOW')
+                  : $t('RAMON.KANBAN.CARD.AGE', { days: dias })
+              }}
+            </template>
           </td>
-          <td
-            class="px-2 py-1.5 text-xs truncate max-w-44 border-b border-n-weak text-n-slate-11"
-          >
-            {{ lead.thesis_name || '—' }}
-          </td>
-          <td
-            class="px-2 py-1.5 font-mono text-xs whitespace-nowrap border-b border-n-weak text-n-slate-11"
-          >
-            {{ lead.contact_phone || '—' }}
+          <td class="px-2 border-b border-n-weak">
+            <Button
+              v-if="lead.conversation_id"
+              data-testid="open-conversation"
+              ghost
+              slate
+              xs
+              icon="i-lucide-message-square"
+              class="invisible group-hover:visible group-focus-within:visible !size-6 !p-0 !rounded-md !text-n-slate-10"
+              :aria-label="
+                $t('RAMON.KANBAN.CARD.ABRIR_CONVERSA', { nome: lead.name })
+              "
+              :title="
+                $t('RAMON.KANBAN.CARD.ABRIR_CONVERSA', { nome: lead.name })
+              "
+              @click.stop="emit('openConversation', lead.conversation_id)"
+            />
           </td>
         </tr>
       </tbody>
