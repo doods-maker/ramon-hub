@@ -871,9 +871,24 @@ const solto = () => {
 const raias = () => estado({ view: 'lanes' });
 const raiasSdr = () => estado({ view: 'lanes', groupBy: 'sdr' });
 const raiasCloser = () => estado({ view: 'lanes', groupBy: 'closer' });
-const lista = () => {
-  estado({ view: 'list' });
-  store.dispatch('leads/selectMany', [4, 6]);
+// Sem linha marcada (o print do mockup não tem); o hover da linha não se força no headless.
+const lista = () => estado({ view: 'list' });
+// Barra de ações do cartão: Rosana com o menu "Mover para" aberto (o .click() dispara mesmo
+// com a barra escondida) e, 300 ms depois, foco de teclado no Gilmar (barra + anel).
+const hover = () => {
+  estado();
+  semResize();
+  const id = nome => LEADS.find(l => l.name === nome)?.id;
+  const cartao = nome =>
+    `[data-testid="lead-card"][data-lead-id="${id(nome)}"]`;
+  clicar(`${cartao('Rosana Becker')} [data-testid="card-action-move"]`);
+  setTimeout(
+    () =>
+      document
+        .querySelector(cartao('Gilmar Schmitt'))
+        ?.focus({ focusVisible: true }),
+    2300
+  );
 };
 const filtros = () => {
   estado({ filtros: { agentId: 1, channel: 'whatsapp' }, quadro: 1 });
@@ -1002,7 +1017,12 @@ const carregando = () => {
         <KanbanBoard />
       </div>
     </Variant>
-    <Variant title="Lista" :init-state="lista">
+    <Variant title="hover" :init-state="hover">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="lista" :init-state="lista">
       <div class="h-screen flex flex-col bg-n-background">
         <KanbanBoard />
       </div>
