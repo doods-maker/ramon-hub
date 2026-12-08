@@ -1,16 +1,22 @@
 import {
   adicionarPasso,
   caminhoAceso,
+  chaveDoTipo,
+  corDoPasso,
+  COR_PASSO,
   deVueFlow,
   DESVIO_RAMO,
   duplicarPasso,
   ESPACO_Y,
   GATILHOS,
+  geometriaSeta,
   idDoErro,
   inserirNaSeta,
+  iconeDoPasso,
   ladoDaSaida,
   LARGURA_NO,
   ligar,
+  mostraRotuloDaSaida,
   novaChave,
   paraVueFlow,
   PALETA,
@@ -20,6 +26,7 @@ import {
   rotinaAlvo,
   rotinasPara,
   saidasDe,
+  secoesDoQuadro,
   TIPOS_PASSO,
   trocarConfig,
 } from '../fluxo';
@@ -487,4 +494,273 @@ it('escolha: as saídas laterais empilham a 82, centradas no meio do pai', () =>
   });
   const r = adicionarPasso(nodes, edges, { tipo: 'parar' }, 'e');
   expect(r.nodes.find(n => n.id === r.id).position).toEqual({ x: 472, y: 11 });
+});
+
+// O exemplo do mockup (automacoes.html), já com nó de 440.
+const MOCKUP = {
+  largura_no: 440,
+  nos: [
+    {
+      id: 'n1',
+      tipo: 'gatilho',
+      config: { tipo: 'contrato_assinado' },
+      posicao: { x: 0, y: 0 },
+    },
+    {
+      id: 'n2',
+      tipo: 'se',
+      config: {
+        juncao: 'e',
+        condicoes: [
+          { campo: 'etiquetas', operador: 'contem', valor: 'auxilio-acidente' },
+        ],
+      },
+      posicao: { x: 0, y: 156 },
+    },
+    {
+      id: 'n3',
+      tipo: 'rascunho_texto',
+      config: {
+        rotulo: 'Pedir documentos do auxílio-acidente',
+        texto: 'Oi, {nome}!',
+      },
+      posicao: { x: 0, y: 311 },
+    },
+    {
+      id: 'n4',
+      tipo: 'escolha',
+      config: {
+        campo: 'origem',
+        casos: [
+          { chave: 'c1', rotulo: 'anúncio', valores: ['anuncio'] },
+          { chave: 'c2', rotulo: 'Indicação', valores: ['indicacao'] },
+          { chave: 'c3', rotulo: 'Balcão', valores: ['balcao'] },
+        ],
+      },
+      posicao: { x: 0, y: 508 },
+    },
+    {
+      id: 'n5',
+      tipo: 'acao_chatwoot',
+      config: { acoes: [{ action_name: 'assign_agent', action_params: [41] }] },
+      posicao: { x: 0, y: 663 },
+    },
+    { id: 'n6', tipo: 'parar', config: {}, posicao: { x: 472, y: 167 } },
+    {
+      id: 'n7',
+      tipo: 'acao_chatwoot',
+      config: { acoes: [{ action_name: 'assign_agent', action_params: [42] }] },
+      posicao: { x: 472, y: 437 },
+    },
+    {
+      id: 'n8',
+      tipo: 'mover_etapa',
+      config: { etapa_id: 7 },
+      posicao: { x: 472, y: 519 },
+    },
+    { id: 'n9', tipo: 'parar', config: {}, posicao: { x: 472, y: 601 } },
+  ],
+  setas: [
+    { de: 'n1', saida: 's', para: 'n2' },
+    { de: 'n2', saida: 'sim', para: 'n3' },
+    { de: 'n2', saida: 'nao', para: 'n6' },
+    { de: 'n3', saida: 's', para: 'n4' },
+    { de: 'n4', saida: 'c1', para: 'n5' },
+    { de: 'n4', saida: 'c2', para: 'n7' },
+    { de: 'n4', saida: 'c3', para: 'n8' },
+    { de: 'n4', saida: 'outro', para: 'n9' },
+  ],
+};
+
+describe('seções do quadro', () => {
+  it('o exemplo do mockup: QUANDO, SE, ENTÃO · 1, ESCOLHA, ENTÃO · 2, SENÃO, CASO · …, OUTRO', () => {
+    const { nodes, edges } = paraVueFlow(MOCKUP);
+    expect(Object.fromEntries(secoesDoQuadro(nodes, edges))).toEqual({
+      n1: { secao: 'QUANDO', compacto: false },
+      n2: { secao: 'SE', compacto: false },
+      n3: { secao: 'ENTAO', n: 1, compacto: false },
+      n4: { secao: 'ESCOLHA', compacto: false },
+      n5: { secao: 'ENTAO', n: 2, compacto: false },
+      n6: { secao: 'SENAO', compacto: true },
+      n7: { secao: 'CASO', rotulo: 'Indicação', compacto: true },
+      n8: { secao: 'CASO', rotulo: 'Balcão', compacto: true },
+      n9: { secao: 'OUTRO', compacto: true },
+    });
+  });
+  it('ENTÃO conta pela ordem do eixo, não pela ordem do array', () => {
+    const { nodes, edges } = paraVueFlow({
+      ...MOCKUP,
+      nos: [...MOCKUP.nos].reverse(),
+    });
+    const s = secoesDoQuadro(nodes, edges);
+    expect([s.get('n3').n, s.get('n5').n]).toEqual([1, 2]);
+  });
+  it('passo solto fica sem rótulo; ramo lateral que continua não é compacto', () => {
+    const d = structuredClone(MOCKUP);
+    d.nos.push({
+      id: 'n10',
+      tipo: 'esperar',
+      config: {},
+      posicao: { x: 900, y: 0 },
+    });
+    d.setas.push({ de: 'n6', saida: 's', para: 'n10' });
+    d.nos.find(n => n.id === 'n6').tipo = 'nota_privada';
+    d.nos.push({
+      id: 'n11',
+      tipo: 'esperar',
+      config: {},
+      posicao: { x: 900, y: 400 },
+    });
+    const s = secoesDoQuadro(...Object.values(paraVueFlow(d)));
+    expect(s.get('n6')).toEqual({ secao: 'SENAO', compacto: false });
+    expect(s.get('n10')).toEqual({ secao: 'ENTAO', n: 3, compacto: false });
+    expect(s.has('n11')).toBe(false);
+  });
+});
+
+describe('cor, ícone e título do passo', () => {
+  it('cor por tipo (tabela do prompt 6.4)', () => {
+    const atribuir = { acoes: [{ action_name: 'assign_agent' }] };
+    const etiqueta = { acoes: [{ action_name: 'add_label' }] };
+    expect([
+      corDoPasso('gatilho', {}),
+      corDoPasso('se', {}),
+      corDoPasso('escolha', {}),
+      corDoPasso('rascunho_texto', {}),
+      corDoPasso('nota_privada', {}),
+      corDoPasso('mover_etapa', {}),
+      corDoPasso('acao_chatwoot', etiqueta),
+      corDoPasso('acao_chatwoot', atribuir),
+      corDoPasso('trocar_responsavel', {}),
+      corDoPasso('esperar', {}),
+      corDoPasso('parar', {}),
+      corDoPasso('criar_tarefa', {}),
+      corDoPasso('perguntar_ia', {}),
+      corDoPasso('rascunho_ia', {}),
+      corDoPasso('rodar_skill', {}),
+    ]).toEqual([
+      'gatilho',
+      'condicao',
+      'condicao',
+      'mensagem',
+      'mensagem',
+      'etapa',
+      'etapa',
+      'atribuir',
+      'atribuir',
+      'esperar',
+      'esperar',
+      'esperar',
+      'ia',
+      'ia',
+      'ia',
+    ]);
+    expect(COR_PASSO.ia).toContain('bg-n-ia');
+  });
+  it('ícones do mockup', () => {
+    expect(iconeDoPasso('gatilho', { tipo: 'contrato_assinado' })).toBe(
+      'i-lucide-signature'
+    );
+    expect(iconeDoPasso('se', {})).toBe('i-lucide-filter');
+    expect(iconeDoPasso('escolha', {})).toBe('i-lucide-git-fork');
+    expect(iconeDoPasso('rascunho_texto', {})).toBe('i-lucide-send');
+    expect(iconeDoPasso('mover_etapa', {})).toBe('i-lucide-kanban');
+    expect(
+      iconeDoPasso('acao_chatwoot', {
+        acoes: [{ action_name: 'assign_agent' }],
+      })
+    ).toBe('i-lucide-user-plus');
+    expect(
+      iconeDoPasso('acao_chatwoot', { acoes: [{ action_name: 'add_label' }] })
+    ).toBe('i-lucide-tag');
+    expect(iconeDoPasso('parar', {})).toBe('i-lucide-octagon-x');
+  });
+  it('título vazio = o nome da ação', () => {
+    expect(chaveDoTipo('gatilho', { tipo: 'contrato_assinado' })).toBe(
+      'GATILHOS.contrato_assinado'
+    );
+    expect(chaveDoTipo('gatilho', {})).toBe('PASSOS.gatilho');
+    expect(
+      chaveDoTipo('acao_chatwoot', { acoes: [{ action_name: 'assign_agent' }] })
+    ).toBe('ACOES_CHATWOOT.assign_agent');
+    expect(
+      chaveDoTipo('acao_chatwoot', {
+        acoes: [{ action_name: 'add_label' }, { action_name: 'assign_team' }],
+      })
+    ).toBe('PASSOS.acao_chatwoot');
+    expect(chaveDoTipo('mover_etapa', {})).toBe('PASSOS.mover_etapa');
+  });
+});
+
+it('rótulo na linha: "sim"/"não" do SE e o caso do eixo; laterais do ESCOLHA e saída única, não', () => {
+  const casos = { casos: [{ chave: 'c1' }, { chave: 'c2' }] };
+  expect(
+    ['s', 'sim', 'nao'].map((s, i) =>
+      mostraRotuloDaSaida(i ? 'se' : 'nota_privada', {}, s)
+    )
+  ).toEqual([false, true, true]);
+  expect(
+    ['c1', 'c2', 'outro'].map(s => mostraRotuloDaSaida('escolha', casos, s))
+  ).toEqual([true, false, false]);
+});
+
+describe('geometria do conector', () => {
+  const se = { x: 0, y: 196, largura: 440, altura: 76 };
+  it('eixo na mesma coluna: reta, "+" no meio, rótulo 20 à direita, seta no pé', () => {
+    expect(
+      geometriaSeta({
+        origem: { x: 0, y: 0, largura: 440, altura: 76 },
+        destino: { x: 0, y: 196, largura: 440, altura: 118 },
+        lado: 'eixo',
+      })
+    ).toEqual({
+      d: 'M 220 76 L 220 196',
+      meio: { x: 220, y: 136 },
+      rotulo: { x: 240, y: 136 },
+      mais: true,
+      pe: { x: 220, y: 196 },
+    });
+  });
+  it('eixo com vão menor que 40: sem "+"', () => {
+    expect(
+      geometriaSeta({
+        origem: { x: 0, y: 0, largura: 440, altura: 118 },
+        destino: { x: 0, y: 140, largura: 440, altura: 76 },
+        lado: 'eixo',
+      }).mais
+    ).toBe(false);
+  });
+  it('eixo entre colunas: degrau no meio do vão', () => {
+    expect(
+      geometriaSeta({
+        origem: { x: 0, y: 0, largura: 440, altura: 76 },
+        destino: { x: 100, y: 196, largura: 440, altura: 76 },
+        lado: 'eixo',
+      }).d
+    ).toBe('M 220 76 L 220 136 L 320 136 L 320 196');
+  });
+  it('lado: do meio da borda direita, reta de 32 até o nó compacto; rótulo em cima', () => {
+    expect(
+      geometriaSeta({
+        origem: se,
+        destino: { x: 472, y: 207, largura: 204, altura: 54 },
+        lado: 'lado',
+      })
+    ).toEqual({
+      d: 'M 440 234 L 472 234',
+      meio: { x: 456, y: 234 },
+      rotulo: { x: 446, y: 216 },
+      mais: false,
+      pe: null,
+    });
+  });
+  it('lado em outra altura: stub 16, tronco, tique 16', () => {
+    expect(
+      geometriaSeta({
+        origem: se,
+        destino: { x: 472, y: 300, largura: 204, altura: 54 },
+        lado: 'lado',
+      }).d
+    ).toBe('M 440 234 L 456 234 L 456 327 L 472 327');
+  });
 });
