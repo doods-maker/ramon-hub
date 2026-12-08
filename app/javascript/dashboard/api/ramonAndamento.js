@@ -19,6 +19,13 @@ class RamonAndamentoAPI extends ApiClient {
     });
   }
 
+  // POST: o CPF inteiro nunca vai na URL (nem em log de acesso); o servidor registra quem viu.
+  cpf(conversationId, customerId) {
+    return axios.post(`${this.url}/${conversationId}/cpf`, {
+      customer_id: customerId,
+    });
+  }
+
   clientes(conversationId, q) {
     return axios.get(`${this.url}/${conversationId}/clientes`, {
       params: { q },

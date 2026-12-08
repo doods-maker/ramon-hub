@@ -142,6 +142,7 @@ const fraseContato = (r, t) => {
 const fraseConversa = (r, t) => {
   if (r.acao === 'destroy') return ['CONVERSA_EXCLUIU'];
   const n = r.alvo?.conversa ?? '';
+  if (r.acao === 'ver_cpf') return ['CONVERSA_VIU_CPF', { n }];
   if (!tem(r, 'assignee_id')) {
     return ['CONVERSA_TIME', { n, ...dePara(r, 'team_id', t) }];
   }

@@ -11,6 +11,12 @@ RSpec.describe 'Ramon andamento da conversa API', type: :request do
 
   def ler(url = base, usuario = agente) = get(url, headers: usuario.create_new_auth_token, as: :json)
 
+  def pedir_cpf(usuario = agente, customer_id: 9)
+    post("#{base}/cpf", params: { customer_id: customer_id }, headers: usuario.create_new_auth_token, as: :json)
+  end
+
+  def vistas_de_cpf = Audited.audit_class.where(auditable_type: 'Conversation', auditable_id: conversa.id, action: 'ver_cpf')
+
   it 'agente sem acesso à caixa: 401' do
     ler
     expect(response).to have_http_status(:unauthorized)
@@ -30,6 +36,19 @@ RSpec.describe 'Ramon andamento da conversa API', type: :request do
   it 'cliente: caixa comercial dá 404, mesmo admin' do
     inbox.update!(portaria_enabled: false)
     ler("#{base}/cliente", admin)
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it 'cpf: agente sem acesso à caixa dá 401 e não chama o ADVBOX', :aggregate_failures do
+    allow(Ramon::AdvboxClient).to receive(:customer)
+    pedir_cpf
+    expect(response).to have_http_status(:unauthorized)
+    expect(Ramon::AdvboxClient).not_to have_received(:customer)
+  end
+
+  it 'cpf: caixa comercial dá 404, mesmo admin' do
+    inbox.update!(portaria_enabled: false)
+    pedir_cpf(admin)
     expect(response).to have_http_status(:not_found)
   end
 
@@ -110,6 +129,40 @@ RSpec.describe 'Ramon andamento da conversa API', type: :request do
         expect(response.parsed_body['situacao']).to eq('fora_do_expediente')
         expect(Ramon::AdvboxClient).not_to have_received(:customers)
       end
+    end
+
+    it 'cpf: agente (não admin) vê o CPF inteiro, sem cache, e fica 1 linha no registro com ele', :aggregate_failures do
+      allow(Ramon::AdvboxClient).to receive(:customer).with(9).and_return({ 'id' => 9, 'identification' => '11144477735' })
+      pedir_cpf
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('cpf' => '111.444.777-35')
+      expect(response.headers['Cache-Control']).to eq('no-store')
+      expect(vistas_de_cpf.sole.user).to eq(agente)
+    end
+
+    it 'cpf: cliente sem CPF dá 422 sem_cpf e nada no registro', :aggregate_failures do
+      allow(Ramon::AdvboxClient).to receive(:customer).and_return({ 'identification' => '' })
+      pedir_cpf
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('situacao' => 'sem_cpf')
+      expect(vistas_de_cpf).to be_empty
+    end
+
+    it 'cpf: customer_id ausente ou lixo dá 422 sem chamar o ADVBOX', :aggregate_failures do
+      allow(Ramon::AdvboxClient).to receive(:customer)
+      pedir_cpf(customer_id: nil)
+      expect(response).to have_http_status(:unprocessable_entity)
+      pedir_cpf(customer_id: 'abc')
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(Ramon::AdvboxClient).not_to have_received(:customer)
+    end
+
+    it 'cpf: ADVBOX fora dá 503 advbox_fora e nada no registro', :aggregate_failures do
+      allow(Ramon::AdvboxClient).to receive(:customer).and_raise(Ramon::AdvboxClient::UnavailableError)
+      pedir_cpf
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.parsed_body).to eq('situacao' => 'advbox_fora')
+      expect(vistas_de_cpf).to be_empty
     end
   end
 end

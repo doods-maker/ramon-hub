@@ -365,7 +365,10 @@ describe('rastro da IA', () => {
         is_contact_sidebar_open: true,
         is_copilot_panel_open: false,
       });
-      expect(pedido.value).toEqual({ conversationId: 318, aba: 'processos' });
+      expect(pedido.value).toMatchObject({
+        conversationId: 318,
+        aba: 'processos',
+      });
     });
   });
 

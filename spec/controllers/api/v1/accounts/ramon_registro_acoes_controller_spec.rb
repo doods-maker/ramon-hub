@@ -69,6 +69,19 @@ RSpec.describe 'Ramon Registro de ações API', type: :request do
     expect(registros.find { |registro| registro['mudancas'].key?('role') }['alvo']).to eq('nome' => 'Bruno SDR')
   end
 
+  it 'conversa: quem viu o CPF inteiro aparece com o cliente ADVBOX e sem mudanças', :aggregate_failures do
+    conversa = create(:conversation, account: account, contact: contato)
+    Current.user = agente
+    allow(Ramon::AdvboxClient).to receive(:customer).with(9).and_return({ 'identification' => '11144477735' })
+    Ramon::CpfDoCliente.revelar(conversa, 9)
+    Current.reset
+
+    linha = listar(tipo: 'conversa')['registros'].find { |registro| registro['acao'] == 'ver_cpf' }
+    expect(linha).to include('modelo' => 'Conversation', 'comentario' => 'advbox_cliente:9', 'mudancas' => {},
+                             'quem' => { 'id' => agente.id, 'nome' => 'Bruno SDR' })
+    expect(linha['alvo']).to include('conversa' => conversa.display_id, 'nome' => 'Maria Souza')
+  end
+
   it 'a anonimização continua funcionando e aparece com o contato já anonimizado', :aggregate_failures do
     delete "/api/v1/accounts/#{account.id}/contacts/#{contato.id}", headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:ok)
