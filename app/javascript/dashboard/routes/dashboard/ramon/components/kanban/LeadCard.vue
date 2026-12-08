@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { brlInteiro } from '../../helpers/currency';
 import { proximoPasso } from '../../helpers/nextAction';
 import {
@@ -19,6 +20,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import MiniEsteira from '../lead/MiniEsteira.vue';
 import PilulaSla from './PilulaSla.vue';
+import AcoesDoCartao from './AcoesDoCartao.vue';
 import {
   ANEL,
   SOMBRA_XS,
@@ -38,15 +40,13 @@ const props = defineProps({
   // Há seleção ativa no quadro: o checkbox fica sempre à vista.
   lote: { type: Boolean, default: false },
 });
-// openDossie fica declarado para o P13 religar no "Mais ações".
-/* eslint-disable vue/no-unused-emit-declarations */
 const emit = defineEmits([
   'openConversation',
   'openLead',
   'openDossie',
   'toggleSelect',
+  'move',
 ]);
-/* eslint-enable vue/no-unused-emit-declarations */
 
 const cardEl = ref(null);
 watch(
@@ -105,6 +105,47 @@ const rotuloPrioridade = computed(
 
 const sla = computed(() => estadoSla(props.lead, stages.value, agora.value));
 
+// Barra de ações (hover/foco): o cartão só repassa o mover; o resto é efeito daqui.
+const agents = computed(() => store?.getters?.['agents/getAgents'] || []);
+const podeAtribuir = computed(
+  () => store?.getters?.getCurrentRole === 'administrator'
+);
+const slaEstourado = computed(() => sla.value?.tipo === 'estourado');
+const menuAberto = ref(false);
+
+const atribuir = async agentId => {
+  try {
+    await store.dispatch('leads/update', {
+      id: props.lead.id,
+      sdr_id: agentId,
+    });
+    useAlert(t('RAMON.KANBAN.CARD_ACOES.ATRIBUIDO'));
+  } catch (e) {
+    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+  }
+};
+const copiarTelefone = async () => {
+  try {
+    await copyTextToClipboard(props.lead.contact_phone);
+    useAlert(t('RAMON.KANBAN.CARD.PHONE_COPIED'));
+  } catch (e) {
+    useAlert(t('RAMON.DOCS.COPY_FAILED'));
+  }
+};
+const agendar = async ({ dueAt, title }) => {
+  try {
+    await store.dispatch('leadTasks/create', {
+      leadId: props.lead.id,
+      title,
+      kind: 'follow_up',
+      dueAt,
+    });
+    useAlert(t('RAMON.KANBAN.CARD.TASK_SCHEDULED'));
+  } catch (e) {
+    useAlert(t('RAMON.TASKS.CREATE_ERROR'));
+  }
+};
+
 // Risco = filete à esquerda por box-shadow (regra em riscoDoCartao).
 const risco = computed(() =>
   riscoDoCartao(props.lead, stages.value, agora.value)
@@ -146,15 +187,21 @@ const temSinais = computed(
     sinais.value.extra.length ||
     props.lead.funil_acao
 );
-const mostraCheckbox = computed(() => props.lote || props.selected);
+const mostraCheckbox = computed(
+  () => props.lote || props.selected || menuAberto.value
+);
 </script>
 
 <template>
   <div
     ref="cardEl"
+    data-testid="lead-card"
+    :data-lead-id="lead.id"
+    tabindex="0"
     class="group relative cursor-pointer rounded-xl border border-n-weak bg-n-solid-1 p-3 transition-colors hover:border-n-strong"
-    :class="rootClass"
+    :class="[rootClass, FOCO_ANEL, menuAberto && '!border-n-strong']"
     @click="emit('openLead', lead)"
+    @keydown.enter.self="emit('openLead', lead)"
   >
     <!-- Linha 1: avatar (ou checkbox de lote) + nome + SLA + subtítulo + conversa -->
     <div class="flex items-start gap-2.5">
@@ -186,7 +233,11 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
           <span v-if="selected" class="i-lucide-check size-2.5 text-white" />
         </button>
       </div>
-      <div class="min-w-0 flex-1">
+      <div
+        data-testid="card-title-col"
+        class="min-w-0 flex-1 group-hover:pe-[84px] group-focus-within:pe-[84px]"
+        :class="menuAberto && 'pe-[84px]'"
+      >
         <div class="flex items-center gap-1.5">
           <button
             data-testid="lead-card-body"
@@ -374,5 +425,26 @@ const mostraCheckbox = computed(() => props.lote || props.selected);
       :stages="stages"
       :current-id="lead.lead_stage_id"
     />
+
+    <div
+      data-testid="card-actions-wrap"
+      class="hidden group-hover:flex group-focus-within:flex [.ramon-drag-lift_&]:!hidden"
+      :class="menuAberto && '!flex'"
+    >
+      <AcoesDoCartao
+        :lead="lead"
+        :stages="stages"
+        :agents="agents"
+        :pode-atribuir="podeAtribuir"
+        :sla-estourado="slaEstourado"
+        @open-conversation="id => emit('openConversation', id)"
+        @move="payload => emit('move', payload)"
+        @assign="atribuir"
+        @open-dossie="l => emit('openDossie', l)"
+        @schedule="agendar"
+        @copy-phone="copiarTelefone"
+        @menu-change="aberto => (menuAberto = aberto)"
+      />
+    </div>
   </div>
 </template>

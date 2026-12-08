@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import SwimlaneBoard from '../SwimlaneBoard.vue';
 import Draggable from 'vuedraggable';
 import SwimlaneCell from '../SwimlaneCell.vue';
+import LeadCard from '../LeadCard.vue';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key }),
@@ -127,6 +128,19 @@ describe('SwimlaneBoard', () => {
       leadStageId: 2,
       newIndex: 0,
     });
+  });
+
+  it('o move do cartão na raia chega ao board', () => {
+    const wrapper = mountBoard();
+    const payload = { id: 10, leadStageId: 2, newIndex: 0, lead: leads[0] };
+    wrapper.findComponent(LeadCard).vm.$emit('move', payload);
+    expect(wrapper.emitted().move.at(-1)[0]).toEqual(payload);
+  });
+
+  it('a célula passa lote quando há seleção', () => {
+    const wrapper = mountBoard({ lote: true });
+    expect(wrapper.findComponent(LeadCard).props('lote')).toBe(true);
+    expect(mountBoard().findComponent(LeadCard).props('lote')).toBe(false);
   });
 
   it('agrupar por prioridade: uma raia por valor e "Sem grupo" por último', () => {

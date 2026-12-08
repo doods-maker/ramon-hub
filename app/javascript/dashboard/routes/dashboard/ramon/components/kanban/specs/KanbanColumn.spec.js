@@ -329,6 +329,13 @@ describe('KanbanColumn.vue', () => {
     expect(w.findComponent(LeadCard).props('lote')).toBe(true);
   });
 
+  it('repassa o move vindo do cartão para o board', () => {
+    const w = mountFull();
+    const payload = { id: 10, leadStageId: 2, newIndex: 0, lead: { id: 10 } };
+    w.findComponent(LeadCard).vm.$emit('move', payload);
+    expect(w.emitted('move').at(-1)[0]).toEqual(payload);
+  });
+
   it('repassa openDossie e toggleSelect do card para cima', () => {
     const wrapper = mountFull({ selectable: true });
     wrapper.findComponent(LeadCard).vm.$emit('openDossie', { id: 10 });
