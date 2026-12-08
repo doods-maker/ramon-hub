@@ -1,5 +1,10 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { reactive } from 'vue';
+import { createI18n } from 'vue-i18n';
+import i18nMessages from 'dashboard/i18n';
+import * as vueuse from '@vueuse/core';
+import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import KanbanBoard from '../KanbanBoard.vue';
 import KanbanColumn from '../KanbanColumn.vue';
 import RemoveStageModal from '../RemoveStageModal.vue';
@@ -7,9 +12,20 @@ import WonValueModal from '../WonValueModal.vue';
 import LostReasonModal from '../LostReasonModal.vue';
 import ConfirmModal from '../../ConfirmModal.vue';
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal()),
   useI18n: () => ({ t: key => key }),
 }));
+// Largura da área do quadro: o teste a controla por `vueuse.larguraDaArea`.
+vi.mock('@vueuse/core', async importOriginal => {
+  const { ref } = await import('vue');
+  const largura = ref(0);
+  return {
+    ...(await importOriginal()),
+    useElementSize: () => ({ width: largura }),
+    larguraDaArea: largura,
+  };
+});
 
 import { useAlert } from 'dashboard/composables';
 
@@ -36,12 +52,17 @@ const COM_GANHOS = [
   { id: 7, name: 'Fechado', color: '#333', is_won: true },
   { id: 8, name: 'Documentos', color: '#444', is_won: true },
 ];
+const FILTROS_VAZIOS = { q: '', priority: null, agentId: null, source: '' };
 const buildStore = ({
   role = 'administrator',
   wonRequest = null,
   leads = [{ id: 10, lead_stage_id: 1, position: 0 }],
   stages = STAGES,
   etapaDocumentos = false,
+  porEtapa = () => [],
+  // leads/flags/filtros que o teste pode mudar depois de montar
+  estado = reactive({ isFetching: false, leads, filters: FILTROS_VAZIOS }),
+  dashboard = null,
 } = {}) =>
   createStore({
     getters: { getCurrentRole: () => role },
@@ -49,19 +70,18 @@ const buildStore = ({
       leads: {
         namespaced: true,
         getters: {
-          getLeadsByStage: () => () => [],
-          getLeads: () => leads,
+          getLeadsByStage: () => porEtapa,
+          getLeads: () => estado.leads,
           getSelectedIds: () => [],
           getDockConversationId: () => null,
           getWonRequest: () => wonRequest,
-          getUIFlags: () => ({ isFetching: false }),
-          getFilters: () => ({
-            q: '',
-            priority: null,
-            agentId: null,
-            source: '',
-          }),
+          getUIFlags: () => ({ isFetching: estado.isFetching }),
+          getFilters: () => estado.filters,
         },
+      },
+      ramonDashboard: {
+        namespaced: true,
+        getters: { getData: () => dashboard },
       },
       leadConfig: {
         namespaced: true,
@@ -80,13 +100,24 @@ const buildStore = ({
     },
   });
 
-const mountBoard = options => {
+// `pt`: texto real em pt_BR (resumo com <i18n-t>, rótulos); sem ele `$t` devolve a chave.
+const mountBoard = (options, { pt = false, attachTo } = {}) => {
   const store = buildStore(options);
   store.dispatch = dispatch;
   return mount(KanbanBoard, {
+    attachTo,
     global: {
-      plugins: [store],
-      mocks: { $t: k => k },
+      plugins: pt
+        ? [
+            store,
+            createI18n({
+              legacy: false,
+              locale: 'pt_BR',
+              messages: i18nMessages,
+            }),
+          ]
+        : [store],
+      mocks: pt ? {} : { $t: k => k },
       stubs: {
         LeadDrawer: true,
         ConversationDock: true,
@@ -101,7 +132,11 @@ const mountBoard = options => {
 };
 
 describe('KanbanBoard.vue', () => {
-  beforeEach(() => dispatch.mockClear());
+  beforeEach(() => {
+    dispatch.mockClear();
+    // visão (Colunas/Raias/Lista) e quadro ativo persistem no localStorage
+    localStorage.clear();
+  });
 
   it('toggles the dock (dispatch leads/toggleDock) when a column emits open-conversation', async () => {
     const wrapper = mountBoard();
@@ -318,6 +353,11 @@ describe('KanbanBoard.vue', () => {
     expect(dispatch).toHaveBeenCalledWith('leadConfig/reorderStages', [2, 1]);
   });
 
+  it('arrastar coluna deixa a vaga com ramon-drag-vaga (sem o ghost iris)', () => {
+    const draggable = mountBoard().findComponent({ name: 'draggable' });
+    expect(draggable.vm.$attrs['ghost-class']).toBe('ramon-drag-vaga');
+  });
+
   it('pedido de ganho do Ctrl K abre o modal de valor e grava no confirmar', async () => {
     const wrapper = mountBoard({
       // a etapa 5 precisa existir (e ser de ganho) para o useTrocaEtapa pedir o valor
@@ -375,13 +415,45 @@ describe('KanbanBoard.vue', () => {
     );
   });
 
-  it('agente não vê + Etapa nem o menu da etapa e não reordena colunas', () => {
+  it('agente não vê + Etapa, vê o ⋯ só com Recolher coluna e não reordena colunas', async () => {
     const wrapper = mountBoard({ role: 'agent' });
     expect(wrapper.find('[data-testid="add-stage"]').exists()).toBe(false);
     expect(wrapper.findComponent(KanbanColumn).props('editable')).toBe(false);
-    expect(wrapper.find('[data-testid="stage-menu-toggle"]').exists()).toBe(
-      false
-    );
+    const toggle = wrapper.find('[data-testid="stage-menu-toggle"]');
+    expect(toggle.exists()).toBe(true);
+    await toggle.trigger('click');
+    expect(
+      document.body.querySelector('[data-testid="stage-collapse-toggle"]')
+    ).not.toBeNull();
+    expect(
+      document.body.querySelector('[data-testid="stage-rename"]')
+    ).toBeNull();
+    wrapper.unmount();
+  });
+
+  it('"+" da coluna emite newLead com a etapa', async () => {
+    const wrapper = mountBoard();
+    await wrapper.findAll('[data-testid="stage-new-lead"]')[1].trigger('click');
+    expect(wrapper.emitted('newLead')[0]).toEqual([2]);
+  });
+
+  it('Novo lead do cabeçalho emite newLead(null)', async () => {
+    const wrapper = mountBoard();
+    await wrapper.find('[data-testid="new-lead"]').trigger('click');
+    expect(wrapper.emitted('newLead')).toEqual([[null]]);
+  });
+
+  it('a coluna recebe quadroTemLeads, modoSoma e lote; trocarSoma vale para todas', async () => {
+    const wrapper = mountBoard({
+      porEtapa: id => (id === 1 ? [{ id: 10, lead_stage_id: 1 }] : []),
+    });
+    const colunas = () => wrapper.findAllComponents(KanbanColumn);
+    expect(colunas()[0].props('quadroTemLeads')).toBe(true);
+    expect(colunas()[0].props('lote')).toBe(false);
+    expect(colunas()[0].props('modoSoma')).toBe('soma');
+    colunas()[0].vm.$emit('trocarSoma', 'ponderado');
+    await wrapper.vm.$nextTick();
+    colunas().forEach(c => expect(c.props('modoSoma')).toBe('ponderado'));
   });
 
   it('admin edita etapas', () => {
@@ -403,6 +475,371 @@ describe('KanbanBoard.vue', () => {
       q: '99812-3456',
     });
     vi.useRealTimers();
+  });
+
+  describe('cabeçalho de página e faixa de quadros', () => {
+    const SEM_ESPACOS = txt => txt.replace(/\s+/g, ' ').trim();
+    // 22 leads na 1ª etapa somando R$ 110.400
+    const leads22 = () =>
+      Array.from({ length: 22 }, (_, i) => ({
+        id: 100 + i,
+        name: `Lead ${i}`,
+        lead_stage_id: 1,
+        value: i === 0 ? 5400 : 5000,
+      }));
+    const porEtapaDe = estado => id =>
+      estado.leads.filter(l => l.lead_stage_id === id);
+    const montarComEstado = (inicial, extra = {}, opcoes = {}) => {
+      const estado = reactive({
+        isFetching: false,
+        leads: [],
+        filters: FILTROS_VAZIOS,
+        ...inicial,
+      });
+      const wrapper = mountBoard(
+        { estado, porEtapa: porEtapaDe(estado), ...extra },
+        { pt: true, ...opcoes }
+      );
+      return { wrapper, estado };
+    };
+    // uma carga do servidor: liga e desliga o isFetching
+    const carregar = async (estado, leads, filters) => {
+      estado.isFetching = true;
+      await Promise.resolve();
+      if (filters) estado.filters = filters;
+      estado.leads = leads;
+      estado.isFetching = false;
+      await flushPromises();
+    };
+    const resumo = wrapper => wrapper.find('[data-testid="pipeline-summary"]');
+
+    beforeEach(() => {
+      vueuse.larguraDaArea.value = 0;
+    });
+
+    it('resumo "22 leads · R$ 110.400" soma todos os cartões, números em mono', async () => {
+      const { wrapper } = montarComEstado({ leads: leads22() });
+      await wrapper.vm.$nextTick();
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('22 leads · R$ 110.400');
+      expect(resumo(wrapper).classes()).not.toContain('font-mono');
+      const numeros = resumo(wrapper).findAll('.font-mono.tabular-nums');
+      expect(numeros.map(n => SEM_ESPACOS(n.text()))).toEqual([
+        '22',
+        'R$ 110.400',
+      ]);
+    });
+
+    it('no singular: "1 lead · R$ 0"', () => {
+      const { wrapper } = montarComEstado({
+        leads: [{ id: 1, name: 'Ana', lead_stage_id: 1 }],
+      });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('1 lead · R$ 0');
+    });
+
+    it('enquanto o 1º carregamento não termina, "Carregando o funil…"', () => {
+      const { wrapper } = montarComEstado({ isFetching: true });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('Carregando o funil…');
+    });
+
+    it('com filtro depois de uma carga sem filtro: "0 de 22 leads · R$ 0" (totalSemFiltro)', async () => {
+      const { wrapper, estado } = montarComEstado({});
+      await carregar(estado, leads22());
+      await carregar(estado, [], { ...FILTROS_VAZIOS, q: 'Kowalski' });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('0 de 22 leads · R$ 0');
+      // o total fica quando o filtro sai e volta: nunca é zerado
+      await carregar(estado, leads22(), FILTROS_VAZIOS);
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('22 leads · R$ 110.400');
+    });
+
+    it('página aberta já filtrada: sem total conhecido, "0 leads · R$ 0" sem "de"', async () => {
+      const { wrapper, estado } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, q: 'Kowalski' },
+      });
+      await carregar(estado, []);
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('0 leads · R$ 0');
+    });
+
+    it('a busca pode trazer mais que o total (fura os 90 dias): "40 leads", sem "de"', async () => {
+      const { wrapper, estado } = montarComEstado({});
+      await carregar(estado, leads22());
+      const quarenta = Array.from({ length: 40 }, (_, i) => ({
+        id: 500 + i,
+        name: `Lead ${i}`,
+        lead_stage_id: 1,
+        value: 0,
+      }));
+      await carregar(estado, quarenta, { ...FILTROS_VAZIOS, q: 'Silva' });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('40 leads · R$ 0');
+    });
+
+    it('o total não usa o funnel do dashboard', async () => {
+      const { wrapper, estado } = montarComEstado(
+        {},
+        {
+          dashboard: { conversion: [], funnel: [{ stage_id: 1, count: 1480 }] },
+        }
+      );
+      await carregar(estado, leads22());
+      await carregar(estado, [], { ...FILTROS_VAZIOS, q: 'x' });
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('0 de 22 leads · R$ 0');
+    });
+
+    it('com quadro ativo (sem filtro) o resumo também mostra "de"', async () => {
+      const { wrapper, estado } = montarComEstado({});
+      await carregar(estado, leads22());
+      wrapper
+        .findComponent({ name: 'SavedViews' })
+        .vm.$emit('update:quadro', { id: 1, name: 'Trabalhista' });
+      await carregar(estado, leads22().slice(0, 4));
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toMatch(/^4 de 22 leads/);
+    });
+
+    it('primeiro carregamento desenha as colunas reais com aria-busy (board-skeleton)', () => {
+      const { wrapper } = montarComEstado({ isFetching: true });
+      const quadro = wrapper.find('[data-testid="board-skeleton"]');
+      expect(quadro.attributes('aria-busy')).toBe('true');
+      const colunas = quadro.findAllComponents(KanbanColumn);
+      expect(colunas).toHaveLength(STAGES.length);
+      expect(colunas.every(c => c.props('carregando'))).toBe(true);
+      expect(colunas.map(c => c.props('indice'))).toEqual([0, 1, 2]);
+      expect(quadro.text()).toContain('Novo');
+      expect(wrapper.find('.animate-spin').exists()).toBe(false);
+    });
+
+    it('sem etapas ainda: colunas-esqueleto padrão com aria-busy', () => {
+      const { wrapper } = montarComEstado({ isFetching: true }, { stages: [] });
+      const quadro = wrapper.find('[data-testid="board-skeleton"]');
+      expect(quadro.attributes('aria-busy')).toBe('true');
+      const colunas = quadro.findAllComponents(KanbanColumn);
+      expect(colunas.length).toBeGreaterThan(0);
+      expect(colunas.every(c => c.props('carregando'))).toBe(true);
+    });
+
+    describe('filtro sem resultado', () => {
+      const cartao = wrapper =>
+        wrapper.find('[data-testid="funil-sem-resultado"]');
+      const comFiltroSemLeads = async () => {
+        const m = montarComEstado({});
+        await carregar(m.estado, leads22());
+        await carregar(m.estado, [], { ...FILTROS_VAZIOS, q: 'Kowalski' });
+        return m;
+      };
+
+      it('colunas sem tracejado e o cartão central com o total do funil', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        expect(wrapper.find('[data-testid="column-empty"]').exists()).toBe(
+          false
+        );
+        expect(cartao(wrapper).text()).toContain(
+          'Os 22 leads do funil ficaram de fora.'
+        );
+        expect(wrapper.find('[data-testid="filter-chip-q"]').exists()).toBe(
+          true
+        );
+      });
+
+      it('Limpar manda EMPTY_FILTERS sem quadro', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        dispatch.mockClear();
+        await wrapper.find('[data-testid="funil-limpar"]').trigger('click');
+        const cargas = dispatch.mock.calls.filter(
+          ([tipo]) => tipo === 'leads/setFilters'
+        );
+        expect(cargas).toHaveLength(1);
+        expect(cargas[0][1]).toEqual(EMPTY_FILTERS);
+      });
+
+      it('Limpar com quadro ativo só volta para Todos: nenhuma carga a mais (o SavedViews zera uma vez)', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        const views = wrapper.findComponent({ name: 'SavedViews' });
+        views.vm.$emit('update:quadro', { id: 3, name: 'Trabalhista' });
+        await flushPromises();
+        expect(
+          wrapper.find('[data-testid="filter-chip-quadro"]').text()
+        ).toContain('Trabalhista');
+        dispatch.mockClear();
+        await wrapper.find('[data-testid="funil-limpar"]').trigger('click');
+        expect(
+          dispatch.mock.calls.filter(([tipo]) => tipo === 'leads/setFilters')
+        ).toHaveLength(0);
+        expect(views.props('quadro')).toBeNull();
+      });
+
+      it('o Limpar do painel de Filtros segue a mesma regra', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        wrapper
+          .findComponent({ name: 'SavedViews' })
+          .vm.$emit('update:quadro', { id: 3, name: 'Trabalhista' });
+        await flushPromises();
+        dispatch.mockClear();
+        await wrapper.find('[data-testid="filter-clear"]').trigger('click');
+        expect(
+          dispatch.mock.calls.filter(([tipo]) => tipo === 'leads/setFilters')
+        ).toHaveLength(0);
+      });
+
+      it('× do quadro volta para Todos; × de um filtro manda só o parcial', async () => {
+        const { wrapper } = await comFiltroSemLeads();
+        wrapper
+          .findComponent({ name: 'SavedViews' })
+          .vm.$emit('update:quadro', { id: 3, name: 'Trabalhista' });
+        await flushPromises();
+        dispatch.mockClear();
+        await wrapper
+          .find('[data-testid="filter-chip-remove-q"]')
+          .trigger('click');
+        expect(dispatch).toHaveBeenCalledWith('leads/setFilters', { q: '' });
+        await wrapper
+          .find('[data-testid="filter-chip-remove-quadro"]')
+          .trigger('click');
+        expect(
+          wrapper.findComponent({ name: 'SavedViews' }).props('quadro')
+        ).toBeNull();
+      });
+
+      it('funil vazio sem filtro não mostra o cartão central', async () => {
+        const { wrapper, estado } = montarComEstado({});
+        await carregar(estado, []);
+        expect(cartao(wrapper).exists()).toBe(false);
+      });
+    });
+
+    it('Filtros conta 1 com responsável + busca (a busca não conta)', () => {
+      const { wrapper } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, q: 'ana', agentId: 3 },
+      });
+      const toggle = wrapper.find('[data-testid="filters-toggle"]');
+      const contador = toggle.find('[data-testid="filters-active-count"]');
+      expect(contador.text()).toBe('1');
+      expect(contador.attributes('aria-label')).toBe('1 filtro ativo');
+    });
+
+    it('só a busca: o Filtros fica sem contador; atalho do Centro conta', () => {
+      const { wrapper: soBusca } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, q: 'ana' },
+      });
+      expect(
+        soBusca.find('[data-testid="filters-active-count"]').exists()
+      ).toBe(false);
+      const { wrapper: centro } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, overdueTask: true, stalled: true },
+      });
+      expect(
+        centro
+          .find('[data-testid="filters-active-count"]')
+          .attributes('aria-label')
+      ).toBe('2 filtros ativos');
+    });
+
+    it('o Filtros abre e fecha o painel (aria-expanded) e o chip de período abre', async () => {
+      const { wrapper } = montarComEstado({});
+      const toggle = wrapper.find('[data-testid="filters-toggle"]');
+      expect(toggle.attributes('aria-expanded')).toBe('false');
+      await toggle.trigger('click');
+      expect(toggle.attributes('aria-expanded')).toBe('true');
+      await toggle.trigger('click');
+      await wrapper.find('[data-testid="period-chip"]').trigger('click');
+      expect(toggle.attributes('aria-expanded')).toBe('true');
+    });
+
+    it('chip de período: "Qualquer data", "Desde 05/11" e "05/11 a 20/11"', () => {
+      const rotulo = filters =>
+        montarComEstado({ filters: { ...FILTROS_VAZIOS, ...filters } })
+          .wrapper.find('[data-testid="period-chip"]')
+          .text();
+      expect(rotulo({})).toBe('Qualquer data');
+      expect(rotulo({ createdAfter: '2026-11-05' })).toBe('Desde 05/11');
+      expect(
+        rotulo({ createdAfter: '2026-11-05', createdBefore: '2026-11-20' })
+      ).toBe('05/11 a 20/11');
+    });
+
+    it('a linha de chips do topo saiu', () => {
+      // com leads na tela o cartão de "sem resultado" não existe: nenhum chip
+      const { wrapper } = montarComEstado({
+        leads: leads22(),
+        filters: { ...FILTROS_VAZIOS, agentId: 3 },
+      });
+      expect(wrapper.find('[data-testid="filter-chips"]').exists()).toBe(false);
+    });
+
+    it('a 1049 de área a busca vira lupa; clicar mostra o campo focado', async () => {
+      vueuse.larguraDaArea.value = 1049;
+      const { wrapper } = montarComEstado({}, {}, { attachTo: document.body });
+      expect(wrapper.find('[data-testid="funil-search"]').exists()).toBe(false);
+      const lupa = wrapper.find('[data-testid="funil-search-open"]');
+      expect(lupa.attributes('aria-label')).toBe('Buscar no funil');
+      expect(lupa.attributes('title')).toBe('Buscar');
+      await lupa.trigger('click');
+      await wrapper.vm.$nextTick();
+      const campo = wrapper.find('[data-testid="funil-search"]');
+      expect(campo.exists()).toBe(true);
+      expect(document.activeElement).toBe(campo.element);
+      expect(wrapper.find('[data-testid="funil-search-open"]').exists()).toBe(
+        false
+      );
+      // sair do campo vazio volta à lupa
+      await campo.trigger('blur');
+      expect(wrapper.find('[data-testid="funil-search"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="funil-search-open"]').exists()).toBe(
+        true
+      );
+      wrapper.unmount();
+    });
+
+    it('a 1049 com busca digitada o campo não volta para a lupa', async () => {
+      vueuse.larguraDaArea.value = 1049;
+      const { wrapper } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, q: 'ana' },
+      });
+      expect(wrapper.find('[data-testid="funil-search"]').exists()).toBe(true);
+    });
+
+    it('a 1088 de área (1366) a busca fica inteira', () => {
+      vueuse.larguraDaArea.value = 1088;
+      const { wrapper } = montarComEstado({});
+      const campo = wrapper.find('[data-testid="funil-search"]');
+      expect(campo.exists()).toBe(true);
+      expect(campo.attributes('placeholder')).toBe('Buscar leads…');
+      expect(wrapper.find('[data-testid="funil-search-open"]').exists()).toBe(
+        false
+      );
+    });
+
+    it('segmentado Colunas · Raias · Lista com aria-pressed', async () => {
+      const { wrapper } = montarComEstado({});
+      const grupo = wrapper.find('[data-testid="view-toggle"]');
+      expect(grupo.attributes('role')).toBe('group');
+      expect(grupo.attributes('aria-label')).toBe('Visão');
+      const botao = m => wrapper.find(`[data-testid="view-toggle-${m}"]`);
+      expect(botao('columns').attributes('aria-pressed')).toBe('true');
+      expect(botao('lanes').attributes('aria-pressed')).toBe('false');
+      await botao('lanes').trigger('click');
+      expect(botao('lanes').attributes('aria-pressed')).toBe('true');
+      expect(botao('columns').attributes('aria-pressed')).toBe('false');
+    });
+
+    it('"Agrupar por" só aparece nas Raias', async () => {
+      const { wrapper } = montarComEstado({});
+      const grupo = wrapper.find('[data-testid="lanes-group-by"]');
+      expect(grupo.attributes('style') ?? '').toContain('display: none');
+      await wrapper.find('[data-testid="view-toggle-lanes"]').trigger('click');
+      expect(grupo.attributes('style') ?? '').not.toContain('display: none');
+    });
+
+    it('Fila do dia continua abrindo a lista ordenada', async () => {
+      LeadsAPI.get.mockClear();
+      const { wrapper } = montarComEstado({});
+      const fila = wrapper.find('[data-testid="fila-toggle"]');
+      expect(fila.attributes('aria-pressed')).toBe('false');
+      await fila.trigger('click');
+      await flushPromises();
+      expect(LeadsAPI.get).toHaveBeenCalledWith(
+        expect.objectContaining({ ordem: 'fila' })
+      );
+      expect(fila.attributes('aria-pressed')).toBe('true');
+      expect(wrapper.find('[data-testid="fila-lista"]').exists()).toBe(true);
+    });
   });
 
   describe('undo do drag & drop', () => {

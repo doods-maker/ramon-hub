@@ -598,9 +598,23 @@
     },
     "FUNIL": {
       "TITLE": "Pipeline",
+      "ETAPA_DE": "Stage {n} of {total}",
       "NEW_LEAD": "New lead",
       "HOTKEYS_HINT": "j/k navigate · e edit · c conversation",
       "EXPORT_CSV": "Export CSV",
+      "RESUMO": "{n} lead · {valor} | {n} leads · {valor}",
+      "RESUMO_FILTRADO": "{n} of {total} lead · {valor} | {n} of {total} leads · {valor}",
+      "RESUMO_CARREGANDO": "Loading the funnel…",
+      "BUSCA": "Search leads…",
+      "BUSCA_ROTULO": "Search the funnel",
+      "BUSCA_CURTA": "Search",
+      "FILTROS_ATIVOS": "{n} active filter | {n} active filters",
+      "VISAO": "View",
+      "CSV": "CSV",
+      "PERIODO_QUALQUER": "Any date",
+      "PERIODO_DESDE": "Since {data}",
+      "PERIODO_ATE": "Until {data}",
+      "PERIODO_ENTRE": "{de} to {ate}",
       "LEAD_NAME": "Lead name",
       "LEAD_PHONE": "Phone",
       "PRIORITY": "Priority",
@@ -680,7 +694,6 @@
         }
       },
       "FILTERS": {
-        "SEARCH": "Search name or contact…",
         "PRIORITY": "Priority",
         "AGENT": "Owner",
         "SOURCE": "Source",
@@ -706,13 +719,20 @@
         "REMOVE_CONFIRM": "Remove this saved view?"
       },
       "CHIPS": {
-        "REMOVE": "Remove filter",
-        "SUMMARY": "{count} open · {total} · forecast",
-        "FORECAST": "{forecast}"
+        "QUADRO": "Board",
+        "BUSCA": "Search",
+        "BUSCA_VALOR": "“{q}”",
+        "TIRAR": "Remove the {nome} filter",
+        "LIMPAR_BUSCA": "Clear the search"
+      },
+      "SEM_RESULTADO": {
+        "TITULO": "No leads with these filters",
+        "TEXTO": "The only lead in the funnel was left out. | The {n} leads in the funnel were left out.",
+        "DICA": "Remove a filter or clear them all.",
+        "LIMPAR": "Clear filters"
       },
       "BOARDS": {
-        "LABEL": "Board",
-        "ALL": "All leads",
+        "TODOS": "All",
         "TITLE": "My boards",
         "NEW": "New board (from current filters)",
         "NEW_PROMPT": "Name for the new board",
@@ -747,7 +767,25 @@
         "NEXT_NONE": "no next action",
         "NEXT_MEETING": "Meeting {when}",
         "OWNER_SDR": "SDR: {name}",
-        "OWNER_CLOSER": "Closer: {name}"
+        "OWNER_CLOSER": "Closer: {name}",
+        "SEM_VALOR": "No value",
+        "AGE_NOW": "now",
+        "AGE_TIP": "Time in this stage",
+        "RESPONSAVEL": "Owner: {nome}",
+        "RESPONSAVEL_IA": "Owner: AI",
+        "ABRIR_CONVERSA": "Open conversation with {nome}",
+        "SEM_PROXIMO_PASSO": "No next step",
+        "PASSO_ATRASADO": "{passo} · overdue",
+        "PASSO_REUNIAO": "Meeting {data} {hora} · {closer}",
+        "PASSO_REUNIAO_SO": "Meeting {data} {hora}",
+        "PRIORIDADE": "Priority: {nome}",
+        "SINAL_REUNIAO": "Had a meeting (logged on {data})",
+        "SINAL_APOIO_CONTRATO": "Closer assigned to help with the contract documents",
+        "SINAL_APOIO_GOVBR": "Closer assigned to help with the gov.br password",
+        "SINAL_ZAPSIGN_ENVIADO": "Contract sent on ZapSign",
+        "SINAL_TEMPERATURA": "Temperature: {nivel}",
+        "DURACAO_MIN": "{n} min",
+        "DURACAO_H": "{n}h"
       },
       "BELL": {
         "TITLE": "Schedule follow-up",
@@ -759,18 +797,27 @@
         "CONFIRM": "Schedule"
       },
       "SLA": {
-        "COL_BREACHED": "{count} outside SLA",
         "RESPOND_NOW": "Reply now",
         "REMAINING": "SLA · {time} left",
-        "OVERDUE_SINCE": "SLA breached {time} ago"
+        "OVERDUE_SINCE": "SLA breached {time} ago",
+        "HA": "{tempo} ago"
       },
       "COLUMN": {
-        "CONVERSION_TIP": "% of leads that advance from this stage (90d)",
+        "CONVERSION_TIP": "Stage conversion over the last 90 days",
+        "ALERTA_SLA": "1 lead outside the first-contact SLA | {count} leads outside the first-contact SLA",
+        "ALERTA_PARADO": "1 lead stalled for more than {dias} days | {count} leads stalled for more than {dias} days",
+        "ALERTA_PRESCREVENDO": "1 lead with installments about to lapse | {count} leads with installments about to lapse",
+        "NOVO_LEAD": "New lead in {etapa}",
+        "OPCOES": "Options for stage {etapa}",
+        "EXPANDIR_ROTULO": "Expand column {etapa}, 1 lead | Expand column {etapa}, {count} leads",
+        "VAZIA": "Drag a lead here",
+        "SOMA": "Sum",
+        "PONDERADO": "Weighted",
+        "SOMA_TROCAR": "Switch between Sum and Weighted",
         "STALLED": "{count} stalled",
         "PRESCRIBING": "{value}/mo prescribing",
         "COLLAPSE": "Collapse column",
-        "EXPAND": "Expand column",
-        "EMPTY": "No leads here — drag a card or create one."
+        "EXPAND": "Expand column"
       },
       "MOVE_DONE": "Stage updated",
       "MOVE_UNDO": "Undo",
@@ -1754,7 +1801,8 @@
       "IA_MOVEU": "AI: {texto}",
       "AGUARDANDO": "Waiting: {itens}",
       "DESFAZER": "Undo",
-      "ERRO": "Could not undo the action"
+      "ERRO": "Could not undo the action",
+      "IA_MOVEU_CURTO": "AI moved ·"
     },
     "DOCS": {
       "TITLE": "Documents",

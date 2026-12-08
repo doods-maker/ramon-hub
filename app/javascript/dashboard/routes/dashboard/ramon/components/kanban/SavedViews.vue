@@ -10,8 +10,16 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { BOARD_PALETTE, legacyToBoards } from '../../helpers/leadBoards';
-import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
-import { LINHA, MENU, SECAO, TITULO } from '../../helpers/ui';
+import {
+  ABA_QUADRO,
+  ABA_QUADRO_ATIVA,
+  ABA_QUADRO_INATIVA,
+  DIVISOR_MENU,
+  FOCO_ANEL,
+  ITEM_POP,
+  MENU_FLUTUANTE,
+  TITULO_MENU,
+} from '../../helpers/ui';
 import Button from 'dashboard/components-next/button/Button.vue';
 import NamePromptModal from '../NamePromptModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
@@ -21,6 +29,9 @@ const props = defineProps({
   groupBy: { type: String, default: 'thesis' },
 });
 const emit = defineEmits(['apply']);
+// Quadro ativo (objeto ou null = Todos): o pai lê; se ele puser null com um
+// quadro ativo, voltamos para "Todos".
+const quadro = defineModel('quadro', { type: Object, default: null });
 
 const store = useStore();
 const getters = useStoreGetters();
@@ -102,6 +113,18 @@ const applyBoard = board => {
   emit('apply', board);
 };
 
+// Lido do localStorage na montagem e a cada aplicação/renomeio.
+watch(
+  activeBoard,
+  board => {
+    quadro.value = board;
+  },
+  { immediate: true }
+);
+watch(quadro, value => {
+  if (value === null && activeBoardId.value !== null) applyBoard(null);
+});
+
 // "Salvar no quadro": aparece quando os filtros atuais divergem do snapshot
 // do quadro ativo — normaliza falsy pra null pra não acusar '' vs null.
 const FILTER_KEYS = Object.keys(EMPTY_FILTERS);
@@ -169,127 +192,117 @@ const confirmRemove = () => {
 </script>
 
 <template>
-  <div v-on-click-outside="close" class="relative" data-testid="saved-views">
-    <div class="flex items-center gap-1.5">
-      <Button
-        data-testid="board-dropdown-toggle"
-        sm
-        faded
-        slate
-        @click="open = !open"
+  <div
+    v-on-click-outside="close"
+    class="relative flex items-center gap-1 min-w-0"
+    data-testid="saved-views"
+  >
+    <!-- abas roláveis; o ⋯ e o menu ficam fora (overflow cortaria o menu). -m-1 p-1: o anel de foco não é cortado -->
+    <div class="flex items-center gap-1 min-w-0 overflow-x-auto -m-1 p-1">
+      <button
+        type="button"
+        data-testid="board-item-all"
+        :aria-pressed="!activeBoard"
+        :class="[
+          ABA_QUADRO,
+          activeBoard ? ABA_QUADRO_INATIVA : ABA_QUADRO_ATIVA,
+        ]"
+        @click="applyBoard(null)"
       >
-        <span
-          class="size-2 rounded-sm shrink-0"
-          :style="{
-            backgroundColor: activeBoard?.color || DEFAULT_STAGE_COLOR,
-          }"
-        />
-        <span
-          data-testid="board-active-name"
-          class="max-w-56 truncate font-medium"
-        >
-          {{ $t('RAMON.FUNIL.BOARDS.LABEL') }}:
-          {{ activeBoard?.name || $t('RAMON.FUNIL.BOARDS.ALL') }}
-        </span>
-        <span class="i-lucide-chevron-down size-3.5 text-n-slate-10" />
-      </Button>
-      <Button
-        v-if="isDirty"
-        data-testid="board-save-current"
-        xs
-        faded
-        :title="$t('RAMON.FUNIL.BOARDS.SAVE_TO_BOARD')"
-        :label="$t('RAMON.FUNIL.BOARDS.SAVE_TO_BOARD')"
-        @click="saveToActiveBoard"
-      />
+        {{ $t('RAMON.FUNIL.BOARDS.TODOS') }}
+      </button>
+      <button
+        v-for="board in boards"
+        :key="board.id"
+        type="button"
+        data-testid="board-item"
+        :aria-pressed="board.id === activeBoardId"
+        :class="[
+          ABA_QUADRO,
+          board.id === activeBoardId ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
+        ]"
+        @click="applyBoard(board)"
+      >
+        {{ board.name }}
+      </button>
     </div>
+    <button
+      type="button"
+      data-testid="board-dropdown-toggle"
+      class="grid size-7 shrink-0 place-items-center rounded-lg text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12"
+      :class="FOCO_ANEL"
+      :aria-expanded="open"
+      :aria-label="$t('RAMON.FUNIL.BOARDS.TITLE')"
+      :title="$t('RAMON.FUNIL.BOARDS.TITLE')"
+      @click="open = !open"
+    >
+      <span class="i-lucide-ellipsis size-4" />
+    </button>
     <div
       v-show="open"
       data-testid="board-dropdown"
-      class="absolute top-full left-0 z-50 mt-2 w-80"
-      :class="MENU"
+      class="absolute top-full start-0 mt-1 w-72"
+      :class="MENU_FLUTUANTE"
     >
-      <p class="mb-1 px-2 pt-1" :class="TITULO">
-        {{ $t('RAMON.FUNIL.BOARDS.TITLE') }}
-      </p>
-      <div class="flex flex-col gap-0.5">
-        <button
-          data-testid="board-item-all"
-          class="flex items-center gap-2"
-          :class="[
-            LINHA,
-            activeBoard
-              ? 'text-n-slate-11'
-              : 'bg-n-alpha-2 text-n-slate-12 font-medium',
-          ]"
-          @click="applyBoard(null)"
-        >
-          <span class="size-2 rounded-sm shrink-0 bg-n-slate-9" />
-          <span class="flex-1 truncate">
-            {{ $t('RAMON.FUNIL.BOARDS.ALL') }}
-          </span>
-        </button>
-        <div
-          v-for="board in boards"
-          :key="board.id"
-          class="flex items-center gap-1 group"
-        >
-          <button
-            data-testid="board-item"
-            class="flex items-center flex-1 min-w-0 gap-2"
-            :class="[
-              LINHA,
-              board.id === activeBoardId
-                ? 'bg-n-alpha-2 text-n-slate-12 font-medium'
-                : 'text-n-slate-11',
-            ]"
-            @click="applyBoard(board)"
-          >
-            <span
-              class="size-2 rounded-sm shrink-0"
-              :style="{ backgroundColor: board.color }"
-            />
-            <span class="flex-1 truncate">{{ board.name }}</span>
-          </button>
-          <Button
-            data-testid="board-rename"
-            xs
-            ghost
-            slate
-            icon="i-lucide-pencil"
-            class="hidden group-hover:inline-flex"
-            :aria-label="$t('RAMON.FUNIL.BOARDS.RENAME')"
-            :title="$t('RAMON.FUNIL.BOARDS.RENAME')"
-            @click="boardToRename = board"
-          />
-          <Button
-            data-testid="board-remove"
-            xs
-            ghost
-            ruby
-            icon="i-lucide-trash-2"
-            class="hidden group-hover:inline-flex"
-            :aria-label="$t('RAMON.FUNIL.BOARDS.DELETE')"
-            :title="$t('RAMON.FUNIL.BOARDS.DELETE')"
-            @click="boardToRemove = board"
-          />
-        </div>
-      </div>
-      <div class="mt-1.5 !pt-1.5" :class="SECAO">
+      <p :class="TITULO_MENU">{{ $t('RAMON.FUNIL.BOARDS.TITLE') }}</p>
+      <button
+        v-if="isDirty"
+        data-testid="board-save-current"
+        :class="ITEM_POP"
+        @click="
+          saveToActiveBoard();
+          close();
+        "
+      >
+        {{ $t('RAMON.FUNIL.BOARDS.SAVE_TO_BOARD') }}
+      </button>
+      <div
+        v-for="board in boards"
+        :key="board.id"
+        class="flex items-center gap-1 pe-1"
+      >
+        <span class="flex-1 truncate px-2 text-[13px] text-n-slate-11">
+          {{ board.name }}
+        </span>
         <Button
-          data-testid="board-new"
+          data-testid="board-rename"
           xs
           ghost
-          icon="i-lucide-plus"
-          class="w-full"
-          start
-          :label="$t('RAMON.FUNIL.BOARDS.NEW')"
+          slate
+          icon="i-lucide-pencil"
+          :aria-label="$t('RAMON.FUNIL.BOARDS.RENAME')"
+          :title="$t('RAMON.FUNIL.BOARDS.RENAME')"
           @click="
-            newModalOpen = true;
+            boardToRename = board;
+            close();
+          "
+        />
+        <Button
+          data-testid="board-remove"
+          xs
+          ghost
+          ruby
+          icon="i-lucide-trash-2"
+          :aria-label="$t('RAMON.FUNIL.BOARDS.DELETE')"
+          :title="$t('RAMON.FUNIL.BOARDS.DELETE')"
+          @click="
+            boardToRemove = board;
             close();
           "
         />
       </div>
+      <div v-if="boards.length" :class="DIVISOR_MENU" />
+      <button
+        data-testid="board-new"
+        :class="ITEM_POP"
+        @click="
+          newModalOpen = true;
+          close();
+        "
+      >
+        <span class="i-lucide-plus size-4 shrink-0 self-center" />
+        {{ $t('RAMON.FUNIL.BOARDS.NEW') }}
+      </button>
     </div>
     <NamePromptModal
       v-if="newModalOpen"

@@ -589,9 +589,23 @@
     },
     "FUNIL": {
       "TITLE": "Funil",
+      "ETAPA_DE": "Etapa {n} de {total}",
       "NEW_LEAD": "Novo lead",
       "HOTKEYS_HINT": "j/k navegar · e editar · c conversa",
       "EXPORT_CSV": "Exportar CSV",
+      "RESUMO": "{n} lead · {valor} | {n} leads · {valor}",
+      "RESUMO_FILTRADO": "{n} de {total} lead · {valor} | {n} de {total} leads · {valor}",
+      "RESUMO_CARREGANDO": "Carregando o funil…",
+      "BUSCA": "Buscar leads…",
+      "BUSCA_ROTULO": "Buscar no funil",
+      "BUSCA_CURTA": "Buscar",
+      "FILTROS_ATIVOS": "{n} filtro ativo | {n} filtros ativos",
+      "VISAO": "Visão",
+      "CSV": "CSV",
+      "PERIODO_QUALQUER": "Qualquer data",
+      "PERIODO_DESDE": "Desde {data}",
+      "PERIODO_ATE": "Até {data}",
+      "PERIODO_ENTRE": "{de} a {ate}",
       "LEAD_NAME": "Nome do lead",
       "LEAD_PHONE": "Telefone",
       "PRIORITY": "Prioridade",
@@ -671,7 +685,6 @@
         }
       },
       "FILTERS": {
-        "SEARCH": "Buscar nome ou contato…",
         "PRIORITY": "Prioridade",
         "AGENT": "Responsável",
         "SOURCE": "Origem",
@@ -697,13 +710,20 @@
         "REMOVE_CONFIRM": "Remover esta view salva?"
       },
       "CHIPS": {
-        "REMOVE": "Remover filtro",
-        "SUMMARY": "{count} em aberto · {total} · previsão",
-        "FORECAST": "{forecast}"
+        "QUADRO": "Quadro",
+        "BUSCA": "Busca",
+        "BUSCA_VALOR": "“{q}”",
+        "TIRAR": "Tirar o filtro {nome}",
+        "LIMPAR_BUSCA": "Limpar a busca"
+      },
+      "SEM_RESULTADO": {
+        "TITULO": "Nenhum lead com estes filtros",
+        "TEXTO": "O único lead do funil ficou de fora. | Os {n} leads do funil ficaram de fora.",
+        "DICA": "Tire um filtro ou limpe todos.",
+        "LIMPAR": "Limpar filtros"
       },
       "BOARDS": {
-        "LABEL": "Quadro",
-        "ALL": "Todos os leads",
+        "TODOS": "Todos",
         "TITLE": "Meus quadros",
         "NEW": "Novo quadro (a partir dos filtros atuais)",
         "NEW_PROMPT": "Nome do novo quadro",
@@ -738,7 +758,25 @@
         "NEXT_NONE": "sem próxima ação",
         "NEXT_MEETING": "Reunião {when}",
         "OWNER_SDR": "SDR: {name}",
-        "OWNER_CLOSER": "Closer: {name}"
+        "OWNER_CLOSER": "Closer: {name}",
+        "SEM_VALOR": "Sem valor",
+        "AGE_NOW": "agora",
+        "AGE_TIP": "Tempo nesta etapa",
+        "RESPONSAVEL": "Responsável: {nome}",
+        "RESPONSAVEL_IA": "Responsável: IA",
+        "ABRIR_CONVERSA": "Abrir conversa com {nome}",
+        "SEM_PROXIMO_PASSO": "Sem próximo passo",
+        "PASSO_ATRASADO": "{passo} · atrasado",
+        "PASSO_REUNIAO": "Reunião {data} {hora} · {closer}",
+        "PASSO_REUNIAO_SO": "Reunião {data} {hora}",
+        "PRIORIDADE": "Prioridade: {nome}",
+        "SINAL_REUNIAO": "Teve reunião (registrada em {data})",
+        "SINAL_APOIO_CONTRATO": "Closer atribuído para ajudar com os documentos do contrato",
+        "SINAL_APOIO_GOVBR": "Closer atribuído para ajudar com a senha do gov.br",
+        "SINAL_ZAPSIGN_ENVIADO": "Contrato enviado no ZapSign",
+        "SINAL_TEMPERATURA": "Temperatura: {nivel}",
+        "DURACAO_MIN": "{n} min",
+        "DURACAO_H": "{n}h"
       },
       "BELL": {
         "TITLE": "Agendar follow-up",
@@ -750,18 +788,27 @@
         "CONFIRM": "Agendar"
       },
       "SLA": {
-        "COL_BREACHED": "{count} fora do SLA",
         "RESPOND_NOW": "Responder agora",
         "REMAINING": "SLA · restam {time}",
-        "OVERDUE_SINCE": "SLA estourado há {time}"
+        "OVERDUE_SINCE": "SLA estourado há {time}",
+        "HA": "há {tempo}"
       },
       "COLUMN": {
-        "CONVERSION_TIP": "% de leads que avançam desta etapa (90d)",
+        "CONVERSION_TIP": "Conversão da etapa nos últimos 90 dias",
+        "ALERTA_SLA": "1 lead fora do SLA de 1º contato | {count} leads fora do SLA de 1º contato",
+        "ALERTA_PARADO": "1 lead parado há mais de {dias} dias | {count} leads parados há mais de {dias} dias",
+        "ALERTA_PRESCREVENDO": "1 lead com parcelas prescrevendo | {count} leads com parcelas prescrevendo",
+        "NOVO_LEAD": "Novo lead em {etapa}",
+        "OPCOES": "Opções da etapa {etapa}",
+        "EXPANDIR_ROTULO": "Expandir coluna {etapa}, 1 lead | Expandir coluna {etapa}, {count} leads",
+        "VAZIA": "Arraste um lead para cá",
+        "SOMA": "Soma",
+        "PONDERADO": "Ponderado",
+        "SOMA_TROCAR": "Trocar entre Soma e Ponderado",
         "STALLED": "{count} parados",
         "PRESCRIBING": "{value}/mês prescrevendo",
         "COLLAPSE": "Recolher coluna",
-        "EXPAND": "Expandir coluna",
-        "EMPTY": "Sem leads aqui — arraste um card ou crie um novo."
+        "EXPAND": "Expandir coluna"
       },
       "MOVE_DONE": "Etapa alterada",
       "MOVE_UNDO": "Desfazer",
@@ -1745,7 +1792,8 @@
       "IA_MOVEU": "IA: {texto}",
       "AGUARDANDO": "Aguardando: {itens}",
       "DESFAZER": "Desfazer",
-      "ERRO": "Não foi possível desfazer a ação"
+      "ERRO": "Não foi possível desfazer a ação",
+      "IA_MOVEU_CURTO": "IA moveu ·"
     },
     "DOCS": {
       "TITLE": "Documentos",

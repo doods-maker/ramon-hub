@@ -5,6 +5,7 @@ import {
   entradaNoGanho,
   proximaEtapa,
   pulaDocumentos,
+  segmentosDaEsteira,
   tipoDaTroca,
 } from '../stage';
 
@@ -218,5 +219,64 @@ describe('troca de etapa (tipoDaTroca, proximaEtapa)', () => {
       ];
       expect(proximaEtapa(empate[1], empate, leadSemDocs, true).id).toBe(20);
     });
+  });
+});
+
+describe('segmentosDaEsteira', () => {
+  const D2 = [
+    { id: 1, position: 1, color: '#737373' },
+    { id: 2, position: 2, color: '#0EA5E9' },
+    { id: 3, position: 3, color: '#F59E0B' },
+    { id: 4, position: 4, color: '#8B5CF6' },
+    { id: 5, position: 5, color: '#F97316' },
+    { id: 6, position: 6, is_won: true, color: '#14B8A6' },
+    { id: 7, position: 7, is_won: true, color: '#D946EF' },
+    { id: 8, position: 8, is_won: true, color: '#0F766E' },
+    { id: 9, position: 9, is_lost: true, color: '#E5484D' },
+  ];
+
+  it('Desenho 2: 6 segmentos; Proposta = 3 feitos na cor âmbar', () => {
+    expect(segmentosDaEsteira(D2, 3)).toEqual({
+      total: 6,
+      feitos: 3,
+      cor: '#F59E0B',
+    });
+  });
+
+  it('ganho (Fechado, Documentos, Jurídico) = cheia; Perdido = vazia', () => {
+    expect(segmentosDaEsteira(D2, 6).feitos).toBe(6);
+    expect(segmentosDaEsteira(D2, 7).feitos).toBe(6);
+    expect(segmentosDaEsteira(D2, 8).feitos).toBe(6);
+    expect(segmentosDaEsteira(D2, 9).feitos).toBe(0);
+  });
+
+  it('antes do E3 (2 etapas de reunião no banco): 8 segmentos; antes do E2: 7', () => {
+    const E3 = [...D2, { id: 10, position: 2.5 }, { id: 11, position: 2.6 }];
+    expect(segmentosDaEsteira(E3, 3).total).toBe(8);
+    expect(segmentosDaEsteira(E3, 3).feitos).toBe(5);
+    expect(
+      segmentosDaEsteira(
+        E3.filter(e => e.id !== 4),
+        3
+      ).total
+    ).toBe(7);
+  });
+
+  it('sem etapa de ganho: só as abertas; sem cor = #737373; atual desconhecida = 0', () => {
+    const abertas = [
+      { id: 1, position: 1 },
+      { id: 2, position: 2 },
+    ];
+    expect(segmentosDaEsteira(abertas, 2)).toEqual({
+      total: 2,
+      feitos: 2,
+      cor: '#737373',
+    });
+    expect(segmentosDaEsteira(D2, 99)).toEqual({
+      total: 6,
+      feitos: 0,
+      cor: '#737373',
+    });
+    expect(segmentosDaEsteira([], null).total).toBe(0);
   });
 });

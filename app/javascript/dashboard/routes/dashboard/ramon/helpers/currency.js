@@ -27,3 +27,11 @@ export const parseBrlInput = raw => {
   const number = Number(normalized);
   return Number.isNaN(number) ? null : number;
 };
+
+// "R$ 7.200": sem centavos, para o valor do cartão do Funil.
+export const brlInteiro = value =>
+  new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);

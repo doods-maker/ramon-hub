@@ -21,6 +21,10 @@ import {
   RODAPE_JANELA,
 } from '../../helpers/ui';
 
+const props = defineProps({
+  // Etapa de destino (o "+" da coluna); null = a 1ª etapa, como o botão do topo.
+  stageId: { type: Number, default: null },
+});
 const emit = defineEmits(['close', 'created']);
 const store = useStore();
 const getters = useStoreGetters();
@@ -139,9 +143,14 @@ const isValueInvalid = computed(
 // Guard contra duplo-clique: o segundo submit espera o primeiro terminar.
 const submitting = ref(false);
 
+// Trava (A1): o lead nunca nasce em ganho/perda por fora do gate de valor e
+// motivo; etapa recebida fechada (ou nenhuma) = a 1ª etapa aberta.
+const aberta = s => !s.is_won && !s.is_lost;
 const submit = async () => {
-  const firstStage = stages.value[0];
-  if (!name.value.trim() || !firstStage) return;
+  const destino =
+    stages.value.find(s => s.id === props.stageId && aberta(s)) ||
+    stages.value.find(aberta);
+  if (!name.value.trim() || !destino) return;
   if (submitting.value || isValueInvalid.value) return;
   submitting.value = true;
 
@@ -153,7 +162,7 @@ const submit = async () => {
     try {
       const lead = await store.dispatch('leads/create', {
         name: name.value.trim(),
-        lead_stage_id: firstStage.id,
+        lead_stage_id: destino.id,
         thesis_id: thesisId.value,
         priority: priority.value || null,
         source: source.value.trim() || null,

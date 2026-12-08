@@ -50,6 +50,20 @@ export const porPosicao = etapas =>
     (a, b) => (a.position ?? 0) - (b.position ?? 0) || a.id - b.id
   );
 
+// Barra do cartão do funil (D6): um segmento por etapa aberta + 1 para o ganho
+// (Fechado/Documentos/Jurídico contam como um só). Atual de ganho = cheia;
+// de perda ou desconhecida = vazia. Cor = a da etapa atual.
+export const segmentosDaEsteira = (etapas, atualId) => {
+  const ordenadas = porPosicao(etapas);
+  const abertas = ordenadas.filter(e => !e.is_won && !e.is_lost);
+  const total = abertas.length + (ordenadas.some(e => e.is_won) ? 1 : 0);
+  const atual = ordenadas.find(e => e.id === atualId);
+  let feitos = 0;
+  if (atual?.is_won) feitos = total;
+  else if (atual && !atual.is_lost) feitos = abertas.indexOf(atual) + 1;
+  return { total, feitos, cor: atual?.color || DEFAULT_STAGE_COLOR };
+};
+
 // Espelho de Ramon::EtapaDeGanho.entrada: onde o ganho cai. Acha por label.
 export const entradaNoGanho = (lead, etapas, ligada) => {
   const ordenadas = porPosicao(etapas);

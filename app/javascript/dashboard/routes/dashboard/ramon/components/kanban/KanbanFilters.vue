@@ -9,7 +9,7 @@ import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 const props = defineProps({
   filters: { type: Object, required: true },
 });
-const emit = defineEmits(['update']);
+const emit = defineEmits(['update', 'limpar']);
 
 const getters = useStoreGetters();
 const sources = computed(() => getters['leadConfig/getSources'].value);
@@ -30,9 +30,8 @@ const hasActive = computed(() =>
 );
 
 // A busca (q) fica no header do board; o Limpar daqui também a zera.
-const clearFilters = () => {
-  emitUpdate({ ...EMPTY_FILTERS });
-};
+// O board decide como (com quadro ativo, só volta para "Todos").
+const clearFilters = () => emit('limpar');
 </script>
 
 <template>

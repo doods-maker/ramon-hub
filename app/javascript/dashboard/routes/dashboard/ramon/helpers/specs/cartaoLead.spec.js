@@ -1,0 +1,335 @@
+import { createI18n } from 'vue-i18n';
+import i18nMessages from 'dashboard/i18n';
+import {
+  responsavelDoLead,
+  diasNaEtapa,
+  prioridadeNoCartao,
+  estadoSla,
+  duracaoCurta,
+  closerDeApoio,
+  riscoDoCartao,
+  sinaisDoCartao,
+  textoDoRotulo,
+} from '../cartaoLead';
+
+const agora = new Date(2026, 11, 6, 10, 0).getTime();
+const aberta = { is_won: false, is_lost: false };
+const ganho = { is_won: true, is_lost: false };
+const sinais = (lead, etapa = aberta) => sinaisDoCartao(lead, { etapa, agora });
+const chaves = lead => sinais(lead).itens.map(s => s.chave);
+
+describe('responsavelDoLead', () => {
+  it('Closer antes do SDR; ninguém = IA', () => {
+    expect(
+      responsavelDoLead({
+        sdr_name: 'Larissa Prado',
+        closer_name: 'Bruno Teixeira',
+      })
+    ).toEqual({ ia: false, nome: 'Bruno Teixeira' });
+    expect(responsavelDoLead({ sdr_name: 'Larissa Prado' })).toEqual({
+      ia: false,
+      nome: 'Larissa Prado',
+    });
+    expect(responsavelDoLead({})).toEqual({ ia: true });
+  });
+});
+
+describe('diasNaEtapa', () => {
+  it('0 no mesmo dia, 3 depois de 3 dias, null sem data ou inválida', () => {
+    const dia = (d, h) => ({
+      stage_entered_at: new Date(2026, 11, d, h).toISOString(),
+    });
+    expect(diasNaEtapa(dia(6, 8), agora)).toBe(0);
+    expect(diasNaEtapa(dia(3, 9), agora)).toBe(3);
+    expect(diasNaEtapa({}, agora)).toBeNull();
+    expect(diasNaEtapa({ stage_entered_at: 'x' }, agora)).toBeNull();
+  });
+  it('data no futuro não fica negativa', () => {
+    const lead = { stage_entered_at: new Date(2026, 11, 7).toISOString() };
+    expect(diasNaEtapa(lead, agora)).toBe(0);
+  });
+});
+
+describe('prioridadeNoCartao', () => {
+  it('só Alta e Urgente, com o rótulo nativo', () => {
+    expect(prioridadeNoCartao({ priority: 'urgent' })).toEqual({
+      rotulo: 'CONVERSATION.PRIORITY.OPTIONS.URGENT',
+      urgente: true,
+    });
+    expect(prioridadeNoCartao({ priority: 'high' })).toEqual({
+      rotulo: 'CONVERSATION.PRIORITY.OPTIONS.HIGH',
+      urgente: false,
+    });
+    expect(prioridadeNoCartao({ priority: 'medium' })).toBeNull();
+    expect(prioridadeNoCartao({ priority: 'low' })).toBeNull();
+    expect(prioridadeNoCartao({ priority: null })).toBeNull();
+    expect(prioridadeNoCartao({})).toBeNull();
+  });
+});
+
+describe('estadoSla', () => {
+  const etapas = [
+    { id: 1, position: 1 },
+    { id: 2, position: 2 },
+  ];
+  const lead = (due, extra = {}) => ({
+    lead_stage_id: 1,
+    sla: { due_at: new Date(due).toISOString(), ...extra },
+  });
+  it('restam 12 min na etapa de entrada', () => {
+    expect(estadoSla(lead(agora + 12 * 60000), etapas, agora)).toEqual({
+      tipo: 'restam',
+      ms: 720000,
+    });
+  });
+  it('estourado há 2h05', () => {
+    expect(estadoSla(lead(agora - 7500000), etapas, agora)).toEqual({
+      tipo: 'estourado',
+      ms: 7500000,
+    });
+  });
+  it('some fora da entrada, depois de respondido e sem sla', () => {
+    const fora = { ...lead(agora - 1000), lead_stage_id: 2 };
+    expect(estadoSla(fora, etapas, agora)).toBeNull();
+    const respondido = lead(agora - 1000, {
+      replied_at: new Date(agora).toISOString(),
+    });
+    expect(estadoSla(respondido, etapas, agora)).toBeNull();
+    expect(estadoSla({ lead_stage_id: 1 }, etapas, agora)).toBeNull();
+  });
+});
+
+describe('duracaoCurta', () => {
+  it('12 min, 59 min, 2h (2h47 vira 2h)', () => {
+    expect(duracaoCurta(12 * 60000)).toEqual({ n: 12, unidade: 'min' });
+    expect(duracaoCurta(59 * 60000)).toEqual({ n: 59, unidade: 'min' });
+    expect(duracaoCurta(60 * 60000)).toEqual({ n: 1, unidade: 'h' });
+    expect(duracaoCurta(167 * 60000)).toEqual({ n: 2, unidade: 'h' });
+  });
+});
+
+describe('closerDeApoio (decisão 1a, A)', () => {
+  it('Closer sem reunião; motivo pela etapa', () => {
+    expect(closerDeApoio({ closer_name: 'Bruno Teixeira' }, aberta)).toBe(
+      'contrato'
+    );
+    expect(closerDeApoio({ closer_name: 'Bruno Teixeira' }, ganho)).toBe(
+      'gov_br'
+    );
+  });
+  it('reunião marcada ou registrada, ou sem Closer: não é apoio', () => {
+    const closer = { closer_name: 'Bruno Teixeira' };
+    expect(
+      closerDeApoio({ ...closer, next_task_kind: 'meeting' }, aberta)
+    ).toBeNull();
+    expect(
+      closerDeApoio(
+        { ...closer, reuniao_registrada_em: '2026-12-05T13:00:00Z' },
+        aberta
+      )
+    ).toBeNull();
+    expect(closerDeApoio({ sdr_name: 'Larissa Prado' }, aberta)).toBeNull();
+  });
+  it('etapa nula (cartão sem store) vale como aberta', () => {
+    expect(closerDeApoio({ closer_name: 'Bruno Teixeira' }, null)).toBe(
+      'contrato'
+    );
+  });
+});
+
+describe('closerDeApoio em Perdido', () => {
+  it('Perdido não acende "apoio"', () => {
+    expect(
+      closerDeApoio({ closer_name: 'Bruno Teixeira' }, { is_lost: true })
+    ).toBeNull();
+  });
+});
+
+describe('riscoDoCartao', () => {
+  const etapas = [
+    { id: 1, position: 1, stalled_after_days: 2 },
+    { id: 2, position: 2, stalled_after_days: 3 },
+  ];
+  const naEtapa = (id, diasAtras, extra = {}) => ({
+    lead_stage_id: id,
+    stage_entered_at: new Date(agora - diasAtras * 86400000).toISOString(),
+    ...extra,
+  });
+  it('prescrição perdendo parcela = perigo; a vencer não', () => {
+    expect(
+      riscoDoCartao(naEtapa(2, 0, { dcb_em: '2020-01-15' }), etapas, agora)
+    ).toBe('perigo');
+    expect(
+      riscoDoCartao(naEtapa(2, 0, { dcb_em: '2022-02-15' }), etapas, agora)
+    ).toBeNull();
+  });
+  it('apodrecido = dias > 2 × stalled_after_days', () => {
+    expect(riscoDoCartao(naEtapa(2, 7), etapas, agora)).toBe('perigo');
+    expect(riscoDoCartao(naEtapa(2, 6), etapas, agora)).toBeNull();
+  });
+  it('SLA estourado na entrada = perigo; no prazo não', () => {
+    const sla = ms => ({ sla: { due_at: new Date(agora + ms).toISOString() } });
+    expect(riscoDoCartao(naEtapa(1, 0, sla(-60000)), etapas, agora)).toBe(
+      'perigo'
+    );
+    expect(riscoDoCartao(naEtapa(1, 0, sla(60000)), etapas, agora)).toBeNull();
+  });
+  it('parado = alerta; perigo vence parado; calmo = null', () => {
+    expect(riscoDoCartao(naEtapa(2, 1, { stalled: true }), etapas, agora)).toBe(
+      'alerta'
+    );
+    expect(riscoDoCartao(naEtapa(2, 9, { stalled: true }), etapas, agora)).toBe(
+      'perigo'
+    );
+    expect(riscoDoCartao(naEtapa(2, 1), etapas, agora)).toBeNull();
+  });
+  it('sem etapas (sem store) não quebra', () => {
+    expect(riscoDoCartao({}, [], agora)).toBeNull();
+  });
+});
+
+describe('sinaisDoCartao', () => {
+  it('Rosana = docs 2/5, follow-ups 2', () => {
+    const { itens, extra } = sinais({
+      docs_total: 5,
+      docs_received: 2,
+      follow_up_count: 2,
+    });
+    expect(itens.map(s => [s.chave, s.icone, s.numero])).toEqual([
+      ['docs', 'i-lucide-file-check', '2/5'],
+      ['followups', 'i-lucide-history', '2'],
+    ]);
+    expect(extra).toEqual([]);
+  });
+  it('Gilmar = follow-up + teve reunião (sem número)', () => {
+    const { itens } = sinais({
+      follow_up_count: 1,
+      reuniao_registrada_em: '2026-12-05T13:00:00Z',
+    });
+    expect(itens.map(s => s.chave)).toEqual(['followups', 'reuniao']);
+    expect(itens[1].numero).toBeUndefined();
+    expect(itens[1].rotulo).toEqual({
+      key: 'RAMON.KANBAN.CARD.SINAL_REUNIAO',
+      params: { data: '05/12' },
+    });
+  });
+  it('mais de 3 vira itens(3) + extra', () => {
+    const { itens, extra } = sinais({
+      docs_total: 5,
+      docs_received: 2,
+      follow_up_count: 2,
+      zapsign_status: 'pending',
+      dcb_em: '2020-01-15',
+      reuniao_registrada_em: '2026-12-05T13:00:00Z',
+    });
+    expect(itens.map(s => s.chave)).toEqual(['docs', 'followups', 'zapsign']);
+    expect(extra.map(s => s.chave)).toEqual(['prescricao', 'reuniao']);
+  });
+  it('ZapSign pending = enviado; refused = perigo; signed vira contrato', () => {
+    const [pend] = sinais({ zapsign_status: 'pending' }).itens;
+    expect(pend).toMatchObject({
+      chave: 'zapsign',
+      icone: 'i-lucide-pen-line',
+      rotulo: { key: 'RAMON.KANBAN.CARD.SINAL_ZAPSIGN_ENVIADO' },
+    });
+    expect(pend.perigo).toBeFalsy();
+    const [rec] = sinais({ zapsign_status: 'refused' }).itens;
+    expect(rec).toMatchObject({ chave: 'zapsign', perigo: true });
+    expect(rec.rotulo.key).toBe('RAMON.ZAPSIGN.SEAL_REFUSED');
+    const [ass] = sinais({
+      zapsign_status: 'signed',
+      zapsign_assinado_em: new Date(2026, 11, 5, 9).toISOString(),
+    }).itens;
+    expect(ass).toMatchObject({
+      chave: 'contrato',
+      icone: 'i-lucide-badge-check',
+      rotulo: {
+        key: 'RAMON.ZAPSIGN.SEAL_SIGNED_AT',
+        params: { date: '05/12' },
+      },
+    });
+  });
+  it('contrato limpo tem prioridade sobre o texto do ZapSign', () => {
+    const [c] = sinais({
+      zapsign_status: 'signed',
+      won_at: new Date(2026, 11, 1).toISOString(),
+      contrato_limpo_em: new Date(2026, 11, 5).toISOString(),
+    }).itens;
+    expect(c.rotulo.key).toBe('RAMON.CONTRATO.LIMPO');
+  });
+  it('prescrição: sangrando com valor, perdida sem valor, a vencer', () => {
+    const p = lead => sinais(lead).itens[0];
+    expect(
+      p({ dcb_em: '2020-01-15', benefit_monthly_value: 1412 }).rotulo.key
+    ).toBe('RAMON.KANBAN.CARD.PRESCRIPTION_BLEEDING');
+    expect(p({ dcb_em: '2020-01-15' }).rotulo).toMatchObject({
+      key: 'RAMON.KANBAN.CARD.PRESCRIPTION_LOST',
+    });
+    expect(p({ dcb_em: '2020-01-15' }).perigo).toBe(true);
+    const aVencer = p({ dcb_em: '2022-02-15' });
+    expect(aVencer.rotulo.key).toBe('RAMON.KANBAN.CARD.PRESCRIPTION_SOON');
+    expect(aVencer.perigo).toBeFalsy();
+    expect(chaves({ dcb_em: '2026-11-01' })).toEqual([]);
+  });
+  it('apoio: Closer sem reunião, com o motivo pela etapa', () => {
+    const lead = { closer_name: 'Bruno Teixeira' };
+    expect(sinais(lead).itens[0]).toMatchObject({
+      chave: 'apoio',
+      icone: 'i-lucide-user-round-check',
+      rotulo: { key: 'RAMON.KANBAN.CARD.SINAL_APOIO_CONTRATO' },
+    });
+    expect(sinais(lead, ganho).itens[0].rotulo.key).toBe(
+      'RAMON.KANBAN.CARD.SINAL_APOIO_GOVBR'
+    );
+  });
+  it('temperatura: sinal neutro por último, só para quente/morno/frio', () => {
+    const { itens } = sinais({ temperatura: 'quente' });
+    expect(itens[0]).toMatchObject({
+      chave: 'temperatura',
+      icone: 'i-lucide-thermometer',
+    });
+    expect(chaves({ temperatura: 'gelado' })).toEqual([]);
+  });
+  it('"Aguardando" entra no rótulo dos documentos', () => {
+    const [docs] = sinais({
+      docs_total: 5,
+      docs_received: 2,
+      pendencias_docs: ['RG', 'laudo'],
+    }).itens;
+    expect(docs.complemento).toEqual({
+      key: 'RAMON.FUNIL_AUTO.AGUARDANDO',
+      params: { itens: 'RG, laudo' },
+    });
+  });
+  it('lead sem nada → itens e extra vazios', () => {
+    expect(sinais({})).toEqual({ itens: [], extra: [] });
+  });
+});
+
+describe('textoDoRotulo (i18n pt_BR de verdade)', () => {
+  const { t } = createI18n({
+    legacy: false,
+    locale: 'pt_BR',
+    messages: i18nMessages,
+  }).global;
+  it('traduz params-chave, plural e complemento', () => {
+    const temp = sinais({ temperatura: 'quente' }).itens[0];
+    expect(textoDoRotulo(t, temp)).toBe('Temperatura: Quente');
+    const faltam = sinais({
+      won_at: '2026-12-01T00:00:00Z',
+      docs_total: 5,
+      docs_received: 3,
+    }).itens.find(s => s.chave === 'contrato');
+    expect(textoDoRotulo(t, faltam)).toBe(
+      'Contrato limpo: faltam 2 documentos'
+    );
+    const docs = sinais({
+      docs_total: 5,
+      docs_received: 2,
+      pendencias_docs: ['RG'],
+    }).itens[0];
+    expect(textoDoRotulo(t, docs)).toBe(
+      'Documentos: 2 de 5 recebidos · Aguardando: RG'
+    );
+  });
+});

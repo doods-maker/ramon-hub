@@ -208,13 +208,41 @@
   background-color: rgb(var(--ramon-column));
 }
 
-/* Fantasma do drag (vuedraggable ghost-class): marca o destino do drop
-   com tracejado azul em vez de o card simplesmente "sumir" */
-.ramon-drag-ghost {
-  opacity: 0.4;
-  outline: 2px dashed rgb(var(--iris-9));
-  outline-offset: -2px;
-  border-radius: 0.75rem;
+/* Barra do cartão do funil (D6): 4 de altura, raio pílula, gap 2, recortes em "›" de 3 px */
+.ramon-prog {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.ramon-prog > i {
+  flex: 1;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 3px) 0,
+    100% 50%,
+    calc(100% - 3px) 100%,
+    0 100%,
+    3px 50%
+  );
+  margin-right: -3px;
+}
+
+.ramon-prog > i:first-child {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 3px) 0,
+    100% 50%,
+    calc(100% - 3px) 100%,
+    0 100%
+  );
+}
+
+.ramon-prog > i:last-child {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 3px 50%);
+  margin-right: 0;
 }
 
 /* Etiqueta de etapa / etiqueta de cor do banco: a cor vem como hex em --stage.
@@ -245,7 +273,7 @@
   color: color-mix(in srgb, var(--c, #737373) 55%, white);
 }
 
-// Cartão arrastado (D19); o P12 liga no vuedraggable. O .ramon-drag-ghost acima sai no P12.
+// Cartão arrastado (D19), ligado no vuedraggable por opcoesDeArrasto (helpers/ui.js).
 .ramon-drag-lift {
   transform: rotate(2deg);
   box-shadow:
@@ -255,6 +283,23 @@
 
 .dark .ramon-drag-lift {
   box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.6);
+}
+
+/* Arrasto real (D19): o Sortable move o clone por transform inline e põe opacity .8;
+   o giro e a sombra vão no cartão de dentro, o invólucro só anda. */
+.ramon-drag-item.ramon-drag-lift {
+  transform: none;
+  box-shadow: none;
+  opacity: 1 !important;
+}
+
+.ramon-drag-item.ramon-drag-lift > * {
+  @extend .ramon-drag-lift;
+}
+
+/* Vaga de origem: o próprio invólucro, invisível, com a altura do cartão. */
+.ramon-drag-vaga {
+  opacity: 0;
 }
 
 // Linha que acende quando o valor muda (o P09 liga)

@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import SwimlaneBoard from '../SwimlaneBoard.vue';
+import Draggable from 'vuedraggable';
 import SwimlaneCell from '../SwimlaneCell.vue';
 
 vi.mock('vue-i18n', () => ({
@@ -145,5 +146,30 @@ describe('SwimlaneBoard', () => {
       ])
     );
     expect(nomes.at(-1)).toBe('RAMON.KANBAN.LANES.NO_GROUP');
+  });
+
+  describe('arrasto que levanta (D19)', () => {
+    it('o Draggable dos cartões recebe as opções de arrasto', () => {
+      const w = mountBoard();
+      expect(w.findComponent(Draggable).vm.$attrs).toMatchObject({
+        forceFallback: true,
+        dragClass: 'ramon-drag-lift',
+        ghostClass: 'ramon-drag-vaga',
+        draggable: '.ramon-drag-item',
+      });
+    });
+
+    it('cada cartão vai dentro do invólucro ramon-drag-item', () => {
+      const w = mountBoard();
+      const itens = w.findAll('.ramon-drag-item');
+      expect(itens).toHaveLength(leads.length);
+      itens.forEach(i =>
+        expect(i.find('[data-testid="lead-card-body"]').exists()).toBe(true)
+      );
+    });
+
+    it('nenhum Draggable usa ramon-drag-ghost', () => {
+      expect(mountBoard().html()).not.toContain('ramon-drag-ghost');
+    });
   });
 });

@@ -290,3 +290,42 @@ export const TITULO_MENU = `px-2 pb-1 pt-2 ${TITULO}`;
 export const BUSCA_MENU = `reset-base !mb-0 block h-8 w-full rounded-lg border border-n-weak bg-n-alpha-black2 pl-[34px] pr-2.5 text-n-slate-12 placeholder:text-n-slate-11 hover:border-n-strong focus:!border-n-brand ${TEXTO_UI} ${FOCO_ANEL}`;
 // Pílula de status da conversa (.pil-st); ícone e cor vêm de aparenciaDoStatus.
 export const PILULA_STATUS = `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-n-sunken pl-2 pr-2.5 font-medium text-n-slate-11 ${TEXTO_META}`;
+
+// Filete de risco do cartão do Funil (P12): inset 3px à esquerda + a sombra xs
+// já embutida. Vai NO LUGAR de SOMBRA_XS: duas shadow-[…] não se somam.
+export const FILETE_RISCO = {
+  perigo:
+    'shadow-[inset_3px_0_0_rgb(var(--ramon-perigo-texto)),0_1px_2px_rgba(16,24,40,.05)] dark:shadow-[inset_3px_0_0_rgb(var(--ramon-perigo-texto))]',
+  alerta:
+    'shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto)),0_1px_2px_rgba(16,24,40,.05)] dark:shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto))]',
+};
+
+// Arrasto do cartão (D19): clone girado pelo CSS (.ramon-drag-lift), vaga invisível
+// na origem, reflow de 340 ms. fallbackOnBody: sem ele o clone nasce dentro da
+// coluna (overflow-hidden) e é cortado; fallbackTolerance: até 3 px de tremida
+// no clique não vira arrasto (senão engole o "abrir lead").
+export const opcoesDeArrasto = reduzido => ({
+  animation: reduzido ? 0 : 340,
+  easing: 'cubic-bezier(.55,.05,.35,1)',
+  forceFallback: true,
+  fallbackOnBody: true,
+  fallbackTolerance: 3,
+  dragClass: 'ramon-drag-lift',
+  ghostClass: 'ramon-drag-vaga',
+  // O rodapé "Arraste um lead para cá" não é item arrastável.
+  draggable: '.ramon-drag-item',
+});
+
+export const movimentoReduzido = () =>
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Aba da faixa de quadros do Funil (P12): "Todos", os quadros e "Agrupar por".
+export const ABA_QUADRO = `h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium ${FOCO_ANEL}`;
+export const ABA_QUADRO_INATIVA =
+  'text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12';
+export const ABA_QUADRO_ATIVA = 'bg-n-alpha-2 font-semibold text-n-slate-12';
+
+// Barra de esqueleto (carregando): a altura vai por uso. Mesmo nome e valor do
+// ESQUELETO do P09 (conflito de linha idêntica); pulso 1 -> .55 em 1,4 s.
+export const ESQUELETO =
+  'block rounded bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';
