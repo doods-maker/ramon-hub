@@ -38,7 +38,7 @@ export const PRONTOS = {
     },
   },
   equilibrada: {
-    marcador: 'fase-reuniao-agendada',
+    marcador: 'fase-negociacao',
     gatilhos: GATILHOS.filter(g => g !== 'nao_le'),
     permissoes: {
       fora_do_horario: 's',
@@ -68,11 +68,12 @@ export const PRONTOS = {
 export const ETAPAS = [
   { chave: 'fase-novo', nome: 'Novo' },
   { chave: 'fase-qualificacao', nome: 'Qualificação' },
-  { chave: 'fase-reuniao-agendada', nome: 'Reunião agendada' },
-  { chave: 'fase-reuniao-realizada', nome: 'Reunião realizada' },
-  { chave: 'fase-negociacao', nome: 'Negociação' },
+  { chave: 'fase-negociacao', nome: 'Proposta' },
+  { chave: 'fase-assinatura', nome: 'Assinatura' },
   { chave: 'fase-ultima-chance', nome: 'Última chance' },
 ];
+
+export const ETAPAS_DA_LOGISTICA = ['fase-negociacao'];
 
 const ETAPAS_DA_ACAO = {
   fora_do_horario: ['fase-novo'],
@@ -81,7 +82,7 @@ const ETAPAS_DA_ACAO = {
   mover_etapa: ['fase-qualificacao'],
   marcar_reuniao: ['fase-qualificacao'],
   citar_honorario: ['fase-qualificacao', 'fase-negociacao'],
-  logistica: ['fase-reuniao-agendada'],
+  logistica: ETAPAS_DA_LOGISTICA,
   contrato_zapsign: ['fase-negociacao'],
 };
 

@@ -40,7 +40,6 @@ const ICONE = {
   contrato_zapsign: 'i-lucide-file-signature',
 };
 // Linhas só de leitura (spec): a confirmação da reunião é do fluxo Reuniões; desconto é sempre nunca.
-const REUNIAO = 'fase-reuniao-agendada';
 const NEGOCIACAO = 'fase-negociacao';
 const LEGENDA = [
   ['sozinha', 'bg-n-teal-9'],
@@ -193,7 +192,7 @@ const alternar = gatilho =>
         </p>
       </li>
       <li
-        v-if="etapa.chave === REUNIAO"
+        v-if="linhas.some(l => l.chave === 'logistica')"
         data-testid="limite-confirmacao"
         :class="LINHA"
       >
