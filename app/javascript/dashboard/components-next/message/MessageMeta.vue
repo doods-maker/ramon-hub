@@ -198,7 +198,8 @@ const statusToShow = computed(() => {
       <time class="inline">{{ readableTime }}</time>
     </div>
     <template v-if="isPrivate && !isEquipe && sender?.name">
-      <span>·</span>
+      <!-- eslint-disable-next-line @intlify/vue-i18n/no-raw-text -->
+      <span>{{ '·' }}</span>
       <span data-testid="nota-autor" class="font-sans">{{ sender.name }}</span>
     </template>
     <Icon

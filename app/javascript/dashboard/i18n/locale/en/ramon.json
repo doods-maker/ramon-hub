@@ -1,12 +1,6 @@
 {
   "RAMON": {
     "NOTA_PRIVADA_ROTULO": "Private note",
-    "FIO": {
-      "NAO_ENVIADA": "Not sent",
-      "TENTAR_DE_NOVO": "Try again",
-      "IA": "AI",
-      "CARREGANDO": "Loading conversation"
-    },
     "CAIXA": {
       "TIPO": "Reply type",
       "RESPONDER": "Reply",
@@ -31,6 +25,12 @@
       "MANTER_IA_ARIA": "Keep the AI handling: the message you send now goes out without removing the AI",
       "MANTER_IA_DICA": "The message you send now goes out without removing the AI",
       "MANTER_IA_LIGADO": "On · applies to this message only"
+    },
+    "FIO": {
+      "NAO_ENVIADA": "Not sent",
+      "TENTAR_DE_NOVO": "Try again",
+      "IA": "AI",
+      "CARREGANDO": "Loading conversation"
     },
     "ANDAMENTO": {
       "BOTAO": "Case progress",

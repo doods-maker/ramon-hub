@@ -208,6 +208,15 @@ describe('MessageMeta: vistos na Equipe', () => {
   });
 });
 
+it('nota privada na Equipe: mantém lock-keyhole e não mostra autor', () => {
+  const w = montar({
+    isPrivate: ref(true),
+    sender: ref({ name: 'Larissa Prado' }),
+  });
+  expect(w.find('.i-lucide-lock-keyhole').exists()).toBe(true);
+  expect(w.find('[data-testid="nota-autor"]').exists()).toBe(false);
+});
+
 describe('MessageMeta fora da Equipe', () => {
   const fora = { isEquipe: ref(false), participaEquipe: ref(null) };
   it('hora HH:mm em mono tabular 12', () => {

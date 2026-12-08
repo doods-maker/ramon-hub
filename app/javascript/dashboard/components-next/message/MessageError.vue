@@ -37,7 +37,8 @@ const canRetry = computed(() => {
     />
     {{ t('RAMON.FIO.NAO_ENVIADA') }}
     <template v-if="canRetry">
-      <span aria-hidden="true">·</span>
+      <!-- eslint-disable-next-line @intlify/vue-i18n/no-raw-text -->
+      <span aria-hidden="true">{{ '·' }}</span>
       <button
         type="button"
         :disabled="status !== MESSAGE_STATUS.FAILED"
