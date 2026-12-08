@@ -169,7 +169,7 @@ const TESTID_SINAL = {
   contrato: 'contrato-limpo-badge',
   prescricao: 'prescription-badge',
   reuniao: 'sinal-reuniao',
-  apoio: 'sinal-apoio',
+  closer: 'sinal-closer',
   temperatura: 'temperatura-chip',
 };
 const sinais = computed(() => {

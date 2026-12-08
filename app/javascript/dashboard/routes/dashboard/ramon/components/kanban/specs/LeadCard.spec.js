@@ -189,7 +189,7 @@ describe('LeadCard.vue', () => {
     expect(byId(w, 'follow-up-badge').exists()).toBe(true);
     expect(byId(w, 'zapsign-seal').exists()).toBe(true);
     expect(byId(w, 'temperatura-chip').exists()).toBe(false);
-    expect(byId(w, 'sinais-mais').text()).toBe('+2');
+    expect(byId(w, 'sinais-mais').text()).toBe('+3');
     expect(byId(w, 'sinais-mais').attributes('title')).toContain(' · ');
   });
 
@@ -202,14 +202,12 @@ describe('LeadCard.vue', () => {
     expect(docs.attributes('title')).toBeTruthy();
   });
 
-  it('Closer de apoio mostra user-round-check com o motivo no title', () => {
-    const w = mountCard({ lead });
-    const apoio = byId(w, 'sinal-apoio');
+  it('Closer atribuído mostra user-round-check com o nome no title', () => {
+    const w = mountCard({ lead: { ...lead, closer_name: 'Bruno Teixeira' } });
+    const apoio = byId(w, 'sinal-closer');
     expect(apoio.exists()).toBe(true);
     expect(apoio.find('.i-lucide-user-round-check').exists()).toBe(true);
-    expect(apoio.attributes('title')).toBe(
-      'Closer atribuído para ajudar com os documentos do contrato'
-    );
+    expect(apoio.attributes('title')).toBe('Closer atribuído: Bruno Teixeira');
   });
 
   it('nome longo trunca; pílula de SLA e botão de conversa não encolhem', () => {
