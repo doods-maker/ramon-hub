@@ -13,12 +13,13 @@ import SecaoRecolhivel from './SecaoRecolhivel.vue';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 import { ITEM_POP } from '../../helpers/ui';
+import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 
 const props = defineProps({
   lead: { type: Object, required: true },
   inConversation: { type: Boolean, default: false },
 });
-// Seção ATENDIMENTO do painel do lead: Protocolo, Atendente, Time e Canal (só na conversa) e SDR/Closer.
+// Seção ATENDIMENTO do painel do lead: Protocolo, Atendente, Time e Canal (só na conversa), Prioridade e SDR/Closer.
 // Atendente e Time gravam como o ConversationAction nativo; SDR/Closer, como o save do Resumo.
 defineOptions({ name: 'SecaoAtendimento' });
 const { t } = useI18n();
@@ -109,6 +110,22 @@ const salvarResponsavel = async (campo, raw) => {
     useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
   }
 };
+
+// Prioridade única do lead (a mesma no cartão do funil e na conversa; o backend leva à conversa).
+// Grava como o save do SDR/Closer; null limpa ("Nenhuma").
+const COR_PRIORIDADE = {
+  urgent: 'bg-[rgb(var(--ramon-perigo-texto))]',
+  high: 'bg-[rgb(var(--ramon-atencao-texto))]',
+};
+const corPrioridade = p => COR_PRIORIDADE[p] || 'bg-n-slate-10';
+const escolherPrioridade = async (priority, fechar) => {
+  fechar();
+  try {
+    await store.dispatch('leads/update', { id: props.lead.id, priority });
+  } catch (e) {
+    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+  }
+};
 </script>
 
 <template>
@@ -190,15 +207,83 @@ const salvarResponsavel = async (campo, raw) => {
           </button>
         </template>
       </LinhaDado>
-
-      <LinhaDado
-        data-testid="lead-row-canal"
-        icone="i-lucide-message-circle"
-        :rotulo="t('RAMON.LEAD_PANEL.LINHA.CANAL')"
-      >
-        {{ canal }}
-      </LinhaDado>
     </template>
+
+    <LinhaDado
+      data-testid="lead-row-prioridade"
+      icone="i-lucide-signal"
+      :rotulo="t('CONVERSATION.PRIORITY.TITLE')"
+      :title="t('RAMON.LEAD_PANEL.PRIORIDADE_DICA')"
+      :vazio="!lead.priority"
+    >
+      <span class="flex min-w-0 items-center gap-1.5">
+        <span
+          v-if="lead.priority"
+          class="size-1.5 shrink-0 rounded-full"
+          :class="corPrioridade(lead.priority)"
+          aria-hidden="true"
+        />
+        <span class="truncate">
+          {{
+            lead.priority
+              ? t(chavePrioridade(lead.priority))
+              : t('RAMON.LEAD_PANEL.VAZIO.PRIORIDADE')
+          }}
+        </span>
+      </span>
+      <template #menu="{ fechar }">
+        <button
+          v-for="p in PRIORIDADES"
+          :key="p"
+          type="button"
+          role="menuitemradio"
+          :aria-checked="lead.priority === p"
+          :data-testid="`lead-opcao-prioridade-${p}`"
+          :class="ITEM_POP"
+          @click="escolherPrioridade(p, fechar)"
+        >
+          <span
+            class="size-1.5 shrink-0 rounded-full"
+            :class="corPrioridade(p)"
+            aria-hidden="true"
+          />
+          <span class="min-w-0 flex-1 truncate">{{
+            t(chavePrioridade(p))
+          }}</span>
+          <span
+            v-if="lead.priority === p"
+            class="i-lucide-check size-4 shrink-0"
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          type="button"
+          role="menuitemradio"
+          :aria-checked="!lead.priority"
+          data-testid="lead-opcao-prioridade-nenhuma"
+          :class="ITEM_POP"
+          @click="escolherPrioridade(null, fechar)"
+        >
+          <span class="min-w-0 flex-1 truncate">
+            {{ t('CONVERSATION.PRIORITY.OPTIONS.NONE') }}
+          </span>
+          <span
+            v-if="!lead.priority"
+            class="i-lucide-check size-4 shrink-0"
+            aria-hidden="true"
+          />
+        </button>
+      </template>
+    </LinhaDado>
+
+    <LinhaDado
+      v-if="inConversation && conversationId"
+      data-testid="lead-row-canal"
+      icone="i-lucide-message-circle"
+      :rotulo="t('RAMON.LEAD_PANEL.LINHA.CANAL')"
+    >
+      {{ canal }}
+    </LinhaDado>
 
     <LinhaDado
       v-for="o in OWNERS"

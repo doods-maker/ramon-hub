@@ -71,29 +71,6 @@ describe('LeadFields.vue', () => {
     });
   });
 
-  it('prioridade: 4 opções fixas e grava priority', async () => {
-    const update = vi.fn();
-    const wrapper = mountFields(update);
-    const select = wrapper.find('[data-testid="lead-priority"]');
-    expect(select.findAll('option').map(o => o.element.value)).toEqual([
-      '',
-      'urgent',
-      'high',
-      'medium',
-      'low',
-    ]);
-    await select.setValue('high');
-    expect(update).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ priority: 'high' })
-    );
-    await select.setValue('');
-    expect(update).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({ priority: null })
-    );
-  });
-
   it('does not save a text field on blur when unchanged', async () => {
     const update = vi.fn();
     const wrapper = mountFields(update);

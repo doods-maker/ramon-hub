@@ -7,13 +7,11 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import LeadsAPI from 'dashboard/api/leads';
 import { formatBrl, parseBrlInput } from '../../helpers/currency';
 import { formatCpf, stripCpf } from '../../helpers/cpf';
-import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LinhaDado from './LinhaDado.vue';
 import {
   SECAO,
   TITULO,
-  SELECT,
   TOM,
   AVISO,
   CONTROLE_NU,
@@ -249,23 +247,6 @@ const toggleConsent = () =>
         @blur="saveName"
       />
     </LinhaDado>
-
-    <!-- prioridade: o select sai na T9 (vira linha da seção ATENDIMENTO) -->
-    <label class="mx-3 mb-1 mt-2 block text-xs text-n-slate-10">{{
-      $t('RAMON.DRAWER.PRIORITY')
-    }}</label>
-    <select
-      :value="lead.priority || ''"
-      data-testid="lead-priority"
-      class="!mb-3"
-      :class="SELECT"
-      @change="e => saveSelect('priority', e.target.value)"
-    >
-      <option value="">—</option>
-      <option v-for="p in PRIORIDADES" :key="p" :value="p">
-        {{ $t(chavePrioridade(p)) }}
-      </option>
-    </select>
 
     <LinhaDado :rotulo="$t('RAMON.DRAWER.SOURCE')">
       <input

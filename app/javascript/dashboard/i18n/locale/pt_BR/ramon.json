@@ -1456,7 +1456,9 @@
         "ETIQUETAS": "Etiquetas",
         "CONTATO_DESDE": "Contato desde"
       },
+      "PRIORIDADE_DICA": "Uma prioridade só: a mesma no cartão do funil e na conversa",
       "VAZIO": {
+        "PRIORIDADE": "Sem prioridade",
         "ATENDENTE": "Sem atendente",
         "TIME": "Sem time",
         "SDR": "Sem SDR",

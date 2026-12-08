@@ -24,6 +24,7 @@ const chat = {
 const inbox = { id: 1, name: 'Comercial', channel_type: 'Channel::Whatsapp' };
 const lead = {
   id: 7,
+  priority: null,
   sdr_id: 2,
   sdr_name: 'Larissa Prado',
   closer_id: null,
@@ -37,6 +38,7 @@ const assignTeam = vi.fn();
 const setCurrentChatAssignee = vi.fn();
 const setCurrentChatTeam = vi.fn();
 const update = vi.fn();
+const togglePriority = vi.fn();
 
 const montar = ({
   inConversation = true,
@@ -73,6 +75,7 @@ const montar = ({
             setCurrentChatTeam,
             updateCustomAttributes: vi.fn(),
             toggleStatus: vi.fn(),
+            togglePriority,
           },
         }),
       ],
@@ -102,15 +105,20 @@ describe('SecaoAtendimento', () => {
       'lead-row-protocolo',
       'lead-row-atendente',
       'lead-row-time',
+      'lead-row-prioridade',
       'lead-row-canal',
       'lead-row-sdr',
       'lead-row-closer',
     ]);
   });
 
-  it('na gaveta do Funil: só SDR e Closer', () => {
+  it('na gaveta do Funil: Prioridade, SDR e Closer', () => {
     const g = montar({ inConversation: false });
-    expect(ids(g)).toEqual(['lead-row-sdr', 'lead-row-closer']);
+    expect(ids(g)).toEqual([
+      'lead-row-prioridade',
+      'lead-row-sdr',
+      'lead-row-closer',
+    ]);
     g.unmount();
   });
 
@@ -254,5 +262,95 @@ describe('SecaoAtendimento', () => {
     expect(w.find('[data-testid="lead-row-time"]').classes()).not.toContain(
       'ramon-flash'
     );
+  });
+});
+
+describe('SecaoAtendimento: linha Prioridade', () => {
+  const linha = w => w.find('[data-testid="lead-row-prioridade"]');
+  let w;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    w = montar();
+  });
+  afterEach(() => {
+    w.unmount();
+    document.body.innerHTML = '';
+  });
+
+  it('title com a dica da prioridade única', () => {
+    expect(linha(w).attributes('title')).toBe(
+      'RAMON.LEAD_PANEL.PRIORIDADE_DICA'
+    );
+  });
+
+  it.each([
+    ['urgent', 'bg-[rgb(var(--ramon-perigo-texto))]'],
+    ['high', 'bg-[rgb(var(--ramon-atencao-texto))]'],
+    ['medium', 'bg-n-slate-10'],
+    ['low', 'bg-n-slate-10'],
+  ])('bolinha de %s', (priority, cor) => {
+    const m = montar({ lead: { ...lead, priority } });
+    expect(linha(m).find('.rounded-full').classes()).toContain(cor);
+    m.unmount();
+  });
+
+  it('texto = rótulo nativo da prioridade', () => {
+    const m = montar({ lead: { ...lead, priority: 'high' } });
+    expect(linha(m).text()).toContain('CONVERSATION.PRIORITY.OPTIONS.HIGH');
+    m.unmount();
+  });
+
+  it('popover: 4 opções na ordem fixa + Nenhuma; Alta grava só leads/update', async () => {
+    await linha(w).trigger('keydown', { key: 'Enter' });
+    expect(
+      w
+        .findAll('[data-testid^="lead-opcao-prioridade-"]')
+        .map(o => o.attributes('data-testid'))
+    ).toEqual([
+      'lead-opcao-prioridade-urgent',
+      'lead-opcao-prioridade-high',
+      'lead-opcao-prioridade-medium',
+      'lead-opcao-prioridade-low',
+      'lead-opcao-prioridade-nenhuma',
+    ]);
+    await w.find('[data-testid="lead-opcao-prioridade-high"]').trigger('click');
+    expect(update).toHaveBeenCalledWith(expect.anything(), {
+      id: 7,
+      priority: 'high',
+    });
+    expect(togglePriority).not.toHaveBeenCalled();
+  });
+
+  it('Nenhuma limpa a prioridade (priority: null)', async () => {
+    const m = montar({ lead: { ...lead, priority: 'high' } });
+    await linha(m).trigger('keydown', { key: 'Enter' });
+    await m
+      .find('[data-testid="lead-opcao-prioridade-nenhuma"]')
+      .trigger('click');
+    expect(update).toHaveBeenCalledWith(expect.anything(), {
+      id: 7,
+      priority: null,
+    });
+    m.unmount();
+  });
+
+  it('erro ao gravar avisa como o save do SDR/Closer', async () => {
+    update.mockRejectedValueOnce(new Error('x'));
+    await linha(w).trigger('keydown', { key: 'Enter' });
+    await w.find('[data-testid="lead-opcao-prioridade-low"]').trigger('click');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith('RAMON.FUNIL.SAVE_ERROR');
+  });
+
+  it('sem prioridade: "Sem prioridade" cinza', () => {
+    const v = linha(w).find('[data-testid="linha-dado-valor"]');
+    expect(v.text()).toBe('RAMON.LEAD_PANEL.VAZIO.PRIORIDADE');
+    expect(v.classes()).toContain('text-n-slate-10');
+  });
+
+  it('na gaveta do Funil a linha também aparece', () => {
+    const g = montar({ inConversation: false });
+    expect(linha(g).exists()).toBe(true);
+    g.unmount();
   });
 });

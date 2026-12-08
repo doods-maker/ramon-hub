@@ -1465,7 +1465,9 @@
         "ETIQUETAS": "Labels",
         "CONTATO_DESDE": "Contact since"
       },
+      "PRIORIDADE_DICA": "One priority: the same on the pipeline card and in the conversation",
       "VAZIO": {
+        "PRIORIDADE": "No priority",
         "ATENDENTE": "No assignee",
         "TIME": "No team",
         "SDR": "No SDR",
