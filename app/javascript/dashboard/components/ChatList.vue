@@ -36,8 +36,8 @@ import { useConversationRequiredAttributes } from 'dashboard/composables/useConv
 import {
   estadoDaLista,
   fraseDoVazio,
-  horaDaLista,
-  nomesDaHora,
+  horaDaCarga,
+  podeLimparFiltros,
 } from 'dashboard/routes/dashboard/ramon/helpers/listaConversas'; // FORK(ramon)
 import { emitter } from 'shared/helpers/mitt';
 
@@ -275,36 +275,6 @@ const activeTeam = computed(() => {
   return {};
 });
 
-const pageTitle = computed(() => {
-  if (hasAppliedFilters.value) {
-    return t('CHAT_LIST.TAB_HEADING');
-  }
-  if (inbox.value.name) {
-    return inbox.value.name;
-  }
-  if (activeTeam.value.name) {
-    return activeTeam.value.name;
-  }
-  if (props.label) {
-    return `#${props.label}`;
-  }
-  if (props.conversationType === wootConstants.CONVERSATION_TYPE.MENTION) {
-    return t('CHAT_LIST.MENTION_HEADING');
-  }
-  if (
-    props.conversationType === wootConstants.CONVERSATION_TYPE.PARTICIPATING
-  ) {
-    return t('CONVERSATION_PARTICIPANTS.SIDEBAR_MENU_TITLE');
-  }
-  if (props.conversationType === wootConstants.CONVERSATION_TYPE.UNATTENDED) {
-    return t('CHAT_LIST.UNATTENDED_HEADING');
-  }
-  if (hasActiveFolders.value) {
-    return activeFolder.value.name;
-  }
-  return t('CHAT_LIST.TAB_HEADING');
-});
-
 function filterByAssigneeTab(conversations) {
   if (activeAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ME) {
     return conversations.filter(
@@ -387,20 +357,17 @@ const fraseVazio = computed(() =>
     t
   )
 );
-const podeLimpar = computed(
-  () =>
-    !hasActiveFolders.value &&
-    !inbox.value.equipe &&
-    (hasAppliedFilters.value ||
-      activeAssigneeTab.value !== wootConstants.ASSIGNEE_TYPE.ALL)
+const podeLimpar = computed(() =>
+  podeLimparFiltros({
+    pasta: hasActiveFolders.value,
+    equipe: inbox.value.equipe,
+    avancado: hasAppliedFilters.value,
+    segmento: activeAssigneeTab.value,
+  })
 );
 // ponytail: sem carga boa, só há linhas vindas do websocket; mostra a hora atual
 const horaUltima = computed(() =>
-  horaDaLista(
-    Math.floor((falhaDaLista.value.ultimaCargaEm ?? Date.now()) / 1000),
-    Date.now(),
-    nomesDaHora(t)
-  )
+  horaDaCarga(falhaDaLista.value.ultimaCargaEm ?? Date.now(), Date.now())
 );
 
 const showEndOfListMessage = computed(() => {
@@ -640,16 +607,7 @@ function limparFiltros() {
   resetAndFetchData();
 }
 
-// ponytail: recarrega a lista inteira; o ReconnectService tenta de novo sozinho na próxima reconexão
-function tentarDeNovo() {
-  resetAndFetchData();
-}
-
-function loadMoreConversations() {
-  if (hasCurrentPageEndReached.value || chatListLoading.value) {
-    return;
-  }
-
+function fetchNextPage() {
   if (!hasAppliedFiltersOrActiveFolders.value) {
     fetchConversations();
   } else if (hasActiveFolders.value) {
@@ -658,6 +616,20 @@ function loadMoreConversations() {
   } else if (hasAppliedFilters.value) {
     fetchFilteredConversations(appliedFilters.value);
   }
+}
+
+// FORK(ramon): "Tentar de novo" refaz a busca que falhou (a página seguinte à última boa) sem esvaziar a lista
+// nem limpar o filtro (prompt 6.1.2 item 7: as linhas continuam).
+// ponytail: se quem falhou foi o ReconnectService, isto busca a próxima página; ele tenta de novo sozinho na próxima reconexão
+function tentarDeNovo() {
+  if (!chatListLoading.value) fetchNextPage();
+}
+
+function loadMoreConversations() {
+  if (hasCurrentPageEndReached.value || chatListLoading.value) {
+    return;
+  }
+  fetchNextPage();
 }
 
 function updateAssigneeTab(selectedTab) {
@@ -958,7 +930,8 @@ watch(conversationFilters, (newVal, oldVal) => {
   >
     <slot />
     <ChatListHeader
-      :page-title="pageTitle"
+      :nome-da-caixa="inbox.name"
+      :equipe="inbox.equipe"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
       :active-status="activeStatus"
@@ -975,7 +948,6 @@ watch(conversationFilters, (newVal, oldVal) => {
         v-if="!hasAppliedFiltersOrActiveFolders && !inbox.equipe"
         :items="assigneeTabItems"
         :active-tab="activeAssigneeTab"
-        is-compact
         @chat-tab-change="updateAssigneeTab"
       />
     </ChatListHeader>
@@ -1039,7 +1011,6 @@ watch(conversationFilters, (newVal, oldVal) => {
       :folders-id="foldersId"
       :conversation-type="conversationType"
       :show-assignee="showAssigneeInConversationCard"
-      :is-on-expanded-layout="isOnExpandedLayout"
       @load-more="loadMoreConversations"
     />
     <Dialog

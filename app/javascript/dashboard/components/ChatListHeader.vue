@@ -1,19 +1,21 @@
 <script setup>
 import { computed } from 'vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { formatNumber } from '@chatwoot/utils';
 import wootConstants from 'dashboard/constants/globals';
 import { CHIP_ETAPA } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 import BuscaDaLista from 'dashboard/routes/dashboard/ramon/components/conversation/BuscaDaLista.vue'; // FORK(ramon)
 import ChipsStatus from 'dashboard/routes/dashboard/ramon/components/conversation/ChipsStatus.vue'; // FORK(ramon)
+import { useStatusDaLista } from 'dashboard/routes/dashboard/ramon/composables/useStatusDaLista'; // FORK(ramon)
 
 import ConversationBasicFilter from './widgets/conversation/ConversationBasicFilter.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
-  pageTitle: { type: String, required: true },
+  // FORK(ramon): nome da caixa só na rota de caixa (chip ao lado do título); etiqueta, time, pasta e Menções sem chip
+  nomeDaCaixa: { type: String, default: '' },
+  equipe: { type: Boolean, default: false }, // FORK(ramon): caixa Equipe sem status
   hasAppliedFilters: { type: Boolean, required: true },
   hasActiveFolders: { type: Boolean, required: true },
   activeStatus: { type: String, required: true },
@@ -31,26 +33,13 @@ const emit = defineEmits([
 ]);
 
 const { uiSettings, updateUISettings } = useUISettings();
-const store = useStore();
 const { t } = useI18n();
-const chatSortFilter = useMapGetter('getChatSortFilter');
+const { trocarStatus } = useStatusDaLista();
 
-// Chip dos filtros de status: mesmo efeito do ConversationBasicFilter.
 const onStatusChip = status => {
-  store.dispatch('setChatStatusFilter', status);
-  updateUISettings({
-    conversations_filter_by: {
-      status,
-      order_by:
-        chatSortFilter.value ||
-        wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC,
-    },
-  });
+  trocarStatus(status);
   emit('basicFilterChange', status, 'status');
 };
-const mostraChipDaCaixa = computed(
-  () => props.pageTitle !== t('CHAT_LIST.TAB_HEADING')
-);
 
 const onBasicFilterChange = (value, type) => {
   emit('basicFilterChange', value, type);
@@ -89,12 +78,13 @@ const toggleConversationLayout = () => {
         {{ t('CHAT_LIST.TAB_HEADING') }}
       </h1>
       <span
-        v-if="mostraChipDaCaixa"
+        v-if="nomeDaCaixa && !hasAppliedFilters"
+        data-testid="lista-chip-caixa"
         :class="CHIP_ETAPA"
         class="min-w-0 truncate"
-        :title="pageTitle"
+        :title="nomeDaCaixa"
       >
-        {{ pageTitle }}
+        {{ nomeDaCaixa }}
       </span>
       <span
         v-if="
@@ -199,7 +189,8 @@ const toggleConversationLayout = () => {
     <slot />
     <BuscaDaLista />
     <div
-      v-if="!hasAppliedFiltersOrActiveFolders"
+      v-if="!hasAppliedFiltersOrActiveFolders && !equipe"
+      data-testid="lista-linha-chips"
       class="flex h-7 items-center gap-1.5"
     >
       <ChipsStatus

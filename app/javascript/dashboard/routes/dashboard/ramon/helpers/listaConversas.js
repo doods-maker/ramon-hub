@@ -1,3 +1,4 @@
+import wootConstants from 'dashboard/constants/globals';
 import { dia } from './equipe';
 import { estadoQuemAtende } from '../composables/useQuemAtende';
 
@@ -34,6 +35,13 @@ export const horaDaLista = (segundos, agoraMs, nomes) => {
   if (atras === 1) return nomes.ontem;
   if (atras < 7) return nomes.dias[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
   return `${d}/${m}`;
+};
+
+// Hora da última carga boa no aviso de falha: hoje "HH:mm"; outro dia "dd/MM HH:mm".
+export const horaDaCarga = (ms, agoraMs) => {
+  const hora = HORA.format(new Date(ms));
+  const [, m, d] = dia(ms).split('-');
+  return dia(ms) === dia(agoraMs) ? hora : `${d}/${m} ${hora}`;
 };
 
 // Prazo da 1ª resposta humana (recuperado do #177). Só conversa aberta: a fila da IA (pendente) nunca tem
@@ -94,14 +102,21 @@ export const estadoDaLista = ({ carregando, falhou, total }) => {
 // "Pendentes · Minhas. As pendentes do Comercial estão com a IA."
 export const fraseDoVazio = ({ status, segmento, avancado, caixaComIa }, t) => {
   if (avancado) return t('RAMON.LISTA.VAZIO.AVANCADO');
-  const filtros = [
-    t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${status}.TEXT`),
-    segmento && t(`RAMON.LISTA.SEGMENTO.${segmento}`),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const frase = t('RAMON.LISTA.VAZIO.FILTROS', { filtros });
+  const nomeStatus = t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${status}.TEXT`);
+  const frase = segmento
+    ? t('RAMON.LISTA.VAZIO.FILTROS_SEGMENTO', {
+        status: nomeStatus,
+        segmento: t(`RAMON.LISTA.SEGMENTO.${segmento}`),
+      })
+    : t('RAMON.LISTA.VAZIO.FILTROS', { status: nomeStatus });
   return status === 'pending' && caixaComIa
-    ? `${frase} ${t('RAMON.LISTA.VAZIO.IA', { caixa: caixaComIa })}`
+    ? t('RAMON.LISTA.VAZIO.IA', { frase, caixa: caixaComIa })
     : frase;
 };
+
+// "Limpar filtros" do vazio: só quando há o que limpar (segmento fora de Todas ou filtro avançado); pasta e
+// Equipe não têm o que limpar ali.
+export const podeLimparFiltros = ({ pasta, equipe, avancado, segmento }) =>
+  !pasta &&
+  !equipe &&
+  (avancado || segmento !== wootConstants.ASSIGNEE_TYPE.ALL);

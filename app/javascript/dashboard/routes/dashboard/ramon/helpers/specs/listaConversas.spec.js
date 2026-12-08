@@ -7,6 +7,8 @@ import {
   assuntoDoEscritorio,
   estadoDaLista,
   fraseDoVazio,
+  horaDaCarga,
+  podeLimparFiltros,
 } from '../listaConversas';
 
 const AGORA = Date.UTC(2026, 11, 7, 17, 10); // 14:10 SP
@@ -42,6 +44,17 @@ describe('horaDaLista', () => {
   });
   it('relógio adiantado (atividade no futuro) mostra a hora', () =>
     expect(horaDaLista(s(2026, 11, 7, 17, 12), AGORA, NOMES)).toBe('14:12'));
+});
+
+describe('horaDaCarga', () => {
+  it('hoje sai em HH:mm (nunca "Ontem" nem dia da semana)', () =>
+    expect(horaDaCarga(Date.UTC(2026, 11, 7, 17, 6), AGORA)).toBe('14:06'));
+  it('outro dia sai em dd/MM HH:mm', () => {
+    expect(horaDaCarga(Date.UTC(2026, 11, 7, 2, 30), AGORA)).toBe(
+      '06/12 23:30'
+    );
+    expect(horaDaCarga(Date.UTC(2026, 10, 28, 13), AGORA)).toBe('28/11 10:00');
+  });
 });
 
 describe('prazoDaConversa', () => {
@@ -278,8 +291,9 @@ describe('fraseDoVazio', () => {
     'CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.open.TEXT': 'Abertas',
     'RAMON.LISTA.SEGMENTO.me': 'Minhas',
     'RAMON.LISTA.SEGMENTO.all': 'Todas',
-    'RAMON.LISTA.VAZIO.FILTROS': '{filtros}.',
-    'RAMON.LISTA.VAZIO.IA': 'As pendentes do {caixa} estão com a IA.',
+    'RAMON.LISTA.VAZIO.FILTROS': '{status}.',
+    'RAMON.LISTA.VAZIO.FILTROS_SEGMENTO': '{status} · {segmento}.',
+    'RAMON.LISTA.VAZIO.IA': '{frase} As pendentes do {caixa} estão com a IA.',
     'RAMON.LISTA.VAZIO.AVANCADO': 'Filtro avançado ativo.',
   };
   const t = (k, p = {}) => PT[k].replace(/\{(\w+)\}/g, (_, n) => p[n]);
@@ -313,4 +327,22 @@ describe('fraseDoVazio', () => {
         t
       )
     ).toBe('Filtro avançado ativo.'));
+});
+
+describe('podeLimparFiltros', () => {
+  const base = {
+    pasta: false,
+    equipe: false,
+    avancado: false,
+    segmento: 'all',
+  };
+  it.each([
+    [{}, false],
+    [{ segmento: 'me' }, true],
+    [{ avancado: true }, true],
+    [{ segmento: 'me', pasta: true }, false],
+    [{ avancado: true, equipe: true }, false],
+  ])('%o → %s', (muda, esperado) =>
+    expect(podeLimparFiltros({ ...base, ...muda })).toBe(esperado)
+  );
 });

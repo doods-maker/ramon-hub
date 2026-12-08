@@ -227,8 +227,9 @@
       "SEM_MENSAGEM": "No messages yet",
       "VAZIO": {
         "TITULO": "No conversations match these filters",
-        "FILTROS": "{filtros}.",
-        "IA": "Pending conversations in {caixa} are with the AI.",
+        "FILTROS": "{status}.",
+        "FILTROS_SEGMENTO": "{status} · {segmento}.",
+        "IA": "{frase} Pending conversations in {caixa} are with the AI.",
         "AVANCADO": "Advanced filter on.",
         "LIMPAR": "Clear filters"
       },

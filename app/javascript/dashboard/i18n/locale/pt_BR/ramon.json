@@ -227,8 +227,9 @@
       "SEM_MENSAGEM": "Sem mensagens",
       "VAZIO": {
         "TITULO": "Nenhuma conversa com esses filtros",
-        "FILTROS": "{filtros}.",
-        "IA": "As pendentes do {caixa} estão com a IA.",
+        "FILTROS": "{status}.",
+        "FILTROS_SEGMENTO": "{status} · {segmento}.",
+        "IA": "{frase} As pendentes do {caixa} estão com a IA.",
         "AVANCADO": "Filtro avançado ativo.",
         "LIMPAR": "Limpar filtros"
       },
