@@ -58,7 +58,7 @@ const statusIcon = computed(() => {
 });
 
 const statusColor = computed(() => {
-  // FORK(ramon): na bolha verde, #7EB6FF no claro e slate-10 no escuro somem (1,9:1).
+  // FORK(ramon): na Equipe, azul legível na bolha verde; fora, lido em --ramon-lido.
   if (equipe) {
     return status === MESSAGE_STATUS.READ
       ? 'text-n-blue-11'
@@ -67,7 +67,7 @@ const statusColor = computed(() => {
   const statusIconMap = {
     [MESSAGE_STATUS.SENT]: 'text-n-slate-10',
     [MESSAGE_STATUS.DELIVERED]: 'text-n-slate-10',
-    [MESSAGE_STATUS.READ]: 'text-[#7EB6FF]',
+    [MESSAGE_STATUS.READ]: 'text-[rgb(var(--ramon-lido))]',
   };
 
   return statusIconMap[status];

@@ -44,6 +44,7 @@ const montar = (contexto = {}) => {
         currentUserId: ref(EU),
         equipeTipo: ref('grupo'),
         participaEquipe: ref(true),
+        sender: ref(null),
         ...contexto,
       });
       return () => h(MessageMeta);
@@ -193,7 +194,7 @@ describe('MessageMeta: vistos na Equipe', () => {
     expect(iconeSimples(w).exists()).toBe(false);
   });
 
-  it('fora da Equipe nada muda: status do canal e azul nativo', () => {
+  it('fora da Equipe: status do canal e lido em #0284C7', () => {
     canalApi.value = true;
     com([eu, pessoa(2, 'Ana', 0)]);
     const w = montar({
@@ -201,7 +202,43 @@ describe('MessageMeta: vistos na Equipe', () => {
       status: ref('read'),
       participaEquipe: ref(null),
     });
-    expect(iconeDuplo(w).classes()).toContain('text-[#7EB6FF]');
+    expect(iconeDuplo(w).classes()).toContain('text-[rgb(var(--ramon-lido))]');
+    expect(iconeDuplo(w).classes()).not.toContain('text-[#7EB6FF]');
     expect(titulo(w)).not.toContain('Visto');
+  });
+});
+
+describe('MessageMeta fora da Equipe', () => {
+  const fora = { isEquipe: ref(false), participaEquipe: ref(null) };
+  it('hora HH:mm em mono tabular 12', () => {
+    const w = montar(fora);
+    expect(w.find('time').text()).toMatch(/^\d{2}:\d{2}$/);
+    expect(w.classes()).toEqual(
+      expect.arrayContaining([
+        'text-xs',
+        'font-mono',
+        'tabular-nums',
+        'text-n-slate-10',
+      ])
+    );
+  });
+  it('nota privada: cadeado, hora e autor em sans', () => {
+    const w = montar({
+      ...fora,
+      isPrivate: ref(true),
+      sender: ref({ name: 'Larissa Prado' }),
+    });
+    const filhos = w.element.children;
+    expect(filhos[0].className).toContain('i-lucide-lock');
+    expect(w.find('[data-testid="nota-autor"]').text()).toBe('Larissa Prado');
+    expect(w.find('[data-testid="nota-autor"]').classes()).toContain(
+      'font-sans'
+    );
+    expect(w.text()).toContain('·');
+  });
+  it('nota sem autor gravado: só cadeado e hora', () => {
+    const w = montar({ ...fora, isPrivate: ref(true), sender: ref(null) });
+    expect(w.find('[data-testid="nota-autor"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('·');
   });
 });

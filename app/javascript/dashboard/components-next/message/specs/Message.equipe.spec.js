@@ -521,8 +521,10 @@ describe('Message na caixa Equipe', () => {
     expect(w.find('time').text()).toMatch(/^\d{2}:\d{2}$/);
   });
 
-  // P06 A3: sem <time> até a Task 4 (grade); a Task 5 troca por "também sai em HH:mm".
-  it.todo('fora da Equipe a hora também sai em HH:mm (Tasks 4/5)');
+  it('fora da Equipe a hora também sai em HH:mm', () => {
+    const w = montar({ createdAt: 1600000000, inboxId: CAIXA_CLIENTE });
+    expect(w.find('time').text()).toMatch(/^\d{2}:\d{2}$/);
+  });
 
   it('colega não mostra status de envio', () => {
     const status = w => w.findComponent({ name: 'MessageStatus' }).exists();
