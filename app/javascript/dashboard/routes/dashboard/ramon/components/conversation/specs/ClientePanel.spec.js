@@ -30,6 +30,8 @@ const stub = name => ({
 });
 
 let chat;
+// Outra conversa aberta no meio da atribuição (getSelectedChat muda; a atribuída fica por id).
+const troca = reactive({ chat: null });
 // Times em minúsculas, como o Chatwoot grava.
 const TIMES = [
   { id: 3, name: 'recepção' },
@@ -46,7 +48,9 @@ const montar = (props = {}, opcoes = {}) =>
       plugins: [
         createStore({
           getters: {
-            getSelectedChat: () => chat,
+            getSelectedChat: () => troca.chat || chat,
+            getConversationById: () => id =>
+              [troca.chat, chat].find(c => c?.id === id),
             'inboxes/getInbox': () => id =>
               id === INBOX_ESCRITORIO.id ? INBOX_ESCRITORIO : undefined,
             'teams/getTeams': () => TIMES,
@@ -59,7 +63,6 @@ const montar = (props = {}, opcoes = {}) =>
           },
         }),
       ],
-      directives: { tooltip: {} },
       stubs: {
         ContactConversations: stub('ContactConversations'),
         ArquivosRecebidos: stub('ArquivosRecebidos'),
@@ -79,6 +82,7 @@ describe('ClientePanel', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(AGORA);
     chat = reactive(structuredClone(CHAT_ESCRITORIO));
+    troca.chat = null;
     membros = {};
     // As actions do core só gravam no estado quando o servidor aceita.
     acoes = {
@@ -234,6 +238,14 @@ describe('ClientePanel', () => {
   });
 
   it('abas: Processos só com os cartões; Conversas com o contato; Arquivos com os recebidos', async () => {
+    // ponytail: o tooltip real do floating-vue (hide: 0) agenda setTimeout(NaN) no clique da aba;
+    // só esse aviso do Node é calado aqui, o resto passa.
+    const emitir = process.emitWarning.bind(process);
+    const aviso = vi
+      .spyOn(process, 'emitWarning')
+      .mockImplementation((w, ...r) =>
+        String(w).includes('NaN') ? undefined : emitir(w, ...r)
+      );
     const w = montar();
     await flushPromises();
     await pegar(w, 'cliente-aba-processos').trigger('click');
@@ -252,6 +264,7 @@ describe('ClientePanel', () => {
       .filter(a => a.attributes('aria-selected') === 'true')
       .map(a => a.attributes('data-testid'));
     expect(selecionadas).toEqual(['cliente-aba-arquivos']);
+    aviso.mockRestore();
   });
 
   it('X: sem slot emite close; o slot fechar entra na barra no lugar dele', async () => {
@@ -482,6 +495,115 @@ describe('ClientePanel', () => {
       expect(useAlert).toHaveBeenCalledWith(
         'RAMON.CLIENTE_PANEL.ERRO_ATRIBUIR'
       );
+    });
+
+    it('Devolver: o time sai mas o responsável não, avisa o erro (e o aviso perde o time)', async () => {
+      acoes.assignAgent = vi.fn();
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-devolver').trigger('click');
+      await flushPromises();
+      expect(acoes.assignAgent).toHaveBeenCalledWith({
+        conversationId: 318,
+        agentId: null,
+      });
+      expect(useAlert).toHaveBeenCalledWith(
+        'RAMON.CLIENTE_PANEL.ERRO_ATRIBUIR'
+      );
+      expect(useAlert).not.toHaveBeenCalledWith('CONVERSATION.CHANGE_AGENT');
+      expect(pegar(w, 'cliente-aviso-atribuicao').text()).not.toContain(
+        '(recepção)'
+      );
+    });
+
+    // promessa presa até soltar(): grava no estado da conversa 318, como o core no sucesso
+    const adiada = grava => {
+      const controle = {};
+      controle.fn = vi.fn(
+        p =>
+          new Promise(r => {
+            controle.soltar = () => {
+              grava(p);
+              r();
+            };
+          })
+      );
+      return controle;
+    };
+    const OUTRA = {
+      id: 319,
+      inbox_id: CHAT_ESCRITORIO.inbox_id,
+      meta: { assignee: { id: 9, name: 'Helena Duarte' }, team: TIMES[1] },
+    };
+
+    it('atribuição confere a conversa atribuída, não a que está aberta agora', async () => {
+      const agente = adiada(({ agentId }) => {
+        chat.meta.assignee = { id: agentId, name: 'Fulana' };
+      });
+      acoes.assignAgent = agente.fn;
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-atribuir-sugestao').trigger('click');
+      troca.chat = structuredClone(OUTRA);
+      agente.soltar();
+      await flushPromises();
+      expect(useAlert).toHaveBeenCalledWith('CONVERSATION.CHANGE_AGENT');
+      expect(useAlert).not.toHaveBeenCalledWith(
+        'RAMON.CLIENTE_PANEL.ERRO_ATRIBUIR'
+      );
+    });
+
+    it('Devolver segue na conversa original mesmo se outra, com time, abriu no meio', async () => {
+      const time = adiada(() => {
+        chat.meta.team = null;
+      });
+      acoes.assignTeam = time.fn;
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-devolver').trigger('click');
+      troca.chat = structuredClone(OUTRA);
+      time.soltar();
+      await flushPromises();
+      expect(acoes.assignAgent).toHaveBeenCalledWith({
+        conversationId: 318,
+        agentId: null,
+      });
+      expect(useAlert).toHaveBeenCalledWith('CONVERSATION.CHANGE_AGENT');
+    });
+
+    it('painel desmontado no meio da atribuição não avisa', async () => {
+      const agente = adiada(({ agentId }) => {
+        chat.meta.assignee = { id: agentId, name: 'Fulana' };
+      });
+      acoes.assignAgent = agente.fn;
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-atribuir-sugestao').trigger('click');
+      w.unmount();
+      agente.soltar();
+      await flushPromises();
+      expect(useAlert).not.toHaveBeenCalled();
+    });
+
+    it('clique duplo não repete a atribuição enquanto a primeira não volta', async () => {
+      const time = adiada(() => {
+        chat.meta.team = null;
+      });
+      acoes.assignTeam = time.fn;
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-devolver').trigger('click');
+      await pegar(w, 'cliente-devolver').trigger('click');
+      await pegar(w, 'cliente-atribuir-sugestao').trigger('click');
+      expect(acoes.assignTeam).toHaveBeenCalledTimes(1);
+      expect(acoes.assignAgent).not.toHaveBeenCalled();
+      time.soltar();
+      await flushPromises();
+      expect(acoes.assignAgent).toHaveBeenCalledTimes(1);
+      expect(acoes.assignAgent).toHaveBeenCalledWith({
+        conversationId: 318,
+        agentId: null,
+      });
     });
 
     it('sugestão só quando a advogada do processo não é a responsável; Atribuir atribui a ela', async () => {

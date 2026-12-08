@@ -3,7 +3,7 @@
 // ATENDIMENTO (da conversa), CLIENTE e PROCESSOS (do ADVBOX, via P10), os estados da consulta e a
 // atribuição (aviso + Devolver, Atribuir a…, sugestão, Time, ⋯ Encaminhar ao comercial).
 // Só texto interno: nada daqui vai ao cliente.
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onClickOutside, onKeyStroke } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
@@ -249,34 +249,52 @@ const encaminhar = () => {
 };
 
 // assignAgent/assignTeam do core engolem o erro e só gravam no estado no sucesso:
-// sem escrita otimista, o resultado se confere pelo estado (A10).
-const conversa = () => Number(props.conversationId);
-const avisar = (mudou, ok) =>
-  useAlert(mudou ? ok : t('RAMON.CLIENTE_PANEL.ERRO_ATRIBUIR'));
-const atribuirPessoa = async agentId => {
-  menu.value = null;
-  await store.dispatch('assignAgent', { conversationId: conversa(), agentId });
-  avisar(meta.value.assignee?.id === agentId, t('CONVERSATION.CHANGE_AGENT'));
+// sem escrita otimista, o resultado se confere pelo estado (A10) da conversa ATRIBUÍDA, lida
+// por id (outra conversa pode ter aberto no meio). Painel que já saiu não avisa.
+let desmontado = false;
+onUnmounted(() => {
+  desmontado = true;
+});
+const avisar = (mudou, ok) => {
+  if (!desmontado)
+    useAlert(mudou ? ok : t('RAMON.CLIENTE_PANEL.ERRO_ATRIBUIR'));
 };
-const atribuirTime = async teamId => {
-  menu.value = null;
-  await store.dispatch('assignTeam', { conversationId: conversa(), teamId });
-  avisar(meta.value.team?.id === teamId, t('CONVERSATION.CHANGE_TEAM'));
-};
+// Uma atribuição por vez (clique duplo não repete).
+let ocupado = false;
+const umaPorVez =
+  fn =>
+  async (...args) => {
+    if (ocupado) return;
+    ocupado = true;
+    menu.value = null;
+    // conversa fixada no clique: o resto da ação e a conferência valem para ela
+    const id = Number(props.conversationId);
+    const metaDe = () => store.getters.getConversationById(id)?.meta || {};
+    try {
+      await fn(id, metaDe, ...args);
+    } finally {
+      ocupado = false;
+    }
+  };
+const atribuirPessoa = umaPorVez(async (conversationId, metaDe, agentId) => {
+  await store.dispatch('assignAgent', { conversationId, agentId });
+  avisar(metaDe().assignee?.id === agentId, t('CONVERSATION.CHANGE_AGENT'));
+});
+const atribuirTime = umaPorVez(async (conversationId, metaDe, teamId) => {
+  await store.dispatch('assignTeam', { conversationId, teamId });
+  avisar(metaDe().team?.id === teamId, t('CONVERSATION.CHANGE_TEAM'));
+});
 // Devolver = volta à triagem. Time primeiro: quem devolve ainda é a responsável (acesso
 // garantido) e nenhum dos passos regrava quem atribuiu. Se o time não saiu, para ali.
-const devolver = async () => {
-  await store.dispatch('assignTeam', { conversationId: conversa(), teamId: 0 });
-  if (meta.value.team) {
+const devolver = umaPorVez(async (conversationId, metaDe) => {
+  await store.dispatch('assignTeam', { conversationId, teamId: 0 });
+  if (metaDe().team) {
     avisar(false);
     return;
   }
-  await store.dispatch('assignAgent', {
-    conversationId: conversa(),
-    agentId: null,
-  });
-  avisar(!meta.value.assignee, t('CONVERSATION.CHANGE_AGENT'));
-};
+  await store.dispatch('assignAgent', { conversationId, agentId: null });
+  avisar(!metaDe().assignee, t('CONVERSATION.CHANGE_AGENT'));
+});
 
 const AVISO_NEUTRO = `mx-3 mt-3 ${AVISO} !px-2.5 bg-n-sunken text-n-slate-11`;
 const AVISO_ERRO = `mx-3 mt-3 ${AVISO} ${TOM.ruby}`;
