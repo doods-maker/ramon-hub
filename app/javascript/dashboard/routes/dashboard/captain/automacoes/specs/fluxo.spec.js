@@ -8,6 +8,7 @@ import {
   DESVIO_RAMO,
   duplicarPasso,
   ESPACO_Y,
+  estadoDaChave,
   GATILHOS,
   geometriaSeta,
   idDoErro,
@@ -766,5 +767,43 @@ describe('geometria do conector', () => {
         lado: 'lado',
       }).d
     ).toBe('M 440 234 L 456 234 L 456 327 L 472 327');
+  });
+});
+
+describe('estado da chave Ativa', () => {
+  it('com versão: liga/desliga a versão no ar; erro do rascunho não trava', () => {
+    expect(estadoDaChave({ versao: 3, ativo: true, nErros: 0 })).toEqual({
+      desabilitada: false,
+      rotulo: 'ATIVA',
+      titulo: null,
+    });
+    expect(estadoDaChave({ versao: 3, ativo: false, nErros: 0 })).toEqual({
+      desabilitada: false,
+      rotulo: 'DESLIGADA',
+      titulo: null,
+    });
+    expect(estadoDaChave({ versao: 3, ativo: true, nErros: 2 })).toEqual({
+      desabilitada: false,
+      rotulo: 'ATIVA',
+      titulo: null,
+    });
+  });
+
+  it('sem versão: travada; com erro o rótulo vira "Corrija N passos"', () => {
+    expect(estadoDaChave({ versao: null, ativo: false, nErros: 0 })).toEqual({
+      desabilitada: true,
+      rotulo: 'ATIVA',
+      titulo: 'PUBLIQUE_ANTES',
+    });
+    expect(estadoDaChave({ versao: null, ativo: false, nErros: 1 })).toEqual({
+      desabilitada: true,
+      rotulo: 'CORRIJA_UM',
+      titulo: 'EDITOR.CHAVE_BLOQUEADA',
+    });
+    expect(estadoDaChave({ versao: null, ativo: false, nErros: 2 })).toEqual({
+      desabilitada: true,
+      rotulo: 'CORRIJA',
+      titulo: 'EDITOR.CHAVE_BLOQUEADA',
+    });
   });
 });

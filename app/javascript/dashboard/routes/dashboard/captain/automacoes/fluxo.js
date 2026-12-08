@@ -629,6 +629,24 @@ const FORMATO = new Intl.DateTimeFormat('pt-BR', {
 export const quando = iso =>
   iso ? FORMATO.format(new Date(iso)).replace(',', '') : '';
 
+// Chave "Ativa" do cabeçalho (P16): com versão no ar liga/desliga a versão; o erro do rascunho não trava.
+// Sem versão fica travada; o rótulo vira "Corrija N passos" quando há erro. `titulo` é chave i18n sob FLUXOS.
+export const estadoDaChave = ({ versao, ativo, nErros }) => {
+  if (versao)
+    return {
+      desabilitada: false,
+      rotulo: ativo ? 'ATIVA' : 'DESLIGADA',
+      titulo: null,
+    };
+  if (nErros)
+    return {
+      desabilitada: true,
+      rotulo: nErros === 1 ? 'CORRIJA_UM' : 'CORRIJA',
+      titulo: 'EDITOR.CHAVE_BLOQUEADA',
+    };
+  return { desabilitada: true, rotulo: 'ATIVA', titulo: 'PUBLIQUE_ANTES' };
+};
+
 // ---- leitura do quadro (P16): seções, nó compacto, cor/ícone/título, geometria do conector ----
 
 // Seção de cada passo pela seta que chega; busca em profundidade (pré-ordem), eixo primeiro.

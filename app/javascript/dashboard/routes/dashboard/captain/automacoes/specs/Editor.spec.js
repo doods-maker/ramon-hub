@@ -22,7 +22,12 @@ vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ({ value: [{ id: 1 }] }),
 }));
 vi.mock('dashboard/api/ramonFluxos', () => ({
-  default: { show: vi.fn(), execucoes: vi.fn(), update: vi.fn() },
+  default: {
+    show: vi.fn(),
+    execucoes: vi.fn(),
+    update: vi.fn(),
+    publicar: vi.fn(),
+  },
 }));
 
 const SISTEMA = {
@@ -144,8 +149,10 @@ describe('Editor — desenho do sistema', () => {
     });
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Versions');
-    expect(wrapper.text()).toContain('Test with a lead');
+    expect(wrapper.find('[aria-label="Versions"]').exists()).toBe(true);
+    expect(
+      wrapper.get('[data-testid="editor-testar"]').attributes('title')
+    ).toBe('Test with a lead…');
     expect(wrapper.find('[data-testid="sistema-descricao"]').exists()).toBe(
       false
     );
@@ -154,5 +161,114 @@ describe('Editor — desenho do sistema', () => {
       params: {},
       query: {},
     });
+  });
+});
+
+describe('Editor — fluxo do usuário (pele LiderHub)', () => {
+  const USUARIO = {
+    ...SISTEMA,
+    origem: 'usuario',
+    sistema_chave: null,
+    alcance: null,
+    fixa: false,
+    versao: 3,
+    ativo: true,
+    limite_dia: 20,
+    hoje: 7,
+    versoes: [],
+  };
+  const montarEditor = async fluxo => {
+    RamonFluxosAPI.show.mockResolvedValue({ data: fluxo });
+    const w = mount(Editor, {
+      global: {
+        stubs: {
+          Quadro: true,
+          RouterLink: {
+            name: 'RouterLink',
+            template: '<a><slot /></a>',
+            props: ['to'],
+          },
+        },
+      },
+    });
+    await flushPromises();
+    return w;
+  };
+  beforeEach(() =>
+    RamonFluxosAPI.execucoes.mockResolvedValue({ data: { payload: [] } })
+  );
+
+  it('cabeçalho: v3, Rascunho, Só admin, Ativa, Versões (ícone), Testar, Salvo, Publicar v4 — sem Salvar e sem Excluir', async () => {
+    const w = await montarEditor(USUARIO);
+    ['v3', 'Draft', 'Admins only', 'On', 'Saved', 'Publish v4'].forEach(t =>
+      expect(w.text()).toContain(t)
+    );
+    expect(w.find('[aria-label="Versions"]').exists()).toBe(true);
+    expect(w.get('[data-testid="editor-testar"]').attributes('title')).toBe(
+      'Test with a lead…'
+    );
+    expect(w.findAll('button').some(b => b.text() === 'Save')).toBe(false);
+    expect(w.find('[title="Delete flow"]').exists()).toBe(false);
+    expect(w.get('[role="status"]').attributes('title')).toBe(
+      'The editor saves on its own after every change'
+    );
+  });
+
+  it('nunca publicado com erro: "Nunca publicado", chave travada com "Corrija 1 passo", Publicar desabilitado; o clique vai ao passo', async () => {
+    const w = await montarEditor({
+      ...USUARIO,
+      versao: null,
+      ativo: false,
+      rascunho: {
+        nos: [
+          {
+            id: 'n1',
+            tipo: 'gatilho',
+            config: { tipo: 'manual' },
+            posicao: { x: 0, y: 0 },
+          },
+          {
+            id: 'n2',
+            tipo: 'mover_etapa',
+            config: {},
+            posicao: { x: 0, y: 196 },
+          },
+        ],
+        setas: [{ de: 'n1', saida: 's', para: 'n2' }],
+      },
+    });
+    expect(w.text()).toContain('Never published');
+    expect(w.get('[role="switch"]').attributes('disabled')).toBeDefined();
+    const motivo = w.get('[data-testid="chave-motivo"]');
+    expect(motivo.text()).toBe('Fix 1 step');
+    expect(w.get('[role="switch"]').attributes('aria-describedby')).toBe(
+      motivo.attributes('id')
+    );
+    const publicar = w.get('[data-testid="editor-publicar"]');
+    expect(publicar.attributes('disabled')).toBeDefined();
+    expect(publicar.attributes('title')).toBe(
+      'Before publishing, fix: 1 step marked in red on the board.'
+    );
+    expect(motivo.attributes('title')).toBe(
+      'To turn it on, fix 1 step marked in red on the board and publish. Click to go there.'
+    );
+    await motivo.trigger('click');
+    expect(w.findComponent({ name: 'Quadro' }).props('selecionado')).toBe('n2');
+  });
+
+  it('nome longo: encolhe até 160 e trunca, com o nome inteiro no title', async () => {
+    const nome =
+      'Contrato assinado: pedir documentos do auxílio-acidente e avisar a advogada responsável';
+    const w = await montarEditor({ ...USUARIO, nome });
+    const input = w.get('[aria-label="Flow name"]');
+    expect(input.attributes('title')).toBe(nome);
+    expect(input.classes()).toEqual(
+      expect.arrayContaining([
+        'min-w-[160px]',
+        'max-w-[380px]',
+        'truncate',
+        '[field-sizing:content]',
+      ])
+    );
   });
 });

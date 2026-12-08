@@ -175,4 +175,75 @@ describe('useFluxoEditor', () => {
     });
     expect(RamonFluxosAPI.update).toHaveBeenCalled();
   });
+
+  const carregado = async () => {
+    RamonFluxosAPI.show.mockResolvedValueOnce({
+      data: { id: 7, nome: 'F', versao: 1, versoes: [], rascunho: RASCUNHO },
+    });
+    const ed = useFluxoEditor();
+    await ed.carregar(7);
+    return ed;
+  };
+
+  it('indicador: Salvo → Salvando (até salvar) → Salvo; falha vira "erro" até o próximo save dar certo', async () => {
+    const ed = await carregado();
+    expect(ed.estadoSalvo.value).toBe('salvo');
+    ed.nodes.value = comTexto(ed.nodes.value, 'novo');
+    await nextTick();
+    expect(ed.estadoSalvo.value).toBe('salvando');
+    RamonFluxosAPI.update.mockRejectedValueOnce(new Error('rede'));
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(ed.estadoSalvo.value).toBe('erro');
+    ed.nodes.value = comTexto(ed.nodes.value, 'outro');
+    await nextTick(); // o watch agenda o autosave no flush
+    RamonFluxosAPI.update.mockResolvedValueOnce({ data: {} });
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(ed.estadoSalvo.value).toBe('salvo');
+  });
+
+  it('selo: nunca publicado → "nunca"; com versão → "rascunho"; logo após publicar → "publicado"; editar volta a "rascunho"', async () => {
+    const nunca = useFluxoEditor();
+    await nunca.carregar(7);
+    expect(nunca.estadoRascunho.value).toBe('nunca');
+    const ed = await carregado();
+    expect(ed.estadoRascunho.value).toBe('rascunho');
+    RamonFluxosAPI.publicar.mockResolvedValueOnce({ data: { versao: 2 } });
+    RamonFluxosAPI.show.mockResolvedValueOnce({
+      data: { id: 7, nome: 'F', versao: 2, versoes: [], rascunho: RASCUNHO },
+    });
+    await ed.publicar();
+    expect(ed.estadoRascunho.value).toBe('publicado');
+    ed.nodes.value = comTexto(ed.nodes.value, 'mudou');
+    await nextTick();
+    expect(ed.estadoRascunho.value).toBe('rascunho');
+  });
+
+  it('fluxo nunca publicado abre já mostrando os erros do rascunho', async () => {
+    RamonFluxosAPI.show.mockResolvedValue({
+      data: {
+        id: 7,
+        nome: 'F',
+        versao: null,
+        versoes: [],
+        rascunho: {
+          nos: [
+            ...RASCUNHO.nos,
+            {
+              id: 'n3',
+              tipo: 'mover_etapa',
+              config: {},
+              posicao: { x: 0, y: 280 },
+            },
+          ],
+          setas: [...RASCUNHO.setas, { de: 'n2', saida: 's', para: 'n3' }],
+        },
+      },
+    });
+    const ed = useFluxoEditor();
+    await ed.carregar(7);
+    expect(ed.mostrarErros.value).toBe(true);
+    expect(ed.nosComErro.value.has('n3')).toBe(true);
+  });
 });
