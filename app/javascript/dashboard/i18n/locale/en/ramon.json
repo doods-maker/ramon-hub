@@ -1445,7 +1445,8 @@
       "HISTORY_IN_FICHA": "Full history in the file",
       "SIMULADOR_BACK": "Back to panel",
       "SECAO": {
-        "ATENDIMENTO": "Service"
+        "ATENDIMENTO": "Service",
+        "CASO": "Case"
       },
       "LINHA": {
         "PROTOCOLO": "Ticket",
@@ -1453,19 +1454,29 @@
         "TIME": "Team",
         "CANAL": "Channel",
         "SDR": "SDR",
-        "CLOSER": "Closer"
+        "CLOSER": "Closer",
+        "TESE": "Thesis",
+        "DCB": "DCB",
+        "ORIGEM": "Source",
+        "ETIQUETAS": "Labels",
+        "CONTATO_DESDE": "Contact since"
       },
       "VAZIO": {
         "ATENDENTE": "No assignee",
         "TIME": "No team",
         "SDR": "No SDR",
-        "CLOSER": "No Closer"
+        "CLOSER": "No Closer",
+        "TESE": "Choose thesis",
+        "DCB": "No DCB",
+        "ORIGEM": "No source",
+        "ETIQUETAS": "None"
       },
       "ATENDENTE": {
         "ia": "AI handling",
         "rascunho": "AI drafts only",
         "pausada": "AI paused"
       },
+      "ETIQUETA_ADICIONAR": "Add labels",
       "PROTOCOLO_COPIAR": "Copy ticket",
       "PROTOCOLO_COPIADO": "Ticket copied",
       "CANAL_WHATSAPP": "WhatsApp",
@@ -1515,10 +1526,7 @@
       },
       "CONTACT_DATA": "Contact data",
       "FIELDS": {
-        "DCB": "DCB",
-        "CHANNEL": "Channel",
-        "STAGE": "Funnel stage",
-        "CASE": "Case"
+        "STAGE": "Funnel stage"
       },
       "DISCARD": "Not a lead",
       "CLOSE": "Close panel",

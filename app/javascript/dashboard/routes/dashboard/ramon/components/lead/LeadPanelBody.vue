@@ -8,6 +8,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import LeadFields from './LeadFields.vue';
 import SecaoAtendimento from './SecaoAtendimento.vue';
+import SecaoCaso from './SecaoCaso.vue';
 import LeadNextAction from './LeadNextAction.vue';
 import MiniEsteira from './MiniEsteira.vue';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
@@ -60,7 +61,6 @@ import {
   LINHA,
   MENU,
   CAMPO_GRANDE,
-  SELECT_GRANDE,
   SOBRESCRITO,
   SOMBRA_XS,
   BOTAO_SEC_28,
@@ -83,9 +83,7 @@ defineOptions({ name: 'LeadPanelBody' });
 const store = useStore();
 const { t } = useI18n();
 const stages = useMapGetter('leadConfig/getStages');
-const channels = useMapGetter('leadConfig/getChannels');
 const lostReasons = useMapGetter('leadConfig/getLostReasons');
-const theses = useMapGetter('theses/getTheses');
 
 // Etapas/motivos só eram buscados pelo Funil: abrir a conversa direto (F5)
 // deixava o chip de etapa VAZIO e o modal de perda sem motivos.
@@ -690,20 +688,6 @@ const onCompleteData = async () => {
 const isAdmin = computed(
   () => store.getters.getCurrentRole === 'administrator'
 );
-const activeTheses = computed(() =>
-  (theses.value || []).filter(thesis => thesis.active)
-);
-const thesisFora = computed(
-  () =>
-    props.lead?.thesis_id &&
-    !activeTheses.value.some(th => th.id === props.lead.thesis_id)
-);
-// select do Caso: '' = limpar (null); ids numéricos viram Number
-const saveSelect = (key, raw, numeric = true) => {
-  const val = raw === '' ? null : raw;
-  save({ [key]: numeric && val != null ? Number(val) : val });
-};
-
 // ----- lead perdido: "Reabrir lead" abre o seletor de ETAPA (quem aplica a
 // regra é o useTrocaEtapa); cartão com o motivo e quando perdeu -----
 const selectEtapa = ref(null);
@@ -1270,69 +1254,9 @@ const discard = async () => {
         </div>
 
         <SecaoAtendimento :lead="lead" :in-conversation="inConversation" />
+        <SecaoCaso :lead="lead" :in-conversation="inConversation" />
 
         <div data-testid="panel-demais" class="flex flex-col gap-4">
-          <!-- caso: tese; DCB · canal -->
-          <div data-testid="panel-caso">
-            <p class="mb-1.5" :class="TITULO">
-              {{ $t('RAMON.LEAD_PANEL.FIELDS.CASE') }}
-            </p>
-            <select
-              data-testid="field-thesis"
-              :value="lead.thesis_id ?? ''"
-              :aria-label="$t('RAMON.DRAWER.THESIS')"
-              :class="SELECT_GRANDE"
-              @change="e => saveSelect('thesis_id', e.target.value)"
-            >
-              <option value="">{{ $t('RAMON.DRAWER.THESIS') }}</option>
-              <!-- tese inativa (ou lista ainda não carregada): mostra a do lead -->
-              <option v-if="thesisFora" :value="lead.thesis_id">
-                {{ lead.thesis_name }}
-              </option>
-              <option v-for="th in activeTheses" :key="th.id" :value="th.id">
-                {{ th.name }}
-              </option>
-            </select>
-            <div class="grid grid-cols-[3fr_2fr] gap-2 mt-2">
-              <label class="relative block">
-                <span
-                  class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-n-slate-10 pointer-events-none"
-                >
-                  {{ $t('RAMON.LEAD_PANEL.FIELDS.DCB') }}
-                </span>
-                <input
-                  data-testid="field-dcb-em"
-                  type="date"
-                  :value="lead.dcb_em || ''"
-                  class="!pl-11 font-mono"
-                  :class="[CAMPO_GRANDE, bleeding ? '!text-n-ruby-11' : '']"
-                  @change="e => save({ dcb_em: e.target.value || null })"
-                />
-              </label>
-              <select
-                data-testid="field-channel"
-                :value="lead.channel ?? ''"
-                :aria-label="$t('RAMON.LEAD_PANEL.FIELDS.CHANNEL')"
-                :class="SELECT_GRANDE"
-                @change="e => saveSelect('channel', e.target.value, false)"
-              >
-                <option value="">
-                  {{ $t('RAMON.LEAD_PANEL.FIELDS.CHANNEL') }}
-                </option>
-                <option v-for="c in channels" :key="c.key" :value="c.key">
-                  {{ c.label }}
-                </option>
-              </select>
-            </div>
-            <p
-              v-if="!lead.thesis_id"
-              data-testid="no-thesis-hint"
-              class="mt-1 text-xs text-n-slate-9"
-            >
-              {{ $t('RAMON.DRAWER.NO_THESIS_HINT') }}
-            </p>
-          </div>
-
           <!-- próximo passo (tarefa aberta mais próxima) -->
           <LeadNextAction :lead-id="lead.id" @notes-changed="notesTick += 1" />
         </div>

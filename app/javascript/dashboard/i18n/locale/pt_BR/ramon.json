@@ -1436,7 +1436,8 @@
       "HISTORY_IN_FICHA": "Histórico completo na ficha",
       "SIMULADOR_BACK": "Voltar ao painel",
       "SECAO": {
-        "ATENDIMENTO": "Atendimento"
+        "ATENDIMENTO": "Atendimento",
+        "CASO": "Caso"
       },
       "LINHA": {
         "PROTOCOLO": "Protocolo",
@@ -1444,19 +1445,29 @@
         "TIME": "Time",
         "CANAL": "Canal",
         "SDR": "SDR",
-        "CLOSER": "Closer"
+        "CLOSER": "Closer",
+        "TESE": "Tese",
+        "DCB": "DCB",
+        "ORIGEM": "Origem",
+        "ETIQUETAS": "Etiquetas",
+        "CONTATO_DESDE": "Contato desde"
       },
       "VAZIO": {
         "ATENDENTE": "Sem atendente",
         "TIME": "Sem time",
         "SDR": "Sem SDR",
-        "CLOSER": "Sem Closer"
+        "CLOSER": "Sem Closer",
+        "TESE": "Escolher tese",
+        "DCB": "Sem DCB",
+        "ORIGEM": "Sem origem",
+        "ETIQUETAS": "Nenhuma"
       },
       "ATENDENTE": {
         "ia": "IA atendendo",
         "rascunho": "IA só rascunho",
         "pausada": "IA pausada"
       },
+      "ETIQUETA_ADICIONAR": "Adicionar etiquetas",
       "PROTOCOLO_COPIAR": "Copiar protocolo",
       "PROTOCOLO_COPIADO": "Protocolo copiado",
       "CANAL_WHATSAPP": "WhatsApp",
@@ -1506,10 +1517,7 @@
       },
       "CONTACT_DATA": "Dados do contato",
       "FIELDS": {
-        "DCB": "DCB",
-        "CHANNEL": "Canal",
-        "STAGE": "Etapa do funil",
-        "CASE": "Caso"
+        "STAGE": "Etapa do funil"
       },
       "DISCARD": "Não é lead",
       "CLOSE": "Fechar painel",

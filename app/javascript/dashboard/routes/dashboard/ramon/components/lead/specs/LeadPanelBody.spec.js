@@ -67,6 +67,7 @@ const build = ({
       'inboxes/getInboxById': () => () => null,
       'conversationLabels/getConversationLabels': () => () => [],
       'labels/getLabels': () => [],
+      'contacts/getContact': () => () => null,
     },
     modules: {
       agents: {
@@ -130,6 +131,7 @@ const build = ({
           ],
         },
       },
+      contacts: { namespaced: true, actions: { show: vi.fn() } },
       leadTasks: {
         namespaced: true,
         getters: { getByLead: () => () => tasks },
@@ -156,6 +158,7 @@ const stubs = {
   LeadPlaybook: true,
   LeadSimulador: true,
   SecaoAtendimento: false,
+  SecaoCaso: false,
   SecaoRecolhivel: false,
   LinhaDado: false,
   FaixaQuemAtende: true,
@@ -324,23 +327,32 @@ describe('LeadPanelBody', () => {
         'RAMON.LEAD_PANEL.FIELDS.STAGE',
         'RAMON.DRAWER.VALUE',
         'RAMON.LEAD_PANEL.SECAO.ATENDIMENTO',
-        'RAMON.LEAD_PANEL.FIELDS.CASE',
+        'RAMON.LEAD_PANEL.SECAO.CASO',
       ].map(k => texto.indexOf(k));
       expect(ordem.every(i => i >= 0)).toBe(true);
       expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
       expect(
         campos(wrapper).findComponent({ name: 'LeadNextAction' }).exists()
       ).toBe(true);
-      [
-        'panel-stage',
-        'panel-value-chip',
-        'field-thesis',
-        'field-dcb-em',
-      ].forEach(id =>
-        expect(campos(wrapper).find(`[data-testid="${id}"]`).exists()).toBe(
-          true
-        )
+    });
+
+    it('ETAPA e VALOR na grade; Tese e DCB na seção CASO; SDR e Closer na ATENDIMENTO', () => {
+      const w = mountBody();
+      ['panel-stage', 'panel-value-chip'].forEach(id =>
+        expect(
+          w.find(`[data-testid="panel-campos"] [data-testid="${id}"]`).exists()
+        ).toBe(true)
       );
+      ['field-thesis', 'field-dcb-em', 'field-channel'].forEach(id =>
+        expect(
+          w.find(`[data-testid="secao-caso"] [data-testid="${id}"]`).exists()
+        ).toBe(true)
+      );
+      expect(
+        w
+          .find('[data-testid="secao-atendimento"] [data-testid="panel-sdr"]')
+          .exists()
+      ).toBe(true);
     });
 
     it('não há mais pílula de etapa nem chip de valor fora dos campos', () => {

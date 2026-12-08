@@ -201,6 +201,8 @@ export const CHIP_20 =
   'inline-flex h-5 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-md px-1.5 text-xs font-medium';
 // Chip neutro (bg-n-sunken): "vN", Rascunho, Só admin, Só leitura, caixas.
 export const CHIP_NEUTRO = `${CHIP_20} bg-n-sunken text-n-slate-11`;
+// Etiqueta com a cor do banco (--stage em style) + bolinha .ramon-stage-dot: o .tag do mockup (painel do lead).
+export const CHIP_TAG = `ramon-stage-pill ${CHIP_20}`;
 // Item de menu ⋯ (nó do quadro e lista de fluxos); ITEM_PERIGO = o "Excluir".
 const ITEM_BASE = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} hover:bg-n-hover ${FOCO_ANEL}`;
 export const ITEM_MENU = `${ITEM_BASE} text-n-slate-12`;
