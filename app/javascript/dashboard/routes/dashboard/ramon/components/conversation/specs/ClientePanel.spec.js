@@ -237,34 +237,94 @@ describe('ClientePanel', () => {
     expect(useAlert).toHaveBeenCalledWith('RAMON.LEAD_PANEL.PROTOCOLO_COPIADO');
   });
 
-  it('abas: Processos só com os cartões; Conversas com o contato; Arquivos com os recebidos', async () => {
-    // ponytail: o tooltip real do floating-vue (hide: 0) agenda setTimeout(NaN) no clique da aba;
-    // só esse aviso do Node é calado aqui, o resto passa.
+  // ponytail: o tooltip real do floating-vue (hide: 0) agenda setTimeout(NaN) no clique da aba;
+  // só esse aviso do Node é calado aqui, o resto passa.
+  const calandoAvisoNaN = async fn => {
     const emitir = process.emitWarning.bind(process);
     const aviso = vi
       .spyOn(process, 'emitWarning')
       .mockImplementation((w, ...r) =>
         String(w).includes('NaN') ? undefined : emitir(w, ...r)
       );
+    try {
+      await fn();
+    } finally {
+      aviso.mockRestore();
+    }
+  };
+
+  it('abas: Processos só com os cartões; Conversas com o contato; Arquivos com os recebidos', () =>
+    calandoAvisoNaN(async () => {
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-aba-processos').trigger('click');
+      expect(existe(w, 'cliente-secao-atendimento')).toBe(false);
+      expect(w.findAllComponents({ name: 'CartaoProcesso' })).toHaveLength(2);
+      await pegar(w, 'cliente-aba-conversas').trigger('click');
+      const conversas = w.findComponent({ name: 'ContactConversations' });
+      expect(conversas.props('contactId')).toBe(77);
+      expect(conversas.props('conversationId')).toBe(318);
+      await pegar(w, 'cliente-aba-arquivos').trigger('click');
+      expect(
+        w.findComponent({ name: 'ArquivosRecebidos' }).props('conversationId')
+      ).toBe(318);
+      const selecionadas = w
+        .findAll('[role="tab"]')
+        .filter(a => a.attributes('aria-selected') === 'true')
+        .map(a => a.attributes('data-testid'));
+      expect(selecionadas).toEqual(['cliente-aba-arquivos']);
+    }));
+
+  it('aba Conversas sem contato.id fica vazia: os processos não vazam para ela', () =>
+    calandoAvisoNaN(async () => {
+      chat.meta.sender = { name: 'Rosângela Becker' };
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-aba-conversas').trigger('click');
+      expect(w.findComponent({ name: 'ContactConversations' }).exists()).toBe(
+        false
+      );
+      expect(existe(w, 'cliente-secao-processos')).toBe(false);
+      expect(w.findAllComponents({ name: 'CartaoProcesso' })).toHaveLength(0);
+    }));
+
+  it.each([
+    ['cliente sem processo', { ...CLIENTE_OK, processos: [] }],
+    [
+      'fora do expediente',
+      { situacao: 'fora_do_expediente', cliente: null, processos: [] },
+    ],
+  ])('aba Processos vazia (%s): mostra o vazio próprio', (_, dados) =>
+    calandoAvisoNaN(async () => {
+      responde(dados);
+      const w = montar();
+      await flushPromises();
+      await pegar(w, 'cliente-aba-processos').trigger('click');
+      expect(pegar(w, 'cliente-sem-processos').text()).toContain(
+        'RAMON.CLIENTE_PANEL.SEM_PROCESSOS'
+      );
+    })
+  );
+
+  it('aba Cliente sem processo não mostra o vazio de Processos', async () => {
+    responde({ ...CLIENTE_OK, processos: [] });
     const w = montar();
     await flushPromises();
-    await pegar(w, 'cliente-aba-processos').trigger('click');
-    expect(existe(w, 'cliente-secao-atendimento')).toBe(false);
-    expect(w.findAllComponents({ name: 'CartaoProcesso' })).toHaveLength(2);
-    await pegar(w, 'cliente-aba-conversas').trigger('click');
-    const conversas = w.findComponent({ name: 'ContactConversations' });
-    expect(conversas.props('contactId')).toBe(77);
-    expect(conversas.props('conversationId')).toBe(318);
-    await pegar(w, 'cliente-aba-arquivos').trigger('click');
-    expect(
-      w.findComponent({ name: 'ArquivosRecebidos' }).props('conversationId')
-    ).toBe(318);
-    const selecionadas = w
-      .findAll('[role="tab"]')
-      .filter(a => a.attributes('aria-selected') === 'true')
-      .map(a => a.attributes('data-testid'));
-    expect(selecionadas).toEqual(['cliente-aba-arquivos']);
-    aviso.mockRestore();
+    expect(existe(w, 'cliente-sem-processos')).toBe(false);
+  });
+
+  it('busca que falha avisa com a mesma frase do botão Andamento', async () => {
+    vi.useRealTimers(); // reinstala: o beforeEach só falsificou o Date
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(AGORA);
+    responde({ situacao: 'escolher', cliente: null, processos: [] });
+    API.clientes.mockRejectedValue(new Error('rede'));
+    const w = montar();
+    await vi.advanceTimersByTimeAsync(0);
+    await pegar(w, 'cliente-buscar').trigger('click');
+    await w.get('input').setValue('rosangela');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(useAlert).toHaveBeenCalledWith('RAMON.ANDAMENTO.ERRO');
   });
 
   it('X: sem slot emite close; o slot fechar entra na barra no lugar dele', async () => {

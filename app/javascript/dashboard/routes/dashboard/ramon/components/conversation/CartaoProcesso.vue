@@ -28,7 +28,7 @@ const props = defineProps({
 defineOptions({ name: 'CartaoProcesso' });
 
 const { t } = useI18n();
-const P = 'RAMON.CARTAO_PROCESSO';
+const CHAVE = 'RAMON.CARTAO_PROCESSO';
 
 const FORMATO = { presencial: 'PRESENCIAL', 'por vídeo': 'POR_VIDEO' };
 const BOLINHA = 'size-1.5 flex-none rounded-full';
@@ -39,37 +39,36 @@ const titulo = computed(() => tituloProcesso(props.processo));
 const numero = computed(() => {
   const { tipo, valor } = titulo.value;
   if (tipo === 'requerimento')
-    return t(`${P}.REQUERIMENTO`, { protocolo: valor });
-  return fio.value ? t(`${P}.PROCESSO`, { numero: valor }) : valor;
+    return t(`${CHAVE}.REQUERIMENTO`, { protocolo: valor });
+  return fio.value ? t(`${CHAVE}.PROCESSO`, { numero: valor }) : valor;
 });
 const ariaLabel = computed(() => {
-  if (fio.value) return t(`${P}.CONSULTADO`);
+  if (fio.value) return t(`${CHAVE}.CONSULTADO`);
   return t(
-    `${P}.${titulo.value.tipo === 'numero' ? 'ARIA_PROCESSO' : 'ARIA_REQUERIMENTO'}`
+    `${CHAVE}.${titulo.value.tipo === 'numero' ? 'ARIA_PROCESSO' : 'ARIA_REQUERIMENTO'}`
   );
 });
 const tese = computed(() =>
   [
     props.processo.assunto,
-    props.processo.fase && t(`${P}.FASE`, { fase: props.processo.fase }),
+    props.processo.fase && t(`${CHAVE}.FASE`, { fase: props.processo.fase }),
   ]
     .filter(Boolean)
     .join(' · ')
 );
 
 const compromisso = computed(() => props.processo.compromisso);
+const TIPO = { pericia: 'PERICIA', audiencia: 'AUDIENCIA' };
 const tituloCompromisso = computed(() =>
-  t(
-    `${P}.COMPROMISSO.${compromisso.value?.tipo === 'audiencia' ? 'AUDIENCIA' : 'PERICIA'}`
-  )
+  t(`${CHAVE}.COMPROMISSO.${TIPO[compromisso.value?.tipo] || 'OUTRO'}`)
 );
 const quandoCompromisso = computed(() => {
   const c = compromisso.value;
   const { data, hora } = dataHoraCompromisso(c.quando) ?? {};
   const formato = FORMATO[c.formato];
   return [
-    hora ? t(`${P}.QUANDO`, { data, hora }) : data,
-    formato && t(`${P}.FORMATO.${formato}`),
+    hora ? t(`${CHAVE}.QUANDO`, { data, hora }) : data,
+    formato && t(`${CHAVE}.FORMATO.${formato}`),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -78,12 +77,12 @@ const quandoCompromisso = computed(() => {
 const atualizado = computed(() => {
   const valor = props.processo.ultimo_andamento_em;
   if (!valor) return '';
-  const q = quando(valor, new Date());
-  if (!q) return '';
-  if (!q.hoje) return t(`${P}.ATUALIZADO_EM`, { dia: q.dia });
-  return q.hora
-    ? t(`${P}.ATUALIZADO_HOJE`, { hora: q.hora })
-    : t(`${P}.ATUALIZADO_HOJE_SEM_HORA`);
+  const momento = quando(valor, new Date());
+  if (!momento) return '';
+  if (!momento.hoje) return t(`${CHAVE}.ATUALIZADO_EM`, { dia: momento.dia });
+  return momento.hora
+    ? t(`${CHAVE}.ATUALIZADO_HOJE`, { hora: momento.hora })
+    : t(`${CHAVE}.ATUALIZADO_HOJE_SEM_HORA`);
 });
 const url = computed(() => props.processo.advbox_url);
 </script>
@@ -121,7 +120,7 @@ const url = computed(() => props.processo.advbox_url);
         <span
           :class="[BOLINHA, compromisso ? 'bg-n-brand' : 'bg-n-slate-10']"
         />
-        {{ compromisso ? tituloCompromisso : t(`${P}.SEM_COMPROMISSO`) }}
+        {{ compromisso ? tituloCompromisso : t(`${CHAVE}.SEM_COMPROMISSO`) }}
       </p>
       <p
         v-if="compromisso"
@@ -148,8 +147,8 @@ const url = computed(() => props.processo.advbox_url);
         rel="noopener noreferrer"
         class="inline-flex items-center gap-1 font-medium text-n-blue-11 hover:underline"
       >
-        {{ t(`${P}.VER_ADVBOX`) }}
-        <span class="i-lucide-external-link size-3" />
+        {{ t(`${CHAVE}.VER_ADVBOX`) }}
+        <span class="i-lucide-external-link size-3" aria-hidden="true" />
       </a>
     </div>
   </article>

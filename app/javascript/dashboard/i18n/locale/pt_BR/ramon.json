@@ -1422,7 +1422,8 @@
       "FASE": "Fase: {fase}",
       "COMPROMISSO": {
         "PERICIA": "Perícia médica designada",
-        "AUDIENCIA": "Audiência designada"
+        "AUDIENCIA": "Audiência designada",
+        "OUTRO": "Compromisso marcado"
       },
       "SEM_COMPROMISSO": "Nenhum compromisso marcado",
       "QUANDO": "{data}, às {hora}",
@@ -1468,6 +1469,7 @@
       "BUSCAR": "Buscar por CPF ou nome",
       "CACHE": "Dados do ADVBOX de {quando}. Atualiza no próximo horário de expediente.",
       "SEM_CACHE": "Fora do expediente o ADVBOX não é consultado. Os dados do cliente aparecem no próximo horário.",
+      "SEM_PROCESSOS": "Nenhum processo no ADVBOX.",
       "ERRO": "Não foi possível carregar o cliente.",
       "MAIS_ACOES": "Mais ações do cliente",
       "AVISO_ATRIBUIDA_A": "Atribuída a",

@@ -1431,7 +1431,8 @@
       "FASE": "Stage: {fase}",
       "COMPROMISSO": {
         "PERICIA": "Medical exam scheduled",
-        "AUDIENCIA": "Hearing scheduled"
+        "AUDIENCIA": "Hearing scheduled",
+        "OUTRO": "Appointment scheduled"
       },
       "SEM_COMPROMISSO": "No appointment scheduled",
       "QUANDO": "{data} at {hora}",
@@ -1477,6 +1478,7 @@
       "BUSCAR": "Search by CPF or name",
       "CACHE": "ADVBOX data from {quando}. Updates at the next business hours.",
       "SEM_CACHE": "ADVBOX is not queried outside business hours. Client data shows up at the next business hours.",
+      "SEM_PROCESSOS": "No cases in ADVBOX.",
       "ERRO": "Could not load the client.",
       "MAIS_ACOES": "More client actions",
       "AVISO_ATRIBUIDA_A": "Assigned to",

@@ -142,4 +142,50 @@ describe('CartaoProcesso', () => {
     expect(el.classes()).toContain('text-n-slate-11');
     expect(el.classes()).not.toContain('text-n-slate-10');
   });
+
+  it('rodapé: hoje sem hora (só data, caso real do ADVBOX) diz "Atualizado hoje"', () => {
+    const w = montar({ ...REQUERIMENTO, ultimo_andamento_em: '2026-12-07' });
+    expect(pegar(w, 'cartao-processo-rodape').text()).toBe(
+      'RAMON.CARTAO_PROCESSO.ATUALIZADO_HOJE_SEM_HORA'
+    );
+  });
+
+  it.each([
+    ['pericia', 'COMPROMISSO.PERICIA'],
+    ['audiencia', 'COMPROMISSO.AUDIENCIA'],
+    ['outra_coisa', 'COMPROMISSO.OUTRO'],
+  ])('tipo %s: título %s (desconhecido não vira Perícia)', (tipo, chave) => {
+    const w = montar(
+      { ...PERICIA, compromisso: { ...PERICIA.compromisso, tipo } },
+      'painel'
+    );
+    expect(pegar(w, 'cartao-processo-compromisso').text()).toBe(
+      `RAMON.CARTAO_PROCESSO.${chave}`
+    );
+  });
+
+  it.each([
+    ['presencial', 'FORMATO.PRESENCIAL'],
+    ['por vídeo', 'FORMATO.POR_VIDEO'],
+  ])('formato %s: "%s"', (formato, chave) => {
+    const w = montar(
+      { ...PERICIA, compromisso: { ...PERICIA.compromisso, formato } },
+      'painel'
+    );
+    expect(pegar(w, 'cartao-processo-quando').text()).toContain(
+      `RAMON.CARTAO_PROCESSO.${chave}`
+    );
+  });
+
+  it('tese oculta com assunto e fase vazios', () => {
+    const w = montar({ ...PERICIA, assunto: null, fase: null }, 'painel');
+    expect(existe(w, 'cartao-processo-tese')).toBe(false);
+  });
+
+  it('ícone do link é decorativo (aria-hidden)', () => {
+    const icone = pegar(montar(PERICIA, 'painel'), 'cartao-processo-link').get(
+      'span'
+    );
+    expect(icone.attributes('aria-hidden')).toBe('true');
+  });
 });

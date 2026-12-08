@@ -39,6 +39,7 @@ import {
   CAMPO,
   DIVISOR_MENU,
   ESQUELETO,
+  FOCO_ANEL,
   ITEM_POP,
   MENU_FLUTUANTE,
   NAV_ICONE,
@@ -46,6 +47,7 @@ import {
   NAV_ICONE_INATIVO,
   TEXTO_META,
   TEXTO_NOME,
+  TEXTO_UI,
   TOM,
 } from '../../helpers/ui';
 
@@ -110,11 +112,11 @@ const buscando = ref(false);
 const { termo, clientes, buscou, limpar } = useBuscaClienteAdvbox(
   () => props.conversationId,
   {
-    aoFalhar: s =>
+    aoFalhar: motivo =>
       useAlert(
-        s === 'advbox_fora'
+        motivo === 'advbox_fora'
           ? t('RAMON.ANDAMENTO.ADVBOX_FORA')
-          : t('RAMON.CLIENTE_PANEL.ERRO')
+          : t('RAMON.ANDAMENTO.ERRO')
       ),
   }
 );
@@ -150,10 +152,10 @@ const processos = computed(() =>
 );
 const avisoCache = computed(() => {
   if (situacao.value !== 'ok' || !resposta.value.em_cache) return null;
-  const q = quando(resposta.value.atualizado_em, new Date());
-  if (!q) return null;
+  const momento = quando(resposta.value.atualizado_em, new Date());
+  if (!momento) return null;
   return t('RAMON.CLIENTE_PANEL.CACHE', {
-    quando: q.hoje ? q.hora : `${q.dia}, ${q.hora}`,
+    quando: momento.hoje ? momento.hora : `${momento.dia}, ${momento.hora}`,
   });
 });
 
@@ -348,11 +350,13 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
 
     <div class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6">
       <!-- conteúdo não desenhado no mockup: decisão a confirmar no print -->
-      <ContactConversations
-        v-if="aba === 'conversas' && contato.id"
-        :contact-id="contato.id"
-        :conversation-id="chat.id"
-      />
+      <template v-if="aba === 'conversas'">
+        <ContactConversations
+          v-if="contato.id"
+          :contact-id="contato.id"
+          :conversation-id="chat.id"
+        />
+      </template>
       <ArquivosRecebidos
         v-else-if="aba === 'arquivos'"
         :conversation-id="conversationId"
@@ -488,16 +492,17 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                   </div>
                 </div>
               </div>
-              <Button
+              <button
                 v-if="contato.phone_number"
+                type="button"
                 data-testid="cliente-telefone"
-                link
-                slate
-                class="!h-5 max-w-full !justify-start !font-mono !text-[13px] !leading-5 tabular-nums !text-n-slate-11 hover:!text-n-slate-12"
+                class="block h-5 max-w-full truncate rounded font-mono tabular-nums text-n-slate-11 hover:text-n-slate-12"
+                :class="[TEXTO_UI, FOCO_ANEL]"
                 :title="t('RAMON.KANBAN.CARD.COPY_PHONE')"
-                :label="formatPhoneBr(contato.phone_number)"
                 @click="copiarTelefone"
-              />
+              >
+                {{ formatPhoneBr(contato.phone_number) }}
+              </button>
             </div>
           </div>
           <p
@@ -748,6 +753,13 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
           </div>
         </EstadoVazio>
 
+        <EstadoVazio
+          v-else-if="aba === 'processos' && !processos.length"
+          data-testid="cliente-sem-processos"
+          icone="i-lucide-scale"
+          :titulo="t('RAMON.CLIENTE_PANEL.SEM_PROCESSOS')"
+        />
+
         <template v-else-if="cliente">
           <SecaoRecolhivel
             v-if="aba === 'cliente'"
@@ -810,7 +822,6 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
             </LinhaDado>
           </SecaoRecolhivel>
 
-          <!-- ponytail: sem processo a seção some; vazio próprio se o Eduardo pedir -->
           <SecaoRecolhivel
             v-if="processos.length"
             data-testid="cliente-secao-processos"
