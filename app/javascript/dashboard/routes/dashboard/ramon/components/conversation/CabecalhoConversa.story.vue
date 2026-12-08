@@ -5,7 +5,9 @@
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
+import RamonIaConversasAPI from 'dashboard/api/ramonIaConversas';
 import EtapaNoCabecalho from './EtapaNoCabecalho.vue';
+import IaDaConversa from './IaDaConversa.vue';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
@@ -105,6 +107,47 @@ const semear =
     }
     return {};
   };
+
+// Chip da IA: conversa pendente, administrador, API da leitura trocada por dado fictício.
+RamonIaConversasAPI.get = async () => ({
+  data: {
+    perfil: 'Equilibrada',
+    origem: 'tese',
+    etapa: 'Qualificação',
+    pausa: null,
+    alvo: 'tese:3',
+  },
+});
+const semearIa =
+  (abrir = false) =>
+  () => {
+    semear(2)();
+    store.commit('SET_CURRENT_USER', {
+      id: 7,
+      accounts: [{ id: 1, role: 'administrator' }],
+    });
+    // O getter de papel lê rootState.route.params.accountId (vuex-router-sync no app real).
+    if (!store.state.route)
+      store.registerModule('route', { state: { params: { accountId: 1 } } });
+    store.commit('SET_ALL_CONVERSATION', [
+      {
+        id: 101,
+        status: 'pending',
+        meta: {},
+        custom_attributes: {},
+        messages: [],
+      },
+    ]);
+    store.commit('SET_CURRENT_CHAT_WINDOW', { id: 101 });
+    if (abrir) {
+      setTimeout(
+        () =>
+          document.querySelector('[data-testid="ia-conversa-btn"]')?.click(),
+        800
+      );
+    }
+    return {};
+  };
 </script>
 
 <template>
@@ -127,6 +170,26 @@ const semear =
           class="flex h-12 w-[502px] items-center border-b border-n-weak bg-n-surface-1 px-4"
         >
           <EtapaNoCabecalho :conversation-id="101" />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="menu-ia" :init-state="semearIa(true)">
+      <div class="h-screen bg-n-background p-6">
+        <div
+          class="flex h-12 w-[502px] items-center justify-between border-b border-n-weak bg-n-surface-1 px-4"
+        >
+          <EtapaNoCabecalho :conversation-id="101" />
+          <IaDaConversa />
+        </div>
+      </div>
+    </Variant>
+    <Variant title="menu-ia-escritorio-842" :init-state="semearIa()">
+      <div class="h-screen bg-n-background p-6">
+        <div
+          class="flex h-12 w-[842px] items-center justify-between border-b border-n-weak bg-n-surface-1 px-4"
+        >
+          <EtapaNoCabecalho :conversation-id="101" />
+          <IaDaConversa escritorio so-icone />
         </div>
       </div>
     </Variant>

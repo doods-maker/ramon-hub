@@ -4,19 +4,30 @@ import { nextTick } from 'vue';
 import IaDaConversa from '../IaDaConversa.vue';
 
 const translations = {
-  'RAMON.IA_CONVERSA.BTN': ({ perfil, origem, etapa }) =>
-    `IA: ${perfil} (${origem}) · ${etapa}`,
   'RAMON.IA_CONVERSA.ORIGEM.tese': () => 'da tese',
-  'RAMON.IA_CONVERSA.PAUSADA': () => 'IA pausada',
-  'RAMON.IA_CONVERSA.RASCUNHO': () => 'Só rascunho',
-  'RAMON.IA_CONVERSA.ESTADO.IA_ETAPA': ({ etapa }) => `IA atendendo · ${etapa}`,
-  'RAMON.IA_CONVERSA.ESTADO.RASCUNHO_ETAPA': ({ etapa }) =>
-    `IA só rascunho · ${etapa}`,
-  'RAMON.IA_CONVERSA.ESTADO.PESSOA': ({ nome }) =>
-    `${nome} atendendo · IA parada`,
-  'RAMON.IA_CONVERSA.ESTADO.EQUIPE': () => 'Aguardando a equipe · IA parada',
   'RAMON.IA_CONVERSA.PERFIL': ({ perfil, origem }) =>
     `Perfil: ${perfil} (${origem})`,
+  'RAMON.IA_CONVERSA.CHIP.IA': () => 'IA atendendo',
+  'RAMON.IA_CONVERSA.CHIP.IA_ANDAMENTO': () => 'IA de andamento',
+  'RAMON.IA_CONVERSA.CHIP.IA_ANDAMENTO_TITULO': () =>
+    'IA de andamento atendendo',
+  'RAMON.IA_CONVERSA.CHIP.RASCUNHO': () => 'Só rascunho',
+  'RAMON.IA_CONVERSA.CHIP.PAUSADA': () => 'Pausada',
+  'RAMON.IA_CONVERSA.CHIP.EQUIPE': () => 'Aguardando a equipe',
+  'RAMON.IA_CONVERSA.CHIP.PESSOA_TITULO': ({ nome }) => `${nome} atendendo`,
+  'RAMON.IA_CONVERSA.CHIP.ARIA': ({ titulo }) => `${titulo}. Mudar quem atende`,
+  'RAMON.IA_CONVERSA.MENU.NOME_COMERCIAL': () => 'IA do Comercial',
+  'RAMON.IA_CONVERSA.MENU.NOME_ANDAMENTO': () => 'IA de andamento',
+  'RAMON.IA_CONVERSA.MENU.IA': () => 'IA atendendo',
+  'RAMON.IA_CONVERSA.MENU.IA_SUB': () => 'Responde sozinha',
+  'RAMON.IA_CONVERSA.MENU.RASCUNHO': () => 'Só rascunho',
+  'RAMON.IA_CONVERSA.MENU.RASCUNHO_SUB': () => 'A IA escreve',
+  'RAMON.IA_CONVERSA.MENU.PAUSAR': () => 'Pausar IA nesta conversa',
+  'RAMON.IA_CONVERSA.MENU.PAUSAR_SUB': () => 'Ela para de responder',
+  'RAMON.IA_CONVERSA.MENU.ASSUMIR': () => 'Assumir a conversa',
+  'RAMON.IA_CONVERSA.MENU.ASSUMIR_SUB': () => 'Você vira o atendente',
+  'RAMON.IA_CONVERSA.MENU.DEVOLVER': () => 'Devolver à IA',
+  'RAMON.IA_CONVERSA.MENU.PERFIL': () => 'Perfil da IA',
 };
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -49,6 +60,7 @@ const comita = ({ state }, { customAttributes }) => {
 };
 
 const montar = ({
+  props = {},
   chat = { id: 42, status: 'open', custom_attributes: { foo: 'bar' } },
   updateCustomAttributes = vi.fn(comita),
   role = 'administrator',
@@ -64,7 +76,7 @@ const montar = ({
     },
     actions: { updateCustomAttributes, toggleStatus, assignAgent },
   });
-  const wrapper = mount(IaDaConversa, { global: { plugins: [store] } });
+  const wrapper = mount(IaDaConversa, { props, global: { plugins: [store] } });
   return { wrapper, store, updateCustomAttributes, toggleStatus, assignAgent };
 };
 
@@ -84,7 +96,7 @@ describe('IaDaConversa.vue', () => {
     push.mockClear();
   });
 
-  it('conversa pendente: chip verde "IA atendendo · etapa" e o perfil no menu', async () => {
+  it('conversa pendente: chip "IA atendendo" e o perfil no menu', async () => {
     const { wrapper } = montar({
       chat: { id: 42, status: 'pending', custom_attributes: {} },
     });
@@ -92,7 +104,7 @@ describe('IaDaConversa.vue', () => {
 
     expect(get).toHaveBeenCalledWith(42);
     const btn = wrapper.find('[data-testid="ia-conversa-btn"]');
-    expect(btn.text()).toBe('IA atendendo · Qualificação');
+    expect(btn.text()).toBe('IA atendendo');
     expect(btn.attributes('data-estado')).toBe('ia');
     expect(wrapper.text()).toContain('Perfil: Equilibrada (da tese)');
     expect(wrapper.find('[data-testid="ia-conversa-devolver"]').exists()).toBe(
@@ -100,7 +112,7 @@ describe('IaDaConversa.vue', () => {
     );
   });
 
-  it('com responsável: chip azul com o nome e Devolver à IA tira o responsável e volta a pendente', async () => {
+  it('com responsável: chip com o primeiro nome e Devolver à IA tira o responsável e volta a pendente', async () => {
     const { wrapper, assignAgent, toggleStatus } = montar({
       chat: {
         id: 42,
@@ -112,7 +124,8 @@ describe('IaDaConversa.vue', () => {
     await abrir(wrapper);
 
     const btn = wrapper.find('[data-testid="ia-conversa-btn"]');
-    expect(btn.text()).toBe('Eduardo atendendo · IA parada');
+    expect(btn.text()).toBe('Eduardo');
+    expect(btn.attributes('title')).toBe('Eduardo atendendo');
     expect(btn.attributes('data-estado')).toBe('pessoa');
     await clicar(wrapper, 'devolver');
 
@@ -131,7 +144,7 @@ describe('IaDaConversa.vue', () => {
     await abrir(wrapper);
 
     expect(wrapper.find('[data-testid="ia-conversa-btn"]').text()).toBe(
-      'Aguardando a equipe · IA parada'
+      'Aguardando a equipe'
     );
     expect(wrapper.find('[data-testid="ia-conversa-devolver"]').exists()).toBe(
       true
@@ -145,7 +158,7 @@ describe('IaDaConversa.vue', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="ia-conversa-btn"]').text()).toBe(
-      'IA pausada'
+      'Pausada'
     );
   });
 
@@ -225,7 +238,7 @@ describe('IaDaConversa.vue', () => {
     });
   });
 
-  it('Ver na trilha vai para a tela com ?alvo=', async () => {
+  it('Perfil da IA vai para a tela com ?alvo=', async () => {
     const { wrapper } = montar();
     await abrir(wrapper);
     await clicar(wrapper, 'trilha');
@@ -236,7 +249,7 @@ describe('IaDaConversa.vue', () => {
     });
   });
 
-  it('Ver na trilha só para administrador', async () => {
+  it('Perfil da IA só para administrador', async () => {
     const { wrapper } = montar({ role: 'agent' });
     await abrir(wrapper);
 
@@ -251,23 +264,21 @@ describe('IaDaConversa.vue', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="ia-conversa-btn"]').text()).toBe(
-      'IA pausada'
+      'Pausada'
     );
   });
 
-  it('abrir o menu relê a etapa', async () => {
+  it('abrir o menu relê o perfil', async () => {
     const { wrapper } = montar({
       chat: { id: 42, status: 'pending', custom_attributes: {} },
     });
     await flushPromises();
-    get.mockResolvedValue({ data: { ...INFO, etapa: 'Negociação' } });
+    get.mockResolvedValue({ data: { ...INFO, perfil: 'Direta' } });
     await abrir(wrapper);
     await flushPromises();
 
     expect(get).toHaveBeenCalledTimes(2);
-    expect(wrapper.find('[data-testid="ia-conversa-btn"]').text()).toBe(
-      'IA atendendo · Negociação'
-    );
+    expect(wrapper.text()).toContain('Perfil: Direta (da tese)');
   });
 
   it('na mesma conversa o botão fica durante a releitura; trocar de conversa apaga', async () => {
@@ -314,7 +325,207 @@ describe('IaDaConversa.vue', () => {
 
     expect(get).toHaveBeenCalledTimes(2);
     expect(wrapper.find('[data-testid="ia-conversa-btn"]').text()).toBe(
-      'IA só rascunho · Qualificação'
+      'Só rascunho'
     );
+  });
+
+  const chipDe = w => w.find('[data-testid="ia-conversa-btn"]');
+
+  it('aria-label "<título>. Mudar quem atende" e title "<título>"', async () => {
+    const { wrapper } = montar({
+      chat: { id: 42, status: 'pending', custom_attributes: {} },
+    });
+    await flushPromises();
+
+    expect(chipDe(wrapper).attributes('aria-label')).toBe(
+      'IA atendendo. Mudar quem atende'
+    );
+    expect(chipDe(wrapper).attributes('title')).toBe('IA atendendo');
+  });
+
+  it('pessoa: ícone user-round, rótulo = primeiro nome, bolinha bg-n-brand', async () => {
+    const { wrapper } = montar({
+      chat: {
+        id: 42,
+        status: 'open',
+        meta: { assignee: { id: 7, name: 'Larissa Souza' } },
+        custom_attributes: {},
+      },
+    });
+    await flushPromises();
+
+    expect(chipDe(wrapper).text()).toBe('Larissa');
+    expect(chipDe(wrapper).find('.i-lucide-user-round').exists()).toBe(true);
+    expect(chipDe(wrapper).find('[data-ponto]').classes()).toContain(
+      'bg-n-brand'
+    );
+  });
+
+  it.each([
+    ['ia', { status: 'pending' }, 'i-lucide-bot', 'bg-n-ia'],
+    [
+      'rascunho',
+      { status: 'pending', custom_attributes: { ia_pausa: 'rascunho' } },
+      'i-lucide-file-pen-line',
+      'bg-[rgb(var(--ramon-atencao-texto))]',
+    ],
+    [
+      'pausada',
+      { status: 'open', custom_attributes: { ia_pausa: 'pausada' } },
+      'i-lucide-circle-pause',
+      'bg-n-slate-10',
+    ],
+    [
+      'equipe',
+      { status: 'open' },
+      'i-lucide-users',
+      'bg-[rgb(var(--ramon-perigo-texto))]',
+    ],
+  ])('estado %s: ícone e bolinha de cada um', async (_, chat, icone, ponto) => {
+    const { wrapper } = montar({
+      chat: { id: 42, custom_attributes: {}, ...chat },
+    });
+    await flushPromises();
+    expect(chipDe(wrapper).find(`.${icone}`).exists()).toBe(true);
+    expect(chipDe(wrapper).find('[data-ponto]').classes()).toContain(ponto);
+  });
+
+  it('soIcone: só ícone + bolinha, sem rótulo nem chevron', async () => {
+    const { wrapper } = montar({
+      props: { soIcone: true },
+      chat: { id: 42, status: 'pending', custom_attributes: {} },
+    });
+    await flushPromises();
+
+    expect(chipDe(wrapper).text()).toBe('');
+    expect(chipDe(wrapper).find('.i-lucide-chevron-down').exists()).toBe(false);
+    expect(chipDe(wrapper).find('[data-ponto]').exists()).toBe(true);
+    expect(chipDe(wrapper).attributes('aria-label')).toContain(
+      'Mudar quem atende'
+    );
+  });
+
+  it('escritorio: rótulo "IA de andamento" e menu com "IA de andamento"; comercial: "IA do Comercial"', async () => {
+    const chat = { id: 42, status: 'pending', custom_attributes: {} };
+    const esc = montar({ props: { escritorio: true }, chat });
+    await abrir(esc.wrapper);
+    expect(chipDe(esc.wrapper).text()).toBe('IA de andamento');
+    expect(chipDe(esc.wrapper).attributes('title')).toBe(
+      'IA de andamento atendendo'
+    );
+    expect(esc.wrapper.find('[role="menu"]').text()).toContain(
+      'IA de andamento'
+    );
+
+    const com = montar({ chat });
+    await abrir(com.wrapper);
+    expect(com.wrapper.find('[role="menu"]').text()).toContain(
+      'IA do Comercial'
+    );
+  });
+
+  it('menu: avatar da IA, nome, linha do perfil; 3 estados com explicação; o atual marcado', async () => {
+    const { wrapper } = montar({
+      chat: { id: 42, status: 'pending', custom_attributes: {} },
+    });
+    await abrir(wrapper);
+
+    const menu = wrapper.find('[role="menu"]');
+    expect(menu.classes()).toContain('w-[296px]');
+    expect(menu.find('.i-lucide-bot').exists()).toBe(true);
+    expect(menu.text()).toContain('IA do Comercial');
+    expect(menu.text()).toContain('Perfil: Equilibrada (da tese)');
+    const radios = menu.findAll('[role="menuitemradio"]');
+    expect(radios).toHaveLength(3);
+    expect(radios[0].text()).toContain('Responde sozinha');
+    expect(radios[1].text()).toContain('A IA escreve');
+    expect(radios[2].text()).toContain('Ela para de responder');
+    expect(radios.map(r => r.attributes('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+    expect(radios[0].find('.i-lucide-check').exists()).toBe(true);
+  });
+
+  it('"IA atendendo" com podeDevolver chama devolver (testid ia-conversa-devolver); com rascunho chama Voltar (ia-conversa-voltar)', async () => {
+    const a = montar({
+      chat: {
+        id: 42,
+        status: 'open',
+        custom_attributes: { ia_pausa: 'pausada' },
+      },
+    });
+    await abrir(a.wrapper);
+    await clicar(a.wrapper, 'devolver');
+    expect(a.toggleStatus).toHaveBeenCalledWith(expect.anything(), {
+      conversationId: 42,
+      status: 'pending',
+    });
+
+    const b = montar({
+      chat: {
+        id: 42,
+        status: 'pending',
+        custom_attributes: { ia_pausa: 'rascunho' },
+      },
+    });
+    await abrir(b.wrapper);
+    const voltar = b.wrapper.find('[data-testid="ia-conversa-voltar"]');
+    expect(voltar.text()).toContain('IA atendendo');
+    await clicar(b.wrapper, 'voltar');
+    expect(b.updateCustomAttributes).toHaveBeenCalledWith(expect.anything(), {
+      conversationId: 42,
+      customAttributes: {},
+    });
+  });
+
+  it('pessoa atendendo: "Assumir" vira "Devolver à IA"', async () => {
+    const { wrapper } = montar({
+      chat: {
+        id: 42,
+        status: 'open',
+        meta: { assignee: { id: 7, name: 'Eduardo' } },
+        custom_attributes: {},
+      },
+    });
+    await abrir(wrapper);
+
+    expect(wrapper.find('[data-testid="ia-conversa-assumir"]').exists()).toBe(
+      false
+    );
+    const devolver = wrapper.findAll('[data-testid="ia-conversa-devolver"]');
+    expect(devolver).toHaveLength(1);
+    expect(devolver[0].text()).toContain('Devolver à IA');
+  });
+
+  it('"Perfil da IA" só para admin e leva à tela Como a IA atende com ?alvo= (testid ia-conversa-trilha)', async () => {
+    const { wrapper } = montar();
+    await abrir(wrapper);
+    const item = wrapper.find('[data-testid="ia-conversa-trilha"]');
+    expect(item.text()).toContain('Perfil da IA');
+    await item.trigger('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'captain_como_ia_atende_index',
+      query: { alvo: 'tese:3' },
+    });
+  });
+
+  it('não mostra "Ver o que a IA anotou" (sem Memória do contato ainda)', async () => {
+    const { wrapper } = montar();
+    await abrir(wrapper);
+
+    expect(wrapper.text()).not.toContain('anotou');
+  });
+
+  it('Esc fecha o menu e aria-expanded acompanha', async () => {
+    const { wrapper } = montar();
+    await abrir(wrapper);
+    expect(chipDe(wrapper).attributes('aria-expanded')).toBe('true');
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await nextTick();
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+    expect(chipDe(wrapper).attributes('aria-expanded')).toBe('false');
   });
 });

@@ -2,13 +2,29 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { onKeyStroke } from '@vueuse/core';
+import { vOnClickOutside } from '@vueuse/components';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import RamonIaConversasAPI from 'dashboard/api/ramonIaConversas';
-import Button from 'dashboard/components-next/button/Button.vue';
-import { CARTAO, LINHA } from '../../helpers/ui';
+import AvatarIniciais from '../AvatarIniciais.vue';
+import {
+  BOTAO_CABECALHO,
+  ABERTO_SECUNDARIO,
+  MENU_FLUTUANTE,
+  ITEM_POP_ALTO,
+  DIVISOR_MENU,
+  TEXTO_UI,
+  TEXTO_META,
+} from '../../helpers/ui';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 
+const props = defineProps({
+  // degraus 900/960: só ícone + bolinha
+  soIcone: { type: Boolean, default: false },
+  // Escritório: a IA se chama "IA de andamento"
+  escritorio: { type: Boolean, default: false },
+});
 defineOptions({ name: 'IaDaConversa' });
 const { t } = useI18n();
 const store = useStore();
@@ -53,18 +69,36 @@ const alternar = () => {
   if (open.value) ler();
 };
 
-// Chip colorido por quem atende (useQuemAtende); o perfil fica no menu.
+// Chip neutro: a cor de quem atende fica só na bolinha (useQuemAtende); o perfil fica no menu.
+const primeiroNome = computed(() => (pessoa.value || '').split(' ')[0]);
 const rotulo = computed(() => {
-  const etapa = info.value?.etapa;
-  const comEtapa = chave =>
-    etapa
-      ? t(`RAMON.IA_CONVERSA.ESTADO.${chave}_ETAPA`, { etapa })
-      : t(`RAMON.IA_CONVERSA.ESTADO.${chave}`);
+  const e = estado.value;
+  if (e === 'ia')
+    return props.escritorio
+      ? t('RAMON.IA_CONVERSA.CHIP.IA_ANDAMENTO')
+      : t('RAMON.IA_CONVERSA.CHIP.IA');
+  if (e === 'rascunho') return t('RAMON.IA_CONVERSA.CHIP.RASCUNHO');
+  if (e === 'pausada') return t('RAMON.IA_CONVERSA.CHIP.PAUSADA');
+  if (e === 'equipe') return t('RAMON.IA_CONVERSA.CHIP.EQUIPE');
+  return primeiroNome.value;
+});
+const titulo = computed(() => {
   if (estado.value === 'pessoa')
-    return t('RAMON.IA_CONVERSA.ESTADO.PESSOA', { nome: pessoa.value });
-  if (estado.value === 'pausada') return t('RAMON.IA_CONVERSA.PAUSADA');
-  if (estado.value === 'equipe') return t('RAMON.IA_CONVERSA.ESTADO.EQUIPE');
-  return comEtapa(estado.value === 'rascunho' ? 'RASCUNHO' : 'IA');
+    return t('RAMON.IA_CONVERSA.CHIP.PESSOA_TITULO', { nome: pessoa.value });
+  if (estado.value === 'ia' && props.escritorio)
+    return t('RAMON.IA_CONVERSA.CHIP.IA_ANDAMENTO_TITULO');
+  return rotulo.value;
+});
+const nomeDaIa = computed(() =>
+  props.escritorio
+    ? t('RAMON.IA_CONVERSA.MENU.NOME_ANDAMENTO')
+    : t('RAMON.IA_CONVERSA.MENU.NOME_COMERCIAL')
+);
+// Marcado no menu: o servidor (Perdido) também pausa.
+const atual = computed(() => {
+  if (pausa.value === 'pausada' || info.value?.pausa === 'pausada')
+    return 'pausada';
+  return pausa.value === 'rascunho' ? 'rascunho' : 'ia';
 });
 
 const perfilLinha = computed(() => {
@@ -73,6 +107,13 @@ const perfilLinha = computed(() => {
     perfil,
     origem: t(`RAMON.IA_CONVERSA.ORIGEM.${origem}`),
   });
+});
+
+const fechar = () => {
+  open.value = false;
+};
+onKeyStroke('Escape', () => {
+  if (open.value) fechar();
 });
 
 const devolverIa = async () => {
@@ -132,6 +173,47 @@ const escolher = async (valor, { assumir = false } = {}) => {
   }
 };
 
+// Os 3 estados do menu. "IA atendendo" depende de quem segura a conversa hoje:
+// pessoa/pausa/equipe devolvem; rascunho sem responsável volta ao perfil. A linha atual só fecha o menu.
+const itens = computed(() => {
+  const ia = {
+    chave: 'ia',
+    icone: 'i-lucide-bot',
+    testid: 'ia-conversa-ia',
+    titulo: t('RAMON.IA_CONVERSA.MENU.IA'),
+    sub: t('RAMON.IA_CONVERSA.MENU.IA_SUB'),
+  };
+  if (estado.value === 'pessoa') ia.acao = devolverIa;
+  else if (podeDevolver.value) {
+    ia.acao = devolverIa;
+    ia.testid = 'ia-conversa-devolver';
+  } else if (pausa.value === 'rascunho') {
+    ia.acao = () => escolher(null);
+    ia.testid = 'ia-conversa-voltar';
+  } else ia.acao = fechar;
+  const gravarOuFechar = valor => () =>
+    atual.value === valor ? fechar() : escolher(valor);
+  return [
+    ia,
+    {
+      chave: 'rascunho',
+      icone: 'i-lucide-file-pen-line',
+      testid: 'ia-conversa-rascunho',
+      titulo: t('RAMON.IA_CONVERSA.MENU.RASCUNHO'),
+      sub: t('RAMON.IA_CONVERSA.MENU.RASCUNHO_SUB'),
+      acao: gravarOuFechar('rascunho'),
+    },
+    {
+      chave: 'pausada',
+      icone: 'i-lucide-pause',
+      testid: 'ia-conversa-pausar',
+      titulo: t('RAMON.IA_CONVERSA.MENU.PAUSAR'),
+      sub: t('RAMON.IA_CONVERSA.MENU.PAUSAR_SUB'),
+      acao: gravarOuFechar('pausada'),
+    },
+  ];
+});
+
 const verNaTrilha = () => {
   open.value = false;
   router.push({
@@ -141,85 +223,137 @@ const verNaTrilha = () => {
 };
 </script>
 
+<!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
-  <div v-if="info" class="relative">
-    <Button
+  <div v-if="info" v-on-click-outside="fechar" class="relative ml-0.5">
+    <button
+      type="button"
       data-testid="ia-conversa-btn"
-      sm
-      faded
-      :color="visual.tom"
-      :icon="visual.icone"
+      aria-haspopup="menu"
+      :aria-expanded="open"
+      :aria-label="t('RAMON.IA_CONVERSA.CHIP.ARIA', { titulo })"
+      :title="titulo"
       :data-estado="estado"
+      :class="[
+        BOTAO_CABECALHO,
+        soIcone ? '!px-[7px]' : '!px-2',
+        open && ABERTO_SECUNDARIO,
+      ]"
       @click="alternar"
     >
-      <span class="min-w-0 truncate">{{ rotulo }}</span>
-      <span class="i-lucide-chevron-down size-3.5 shrink-0" />
-    </Button>
-    <div v-if="open" class="fixed inset-0 z-40" @click="open = false" />
+      <span :class="visual.icone" class="size-4 shrink-0 text-n-slate-12" />
+      <span
+        data-ponto
+        class="size-1.5 shrink-0 rounded-full"
+        :class="visual.ponto"
+      />
+      <template v-if="!soIcone">
+        <span class="min-w-0 truncate">{{ rotulo }}</span>
+        <span class="i-lucide-chevron-down size-3 shrink-0 text-n-slate-10" />
+      </template>
+    </button>
     <div
       v-if="open"
-      class="absolute right-0 top-9 z-50 w-72 shadow-lg"
-      :class="CARTAO"
+      role="menu"
+      class="absolute right-0 top-full mt-1.5 w-[296px]"
+      :class="MENU_FLUTUANTE"
     >
-      <p class="text-xs font-medium text-n-slate-11">
-        {{ t('RAMON.IA_CONVERSA.TITULO') }}
-      </p>
-      <p class="text-xs text-n-slate-10 mb-2">{{ perfilLinha }}</p>
+      <div class="flex items-center gap-2.5 px-2 pb-2.5 pt-2">
+        <AvatarIniciais nome="IA" :tamanho="28" tipo="ia" />
+        <div class="min-w-0">
+          <span
+            class="block truncate font-semibold text-n-slate-12"
+            :class="TEXTO_UI"
+          >
+            {{ nomeDaIa }}
+          </span>
+          <span class="block truncate text-n-slate-10" :class="TEXTO_META">
+            {{ perfilLinha }}
+          </span>
+        </div>
+      </div>
+      <div :class="DIVISOR_MENU" />
       <button
-        v-if="podeDevolver"
+        v-for="item in itens"
+        :key="item.chave"
         type="button"
-        data-testid="ia-conversa-devolver"
-        :class="LINHA"
-        class="font-semibold text-n-teal-11"
-        @click="devolverIa"
+        role="menuitemradio"
+        :aria-checked="atual === item.chave"
+        :data-testid="item.testid"
+        :class="[ITEM_POP_ALTO, atual === item.chave && 'bg-n-alpha-2']"
+        @click="item.acao"
       >
-        {{ t('RAMON.IA_CONVERSA.DEVOLVER') }}
+        <span :class="item.icone" class="mt-0.5 size-4 shrink-0" />
+        <span class="min-w-0 flex-1">
+          <span class="block font-medium" :class="TEXTO_UI">
+            {{ item.titulo }}
+          </span>
+          <span
+            class="block"
+            :class="[
+              TEXTO_META,
+              atual === item.chave ? 'text-n-slate-11' : 'text-n-slate-10',
+            ]"
+          >
+            {{ item.sub }}
+          </span>
+        </span>
+        <span
+          v-if="atual === item.chave"
+          class="i-lucide-check mt-0.5 size-3.5 shrink-0 text-n-slate-12"
+        />
       </button>
-      <button
-        v-if="pausa !== 'pausada'"
-        type="button"
-        data-testid="ia-conversa-pausar"
-        :class="LINHA"
-        @click="escolher('pausada')"
-      >
-        {{ t('RAMON.IA_CONVERSA.PAUSAR') }}
-      </button>
-      <button
-        v-if="pausa !== 'rascunho'"
-        type="button"
-        data-testid="ia-conversa-rascunho"
-        :class="LINHA"
-        @click="escolher('rascunho')"
-      >
-        {{ t('RAMON.IA_CONVERSA.SO_RASCUNHO') }}
-      </button>
-      <button
-        v-if="pausa === 'rascunho' && !podeDevolver"
-        type="button"
-        data-testid="ia-conversa-voltar"
-        :class="LINHA"
-        @click="escolher(null)"
-      >
-        {{ t('RAMON.IA_CONVERSA.VOLTAR') }}
-      </button>
+      <div :class="DIVISOR_MENU" />
       <button
         v-if="estado !== 'pessoa'"
         type="button"
+        role="menuitem"
         data-testid="ia-conversa-assumir"
-        :class="LINHA"
+        class="items-center"
+        :class="ITEM_POP_ALTO"
         @click="escolher('pausada', { assumir: true })"
       >
-        {{ t('RAMON.IA_CONVERSA.ASSUMIR') }}
+        <span class="i-lucide-user-check mt-0.5 size-4 shrink-0" />
+        <span class="min-w-0 flex-1">
+          <span class="block font-medium" :class="TEXTO_UI">
+            {{ t('RAMON.IA_CONVERSA.MENU.ASSUMIR') }}
+          </span>
+          <span class="block text-n-slate-10" :class="TEXTO_META">
+            {{ t('RAMON.IA_CONVERSA.MENU.ASSUMIR_SUB') }}
+          </span>
+        </span>
       </button>
       <button
-        v-if="isAdmin"
+        v-else
         type="button"
-        data-testid="ia-conversa-trilha"
-        :class="LINHA"
-        @click="verNaTrilha"
+        role="menuitem"
+        data-testid="ia-conversa-devolver"
+        :class="ITEM_POP_ALTO"
+        @click="devolverIa"
       >
-        {{ t('RAMON.IA_CONVERSA.TRILHA') }}
+        <span class="i-lucide-bot mt-0.5 size-4 shrink-0" />
+        <span class="font-medium" :class="TEXTO_UI">
+          {{ t('RAMON.IA_CONVERSA.MENU.DEVOLVER') }}
+        </span>
       </button>
+      <template v-if="isAdmin">
+        <div :class="DIVISOR_MENU" />
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="ia-conversa-trilha"
+          :class="ITEM_POP_ALTO"
+          @click="verNaTrilha"
+        >
+          <span class="i-lucide-sliders-horizontal mt-0.5 size-4 shrink-0" />
+          <span class="font-medium" :class="TEXTO_UI">
+            {{ t('RAMON.IA_CONVERSA.MENU.PERFIL') }}
+          </span>
+          <span
+            class="i-lucide-external-link ml-auto mt-0.5 size-3.5 shrink-0 text-n-slate-10"
+          />
+        </button>
+      </template>
     </div>
   </div>
 </template>

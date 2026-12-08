@@ -2344,12 +2344,6 @@
         "padrao": "do padrão",
         "teste": "do teste"
       },
-      "PAUSADA": "IA pausada",
-      "RASCUNHO": "Só rascunho",
-      "TITULO": "IA — só nesta conversa",
-      "PAUSAR": "Pausar a IA nesta conversa",
-      "SO_RASCUNHO": "Só rascunho nesta conversa",
-      "VOLTAR": "Voltar a seguir o perfil",
       "TRILHA": "Ver na trilha",
       "ASSUMIR": "Assumir",
       "CARIMBO": "enviada pela IA ({perfil})",
@@ -2359,18 +2353,39 @@
       "PERFIL": "Perfil: {perfil} ({origem})",
       "DEVOLVER": "Devolver à IA",
       "ESTADO": {
-        "IA": "IA atendendo",
         "IA_ETAPA": "IA atendendo · {etapa}",
-        "RASCUNHO": "IA só rascunho",
         "RASCUNHO_ETAPA": "IA só rascunho · {etapa}",
-        "PESSOA": "{nome} atendendo · IA parada",
-        "EQUIPE": "Aguardando a equipe · IA parada"
+        "PESSOA": "{nome} atendendo · IA parada"
       },
       "FAIXA": {
         "ia": "IA atendendo esta conversa",
         "rascunho": "IA escrevendo só rascunhos",
         "pausada": "IA pausada nesta conversa",
         "equipe": "Ninguém atendendo · IA parada"
+      },
+      "CHIP": {
+        "IA": "IA atendendo",
+        "IA_ANDAMENTO": "IA de andamento",
+        "IA_ANDAMENTO_TITULO": "IA de andamento atendendo",
+        "RASCUNHO": "Só rascunho",
+        "PAUSADA": "Pausada",
+        "EQUIPE": "Aguardando a equipe",
+        "PESSOA_TITULO": "{nome} atendendo",
+        "ARIA": "{titulo}. Mudar quem atende"
+      },
+      "MENU": {
+        "NOME_COMERCIAL": "IA do Comercial",
+        "NOME_ANDAMENTO": "IA de andamento",
+        "IA": "IA atendendo",
+        "IA_SUB": "Responde sozinha nas conversas Pendentes",
+        "RASCUNHO": "Só rascunho",
+        "RASCUNHO_SUB": "A IA escreve; a equipe revisa e envia",
+        "PAUSAR": "Pausar IA nesta conversa",
+        "PAUSAR_SUB": "Ela para de responder até alguém devolver",
+        "ASSUMIR": "Assumir a conversa",
+        "ASSUMIR_SUB": "Você vira o atendente e a IA para",
+        "DEVOLVER": "Devolver à IA",
+        "PERFIL": "Perfil da IA"
       }
     },
     "RASCUNHO_ACOES": {
