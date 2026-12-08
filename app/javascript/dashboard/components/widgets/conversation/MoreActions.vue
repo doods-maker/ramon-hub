@@ -10,16 +10,18 @@ import EmailTranscriptModal from './EmailTranscriptModal.vue';
 import ResolveAction from '../../buttons/ResolveAction.vue';
 // FORK(ramon, visual P05): pele do cabeçalho; o ⋯ recebe o que sai da barra nos degraus
 import MenuMacros from 'dashboard/routes/dashboard/ramon/components/conversation/MenuMacros.vue';
-import SubmenuAdiar from 'dashboard/routes/dashboard/ramon/components/conversation/SubmenuAdiar.vue';
+import MenuAdiarPendente from 'dashboard/routes/dashboard/ramon/components/conversation/MenuAdiarPendente.vue';
 import {
+  acaoPrincipal,
   aparenciaDoStatus,
-  quandoAdiada,
+  textoDoStatus,
+  CMD_MUDAR_STATUS,
 } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
+import { navegarMenu } from 'dashboard/routes/dashboard/ramon/helpers/navegarMenu';
 import {
   ICONE_CABECALHO,
   MENU_FLUTUANTE,
   ITEM_POP,
-  ABERTO_SEGMENTO,
   DIVISOR_MENU,
   TEXTO_UI,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -35,8 +37,9 @@ import {
   CMD_UNMUTE_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
 
-// currentChat vem do store; `degraus` (retorno de `recolhimento`, P05) diz o que a
-// barra do cabeçalho tirou de lá e agora mora aqui. Sem ele, só os itens de hoje.
+// currentChat (status, caixa) vem do store; `degraus` (retorno de `recolhimento`,
+// P05) diz o que a barra do cabeçalho tirou de lá e agora mora aqui. Sem ele, só
+// os itens de hoje. As regras moram em helpers/cabecalho; status muda no ResolveAction.
 const props = defineProps({
   degraus: { type: Object, default: () => ({}) },
 });
@@ -49,13 +52,9 @@ const toggleEmailModal = () => {
 };
 const aberto = ref(false);
 const vista = ref('menu'); // 'menu' | 'macros'
-const submenuAberto = ref(false);
 const toggleDropdown = valor => {
   aberto.value = valor ?? !aberto.value;
-  if (!aberto.value) {
-    vista.value = 'menu';
-    submenuAberto.value = false;
-  }
+  if (!aberto.value) vista.value = 'menu';
 };
 onKeyStroke('Escape', () => {
   if (aberto.value) toggleDropdown(false);
@@ -71,42 +70,26 @@ const escritorio = computed(
     !!store.getters['inboxes/getInbox'](currentChat.value.inbox_id)
       ?.portaria_enabled
 );
-// Mesmas regras do ResolveAction: Pendente do escritório resolve; Pendente/Adiada do comercial abre.
 const itemPrincipal = computed(() => {
   if (!props.degraus.resolverNoMais) return null;
-  const s = status.value;
-  if (s === 'resolved')
-    return {
-      rotulo: t('CONVERSATION.HEADER.REOPEN_ACTION'),
-      icone: 'i-lucide-rotate-ccw',
-      evento: CMD_REOPEN_CONVERSATION,
-    };
-  if (s === 'open' || (s === 'pending' && escritorio.value))
-    return {
-      rotulo: t('CONVERSATION.HEADER.RESOLVE_ACTION'),
-      icone: 'i-lucide-circle-check',
-      evento: CMD_RESOLVE_CONVERSATION,
-    };
+  const a = acaoPrincipal(status.value, escritorio.value);
   return {
-    rotulo: t('CONVERSATION.HEADER.OPEN_ACTION'),
-    icone: 'i-lucide-circle-dot',
-    evento: CMD_REOPEN_CONVERSATION,
+    rotulo: t(a.chave),
+    icone: a.icone,
+    evento: a.resolve ? CMD_RESOLVE_CONVERSATION : CMD_REOPEN_CONVERSATION,
   };
 });
 const linhaStatus = computed(() => {
   if (!props.degraus.pilulaEMacrosNoMais) return null;
-  const s = props.degraus.status;
-  const a = aparenciaDoStatus(s, props.degraus.escritorio);
-  const quando = quandoAdiada(props.degraus.snoozedUntil);
-  let texto = t(a.chave);
-  if (s === 'snoozed')
-    texto = quando
-      ? t('RAMON.CABECALHO.STATUS.ADIADA', { quando })
-      : t('RAMON.CABECALHO.STATUS.ADIADA_SEM_DATA');
+  const a = aparenciaDoStatus(status.value, escritorio.value);
+  const { chave, params } = textoDoStatus(
+    status.value,
+    currentChat.value.snoozed_until
+  );
   return {
     icone: a.icone,
     corIcone: a.corIcone,
-    texto: t('RAMON.CABECALHO.STATUS.ARIA', { status: texto }),
+    texto: t('RAMON.CABECALHO.STATUS.ARIA', { status: t(chave, params) }),
   };
 });
 // Adiar/Pendente só existiam no ⌄ do Resolver (abertas e resolvidas).
@@ -117,18 +100,13 @@ const adiarNoMais = computed(
 const temGrupoDoDegrau = computed(
   () => !!itemPrincipal.value || !!linhaStatus.value || !!adiarNoMais.value
 );
-const emitir = evento => {
+const emitir = (evento, payload) => {
   toggleDropdown(false);
-  emitter.emit(evento);
+  if (payload) emitter.emit(evento, payload);
+  else emitter.emit(evento);
 };
-const marcarPendente = async () => {
-  toggleDropdown(false);
-  await store.dispatch('toggleStatus', {
-    conversationId: currentChat.value.id,
-    status: 'pending',
-  });
-  useAlert(t('CONVERSATION.CHANGE_STATUS'));
-};
+const mudarStatus = (novo, snoozedUntil) =>
+  emitir(CMD_MUDAR_STATUS, { status: novo, snoozedUntil });
 
 const actionMenuItems = computed(() => {
   const items = [];
@@ -211,6 +189,7 @@ onUnmounted(() => {
   <div
     v-on-click-outside="() => toggleDropdown(false)"
     class="relative flex items-center gap-1.5 actions--container"
+    @keydown="navegarMenu"
   >
     <ResolveAction
       v-show="!degraus.resolverNoMais"
@@ -218,6 +197,7 @@ onUnmounted(() => {
       :status="currentChat.status"
       :sem-menu="!!degraus.resolverSemMenu"
       :so-icone="!!degraus.resolverSoIcone"
+      @abrir-mais="toggleDropdown(true)"
     />
     <button
       type="button"
@@ -284,42 +264,12 @@ onUnmounted(() => {
             class="i-lucide-chevron-right ml-auto size-3.5 text-n-slate-10"
           />
         </button>
-        <template v-if="adiarNoMais">
-          <div class="relative">
-            <button
-              type="button"
-              role="menuitem"
-              aria-haspopup="menu"
-              data-testid="mais-adiar"
-              :aria-expanded="submenuAberto"
-              :class="[ITEM_POP, submenuAberto && ABERTO_SEGMENTO]"
-              @click="submenuAberto = !submenuAberto"
-            >
-              <span
-                class="i-lucide-alarm-clock size-4 shrink-0 text-n-slate-10"
-              />
-              <span>{{ t('RAMON.CABECALHO.RESOLVER.ADIAR') }}</span>
-              <span
-                class="i-lucide-chevron-right ml-auto size-3.5 text-n-slate-10"
-              />
-            </button>
-            <SubmenuAdiar
-              v-if="submenuAberto"
-              :conversation-id="currentChat.id"
-              @feito="toggleDropdown(false)"
-            />
-          </div>
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="mais-pendente"
-            :class="ITEM_POP"
-            @click="marcarPendente"
-          >
-            <span class="i-lucide-clock size-4 shrink-0 text-n-slate-10" />
-            <span>{{ t('RAMON.CABECALHO.RESOLVER.PENDENTE') }}</span>
-          </button>
-        </template>
+        <MenuAdiarPendente
+          v-if="adiarNoMais"
+          prefixo="mais"
+          @mudar="mudarStatus"
+          @feito="toggleDropdown(false)"
+        />
         <div
           v-if="temGrupoDoDegrau"
           data-testid="mais-divisor"

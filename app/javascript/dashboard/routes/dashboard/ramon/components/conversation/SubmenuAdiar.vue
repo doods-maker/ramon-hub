@@ -1,10 +1,9 @@
 <script setup>
 // Submenu "Adiar até" do Resolver e do ⋯: três atalhos com o horário à direita e
-// "Escolher data e hora…" (a soneca do ninja-keys). O cálculo é o do core.
+// "Escolher data e hora…" (a soneca do ninja-keys). O cálculo é o do core. Não
+// grava: emite `adiar(snoozedUntil)` e quem muda o status é o ResolveAction.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useStore } from 'dashboard/composables/store';
-import { useAlert } from 'dashboard/composables';
 import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
 import wootConstants from 'dashboard/constants/globals';
 import { rotulosAdiar } from '../../helpers/cabecalho';
@@ -16,14 +15,10 @@ import {
   TEXTO_META,
 } from '../../helpers/ui';
 
-const props = defineProps({
-  conversationId: { type: Number, required: true },
-});
-const emit = defineEmits(['feito']);
+const emit = defineEmits(['adiar', 'feito']);
 
 const { t } = useI18n();
-const store = useStore();
-const { SNOOZE_OPTIONS, STATUS_TYPE } = wootConstants;
+const { SNOOZE_OPTIONS } = wootConstants;
 
 const quando = computed(() => rotulosAdiar());
 const atalhos = computed(() => [
@@ -44,15 +39,7 @@ const atalhos = computed(() => [
   },
 ]);
 
-const adiar = async tipo => {
-  await store.dispatch('toggleStatus', {
-    conversationId: props.conversationId,
-    status: STATUS_TYPE.SNOOZED,
-    snoozedUntil: findSnoozeTime(tipo) || null,
-  });
-  useAlert(t('CONVERSATION.CHANGE_STATUS'));
-  emit('feito');
-};
+const adiar = tipo => emit('adiar', findSnoozeTime(tipo) || null);
 
 const escolher = () => {
   document.querySelector('ninja-keys')?.open({ parent: 'snooze_conversation' });

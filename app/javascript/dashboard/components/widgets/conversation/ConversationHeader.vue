@@ -127,23 +127,16 @@ const escritorio = computed(() => !!inbox.value?.portaria_enabled);
 const painelAberto = computed(() =>
   Boolean(uiSettings.value.is_contact_sidebar_open)
 );
+const status = computed(() => currentChat.value.status);
+const snoozedUntil = computed(() => currentChat.value.snoozed_until);
 const degraus = computed(() =>
   recolhimento(width.value, {
     escritorio: escritorio.value,
     painelAberto: painelAberto.value,
+    status: status.value,
   })
 );
-const status = computed(() => currentChat.value.status);
-const snoozedUntil = computed(() => currentChat.value.snoozed_until);
-const motivoNoSubtitulo = computed(
-  () => degraus.value.motivoNoSubtitulo && status.value === 'pending'
-);
-const degrausDoMais = computed(() => ({
-  ...degraus.value,
-  status: status.value,
-  snoozedUntil: snoozedUntil.value,
-  escritorio: escritorio.value,
-}));
+const SEPARADOR = '·';
 
 const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
 
@@ -255,11 +248,11 @@ const copyConversationId = async () => {
         class="flex items-center gap-1 truncate text-n-slate-10"
         :class="TEXTO_META"
       >
-        <template v-if="motivoNoSubtitulo">
+        <template v-if="degraus.motivoNoSubtitulo">
           <span class="truncate">
             {{ $t('RAMON.CABECALHO.STATUS.MOTIVO_ESCRITORIO') }}
           </span>
-          <span>·</span>
+          <span>{{ SEPARADOR }}</span>
         </template>
         <button
           type="button"
@@ -268,8 +261,8 @@ const copyConversationId = async () => {
         >
           {{ `#${chat.id}` }}
         </button>
-        <template v-if="!motivoNoSubtitulo && inbox?.name">
-          <span>·</span>
+        <template v-if="!degraus.motivoNoSubtitulo && inbox?.name">
+          <span>{{ SEPARADOR }}</span>
           <span class="truncate">{{ inbox.name }}</span>
         </template>
       </div>
@@ -287,7 +280,7 @@ const copyConversationId = async () => {
       :parent-width="width"
       class="hidden md:flex"
     />
-    <LeadFollowUpBanner :compacto="degraus.macrosSoIcone" />
+    <LeadFollowUpBanner :compacto="degraus.bannerCompacto" />
     <ConversationCallButton :inbox="inbox" :chat="currentChat" />
     <IaDaConversa
       v-if="currentChat.id"
@@ -307,7 +300,7 @@ const copyConversationId = async () => {
       :conversation-id="currentChat.id"
       :so-icone="degraus.macrosSoIcone"
     />
-    <MoreActions :conversation-id="currentChat.id" :degraus="degrausDoMais" />
+    <MoreActions :conversation-id="currentChat.id" :degraus="degraus" />
     <LeadPanelToggle :escritorio="escritorio" />
   </div>
 </template>

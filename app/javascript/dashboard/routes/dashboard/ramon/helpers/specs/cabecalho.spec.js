@@ -2,6 +2,8 @@ import {
   quandoAdiada,
   rotulosAdiar,
   aparenciaDoStatus,
+  acaoPrincipal,
+  textoDoStatus,
   recolhimento,
 } from '../cabecalho';
 
@@ -54,6 +56,48 @@ describe('cabecalho', () => {
     expect(aparenciaDoStatus('snoozed', false)).toMatchObject({
       icone: 'i-lucide-alarm-clock',
       corIcone: 'text-n-slate-10',
+    });
+  });
+});
+
+describe('acaoPrincipal e textoDoStatus (ResolveAction, ⋯ e pílula leem daqui)', () => {
+  it('acaoPrincipal: aberta e Pendente do escritório resolvem; resolvida reabre; Pendente do comercial e Adiada abrem', () => {
+    const resolver = {
+      chave: 'CONVERSATION.HEADER.RESOLVE_ACTION',
+      icone: 'i-lucide-circle-check',
+      resolve: true,
+    };
+    expect(acaoPrincipal('open', false)).toEqual(resolver);
+    expect(acaoPrincipal('pending', true)).toEqual(resolver);
+    expect(acaoPrincipal('resolved', false)).toEqual({
+      chave: 'CONVERSATION.HEADER.REOPEN_ACTION',
+      icone: 'i-lucide-rotate-ccw',
+      resolve: false,
+    });
+    const abrir = {
+      chave: 'CONVERSATION.HEADER.OPEN_ACTION',
+      icone: 'i-lucide-circle-dot',
+      resolve: false,
+    };
+    expect(acaoPrincipal('pending', false)).toEqual(abrir);
+    expect(acaoPrincipal('snoozed', true)).toEqual(abrir);
+  });
+
+  it('textoDoStatus: chave do status; Adiada leva o quando (ou sem data)', () => {
+    expect(textoDoStatus('pending', null, agora)).toEqual({
+      chave: 'RAMON.CABECALHO.STATUS.PENDENTE',
+    });
+    expect(textoDoStatus('open', null, agora)).toEqual({
+      chave: 'RAMON.CABECALHO.STATUS.ABERTA',
+    });
+    expect(
+      textoDoStatus('snoozed', new Date(2026, 11, 6, 16, 0).getTime(), agora)
+    ).toEqual({
+      chave: 'RAMON.CABECALHO.STATUS.ADIADA',
+      params: { quando: '16h' },
+    });
+    expect(textoDoStatus('snoozed', null, agora)).toEqual({
+      chave: 'RAMON.CABECALHO.STATUS.ADIADA_SEM_DATA',
     });
   });
 });
@@ -133,19 +177,37 @@ describe('recolhimento', () => {
     expect(r(419).etapaCompacta).toBe(true);
   });
 
-  it('escritório: chip sem rótulo abaixo de 960; motivo sai da pílula abaixo de 780, com painel aberto ou fechado', () => {
+  it('escritório: chip sem rótulo abaixo de 960; Pendente abaixo de 780 com o painel FECHADO leva o motivo ao subtítulo', () => {
+    const esc = { escritorio: true, status: 'pending' };
     expect(r(959, { escritorio: true }).iaSoIcone).toBe(true);
     expect(r(960, { escritorio: true }).iaSoIcone).toBe(false);
-    expect(r(779, { escritorio: true, painelAberto: false })).toMatchObject({
+    expect(r(779, { ...esc, painelAberto: false })).toMatchObject({
       motivoNoSubtitulo: true,
       subtitulo: true,
     });
-    expect(r(702, { escritorio: true, painelAberto: true })).toMatchObject({
-      motivoNoSubtitulo: true,
+    expect(r(780, { ...esc, painelAberto: false }).motivoNoSubtitulo).toBe(
+      false
+    );
+    // painel aberto (sem subtítulo): o motivo fica na pílula
+    expect(r(702, { ...esc, painelAberto: true })).toMatchObject({
+      motivoNoSubtitulo: false,
       subtitulo: false,
     });
-    expect(r(780, { escritorio: true }).motivoNoSubtitulo).toBe(false);
-    expect(r(779).motivoNoSubtitulo).toBe(false);
+    // só Pendente do escritório
+    expect(
+      r(779, { escritorio: true, status: 'open', painelAberto: false })
+        .motivoNoSubtitulo
+    ).toBe(false);
+    expect(
+      r(779, { status: 'pending', painelAberto: false }).motivoNoSubtitulo
+    ).toBe(false);
+  });
+
+  it('banner de lead parado compacto abaixo de 900 (⋯ e botão do painel nunca saem da barra)', () => {
+    expect(r(900).bannerCompacto).toBe(false);
+    expect(r(899).bannerCompacto).toBe(true);
+    expect(r(842, { painelAberto: false }).bannerCompacto).toBe(true);
+    expect(r(792, { painelAberto: false }).bannerCompacto).toBe(true);
   });
 
   it('792 com o painel fechado (print da Ligação): chip só ícone, Resolver sem ⌄ e com rótulo, pílula e Macros com rótulo', () => {
@@ -171,7 +233,11 @@ describe('recolhimento', () => {
   });
 
   it('largura 0 (sem medida): nenhum degrau', () => {
-    const tudo = r(0, { escritorio: true, painelAberto: false });
+    const tudo = r(0, {
+      escritorio: true,
+      painelAberto: false,
+      status: 'pending',
+    });
     const { subtitulo, ...degraus } = tudo;
     expect(subtitulo).toBe(true);
     expect(Object.values(degraus).every(v => v === false)).toBe(true);

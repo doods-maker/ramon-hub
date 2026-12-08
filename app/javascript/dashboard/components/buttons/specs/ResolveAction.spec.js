@@ -5,6 +5,9 @@ import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import ResolveAction from '../ResolveAction.vue';
 import ramon from 'dashboard/i18n/locale/pt_BR/ramon.json';
 import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
+import { useEmitter } from 'dashboard/composables/emitter';
+import { useAlert } from 'dashboard/composables';
+import { CMD_MUDAR_STATUS } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
 
 // RAMON.* vem do pt_BR de verdade; o resto devolve a própria chave.
 vi.mock('vue-i18n', () => ({
@@ -24,7 +27,9 @@ vi.mock('dashboard/composables/useConversationRequiredAttributes', () => ({
 }));
 
 const montar = (chat, inbox = {}, props = {}, resposta = Promise.resolve()) => {
-  const toggleStatus = vi.fn(() => resposta);
+  const toggleStatus = vi.fn(() =>
+    typeof resposta === 'function' ? resposta() : resposta
+  );
   const store = createStore({
     state: () => ({ chat }),
     getters: {
@@ -212,12 +217,52 @@ describe('ResolveAction.vue', () => {
       mapa['Alt+KeyM'].action();
       await nextTick();
       expect(wrapper.find('[role="menu"]').exists()).toBe(true);
-      // sem ⌄ (semMenu) o atalho não quebra
+    });
+
+    it('Alt+M sem o ⌄ (abaixo de 900): pede ao ⋯ que abra (abrirMais), onde Adiar/Pendente estão', () => {
+      useKeyboardEvents.mockClear();
       const sem = montar(aberta, {}, { semMenu: true });
-      expect(() =>
-        useKeyboardEvents.mock.calls.at(-1)[0]['Alt+KeyM'].action()
-      ).not.toThrow();
+      useKeyboardEvents.mock.calls.at(-1)[0]['Alt+KeyM'].action();
       expect(sem.wrapper.find('[role="menu"]').exists()).toBe(false);
+      expect(sem.wrapper.emitted('abrirMais')).toHaveLength(1);
+      // Pendente do comercial: não há Adiar/Pendente em lugar nenhum
+      const pend = montar(
+        { id: 8, inbox_id: 1, status: 'pending' },
+        {},
+        { semMenu: true }
+      );
+      useKeyboardEvents.mock.calls.at(-1)[0]['Alt+KeyM'].action();
+      expect(pend.wrapper.emitted('abrirMais')).toBeUndefined();
+    });
+
+    const mudarStatus = () =>
+      useEmitter.mock.calls.findLast(
+        ([evento]) => evento === CMD_MUDAR_STATUS
+      )[1];
+
+    it('CMD_MUDAR_STATUS (o ⋯ usa) passa pelo mesmo toggleStatus; clique duplo grava uma vez só', async () => {
+      useEmitter.mockClear();
+      const { toggleStatus } = montar(aberta, {}, {}, new Promise(() => {}));
+      mudarStatus()({ status: 'pending' });
+      mudarStatus()({ status: 'pending' });
+      expect(toggleStatus).toHaveBeenCalledTimes(1);
+      expect(toggleStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ conversationId: 7, status: 'pending' })
+      );
+    });
+
+    it('falha ao mudar o status: alerta de erro de hoje e o botão destrava', async () => {
+      useEmitter.mockClear();
+      useAlert.mockClear();
+      const { wrapper } = montar(aberta, {}, {}, () =>
+        Promise.reject(new Error('500'))
+      );
+      await mudarStatus()({ status: 'snoozed', snoozedUntil: 1 });
+      await nextTick();
+      expect(useAlert).toHaveBeenCalledWith(
+        'CONVERSATION.CHANGE_STATUS_FAILED'
+      );
+      expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
     });
 
     it('resolvida: "Reabrir" com rotate-ccw e o ⌄', () => {

@@ -3,7 +3,7 @@
 // pele: o status em si vem do pai. No Escritório, Pendente leva o motivo.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { aparenciaDoStatus, quandoAdiada } from '../../helpers/cabecalho';
+import { aparenciaDoStatus, textoDoStatus } from '../../helpers/cabecalho';
 import { PILULA_STATUS } from '../../helpers/ui';
 
 const props = defineProps({
@@ -21,11 +21,8 @@ const aparencia = computed(() =>
   aparenciaDoStatus(props.status, props.escritorio)
 );
 const texto = computed(() => {
-  if (props.status !== 'snoozed') return t(aparencia.value.chave);
-  const quando = quandoAdiada(props.snoozedUntil);
-  return quando
-    ? t('RAMON.CABECALHO.STATUS.ADIADA', { quando })
-    : t('RAMON.CABECALHO.STATUS.ADIADA_SEM_DATA');
+  const { chave, params } = textoDoStatus(props.status, props.snoozedUntil);
+  return t(chave, params);
 });
 const rotulo = computed(() =>
   t('RAMON.CABECALHO.STATUS.ARIA', { status: texto.value })

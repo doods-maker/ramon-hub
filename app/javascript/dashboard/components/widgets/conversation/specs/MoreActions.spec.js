@@ -8,6 +8,8 @@ import {
   CMD_RESOLVE_CONVERSATION,
   CMD_REOPEN_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
+import { CMD_MUDAR_STATUS } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
+import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
 
 // RAMON.* vem do pt_BR de verdade; o resto devolve a própria chave.
 vi.mock('vue-i18n', () => ({
@@ -29,6 +31,7 @@ const MenuMacrosFalso = {
 };
 const ResolveActionFalso = {
   props: ['semMenu', 'soIcone', 'conversationId', 'status'],
+  emits: ['abrirMais'],
   template: '<div data-testid="resolve-action" />',
 };
 
@@ -94,7 +97,7 @@ describe('MoreActions.vue', () => {
   });
 
   it('resolverSemMenu: entram "Adiar até…" (com o submenu) e "Marcar como pendente" antes de um divisor', async () => {
-    const wrapper = montar({}, { resolverSemMenu: true, status: 'open' });
+    const wrapper = montar({}, { resolverSemMenu: true });
     await abrir(wrapper);
     const rotulos = wrapper.findAll('[role="menuitem"]').map(i => i.text());
     expect(rotulos.slice(0, 3)).toEqual([
@@ -107,10 +110,51 @@ describe('MoreActions.vue', () => {
     expect(wrapper.find('[data-testid="submenu-adiar"]').exists()).toBe(true);
   });
 
+  it('Adiar e Pendente do ⋯ não gravam aqui: fecham o menu e pedem ao ResolveAction (CMD_MUDAR_STATUS)', async () => {
+    const emit = vi.spyOn(emitter, 'emit');
+    const wrapper = montar({}, { resolverSemMenu: true });
+    await abrir(wrapper);
+    await wrapper.find('[data-testid="mais-pendente"]').trigger('click');
+    expect(emit).toHaveBeenCalledWith(CMD_MUDAR_STATUS, {
+      status: 'pending',
+      snoozedUntil: undefined,
+    });
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+
+    await abrir(wrapper);
+    await wrapper.find('[data-testid="mais-adiar"]').trigger('click');
+    await wrapper
+      .find('[data-testid="adiar-an_hour_from_now"]')
+      .trigger('click');
+    expect(emit).toHaveBeenCalledWith(CMD_MUDAR_STATUS, {
+      status: 'snoozed',
+      snoozedUntil: findSnoozeTime('an_hour_from_now'),
+    });
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+  });
+
+  it('Alt+M sem o ⌄ (abrirMais do ResolveAction) abre o ⋯', async () => {
+    const wrapper = montar({}, { resolverSemMenu: true });
+    wrapper.findComponent(ResolveActionFalso).vm.$emit('abrirMais');
+    await nextTick();
+    expect(wrapper.find('[data-testid="mais-menu"]').exists()).toBe(true);
+  });
+
+  it('status lido da store, não do prop: Adiada mostra "Status: Adiada até …"', async () => {
+    const wrapper = montar(
+      { status: 'snoozed', snoozed_until: null },
+      { pilulaEMacrosNoMais: true }
+    );
+    await abrir(wrapper);
+    expect(wrapper.find('[data-testid="mais-status"]').text()).toBe(
+      `Status: ${ramon.RAMON.CABECALHO.STATUS.ADIADA_SEM_DATA}`
+    );
+  });
+
   it('pilulaEMacrosNoMais: linha "Status: Pendente" (só leitura) e "Macros", que troca o menu pela lista do MenuMacros', async () => {
     const wrapper = montar(
       { status: 'pending' },
-      { pilulaEMacrosNoMais: true, status: 'pending' }
+      { pilulaEMacrosNoMais: true }
     );
     await abrir(wrapper);
     const status = wrapper.find('[data-testid="mais-status"]');

@@ -15,7 +15,12 @@ import {
   CMD_RESOLVE_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
 
-import SubmenuAdiar from 'dashboard/routes/dashboard/ramon/components/conversation/SubmenuAdiar.vue';
+import MenuAdiarPendente from 'dashboard/routes/dashboard/ramon/components/conversation/MenuAdiarPendente.vue';
+import {
+  acaoPrincipal,
+  CMD_MUDAR_STATUS,
+} from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
+import { navegarMenu } from 'dashboard/routes/dashboard/ramon/helpers/navegarMenu';
 import {
   BOTAO_CABECALHO,
   BOTAO_DIVIDIDO,
@@ -30,10 +35,12 @@ import ConversationResolveAttributesModal from 'dashboard/components-next/Conver
 
 // FORK-PONTO (ramon, visual P05): pele do cabeçalho. semMenu (degrau 900) tira o
 // ⌄ (Adiar/Pendente vão para o ⋯); soIcone (degrau 640) deixa só o ícone.
+// Sem o ⌄, Alt+M emite abrirMais (o ⋯ abre). Status muda só por toggleStatus.
 const props = defineProps({
   semMenu: { type: Boolean, default: false },
   soIcone: { type: Boolean, default: false },
 });
+const emit = defineEmits(['abrirMais']);
 
 const store = useStore();
 const getters = useStoreGetters();
@@ -45,10 +52,8 @@ const isLoading = ref(false);
 const resolveAttributesModalRef = ref(null);
 
 const menuAberto = ref(false);
-const submenuAberto = ref(false);
 const fecharMenu = () => {
   menuAberto.value = false;
-  submenuAberto.value = false;
 };
 onKeyStroke('Escape', () => {
   if (menuAberto.value) fecharMenu();
@@ -56,27 +61,21 @@ onKeyStroke('Escape', () => {
 
 const currentChat = computed(() => getters.getSelectedChat.value);
 
-const isOpen = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.OPEN
-);
 const isPending = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.PENDING
-);
-const isResolved = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.RESOLVED
 );
 const isSnoozed = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
 );
 
 // FORK-PONTO (ramon): na caixa do escritório, Pendente = a IA respondeu e a Recepção confere ("Conferir andamento");
-// conferir é Resolver, num clique — sem passar por "Abrir" (decisão Eduardo 03/12).
-const resolverDireto = computed(
+// conferir é Resolver, num clique — sem passar por "Abrir" (decisão Eduardo 03/12). Regra em acaoPrincipal.
+const escritorio = computed(
   () =>
-    isPending.value &&
     !!getters['inboxes/getInbox'].value(currentChat.value.inbox_id)
       ?.portaria_enabled
 );
+const resolverDireto = computed(() => isPending.value && escritorio.value);
 
 const showAdditionalActions = computed(
   () => !isPending.value && !isSnoozed.value
@@ -101,7 +100,10 @@ const getConversationParams = () => {
   };
 };
 
-const toggleStatus = (status, snoozedUntil, customAttributes = null) => {
+// Único caminho para mudar o status (⌄, ⋯, atalhos). Clique duplo não grava
+// duas vezes; o menu fecha antes do await; falha avisa e destrava.
+const toggleStatus = async (status, snoozedUntil, customAttributes = null) => {
+  if (isLoading.value) return;
   fecharMenu();
   isLoading.value = true;
 
@@ -115,10 +117,14 @@ const toggleStatus = (status, snoozedUntil, customAttributes = null) => {
     payload.customAttributes = customAttributes;
   }
 
-  store.dispatch('toggleStatus', payload).then(() => {
+  try {
+    await store.dispatch('toggleStatus', payload);
     useAlert(t('CONVERSATION.CHANGE_STATUS'));
+  } catch (e) {
+    useAlert(t('CONVERSATION.CHANGE_STATUS_FAILED'));
+  } finally {
     isLoading.value = false;
-  });
+  }
 };
 
 const handleResolveWithAttributes = ({ attributes, context }) => {
@@ -158,26 +164,13 @@ const onCmdResolveConversation = () => {
   }
 };
 
-// Qual é o botão principal agora (rótulo, ícone e ação).
+// Qual é o botão principal agora (rótulo, ícone e ação): helpers/cabecalho.
 const principal = computed(() => {
-  if (resolverDireto.value || isOpen.value) {
-    return {
-      rotulo: t('CONVERSATION.HEADER.RESOLVE_ACTION'),
-      icone: 'i-lucide-circle-check',
-      acao: onCmdResolveConversation,
-    };
-  }
-  if (isResolved.value) {
-    return {
-      rotulo: t('CONVERSATION.HEADER.REOPEN_ACTION'),
-      icone: 'i-lucide-rotate-ccw',
-      acao: onCmdOpenConversation,
-    };
-  }
+  const a = acaoPrincipal(currentChat.value.status, escritorio.value);
   return {
-    rotulo: t('CONVERSATION.HEADER.OPEN_ACTION'),
-    icone: 'i-lucide-circle-dot',
-    acao: onCmdOpenConversation,
+    rotulo: t(a.chave),
+    icone: a.icone,
+    acao: a.resolve ? onCmdResolveConversation : onCmdOpenConversation,
   };
 });
 const iconeDoPrincipal = computed(() =>
@@ -192,7 +185,10 @@ const dividido = computed(
 
 const keyboardEvents = {
   'Alt+KeyM': {
-    action: () => arrowDownButtonRef.value?.click(),
+    action: () => {
+      if (dividido.value) arrowDownButtonRef.value?.click();
+      else if (props.semMenu && showAdditionalActions.value) emit('abrirMais');
+    },
     allowOnFocusedInput: true,
   },
   'Alt+KeyE': {
@@ -220,12 +216,16 @@ useKeyboardEvents(keyboardEvents);
 
 useEmitter(CMD_REOPEN_CONVERSATION, onCmdOpenConversation);
 useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
+useEmitter(CMD_MUDAR_STATUS, ({ status, snoozedUntil }) =>
+  toggleStatus(status, snoozedUntil)
+);
 </script>
 
 <template>
   <div
     v-on-click-outside="fecharMenu"
     class="relative flex items-center resolve-actions"
+    @keydown="navegarMenu"
   >
     <!-- Dividido "Resolver | ⌄" (aberta) ou "Reabrir | ⌄" (resolvida) -->
     <div
@@ -293,38 +293,11 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
         />
         <span>{{ principal.rotulo }}</span>
       </button>
-      <div class="relative">
-        <button
-          type="button"
-          role="menuitem"
-          aria-haspopup="menu"
-          data-testid="resolver-adiar"
-          :aria-expanded="submenuAberto"
-          :class="[ITEM_POP, submenuAberto && ABERTO_SEGMENTO]"
-          @click="submenuAberto = !submenuAberto"
-        >
-          <span class="i-lucide-alarm-clock size-4 shrink-0 text-n-slate-10" />
-          <span>{{ t('RAMON.CABECALHO.RESOLVER.ADIAR') }}</span>
-          <span
-            class="i-lucide-chevron-right ml-auto size-3.5 text-n-slate-10"
-          />
-        </button>
-        <SubmenuAdiar
-          v-if="submenuAberto"
-          :conversation-id="currentChat.id"
-          @feito="fecharMenu"
-        />
-      </div>
-      <button
-        type="button"
-        role="menuitem"
-        data-testid="resolver-pendente"
-        :class="ITEM_POP"
-        @click="toggleStatus(wootConstants.STATUS_TYPE.PENDING)"
-      >
-        <span class="i-lucide-clock size-4 shrink-0 text-n-slate-10" />
-        <span>{{ t('RAMON.CABECALHO.RESOLVER.PENDENTE') }}</span>
-      </button>
+      <MenuAdiarPendente
+        prefixo="resolver"
+        @mudar="toggleStatus"
+        @feito="fecharMenu"
+      />
     </div>
     <ConversationResolveAttributesModal
       ref="resolveAttributesModalRef"

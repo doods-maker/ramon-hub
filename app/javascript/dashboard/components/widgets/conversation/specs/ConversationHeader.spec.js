@@ -172,13 +172,24 @@ describe('ConversationHeader (P05)', () => {
     expect(achar(w, 'PilulaStatus').props('semMotivo')).toBe(true);
   });
 
-  it('escritório, painel aberto, 702 e Pendente: sem subtítulo e pílula semMotivo (só "Pendente")', () => {
+  it('escritório, painel aberto, 702 e Pendente: sem subtítulo e o motivo fica na pílula', () => {
     estado.inbox = ESC;
     h.painel.value = { is_contact_sidebar_open: true };
     h.larguraFalsa.value = 702;
     const w = montar();
     expect(w.text()).not.toContain('MOTIVO_ESCRITORIO');
-    expect(achar(w, 'PilulaStatus').props('semMotivo')).toBe(true);
+    expect(achar(w, 'PilulaStatus').props('semMotivo')).toBe(false);
+  });
+
+  it('lead parado a 842 e 792 com o painel fechado: banner compacto (⋯ e painel cabem); a 1000 com texto', () => {
+    [842, 792].forEach(l => {
+      h.larguraFalsa.value = l;
+      expect(achar(montar(), 'LeadFollowUpBanner').props('compacto')).toBe(
+        true
+      );
+    });
+    h.larguraFalsa.value = 1000;
+    expect(achar(montar(), 'LeadFollowUpBanner').props('compacto')).toBe(false);
   });
 
   it('a 502 repassa os degraus: IaDaConversa soIcone, PilulaStatus soIcone, BotaoMacros soIcone, MoreActions degraus', () => {
@@ -188,11 +199,11 @@ describe('ConversationHeader (P05)', () => {
     expect(achar(w, 'PilulaStatus').props('soIcone')).toBe(true);
     expect(achar(w, 'BotaoMacros').props('soIcone')).toBe(true);
     expect(achar(w, 'LeadFollowUpBanner').props('compacto')).toBe(true);
-    expect(achar(w, 'MoreActions').props('degraus')).toMatchObject({
-      resolverSoIcone: true,
-      status: 'pending',
-      escritorio: false,
-    });
+    // só os degraus: status e escritório o ⋯ lê da store
+    const degraus = achar(w, 'MoreActions').props('degraus');
+    expect(degraus).toMatchObject({ resolverSoIcone: true });
+    expect(degraus).not.toHaveProperty('escritorio');
+    expect(degraus).not.toHaveProperty('snoozedUntil');
   });
 
   it('a 342: EtapaNoCabecalho compacta, ⋯ presente, pílula e Macros fora da barra, MoreActions com resolverNoMais', () => {

@@ -7,7 +7,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import { CHIP, TOM } from '../../helpers/ui';
 
 defineProps({
-  // abaixo de 720: só o ícone (o texto vai no aria-label e no title)
+  // abaixo de 900 (recolhimento.bannerCompacto): só o ícone (texto no aria-label e no title)
   compacto: { type: Boolean, default: false },
 });
 
