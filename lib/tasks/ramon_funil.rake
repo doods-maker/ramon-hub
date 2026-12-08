@@ -18,5 +18,14 @@ namespace :ramon do
         puts "#{s.position}. #{s.name} (#{s.label}) #{'ganho' if s.is_won}#{'perdido' if s.is_lost}"
       end
     end
+
+    desc 'Cria a etapa Assinatura logo depois de Proposta (idempotente). Uso: rake "ramon:funil:etapa_assinatura[account_id,nome_cliente]"'
+    task :etapa_assinatura, [:account_id, :nome_cliente] => :environment do |_task, args|
+      account = Account.find(args[:account_id].presence || raise(ArgumentError, 'informe o account_id'))
+      Ramon::EtapaAssinatura.criar!(account, nome_cliente: args[:nome_cliente].presence)
+      account.lead_stages.reload.each do |s|
+        puts "#{s.position}. #{s.name} (#{s.label}) #{s.color} #{'ganho' if s.is_won}#{'perdido' if s.is_lost}"
+      end
+    end
   end
 end

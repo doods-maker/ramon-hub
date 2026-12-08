@@ -1,10 +1,12 @@
 class Leads::SeedDefaultConfigService
+  # ponytail: nomes e as outras cores da 5.5 vivem no banco (E1); o seed só não deixa Assinatura e Reunião com a mesma cor.
   STAGES = [
     { name: 'Novo', label: 'fase-novo', color: '#6b7280', is_won: false, is_lost: false },
     { name: 'Qualificação', label: 'fase-qualificacao', color: '#3b82f6', is_won: false, is_lost: false },
-    { name: 'Reunião agendada', label: 'fase-reuniao-agendada', color: '#8b5cf6', is_won: false, is_lost: false },
-    { name: 'Reunião realizada', label: 'fase-reuniao-realizada', color: '#06b6d4', is_won: false, is_lost: false },
+    { name: 'Reunião agendada', label: 'fase-reuniao-agendada', color: '#6366f1', is_won: false, is_lost: false },
+    { name: 'Reunião realizada', label: 'fase-reuniao-realizada', color: '#6366f1', is_won: false, is_lost: false },
     { name: 'Negociação', label: 'fase-negociacao', color: '#f59e0b', is_won: false, is_lost: false },
+    { name: 'Assinatura', label: 'fase-assinatura', color: '#8b5cf6', is_won: false, is_lost: false },
     { name: 'Última chance', label: 'fase-ultima-chance', color: '#ef4444', is_won: false, is_lost: false },
     { name: 'Fechado', label: 'fase-fechado', color: '#22c55e', is_won: true, is_lost: false },
     { name: 'Perdido', label: 'fase-perdido', color: '#71717a', is_won: false, is_lost: true }
@@ -13,7 +15,8 @@ class Leads::SeedDefaultConfigService
   # [probability, stalled_after_days] por etapa — mesmos valores da migração AddCadenceToRamonCrm.
   STAGE_CADENCE = {
     'Novo' => [10, 2], 'Qualificação' => [20, 3], 'Reunião agendada' => [40, nil],
-    'Reunião realizada' => [60, 5], 'Negociação' => [75, 5], 'Última chance' => [50, 7],
+    'Reunião realizada' => [60, 5], 'Negociação' => [75, 5], 'Assinatura' => [75, 5],
+    'Última chance' => [50, 7],
     'Fechado' => [100, nil], 'Perdido' => [0, nil]
   }.freeze
 
