@@ -52,11 +52,19 @@ describe('clienteAdvbox', () => {
     }));
   it.each([
     ['2027-01-12 09:00:00', { data: '12/01/2027', hora: '9h' }],
+    ['2027-01-12T09:00:00', { data: '12/01/2027', hora: '9h' }],
     ['2027-01-12 14:30:00', { data: '12/01/2027', hora: '14h30' }],
     ['2027-01-12 00:00:00', { data: '12/01/2027', hora: null }],
     ['2027-01-12', { data: '12/01/2027', hora: null }],
   ])('compromisso %s', (valor, esperado) =>
     expect(dataHoraCompromisso(valor)).toEqual(esperado)
+  );
+  it.each([[null], [undefined], [''], ['lixo']])(
+    'entrada inválida (%s) volta null, sem lançar',
+    valor => {
+      expect(quando(valor, AGORA)).toBeNull();
+      expect(dataHoraCompromisso(valor)).toBeNull();
+    }
   );
   it.each([
     ['ROSÂNGELA BECKER', 'Rosângela Becker'],

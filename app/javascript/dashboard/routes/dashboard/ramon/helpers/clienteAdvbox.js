@@ -29,8 +29,15 @@ export const diaMesAno = dia =>
 
 export const mesAno = dia => (dia ? diaMesAno(dia).slice(3) : null);
 
+// Vazio, nulo ou ilegível: null (Invalid Date lançaria RangeError no Intl).
+const lerPartes = valor => {
+  const d = valor ? lerData(valor) : null;
+  return d && !Number.isNaN(d.getTime()) ? partes(d) : null;
+};
+
 export const quando = (valor, agora) => {
-  const p = partes(lerData(valor));
+  const p = lerPartes(valor);
+  if (!p) return null;
   const a = partes(agora);
   const dia = `${p.day}/${p.month}`;
   return {
@@ -41,7 +48,8 @@ export const quando = (valor, agora) => {
 };
 
 export const dataHoraCompromisso = valor => {
-  const p = partes(lerData(valor));
+  const p = lerPartes(valor);
+  if (!p) return null;
   const data = `${p.day}/${p.month}/${p.year}`;
   if (SOLO.test(valor) || (p.hour === '00' && p.minute === '00')) {
     return { data, hora: null };
