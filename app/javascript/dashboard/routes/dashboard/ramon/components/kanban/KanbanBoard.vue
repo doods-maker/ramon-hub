@@ -177,7 +177,8 @@ const movimento = ref({ id: null, leadStageId: null, position: undefined });
 // Caminho de hoje para troca direta: `leads/move`, desfazer só ao trocar de coluna.
 const salvarDireto = async () => {
   const { id, leadStageId, position } = movimento.value;
-  const lead = findLead(id);
+  // Lead da Fila do dia pode não estar no store do quadro: usa o do pedido.
+  const lead = findLead(id) ?? movimento.value.lead;
   // Guarda a origem ANTES de persistir, para o desfazer do toast.
   const previous = {
     leadStageId: lead?.lead_stage_id,
@@ -207,6 +208,7 @@ const salvarDireto = async () => {
         }),
     });
   }
+  if (filaAberta.value) loadFila(); // eslint-disable-line no-use-before-define
   return true;
 };
 
@@ -232,14 +234,15 @@ const salvar = async ({ ids, destino, extra }) => {
     useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
     return false;
   }
+  if (filaAberta.value) loadFila(); // eslint-disable-line no-use-before-define
   return true;
 };
 
 const troca = useTrocaEtapa({ salvar, salvarDireto });
 
-const onMove = ({ id, leadStageId, newIndex }) => {
-  movimento.value = { id, leadStageId, position: newIndex };
-  return troca.trocar([findLead(id) ?? { id }], findStage(leadStageId));
+const onMove = ({ id, leadStageId, newIndex, lead }) => {
+  movimento.value = { id, leadStageId, position: newIndex, lead };
+  return troca.trocar([findLead(id) ?? lead ?? { id }], findStage(leadStageId));
 };
 
 const cancelarTroca = () => {
@@ -790,6 +793,7 @@ const exportCsv = () => {
         @open-conversation="onOpenConversation"
         @open-lead="onOpenLead"
         @open-dossie="onOpenDossie"
+        @move="onMove"
       />
     </div>
     <!-- min-h-0 permite a faixa encolher dentro do flex pai; sem isso a coluna
@@ -871,6 +875,16 @@ const exportCsv = () => {
       @open-dossie="onOpenDossie"
       @toggle-select="onToggleSelect"
     />
+    <FunilSemResultado
+      v-else-if="semResultado"
+      class="mx-auto mt-24 w-[400px]"
+      :total="totalSemFiltro"
+      :filters="filters"
+      :quadro="quadro"
+      @update="onFilterUpdate"
+      @remover-quadro="quadro = null"
+      @limpar="limparFiltros"
+    />
     <LeadListView
       v-else
       :leads="allLeads"
@@ -878,6 +892,9 @@ const exportCsv = () => {
       :selected-lead-ids="selectedIds"
       @open-lead="onOpenLead"
       @toggle-select="onToggleSelect"
+      @open-conversation="onOpenConversation"
+      @select-many="ids => store.dispatch('leads/selectMany', ids)"
+      @clear-selection="store.dispatch('leads/clearSelection')"
     />
     <BulkActionsBar v-if="selectedIds.length" :suspend-esc="anyModalOpen()" />
     <LeadDrawer @open-conversation="onOpenConversation" />

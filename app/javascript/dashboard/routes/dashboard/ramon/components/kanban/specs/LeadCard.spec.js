@@ -1,10 +1,21 @@
-import { shallowMount } from '@vue/test-utils';
+import { shallowMount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import i18nMessages from 'dashboard/i18n';
 import LeadCard from '../LeadCard.vue';
 import AvatarIniciais from '../../AvatarIniciais.vue';
 import MiniEsteira from '../../lead/MiniEsteira.vue';
-import { FILETE_RISCO, SOMBRA_XS, ANEL } from '../../../helpers/ui';
+import AcoesDoCartao from '../AcoesDoCartao.vue';
+import { useAlert } from 'dashboard/composables';
+import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { FILETE_RISCO, SOMBRA_XS, ANEL, FOCO_ANEL } from '../../../helpers/ui';
+
+vi.mock('dashboard/composables', async importOriginal => ({
+  ...(await importOriginal()),
+  useAlert: vi.fn(),
+}));
+vi.mock('shared/helpers/clipboard', () => ({
+  copyTextToClipboard: vi.fn(),
+}));
 
 const lead = {
   id: 10,
@@ -26,27 +37,28 @@ const STAGES = [
 ];
 
 // A i18n global do vitest é `en`: o cartão fala PT, então monta com pt_BR.
-const mountCard = (props = {}, { stages } = {}) =>
+const mountCard = (props = {}, { stages, store } = {}) =>
   shallowMount(LeadCard, {
     props: { lead, ...props },
     global: {
+      stubs: { PilulaSla: false },
       plugins: [
         createI18n({
           legacy: false,
           locale: 'pt_BR',
           messages: i18nMessages,
         }),
-        ...(stages
-          ? [
-              {
-                install: app => {
-                  app.config.globalProperties.$store = {
-                    getters: { 'leadConfig/getStages': stages },
-                  };
-                },
+        // sem store próprio, vai o mínimo (o cartão lê getCurrentRole)
+        {
+          install: app => {
+            app.config.globalProperties.$store = store ?? {
+              getters: {
+                'leadConfig/getStages': stages ?? [],
+                getCurrentRole: 'agent',
               },
-            ]
-          : []),
+            };
+          },
+        },
       ],
     },
   });
@@ -293,6 +305,12 @@ describe('LeadCard.vue', () => {
       );
     });
 
+    it('Enter no checkbox não abre o lead', async () => {
+      const w = mountCard({ selectable: true });
+      await byId(w, 'select-toggle').trigger('keydown.enter');
+      expect(w.emitted('openLead')).toBeFalsy();
+    });
+
     it('emite toggleSelect sem abrir o lead; marcado = bg-n-brand', async () => {
       const w = mountCard({ selectable: true, selected: true });
       expect(byId(w, 'select-toggle').classes()).toContain('bg-n-brand');
@@ -455,5 +473,187 @@ describe('LeadCard.vue', () => {
     mountCard();
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  describe('barra de ações (P13)', () => {
+    const barra = w => w.findComponent(AcoesDoCartao);
+    const fakeStore = (role = 'administrator') => ({
+      getters: {
+        'leadConfig/getStages': STAGES,
+        'agents/getAgents': [{ id: 7, name: 'Gabriela' }],
+        getCurrentRole: role,
+      },
+      dispatch: vi.fn().mockResolvedValue({}),
+    });
+
+    beforeEach(() => vi.clearAllMocks());
+
+    it('renderiza a barra e repassa move { id, leadStageId, newIndex: 0, lead }', () => {
+      const w = mountCard();
+      const payload = { id: 10, leadStageId: 2, newIndex: 0, lead };
+      barra(w).vm.$emit('move', payload);
+      expect(w.emitted('move')[0][0]).toEqual(payload);
+    });
+
+    it('openConversation e openDossie da barra chegam ao pai', () => {
+      const w = mountCard();
+      barra(w).vm.$emit('openConversation', 99);
+      barra(w).vm.$emit('openDossie', lead);
+      expect(w.emitted('openConversation')[0]).toEqual([99]);
+      expect(w.emitted('openDossie')[0]).toEqual([lead]);
+    });
+
+    it('com menu aberto: barra e checkbox à vista, borda forte e pe-[84px]', async () => {
+      const w = mountCard({ selectable: true });
+      await barra(w).vm.$emit('menuChange', true);
+      expect(w.classes()).toContain('!border-n-strong');
+      expect(byId(w, 'select-toggle').classes()).toContain('grid');
+      expect(byId(w, 'select-toggle').classes()).not.toContain('hidden');
+      expect(w.findComponent(AvatarIniciais).classes()).toContain('invisible');
+      expect(byId(w, 'card-actions-wrap').classes()).toContain('!flex');
+      expect(byId(w, 'card-title-col').classes()).toContain('pe-[84px]');
+      await barra(w).vm.$emit('menuChange', false);
+      expect(w.classes()).not.toContain('!border-n-strong');
+      expect(byId(w, 'card-actions-wrap').classes()).not.toContain('!flex');
+    });
+
+    it('sem menu aberto: barra e pe-[84px] só no group-hover/group-has-[:focus-visible]', () => {
+      const w = mountCard();
+      const wrap = byId(w, 'card-actions-wrap');
+      expect(wrap.classes()).toEqual(
+        expect.arrayContaining([
+          'hidden',
+          'group-hover:flex',
+          'group-has-[:focus-visible]:flex',
+          'group-focus-visible:flex',
+        ])
+      );
+      expect(wrap.classes()).toContain('[.ramon-drag-lift_&]:!hidden');
+      const col = byId(w, 'card-title-col').classes();
+      expect(col).toEqual(
+        expect.arrayContaining([
+          'group-hover:pe-[84px]',
+          'group-has-[:focus-visible]:pe-[84px]',
+          'group-focus-visible:pe-[84px]',
+        ])
+      );
+      expect(col).not.toContain('pe-[84px]');
+      // :has() não casa a própria raiz focável (Tab/j-k): precisa do focus-visible do grupo
+      const box = byId(mountCard({ selectable: true }), 'select-toggle');
+      expect(box.classes()).toContain('group-focus-visible:grid');
+    });
+
+    it('checkbox do P12: forçado com lote ou selected; não selectable = sem checkbox', () => {
+      expect(
+        byId(
+          mountCard({ selectable: true, selected: true }),
+          'select-toggle'
+        ).classes()
+      ).toContain('grid');
+      expect(
+        byId(
+          mountCard({ selectable: true, lote: true }),
+          'select-toggle'
+        ).classes()
+      ).toContain('grid');
+      expect(byId(mountCard({ lote: true }), 'select-toggle').exists()).toBe(
+        false
+      );
+    });
+
+    it('assign despacha leads/update com sdr_id e avisa "SDR atualizado"', async () => {
+      const store = fakeStore();
+      const w = mountCard({}, { store });
+      await barra(w).vm.$emit('assign', 7);
+      await Promise.resolve();
+      expect(store.dispatch).toHaveBeenCalledWith('leads/update', {
+        id: 10,
+        sdr_id: 7,
+      });
+      expect(useAlert).toHaveBeenCalledWith('SDR atualizado');
+    });
+
+    it('assign com falha avisa o erro de salvar', async () => {
+      const store = fakeStore();
+      store.dispatch.mockRejectedValue(new Error('x'));
+      const w = mountCard({}, { store });
+      await barra(w).vm.$emit('assign', 7);
+      await flushPromises();
+      expect(useAlert).toHaveBeenCalledWith(
+        expect.stringContaining('Não foi possível salvar')
+      );
+    });
+
+    it('copyPhone copia o contact_phone e avisa "Telefone copiado"', async () => {
+      copyTextToClipboard.mockResolvedValue();
+      const w = mountCard({
+        lead: { ...lead, contact_phone: '+5548999990000' },
+      });
+      await barra(w).vm.$emit('copyPhone');
+      await flushPromises();
+      expect(copyTextToClipboard).toHaveBeenCalledWith('+5548999990000');
+      expect(useAlert).toHaveBeenCalledWith('Telefone copiado');
+    });
+
+    it('copyPhone com falha avisa que não copiou', async () => {
+      copyTextToClipboard.mockRejectedValue(new Error('x'));
+      const w = mountCard({ lead: { ...lead, contact_phone: '1' } });
+      await barra(w).vm.$emit('copyPhone');
+      await flushPromises();
+      expect(useAlert).toHaveBeenCalledWith(
+        'Não foi possível copiar — tente de novo'
+      );
+    });
+
+    it('schedule cria a tarefa de follow-up e avisa', async () => {
+      const store = fakeStore();
+      const w = mountCard({}, { store });
+      await barra(w).vm.$emit('schedule', { dueAt: 'D', title: 'T' });
+      await flushPromises();
+      expect(store.dispatch).toHaveBeenCalledWith('leadTasks/create', {
+        leadId: 10,
+        title: 'T',
+        kind: 'follow_up',
+        dueAt: 'D',
+      });
+      expect(useAlert).toHaveBeenCalledWith('Follow-up agendado');
+    });
+
+    it('pode-atribuir só para administrador; agente não', () => {
+      expect(
+        barra(mountCard({}, { store: fakeStore('administrator') })).props(
+          'podeAtribuir'
+        )
+      ).toBe(true);
+      expect(
+        barra(mountCard({}, { store: fakeStore('agent') })).props(
+          'podeAtribuir'
+        )
+      ).toBe(false);
+      expect(
+        barra(mountCard({}, { store: fakeStore() })).props('agents')
+      ).toEqual([{ id: 7, name: 'Gabriela' }]);
+    });
+
+    it('sla-estourado vem do estadoSla', () => {
+      const estourado = {
+        ...lead,
+        sla: { due_at: new Date(Date.now() - 2 * HORA).toISOString() },
+      };
+      expect(barra(mountCard({ lead: estourado })).props('slaEstourado')).toBe(
+        true
+      );
+      expect(barra(mountCard()).props('slaEstourado')).toBe(false);
+    });
+
+    it('raiz focável: tabindex, testid, data-lead-id, FOCO_ANEL; Enter abre o lead', async () => {
+      const w = mountCard();
+      expect(w.attributes('tabindex')).toBe('0');
+      expect(w.attributes('data-testid')).toBe('lead-card');
+      expect(w.attributes('data-lead-id')).toBe('10');
+      expect(w.classes()).toEqual(expect.arrayContaining(FOCO_ANEL.split(' ')));
+      await w.trigger('keydown.enter');
+      expect(w.emitted('openLead')[0][0]).toEqual(lead);
+    });
   });
 });

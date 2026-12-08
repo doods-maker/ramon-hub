@@ -4,9 +4,14 @@ import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { BOTAO_COMPACTO, CAMPO, LINHA, MENU, SECAO } from '../../helpers/ui';
+import { posicaoDoMenu } from '../../helpers/menuFixo';
 
-const props = defineProps({ label: { type: String, default: '' } });
-const emit = defineEmits(['schedule']);
+const props = defineProps({
+  label: { type: String, default: '' },
+  // sem o sino: quem usa abre o menu por fora, com abrirEm(rect)
+  semGatilho: { type: Boolean, default: false },
+});
+const emit = defineEmits(['schedule', 'close']);
 const { t } = useI18n();
 
 const open = ref(false);
@@ -16,8 +21,7 @@ const customDate = ref('');
 
 // O menu é teleportado pro body com position:fixed — a lista de cards da
 // coluna tem overflow-y-auto e cortaria um dropdown absolute dentro do card.
-const MENU_WIDTH = 224; // w-56
-const MENU_HEIGHT = 300; // estimativa p/ decidir abrir pra cima
+const TAMANHO = { largura: 224, altura: 300 }; // w-56; altura estimada
 const pos = ref({ top: 0, left: 0 });
 
 // Piso do datetime-local: agora, em horário local (YYYY-MM-DDTHH:mm) —
@@ -29,9 +33,11 @@ const localNow = () =>
 const minDate = ref(localNow());
 
 const close = () => {
+  const estavaAberto = open.value;
   open.value = false;
   title.value = '';
   customDate.value = '';
+  if (estavaAberto) emit('close');
 };
 
 const onDocKeydown = e => {
@@ -51,21 +57,18 @@ const unbindGlobal = () => {
   window.removeEventListener('resize', onAnyScroll);
 };
 
-const toggle = () => {
-  if (open.value) {
-    close();
-    return;
-  }
-  const rect = bellRef.value.getBoundingClientRect();
-  let top = rect.bottom + 4;
-  if (top + MENU_HEIGHT > window.innerHeight) {
-    top = Math.max(8, rect.top - 4 - MENU_HEIGHT);
-  }
-  const left = Math.max(8, rect.right - MENU_WIDTH);
-  pos.value = { top, left };
+// rect = retângulo âncora (o sino, ou o botão que abre o menu por fora).
+const abrirEm = rect => {
+  pos.value = posicaoDoMenu(rect, TAMANHO);
   minDate.value = localNow();
   open.value = true;
 };
+
+const toggle = () => {
+  if (open.value) close();
+  else abrirEm(bellRef.value.getBoundingClientRect());
+};
+defineExpose({ abrirEm });
 
 // listeners globais acompanham o estado aberto/fechado
 watch(open, isOpen => {
@@ -100,7 +103,7 @@ const confirmCustom = () => {
 <template>
   <div class="relative" @click.stop>
     <!-- ref no wrapper: o Button é componente, o clique-fora precisa de elemento -->
-    <span ref="bellRef" class="inline-flex">
+    <span v-if="!semGatilho" ref="bellRef" class="inline-flex">
       <Button
         data-testid="task-bell-toggle"
         :class="props.label ? BOTAO_COMPACTO : ''"

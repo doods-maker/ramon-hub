@@ -374,6 +374,7 @@ const toggleCollapsed = () => {
             @open-conversation="id => emit('openConversation', id)"
             @open-lead="lead => emit('openLead', lead)"
             @open-dossie="lead => emit('openDossie', lead)"
+            @move="payload => emit('move', payload)"
             @toggle-select="lead => emit('toggleSelect', lead)"
           />
         </div>

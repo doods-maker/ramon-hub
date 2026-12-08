@@ -2,111 +2,320 @@ import { mount } from '@vue/test-utils';
 import LeadListView from '../LeadListView.vue';
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key }),
+  useI18n: () => ({ t: (key, p) => (p ? `${key} ${JSON.stringify(p)}` : key) }),
 }));
 
 const stages = [
-  { id: 1, name: 'Novo', color: '#a00' },
+  { id: 1, name: 'Novo', color: '#a00', stalled_after_days: 5 },
   { id: 2, name: 'Triagem', color: '#0a0' },
 ];
+
+const diasAtras = n => new Date(Date.now() - n * 86400000).toISOString();
+const emDias = n => new Date(Date.now() + n * 86400000).toISOString();
 
 const leads = [
   {
     id: 10,
     name: 'Bia',
     lead_stage_id: 1,
-    value: 100,
+    position: 1,
+    value: 4800,
     sdr_name: 'Edu',
     closer_name: 'Ramon',
-    thesis_name: 'B31',
-    contact_phone: '+554899',
+    thesis_name: 'Auxílio-acidente',
+    conversation_id: 77,
+    stage_entered_at: diasAtras(3),
+    next_task_due_at: emDias(2),
+    next_task_title: 'Retomar',
   },
   {
     id: 11,
     name: 'Ana',
     lead_stage_id: 2,
-    value: 300,
+    position: 1,
+    value: null,
     sdr_name: null,
     thesis_name: null,
-    contact_phone: null,
+    stage_entered_at: new Date().toISOString(),
+  },
+  {
+    id: 12,
+    name: 'Caio',
+    lead_stage_id: 1,
+    position: 0,
+    value: 300,
+    sdr_name: 'Edu',
+    closer_name: null,
+    stage_entered_at: diasAtras(9),
+    next_task_due_at: diasAtras(1),
+    next_task_title: 'Ligar',
+    sla: { due_at: diasAtras(1), replied_at: null },
+    stalled: true,
   },
 ];
 
 const mountList = (props = {}) =>
   mount(LeadListView, {
     props: { leads, stages, selectedLeadIds: [11], ...props },
-    global: { mocks: { $t: k => k } },
+    global: { mocks: { $t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k) } },
   });
 
+const rows = w => w.findAll('[data-testid="list-row"]');
+const nomes = w => rows(w).map(r => r.find('[data-testid="list-nome"]').text());
+const sort = (w, k) => w.find(`[data-testid="list-sort-${k}"]`);
+
 describe('LeadListView', () => {
-  it('renderiza uma linha por lead, ordenada por nome', () => {
-    const wrapper = mountList();
-    const rows = wrapper.findAll('[data-testid="list-row"]');
-    expect(rows).toHaveLength(2);
-    expect(rows[0].text()).toContain('Ana');
-    expect(rows[1].text()).toContain('Bia');
+  it('ordena por Etapa ↑ (ordem do quadro) por padrão, com aria-sort ascending no th da Etapa', () => {
+    const w = mountList();
+    // etapa 1: position 0 (Caio) antes de position 1 (Bia); etapa 2: Ana
+    expect(nomes(w)).toEqual(['Caio', 'Bia', 'Ana']);
+    expect(
+      sort(w, 'stage').element.closest('th').getAttribute('aria-sort')
+    ).toBe('ascending');
+    expect(
+      sort(w, 'value').element.closest('th').getAttribute('aria-sort')
+    ).toBe('none');
+  });
+
+  it('colunas na ordem e larguras do mockup: 40, 240, 139, auto, 96, 156, 196, 80, 44; tabela com min-w-[1051px]', () => {
+    const w = mountList();
+    const cols = w.findAll('col').map(c => c.classes().join(' '));
+    expect(cols).toEqual([
+      'w-10',
+      'w-60',
+      'w-[139px]',
+      '',
+      'w-24',
+      'w-[156px]',
+      'w-[196px]',
+      'w-20',
+      'w-11',
+    ]);
+    expect(w.find('table').classes()).toContain('min-w-[1051px]');
   });
 
   it('ordena por valor ao clicar no header (asc, depois desc)', async () => {
-    const wrapper = mountList();
-    await wrapper.find('[data-testid="list-sort-value"]').trigger('click');
-    let rows = wrapper.findAll('[data-testid="list-row"]');
-    expect(rows[0].text()).toContain('Bia');
+    const w = mountList();
+    await sort(w, 'value').trigger('click');
+    expect(nomes(w)[0]).toBe('Ana'); // sem valor = 0
+    await sort(w, 'value').trigger('click');
+    expect(nomes(w)[0]).toBe('Bia');
+  });
 
-    await wrapper.find('[data-testid="list-sort-value"]').trigger('click');
-    rows = wrapper.findAll('[data-testid="list-row"]');
-    expect(rows[0].text()).toContain('Ana');
+  it('não existem colunas SDR, Closer e Telefone; o texto da linha não tem o telefone', () => {
+    const w = mountList({
+      leads: [{ ...leads[0], contact_phone: '+554899' }],
+    });
+    ['sdr', 'closer', 'phone'].forEach(k =>
+      expect(sort(w, k).exists()).toBe(false)
+    );
+    expect(sort(w, 'responsavel').exists()).toBe(true);
+    expect(rows(w)[0].text()).not.toContain('+554899');
+  });
+
+  it('Responsável é um só (Closer, senão SDR, senão IA)', () => {
+    const w = mountList();
+    const resp = r =>
+      r.find('[data-testid="list-responsavel"] .truncate').text();
+    // Caio: SDR Edu; Bia: Closer Ramon; Ana: IA
+    expect(rows(w).map(resp)).toEqual(['Edu', 'Ramon', 'RAMON.KANBAN.LIST.IA']);
+  });
+
+  it('Responsável IA: avatar tipo ia + "IA"; pessoa: avatar 20 + nome', () => {
+    const w = mountList();
+    const avatares = r =>
+      r.find('[data-testid="list-responsavel"]').findComponent({
+        name: 'AvatarIniciais',
+      });
+    const [caio, , ana] = rows(w);
+    expect(avatares(ana).props('tipo')).toBe('ia');
+    expect(avatares(ana).props('tamanho')).toBe(20);
+    expect(avatares(caio).props('tipo')).toBe('pessoa');
+    expect(avatares(caio).props('tamanho')).toBe(20);
+  });
+
+  it('Valor: mono à direita sem centavos ("R$ 4.800"); sem valor = "Sem valor", nunca "—" nem n-blue-11', () => {
+    const w = mountList();
+    const valores = w.findAll('[data-testid="list-value"]');
+    // Caio 300, Bia 4800, Ana sem valor
+    expect(valores[1].text().replace(/\s/g, ' ')).toBe('R$ 4.800');
+    expect(valores[1].classes()).toEqual(
+      expect.arrayContaining(['font-mono', 'text-right', 'text-n-slate-12'])
+    );
+    expect(valores[2].text()).toBe('RAMON.KANBAN.CARD.SEM_VALOR');
+    expect(valores[2].html()).not.toContain('n-blue-11');
+    expect(valores[2].text()).not.toContain('—');
+  });
+
+  it('próximo passo atrasado em perigo-texto com "· atrasado"; sem tarefa, "Sem próximo passo"', () => {
+    const w = mountList();
+    const passos = w.findAll('[data-testid="list-passo"]');
+    // Caio atrasado, Bia futuro, Ana vazio
+    expect(passos[0].text()).toContain('PASSO_ATRASADO');
+    expect(passos[0].classes()).toContain(
+      'text-[rgb(var(--ramon-perigo-texto))]'
+    );
+    expect(passos[1].classes()).not.toContain(
+      'text-[rgb(var(--ramon-perigo-texto))]'
+    );
+    expect(passos[2].text()).toBe('RAMON.KANBAN.CARD.SEM_PROXIMO_PASSO');
+  });
+
+  it('risco no inset da 1ª célula: perigo e alerta', () => {
+    const w = mountList({
+      leads: [
+        leads[2], // SLA estourado = perigo
+        { ...leads[0], stalled: true }, // alerta
+        leads[1], // nada
+      ],
+    });
+    const primeira = r => r.find('td');
+    const [perigo, alerta, nada] = rows(w);
+    expect(primeira(perigo).classes().join(' ')).toContain(
+      'inset_3px_0_0_rgb(var(--ramon-perigo-texto))'
+    );
+    expect(primeira(alerta).classes().join(' ')).toContain(
+      'inset_3px_0_0_rgb(var(--ramon-atencao-texto))'
+    );
+    expect(primeira(nada).classes().join(' ')).not.toContain('inset_3px');
+  });
+
+  it('SLA na célula Lead com a mesma pílula do cartão (sla-pill)', () => {
+    const w = mountList();
+    const [caio, bia] = rows(w);
+    expect(caio.find('[data-testid="sla-pill"]').exists()).toBe(true);
+    expect(bia.find('[data-testid="sla-pill"]').exists()).toBe(false);
+  });
+
+  it('Tese mostra thesis_name com title igual', () => {
+    const w = mountList();
+    const tese = rows(w)[1].find('[data-testid="list-tese"]');
+    expect(tese.text()).toBe('Auxílio-acidente');
+    expect(tese.attributes('title')).toBe('Auxílio-acidente');
+  });
+
+  it('Na etapa em mono à direita ("3d", "agora"); ordenar: menos dias primeiro no ↑, inverte no 2º clique', async () => {
+    const w = mountList();
+    const idade = r => r.find('[data-testid="list-age"]');
+    // ordem por etapa: Caio(9d), Bia(3d), Ana(agora)
+    expect(idade(rows(w)[1]).text()).toBe('RAMON.KANBAN.CARD.AGE {"days":3}');
+    expect(idade(rows(w)[2]).text()).toBe('RAMON.KANBAN.CARD.AGE_NOW');
+    expect(idade(rows(w)[1]).classes()).toEqual(
+      expect.arrayContaining(['font-mono', 'text-right'])
+    );
+    await sort(w, 'age').trigger('click');
+    expect(nomes(w)).toEqual(['Ana', 'Bia', 'Caio']);
+    await sort(w, 'age').trigger('click');
+    expect(nomes(w)).toEqual(['Caio', 'Bia', 'Ana']);
+  });
+
+  it('próximo passo: vazio por último no ↑', async () => {
+    const w = mountList();
+    await sort(w, 'next').trigger('click');
+    expect(nomes(w)).toEqual(['Caio', 'Bia', 'Ana']);
+  });
+
+  it('a ação de conversa emite openConversation sem abrir o lead; sem conversa, sem botão', async () => {
+    const w = mountList();
+    const botoes = w.findAll('[data-testid="open-conversation"]');
+    expect(botoes).toHaveLength(1); // só Bia tem conversa
+    await botoes[0].trigger('click');
+    expect(w.emitted().openConversation[0]).toEqual([77]);
+    expect(w.emitted().openLead).toBeFalsy();
   });
 
   it('clicar na linha emite openLead', async () => {
-    const wrapper = mountList();
-    await wrapper.find('[data-testid="list-row"]').trigger('click');
-    expect(wrapper.emitted().openLead[0][0].name).toBe('Ana');
+    const w = mountList();
+    await rows(w)[0].trigger('click');
+    expect(w.emitted().openLead[0][0].name).toBe('Caio');
+  });
+
+  it('Enter na linha emite openLead', async () => {
+    const w = mountList();
+    expect(rows(w)[0].attributes('tabindex')).toBe('0');
+    await rows(w)[0].trigger('keydown.enter');
+    expect(w.emitted().openLead[0][0].name).toBe('Caio');
   });
 
   it('checkbox emite toggleSelect sem abrir a gaveta', async () => {
-    const wrapper = mountList();
-    await wrapper.find('[data-testid="list-select-toggle"]').trigger('click');
-    expect(wrapper.emitted().toggleSelect).toBeTruthy();
-    expect(wrapper.emitted().openLead).toBeFalsy();
+    const w = mountList();
+    await w.find('[data-testid="list-select-toggle"]').trigger('click');
+    expect(w.emitted().toggleSelect).toBeTruthy();
+    expect(w.emitted().openLead).toBeFalsy();
   });
 
-  it('marca o checkbox das linhas selecionadas', () => {
-    const wrapper = mountList();
-    const checks = wrapper.findAll('[data-testid="list-select-toggle"]');
-    // primeira linha = Ana (id 11), selecionada
-    expect(checks[0].classes()).toContain('bg-n-brand');
-    expect(checks[1].classes()).not.toContain('bg-n-brand');
+  it('marca o checkbox das linhas selecionadas (ordem por etapa: Ana é a 3ª)', () => {
+    const w = mountList();
+    const checks = w.findAll('[data-testid="list-select-toggle"]');
+    expect(checks[2].classes()).toContain('bg-n-brand');
+    expect(checks[0].classes()).not.toContain('bg-n-brand');
   });
 
-  it('mostra SDR e Closer em colunas próprias', () => {
-    const wrapper = mountList();
-    const bia = wrapper.findAll('[data-testid="list-row"]')[1];
-    expect(bia.text()).toContain('Edu');
-    expect(bia.text()).toContain('Ramon');
-    expect(wrapper.find('[data-testid="list-sort-closer"]').exists()).toBe(
-      true
-    );
+  it('Selecionar todos: emite selectMany com os ids na ordem da tela; com todos marcados, emite clearSelection', async () => {
+    const w = mountList({ selectedLeadIds: [] });
+    await w.find('[data-testid="list-select-all"]').trigger('click');
+    expect(w.emitted().selectMany[0]).toEqual([[12, 10, 11]]);
+    const todos = mountList({ selectedLeadIds: [10, 11, 12] });
+    await todos.find('[data-testid="list-select-all"]').trigger('click');
+    expect(todos.emitted().clearSelection).toBeTruthy();
+    expect(todos.emitted().selectMany).toBeFalsy();
   });
 
-  it('reunião marcada sai com data e hora, como no card', () => {
-    const wrapper = mountList({
-      leads: [
-        {
-          ...leads[0],
-          next_task_due_at: new Date(Date.now() + 2 * 86400000).toISOString(),
-          next_task_title: 'Reunião',
-          next_task_kind: 'meeting',
-        },
-      ],
-    });
-    expect(wrapper.find('[data-testid="list-row"]').text()).toContain(
-      'RAMON.KANBAN.CARD.NEXT_MEETING'
-    );
+  it('Selecionar todos fica aria-checked "mixed" com parte marcada', () => {
+    const attr = ids =>
+      mountList({ selectedLeadIds: ids })
+        .find('[data-testid="list-select-all"]')
+        .attributes('aria-checked');
+    expect(attr([])).toBe('false');
+    expect(attr([11])).toBe('mixed');
+    expect(attr([10, 11, 12])).toBe('true');
   });
 
   it('mostra o vazio quando não há leads', () => {
-    const wrapper = mountList({ leads: [] });
-    expect(wrapper.find('[data-testid="list-empty"]').exists()).toBe(true);
+    const w = mountList({ leads: [] });
+    expect(w.find('[data-testid="list-empty"]').exists()).toBe(true);
+  });
+
+  it('cabeçalho 12/16/500 numa linha: o botão não herda o text-sm do _base.scss; nowrap em todo th e td', () => {
+    const w = mountList();
+    w.findAll('th').forEach(th =>
+      expect(th.classes()).toContain('whitespace-nowrap')
+    );
+    w.findAll('td').forEach(td =>
+      expect(td.classes()).toContain('whitespace-nowrap')
+    );
+    const solto = sort(w, 'age').classes();
+    expect(solto).toEqual(
+      expect.arrayContaining([
+        'text-xs',
+        'leading-4',
+        'font-medium',
+        'text-n-slate-11',
+      ])
+    );
+    const ordenado = sort(w, 'stage').classes();
+    expect(ordenado).toEqual(
+      expect.arrayContaining([
+        'text-xs',
+        'leading-4',
+        'font-semibold',
+        'text-n-slate-12',
+      ])
+    );
+    expect(ordenado).not.toContain('font-medium');
+    expect(ordenado).not.toContain('text-n-slate-11');
+  });
+
+  it('desempate pela posição no quadro sempre ↑, também com a ordem principal ↓', async () => {
+    const empate = [
+      { id: 1, name: 'Zé', lead_stage_id: 1, position: 2, value: 100 },
+      { id: 2, name: 'Yara', lead_stage_id: 1, position: 1, value: 100 },
+      { id: 3, name: 'Xavier', lead_stage_id: 1, position: 0, value: 50 },
+    ];
+    const w = mountList({ leads: empate, selectedLeadIds: [] });
+    await sort(w, 'value').trigger('click');
+    expect(nomes(w)).toEqual(['Xavier', 'Yara', 'Zé']);
+    await sort(w, 'value').trigger('click');
+    expect(nomes(w)).toEqual(['Yara', 'Zé', 'Xavier']);
   });
 });
