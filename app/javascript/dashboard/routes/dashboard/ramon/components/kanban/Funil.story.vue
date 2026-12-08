@@ -16,7 +16,6 @@ locale.value = 'pt_BR';
 
 const DIA = 86400000;
 const diasAtras = n => new Date(Date.now() - n * DIA).toISOString();
-const emDias = n => new Date(Date.now() + n * DIA).toISOString();
 const emMin = n => new Date(Date.now() + n * 60000).toISOString();
 const emDiasAs = (n, h) => {
   const d = new Date(Date.now() + n * DIA);
@@ -24,12 +23,13 @@ const emDiasAs = (n, h) => {
   return d.toISOString();
 };
 
+// Quadro do mockup funil.html (hoje = 06/12): 9 etapas do Desenho 2 e 22 leads.
 const STAGES = [
   {
     id: 1,
     name: 'Novo',
     label: 'fase-novo',
-    color: '#64748b',
+    color: '#737373',
     position: 1,
     probability: 10,
   },
@@ -44,30 +44,310 @@ const STAGES = [
     probability: 25,
     stalled_after_days: 3,
   },
-  { id: 3, name: 'Reunião', color: '#8b5cf6', position: 3, probability: 50 },
+  {
+    id: 3,
+    name: 'Proposta',
+    label: 'fase-negociacao',
+    color: '#f59e0b',
+    position: 3,
+    probability: 50,
+  },
   {
     id: 4,
     name: 'Assinatura',
-    color: '#ec4899',
+    label: 'fase-assinatura',
+    color: '#8b5cf6',
     position: 4,
     probability: 75,
   },
   {
     id: 5,
-    name: 'Ganho',
-    color: '#22c55e',
+    name: 'Última chance',
+    label: 'fase-ultima-chance',
+    color: '#f97316',
     position: 5,
+    probability: 30,
+  },
+  {
+    id: 6,
+    name: 'Fechado',
+    label: 'fase-fechado',
+    color: '#14b8a6',
+    position: 6,
     probability: 100,
     is_won: true,
   },
   {
-    id: 6,
+    id: 7,
+    name: 'Documentos',
+    label: 'fase-documentos',
+    color: '#d946ef',
+    position: 7,
+    probability: 100,
+    is_won: true,
+  },
+  {
+    id: 8,
+    name: 'Jurídico',
+    label: 'fase-juridico',
+    color: '#0f766e',
+    position: 8,
+    probability: 100,
+    is_won: true,
+  },
+  {
+    id: 9,
     name: 'Perdido',
-    color: '#ef4444',
-    position: 6,
+    color: '#e5484d',
+    position: 9,
     probability: 0,
     is_lost: true,
   },
+];
+
+const PESSOAS = {
+  'Larissa Prado': { sdr_id: 2, sdr_name: 'Larissa Prado' },
+  'Bruno Teixeira': { closer_id: 3, closer_name: 'Bruno Teixeira' },
+  // Eduardo e Camila entram como SDR no dado: o Closer sem reunião acenderia o
+  // sinal de apoio, que o mockup só mostra em Luciana e Terezinha. O avatar é o mesmo.
+  'Eduardo Schlata': { sdr_id: 1, sdr_name: 'Eduardo Schlata' },
+  'Camila Duarte': { sdr_id: 4, sdr_name: 'Camila Duarte' },
+};
+// Próximo passo relativo a hoje: `dias` negativo = atrasado.
+const passo = (title, dias, extra = {}) => ({
+  next_task_title: title,
+  next_task_due_at: emDiasAs(dias, 9),
+  ...extra,
+});
+const SEM_PASSO = { open_tasks_count: 0 };
+const hojeMenos = anos =>
+  new Date(Date.now() - anos * 365 * DIA).toISOString().slice(0, 10);
+
+// [etapa, nome, "tese · cidade", valor, dias na etapa, responsável, próximo passo, extras]
+const LINHAS = [
+  [
+    1,
+    'Cleber Machado',
+    'Auxílio-acidente · Joinville',
+    null,
+    0,
+    'IA',
+    SEM_PASSO,
+    { sla: { due_at: emMin(12), minutes: 60 } },
+  ],
+  [
+    1,
+    'Jéssica Kowalski',
+    'Isenção de IR · Blumenau',
+    4800,
+    1,
+    'IA',
+    passo('Ligar', 2),
+  ],
+  [
+    1,
+    'Marli de Souza',
+    'BPC/LOAS · mãe 68 anos',
+    null,
+    2,
+    'Larissa Prado',
+    passo('Retomar', 3),
+  ],
+  [
+    1,
+    'Osmar Fernandes',
+    'Auxílio-doença · Tubarão',
+    null,
+    3,
+    'IA',
+    passo('Retomar', -1),
+    { priority: 'urgent', sla: { due_at: emMin(-125), minutes: 60 } },
+  ],
+  [
+    2,
+    'Rosana Becker',
+    'Auxílio-acidente · Joinville',
+    7200,
+    2,
+    'Larissa Prado',
+    passo('Retomar', 3),
+    {
+      priority: 'high',
+      docs_total: 5,
+      docs_received: 2,
+      follow_up_count: 2,
+      follow_up_last_at: diasAtras(2),
+    },
+  ],
+  [
+    2,
+    'Adriano Klein',
+    'Isenção de IR · Blumenau',
+    4800,
+    3,
+    'Larissa Prado',
+    passo('Pedir laudo', 2),
+  ],
+  [
+    2,
+    'Patrícia Hoffmann',
+    'Aposentadoria · Tubarão',
+    6000,
+    0,
+    'IA',
+    SEM_PASSO,
+    { funil_acao: { id: 1, texto: 'moveu para Qualificação' } },
+  ],
+  [
+    2,
+    'Valdir Pereira',
+    'Trabalhista · Itajaí',
+    null,
+    6,
+    'IA',
+    passo('Retomar', -2),
+    { stalled: true },
+  ],
+  [
+    3,
+    'Gilmar Schmitt',
+    'Trabalhista · Joinville',
+    9600,
+    1,
+    'Eduardo Schlata',
+    passo('Enviar proposta', 2),
+    {
+      follow_up_count: 1,
+      follow_up_last_at: diasAtras(1),
+      reuniao_registrada_em: diasAtras(1),
+    },
+  ],
+  [
+    3,
+    'Sérgio Wagner',
+    'Isenção de IR · Joinville',
+    4800,
+    2,
+    'Bruno Teixeira',
+    passo('Reunião', 4, {
+      next_task_kind: 'meeting',
+      next_task_due_at: emDiasAs(4, 14),
+    }),
+  ],
+  [
+    3,
+    'Denise Rocha',
+    'BPC/LOAS · Tubarão',
+    6000,
+    5,
+    'Larissa Prado',
+    passo('Retomar', 4),
+  ],
+  [
+    3,
+    'Rafael Medeiros',
+    'Trabalhista · Tubarão',
+    12000,
+    5,
+    'IA',
+    passo('Retomar', 1),
+  ],
+  [
+    4,
+    'Ivone Bittencourt',
+    'Auxílio-acidente · Blumenau',
+    7200,
+    3,
+    'IA',
+    { next_task_title: 'Assinatura no ZapSign' },
+    { zapsign_status: 'pending' },
+  ],
+  [
+    4,
+    'Luciana Back',
+    'Auxílio-acidente · Itajaí',
+    7200,
+    2,
+    'Bruno Teixeira',
+    passo('Ajudar com RG/CNH', 3),
+  ],
+  [
+    5,
+    'Marcos Hoffmann',
+    'Isenção de IR · Blumenau',
+    null,
+    6,
+    'Eduardo Schlata',
+    passo('Retomar', -4),
+    { dcb_em: hojeMenos(6), benefit_monthly_value: 1412 },
+  ],
+  [
+    5,
+    'Neusa Kuhn',
+    'Aposentadoria · Itajaí',
+    6000,
+    8,
+    'IA',
+    passo('Retomar', 3),
+  ],
+  [
+    6,
+    'Edson Ramos',
+    'Auxílio-acidente · Joinville',
+    7200,
+    1,
+    'Eduardo Schlata',
+    passo('Boas-vindas', 2),
+    { zapsign_status: 'signed', zapsign_assinado_em: diasAtras(1) },
+  ],
+  [
+    6,
+    'Cláudia Martins',
+    'BPC/LOAS · Tubarão',
+    6000,
+    2,
+    'Eduardo Schlata',
+    SEM_PASSO,
+  ],
+  [
+    7,
+    'João Batista Vieira',
+    'Auxílio-acidente · Itajaí',
+    7200,
+    3,
+    'IA',
+    passo('Cobrar laudo', 3),
+    { docs_total: 6, docs_received: 3 },
+  ],
+  [
+    7,
+    'Terezinha Luz',
+    'Isenção de IR · Blumenau',
+    4800,
+    4,
+    'Bruno Teixeira',
+    passo('Senha gov.br', 2),
+    { docs_total: 5, docs_received: 4 },
+  ],
+  [
+    8,
+    'Antônio Carlos Bez',
+    'Trabalhista · Tubarão',
+    9600,
+    2,
+    'Camila Duarte',
+    passo('Protocolar', 5),
+  ],
+  [
+    9,
+    'Roberto Furtado',
+    'Auxílio-doença · Joinville',
+    null,
+    3,
+    'IA',
+    SEM_PASSO,
+    { lost_reason: 'Fechou com outro escritório', lost_at: diasAtras(3) },
+  ],
 ];
 
 const base = {
@@ -78,282 +358,28 @@ const base = {
   created_at: diasAtras(10),
 };
 
-const LEADS = [
-  {
-    ...base,
-    id: 1,
-    name: 'Maria Aparecida Souza',
-    lead_stage_id: 1,
-    position: 1,
-    value: null,
-    thesis_id: 2,
-    thesis_name: 'BPC/LOAS',
-    sdr_id: 1,
-    sdr_name: 'Eduardo Schlata',
-    docs_total: 5,
-    docs_received: 1,
-    conversation_id: 101,
-    contact_phone: '+55 48 99812-3456',
-    open_tasks_count: 0,
-    sla: { due_at: emMin(41), minutes: 60 },
-    stage_entered_at: diasAtras(0),
-  },
-  {
-    ...base,
-    id: 2,
-    name: 'José Ribeiro da Silva',
-    lead_stage_id: 1,
-    position: 2,
-    value: 12000,
-    thesis_id: 3,
-    thesis_name: 'Auxílio-doença',
-    sdr_id: 2,
-    sdr_name: 'Gabriela Matos',
-    docs_total: 4,
-    docs_received: 0,
-    conversation_id: 102,
-    contact_phone: '+55 48 99654-1020',
-    open_tasks_count: 0,
-    sla: { due_at: emMin(-167), minutes: 60 },
-    latest_triage: { status: 'awaiting_human' },
-    stage_entered_at: diasAtras(0),
-  },
-  {
-    ...base,
-    id: 3,
-    name: 'Ana Paula Martins',
-    lead_stage_id: 1,
-    position: 3,
-    value: 9000,
-    thesis_id: 4,
-    thesis_name: 'Salário-maternidade',
-    sdr_id: 1,
-    sdr_name: 'Eduardo Schlata',
-    conversation_id: 103,
-    contact_phone: '+55 48 98841-7733',
-    sla: {
-      due_at: emMin(30),
-      replied_at: emMin(-18),
-      minutes: 60,
-    },
-    next_task_due_at: emDias(1),
-    next_task_title: 'Pedir certidão de nascimento',
-  },
-  {
-    ...base,
-    id: 4,
-    name: 'João Carlos Pereira',
-    lead_stage_id: 2,
-    position: 1,
-    value: 18500,
-    thesis_id: 1,
-    thesis_name: 'Auxílio-acidente',
-    dcb_em: '2020-08-10',
-    benefit_monthly_value: 1412,
-    sdr_id: 1,
-    sdr_name: 'Eduardo Schlata',
-    closer_id: 3,
-    closer_name: 'Ramon Antonio',
-    docs_total: 5,
-    docs_received: 3,
-    conversation_id: 104,
-    contact_phone: '+55 48 99120-4455',
-    follow_up_count: 2,
-    follow_up_last_at: diasAtras(2),
-    stalled: true,
-    stage_entered_at: diasAtras(4),
-    next_task_due_at: emMin(120),
-    next_task_title: 'Ligar para confirmar laudo',
-  },
-  {
-    ...base,
-    id: 5,
-    name: 'Rosângela Ferreira',
-    lead_stage_id: 2,
-    position: 2,
-    value: 45000,
-    thesis_id: 5,
-    thesis_name: 'Aposentadoria especial',
-    sdr_id: 2,
-    sdr_name: 'Gabriela Matos',
-    docs_total: 6,
-    docs_received: 2,
-    conversation_id: 105,
-    contact_phone: '+55 48 99702-3311',
-    stage_entered_at: diasAtras(9),
-    next_task_due_at: diasAtras(1),
-    next_task_title: 'Cobrar PPP',
-  },
-  {
-    ...base,
-    id: 6,
-    name: 'Carlos Eduardo Lima',
-    lead_stage_id: 3,
-    position: 1,
-    value: 32000,
-    thesis_id: 6,
-    thesis_name: 'Aposentadoria por invalidez',
-    sdr_id: 1,
-    sdr_name: 'Eduardo Schlata',
-    closer_id: 3,
-    closer_name: 'Ramon Antonio',
-    docs_total: 4,
-    docs_received: 4,
-    conversation_id: 106,
-    contact_phone: '+55 48 99933-8080',
-    // SLA de 1º contato vencido e nunca respondido, mas o lead já avançou
-    sla: { due_at: diasAtras(3), minutes: 60 },
-    stage_entered_at: diasAtras(2),
-    next_task_due_at: emDiasAs(2, 14),
-    next_task_title: 'Reunião',
-    next_task_kind: 'meeting',
-  },
-  {
-    ...base,
-    id: 7,
-    name: 'Luciana Alves',
-    lead_stage_id: 3,
-    position: 2,
-    value: 22000,
-    thesis_id: 7,
-    thesis_name: 'Pensão por morte',
-    dcb_em: '2022-01-15',
-    benefit_monthly_value: 1800,
-    sdr_id: 2,
-    sdr_name: 'Gabriela Matos',
-    docs_total: 5,
-    docs_received: 4,
-    conversation_id: 107,
-    contact_phone: '+55 48 98455-6612',
-    stage_entered_at: diasAtras(3),
-    next_task_due_at: emDias(5),
-    next_task_title: 'Enviar simulação',
-  },
-  {
-    ...base,
-    id: 8,
-    name: 'Pedro Henrique Costa',
-    lead_stage_id: 4,
-    position: 1,
-    value: 60000,
-    thesis_id: 5,
-    thesis_name: 'Aposentadoria especial',
-    sdr_id: 1,
-    sdr_name: 'Eduardo Schlata',
-    closer_id: 3,
-    closer_name: 'Ramon Antonio',
-    docs_total: 6,
-    docs_received: 5,
-    conversation_id: 108,
-    contact_phone: '+55 48 99011-2299',
-    follow_up_count: 1,
-    stage_entered_at: diasAtras(1),
-    next_task_due_at: emDias(1),
-    next_task_title: 'Enviar contrato no ZapSign',
-  },
-  {
-    ...base,
-    id: 9,
-    name: 'Francisca Nunes',
-    lead_stage_id: 5,
-    position: 1,
-    value: 38000,
-    thesis_id: 1,
-    thesis_name: 'Auxílio-acidente',
-    sdr_id: 2,
-    sdr_name: 'Gabriela Matos',
-    closer_id: 3,
-    closer_name: 'Ramon Antonio',
-    docs_total: 6,
-    docs_received: 6,
-    won_at: diasAtras(3),
-    docs_completos_em: diasAtras(2),
-    sla: { due_at: diasAtras(9), minutes: 60 },
-    conversation_id: 109,
-    contact_phone: '+55 48 99876-5432',
-    open_tasks_count: 0,
-    stage_entered_at: diasAtras(3),
-  },
-  {
-    ...base,
-    id: 10,
-    name: 'Sebastião Rocha',
-    lead_stage_id: 5,
-    position: 2,
-    value: 27000,
-    thesis_id: 2,
-    thesis_name: 'BPC/LOAS',
-    sdr_id: 1,
-    sdr_name: 'Eduardo Schlata',
-    closer_id: 3,
-    closer_name: 'Ramon Antonio',
-    docs_total: 5,
-    docs_received: 5,
-    won_at: diasAtras(12),
-    docs_completos_em: diasAtras(10),
-    contrato_limpo_em: diasAtras(3),
-    conversation_id: 110,
-    contact_phone: '+55 48 99345-1177',
-    open_tasks_count: 0,
-    stage_entered_at: diasAtras(12),
-  },
-  {
-    ...base,
-    id: 11,
-    name: 'Antônio Carlos Mendes',
-    lead_stage_id: 6,
-    position: 1,
-    value: 15000,
-    thesis_id: 3,
-    thesis_name: 'Auxílio-doença',
-    sdr_id: 2,
-    sdr_name: 'Gabriela Matos',
-    lost_reason: 'Sem qualidade de segurado',
-    lost_at: diasAtras(6),
-    conversation_id: 111,
-    contact_phone: '+55 48 98123-4567',
-    open_tasks_count: 0,
-    stage_entered_at: diasAtras(6),
-  },
-  // Fechados há meses: o Funil carregava todos os ganhos/perdidos da história.
-  {
-    ...base,
-    id: 12,
-    name: 'Valdir Nascimento',
-    lead_stage_id: 5,
-    position: 3,
-    value: 52000,
-    thesis_id: 5,
-    thesis_name: 'Aposentadoria especial',
-    sdr_id: 1,
-    sdr_name: 'Eduardo Schlata',
-    closer_id: 3,
-    closer_name: 'Ramon Antonio',
-    won_at: diasAtras(200),
-    conversation_id: 112,
-    contact_phone: '+55 48 99210-3344',
-    open_tasks_count: 0,
-    stage_entered_at: diasAtras(200),
-  },
-  {
-    ...base,
-    id: 13,
-    name: 'Neusa Cardoso',
-    lead_stage_id: 6,
-    position: 2,
-    value: 20000,
-    thesis_id: 2,
-    thesis_name: 'BPC/LOAS',
-    sdr_id: 2,
-    sdr_name: 'Gabriela Matos',
-    lost_reason: 'Fechou com outro escritório',
-    lost_at: diasAtras(150),
-    conversation_id: 113,
-    contact_phone: '+55 48 98700-5566',
-    open_tasks_count: 0,
-    stage_entered_at: diasAtras(150),
-  },
-];
+const posicaoNaEtapa = {};
+const LEADS = LINHAS.map(
+  ([etapa, name, tese, value, dias, quem, proximo, extra], i) => {
+    posicaoNaEtapa[etapa] = (posicaoNaEtapa[etapa] || 0) + 1;
+    return {
+      ...base,
+      id: i + 1,
+      name,
+      lead_stage_id: etapa,
+      position: posicaoNaEtapa[etapa],
+      value,
+      thesis_id: 1 + (i % 4),
+      thesis_name: tese.split(' · ')[0],
+      conversation_id: 101 + i,
+      contact_phone: '+55 48 99000-01' + String(10 + i),
+      stage_entered_at: diasAtras(dias),
+      ...PESSOAS[quem],
+      ...proximo,
+      ...extra,
+    };
+  }
+);
 
 // Quadro do P14 (etapa Assinatura): ids 21-31, nomes fictícios do mockup.
 // STAGES_HOJE = banco de hoje (Negociação, sem Assinatura); STAGES_E2 = depois do E1 e do E2.
@@ -665,15 +691,24 @@ const API = {
   leads: { payload: LEADS },
   agents: [
     { id: 1, name: 'Eduardo Schlata' },
-    { id: 2, name: 'Gabriela Matos' },
-    { id: 3, name: 'Ramon Antonio' },
+    { id: 2, name: 'Larissa Prado' },
+    { id: 3, name: 'Bruno Teixeira' },
+    { id: 4, name: 'Camila Duarte' },
   ],
   ramon_dashboard: {
+    // só das etapas abertas (entered > 0); a soma de `funnel` é 22
     conversion: [
-      { stage_id: 2, entered: 30, rate: 62 },
-      { stage_id: 3, entered: 18, rate: 48 },
-      { stage_id: 4, entered: 9, rate: 71 },
+      { stage_id: 1, entered: 40, rate: 62 },
+      { stage_id: 2, entered: 30, rate: 48 },
+      { stage_id: 3, entered: 20, rate: 58 },
+      { stage_id: 4, entered: 12, rate: 72 },
+      { stage_id: 5, entered: 6, rate: 30 },
     ],
+    funnel: STAGES.map(e => ({
+      stage_id: e.id,
+      name: e.name,
+      count: LEADS.filter(l => l.lead_stage_id === e.id).length,
+    })),
   },
   'leads/4': {
     ...LEADS[3],
@@ -692,6 +727,7 @@ const fechadoRecente = lead => {
 };
 const responder = async (url, config = {}) => {
   const path = url.replace(/^\/api\/v1\/(accounts\/\d+\/)?/, '');
+  if (path === 'leads' && config.params?.q) return { data: { payload: [] } };
   if (path === 'leads' && !config.params?.closed_all)
     return { data: { payload: LEADS.filter(fechadoRecente) } };
   return { data: API[path] ?? {} };
@@ -712,25 +748,19 @@ store.commit(types.SET_CURRENT_USER, {
   id: 1,
   ui_settings: {
     ramon_lead_boards: [
-      {
-        id: 1,
-        name: 'Meus leads',
-        color: '#2563eb',
-        filters: { agentId: 1 },
-        collapsed: [],
-        view: 'columns',
-        groupBy: 'thesis',
-      },
-      {
-        id: 2,
-        name: 'Parados',
-        color: '#db2777',
-        filters: { stalled: true },
-        collapsed: [],
-        view: 'columns',
-        groupBy: 'thesis',
-      },
-    ],
+      ['Auxílio-acidente', '#2563eb', {}],
+      ['Isenção de IR', '#0ea5e9', {}],
+      ['Trabalhista', '#f59e0b', { agentId: 3, q: 'Kowalski' }],
+      ['BPC/LOAS', '#8b5cf6', {}],
+    ].map(([name, color, filters], i) => ({
+      id: i + 1,
+      name,
+      color,
+      filters,
+      collapsed: [],
+      view: 'columns',
+      groupBy: 'thesis',
+    })),
   },
   accounts: [{ id: 1, role: 'administrator' }],
 });
@@ -797,6 +827,31 @@ const etapasE3 = () => {
   trocarFunil(STAGES_E3, CONVERSAO_ETAPAS, LEADS_ETAPAS);
 };
 const colunas = () => estado();
+// Arraste do mockup: clone do invólucro .ramon-drag-item da Jéssica sobre a
+// fronteira Novo → Qualificação, vaga aberta no original (DOM do arraste real, Task 7).
+const funil = () => {
+  estado();
+  setTimeout(() => {
+    const original = [...document.querySelectorAll('.ramon-drag-item')].find(
+      el => el.textContent.includes('Jéssica Kowalski')
+    );
+    const qualificacao = document.querySelectorAll('.ramon-column')[1];
+    const primeiro = qualificacao?.querySelector('.ramon-drag-item');
+    if (!original || !primeiro) return;
+    const clone = original.cloneNode(true);
+    clone.classList.add(
+      'ramon-drag-lift',
+      'sortable-fallback',
+      'fixed',
+      'z-50'
+    );
+    clone.style.width = `${original.offsetWidth}px`;
+    clone.style.left = `${qualificacao.getBoundingClientRect().left - 64}px`;
+    clone.style.top = `${primeiro.getBoundingClientRect().bottom - 30}px`;
+    document.body.appendChild(clone);
+    original.classList.add('ramon-drag-vaga');
+  }, 2000);
+};
 const raias = () => estado({ view: 'lanes' });
 const raiasSdr = () => estado({ view: 'lanes', groupBy: 'sdr' });
 const raiasCloser = () => estado({ view: 'lanes', groupBy: 'closer' });
@@ -828,14 +883,14 @@ const gaveta = () => {
   estado();
   store.dispatch('leads/select', 4);
 };
-// Lote de 2 leads → Mover etapa → Ganho (5ª opção do menu), num clique só
+// Lote de 2 leads → Mover etapa → Ganho (6ª opção do menu: Fechado), num clique só
 // para a janela de confirmação já estar aberta no print.
 const loteGanho = () => {
   estado();
   store.dispatch('leads/selectMany', [4, 6]);
   setTimeout(() => {
     document.querySelector('[data-testid="bulk-move-stage"]')?.click();
-    document.querySelectorAll('[data-testid="bulk-stage-option"]')[4]?.click();
+    document.querySelectorAll('[data-testid="bulk-stage-option"]')[5]?.click();
   }, 1500);
 };
 // Abre o menu da n-ª etapa e, se pedido, clica numa opção dele.
@@ -867,6 +922,11 @@ const naoAdmin = () => {
 
 <template>
   <Story title="Ramon/Funil" :layout="{ type: 'single', iframe: true }">
+    <Variant title="funil" :init-state="funil">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
     <Variant title="Colunas" :init-state="colunas">
       <div class="h-screen flex flex-col bg-n-background">
         <KanbanBoard />

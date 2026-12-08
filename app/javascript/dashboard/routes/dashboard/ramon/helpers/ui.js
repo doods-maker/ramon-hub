@@ -290,3 +290,12 @@ export const TITULO_MENU = `px-2 pb-1 pt-2 ${TITULO}`;
 export const BUSCA_MENU = `reset-base !mb-0 block h-8 w-full rounded-lg border border-n-weak bg-n-alpha-black2 pl-[34px] pr-2.5 text-n-slate-12 placeholder:text-n-slate-11 hover:border-n-strong focus:!border-n-brand ${TEXTO_UI} ${FOCO_ANEL}`;
 // Pílula de status da conversa (.pil-st); ícone e cor vêm de aparenciaDoStatus.
 export const PILULA_STATUS = `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-n-sunken pl-2 pr-2.5 font-medium text-n-slate-11 ${TEXTO_META}`;
+
+// Filete de risco do cartão do Funil (P12): inset 3px à esquerda + a sombra xs
+// já embutida. Vai NO LUGAR de SOMBRA_XS: duas shadow-[…] não se somam.
+export const FILETE_RISCO = {
+  perigo:
+    'shadow-[inset_3px_0_0_rgb(var(--ramon-perigo-texto)),0_1px_2px_rgba(16,24,40,.05)] dark:shadow-[inset_3px_0_0_rgb(var(--ramon-perigo-texto))]',
+  alerta:
+    'shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto)),0_1px_2px_rgba(16,24,40,.05)] dark:shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto))]',
+};
