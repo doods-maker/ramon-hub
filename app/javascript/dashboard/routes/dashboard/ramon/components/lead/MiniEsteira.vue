@@ -1,5 +1,7 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { segmentosDaEsteira } from '../../helpers/stage';
 
 const props = defineProps({
   stages: { type: Array, default: () => [] },
@@ -7,30 +9,26 @@ const props = defineProps({
 });
 defineOptions({ name: 'MiniEsteira' });
 
-// Perdido fica fora da trilha (mockup: caminho linear até o ganho).
-const trilha = computed(() =>
-  [...props.stages]
-    .filter(s => !s.is_lost)
-    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-);
-const currentIndex = computed(() =>
-  trilha.value.findIndex(s => s.id === props.currentId)
+const { t } = useI18n();
+const seg = computed(() => segmentosDaEsteira(props.stages, props.currentId));
+const rotulo = computed(() =>
+  t('RAMON.FUNIL.ETAPA_DE', { n: seg.value.feitos, total: seg.value.total })
 );
 </script>
 
 <template>
-  <div class="flex gap-1" data-testid="mini-esteira">
+  <div
+    class="ramon-prog"
+    data-testid="mini-esteira"
+    role="img"
+    :aria-label="rotulo"
+  >
     <i
-      v-for="(stage, index) in trilha"
-      :key="stage.id"
-      :title="stage.name"
+      v-for="n in seg.total"
+      :key="n"
       data-testid="mini-esteira-barra"
-      class="h-1 flex-1 rounded-full"
-      :class="
-        currentIndex >= 0 && index <= currentIndex
-          ? 'bg-n-blue-9'
-          : 'bg-n-alpha-2'
-      "
+      :class="{ 'bg-n-sunken': n > seg.feitos }"
+      :style="n <= seg.feitos ? { backgroundColor: seg.cor } : undefined"
     />
   </div>
 </template>

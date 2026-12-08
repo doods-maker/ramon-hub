@@ -598,6 +598,7 @@
     },
     "FUNIL": {
       "TITLE": "Pipeline",
+      "ETAPA_DE": "Stage {n} of {total}",
       "NEW_LEAD": "New lead",
       "HOTKEYS_HINT": "j/k navigate · e edit · c conversation",
       "EXPORT_CSV": "Export CSV",

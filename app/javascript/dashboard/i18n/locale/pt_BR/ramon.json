@@ -589,6 +589,7 @@
     },
     "FUNIL": {
       "TITLE": "Funil",
+      "ETAPA_DE": "Etapa {n} de {total}",
       "NEW_LEAD": "Novo lead",
       "HOTKEYS_HINT": "j/k navegar · e editar · c conversa",
       "EXPORT_CSV": "Exportar CSV",
