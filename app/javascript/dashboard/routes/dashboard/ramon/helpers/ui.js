@@ -209,6 +209,7 @@ export const SEGMENTADO_ATIVO =
 // botão de 28 com NextButton blue sm; ação com rótulo (ícone no slot #icon).
 export const CAIXA_ICONE =
   '!size-7 !p-0 !text-n-slate-10 hover:enabled:!bg-n-hover hover:enabled:!text-n-slate-12';
+export const CAIXA_ABERTO = '!bg-n-alpha-2 !text-n-slate-12';
 export const CAIXA_BOTAO = '!h-7 !gap-1.5 !px-2.5 !text-xs !font-medium';
 export const CAIXA_ACAO = `${CAIXA_BOTAO} !text-n-slate-11 hover:enabled:!bg-n-hover hover:enabled:!text-n-slate-12`;
 export const CAIXA_NOTA_TRILHO = 'bg-[rgb(var(--ramon-atencao-texto)/0.10)]';

@@ -1,16 +1,16 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import { useMapGetter } from 'dashboard/composables/store';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import AndamentoAPI from 'dashboard/api/ramonAndamento';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { CAIXA_ACAO, CAIXA_ICONE } from '../../helpers/ui';
+import { useAcaoDaCaixa } from '../../composables/useAcaoDaCaixa';
 
 defineProps({ comRotulo: { type: Boolean, default: false } });
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
 // "Andamento do processo" na caixa de escrever da caixa do escritório: põe no editor o texto
 // pronto do último andamento no ADVBOX; quem revisa e envia é a pessoa. Sem achar o cliente pelo
@@ -21,11 +21,7 @@ const BUSCA_MIN = 3;
 const BUSCA_ESPERA_MS = 400;
 
 const { t } = useI18n();
-const currentChat = useMapGetter('getSelectedChat');
-const inboxGetter = useMapGetter('inboxes/getInbox');
-const escritorio = computed(
-  () => !!inboxGetter.value(currentChat.value?.inbox_id)?.portaria_enabled
-);
+const { currentChat, escritorio } = useAcaoDaCaixa();
 
 const loading = ref(false);
 const dialogRef = ref(null);
@@ -109,11 +105,6 @@ watch(termo, valor => {
 <!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
   <div v-if="escritorio" class="contents">
-    <span
-      data-testid="caixa-divisor"
-      aria-hidden="true"
-      class="mx-1 h-4 w-px bg-n-weak"
-    />
     <NextButton
       v-tooltip.top-end="t('RAMON.ANDAMENTO.BOTAO')"
       data-testid="botao-andamento"

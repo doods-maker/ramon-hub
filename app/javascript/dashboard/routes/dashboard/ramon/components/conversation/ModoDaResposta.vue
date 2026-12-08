@@ -23,12 +23,12 @@ const isPrivate = computed(
   () => props.isReplyRestricted || props.mode === REPLY_EDITOR_MODES.NOTE
 );
 
-const BASE = `inline-flex items-center gap-1 rounded-md px-3 text-xs font-medium disabled:cursor-not-allowed ${FOCO_ANEL}`;
+const BASE = `inline-flex items-center gap-1 rounded-md px-3 text-xs disabled:cursor-not-allowed ${FOCO_ANEL}`;
 const ATIVO = `font-semibold text-n-slate-12 bg-n-solid-1 dark:bg-n-alpha-2 ${SOMBRA_XS}`;
 
 const classeBotao = ativo => {
   if (ativo) return `${BASE} ${ATIVO}`;
-  return `${BASE} ${isPrivate.value ? 'text-n-slate-12' : 'text-n-slate-11 hover:text-n-slate-12'}`;
+  return `${BASE} ${isPrivate.value ? 'text-n-slate-12' : 'text-n-slate-11 enabled:hover:text-n-slate-12'} font-medium`;
 };
 </script>
 

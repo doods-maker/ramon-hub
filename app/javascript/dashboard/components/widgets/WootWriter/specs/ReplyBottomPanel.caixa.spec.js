@@ -15,8 +15,14 @@ vi.mock('dashboard/composables/useKeyboardEvents', () => ({
 }));
 vi.mock('activestorage', () => ({ start: () => {} }));
 
+let lead;
+let portaria;
+
 const store = createStore({
   getters: {
+    getSelectedChat: () => ({ id: 1, inbox_id: 6 }),
+    'leads/getLeadByConversationId': () => () => lead,
+    'inboxes/getInbox': () => () => ({ portaria_enabled: portaria }),
     getCurrentAccountId: () => 1,
     'accounts/isFeatureEnabledonAccount': () => () => true,
     'integrations/getUIFlags': () => ({}),
@@ -58,7 +64,57 @@ const icones = w =>
   w.findAll('button[data-icon]').map(b => b.attributes('data-icon'));
 
 describe('ReplyBottomPanel.vue (caixa)', () => {
-  beforeEach(() => setSignatureFlagForInbox.mockClear());
+  beforeEach(() => {
+    setSignatureFlagForInbox.mockClear();
+    lead = undefined;
+    portaria = false;
+  });
+
+  it('com ação da caixa: um só divisor; sem ação: nenhum', () => {
+    expect(montar().findAll('[data-testid="caixa-divisor"]')).toHaveLength(0);
+    lead = { id: 9 };
+    portaria = true; // lead e escritório juntos: ainda um divisor só
+    expect(montar().findAll('[data-testid="caixa-divisor"]')).toHaveLength(1);
+  });
+
+  it('sem divisor na Nota nem com a janela fechada', () => {
+    lead = { id: 9 };
+    expect(
+      montar({ isNote: true }).find('[data-testid="caixa-divisor"]').exists()
+    ).toBe(false);
+    expect(
+      montar({ isEditorDisabled: true })
+        .find('[data-testid="caixa-divisor"]')
+        .exists()
+    ).toBe(false);
+  });
+
+  it('@ com a lista aberta: aria-expanded e cor de aberto', () => {
+    const fechado = montar({ isNote: true }).find(
+      '[data-testid="caixa-mencionar"]'
+    );
+    expect(fechado.attributes('aria-expanded')).toBe('false');
+    expect(fechado.classes()).not.toContain('!bg-n-alpha-2');
+    const aberto = montar({ isNote: true, mencaoAberta: true }).find(
+      '[data-testid="caixa-mencionar"]'
+    );
+    expect(aberto.attributes('aria-expanded')).toBe('true');
+    expect(aberto.classes()).toContain('!bg-n-alpha-2');
+  });
+
+  it('Nota: o ⋯ some inteiro mesmo com artigo disponível', () => {
+    const w = montar({
+      isNote: true,
+      isOnPrivateNote: true,
+      portalSlug: 'ajuda',
+    });
+    expect(w.find('[data-testid="caixa-mais"]').exists()).toBe(false);
+    expect(
+      montar({ portalSlug: 'ajuda' })
+        .find('[data-testid="caixa-mais"]')
+        .exists()
+    ).toBe(true);
+  });
 
   it('Responder: emoji, anexo, áudio, Modelos e ⋯ em Lucide; Enviar com send-horizontal', () => {
     const w = montar();

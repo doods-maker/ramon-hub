@@ -7,7 +7,10 @@ import { vOnClickOutside } from '@vueuse/components';
 import { REPLY_EDITOR_MODES, CHAR_LENGTH_WARNING } from './constants';
 import { CAPTAIN_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import { CAIXA_ICONE } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  CAIXA_ABERTO,
+  CAIXA_ICONE,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import ModoDaResposta from 'dashboard/routes/dashboard/ramon/components/conversation/ModoDaResposta.vue';
 import CopilotMenuBar from './CopilotMenuBar.vue';
 
@@ -110,6 +113,7 @@ export default {
     return {
       setReplyMode,
       CAIXA_ICONE,
+      CAIXA_ABERTO,
       handleReplyClick,
       handleNoteClick,
       REPLY_EDITOR_MODES,
@@ -139,6 +143,12 @@ export default {
       return this.charactersRemaining < 0
         ? `${-this.charactersRemaining} ${CHAR_LENGTH_WARNING.NEGATIVE}`
         : `${this.charactersRemaining} ${CHAR_LENGTH_WARNING.UNDER_50}`;
+    },
+  },
+  watch: {
+    // Nota não tem Copiloto: o menu aberto não pode ficar para trás.
+    mode(novo) {
+      if (novo === REPLY_EDITOR_MODES.NOTE) this.showCopilotMenu = false;
     },
   },
 };
@@ -173,10 +183,7 @@ export default {
         data-testid="caixa-copiloto"
         :aria-label="$t('RAMON.CAIXA.COPILOTO')"
         :disabled="disabled || isEditorDisabled"
-        :class="[
-          CAIXA_ICONE,
-          { '!bg-n-alpha-2 !text-n-slate-12': showCopilotMenu },
-        ]"
+        :class="[CAIXA_ICONE, showCopilotMenu && CAIXA_ABERTO]"
         @click="toggleCopilotMenu"
       />
       <CopilotMenuBar

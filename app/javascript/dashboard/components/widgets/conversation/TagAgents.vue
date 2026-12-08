@@ -3,6 +3,8 @@ import Avatar from 'next/avatar/Avatar.vue';
 import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
 import {
   POP_MENCAO,
+  TEXTO_META,
+  TEXTO_UI,
   TITULO,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { ref, computed, watch, nextTick } from 'vue';
@@ -189,8 +191,11 @@ const onAgentSelect = index => {
           <!-- Section Header -->
           <div
             v-if="item.type === 'header'"
-            class="px-2 text-xs font-medium tracking-wide text-n-slate-11"
-            :class="itens ? 'py-2 uppercase' : `${TITULO} pt-2 pb-1`"
+            :class="
+              itens
+                ? 'px-2 py-2 text-xs font-medium tracking-wide text-n-slate-11 uppercase'
+                : `${TITULO} px-2 pt-2 pb-1`
+            "
           >
             {{ item.title }}
           </div>
@@ -237,27 +242,30 @@ const onAgentSelect = index => {
           <!-- Selectable Item (nota) -->
           <div
             v-else
-            :class="
-              getSelectableIndex(item) === selectedIndex ? 'bg-n-alpha-2' : ''
-            "
-            class="flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] cursor-pointer hover:bg-n-hover"
+            :class="[
+              TEXTO_UI,
+              getSelectableIndex(item) === selectedIndex ? 'bg-n-alpha-2' : '',
+            ]"
+            class="flex h-8 items-center gap-2.5 rounded-md px-2 cursor-pointer hover:bg-n-hover"
             role="option"
             @click="onAgentSelect(getSelectableIndex(item))"
             @mouseover="onHover(getSelectableIndex(item))"
           >
             <AvatarIniciais :nome="item.displayName" :tamanho="24" />
             <h5
-              class="mb-0 flex-1 truncate text-[13px] capitalize text-n-slate-12"
+              class="mb-0 flex-1 truncate capitalize text-n-slate-12"
+              :class="TEXTO_UI"
             >
               {{ item.displayName }}
             </h5>
             <span
-              class="ms-auto max-w-[45%] truncate whitespace-nowrap text-xs"
-              :class="
+              class="ms-auto max-w-[45%] truncate whitespace-nowrap"
+              :class="[
+                TEXTO_META,
                 getSelectableIndex(item) === selectedIndex
                   ? 'text-n-slate-11'
-                  : 'text-n-slate-10'
-              "
+                  : 'text-n-slate-10',
+              ]"
             >
               {{ item.displayInfo }}
             </span>
@@ -266,7 +274,8 @@ const onAgentSelect = index => {
       </ul>
       <p
         v-if="!itens"
-        class="-mx-1 -mb-1 mt-1 border-t border-n-weak px-3 py-2 text-xs text-n-slate-10"
+        class="-mx-1 -mb-1 mt-1 border-t border-n-weak px-3 py-2 text-n-slate-10"
+        :class="TEXTO_META"
       >
         {{ t('RAMON.CAIXA.MENCAO_RODAPE') }}
       </p>

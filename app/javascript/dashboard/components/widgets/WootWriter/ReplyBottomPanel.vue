@@ -13,6 +13,7 @@ import { mapGetters } from 'vuex';
 import { vOnClickOutside } from '@vueuse/components';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import {
+  CAIXA_ABERTO,
   CAIXA_ICONE,
   CAIXA_BOTAO,
   AVISO_TEXTO,
@@ -23,7 +24,31 @@ import {
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import BotaoSugerirHorarios from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoSugerirHorarios.vue';
 import BotaoAndamento from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoAndamento.vue';
+import { useAcaoDaCaixa } from 'dashboard/routes/dashboard/ramon/composables/useAcaoDaCaixa';
 
+// Ícones por pele: a caixa Equipe segue em Phosphor, o resto em Lucide.
+const ICONES = {
+  equipe: {
+    emoji: 'i-ph-smiley-sticker',
+    clipe: 'i-ph-paperclip',
+    mic: 'i-ph-microphone',
+    micOff: 'i-ph-microphone-slash',
+    modelos: 'i-ph-whatsapp-logo',
+    pause: 'i-ph-pause',
+    play: 'i-ph-play',
+    stop: 'i-ph-stop',
+  },
+  padrao: {
+    emoji: 'i-lucide-smile',
+    clipe: 'i-lucide-paperclip',
+    mic: 'i-lucide-mic',
+    micOff: 'i-lucide-mic-off',
+    modelos: 'i-lucide-file-text',
+    pause: 'i-lucide-pause',
+    play: 'i-lucide-play',
+    stop: 'i-lucide-square',
+  },
+};
 export default {
   name: 'ReplyBottomPanel',
   components: {
@@ -151,6 +176,11 @@ export default {
       type: Boolean,
       default: false,
     },
+    // FORK(ramon): a lista "Mencionar" está aberta (estado do @).
+    mencaoAberta: {
+      type: Boolean,
+      default: false,
+    },
     // FORK(ramon): degraus da caixa (caixaDeResposta.js): rotuloAcao, modelosNoMais.
     degraus: {
       type: Object,
@@ -191,12 +221,16 @@ export default {
 
     useKeyboardEvents(keyboardEvents);
 
+    const { temAcao } = useAcaoDaCaixa();
+
     return {
+      temAcao,
       setSignatureFlagForInbox,
       fetchSignatureFlagFromUISettings,
       uploadRef,
       maisRef: ref(null),
       maisAberto: ref(false),
+      CAIXA_ABERTO,
       CAIXA_ICONE,
       CAIXA_BOTAO,
       AVISO_TEXTO,
@@ -264,16 +298,19 @@ export default {
     enableDragAndDrop() {
       return !this.newConversationModalActive;
     },
+    icones() {
+      return ICONES[this.equipe ? 'equipe' : 'padrao'];
+    },
     audioRecorderPlayStopIcon() {
       switch (this.recordingAudioState) {
         // playing paused recording stopped inactive destroyed
         case 'playing':
-          return this.equipe ? 'i-ph-pause' : 'i-lucide-pause';
+          return this.icones.pause;
         case 'paused':
         case 'stopped':
-          return this.equipe ? 'i-ph-play' : 'i-lucide-play';
+          return this.icones.play;
         default:
-          return this.equipe ? 'i-ph-stop' : 'i-lucide-square';
+          return this.icones.stop;
       }
     },
     showMessageSignatureButton() {
@@ -319,7 +356,8 @@ export default {
           acao: () => this.$emit('toggleQuotedReply'),
         });
       }
-      if (this.enableInsertArticleInReply) {
+      // Na Nota o ⋯ some inteiro (6.1.7): artigo é resposta ao cliente.
+      if (this.enableInsertArticleInReply && !this.isNote) {
         itens.push({
           id: 'artigo',
           texto: this.$t('HELP_CENTER.ARTICLE_SEARCH.OPEN_ARTICLE_SEARCH'),
@@ -387,7 +425,7 @@ export default {
       <NextButton
         v-if="!isEditorDisabled"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_EMOJI_ICON')"
-        :icon="equipe ? 'i-ph-smiley-sticker' : 'i-lucide-smile'"
+        :icon="icones.emoji"
         variant="ghost"
         :class="iconeClasse"
         slate
@@ -414,7 +452,7 @@ export default {
         <NextButton
           v-if="showAttachButton"
           v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON')"
-          :icon="equipe ? 'i-ph-paperclip' : 'i-lucide-paperclip'"
+          :icon="icones.clipe"
           variant="ghost"
           :class="iconeClasse"
           slate
@@ -428,8 +466,9 @@ export default {
         icon="i-lucide-at-sign"
         data-testid="caixa-mencionar"
         :aria-label="$t('RAMON.CAIXA.MENCIONAR_ARIA')"
+        :aria-expanded="mencaoAberta"
         variant="ghost"
-        :class="CAIXA_ICONE"
+        :class="[CAIXA_ICONE, mencaoAberta && CAIXA_ABERTO]"
         slate
         sm
         @click="$emit('mencionar')"
@@ -437,15 +476,7 @@ export default {
       <NextButton
         v-if="showAudioRecorderButton"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
-        :icon="
-          equipe
-            ? !isRecordingAudio
-              ? 'i-ph-microphone'
-              : 'i-ph-microphone-slash'
-            : !isRecordingAudio
-              ? 'i-lucide-mic'
-              : 'i-lucide-mic-off'
-        "
+        :icon="isRecordingAudio ? icones.micOff : icones.mic"
         variant="ghost"
         :class="iconeClasse"
         slate
@@ -476,7 +507,7 @@ export default {
       <NextButton
         v-if="enableWhatsAppTemplates && (equipe || modelosNaLinha)"
         v-tooltip.top-end="$t('CONVERSATION.FOOTER.WHATSAPP_TEMPLATES')"
-        :icon="equipe ? 'i-ph-whatsapp-logo' : 'i-lucide-file-text'"
+        :icon="icones.modelos"
         :aria-label="equipe ? undefined : $t('RAMON.CAIXA.MODELOS')"
         variant="ghost"
         :class="iconeClasse"
@@ -488,7 +519,7 @@ export default {
       <NextButton
         v-if="enableContentTemplates && (equipe || modelosNaLinha)"
         v-tooltip.top-end="'Content Templates'"
-        :icon="equipe ? 'i-ph-whatsapp-logo' : 'i-lucide-file-text'"
+        :icon="icones.modelos"
         :aria-label="equipe ? undefined : $t('RAMON.CAIXA.MODELOS')"
         variant="ghost"
         :class="iconeClasse"
@@ -517,6 +548,12 @@ export default {
           </h4>
         </div>
       </transition>
+      <span
+        v-if="temAcao && !isNote && !isEditorDisabled && !equipe"
+        data-testid="caixa-divisor"
+        aria-hidden="true"
+        class="mx-1 h-4 w-px bg-n-weak"
+      />
       <BotaoSugerirHorarios
         v-if="!isNote && !isEditorDisabled && !equipe"
         :com-rotulo="!!degraus.rotuloAcao"
@@ -534,7 +571,7 @@ export default {
           :aria-label="$t('RAMON.CAIXA.MAIS')"
           :aria-expanded="maisAberto"
           variant="ghost"
-          :class="[CAIXA_ICONE, maisAberto && '!bg-n-alpha-2 !text-n-slate-12']"
+          :class="[CAIXA_ICONE, maisAberto && CAIXA_ABERTO]"
           slate
           sm
           @click="maisAberto = !maisAberto"

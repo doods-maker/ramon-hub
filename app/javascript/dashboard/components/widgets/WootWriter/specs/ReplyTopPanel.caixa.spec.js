@@ -19,7 +19,7 @@ const montar = (props = {}) =>
     global: {
       mocks: { $t: k => k },
       stubs: {
-        CopilotMenuBar: true,
+        CopilotMenuBar: { template: '<div data-testid="menu-copiloto" />' },
         ModoDaResposta: true,
         NextButton: {
           props: ['icon'],
@@ -46,6 +46,16 @@ describe('ReplyTopPanel.vue (caixa)', () => {
     const w = montar({ mode: REPLY_EDITOR_MODES.NOTE });
     expect(w.find('[data-testid="caixa-copiloto"]').exists()).toBe(false);
     expect(w.find('[data-testid="caixa-ampliar"]').exists()).toBe(true);
+  });
+
+  it('trocar para Nota fecha o menu do Copiloto', async () => {
+    captain = true;
+    const w = montar();
+    await w.find('[data-testid="caixa-copiloto"]').trigger('click');
+    expect(w.find('[data-testid="menu-copiloto"]').exists()).toBe(true);
+    await w.setProps({ mode: REPLY_EDITOR_MODES.NOTE });
+    await w.setProps({ mode: REPLY_EDITOR_MODES.REPLY });
+    expect(w.find('[data-testid="menu-copiloto"]').exists()).toBe(false);
   });
 
   it('sem Captain: Ampliar continua e emite toggleEditorSize', async () => {

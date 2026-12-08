@@ -26,16 +26,14 @@ describe('BotaoSugerirHorarios', () => {
     lead.value = undefined;
   });
 
-  it('conversa sem lead: nem botão nem divisor', () => {
+  it('conversa sem lead: sem botão', () => {
     const w = montar();
     expect(w.find('[data-testid="sugerir-horarios"]').exists()).toBe(false);
-    expect(w.find('[data-testid="caixa-divisor"]').exists()).toBe(false);
   });
 
-  it('com lead e comRotulo: divisor e "Sugerir horários" com calendar-clock', () => {
+  it('com lead e comRotulo: "Sugerir horários" com calendar-clock', () => {
     lead.value = { id: 9 };
     const w = montar({ comRotulo: true });
-    expect(w.find('[data-testid="caixa-divisor"]').exists()).toBe(true);
     const botao = w.find('[data-testid="sugerir-horarios"]');
     expect(botao.text()).toContain('RAMON.AGENDA.SUGERIR_HORARIOS');
     expect(botao.find('.i-lucide-calendar-clock').exists()).toBe(true);

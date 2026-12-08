@@ -1490,6 +1490,7 @@ export default {
         :conversation-id="conversationId"
         :equipe="equipe"
         :degraus="degraus"
+        :mencao-aberta="showUserMentions"
         :enable-multiple-file-upload="enableMultipleFileUpload"
         :enable-whats-app-templates="showWhatsappTemplates"
         :enable-content-templates="showContentTemplates"
@@ -1561,10 +1562,6 @@ export default {
   @apply mb-0;
 }
 
-.send-button {
-  @apply mb-0;
-}
-
 .reply-box {
   @apply relative;
 }
@@ -1597,7 +1594,7 @@ export default {
   @apply flex flex-wrap items-end mx-0 mb-0 border-0 border-t border-solid border-n-weak rounded-none bg-n-background py-2.5 px-4 md:px-[8%];
 
   .reply-box__top {
-    @apply order-2 flex-1 min-w-0 mx-1 mt-0 p-0;
+    @apply relative order-2 flex-1 min-w-0 mx-1 mt-0 p-0;
   }
 }
 
