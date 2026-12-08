@@ -202,3 +202,7 @@ export const estadoRoteiro = slot => {
   if (!slot?.roteiro?.trim()) return null;
   return slot.roteiro_aprovado ? 'aprovado' : 'a_aprovar';
 };
+
+// Horário sem peça que já diz o que vem (tema próprio ou roteiro): sai o "vazio".
+export const temTemaOuRoteiro = slot =>
+  Boolean(tituloDoSlot(slot) || estadoRoteiro(slot));

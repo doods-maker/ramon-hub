@@ -13,6 +13,7 @@ import {
   opcoesDoSlot,
   rotuloStatus,
   slotsDoFiltro,
+  temTemaOuRoteiro,
   textoStory,
   tomStatus,
 } from '../../helpers/planner';
@@ -131,11 +132,15 @@ const { abrir, aceita, sobre, entrar, sair, soltar } = useSlotsDoDia(
           @drop.prevent="aceita(s) && soltar($event, s)"
         >
           <span class="font-semibold">
-            {{ t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) }) }}
+            {{
+              temTemaOuRoteiro(s)
+                ? horaBr(s.inicio)
+                : t('RAMON.PLANNER.VAZIO_HORA', { hora: horaBr(s.inicio) })
+            }}
             · {{ rotuloFormato(t, s.formato) }}
           </span>
           <TituloSlot :horario="s" />
-          <span class="text-n-slate-10">
+          <span v-if="!temTemaOuRoteiro(s)" class="text-n-slate-10">
             {{ t('RAMON.PLANNER.SEMANA.BURACO') }}
           </span>
           <span
