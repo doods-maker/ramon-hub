@@ -84,4 +84,15 @@ describe('NewLeadModal — prioridade', () => {
       expect.objectContaining({ name: 'Maria', priority: 'urgent' })
     );
   });
+
+  it('sem escolher prioridade manda priority null', async () => {
+    const { wrapper, dispatch } = mountModal();
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-save"]').trigger('click');
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith(
+      'leads/create',
+      expect.objectContaining({ priority: null })
+    );
+  });
 });

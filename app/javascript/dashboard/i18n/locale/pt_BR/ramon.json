@@ -750,7 +750,6 @@
       "TITLE": "Configurações do Funil",
       "THESES_HINT": "A classificação do lead é a tese.",
       "THESES_LINK": "As teses ficam em Inteligência → Teses",
-      "ADD": "Adicionar",
       "CADENCE": "Cadência por etapa",
       "CADENCE_HINT": "Dias sem andamento até o lead ser marcado como parado (vazio = sem limite; o dobro fica vermelho)",
       "CADENCE_DAYS": "dias",

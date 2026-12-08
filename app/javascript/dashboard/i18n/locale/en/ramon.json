@@ -759,7 +759,6 @@
       "TITLE": "Funnel settings",
       "THESES_HINT": "A lead is classified by its thesis.",
       "THESES_LINK": "Theses are in Intelligence → Theses",
-      "ADD": "Add",
       "CADENCE": "Stage cadence",
       "CADENCE_HINT": "Days without progress until the lead is flagged as stalled (empty = no limit; twice that turns red)",
       "CADENCE_DAYS": "days",
