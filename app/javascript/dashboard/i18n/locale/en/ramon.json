@@ -1447,6 +1447,38 @@
       "ARIA_REQUERIMENTO": "Request in ADVBOX",
       "CONSULTADO": "Case looked up in ADVBOX"
     },
+    "CLIENTE_PANEL": {
+      "ABAS": {
+        "ROTULO": "Client sections",
+        "CLIENTE": "Client",
+        "PROCESSOS": "Cases",
+        "CONVERSAS": "Conversations",
+        "ARQUIVOS": "Files"
+      },
+      "DESDE": "Client since {data} · ADVBOX",
+      "SECOES": {
+        "CLIENTE": "Client",
+        "PROCESSOS": "Cases"
+      },
+      "LINHAS": {
+        "ATRIBUIDA": "Assigned to",
+        "STATUS": "Status",
+        "CPF": "CPF",
+        "ADVOGADA": "Lawyer",
+        "CIDADE": "City",
+        "CLIENTE_DESDE": "Client since"
+      },
+      "SEM_RESPONSAVEL": "No assignee",
+      "SEM_CPF": "No CPF",
+      "SEM_ADVOGADA": "No lawyer",
+      "SEM_CIDADE": "No city",
+      "SEM_DATA": "No date",
+      "NAO_ENCONTRADO": "Client not found in ADVBOX",
+      "BUSCAR": "Search by CPF or name",
+      "CACHE": "ADVBOX data from {quando}. Updates at the next business hours.",
+      "SEM_CACHE": "ADVBOX is not queried outside business hours. Client data shows up at the next business hours.",
+      "ERRO": "Could not load the client."
+    },
     "LEAD_PANEL": {
       "ABA_FORA": {
         "CONTRATO": "Contract: only in an open stage or after a win",

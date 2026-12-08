@@ -1438,6 +1438,38 @@
       "ARIA_REQUERIMENTO": "Requerimento no ADVBOX",
       "CONSULTADO": "Processo consultado no ADVBOX"
     },
+    "CLIENTE_PANEL": {
+      "ABAS": {
+        "ROTULO": "Seções do cliente",
+        "CLIENTE": "Cliente",
+        "PROCESSOS": "Processos",
+        "CONVERSAS": "Conversas",
+        "ARQUIVOS": "Arquivos"
+      },
+      "DESDE": "Cliente desde {data} · ADVBOX",
+      "SECOES": {
+        "CLIENTE": "Cliente",
+        "PROCESSOS": "Processos"
+      },
+      "LINHAS": {
+        "ATRIBUIDA": "Atribuída a",
+        "STATUS": "Status",
+        "CPF": "CPF",
+        "ADVOGADA": "Advogada",
+        "CIDADE": "Cidade",
+        "CLIENTE_DESDE": "Cliente desde"
+      },
+      "SEM_RESPONSAVEL": "Sem responsável",
+      "SEM_CPF": "Sem CPF",
+      "SEM_ADVOGADA": "Sem advogada",
+      "SEM_CIDADE": "Sem cidade",
+      "SEM_DATA": "Sem data",
+      "NAO_ENCONTRADO": "Cliente não encontrado no ADVBOX",
+      "BUSCAR": "Buscar por CPF ou nome",
+      "CACHE": "Dados do ADVBOX de {quando}. Atualiza no próximo horário de expediente.",
+      "SEM_CACHE": "Fora do expediente o ADVBOX não é consultado. Os dados do cliente aparecem no próximo horário.",
+      "ERRO": "Não foi possível carregar o cliente."
+    },
     "LEAD_PANEL": {
       "ABA_FORA": {
         "CONTRATO": "Contrato: só em etapa aberta ou no ganho",
