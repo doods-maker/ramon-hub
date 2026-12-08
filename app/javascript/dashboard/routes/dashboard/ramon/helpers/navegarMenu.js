@@ -5,6 +5,9 @@
 const TECLAS = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
 
 export const navegarMenu = evento => {
+  // raízes aninhadas (⋯ e Resolver) disparam o handler duas vezes
+  if (evento.defaultPrevented) return;
+  // raízes aninhadas (⋯ e Resolver) disparam o handler duas vezes
   if (!TECLAS.includes(evento.key)) return;
   const raiz = evento.currentTarget;
   const ativo = document.activeElement;
