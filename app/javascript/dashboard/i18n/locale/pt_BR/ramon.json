@@ -2385,8 +2385,6 @@
       "PERFIL": "Perfil: {perfil} ({origem})",
       "DEVOLVER": "Devolver à IA",
       "ESTADO": {
-        "IA_ETAPA": "IA atendendo · {etapa}",
-        "RASCUNHO_ETAPA": "IA só rascunho · {etapa}",
         "PESSOA": "{nome} atendendo · IA parada"
       },
       "FAIXA": {

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { onKeyStroke } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import MenuMacros from './MenuMacros.vue';
+import { navegarMenu } from '../../helpers/navegarMenu';
 import {
   BOTAO_CABECALHO,
   ABERTO_SECUNDARIO,
@@ -28,7 +29,11 @@ onKeyStroke('Escape', () => {
 </script>
 
 <template>
-  <div v-on-click-outside="fechar" class="relative shrink-0">
+  <div
+    v-on-click-outside="fechar"
+    class="relative shrink-0"
+    @keydown="navegarMenu"
+  >
     <button
       type="button"
       data-testid="macros-abrir"

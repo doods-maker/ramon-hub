@@ -9,14 +9,17 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import RamonIaConversasAPI from 'dashboard/api/ramonIaConversas';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import {
-  BOTAO_CABECALHO,
+  BOTAO_CABECALHO_COMPACTO,
+  BOTAO_CABECALHO_COMPACTO_ICONE,
   ABERTO_SECUNDARIO,
   MENU_FLUTUANTE,
   ITEM_POP_ALTO,
+  ITEM_POP_ALTO_CENTRO,
   DIVISOR_MENU,
   TEXTO_UI,
   TEXTO_META,
 } from '../../helpers/ui';
+import { navegarMenu } from '../../helpers/navegarMenu';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 
 const props = defineProps({
@@ -72,15 +75,9 @@ const alternar = () => {
 // Chip neutro: a cor de quem atende fica só na bolinha (useQuemAtende); o perfil fica no menu.
 const primeiroNome = computed(() => (pessoa.value || '').split(' ')[0]);
 const rotulo = computed(() => {
-  const e = estado.value;
-  if (e === 'ia')
-    return props.escritorio
-      ? t('RAMON.IA_CONVERSA.CHIP.IA_ANDAMENTO')
-      : t('RAMON.IA_CONVERSA.CHIP.IA');
-  if (e === 'rascunho') return t('RAMON.IA_CONVERSA.CHIP.RASCUNHO');
-  if (e === 'pausada') return t('RAMON.IA_CONVERSA.CHIP.PAUSADA');
-  if (e === 'equipe') return t('RAMON.IA_CONVERSA.CHIP.EQUIPE');
-  return primeiroNome.value;
+  const { chip, chipEscritorio } = visual.value;
+  if (!chip) return primeiroNome.value;
+  return t((props.escritorio && chipEscritorio) || chip);
 });
 const titulo = computed(() => {
   if (estado.value === 'pessoa')
@@ -94,8 +91,10 @@ const nomeDaIa = computed(() =>
     ? t('RAMON.IA_CONVERSA.MENU.NOME_ANDAMENTO')
     : t('RAMON.IA_CONVERSA.MENU.NOME_COMERCIAL')
 );
-// Marcado no menu: o servidor (Perdido) também pausa.
+// Marcado no menu: o servidor (Perdido) também pausa. Com pessoa atendendo ou
+// "Aguardando a equipe" nenhuma linha (o check em "IA atendendo" mentiria).
 const atual = computed(() => {
+  if (['pessoa', 'equipe'].includes(estado.value)) return null;
   if (pausa.value === 'pausada' || info.value?.pausa === 'pausada')
     return 'pausada';
   return pausa.value === 'rascunho' ? 'rascunho' : 'ia';
@@ -225,7 +224,12 @@ const verNaTrilha = () => {
 
 <!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
-  <div v-if="info" v-on-click-outside="fechar" class="relative ml-0.5">
+  <div
+    v-if="info"
+    v-on-click-outside="fechar"
+    class="relative ml-0.5"
+    @keydown="navegarMenu"
+  >
     <button
       type="button"
       data-testid="ia-conversa-btn"
@@ -235,8 +239,7 @@ const verNaTrilha = () => {
       :title="titulo"
       :data-estado="estado"
       :class="[
-        BOTAO_CABECALHO,
-        soIcone ? '!px-[7px]' : '!px-2',
+        soIcone ? BOTAO_CABECALHO_COMPACTO_ICONE : BOTAO_CABECALHO_COMPACTO,
         open && ABERTO_SECUNDARIO,
       ]"
       @click="alternar"
@@ -309,11 +312,10 @@ const verNaTrilha = () => {
         type="button"
         role="menuitem"
         data-testid="ia-conversa-assumir"
-        class="items-center"
-        :class="ITEM_POP_ALTO"
+        :class="ITEM_POP_ALTO_CENTRO"
         @click="escolher('pausada', { assumir: true })"
       >
-        <span class="i-lucide-user-check mt-0.5 size-4 shrink-0" />
+        <span class="i-lucide-user-check size-4 shrink-0" />
         <span class="min-w-0 flex-1">
           <span class="block font-medium" :class="TEXTO_UI">
             {{ t('RAMON.IA_CONVERSA.MENU.ASSUMIR') }}
@@ -328,10 +330,10 @@ const verNaTrilha = () => {
         type="button"
         role="menuitem"
         data-testid="ia-conversa-devolver"
-        :class="ITEM_POP_ALTO"
+        :class="ITEM_POP_ALTO_CENTRO"
         @click="devolverIa"
       >
-        <span class="i-lucide-bot mt-0.5 size-4 shrink-0" />
+        <span class="i-lucide-bot size-4 shrink-0" />
         <span class="font-medium" :class="TEXTO_UI">
           {{ t('RAMON.IA_CONVERSA.MENU.DEVOLVER') }}
         </span>
@@ -342,15 +344,15 @@ const verNaTrilha = () => {
           type="button"
           role="menuitem"
           data-testid="ia-conversa-trilha"
-          :class="ITEM_POP_ALTO"
+          :class="ITEM_POP_ALTO_CENTRO"
           @click="verNaTrilha"
         >
-          <span class="i-lucide-sliders-horizontal mt-0.5 size-4 shrink-0" />
+          <span class="i-lucide-sliders-horizontal size-4 shrink-0" />
           <span class="font-medium" :class="TEXTO_UI">
             {{ t('RAMON.IA_CONVERSA.MENU.PERFIL') }}
           </span>
           <span
-            class="i-lucide-external-link ml-auto mt-0.5 size-3.5 shrink-0 text-n-slate-10"
+            class="i-lucide-external-link ml-auto size-3.5 shrink-0 text-n-slate-10"
           />
         </button>
       </template>

@@ -46,6 +46,7 @@ const montar = (chat = {}, degraus = {}, inbox = {}) => {
   });
   return mount(MoreActions, {
     props: { degraus },
+    attachTo: document.body,
     global: {
       plugins: [store],
       stubs: {
@@ -62,7 +63,10 @@ const abrir = async wrapper => {
   await wrapper.find('[data-testid="mais-abrir"]').trigger('click');
 };
 describe('MoreActions.vue', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
 
   it('⋯ ghost 32 com ellipsis e "Mais ações"; aberto em bg-n-alpha-2; menu de 224 alinhado à direita', async () => {
     const wrapper = montar();
@@ -207,6 +211,20 @@ describe('MoreActions.vue', () => {
     const props = wrapper.findComponent(ResolveActionFalso).props();
     expect(props.semMenu).toBe(true);
     expect(props.soIcone).toBe(true);
+  });
+
+  it('setas no ⋯: do botão ↓ vai ao 1º item, End ao último, ↑ volta', async () => {
+    const wrapper = montar();
+    await abrir(wrapper);
+    const itens = wrapper.findAll('[role="menuitem"]');
+    const mais = wrapper.find('[data-testid="mais-abrir"]');
+    mais.element.focus();
+    await mais.trigger('keydown', { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(itens[0].element);
+    await itens[0].trigger('keydown', { key: 'End' });
+    expect(document.activeElement).toBe(itens.at(-1).element);
+    await itens.at(-1).trigger('keydown', { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(itens.at(-2).element);
   });
 
   it('sem a prop degraus: só os itens de hoje, ResolveAction com menu', async () => {

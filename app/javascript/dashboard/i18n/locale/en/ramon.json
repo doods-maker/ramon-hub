@@ -2394,8 +2394,6 @@
       "PERFIL": "Profile: {perfil} ({origem})",
       "DEVOLVER": "Give back to AI",
       "ESTADO": {
-        "IA_ETAPA": "AI handling · {etapa}",
-        "RASCUNHO_ETAPA": "AI drafts only · {etapa}",
         "PESSOA": "{nome} handling · AI stopped"
       },
       "FAIXA": {

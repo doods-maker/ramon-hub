@@ -6,23 +6,33 @@ import { TOM } from '../helpers/ui';
 // pendente) ou ninguém (aberta sem responsável = fila da equipe, IA parada). Usado no botão da IA e na faixa do painel.
 // pausaServidor: lead em Perdido também cala a IA (o servidor responde pausa = 'pausada').
 // ponto: bolinha do chip da conversa (cor só ali, a pele do chip é neutra).
+// chip/chipEscritorio: rótulo do chip (pessoa usa o primeiro nome).
 export const ESTADOS = {
-  ia: { tom: 'teal', icone: 'i-lucide-bot', ponto: 'bg-n-ia' },
+  ia: {
+    tom: 'teal',
+    icone: 'i-lucide-bot',
+    ponto: 'bg-n-ia',
+    chip: 'RAMON.IA_CONVERSA.CHIP.IA',
+    chipEscritorio: 'RAMON.IA_CONVERSA.CHIP.IA_ANDAMENTO',
+  },
   rascunho: {
     tom: 'amber',
     icone: 'i-lucide-file-pen-line',
     ponto: 'bg-[rgb(var(--ramon-atencao-texto))]',
+    chip: 'RAMON.IA_CONVERSA.CHIP.RASCUNHO',
   },
   pausada: {
     tom: 'slate',
     icone: 'i-lucide-circle-pause',
     ponto: 'bg-n-slate-10',
+    chip: 'RAMON.IA_CONVERSA.CHIP.PAUSADA',
   },
   pessoa: { tom: 'blue', icone: 'i-lucide-user-round', ponto: 'bg-n-brand' },
   equipe: {
     tom: 'ruby',
     icone: 'i-lucide-users',
     ponto: 'bg-[rgb(var(--ramon-perigo-texto))]',
+    chip: 'RAMON.IA_CONVERSA.CHIP.EQUIPE',
   },
 };
 

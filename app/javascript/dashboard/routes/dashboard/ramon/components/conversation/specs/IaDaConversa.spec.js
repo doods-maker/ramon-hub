@@ -518,6 +518,114 @@ describe('IaDaConversa.vue', () => {
     expect(wrapper.text()).not.toContain('anotou');
   });
 
+  it('pessoa atendendo ou "Aguardando a equipe": nenhuma linha do menu marcada', async () => {
+    const chats = [
+      {
+        id: 42,
+        status: 'open',
+        custom_attributes: {},
+        meta: { assignee: { name: 'Eduardo Schlata' } },
+      },
+      { id: 42, status: 'open', custom_attributes: {} },
+    ];
+    const confere = async chat => {
+      const { wrapper } = montar({ chat });
+      await abrir(wrapper);
+      const radios = wrapper.findAll('[role="menuitemradio"]');
+      expect(radios.map(r => r.attributes('aria-checked'))).toEqual([
+        'false',
+        'false',
+        'false',
+      ]);
+      expect(wrapper.find('[role="menu"] .i-lucide-check').exists()).toBe(
+        false
+      );
+    };
+    await confere(chats[0]);
+    await confere(chats[1]);
+  });
+
+  it('a linha atual só fecha o menu (não grava nem muda o status)', async () => {
+    const { wrapper, updateCustomAttributes, toggleStatus } = montar({
+      chat: { id: 42, status: 'pending', custom_attributes: {} },
+    });
+    await abrir(wrapper);
+    await clicar(wrapper, 'ia');
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+    const rascunho = montar({
+      chat: {
+        id: 42,
+        status: 'pending',
+        custom_attributes: { ia_pausa: 'rascunho' },
+      },
+    });
+    await abrir(rascunho.wrapper);
+    await clicar(rascunho.wrapper, 'rascunho');
+    expect(rascunho.wrapper.find('[role="menu"]').exists()).toBe(false);
+    expect(updateCustomAttributes).not.toHaveBeenCalled();
+    expect(rascunho.updateCustomAttributes).not.toHaveBeenCalled();
+    expect(toggleStatus).not.toHaveBeenCalled();
+  });
+
+  it('clique fora fecha o menu', async () => {
+    const { wrapper } = montar();
+    wrapper.unmount();
+    const fora = mount(IaDaConversa, {
+      global: { plugins: [montar().store] },
+      attachTo: document.body,
+    });
+    await abrir(fora);
+    expect(fora.find('[role="menu"]').exists()).toBe(true);
+    // o onClickOutside ignora cliques no mesmo tick do anterior (o do botão)
+    await new Promise(r => {
+      setTimeout(r, 5);
+    });
+    document.body.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true })
+    );
+    document.body.click();
+    await nextTick();
+    expect(fora.find('[role="menu"]').exists()).toBe(false);
+    fora.unmount();
+  });
+
+  it('setas: do chip ↓ vai à 1ª linha, ↑ à última; ↓ anda entre as linhas', async () => {
+    const fora = mount(IaDaConversa, {
+      global: {
+        plugins: [
+          montar({ chat: { id: 42, status: 'pending', custom_attributes: {} } })
+            .store,
+        ],
+      },
+      attachTo: document.body,
+    });
+    await abrir(fora);
+    const itens = fora.findAll('[role^="menuitem"]');
+    chipDe(fora).element.focus();
+    await chipDe(fora).trigger('keydown', { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(itens[0].element);
+    await itens[0].trigger('keydown', { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(itens[1].element);
+    chipDe(fora).element.focus();
+    await chipDe(fora).trigger('keydown', { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(itens.at(-1).element);
+    fora.unmount();
+  });
+
+  it('chip compacto sem !important: px-2 com rótulo, px-[7px] só ícone (44)', async () => {
+    const com = montar().wrapper;
+    await flushPromises();
+    expect(chipDe(com).classes()).toContain('px-2');
+    const so = montar({ props: { soIcone: true } }).wrapper;
+    await flushPromises();
+    expect(chipDe(so).classes()).toContain('px-[7px]');
+    expect(
+      chipDe(so)
+        .classes()
+        .some(c => c.startsWith('!px'))
+    ).toBe(false);
+  });
+
   it('Esc fecha o menu e aria-expanded acompanha', async () => {
     const { wrapper } = montar();
     await abrir(wrapper);
