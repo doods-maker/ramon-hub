@@ -75,6 +75,10 @@ const linhas = computed(() =>
         pronto.value.permissoes[acao.chave],
     }))
 );
+// a confirmação da reunião anda com a Logística
+const mostraConfirmacao = computed(() =>
+  linhas.value.some(l => l.chave === 'logistica')
+);
 const avisosDe = acao => props.avisos.filter(a => a.acao === acao);
 const ligados = computed(() => atual.value.gatilhos[props.etapa.chave]);
 const padrao = computed(() => gatilhosPadrao(props.etapa, pronto.value));
@@ -192,7 +196,7 @@ const alternar = gatilho =>
         </p>
       </li>
       <li
-        v-if="linhas.some(l => l.chave === 'logistica')"
+        v-if="mostraConfirmacao"
         data-testid="limite-confirmacao"
         :class="LINHA"
       >

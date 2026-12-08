@@ -100,7 +100,7 @@ const build = ({
               label: 'fase-reuniao-realizada',
               position: 3,
             },
-            { id: 6, name: 'Negociação', position: 4 },
+            { id: 6, name: 'Proposta', label: 'fase-negociacao', position: 4 },
             {
               id: 7,
               name: 'Documentos',
@@ -1141,13 +1141,16 @@ describe('LeadPanelBody', () => {
       ).toBe(false);
     });
 
-    it('aparece em Proposta quando a reunião (tarefa) já passou', () => {
+    it.each([
+      ['em etapa antiga de reunião (entre o deploy e a remoção)', 4],
+      ['em Proposta', 6],
+    ])('aparece %s quando a reunião (tarefa) já passou', (_, stageId) => {
       const tasks = [
         { id: 1, kind: 'meeting', due_at: '2020-01-01T10:00:00Z' },
       ];
       expect(
         reuniaoVisivel({
-          props: { lead: { ...lead, lead_stage_id: 4 } },
+          props: { lead: { ...lead, lead_stage_id: stageId } },
           spies: { tasks },
         })
       ).toBe(true);

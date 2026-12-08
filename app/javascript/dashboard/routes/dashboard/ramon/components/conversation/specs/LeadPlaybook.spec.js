@@ -95,7 +95,7 @@ describe('LeadPlaybook.vue', () => {
     expect(wrapper.text()).toContain('Precisamos da CAT.');
   });
 
-  it('etapa antiga de reunião (entre o deploy e a remoção): sem destaque, nenhuma seção com o selo "nesta etapa"', () => {
+  it('etapa antiga de reunião: sem destaque nem selo "nesta etapa"', () => {
     const thesis = {
       ...thesisWithItems,
       items: [

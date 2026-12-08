@@ -162,15 +162,18 @@ describe('Como a IA atende', () => {
     expect(achar(wrapper, 'selo').text()).toContain('3 adjustments');
   });
 
-  it('confirmação da reunião aparece onde a Logística aparece, e só lá', async () => {
-    const wrapper = await montar();
-    // eslint-disable-next-line no-restricted-syntax
-    for (const chave of ETAPAS_DA_LOGISTICA) {
-      // eslint-disable-next-line no-await-in-loop
+  it.each(ETAPAS_DA_LOGISTICA)(
+    'confirmação da reunião aparece junto da Logística em %s',
+    async chave => {
+      const wrapper = await montar();
       await clicar(wrapper, `etapa-${chave}`);
       expect(achar(wrapper, 'limite-logistica').exists()).toBe(true);
       expect(achar(wrapper, 'limite-confirmacao').exists()).toBe(true);
     }
+  );
+
+  it('confirmação da reunião não aparece onde não há Logística', async () => {
+    const wrapper = await montar();
     await clicar(wrapper, 'etapa-fase-ultima-chance');
     expect(achar(wrapper, 'limite-confirmacao').exists()).toBe(false);
   });
