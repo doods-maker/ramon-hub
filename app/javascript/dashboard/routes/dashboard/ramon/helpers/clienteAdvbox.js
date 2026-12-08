@@ -27,7 +27,22 @@ const lerData = valor => {
 export const diaMesAno = dia =>
   dia ? dataCurta(`${dia}T12:00:00-03:00`) : null;
 
-export const mesAno = dia => (dia ? diaMesAno(dia).slice(3) : null);
+const MES_ANO = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  month: 'short',
+  year: 'numeric',
+});
+// "mar 2024": mês e ano pedidos ao Intl (o ponto da abreviação sai).
+export const mesAno = dia => {
+  if (!dia) return null;
+  const p = Object.fromEntries(
+    MES_ANO.formatToParts(new Date(`${dia}T12:00:00-03:00`)).map(x => [
+      x.type,
+      x.value,
+    ])
+  );
+  return `${p.month.replace('.', '')} ${p.year}`;
+};
 
 // Vazio, nulo ou ilegível: null (Invalid Date lançaria RangeError no Intl).
 const lerPartes = valor => {

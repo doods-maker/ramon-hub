@@ -16,6 +16,10 @@ describe('clienteAdvbox', () => {
     expect(mesAno('2024-03-12')).toBe('mar 2024'));
   it('dia, mês e ano sem ponto', () =>
     expect(diaMesAno('2024-03-12')).toBe('12 mar 2024'));
+  it('mês abreviado sem ponto e sem escorregar de mês', () => {
+    expect(mesAno('2024-09-01')).toBe('set 2024');
+    expect(mesAno('2024-01-01')).toBe('jan 2024');
+  });
   it('data vazia volta null', () => {
     expect(mesAno(null)).toBeNull();
     expect(diaMesAno(null)).toBeNull();

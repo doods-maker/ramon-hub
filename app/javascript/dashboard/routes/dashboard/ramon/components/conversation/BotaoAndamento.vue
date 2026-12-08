@@ -26,8 +26,8 @@ const dialogRef = ref(null);
 const { termo, clientes, buscou, limpar } = useBuscaClienteAdvbox(
   () => currentChat.value?.id,
   {
-    aoFalhar: s => {
-      if (s === 'advbox_fora') {
+    aoFalhar: motivo => {
+      if (motivo === 'advbox_fora') {
         dialogRef.value?.close();
         useAlert(t('RAMON.ANDAMENTO.ADVBOX_FORA'));
       } else {
