@@ -3482,7 +3482,8 @@
         "COMENTARIOS": "Comentários",
         "ALCANCE": "Alcance",
         "SALVOS": "Salvamentos",
-        "LEADS": "Leads deste post"
+        "LEADS": "Leads deste post",
+        "SEGUIDORES": "Seguidores no dia"
       },
       "MES_ANTERIOR": "Mês anterior",
       "MES_PROXIMO": "Próximo mês",
@@ -3503,6 +3504,14 @@
         "NADA_COBERTO": "Nada coberto ainda.",
         "ACABANDO": "Fila acabando: só {n} dia(s) coberto(s) (até {ate}).",
         "FALTAM": "Faltam: {lista}."
+      },
+      "PRAZO": {
+        "TITULO": "Prazo para aprovar:",
+        "OPCAO": "{dia} {hora} ainda sem opção aprovada — aprove até {prazo}",
+        "OPCAO_ATRASADO": "{dia} {hora} ainda sem opção aprovada — o prazo era {prazo}",
+        "ROTEIRO": "roteiro de {dia} ainda não aprovado — aprove até {prazo} para a advogada gravar",
+        "ROTEIRO_ATRASADO": "roteiro de {dia} ainda não aprovado — o prazo era {prazo}",
+        "MAIS": "+{n}"
       },
       "STATUS": {
         "RASCUNHO": "Pauta",

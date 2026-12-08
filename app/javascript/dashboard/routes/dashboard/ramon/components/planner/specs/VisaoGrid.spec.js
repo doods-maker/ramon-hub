@@ -110,6 +110,7 @@ describe('VisaoGrid', () => {
           alcance: 611,
           salvamentos: null,
           leads: 3,
+          seguidores_dia: 7,
         },
       ],
     };
@@ -126,18 +127,30 @@ describe('VisaoGrid', () => {
     expect(nums).not.toContain('GRID.SALVOS');
     expect(nums).toContain('GRID.LEADS');
     expect(nums).toContain('3');
+    expect(nums).toContain('GRID.SEGUIDORES');
+    expect(nums).toContain('+7');
     const semLead = mount(VisaoGrid, {
       props: {
         dias: [],
         instagram: {
           conectado: true,
-          posts: [{ ...instagram.posts[0], leads: 0 }],
+          posts: [{ ...instagram.posts[0], leads: 0, seguidores_dia: null }],
         },
       },
     });
-    expect(semLead.get('[data-testid="grid-numeros"]').text()).not.toContain(
-      'GRID.LEADS'
-    );
+    const numsSemLead = semLead.get('[data-testid="grid-numeros"]').text();
+    expect(numsSemLead).not.toContain('GRID.LEADS');
+    expect(numsSemLead).not.toContain('GRID.SEGUIDORES');
+    const perdeu = mount(VisaoGrid, {
+      props: {
+        dias: [],
+        instagram: {
+          conectado: true,
+          posts: [{ ...instagram.posts[0], seguidores_dia: -2 }],
+        },
+      },
+    });
+    expect(perdeu.get('[data-testid="grid-numeros"]').text()).toContain('-2');
     expect(w.find('[data-testid="grid-faixa"]').exists()).toBe(false);
 
     const sem = mount(VisaoGrid, {
