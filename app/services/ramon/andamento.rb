@@ -184,7 +184,7 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
 
     def cartao_processo(lawsuit, processo)
       f = fatos(processo)
-      { id: lawsuit['id'], numero: processo['numero'], protocolo: processo['protocolo'], **f.slice(:assunto, :fase),
+      { id: lawsuit['id'], **f.slice(:numero, :protocolo, :assunto, :fase),
         compromisso: f[:compromissos].first, ultimo_andamento_em: processo['ultimo_andamento_em'],
         advbox_url: link(ADVBOX_WEB_PROCESSO, lawsuit['id']) }
     end
@@ -233,7 +233,8 @@ module Ramon::Andamento # rubocop:disable Metrics/ModuleLength
       dados = T::V2['etapas'][T.normalizar(etapa)]
       achado = processo['tribunal']
       delicado = dados&.dig('delicada') == true
-      { assunto: T.identificacao(processo).first, fase: fase(etapa, processo['fase']),
+      { numero: processo['numero'], protocolo: processo['protocolo'], assunto: T.identificacao(processo).first,
+        fase: fase(etapa, processo['fase']),
         fase_desde: achado && achado['etapa'] == etapa ? achado['data'] : nil, delicado: delicado,
         frase_delicada: (dados['frase_delicada'] if delicado),
         ultimo_marco: ultimo_marco(processo['andamentos']), o_que_esperar: (esperar(dados) unless delicado),

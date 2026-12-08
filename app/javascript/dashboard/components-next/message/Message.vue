@@ -751,7 +751,11 @@ provideMessageContext({
     ]"
   >
     <!-- FORK(ramon): na Equipe as bolhas de um bloco ficam mais juntas (mb-0.5) -->
-    <div v-if="variant === MESSAGE_VARIANTS.ACTIVITY">
+    <!-- FORK(ramon): w-full para o cartão do rastro chegar a 440 (P17) -->
+    <div
+      v-if="variant === MESSAGE_VARIANTS.ACTIVITY"
+      :class="{ 'w-full': contentAttributes.ramonEvent }"
+    >
       <RamonEventBubble v-if="contentAttributes.ramonEvent" />
       <ActivityBubble v-else :content="content" />
     </div>

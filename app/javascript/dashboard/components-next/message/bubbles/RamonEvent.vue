@@ -8,6 +8,7 @@ import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useAlert } from 'dashboard/composables';
 import Icon from 'next/icon/Icon.vue';
+import RastroIa from './RastroIa.vue';
 import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conversation/AvatarDaMensagem.vue';
 import {
   EVENTO_IA,
@@ -16,6 +17,11 @@ import {
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const { content, contentAttributes } = useMessageContext();
+
+const TIPOS_RASTRO = ['tool_lida', 'tool_advbox', 'dado_guardado']; // = Ramon::RastroIa::TIPOS
+const ehRastro = computed(() =>
+  TIPOS_RASTRO.includes(contentAttributes.value?.ramonEvent)
+);
 
 const currentChat = useMapGetter('getSelectedChat');
 const leadByConv = useMapGetter('leads/getLeadByConversationId');
@@ -64,7 +70,9 @@ const usar = opcao => {
 </script>
 
 <template>
+  <RastroIa v-if="ehRastro" />
   <div
+    v-else
     data-bubble-name="ramon-event"
     class="mx-auto max-w-[78%] flex flex-col items-center text-center text-xs text-n-slate-11"
   >

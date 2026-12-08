@@ -159,6 +159,10 @@ RSpec.describe Ramon::Andamento do
       end
     end
 
+    it 'leva número e protocolo do processo (para o cartão do rastro)' do
+      expect(consultar(cpf: cpf).processos.first).to include(numero: '5001234-56.2025.8.24.0000', protocolo: nil)
+    end
+
     it 'sem andamento cai na fase e no texto padrão' do
       p = consultar(cpf: cpf).processos.first
       expect(p).to include(delicado: false, fase_desde: nil, ultimo_marco: nil)

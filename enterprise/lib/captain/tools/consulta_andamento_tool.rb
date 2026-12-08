@@ -4,6 +4,7 @@
 # esta tool só aplica o limite de falhas, marca o lead e formata. Na caixa do escritório (portaria_enabled?) a pessoa
 # já é identificada pelo telefone do contato: sem CPF, consulta por ele; caixa comercial segue só por CPF (ADR 0008).
 # O CPF é usado na hora: não vai pro lead/contato, nem pro log, nem pra tela Execuções.
+# O rastro no fio ("Consultando o ADVBOX…" → "Consultou…" + cartão) é do Ramon::RastroIa: só no atendimento.
 class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
   NAO_CONFERIU = 'NAO CONFERIU: o CPF nao confere com o cadastro do escritorio. Passe para humano.'.freeze
   # 1º desencontro na conversa (decisão Eduardo 20/10): pode ser erro de digitação — pede pra conferir uma vez.
@@ -43,7 +44,7 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
     busca = cpf.present? ? { cpf: cpf } : { telefone: telefone_do_escritorio(conversa) }
     return PEDIR_CPF_ANTES if busca[:telefone].blank? && busca[:cpf].blank?
 
-    resultado = Ramon::Andamento.consultar(@assistant.account, **busca)
+    resultado = Ramon::RastroIa.consultando_advbox(rastro_em(conversa, tool_context)) { Ramon::Andamento.consultar(@assistant.account, **busca) }
     log_tool_usage('consulta_andamento', { situacao: resultado.situacao })
     responder(resultado, busca, conversa, chave)
   end
@@ -62,6 +63,9 @@ class Captain::Tools::ConsultaAndamentoTool < Captain::Tools::BasePublicTool
     else busca[:cpf] ? contar_falha(chave) : PEDIR_CPF
     end
   end
+
+  # Rastro só quando a IA responde a conversa; Copiloto/Testar/fluxos (com source) não deixam linha no fio.
+  def rastro_em(conversa, tool_context) = (conversa if atendimento?(tool_context&.state))
 
   # Telefone do contato só vale na caixa do escritório (portaria); nas comerciais devolve nil.
   def telefone_do_escritorio(conversa)

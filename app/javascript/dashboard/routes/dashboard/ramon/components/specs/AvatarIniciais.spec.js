@@ -62,6 +62,28 @@ describe('AvatarIniciais', () => {
     expect(z.classes()).not.toContain('text-[11px]');
   });
 
+  it('integração na linha de evento: cartão com contorno e letra 9 (ia.html .evento .av-int)', () => {
+    const w = montar({
+      nome: 'ADVBOX',
+      tipo: 'integracao-evento',
+      tamanho: 16,
+    });
+    expect(w.text()).toBe('A');
+    expect(w.classes()).toEqual(
+      expect.arrayContaining([
+        'size-4',
+        'rounded-[25%]',
+        'bg-n-card',
+        'ring-1',
+        'ring-inset',
+        'ring-n-strong',
+        'text-[9px]',
+      ])
+    );
+    expect(w.classes()).not.toContain('bg-n-sunken');
+    expect(w.classes()).not.toContain('text-[6.5px]');
+  });
+
   it('o tamanho define a caixa e a letra (padrão 40)', () => {
     expect(montar({ nome: 'Bruno Teixeira' }).classes()).toEqual(
       expect.arrayContaining(['size-10', 'text-sm'])

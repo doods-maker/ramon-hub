@@ -2604,6 +2604,9 @@
         "PERFIL": "AI profile"
       }
     },
+    "RASTRO": {
+      "ADVBOX": "ADVBOX"
+    },
     "RASCUNHO_ACOES": {
       "ENVIAR": "Send and take over",
       "ENVIAR_IA_SEGUE": "Send, AI continues",

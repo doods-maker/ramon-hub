@@ -67,6 +67,31 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
     expect(tool.perform(contexto)).to include(described_class::DECISAO_PRONTA, 'saiu uma decisão no seu processo, e a advogada vai te explicar.')
   end
 
+  it 'no atendimento da caixa do escritório, a consulta deixa o rastro com o cartão' do
+    numerado = processo.merge(numero: '5004321-18.2025.4.04.7207')
+    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [numerado]))
+
+    tool.perform(contexto)
+
+    msg = conversa.messages.activity.last
+    expect([msg.content_attributes['ramon_event'], msg.content_attributes['estado']]).to eq(%w[tool_advbox ok])
+    expect(msg.content_attributes.dig('processo', 'numero')).to eq('5004321-18.2025.4.04.7207')
+  end
+
+  it 'consulta que levanta: o rastro vira falhou e a tool devolve o erro de sempre', :aggregate_failures do
+    allow(Ramon::Andamento).to receive(:consultar).and_raise(Faraday::TimeoutError)
+
+    expect(tool.execute(contexto)).to eq(Captain::Tools::BasePublicTool::ERRO_NA_TOOL)
+    expect(conversa.messages.activity.last.content_attributes['estado']).to eq('falhou')
+  end
+
+  it 'fora do atendimento (Copiloto, com source) não deixa rastro' do
+    allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [processo]))
+    copiloto = Struct.new(:state).new({ conversation: { id: conversa.id }, source: 'copiloto' })
+
+    expect { tool.perform(copiloto) }.not_to(change { conversa.messages.activity.count })
+  end
+
   context 'with caixa comercial' do
     let(:portaria) { false }
 

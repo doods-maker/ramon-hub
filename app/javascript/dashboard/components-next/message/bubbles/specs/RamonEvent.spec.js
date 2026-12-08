@@ -1,6 +1,8 @@
+import { ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import RamonEvent from '../RamonEvent.vue';
 import AvatarDaMensagem from 'dashboard/routes/dashboard/ramon/components/conversation/AvatarDaMensagem.vue';
+import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
 import { provideMessageContext } from '../../provider.js';
 import { emitter } from 'shared/helpers/mitt';
 import { useAlert } from 'dashboard/composables';
@@ -21,20 +23,24 @@ vi.mock('dashboard/routes/dashboard/ramon/composables/useDocSugestao', () => ({
   useDocSugestao: () => ({ pending: { value: false }, resolver: vi.fn() }),
 }));
 
-const mountRamonEvent = contentAttributes =>
+const mountRamonEvent = (
+  contentAttributes,
+  { content = 'Um evento do coach', createdAt = 0 } = {}
+) =>
   mount(
     {
       components: { RamonEvent },
       setup() {
         provideMessageContext({
-          content: 'Um evento do coach',
+          content,
           contentAttributes: { value: contentAttributes },
+          createdAt: ref(createdAt),
         });
       },
       template: '<RamonEvent />',
     },
     {
-      global: { mocks: { $t: key => key } },
+      global: { mocks: { $t: key => key }, stubs: { CartaoProcesso: true } },
     }
   );
 
@@ -162,5 +168,151 @@ describe('RamonEvent', () => {
     expect(html).toContain('bg-n-brand');
     expect(html).not.toContain('iris');
     expect(html).toContain('focus-visible:ring');
+  });
+});
+
+describe('rastro da IA', () => {
+  const AGORA = 1796663100; // 2026-12-07T17:05:00Z
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-07T17:05:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('tool_lida: ícone da IA de 16, texto do content e check, sem iris', () => {
+    const w = mountRamonEvent(
+      { ramonEvent: 'tool_lida', estado: 'ok' },
+      { content: 'IA leu a mensagem', createdAt: AGORA }
+    );
+    const linha = w.find('[data-testid="rastro-ia"]');
+    expect(linha.text()).toContain('IA leu a mensagem');
+    expect(linha.classes()).toEqual(
+      expect.arrayContaining([
+        'text-xs',
+        'leading-4',
+        'text-n-slate-11',
+        'min-h-5',
+        'gap-1.5',
+        'mt-3',
+        'mb-0',
+      ])
+    );
+    expect(w.findComponent(AvatarDaMensagem).props()).toMatchObject({
+      tipo: 'ia',
+      tamanho: 16,
+    });
+    expect(w.find('[data-testid="evento-ok"]').exists()).toBe(true);
+    expect(w.html()).not.toContain('iris');
+  });
+
+  it('tool_advbox em andamento: spinner no lugar do ícone, sem check, role status', () => {
+    const w = mountRamonEvent(
+      { ramonEvent: 'tool_advbox', estado: 'andamento' },
+      { content: 'Consultando o ADVBOX…', createdAt: AGORA - 5 }
+    );
+    expect(w.find('[data-testid="rastro-spinner"]').exists()).toBe(true);
+    expect(w.findComponent(AvatarIniciais).exists()).toBe(false);
+    expect(w.find('[data-testid="evento-ok"]').exists()).toBe(false);
+    expect(w.find('[data-testid="rastro-ia"]').attributes('role')).toBe(
+      'status'
+    );
+  });
+
+  it('andamento há mais de 120 s: sem spinner (worker caiu), ícone do ADVBOX, sem check', () => {
+    const w = mountRamonEvent(
+      { ramonEvent: 'tool_advbox', estado: 'andamento' },
+      { createdAt: AGORA - 121 }
+    );
+    expect(w.find('[data-testid="rastro-spinner"]').exists()).toBe(false);
+    expect(w.findComponent(AvatarIniciais).props()).toMatchObject({
+      tipo: 'integracao-evento',
+      tamanho: 16,
+      nome: 'RAMON.RASTRO.ADVBOX',
+    });
+    expect(w.find('[data-testid="evento-ok"]').exists()).toBe(false);
+  });
+
+  it('tool_advbox ok com processo: check e CartaoProcesso do fio com o processo', () => {
+    const processo = {
+      numero: '5004321-18.2025.4.04.7207',
+      protocolo: null,
+      compromisso: {
+        tipo: 'pericia',
+        quando: '2027-01-12 09:00:00',
+        formato: 'presencial',
+      },
+    };
+    const w = mountRamonEvent(
+      { ramonEvent: 'tool_advbox', estado: 'ok', processo },
+      { createdAt: AGORA }
+    );
+    expect(w.find('[data-testid="evento-ok"]').exists()).toBe(true);
+    const cartao = w.findComponent({ name: 'CartaoProcesso' });
+    expect(cartao.props('processo')).toEqual(processo);
+    expect(cartao.props('variante')).toBe('fio');
+    expect(cartao.classes()).toEqual(expect.arrayContaining(['mt-4', 'mb-1']));
+  });
+
+  it('tool_advbox falhou: sem check e sem cartão, mesmo com processo', () => {
+    const w = mountRamonEvent(
+      {
+        ramonEvent: 'tool_advbox',
+        estado: 'falhou',
+        processo: { numero: '1' },
+      },
+      { createdAt: AGORA }
+    );
+    expect(w.find('[data-testid="evento-ok"]').exists()).toBe(false);
+    expect(w.findComponent({ name: 'CartaoProcesso' }).exists()).toBe(false);
+  });
+
+  it('tool_advbox falhou: ícone do ADVBOX (variante da linha de evento), não o da IA', () => {
+    const w = mountRamonEvent(
+      { ramonEvent: 'tool_advbox', estado: 'falhou' },
+      { content: 'O ADVBOX não respondeu', createdAt: AGORA }
+    );
+    expect(w.findComponent(AvatarIniciais).props()).toMatchObject({
+      tipo: 'integracao-evento',
+      tamanho: 16,
+    });
+    expect(w.findComponent(AvatarIniciais).classes()).toContain('bg-n-card');
+    expect(w.findComponent(AvatarDaMensagem).exists()).toBe(false);
+    expect(w.find('[data-testid="rastro-spinner"]').exists()).toBe(false);
+  });
+
+  it('tool_advbox ok sem processo: check e sem cartão', () => {
+    const w = mountRamonEvent(
+      { ramonEvent: 'tool_advbox', estado: 'ok' },
+      { createdAt: AGORA }
+    );
+    expect(w.find('[data-testid="evento-ok"]').exists()).toBe(true);
+    expect(w.findComponent({ name: 'CartaoProcesso' }).exists()).toBe(false);
+  });
+
+  it('dado_guardado sem estado: IA, valor em mono depois do texto e check', () => {
+    const w = mountRamonEvent(
+      { ramonEvent: 'dado_guardado', valor: '12/01, 9h' },
+      { content: 'Guardou Próxima perícia:', createdAt: AGORA }
+    );
+    const valor = w.find('[data-testid="rastro-valor"]');
+    expect(valor.text()).toBe('12/01, 9h');
+    expect(valor.classes()).toEqual(
+      expect.arrayContaining(['font-mono', 'tabular-nums'])
+    );
+    expect(w.findComponent(AvatarDaMensagem).props('tipo')).toBe('ia');
+    expect(w.find('[data-testid="evento-ok"]').exists()).toBe(true);
+  });
+
+  it('coach e doc_match não viram rastro', () => {
+    expect(
+      mountRamonEvent({ ramonEvent: 'coach', opcoes: [] })
+        .find('[data-testid="rastro-ia"]')
+        .exists()
+    ).toBe(false);
+    expect(
+      mountRamonEvent({ ramonEvent: 'doc_match' })
+        .find('[data-testid="rastro-ia"]')
+        .exists()
+    ).toBe(false);
   });
 });

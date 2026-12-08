@@ -100,6 +100,7 @@ const montar = (props = {}) =>
     },
     global: {
       directives: { 'dompurify-html': () => {} },
+      stubs: { RamonEventBubble: true },
       mocks: { $t: k => k },
     },
   });
@@ -129,6 +130,23 @@ describe('Message na caixa Equipe', () => {
     it('não aparece na Equipe', () => {
       const w = montar({ messageType: ATIVIDADE, content: 'Reaberta' });
       expect(w.find('.message-bubble-container').exists()).toBe(false);
+    });
+
+    it('com ramonEvent: invólucro w-full (cartão do rastro chega a 440); atividade nativa não', () => {
+      const involucro = w => w.find('.message-bubble-container > div');
+      const comRastro = montar({
+        messageType: ATIVIDADE,
+        content: 'IA leu a mensagem',
+        contentAttributes: { ramonEvent: 'tool_lida' },
+        inboxId: CAIXA_CLIENTE,
+      });
+      const nativa = montar({
+        messageType: ATIVIDADE,
+        content: 'Reaberta',
+        inboxId: CAIXA_CLIENTE,
+      });
+      expect(involucro(comRastro).classes()).toContain('w-full');
+      expect(involucro(nativa).classes()).not.toContain('w-full');
     });
 
     it('fora da Equipe segue aparecendo', () => {

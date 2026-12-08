@@ -132,6 +132,16 @@ export const PILULA_DIA =
 export const EVENTO_IA =
   'inline-flex min-h-5 max-w-full items-center justify-center gap-1.5 text-center text-xs leading-4 text-n-slate-11';
 
+// Rastro da IA (P17): a linha soma mt-3 ao EVENTO_IA (só o rastro; o container da atividade já tem mb-3).
+// mb-0: o `p {}` global do _base.scss põe margin-bottom 8 e empurrava o cartão para 24.
+export const RASTRO_LINHA = `${EVENTO_IA} mt-3 mb-0`;
+export const RASTRO_CHECK =
+  'i-lucide-check size-3 shrink-0 text-[rgb(var(--ramon-ia-check))]';
+export const RASTRO_SPINNER =
+  'size-3 shrink-0 rounded-full border-2 border-solid border-n-sunken border-t-n-brand animate-spin [animation-duration:var(--ramon-spin)]';
+// O CartaoProcesso do fio já põe w-full max-w-[440px] mx-auto; aqui só a margem vertical.
+export const RASTRO_CARTAO = 'mt-4 mb-1';
+
 // Entrada do fio e da bolha recém-nascida (@keyframes ramon-fade em _ramon-brand.scss); parado em reduced motion.
 export const FADE_ENTRADA =
   'motion-safe:animate-[ramon-fade_var(--ramon-dur-xs)_var(--ramon-ease-out)]';
