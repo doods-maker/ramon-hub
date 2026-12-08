@@ -455,6 +455,7 @@ Rails.application.routes.draw do
           get 'ramon_ia_conversas/:conversation_id', to: 'ramon_ia_conversas#show'
           get 'ramon_andamento/:conversation_id', to: 'ramon_andamento#show'
           get 'ramon_andamento/:conversation_id/clientes', to: 'ramon_andamento#clientes'
+          get 'ramon_andamento/:conversation_id/cliente', to: 'ramon_andamento#cliente'
           resource :ramon_google_agenda, only: [:show, :destroy], controller: 'ramon_google_agenda' do
             post :autorizacao
           end

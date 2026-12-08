@@ -298,6 +298,135 @@ RSpec.describe Ramon::Andamento do
     end
   end
 
+  describe '.ficha (painel de cliente ADVBOX, P10)' do
+    let(:clientes) { [joao.merge('city' => 'TUBARÃO', 'state' => 'SC')] }
+    let(:processos) { { cpf => [lawsuit.merge('responsible' => 'CAMILA ROCHA', 'responsible_id' => 7, 'process_date' => '2024-03-12')] } }
+    let(:vazia) { { cliente: nil, processos: [] } }
+
+    before { allow(Ramon::AdvboxClient).to receive(:settings).and_raise(Ramon::AdvboxClient::UnavailableError) }
+
+    def ficha(**ids) = described_class.ficha(account, advbox: advbox, **ids)
+
+    it 'ok: cliente com CPF mascarado, cidade, desde e a advogada do processo', :aggregate_failures do
+      f = ficha(telefone: '+5548999990001')
+      expect(f[:situacao]).to eq('ok')
+      expect(f[:cliente]).to include(id: 1, nome: 'JOAO DA SILVA', cidade: 'TUBARÃO/SC', cpf_mascarado: '•••.444.777-••',
+                                     desde: '2024-03-12', advogada: { nome: 'CAMILA ROCHA', user_id: nil }, advbox_url: nil)
+    end
+
+    it 'advogada com usuário no hub (mesmo e-mail): nome do hub e user_id para "Atribuir"' do
+      cache = ActiveSupport::Cache::MemoryStore.new
+      allow(Rails).to receive(:cache).and_return(cache)
+      camila = create(:user, account: account, email: 'camila@exemplo.test', name: 'Dra. Camila Rocha')
+      cache.write('ramon/advbox_users_email', { 7 => 'camila@exemplo.test' })
+      expect(ficha(customer_id: 1)[:cliente][:advogada]).to eq(nome: 'Dra. Camila Rocha', user_id: camila.id)
+    end
+
+    it 'ADVBOX sem settings não derruba a ficha: advogada sem user_id', :aggregate_failures do
+      f = ficha(customer_id: 1)
+      expect(f[:situacao]).to eq('ok')
+      expect(f[:cliente][:advogada]).to eq(nome: 'CAMILA ROCHA', user_id: nil)
+    end
+
+    it 'processo: número, assunto, fase da IA, último andamento e sem compromisso', :aggregate_failures do
+      andamentos.replace([mov('Petição juntada', 3), mov('Perícia designada', 0)])
+      p = ficha(customer_id: 1)[:processos].first
+      expect(p).to include(id: 50, numero: '5001234-56.2025.8.24.0000', assunto: 'Auxílio-acidente', compromisso: nil,
+                           ultimo_andamento_em: "#{Date.current.iso8601}T10:00:00", advbox_url: nil)
+      expect(p[:fase]).to eq(consultar(cpf: cpf).processos.first[:fase]) # mesma fase que a IA diz ao cliente (contrato)
+    end
+
+    context 'with perícia agendada' do
+      let(:quando) { "#{(Date.current + 10).iso8601}T14:00:00" }
+      let(:tarefas) { [{ 'task' => 'PERICIA AGENDADA', 'date' => quando, 'notes' => 'PRESENCIAL', 'users' => [] }] }
+
+      it 'compromisso = o próximo, com tipo, quando e formato' do
+        expect(ficha(customer_id: 1)[:processos].first[:compromisso]).to eq(tipo: 'pericia', quando: quando, formato: 'presencial')
+      end
+    end
+
+    context 'with cliente com CPF e sem processo no ADVBOX (404 em lawsuits)' do
+      let(:processos) { {} }
+
+      it 'ok com processos [], nunca advbox_fora', :aggregate_failures do
+        f = ficha(customer_id: 1)
+        expect([f[:situacao], f[:processos], f[:cliente][:desde], f[:cliente][:advogada]]).to eq(['ok', [], nil, nil])
+      end
+    end
+
+    context 'with 11 processos arquivados e 1 ativo' do
+      let(:arquivados) { (60..70).map { |i| lawsuit.merge('id' => i, 'step' => 'ARQUIVAMENTO') } }
+      let(:processos) { { cpf => arquivados + [lawsuit] } }
+
+      it 'o limite é dos ativos: o ativo não se perde' do
+        expect(ficha(customer_id: 1)[:processos].map { |p| p[:id] }).to eq([50])
+      end
+
+      it 'só o ativo gasta chamada de andamento e tarefa', :aggregate_failures do
+        ficha(customer_id: 1)
+        expect(advbox.chamadas.count(:movements)).to eq(1)
+        expect(advbox.chamadas.count(:posts)).to eq(1)
+      end
+    end
+
+    context 'with processo arquivado (step ARQUIVAMENTO)' do
+      let(:processos) { { cpf => [lawsuit.merge('step' => 'ARQUIVAMENTO', 'responsible' => 'CAMILA ROCHA', 'process_date' => '2024-03-12')] } }
+
+      it 'não entra nem dá a advogada, mas conta no "desde"; cliente continua ok', :aggregate_failures do
+        f = ficha(customer_id: 1)
+        expect([f[:situacao], f[:processos]]).to eq(['ok', []])
+        expect(f[:cliente]).to include(id: 1, desde: '2024-03-12', advogada: nil)
+      end
+    end
+
+    context 'with processo sem process_date' do
+      let(:processos) { { cpf => [lawsuit.merge('process_date' => nil, 'created_at' => '2023-05-02 00:00:00')] } }
+
+      it 'desde sai do created_at do processo' do
+        expect(ficha(customer_id: 1)[:cliente][:desde]).to eq('2023-05-02')
+      end
+    end
+
+    context 'with cliente sem CPF no cadastro' do
+      let(:clientes) { [joao.except('identification')] }
+
+      it 'ok, cpf_mascarado nil, sem UF, processos [] e sem chamar lawsuits', :aggregate_failures do
+        f = ficha(customer_id: 1)
+        expect([f[:situacao], f[:processos]]).to eq(['ok', []])
+        expect(f[:cliente]).to include(cpf_mascarado: nil, cidade: nil)
+        expect(advbox.chamadas).not_to include(:lawsuits)
+      end
+    end
+
+    context 'with telefone de dois cadastros' do
+      let(:clientes) { [joao, joao.merge('id' => 2, 'name' => 'MARIA DA SILVA', 'identification' => '222.555.888-46')] }
+
+      it 'escolher, sem cliente (nunca o primeiro cadastro)' do
+        expect(ficha(telefone: '+5548999990001')).to eq(situacao: 'escolher', **vazia)
+      end
+    end
+
+    it 'não identificado: escolher' do
+      expect(ficha(telefone: '+5547999990009')).to eq(situacao: 'escolher', **vazia)
+    end
+
+    it 'ADVBOX fora: advbox_fora' do
+      fora = Ramon::AdvboxFake.new(clientes: clientes, processos: processos, fora: true)
+      expect(described_class.ficha(account, telefone: '+5548999990001', advbox: fora)).to eq(situacao: 'advbox_fora', **vazia)
+    end
+
+    it 'com customer_id ignora o telefone', :aggregate_failures do
+      ficha(telefone: '+5547000000000', customer_id: 1)
+      expect(advbox.chamadas).to include(:customer)
+      expect(advbox.chamadas).not_to include(:customers)
+    end
+
+    it 'nunca leva notes, CPF inteiro nem telefone do cadastro' do
+      json = ficha(telefone: '+5548999990001').to_json
+      expect(json).not_to include('Senha', '12345', '11144477735', '111.444.777-35', '99999-0001')
+    end
+  end
+
   it 'nunca expõe notes, CPF ou telefone no resultado' do
     texto = consultar(telefone: '5548999990001').to_h.to_s
     expect(texto).not_to include('Senha')
