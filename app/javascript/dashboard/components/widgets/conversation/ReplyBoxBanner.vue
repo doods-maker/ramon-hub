@@ -8,6 +8,7 @@ import wootConstants from 'dashboard/constants/globals';
 // FORK(ramon): a IA do hub e a triagem do escritório têm controle próprio
 import { estadoQuemAtende } from 'dashboard/routes/dashboard/ramon/composables/useQuemAtende';
 import { naTriagem } from 'dashboard/routes/dashboard/ramon/helpers/clienteAdvbox';
+import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio';
 
 import Banner from 'dashboard/components/ui/Banner.vue';
 
@@ -53,7 +54,7 @@ const iaDoHub = computed(() =>
 );
 const triagemEscritorio = computed(
   () =>
-    !!inboxGetter.value(currentChat.value?.inbox_id)?.portaria_enabled &&
+    ehEscritorio(inboxGetter.value(currentChat.value?.inbox_id)) &&
     naTriagem(currentChat.value?.meta)
 );
 const isUserTyping = computed(

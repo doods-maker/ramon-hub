@@ -17,6 +17,10 @@ import {
 
 import MenuAdiarPendente from 'dashboard/routes/dashboard/ramon/components/conversation/MenuAdiarPendente.vue';
 import {
+  ehEscritorio,
+  porMundo,
+} from 'dashboard/routes/dashboard/ramon/helpers/escritorio';
+import {
   acaoPrincipal,
   CMD_MUDAR_STATUS,
 } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
@@ -70,11 +74,21 @@ const isSnoozed = computed(
 
 // FORK-PONTO (ramon): na caixa do escritório, Pendente = a IA respondeu e a Recepção confere ("Conferir andamento");
 // conferir é Resolver, num clique — sem passar por "Abrir" (decisão Eduardo 03/12). Regra em acaoPrincipal.
-const escritorio = computed(
-  () =>
-    !!getters['inboxes/getInbox'].value(currentChat.value.inbox_id)
-      ?.portaria_enabled
+const escritorio = computed(() =>
+  ehEscritorio(getters['inboxes/getInbox'].value(currentChat.value.inbox_id))
 );
+// rótulo do ⌄: no comercial o item é "Devolver à IA" (CV-06)
+const ROTULO_DO_MENU = {
+  escritorio: {
+    aria: 'RAMON.CABECALHO.RESOLVER.MENU_ARIA',
+    title: 'RAMON.CABECALHO.RESOLVER.MENU_TITLE',
+  },
+  comercial: {
+    aria: 'RAMON.CABECALHO.RESOLVER.MENU_ARIA_COMERCIAL',
+    title: 'RAMON.CABECALHO.RESOLVER.MENU_TITLE_COMERCIAL',
+  },
+};
+const rotuloDoMenu = computed(() => porMundo(escritorio.value, ROTULO_DO_MENU));
 const resolverDireto = computed(() => isPending.value && escritorio.value);
 
 const showAdditionalActions = computed(
@@ -249,20 +263,8 @@ useEmitter(CMD_MUDAR_STATUS, ({ status, snoozedUntil }) =>
         type="button"
         aria-haspopup="menu"
         :aria-expanded="menuAberto"
-        :aria-label="
-          t(
-            escritorio
-              ? 'RAMON.CABECALHO.RESOLVER.MENU_ARIA'
-              : 'RAMON.CABECALHO.RESOLVER.MENU_ARIA_COMERCIAL'
-          )
-        "
-        :title="
-          t(
-            escritorio
-              ? 'RAMON.CABECALHO.RESOLVER.MENU_TITLE'
-              : 'RAMON.CABECALHO.RESOLVER.MENU_TITLE_COMERCIAL'
-          )
-        "
+        :aria-label="t(rotuloDoMenu.aria)"
+        :title="t(rotuloDoMenu.title)"
         :disabled="isLoading"
         class="w-[30px] justify-center border-l border-solid border-n-weak text-n-slate-11"
         :class="[SEGMENTO_DIVIDIDO, menuAberto && ABERTO_SEGMENTO]"
@@ -307,6 +309,8 @@ useEmitter(CMD_MUDAR_STATUS, ({ status, snoozedUntil }) =>
       </button>
       <MenuAdiarPendente
         prefixo="resolver"
+        :escritorio="escritorio"
+        :status="currentChat.status"
         @mudar="toggleStatus"
         @feito="fecharMenu"
       />

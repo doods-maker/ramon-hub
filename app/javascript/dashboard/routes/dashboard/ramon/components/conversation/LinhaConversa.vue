@@ -16,6 +16,7 @@ import {
   quemAtendeNaLinha,
 } from '../../helpers/listaConversas';
 import { CHIP_ETAPA, SELO_NAO_LIDA } from '../../helpers/ui';
+import { ehEscritorio } from '../../helpers/escritorio';
 
 const props = defineProps({
   chat: { type: Object, required: true },
@@ -54,7 +55,7 @@ const enviada = computed(
 );
 
 const lead = computed(() =>
-  props.inbox?.portaria_enabled ? null : props.chat.ramon_lead
+  ehEscritorio(props.inbox) ? null : props.chat.ramon_lead
 );
 // Chip do assunto do escritório e nome da IA: o helper decide qual; aqui só o ícone e o texto de cada um.
 const ASSUNTOS = computed(() => ({

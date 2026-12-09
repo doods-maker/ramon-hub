@@ -41,6 +41,7 @@ import {
   podeLimparFiltros,
 } from 'dashboard/routes/dashboard/ramon/helpers/listaConversas'; // FORK(ramon)
 import { useBuscaDaLista } from 'dashboard/routes/dashboard/ramon/composables/useBuscaDaLista'; // FORK(ramon)
+import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio'; // FORK(ramon)
 import { emitter } from 'shared/helpers/mitt';
 
 import wootConstants from 'dashboard/constants/globals';
@@ -638,6 +639,8 @@ function tentarDeNovo() {
 }
 
 function loadMoreConversations() {
+  // FORK(ramon): com a busca da lista ligada, nada de página nova a cada tecla (CV-16)
+  if (buscaDaLista.value.trim()) return;
   if (hasCurrentPageEndReached.value || chatListLoading.value) {
     return;
   }
@@ -905,6 +908,13 @@ watch(
   computed(() => props.conversationInbox),
   () => resetAndFetchData()
 );
+// FORK(ramon): a busca da lista é da caixa aberta; trocar de caixa, etiqueta, time ou pasta a limpa (CV-16)
+watch(
+  () => [props.conversationInbox, props.label, props.teamId, props.foldersId],
+  () => {
+    buscaDaLista.value = '';
+  }
+);
 watch(
   computed(() => props.label),
   () => resetAndFetchData()
@@ -944,7 +954,7 @@ watch(conversationFilters, (newVal, oldVal) => {
     <ChatListHeader
       :nome-da-caixa="inbox.name"
       :equipe="inbox.equipe"
-      :escritorio="!!inbox.portaria_enabled"
+      :escritorio="ehEscritorio(inbox)"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
       :active-status="activeStatus"

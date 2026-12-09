@@ -6,6 +6,7 @@ class Lead < ApplicationRecord
   include LeadPortal
   include LeadCasoCalculo
   include LeadRoteiro
+  include LeadResumoIa
 
   PRESCRIPTION_WINDOW_MONTHS = 60
 

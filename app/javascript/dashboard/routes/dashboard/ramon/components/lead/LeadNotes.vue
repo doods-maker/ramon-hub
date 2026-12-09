@@ -6,6 +6,7 @@ import { dynamicTime } from 'shared/helpers/timeHelper';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import LeadsAPI from 'dashboard/api/leads';
+import { chaveDaOrigem, rascunhoDoLead } from '../../helpers/notas';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
   CHIP_NEUTRO,
@@ -40,7 +41,6 @@ watch(
 
 // mais recente no topo, logo abaixo do editor
 const ordered = computed(() => [...props.notes].reverse());
-const origemDe = note => (note.origem === 'conversa' ? 'CONVERSA' : 'LEAD');
 
 // Templates de nota rápida: chaves fixas, texto no i18n.
 const NOTE_TEMPLATE_KEYS = [
@@ -57,11 +57,8 @@ const applyNoteTemplate = e => {
   e.target.value = '';
 };
 
-// Cabeçalho que o backend põe nas notas-rascunho (retomada, AdvBox, copiloto
-// noturno): 1ª linha "RASCUNHO (revisar antes de enviar) — <motivo>:",
-// texto da mensagem nas linhas seguintes.
-const RASCUNHO_PREFIXO = 'RASCUNHO (revisar antes de enviar)';
-const isRascunho = note => note.body?.startsWith(RASCUNHO_PREFIXO);
+// Notas-rascunho do lead (retomada, AdvBox, copiloto noturno): 1ª linha "RASCUNHO (revisar antes de enviar) —
+// <motivo>:", texto da mensagem nas linhas seguintes (regra em helpers/notas).
 // Só o texto da mensagem vai pro editor; nada é enviado — quem envia é o Eduardo.
 const usarNoEditor = note =>
   emitter.emit(
@@ -127,7 +124,7 @@ const noteTime = createdAt =>
     </div>
     <div
       v-for="note in ordered"
-      :key="`${origemDe(note)}-${note.id}`"
+      :key="`${note.origem || 'lead'}-${note.id}`"
       data-testid="lead-note"
       class="pl-2.5 mt-1 border-l-2 border-n-blue-9/40"
     >
@@ -140,7 +137,7 @@ const noteTime = createdAt =>
           data-testid="lead-note-origem"
           class="shrink-0"
           :class="CHIP_NEUTRO"
-          >{{ $t(`RAMON.LEAD_PANEL.NOTES.ORIGEM.${origemDe(note)}`) }}</span
+          >{{ $t(chaveDaOrigem(note)) }}</span
         >
       </p>
       <p
@@ -150,7 +147,7 @@ const noteTime = createdAt =>
         {{ note.body }}
       </p>
       <Button
-        v-if="inConversation && isRascunho(note)"
+        v-if="inConversation && rascunhoDoLead(note)"
         data-testid="lead-note-usar-editor"
         link
         xs

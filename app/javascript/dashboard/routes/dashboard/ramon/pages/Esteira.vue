@@ -36,6 +36,7 @@ import {
   SOBRESCRITO,
   SOMBRA_XS,
   TEXTO_DESTAQUE,
+  TEXTO_UI,
   TITULO,
   TOM,
 } from '../helpers/ui';
@@ -503,7 +504,7 @@ useKeyboardEvents({
             class="mt-2"
             data-testid="esteira-script-item"
           >
-            <p class="text-[13px] leading-relaxed text-n-slate-11">
+            <p class="text-n-slate-11" :class="TEXTO_UI">
               {{ preencherScript(item.content, current) }}
             </p>
             <Button
@@ -534,7 +535,7 @@ useKeyboardEvents({
             />
             <div v-if="objecoesOpen" data-testid="esteira-script-objections">
               <div v-for="item in objecaoItems" :key="item.id" class="mt-2">
-                <p class="text-[13px] leading-relaxed text-n-slate-11">
+                <p class="text-n-slate-11" :class="TEXTO_UI">
                   {{ preencherScript(item.content, current) }}
                 </p>
                 <Button

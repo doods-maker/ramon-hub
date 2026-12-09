@@ -1,1 +1,1 @@
-json.partial! 'lead_note', note: @note
+json.partial! 'nota', nota: @nota

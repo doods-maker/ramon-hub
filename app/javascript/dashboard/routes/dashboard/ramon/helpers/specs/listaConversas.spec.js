@@ -374,6 +374,11 @@ describe('filtrarConversas (busca na lista carregada, CV-16)', () => {
     expect(ids('8888')).toEqual([2]);
     expect(ids('99999-0001')).toEqual([1]);
   });
+  it('"Maria 48": o termo de texto vai no nome e o numérico no telefone, os dois valem', () => {
+    expect(ids('Maria 48')).toEqual([1]);
+    expect(ids('maria 8888')).toEqual([]);
+    expect(ids('joão 48 8888')).toEqual([2]);
+  });
 });
 
 describe('podeLimparFiltros', () => {

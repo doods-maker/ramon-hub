@@ -37,8 +37,13 @@ import DocChecklist from './DocChecklist.vue';
 import ArquivosRecebidos from './ArquivosRecebidos.vue';
 import QualificacaoViva from './QualificacaoViva.vue';
 import { useLeadPanelTabs } from '../../composables/useLeadPanelSections';
+import {
+  useTemperatura,
+  temperaturaDoPainel,
+} from '../../composables/useTemperatura';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { prescriptionInfo } from '../../helpers/prescription';
+import { chaveDaOrigem } from '../../helpers/notas';
 import { brlInteiro, formatBrl, parseBrlInput } from '../../helpers/currency';
 import { waMeUrl, formatPhoneBr } from '../../helpers/phone';
 import { dataCurta } from '../../helpers/dataLocal';
@@ -66,6 +71,7 @@ import {
   CONTROLE_40,
   CHIP_NEUTRO,
   TEXTO_UI,
+  TEXTO_META,
   TITULO_CARTAO,
   FOCO_ANEL,
 } from '../../helpers/ui';
@@ -324,18 +330,21 @@ const ultimaSimPartes = computed(() => {
   ].filter(Boolean);
 });
 // ----- Temperatura + Risco de esfriar -----
-// Uma temperatura só (CV-11): a que a IA grava (peça `temperatura` do funil automático),
-// a mesma do chip do Funil, com o motivo. A conta local pelas mensagens saiu.
+// Uma temperatura só (CV-11): a da IA, a mesma do Funil, com o motivo; sem ela, a conta local pelas mensagens
+// carregadas fica de reserva (só na conversa). A régua mora em temperaturaDoPainel.
 const TERMOMETRO = {
   quente: { posicao: '85%', cor: 'text-n-teal-11' },
   morno: { posicao: '48%', cor: 'text-n-amber-11' },
   frio: { posicao: '10%', cor: 'text-n-ruby-11' },
 };
-const nivel = computed(() =>
-  TERMOMETRO[props.lead?.temperatura] ? props.lead.temperatura : null
-);
-const motivoTemperatura = computed(
-  () => props.lead?.custom_attributes?.temperatura?.motivo || ''
+const currentChat = useMapGetter('getSelectedChat');
+const chatMessages = computed(() => currentChat.value?.messages || []);
+const { nivel: nivelLocal, hesitando } = useTemperatura(chatMessages);
+const temperatura = computed(() =>
+  temperaturaDoPainel(
+    props.lead,
+    inConversation.value ? nivelLocal.value : null
+  )
 );
 const risco = computed(() => Boolean(props.lead?.stalled));
 const followUpPending = ref(false);
@@ -343,11 +352,13 @@ const RECUSAS = ['no_conversation', 'open_follow_up', 'recent_follow_up'];
 const prepararRetomada = async () => {
   if (followUpPending.value) return;
   followUpPending.value = true;
+  // liga antes do pedido (o broadcast pode chegar antes da resposta); recusa ou falha desliga
+  esperandoRetomada.value = true;
   try {
     await store.dispatch('leads/followUpDraft', props.lead.id);
-    esperandoRetomada.value = true;
     useAlert(t('RAMON.RISCO.PREPARADO'));
   } catch (e) {
+    esperandoRetomada.value = false;
     // 422 do backend diz POR QUE não dá pra preparar (antes: "em preparo" mentiroso)
     const recusa = e?.response?.data;
     useAlert(
@@ -554,13 +565,7 @@ const onNoteCreated = note => {
   notes.value = [...notes.value, note];
 };
 const ultimaNota = computed(() => notes.value[notes.value.length - 1]);
-const ultimaNotaOrigem = computed(() =>
-  t(
-    `RAMON.LEAD_PANEL.NOTES.ORIGEM.${
-      ultimaNota.value?.origem === 'conversa' ? 'CONVERSA' : 'LEAD'
-    }`
-  )
-);
+const ultimaNotaOrigem = computed(() => t(chaveDaOrigem(ultimaNota.value)));
 const ultimaNotaQuando = computed(() =>
   ultimaNota.value?.created_at
     ? dynamicTime(new Date(ultimaNota.value.created_at).getTime() / 1000)
@@ -1426,9 +1431,9 @@ const discard = async () => {
           <LeadApto :lead="lead" />
         </div>
 
-        <!-- Temperatura: a da IA, igual à do Funil (CV-11) -->
+        <!-- Temperatura: a da IA, igual à do Funil; sem ela, a conta local de reserva (CV-11) -->
         <div
-          v-if="nivel"
+          v-if="temperatura"
           :class="[CARTAO, SOMBRA_XS]"
           class="mx-3 mt-3"
           data-testid="panel-card-termometro"
@@ -1442,18 +1447,40 @@ const discard = async () => {
             >
               <span
                 class="absolute -top-1 h-3.5 w-1 rounded bg-n-slate-12"
-                :style="{ left: TERMOMETRO[nivel].posicao }"
+                :style="{ left: TERMOMETRO[temperatura.nivel].posicao }"
               />
             </div>
-            <span
-              class="text-[11px] font-bold uppercase"
-              :class="TERMOMETRO[nivel].cor"
-            >
-              {{ $t(`RAMON.FUNIL_AUTO.TEMPERATURA.${nivel.toUpperCase()}`) }}
+            <span :class="[SOBRESCRITO, TERMOMETRO[temperatura.nivel].cor]">
+              {{
+                $t(
+                  `RAMON.FUNIL_AUTO.TEMPERATURA.${temperatura.nivel.toUpperCase()}`
+                )
+              }}
             </span>
           </div>
-          <p v-if="motivoTemperatura" class="mt-1.5 text-xs text-n-slate-11">
-            {{ motivoTemperatura }}
+          <p
+            v-if="temperatura.motivo || temperatura.avaliadaEm"
+            class="mt-1.5 text-n-slate-11"
+            :class="TEXTO_META"
+          >
+            {{
+              [
+                temperatura.motivo,
+                temperatura.avaliadaEm &&
+                  $t('RAMON.TERMOMETRO.AVALIADA_EM', {
+                    data: temperatura.avaliadaEm,
+                  }),
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            }}
+          </p>
+          <p
+            v-if="temperatura.fonte === 'local' && hesitando"
+            class="mt-1.5 text-n-slate-11"
+            :class="TEXTO_META"
+          >
+            {{ $t('RAMON.TERMOMETRO.HESITANDO') }}
           </p>
         </div>
 

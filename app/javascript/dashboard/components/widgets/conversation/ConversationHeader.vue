@@ -26,6 +26,7 @@ import { getTypingUsersText } from 'dashboard/helper/commons';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { identidadeConversa } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
 import { recolhimento } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
+import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio';
 import {
   TEXTO_NOME,
   TEXTO_META,
@@ -123,7 +124,7 @@ const participantesEquipe = computed(() => {
 });
 
 // Equipe: cabeçalho de hoje; as demais caixas: 48 numa linha, recolhida por `recolhimento`.
-const escritorio = computed(() => !!inbox.value?.portaria_enabled);
+const escritorio = computed(() => ehEscritorio(inbox.value));
 const painelAberto = computed(() =>
   Boolean(uiSettings.value.is_contact_sidebar_open)
 );

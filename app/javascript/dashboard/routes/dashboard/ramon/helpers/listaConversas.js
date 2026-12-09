@@ -2,6 +2,7 @@ import wootConstants from 'dashboard/constants/globals';
 import { dia } from './equipe';
 import { estadoQuemAtende } from '../composables/useQuemAtende';
 import { semAcento } from './texto';
+import { ehEscritorio } from './escritorio';
 
 const HORA = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
@@ -92,14 +93,14 @@ export const estadoDoPrazo = (prazoMs, agoraMs) => {
 
 export const assuntoDoEscritorio = (chat, inbox) => {
   const a = chat?.additional_attributes?.ramon_escritorio;
-  return inbox?.portaria_enabled && ['meu_processo', 'recepcao'].includes(a)
+  return ehEscritorio(inbox) && ['meu_processo', 'recepcao'].includes(a)
     ? a
     : null;
 };
 
 export const quemAtendeNaLinha = (chat, inbox) => {
   const nome = chat?.meta?.assignee?.name;
-  if (inbox?.portaria_enabled) {
+  if (ehEscritorio(inbox)) {
     if (nome) return { tipo: 'pessoa', nome };
     return chat?.additional_attributes?.ramon_escritorio === 'meu_processo'
       ? { tipo: 'ia', rotulo: 'IA_ANDAMENTO' }
@@ -147,22 +148,24 @@ export const podeLimparFiltros = ({ pasta, equipe, avancado, segmento }) =>
   !equipe &&
   (avancado || segmento !== wootConstants.ASSIGNEE_TYPE.ALL);
 
-// Busca da lista (CV-16): filtra só as conversas já carregadas, por nome (sem acento) ou telefone (só dígitos).
-// Enter continua indo à busca completa. Texto vazio devolve a mesma lista.
-const SO_TELEFONE = /^[\d\s()+-]+$/;
+// Busca da lista (CV-16): filtra só as conversas já carregadas. Cada termo vale: o de texto no nome (sem acento),
+// o numérico no telefone (só dígitos) — "Maria 48" acha a Maria do 48. Enter continua indo à busca completa.
+// Texto vazio devolve a mesma lista.
+const NUMERICO = /^[\d()+-]+$/;
+const digitosDe = valor => String(valor || '').replace(/\D/g, '');
 export const filtrarConversas = (lista, texto) => {
-  const q = (texto || '').trim();
-  if (!q) return lista;
-  const nome = semAcento(q);
-  const digitos = SO_TELEFONE.test(q) ? q.replace(/\D/g, '') : '';
+  const termos = (texto || '').trim().split(/\s+/).filter(Boolean);
+  if (!termos.length) return lista;
+  const nomes = termos.filter(t => !NUMERICO.test(t)).map(semAcento);
+  const numeros = termos
+    .filter(t => NUMERICO.test(t))
+    .map(digitosDe)
+    .filter(Boolean);
   return lista.filter(({ meta }) => {
-    const contato = meta?.sender || {};
-    if (semAcento(contato.name).includes(nome)) return true;
+    const nome = semAcento(meta?.sender?.name);
+    const fone = digitosDe(meta?.sender?.phone_number);
     return (
-      !!digitos &&
-      String(contato.phone_number || '')
-        .replace(/\D/g, '')
-        .includes(digitos)
+      nomes.every(n => nome.includes(n)) && numeros.every(d => fone.includes(d))
     );
   });
 };

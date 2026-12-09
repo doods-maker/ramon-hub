@@ -11,7 +11,10 @@ json.position lead.position
 json.lost_reason lead.lost_reason
 # slim = índice do Kanban: o card não lê custom_attributes (colheita/advbox/
 # zapsign) e o jsonb inteiro × N leads incha o payload — a gaveta busca o show.
-json.custom_attributes lead.custom_attributes unless local_assigns[:slim]
+# O resumo_ia só vai para quem vê a conversa do lead (LeadResumoIa#custom_attributes_para).
+unless local_assigns[:slim]
+  json.custom_attributes lead.custom_attributes_para(user: Current.user, account: Current.account, account_user: Current.account_user)
+end
 # Retomadas (cadência de follow-up): escalares presentes TAMBÉM no slim — o
 # badge do card precisa deles sem carregar o jsonb inteiro.
 json.follow_up_count lead.custom_attributes&.dig('follow_up', 'tentativas').to_i

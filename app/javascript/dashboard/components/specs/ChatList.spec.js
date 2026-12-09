@@ -172,4 +172,25 @@ describe('ChatList (fork)', () => {
     await vazio.vm.$emit('limpar');
     expect(useBuscaDaLista().texto.value).toBe('');
   });
+
+  it('com a busca da lista ligada, a lista não pede a próxima página a cada tecla (CV-16)', async () => {
+    G.getChatListLoadError = { falhou: false };
+    const w = montar();
+    const lista = w.findComponent({ name: 'ConversationList' });
+    useBuscaDaLista().texto.value = 'mar';
+    await w.vm.$nextTick();
+    await lista.vm.$emit('loadMore');
+    expect(acoes()).not.toContain('fetchAllConversations');
+    useBuscaDaLista().texto.value = '';
+    await w.vm.$nextTick();
+    await lista.vm.$emit('loadMore');
+    expect(acoes()).toContain('fetchAllConversations');
+  });
+
+  it('trocar de caixa limpa a busca da lista (o texto não passa de uma caixa para outra)', async () => {
+    const w = montar();
+    useBuscaDaLista().texto.value = 'maria';
+    await w.setProps({ conversationInbox: 2 });
+    expect(useBuscaDaLista().texto.value).toBe('');
+  });
 });

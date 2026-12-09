@@ -2445,7 +2445,9 @@
       "CARD_TITLE_NO_DATE": "{count} retomada(s)"
     },
     "TERMOMETRO": {
-      "TITLE": "Temperatura"
+      "TITLE": "Temperatura",
+      "HESITANDO": "Sinal de hesitação nas últimas mensagens.",
+      "AVALIADA_EM": "avaliada em {data}"
     },
     "RISCO": {
       "TITLE": "Risco de esfriar",

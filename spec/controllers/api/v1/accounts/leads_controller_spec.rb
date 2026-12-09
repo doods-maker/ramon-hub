@@ -785,6 +785,19 @@ RSpec.describe 'Leads API', type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it 'o Resumo da IA (resumo_ia) só sai para quem vê a conversa do lead', :aggregate_failures do
+      da_caixa.update_column(:won_at, Time.current) # rubocop:disable Rails/SkipsModelValidations -- sem os efeitos do ganho
+      da_caixa.gravar_resumo_ia!('resumo com dado sensível', autor: admin.name)
+
+      get "/api/v1/accounts/#{account.id}/leads/#{da_caixa.id}", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['custom_attributes']).not_to have_key('resumo_ia')
+
+      create(:inbox_member, inbox: inbox, user: agent)
+      get "/api/v1/accounts/#{account.id}/leads/#{da_caixa.id}", headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body.dig('custom_attributes', 'resumo_ia', 'texto')).to eq('resumo com dado sensível')
+    end
+
     it 'SDR e admin veem todos', :aggregate_failures do
       create(:team_member, team: create(:team, account: account, name: 'sdr'), user: agent)
       expect(listar(agent)).to include(alheio.id, da_caixa.id)

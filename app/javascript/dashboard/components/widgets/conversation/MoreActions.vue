@@ -11,6 +11,7 @@ import ResolveAction from '../../buttons/ResolveAction.vue';
 // FORK(ramon, visual P05): pele do cabeçalho; o ⋯ recebe o que sai da barra nos degraus
 import MenuMacros from 'dashboard/routes/dashboard/ramon/components/conversation/MenuMacros.vue';
 import MenuAdiarPendente from 'dashboard/routes/dashboard/ramon/components/conversation/MenuAdiarPendente.vue';
+import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio';
 import {
   acaoPrincipal,
   aparenciaDoStatus,
@@ -65,10 +66,8 @@ const { isAdmin } = useAdmin(); // FORK(ramon)
 const currentChat = computed(() => store.getters.getSelectedChat);
 
 const status = computed(() => currentChat.value.status);
-const escritorio = computed(
-  () =>
-    !!store.getters['inboxes/getInbox'](currentChat.value.inbox_id)
-      ?.portaria_enabled
+const escritorio = computed(() =>
+  ehEscritorio(store.getters['inboxes/getInbox'](currentChat.value.inbox_id))
 );
 const itemPrincipal = computed(() => {
   if (!props.degraus.resolverNoMais) return null;
@@ -267,6 +266,8 @@ onUnmounted(() => {
         <MenuAdiarPendente
           v-if="adiarNoMais"
           prefixo="mais"
+          :escritorio="escritorio"
+          :status="status"
           @mudar="mudarStatus"
           @feito="toggleDropdown(false)"
         />

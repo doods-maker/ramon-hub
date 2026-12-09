@@ -109,6 +109,25 @@ describe('LeadNotes', () => {
       );
     });
 
+    it('rascunho que veio da conversa: sem "Usar no editor" (lá ele já tem os botões do rascunho)', () => {
+      const wrapper = mountNotes({
+        inConversation: true,
+        notes: [
+          {
+            ...note(
+              3,
+              `${RASCUNHO}
+Oi!`
+            ),
+            origem: 'conversa',
+          },
+        ],
+      });
+      expect(
+        wrapper.find('[data-testid="lead-note-usar-editor"]').exists()
+      ).toBe(false);
+    });
+
     it('fora da conversa (gaveta do Funil): sem botão', () => {
       const wrapper = mountNotes({ notes });
       expect(

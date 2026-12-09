@@ -53,6 +53,12 @@ class LeadPolicy < ApplicationPolicy
     show? && !(record.is_a?(Lead) && lead_de_outro_vendedor?)
   end
 
+  # Notas privadas e Resumo da IA são da conversa: só quem vê a conversa (ConversationPolicy) os lê; ver o lead
+  # (ganho, ou achado pelo contato) não basta.
+  def conversa?
+    record.conversation.present? && ConversationPolicy.new(user_context, record.conversation).show?
+  end
+
   def portal_link?
     show?
   end

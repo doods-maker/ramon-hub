@@ -1685,9 +1685,32 @@ describe('LeadPanelBody', () => {
       ).toBe(true);
     });
 
-    it('sem temperatura da IA, nada de cartão (a conta pelas mensagens saiu)', () => {
-      const wrapper = mountBody({ spies: { chatMessages: [hotMessage] } });
-      expect(card(wrapper).exists()).toBe(false);
+    it('avaliação da IA com mais de 7 dias mostra "avaliada em dd/mm"', () => {
+      const antiga = {
+        ...daIa,
+        custom_attributes: {
+          temperatura: { nivel: 'morno', em: '2026-01-05T12:00:00Z' },
+        },
+      };
+      expect(card(mountBody({ props: { lead: antiga } })).text()).toContain(
+        'RAMON.TERMOMETRO.AVALIADA_EM'
+      );
+    });
+
+    it('sem a IA, a conta pelas mensagens fica de reserva (só na conversa)', () => {
+      const conversa = mountBody({ spies: { chatMessages: [hotMessage] } });
+      expect(card(conversa).text()).toContain(
+        'RAMON.FUNIL_AUTO.TEMPERATURA.QUENTE'
+      );
+      expect(
+        card(
+          mountBody({
+            props: { context: 'drawer' },
+            spies: { chatMessages: [hotMessage] },
+          })
+        ).exists()
+      ).toBe(false);
+      expect(card(mountBody()).exists()).toBe(false);
     });
 
     it('mostra o cartão Risco quando o lead está stalled', () => {
@@ -1770,6 +1793,26 @@ describe('LeadPanelBody', () => {
       });
       await flushPromises();
       expect(wrapper.findComponent({ name: 'LeadNotes' }).exists()).toBe(true);
+    });
+
+    it('retomada recusada desliga a espera: o broadcast seguinte não troca a aba (CV-09)', async () => {
+      const followUpDraft = vi.fn().mockRejectedValue({
+        response: { data: { reason: 'recent_follow_up', days_ago: 1 } },
+      });
+      const stalled = { ...lead, stalled: true };
+      const wrapper = mountBody({
+        props: { lead: stalled },
+        spies: { followUpDraft },
+      });
+      await wrapper
+        .find('[data-testid="risco-preparar-retomada"]')
+        .trigger('click');
+      await flushPromises();
+      await wrapper.setProps({
+        lead: { ...stalled, follow_up_last_at: '2026-12-09T12:00:00Z' },
+      });
+      await flushPromises();
+      expect(wrapper.findComponent({ name: 'LeadNotes' }).exists()).toBe(false);
     });
 
     it('broadcast de retomada sem ter pedido aqui não troca a aba', async () => {

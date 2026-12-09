@@ -14,13 +14,8 @@ class Api::V1::Accounts::Conversations::RamonCopilotController < Api::V1::Accoun
 
   private
 
-  # CV-15: o último "Resumo da IA" fica no lead (texto, hora e autor). O Closer vê o que o SDR gerou e o F5 não apaga.
+  # CV-15: o último resumo fica no lead, para quem abrir depois (LeadResumoIa).
   def gravar_resumo(content)
-    lead = Current.account.leads.find_by(conversation_id: @conversation.id)
-    return if lead.blank?
-
-    lead.update!(custom_attributes: (lead.custom_attributes || {}).merge(
-      'resumo_ia' => { 'texto' => content, 'em' => Time.current.iso8601, 'autor' => Current.user&.name }
-    ))
+    Current.account.leads.find_by(conversation_id: @conversation.id)&.gravar_resumo_ia!(content, autor: Current.user&.name)
   end
 end

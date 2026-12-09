@@ -2445,7 +2445,9 @@
       "CARD_TITLE_NO_DATE": "{count} follow-up(s)"
     },
     "TERMOMETRO": {
-      "TITLE": "Temperature"
+      "TITLE": "Temperature",
+      "HESITANDO": "Hesitation signal in the latest messages.",
+      "AVALIADA_EM": "assessed on {data}"
     },
     "RISCO": {
       "TITLE": "Risk of cooling off",

@@ -8,6 +8,7 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { MESSAGE_TYPE } from 'shared/constants/messages';
 import { useMessageContext } from './provider.js';
+import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio';
 
 // Nota-rascunho da IA/automação na conversa: 1ª linha "RASCUNHO (revisar antes de enviar)…", texto nas seguintes.
 // Enviar = aprovação de quem clica (o hub carimba "enviado como estava"); Editar põe o texto na caixa; Copiar copia.
@@ -22,8 +23,8 @@ const store = useStore();
 const { id, content, conversationId, inboxId, createdAt } = useMessageContext();
 // Caixa do escritório: a IA para de vez quando a equipe escreve, então não há "IA segue".
 const inboxGetter = useMapGetter('inboxes/getInbox');
-const escritorio = computed(
-  () => !!inboxGetter.value(inboxId.value)?.portaria_enabled
+const escritorio = computed(() =>
+  ehEscritorio(inboxGetter.value(inboxId.value))
 );
 
 const texto = computed(() =>

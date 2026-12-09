@@ -7,6 +7,7 @@ import LeadPanelBody from 'dashboard/routes/dashboard/ramon/components/lead/Lead
 import Button from 'dashboard/components-next/button/Button.vue';
 import ClientePanel from './ClientePanel.vue';
 import { naTriagem } from '../../helpers/clienteAdvbox';
+import { ehEscritorio } from '../../helpers/escritorio';
 import {
   AVISO,
   TOM,
@@ -34,8 +35,8 @@ const semLead = ref(false);
 const encaminhando = ref(false);
 const naRecepcao = computed(() => naTriagem(currentChat.value?.meta));
 // Mesma regra do BotaoAndamento; o ?.() porque nem toda store (testes) tem inboxes.
-const escritorio = computed(
-  () => !!inboxGetter.value?.(currentChat.value?.inbox_id)?.portaria_enabled
+const escritorio = computed(() =>
+  ehEscritorio(inboxGetter.value?.(currentChat.value?.inbox_id))
 );
 
 const ensureFailed = ref(false);

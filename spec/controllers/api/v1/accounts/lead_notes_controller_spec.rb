@@ -35,6 +35,31 @@ RSpec.describe 'Lead Notes API', type: :request do
         .to eq([['nota do lead', 'lead'], ['nota da conversa', 'conversa'], ['outra do lead', 'lead']])
       expect(payload.second['author_name']).to eq(admin.name)
     end
+
+    it 'deixa de fora as notas-rascunho da IA na conversa' do
+      create(:message, account: account, conversation: conversation, inbox: conversation.inbox, message_type: :outgoing,
+                       private: true, sender: admin, content: "RASCUNHO (revisar antes de enviar):
+Oi!")
+      create(:message, account: account, conversation: conversation, inbox: conversation.inbox, message_type: :outgoing,
+                       private: true, sender: admin, content: 'nota humana')
+
+      get "/api/v1/accounts/#{account.id}/leads/#{lead.id}/notes", headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['payload'].pluck('body')).to eq(['nota humana'])
+    end
+
+    it 'quem vê o lead (ganho) mas não vê a conversa não lê as notas privadas dela', :aggregate_failures do
+      agent = create(:user, account: account, role: :agent)
+      lead.update_column(:won_at, Time.current) # rubocop:disable Rails/SkipsModelValidations -- sem os efeitos do ganho
+      lead.lead_notes.create!(account: account, body: 'nota do lead')
+      create(:message, account: account, conversation: conversation, inbox: conversation.inbox, message_type: :outgoing,
+                       private: true, sender: admin, content: 'senha do gov.br do cliente')
+
+      get "/api/v1/accounts/#{account.id}/leads/#{lead.id}/notes", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['payload'].pluck('body')).to eq(['nota do lead'])
+    end
   end
 
   it 'creates a note authored by the current user' do
