@@ -670,7 +670,8 @@ const exportCsv = () => {
         type="button"
         data-testid="period-chip"
         :class="BOTAO_CABECALHO"
-        @click="filtersOpen = true"
+        :aria-expanded="filtersOpen"
+        @click="filtersOpen = !filtersOpen"
       >
         <span class="i-lucide-calendar size-4" />
         {{ $t(`RAMON.FUNIL.${periodo.chave}`, periodo.params) }}
