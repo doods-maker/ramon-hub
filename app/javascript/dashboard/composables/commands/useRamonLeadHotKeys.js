@@ -35,6 +35,7 @@ const MAX_LEADS = 15;
 // FU-07: a partir de 3 letras a seção busca em todos os leads no servidor (o
 // mesmo endpoint da busca do Funil); antes disso, os 15 "em risco" do quadro.
 const MIN_BUSCA = 3;
+const LIMITE_BUSCA = 20;
 const ESPERA_BUSCA_MS = 300;
 
 // Risco = prescrevendo (parcelas já perdidas ou a <6m do penhasco) OU tarefa
@@ -48,6 +49,23 @@ const isAtRisk = lead => {
 };
 
 // "<nome> — <etapa> · <tese> · R$ X" (partes vazias somem).
+// Com termo: quem começa com ele primeiro (sem olhar acento), o resto pelo nome.
+const semAcento = texto =>
+  String(texto || '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+const porRelevancia = termo => {
+  const alvo = semAcento(termo);
+  return (a, b) =>
+    Number(semAcento(b.name).startsWith(alvo)) -
+      Number(semAcento(a.name).startsWith(alvo)) ||
+    String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
+};
+const porRisco = (a, b) =>
+  Number(isAtRisk(b)) - Number(isAtRisk(a)) ||
+  (Number(b.value) || 0) - (Number(a.value) || 0);
+
 const leadTitle = lead => {
   const meta = [lead.stage_name, lead.thesis_name];
   if (lead.value !== null && lead.value !== undefined && lead.value !== '') {
@@ -89,7 +107,7 @@ export function useRamonLeadHotKeys() {
     controle = new AbortController();
     try {
       const { data } = await LeadsAPI.get(
-        { q, closed_all: true },
+        { q, closed_all: true, limit: LIMITE_BUSCA },
         { signal: controle.signal }
       );
       encontrados.value = data.payload || [];
@@ -246,7 +264,8 @@ export function useRamonLeadHotKeys() {
   };
 
   const ramonLeadHotKeys = computed(() => {
-    const records = encontrados.value ?? leads.value ?? [];
+    const busca = encontrados.value;
+    const records = busca ?? leads.value ?? [];
     if (!records.length) return [];
     // ponytail: etapas de perda ficam fora do submenu — perder exige motivo
     // (LostReasonModal do funil), complexo demais para o palette.
@@ -254,15 +273,11 @@ export function useRamonLeadHotKeys() {
       .filter(stage => !stage.is_lost)
       .sort((a, b) => a.position - b.position);
     const section = t('RAMON.CMDK.SECTION');
-    return records
-      .slice()
-      .sort((a, b) => {
-        const risk = Number(isAtRisk(b)) - Number(isAtRisk(a));
-        if (risk) return risk;
-        return (Number(b.value) || 0) - (Number(a.value) || 0);
-      })
-      .slice(0, MAX_LEADS)
-      .flatMap(lead => buildLeadActions(lead, targetStages, section));
+    // Sem busca: os 15 "em risco" do quadro. Com busca: o servidor já limita.
+    const lista = busca
+      ? busca.slice().sort(porRelevancia(termo.value))
+      : records.slice().sort(porRisco).slice(0, MAX_LEADS);
+    return lista.flatMap(lead => buildLeadActions(lead, targetStages, section));
   });
 
   // Chamado na abertura do palette: hidrata funil/etapas se ainda não houver.

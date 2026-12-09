@@ -81,7 +81,7 @@
         "TEXT": "Prioridade: Maior primeiro, Criação: Mais antiga primeiro"
       },
       "unread": {
-        "TEXT": "Não lidas: Mais primeiro"
+        "TEXT": "Não lidas: mais mensagens primeiro"
       }
     },
     "ATTACHMENTS": {

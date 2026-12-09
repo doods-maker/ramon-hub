@@ -26,12 +26,17 @@ const RENOVAR_ANTES_MS = 5 * 60 * 1000;
 const MINIMO_MS = 60 * 1000;
 let renovacao = null;
 let tentouDeNovo = false;
+// Só a resposta do último pedido vale (Tráfego ↔ Relatórios trocam o painel).
+let pedido = 0;
 
 const fetchEmbed = async ({ silencioso = false } = {}) => {
+  pedido += 1;
+  const meu = pedido;
   if (!silencioso) loading.value = true;
   error.value = false;
   try {
     const { data } = await RamonRelatoriosAPI.embed(props.painel);
+    if (meu !== pedido) return;
     configured.value = data.configured;
     embedUrl.value = data.url || '';
     clearTimeout(renovacao);
@@ -43,9 +48,9 @@ const fetchEmbed = async ({ silencioso = false } = {}) => {
       );
     }
   } catch {
-    error.value = true;
+    if (meu === pedido) error.value = true;
   } finally {
-    loading.value = false;
+    if (meu === pedido) loading.value = false;
   }
 };
 

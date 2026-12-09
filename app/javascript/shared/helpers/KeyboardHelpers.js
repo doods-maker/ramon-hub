@@ -65,3 +65,7 @@ export const isActiveElementTypeable = e => {
     activeElement?.className?.includes('ProseMirror')
   );
 };
+
+// FORK(ramon): há uma Janela (<dialog> aberto) na tela? Atalho de navegação
+// não age por trás dela (Padrões Astryx, teclado).
+export const hasOpenDialog = () => !!document.querySelector('dialog[open]');

@@ -200,7 +200,8 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
     conditions = ['leads.name ILIKE :q', 'contacts.name ILIKE :q', 'contacts.phone_number ILIKE :q']
     digits = query.to_s.delete('^0-9')
     conditions << 'contacts.phone_number LIKE :digits' if digits.length >= 8
-    leads.left_joins(:contact).where(conditions.join(' OR '), q: "%#{query}%", digits: "%#{digits}%")
+    # `limit` só vem do Ctrl+K; sem ele a busca do Funil não muda (ver Lead.por_relevancia).
+    leads.left_joins(:contact).where(conditions.join(' OR '), q: "%#{query}%", digits: "%#{digits}%").por_relevancia(query, params[:limit])
   end
 
   def create_lead_for(conversation)

@@ -144,7 +144,7 @@ describe('useRamonLeadHotKeys', () => {
       await vi.advanceTimersByTimeAsync(1);
       expect(LeadsAPI.get).toHaveBeenCalledTimes(1);
       expect(LeadsAPI.get).toHaveBeenCalledWith(
-        { q: 'zéli', closed_all: true },
+        { q: 'zéli', closed_all: true, limit: 20 },
         { signal: expect.any(AbortSignal) }
       );
       const ids = rootItems(ramonLeadHotKeys.value).map(a => a.id);
@@ -152,6 +152,35 @@ describe('useRamonLeadHotKeys', () => {
       // o ninja-keys filtra pelo título/keywords: o termo vai junto para o
       // lead achado pelo telefone ou pelo nome do contato não sumir
       expect(ramonLeadHotKeys.value[0].keywords).toContain('zéli');
+    });
+
+    it('com termo, quem começa com ele vem primeiro e o resto em ordem alfabética, sem corte por risco', async () => {
+      // 16 leads "em risco" e de valor alto não podem esconder a "Ana Souza"
+      const muitos = Array.from({ length: 16 }, (_, i) => ({
+        id: 100 + i,
+        name: `Mariana ${String.fromCharCode(65 + i)}`,
+        value: 99999,
+        next_task_due_at: '2020-01-01T09:00:00.000Z',
+      }));
+      LeadsAPI.get.mockResolvedValue({
+        data: {
+          payload: [
+            ...muitos,
+            { id: 1, name: 'Ana Souza', value: 1 },
+            { id: 2, name: 'Ânalia Lima', value: 1 },
+          ],
+        },
+      });
+      const { buscarLeads, ramonLeadHotKeys } = setup();
+      buscarLeads('ana');
+      await vi.advanceTimersByTimeAsync(300);
+      const nomes = rootItems(ramonLeadHotKeys.value).map(a => a.keywords);
+      expect(nomes).toHaveLength(18);
+      expect(nomes[0]).toContain('Ana Souza');
+      // começo sem olhar acento
+      expect(nomes[1]).toContain('Ânalia Lima');
+      expect(nomes[2]).toContain('Mariana A');
+      expect(nomes.at(-1)).toContain('Mariana P');
     });
 
     it('cancela a busca anterior quando chega uma nova', async () => {
