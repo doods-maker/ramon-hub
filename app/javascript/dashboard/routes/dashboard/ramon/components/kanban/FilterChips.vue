@@ -78,6 +78,20 @@ const chips = computed(() => {
     push('wonSince', rot('WON_SINCE'), dateBr(f.wonSince), { wonSince: null });
   if (f.newFromLp)
     push('newFromLp', rot('NEW_FROM_LP'), '', { newFromLp: false });
+  // atalhos do Painel do time (RS-29); o período tem fim exclusivo
+  if (f.semResposta)
+    push('semResposta', rot('SEM_RESPOSTA'), '', { semResposta: false });
+  if (f.vouPensarSemRetorno) {
+    const [de, ate] = String(f.vouPensarSemRetorno).split('..');
+    const ultimo = new Date(`${ate}T12:00:00Z`);
+    ultimo.setUTCDate(ultimo.getUTCDate() - 1);
+    push(
+      'vouPensarSemRetorno',
+      rot('VOU_PENSAR_SEM_RETORNO'),
+      `${dateBr(de)}–${dateBr(ultimo.toISOString().slice(0, 10))}`,
+      { vouPensarSemRetorno: null }
+    );
+  }
   if (f.closedAll)
     push('closedAll', rot('CLOSED_ALL'), '', { closedAll: false });
   // a busca fecha a fila

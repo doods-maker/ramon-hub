@@ -726,7 +726,9 @@
         "CLOSED_RECENT": "Ganhos/perdidos: 90 dias",
         "CLOSED_ALL": "Ganhos/perdidos: todos",
         "CLEAR": "Limpar",
-        "TOGGLE": "Filtros"
+        "TOGGLE": "Filtros",
+        "SEM_RESPOSTA": "Sem resposta há +1h",
+        "VOU_PENSAR_SEM_RETORNO": "\"Vou pensar\" sem retorno em 48h"
       },
       "VIEWS": {
         "SAVE": "Salvar view",
@@ -2567,8 +2569,8 @@
       "NOTE_STALLED": "{count} parados há +10d",
       "NOTE_STABLE": "estável",
       "FUNNEL_LINE": "{count} leads ativos no funil — {stages}",
-      "RACE": "Corrida do mês",
-      "RACE_EMPTY": "Ainda sem ganho no mês.",
+      "RACE": "Corrida do mês · contratos aptos",
+      "RACE_EMPTY": "Ainda sem contrato apto no mês.",
       "PRESCRIBING": "Dinheiro prescrevendo",
       "PRESCRIBING_MONTH": "{value}/mês",
       "PRESCRIBING_SUB": "em {count} leads — agir hoje",
@@ -2811,7 +2813,8 @@
       "VAZIO": "Ninguém no time {papel} ainda — o time vem de Configurações → Times.",
       "VAZIO_AGENTE": "Você não está no time {papel}.",
       "LOAD_ERROR": "Não foi possível carregar o painel.",
-      "RETRY": "Tentar de novo"
+      "RETRY": "Tentar de novo",
+      "ABRIR_NO_FUNIL": "Abrir esses leads no Funil"
     },
     "EXTRATO": {
       "TITLE": "Extrato da variável",
@@ -2899,7 +2902,11 @@
         "da_ia": "Da IA: {realizadas} realizadas e {faltas} faltas (contam no comparecimento)"
       },
       "PROXIMO_GAS": "Faltam {faltam} contratos aptos para o gás: {valor} a mais por contrato",
-      "CONSTANCIA_TAXA": "{taxa}% devolvidos/cancelados (máx. {max}%)"
+      "CONSTANCIA_TAXA": "{taxa}% devolvidos/cancelados (máx. {max}%)",
+      "TOTAL_MES": "Total do mês · {mes}",
+      "DE_META": "{n} de {meta} · {oque}",
+      "CONTAGEM_N": "{n} · {oque}",
+      "CONTA_SOMA": "Soma das unidades ({n})"
     },
     "CONFERENCIA": {
       "TITLE": "Conferência de fases",
@@ -3729,6 +3736,27 @@
         "SOBRESCREVER_MSG": "{n} horário(s) futuro(s) com trabalho (editados à mão, com roteiro ou gravados) vão mudar ou sair com o plano.",
         "SOBRESCREVER": "Sobrescrever"
       }
+    },
+    "TV_LINK": {
+      "TITULO": "TV do escritório",
+      "SUBTITULO": "Link só de leitura para a TV: abre o placar sem login e mostra o cliente só pelas iniciais.",
+      "ABRIR_AQUI": "Abrir o placar aqui",
+      "ERRO_CARGA": "Não deu para carregar o link da TV.",
+      "ATIVO": "Link ativo desde {data}.",
+      "SEM_LINK": "Ainda não há link para a TV.",
+      "LINK": "Link da TV",
+      "COPIAR": "Copiar",
+      "COPIADO": "Link copiado",
+      "SO_AGORA": "Copie agora: o link completo aparece só esta vez. Perdeu? Gere outro.",
+      "AJUDA": "O link abre só os números da TV, nada mais do hub. Abra no navegador da TV, sem entrar com login.",
+      "GERAR": "Gerar link da TV",
+      "GERAR_NOVO": "Gerar novo link",
+      "REVOGAR": "Revogar link",
+      "REVOGADO": "Link revogado: a TV para de atualizar",
+      "ERRO": "Não deu para mudar o link da TV",
+      "CONFIRMA_REVOGAR": "Revogar o link da TV?",
+      "CONFIRMA_GERAR": "Gerar um novo link da TV?",
+      "CONFIRMA_AVISO": "O link atual para de funcionar na hora: a TV mostra \"Sem conexão\" até abrir o link novo."
     }
   },
   "CAPTAIN_RAMON": {

@@ -24,6 +24,13 @@ class Ramon::PainelTimeCloser < Ramon::PainelTimeBase
   SQL
   ASSINADO_EM_SQL = "leads.custom_attributes->'zapsign'->>'assinado_em'".freeze
 
+  # Regra única do "vou pensar sem retorno": marca do período, com mais de 48h, que ninguém retomou (o denominador
+  # do KPI vou_pensar_48h menos as retomadas). O Funil filtra daqui (vou_pensar_sem_retorno=AAAA-MM-DD..AAAA-MM-DD, RS-29).
+  def self.vou_pensar_sem_retorno(account, periodo)
+    LeadActivity.unscoped.where(account_id: account.id, kind: 'vou_pensar', created_at: periodo)
+                .where(created_at: ...48.hours.ago).where.not(RETOMADA_SQL)
+  end
+
   def kpis
     {
       conversao: conversao, assinado_na_reuniao: assinado_na_reuniao, docs_7d: docs_7d, cancelamento_7d: cancelamento_7d,

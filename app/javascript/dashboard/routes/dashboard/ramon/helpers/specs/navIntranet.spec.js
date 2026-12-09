@@ -85,7 +85,7 @@ describe('secoesIntranet', () => {
               'ramon_extrato',
               'ramon_relatorios',
               'ramon_bi_escritorio',
-              'ramon_tv',
+              'ramon_tv_link',
             ],
           ],
           [

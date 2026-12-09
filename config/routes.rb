@@ -455,6 +455,8 @@ Rails.application.routes.draw do
             post :programa
           end
           resource :ramon_painel_time, only: [:show], controller: 'ramon_painel_time'
+          # Link só de leitura da TV (admin gera/revoga; RS-22)
+          resource :ramon_tv_link, only: [:show, :create, :destroy], controller: 'ramon_tv_link'
           resources :ramon_registro_acoes, only: [:index], controller: 'ramon_registro_acoes'
           resources :ramon_conferencia_fases, only: [:index, :update], controller: 'ramon_conferencia_fases' do
             post :aplicar, on: :collection
@@ -921,6 +923,8 @@ Rails.application.routes.draw do
   # Revisão pública de peça/roteiro: só ver e comentar (token = credencial). Nenhuma outra rota em /r/.
   get 'r/:token', to: 'public/ramon_revisao#show', as: :ramon_revisao
   post 'r/:token/comentar', to: 'public/ramon_revisao#comentar', as: :ramon_revisao_comentar
+  # Placar de TV pelo link só de leitura (token = credencial; só os dados da TV, só GET). A página é /app/tv/:token.
+  get 'ramon_tv/:token', to: 'public/ramon_tv#show', as: :ramon_tv_publica
 
   # Painel do Cliente (cliente.ramonantonio.adv.br → Caddy redir / → /cliente).
   # Fora do namespace :public (força JSON) e fora de Portal:: (help center).

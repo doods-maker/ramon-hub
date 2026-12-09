@@ -3,6 +3,8 @@
 // (classe `dark` na raiz: tokens do tema preto mesmo com o hub no claro):
 // base fixa 1280×720 escalada por transform pra caber em qualquer 16:9.
 // Kit visual do hub em tamanho de TV (lê de longe); números em font-mono.
+// Duas portas, a mesma tela: o admin logado (/tv, dados do ramonDashboard) ou o link só de
+// leitura (/tv/:token, RS-22), que lê só /ramon_tv/:token, sem sessão nem cookie.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -12,6 +14,11 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { brlCompact } from '../helpers/currency';
 import { CARTAO } from '../helpers/ui';
 import Variacao from '../components/Variacao.vue';
+
+const props = defineProps({
+  // token do link só de leitura; vazio = admin logado
+  token: { type: String, default: '' },
+});
 
 // Kit em tamanho de TV: rótulo/sub/número maiores que os do hub.
 const ROTULO_TV =
@@ -27,8 +34,17 @@ const { accountScopedRoute } = useAccount();
 const store = useStore();
 const getters = useStoreGetters();
 
-const data = computed(() => getters['ramonDashboard/getData'].value);
-const flags = computed(() => getters['ramonDashboard/getUIFlags'].value);
+const publico = computed(() => !!props.token);
+const dadosPublicos = ref(null);
+const erroPublico = ref(false);
+const data = computed(() =>
+  publico.value ? dadosPublicos.value : getters['ramonDashboard/getData'].value
+);
+const flags = computed(() =>
+  publico.value
+    ? { hasError: erroPublico.value }
+    : getters['ramonDashboard/getUIFlags'].value
+);
 const tv = computed(() => data.value?.tv || null);
 const month = computed(() => tv.value?.month || null);
 const today = computed(() => month.value?.today || {});
@@ -90,7 +106,22 @@ const desatualizado = computed(
 );
 const alerta = computed(() => desatualizado.value || semConexao.value);
 
-const refetch = () => store.dispatch('ramonDashboard/fetch');
+// credentials: 'omit': o link não leva cookie de sessão nenhuma, mesmo se a TV tiver uma.
+const buscarPublico = async () => {
+  try {
+    const resposta = await fetch(
+      `/ramon_tv/${encodeURIComponent(props.token)}`,
+      { credentials: 'omit', headers: { Accept: 'application/json' } }
+    );
+    if (!resposta.ok) throw new Error(String(resposta.status));
+    dadosPublicos.value = await resposta.json();
+    erroPublico.value = false;
+  } catch {
+    erroPublico.value = true;
+  }
+};
+const refetch = () =>
+  publico.value ? buscarPublico() : store.dispatch('ramonDashboard/fetch');
 let clockTimer;
 let fallbackTimer;
 let debounceTimer;
@@ -102,8 +133,9 @@ onMounted(() => {
   clockTimer = setInterval(() => {
     now.value = new Date();
   }, 60 * 1000);
-  // Fallback caso o cable caia: re-fetch a cada 2min.
-  fallbackTimer = setInterval(refetch, 120 * 1000);
+  // Fallback caso o cable caia: re-fetch a cada 2min. Pelo link não há cable: 1min.
+  fallbackTimer = setInterval(refetch, (publico.value ? 60 : 120) * 1000);
+  if (publico.value) return;
   // Broadcast lead.created/updated vira leads/created e leads/upsert: qualquer
   // mexida em lead agenda um re-fetch com debounce de 5s. Escuta a ação, não a
   // mutação: o lead que não cabe no quadro filtrado não gera mutação.
@@ -121,8 +153,9 @@ onUnmounted(() => {
   clearTimeout(debounceTimer);
   if (unsubscribe) unsubscribe();
 });
-// ---- Controles (só admin abre o placar): aparecem ao mexer o mouse ------
-// "Voltar ao hub" e tela cheia; Esc fora da tela cheia também volta.
+// ---- Controles: aparecem ao mexer o mouse --------------------------------
+// Tela cheia; "Voltar ao hub" só para o admin logado. O Esc não navega (RS-22):
+// quem tem teclado na TV não cai no hub.
 const controles = ref(false);
 const telaCheia = ref(false);
 let controlesTimer;
@@ -141,16 +174,11 @@ const alternarTelaCheia = () =>
 const aoMudarTelaCheia = () => {
   telaCheia.value = !!document.fullscreenElement;
 };
-const aoTeclar = event => {
-  if (event.key === 'Escape' && !document.fullscreenElement) voltar();
-};
 onMounted(() => {
   document.addEventListener('fullscreenchange', aoMudarTelaCheia);
-  window.addEventListener('keydown', aoTeclar);
 });
 onUnmounted(() => {
   document.removeEventListener('fullscreenchange', aoMudarTelaCheia);
-  window.removeEventListener('keydown', aoTeclar);
   clearTimeout(controlesTimer);
   if (document.fullscreenElement) document.exitFullscreen();
 });
@@ -224,9 +252,8 @@ const thesisNote = row => {
 };
 
 // ---- Funil ativo em 1 linha ----------------------------------------------
-const openFunnel = computed(() =>
-  (data.value?.funnel || []).filter(row => !row.is_won && !row.is_lost)
-);
+// O backend manda só as etapas abertas (tv.funnel), nas duas portas.
+const openFunnel = computed(() => tv.value?.funnel || []);
 const funnelLine = computed(() => {
   if (!openFunnel.value.length) return '';
   const count = openFunnel.value.reduce((sum, row) => sum + row.count, 0);
@@ -260,6 +287,7 @@ const funnelLine = computed(() => {
         @click="alternarTelaCheia"
       />
       <Button
+        v-if="!publico"
         data-testid="tv-voltar"
         icon="i-lucide-x"
         :label="t('RAMON.TV.VOLTAR')"
@@ -460,7 +488,7 @@ const funnelLine = computed(() => {
                   <span
                     class="ml-auto font-mono text-[15px] font-medium tabular-nums text-n-teal-11"
                   >
-                    {{ brlCompact(runner.won_value) }}
+                    {{ runner.aptos }}
                   </span>
                 </li>
               </ol>
@@ -505,7 +533,7 @@ const funnelLine = computed(() => {
                   <b class="font-mono font-medium text-n-blue-11">
                     {{ hourLabel(nextMeeting.at) }}
                   </b>
-                  {{ `· ${nextMeeting.lead_name}` }}
+                  {{ `· ${nextMeeting.lead_iniciais || ''}` }}
                 </p>
                 <p
                   v-if="nextMeeting.user_name"
@@ -533,7 +561,7 @@ const funnelLine = computed(() => {
             {{
               t('RAMON.TV.TICKER', {
                 closer: lastWon.closer_name || '—',
-                lead: lastWon.lead_name,
+                lead: lastWon.lead_iniciais || '',
                 value: brlFull(lastWon.value),
                 benefit: lastWon.benefit || '—',
               })

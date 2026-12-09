@@ -30,12 +30,11 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 
 const payload = () => ({
-  funnel: [
-    { stage_id: 1, name: 'Novo', count: 12, is_won: false, is_lost: false },
-    { stage_id: 2, name: 'Contato', count: 8, is_won: false, is_lost: false },
-    { stage_id: 5, name: 'Ganhamos', count: 3, is_won: true, is_lost: false },
-  ],
   tv: {
+    funnel: [
+      { name: 'Novo', count: 12 },
+      { name: 'Contato', count: 8 },
+    ],
     month: {
       won_value: 312000,
       won_count: 8,
@@ -100,17 +99,17 @@ const payload = () => ({
       },
     ],
     race: [
-      { name: 'Camila', won_count: 4, won_value: 168000 },
-      { name: 'Eduardo', won_count: 3, won_value: 144000 },
+      { name: 'Camila', aptos: 4 },
+      { name: 'Eduardo', aptos: 3 },
     ],
     prescribing_total_monthly: 11240,
     next_meeting: {
       at: '2026-07-23T18:00:00Z',
-      lead_name: 'Antônio Carlos Nunes',
+      lead_iniciais: 'A. N.',
       user_name: 'Camila',
     },
     last_won: {
-      lead_name: 'Zilda Pereira Lima',
+      lead_iniciais: 'Z. L.',
       closer_name: 'Camila',
       value: 39800,
       benefit: 'Aposentadoria por invalidez',
@@ -169,11 +168,14 @@ describe('TvBoard.vue', () => {
     const race = wrapper.findAll('[data-testid="tv-race-row"]');
     expect(race).toHaveLength(2);
     expect(race[0].text()).toContain('Camila');
+    // RS-23: a corrida mostra contratos aptos, não R$
+    expect(race[0].text()).toContain('4');
+    expect(race[0].text()).not.toContain('R$');
     expect(wrapper.find('[data-testid="tv-prescribing"]').text()).toContain(
       'RAMON.TV.PRESCRIBING_MONTH'
     );
     expect(wrapper.find('[data-testid="tv-next-meeting"]').text()).toContain(
-      'Antônio Carlos Nunes'
+      'A. N.'
     );
     expect(wrapper.find('[data-testid="tv-ticker"]').text()).toContain(
       'RAMON.TV.TICKER'
@@ -272,7 +274,7 @@ describe('TvBoard.vue', () => {
     vi.useRealTimers();
   });
 
-  it('mostra os controles ao mexer o mouse e volta ao hub (botão e Esc)', async () => {
+  it('mostra os controles ao mexer o mouse e volta ao hub só pelo botão; o Esc não navega (RS-22)', async () => {
     const wrapper = await mountPage();
     const controles = wrapper.find('[data-testid="tv-controles"]');
     expect(controles.classes()).toContain('opacity-0');
@@ -280,12 +282,57 @@ describe('TvBoard.vue', () => {
     await wrapper.trigger('mousemove');
     expect(controles.classes()).toContain('opacity-100');
 
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(routerPush).not.toHaveBeenCalled();
+
     await wrapper.find('[data-testid="tv-voltar"]').trigger('click');
     expect(routerPush).toHaveBeenCalledWith({ name: 'ramon_index' });
-
-    routerPush.mockClear();
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(routerPush).toHaveBeenCalledWith({ name: 'ramon_index' });
     wrapper.unmount();
+  });
+
+  describe('pelo link só de leitura (/tv/:token)', () => {
+    let fetchSpy;
+    beforeEach(() => {
+      fetchSpy = vi.fn(() =>
+        Promise.resolve({ ok: true, json: () => Promise.resolve(payload()) })
+      );
+      vi.stubGlobal('fetch', fetchSpy);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const mountPublico = async () => {
+      const wrapper = mount(TvBoard, {
+        props: { token: 'abc/123' },
+        global: { mocks: { $t: k => k } },
+      });
+      await flushPromises();
+      return wrapper;
+    };
+
+    it('lê só o endpoint da TV, sem cookie, sem o store e sem "Voltar ao hub"', async () => {
+      const wrapper = await mountPublico();
+      expect(fetchSpy).toHaveBeenCalledWith('/ramon_tv/abc%2F123', {
+        credentials: 'omit',
+        headers: { Accept: 'application/json' },
+      });
+      expect(dispatchSpy).not.toHaveBeenCalled();
+      expect(subscribers).toHaveLength(0);
+      expect(wrapper.findAll('[data-testid="tv-race-row"]')).toHaveLength(2);
+      expect(wrapper.find('[data-testid="tv-ticker"]').text()).toContain(
+        'RAMON.TV.TICKER'
+      );
+      await wrapper.trigger('mousemove');
+      expect(wrapper.find('[data-testid="tv-voltar"]').exists()).toBe(false);
+      wrapper.unmount();
+    });
+
+    it('link revogado (404): "Sem conexão com o hub", sem tela vazia "ao vivo"', async () => {
+      fetchSpy.mockImplementation(() => Promise.resolve({ ok: false }));
+      const wrapper = await mountPublico();
+      expect(wrapper.find('[data-testid="tv-live"]').text()).toContain(
+        'RAMON.TV.SEM_CONEXAO'
+      );
+      wrapper.unmount();
+    });
   });
 });

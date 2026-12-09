@@ -175,8 +175,8 @@ class Ramon::ExtratoVariavel
 
   def aptos(user, intervalo = periodo)
     @aptos ||= {}
-    @aptos[[user.id, intervalo]] ||= leads.includes(:thesis).where(closer_id: user.id, apto_em: intervalo)
-                                          .order(:apto_em).map { |lead| [lead, lead.apto_em] }
+    @aptos[[user.id, intervalo]] ||= Ramon::ContratoApto.aptos(account, intervalo).includes(:thesis).where(closer_id: user.id)
+                                                        .order(:apto_em).map { |lead| [lead, lead.apto_em] }
   end
 
   def unidade(lead, data, evento, valor)

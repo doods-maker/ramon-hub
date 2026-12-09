@@ -26,6 +26,9 @@
 | `app/javascript/dashboard/store/index.js` | `import leads/leadConfig` após `labels`; `leads, leadConfig,` no objeto `modules` | registra módulos Vuex do funil de leads | 2A |
 | `app/javascript/dashboard/store/mutation-types.js` | bloco `// Ramon — Leads` (SET_LEAD_UI_FLAG, SET_LEADS, ADD_LEAD, EDIT_LEAD, DELETE_LEAD, SET_LEAD_CONFIG) após bloco Labels | mutation types dos módulos leads/leadConfig | 2A |
 | `app/javascript/dashboard/routes/dashboard/dashboard.routes.js` | import `ramonRoutes` + `...ramonRoutes` no array children | seção Intranet | 1A |
+| `app/javascript/dashboard/routes/index.js` | 1ª linha do `validateAuthenticateRoutePermission`: rota com `meta.publica` passa sem login nem conta | placar da TV pelo link só de leitura (`/app/tv/:token`, RS-22) | 3c |
+| `app/javascript/dashboard/routes/dashboard/dashboard.routes.js` | rota `ramon_tv_publica` (`tv/:token`, `meta.publica`) ao lado da `ramon_tv` | idem | 3c |
+| `config/routes.rb` | `resource :ramon_tv_link` em `accounts`; `get 'ramon_tv/:token'` na raiz (`Public::RamonTvController`, só GET) | idem | 3c |
 | `config/routes.rb` | `resource :ramon_painel_agentes` e `resources :ramon_aprovacoes_agente` em `accounts`; `get 'ramon_painel_agentes/portao'` e `get 'ramon_painel_agentes/peca'` (abrir no Drive a peça da esteira) na raiz; `esteira/aprovacoes` em `public/api/v1` | painel dos agentes e aprovações (ADR 0013 e 0014) | agentes |
 | `config/llm.yml` | modelos `deepseek-*` e `claude-*` por função; `claude-haiku-5-5` só em `copilot` | provedor e modelo por função, tela Uso e custo | ia |
 | `lib/llm/config.rb` | credenciais DeepSeek e Anthropic; `json_params(model)` | Anthropic recusa `response_format` | ia |

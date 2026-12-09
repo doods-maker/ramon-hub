@@ -4,7 +4,10 @@
 // pessoa; SDR/Closer veem só os próprios números (o backend filtra).
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import RamonPainelTimeAPI from 'dashboard/api/ramonPainelTime';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
@@ -15,6 +18,8 @@ import {
   CARTAO_STATUS,
   CHIP,
   FILETE,
+  FOCO_ANEL,
+  TEXTO_DESTAQUE,
   TITULO,
   TOM,
 } from '../helpers/ui';
@@ -66,6 +71,8 @@ const COR_TEXTO = {
 
 const { t } = useI18n();
 const store = useStore();
+const router = useRouter();
+const { accountScopedRoute } = useAccount();
 const isAdmin = computed(
   () => store.getters.getCurrentRole === 'administrator'
 );
@@ -90,8 +97,11 @@ const linha = computed(() => {
 const vazio = computed(() => !pessoas.value.length);
 
 // Agente abre no SDR; se não está no time SDR, vai uma vez pro Closer.
+// RS-33: trocar SDR → Closer rápido descarta a resposta do papel/período que saiu da tela.
 let foiProCloser = false;
 const carregar = async () => {
+  const chave = `${papel.value}|${periodo.value}`;
+  const atual = () => chave === `${papel.value}|${periodo.value}`;
   loading.value = true;
   error.value = false;
   try {
@@ -99,16 +109,36 @@ const carregar = async () => {
       papel: papel.value,
       periodo: periodo.value,
     });
+    if (!atual()) return;
     dados.value = data;
     if (!isAdmin.value && !data.pessoas.length && !foiProCloser) {
       foiProCloser = true;
       if (papel.value === 'sdr') papel.value = 'closer';
     }
   } catch {
-    error.value = true;
+    if (atual()) error.value = true;
   } finally {
-    loading.value = false;
+    if (atual()) loading.value = false;
   }
+};
+
+// RS-29: o número leva à lista. KPI acionável → Funil com a MESMA regra da
+// contagem (backend: Ramon::LeadRadar.painel_filters), da pessoa em foco.
+const diaDe = iso => String(iso).slice(0, 10);
+const FILTRO_KPI = {
+  sem_resposta: () => ({ semResposta: true }),
+  vou_pensar_48h: () => ({
+    vouPensarSemRetorno: `${diaDe(dados.value.inicio)}..${diaDe(dados.value.fim)}`,
+  }),
+};
+const abrirFunil = chave => {
+  const dono = linha.value?.user?.id;
+  router.push(accountScopedRoute('ramon_funil'));
+  store.dispatch('leads/setFilters', {
+    ...EMPTY_FILTERS,
+    agentId: dono ? String(dono) : null,
+    ...FILTRO_KPI[chave](),
+  });
 };
 
 const trocarPapel = valor => {
@@ -333,10 +363,11 @@ onMounted(carregar);
               {{ t(`RAMON.PAINEL_TIME.META.${papel}`) }}
             </p>
             <p
-              class="m-0 mt-0.5 font-mono text-[26px] font-medium tabular-nums text-n-slate-12"
+              class="m-0 mt-0.5 font-mono tabular-nums text-n-slate-12"
+              :class="TEXTO_DESTAQUE"
             >
               {{ metaMes.realizado }}
-              <span v-if="metaMes.meta" class="text-[15px] text-n-slate-10">
+              <span v-if="metaMes.meta" class="text-base text-n-slate-10">
                 {{ `/ ${metaMes.meta}` }}
               </span>
             </p>
@@ -376,25 +407,41 @@ onMounted(carregar);
           <div
             class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(210px,1fr))]"
           >
-            <div
+            <component
+              :is="FILTRO_KPI[item.chave] ? 'button' : 'div'"
               v-for="item in bloco.itens"
               :key="item.chave"
+              :type="FILTRO_KPI[item.chave] ? 'button' : undefined"
               :data-testid="`painel-kpi-${item.chave}`"
               :data-status="item.status || 'sem_dado'"
               :class="[
                 item.status ? CARTAO_STATUS : CARTAO,
                 filete(item.status),
+                FILTRO_KPI[item.chave]
+                  ? `relative w-full text-left hover:border-n-strong ${FOCO_ANEL}`
+                  : '',
               ]"
               class="!px-3.5"
+              @click="FILTRO_KPI[item.chave] && abrirFunil(item.chave)"
             >
-              <p class="m-0 text-xs text-n-slate-11">
+              <span
+                v-if="FILTRO_KPI[item.chave]"
+                class="i-lucide-arrow-up-right absolute right-2.5 top-2.5 size-3.5 text-n-slate-10"
+                aria-hidden="true"
+              />
+              <span v-if="FILTRO_KPI[item.chave]" class="sr-only">
+                {{ t('RAMON.PAINEL_TIME.ABRIR_NO_FUNIL') }}
+              </span>
+              <span class="block text-xs text-n-slate-11">
                 {{ t(`RAMON.PAINEL_TIME.KPI.${item.chave}`) }}
-              </p>
-              <p
-                class="m-0 mt-0.5 font-mono text-[26px] font-medium tabular-nums text-n-slate-12"
+              </span>
+              <span
+                data-testid="painel-kpi-valor"
+                class="mt-0.5 block font-mono tabular-nums text-n-slate-12"
+                :class="TEXTO_DESTAQUE"
               >
                 {{ item.valor }}
-              </p>
+              </span>
               <Variacao
                 :atual="item.atual"
                 :anterior="item.anterior"
@@ -402,8 +449,8 @@ onMounted(carregar);
                 :sentido="item.meta.sentido"
                 :periodo="dados?.anterior"
               />
-              <p
-                class="m-0 flex flex-wrap items-center gap-1.5 text-[11.5px] text-n-slate-10"
+              <span
+                class="flex flex-wrap items-center gap-1.5 text-xs text-n-slate-10"
               >
                 <span>{{ item.alvo }}</span>
                 <span v-if="item.detalhe" class="font-mono tabular-nums">
@@ -421,8 +468,8 @@ onMounted(carregar);
                       : t('RAMON.PAINEL_TIME.STATUS.SEM_DADO')
                   }}
                 </span>
-              </p>
-            </div>
+              </span>
+            </component>
           </div>
         </section>
 

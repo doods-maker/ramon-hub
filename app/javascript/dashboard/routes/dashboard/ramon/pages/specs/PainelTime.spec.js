@@ -7,8 +7,17 @@ const t = (key, params) =>
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t }) }));
 
 let role = 'administrator';
+const dispatch = vi.fn();
 vi.mock('dashboard/composables/store', () => ({
-  useStore: () => ({ getters: { getCurrentRole: role } }),
+  useStore: () => ({ getters: { getCurrentRole: role }, dispatch }),
+}));
+const push = vi.fn();
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
+vi.mock('dashboard/store/modules/leads', () => ({
+  EMPTY_FILTERS: { agentId: null, stalled: false },
 }));
 vi.mock('dashboard/api/ramonPainelTime', () => ({ default: { get: vi.fn() } }));
 
@@ -58,6 +67,96 @@ describe('PainelTime.vue', () => {
   beforeEach(() => {
     role = 'administrator';
     vi.clearAllMocks();
+  });
+
+  // Tema 7.10: número principal em 24, algarismos alinhados.
+  it('número do cartão em 24 com font-mono e tabular-nums', async () => {
+    const wrapper = await montar();
+    const numero = wrapper.find(
+      '[data-testid="painel-kpi-show"] [data-testid="painel-kpi-valor"]'
+    );
+    expect(numero.classes()).toEqual(
+      expect.arrayContaining(['text-2xl', 'font-mono', 'tabular-nums'])
+    );
+  });
+
+  // RS-29: o número leva à lista, no Funil, com a mesma regra da contagem.
+  it('"sem resposta" abre o Funil filtrado (do time e, com a pessoa escolhida, dela)', async () => {
+    const wrapper = await montar();
+    const cartao = () =>
+      wrapper.find('[data-testid="painel-kpi-sem_resposta"]');
+    expect(cartao().element.tagName).toBe('BUTTON');
+    expect(
+      wrapper.find('[data-testid="painel-kpi-show"]').element.tagName
+    ).toBe('DIV');
+
+    await cartao().trigger('click');
+    expect(push).toHaveBeenCalledWith({ name: 'ramon_funil' });
+    expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
+      agentId: null,
+      stalled: false,
+      semResposta: true,
+    });
+
+    await wrapper
+      .findAll('[data-testid="painel-alvo-pessoa"]')[1]
+      .trigger('click');
+    await cartao().trigger('click');
+    expect(dispatch).toHaveBeenLastCalledWith('leads/setFilters', {
+      agentId: '12',
+      stalled: false,
+      semResposta: true,
+    });
+  });
+
+  it('Closer: "vou pensar" abre o Funil com os sem retorno do período do painel', async () => {
+    const closer = linha(null, null, 71);
+    closer.kpis = { vou_pensar_48h: kpi(50, 1, 2) };
+    const wrapper = await montar(
+      resposta({
+        papel: 'closer',
+        time: closer,
+        inicio: '2026-12-01T00:00:00-03:00',
+        fim: '2027-01-01T00:00:00-03:00',
+      })
+    );
+    await wrapper.find('[data-testid="painel-papel-closer"]').trigger('click');
+    await flushPromises();
+    await wrapper
+      .find('[data-testid="painel-kpi-vou_pensar_48h"]')
+      .trigger('click');
+    expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
+      agentId: null,
+      stalled: false,
+      vouPensarSemRetorno: '2026-12-01..2027-01-01',
+    });
+  });
+
+  // RS-33: trocar SDR → Closer rápido não mostra os números do papel errado.
+  it('resposta velha (SDR) que chega depois da nova (Closer) é descartada', async () => {
+    const wrapper = await montar();
+    const pendentes = {};
+    RamonPainelTimeAPI.get.mockImplementation(
+      ({ papel }) =>
+        new Promise(r => {
+          pendentes[papel] = r;
+        })
+    );
+    await wrapper
+      .find('[data-testid="painel-periodo-semana"]')
+      .trigger('click');
+    await wrapper.find('[data-testid="painel-papel-closer"]').trigger('click');
+    const closer = linha(null, null, 71);
+    closer.kpis = { vou_pensar_48h: kpi(50, 1, 2) };
+    pendentes.closer(resposta({ papel: 'closer', time: closer }));
+    await flushPromises();
+    pendentes.sdr(resposta());
+    await flushPromises();
+
+    // os números na tela são os do Closer (1 de 2), não o vazio da resposta do SDR
+    expect(
+      wrapper.find('[data-testid="painel-kpi-vou_pensar_48h"]').text()
+    ).toContain('RAMON.PAINEL_TIME.DE 1 2');
   });
 
   it('gestor: pede SDR do mês e pinta cada cartão pela meta', async () => {

@@ -568,6 +568,33 @@ RSpec.describe 'Leads API', type: :request do
         account.leads.create!(name: 'Sem fonte', lead_stage: novo)
         expect(leads_with(new_from_lp: 'true')).to eq([da_lp.id])
       end
+
+      # RS-29: o número do Painel do time abre o Funil com a mesma regra do KPI.
+      it 'filtra por sem_resposta (conversa de lead aberta, sem 1ª resposta, +1h comercial)' do
+        inbox = create(:inbox, account: account, auto_create_lead: true)
+        parada, recente = Array.new(2) { create(:conversation, account: account, inbox: inbox) }
+        parada.update_columns(created_at: 4.hours.ago) # rubocop:disable Rails/SkipsModelValidations
+        recente.update_columns(created_at: 10.minutes.ago) # rubocop:disable Rails/SkipsModelValidations
+        esperando = account.leads.create!(name: 'Esperando', lead_stage: novo, conversation: parada)
+        account.leads.create!(name: 'Recente', lead_stage: novo, conversation: recente)
+        account.leads.create!(name: 'Sem conversa', lead_stage: novo)
+        expect(leads_with(sem_resposta: 'true')).to eq([esperando.id])
+      end
+
+      it 'filtra por vou_pensar_sem_retorno no período (fim exclusivo), só as marcas com +48h sem retomada', :aggregate_failures do
+        marcar = lambda do |nome, quando|
+          account.leads.create!(name: nome, lead_stage: novo).tap do |alvo|
+            alvo.lead_activities.create!(account: account, kind: 'vou_pensar', created_at: quando)
+          end
+        end
+        parado = marcar.call('Parado', 3.days.ago)
+        marcar.call('No prazo', 1.hour.ago)
+        marcar.call('Mês passado', Time.utc(2026, 9, 20, 13, 0, 0))
+        retomado = marcar.call('Retomado', 3.days.ago)
+        create(:lead_task, account: account, lead: retomado, kind: 'follow_up', due_at: Time.current, created_at: 2.days.ago)
+        expect(leads_with(vou_pensar_sem_retorno: '2026-10-01..2026-11-01')).to eq([parado.id])
+        expect(leads_with(vou_pensar_sem_retorno: 'lixo')).to eq([])
+      end
     end
 
     describe 'janela de 90 dias dos ganhos/perdidos' do

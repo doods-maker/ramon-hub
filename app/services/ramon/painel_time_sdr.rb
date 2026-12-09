@@ -10,6 +10,16 @@ class Ramon::PainelTimeSdr < Ramon::PainelTimeBase
       AND DATE(rc.created_at AT TIME ZONE 'UTC' AT TIME ZONE :zona) = DATE(leads.created_at AT TIME ZONE 'UTC' AT TIME ZONE :zona))
   SQL
 
+  # Regra única do "sem resposta": o KPI conta daqui e o Funil filtra daqui (sem_resposta=1, RS-29).
+  # Devolve [ids das conversas atrasadas, quantas esperam].
+  def self.sem_resposta(account, leads, agora = Time.current)
+    esperando = account.conversations.open.joins(:inbox)
+                       .where(inboxes: { auto_create_lead: true }, first_reply_created_at: nil)
+                       .where(id: leads.select(:conversation_id)).pluck(:id, :created_at)
+    atrasadas = esperando.select { |_id, desde| Ramon::HorarioComercial.minutos_entre(desde, agora, account) > LIMITE_SEM_RESPOSTA }
+    [atrasadas.map(&:first), esperando.size]
+  end
+
   def kpis
     {
       primeira_resposta: primeira_resposta, sem_resposta: sem_resposta, qualificado_agendada: qualificado_agendada,
@@ -46,12 +56,8 @@ class Ramon::PainelTimeSdr < Ramon::PainelTimeBase
   # Agora (ignora o período): conversa aberta do lead, em caixa de lead, sem
   # 1ª resposta, esperando há mais de 60 minutos de horário comercial.
   def sem_resposta
-    agora = Time.current
-    esperando = account.conversations.open.joins(:inbox)
-                       .where(inboxes: { auto_create_lead: true }, first_reply_created_at: nil)
-                       .where(id: dos_sdrs.select(:conversation_id)).pluck(:created_at)
-    atrasadas = esperando.count { |desde| Ramon::HorarioComercial.minutos_entre(desde, agora, account) > LIMITE_SEM_RESPOSTA }
-    { valor: atrasadas, num: atrasadas, den: esperando.size }
+    atrasadas, esperando = self.class.sem_resposta(account, dos_sdrs)
+    { valor: atrasadas.size, num: atrasadas.size, den: esperando }
   end
 
   # Coorte: leads qualificados criados no período; agendada = tem meeting_scheduled.

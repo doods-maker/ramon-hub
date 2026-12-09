@@ -48,7 +48,19 @@ module Ramon::LeadRadar
     leads = leads.where(id: tasks.due_today.select(:lead_id)) if params[:task_due_today].present?
     leads = leads.where(won_at: Date.parse(params[:won_since]).in_time_zone(TIME_ZONE)..) if params[:won_since].present?
     leads = leads.where(id: new_from_lp_leads(account).reorder(nil).select(:id)) if params[:new_from_lp].present?
-    leads
+    painel_filters(account, leads, params)
+  end
+
+  # Clique num KPI do Painel do time (RS-29) → Funil com a mesma regra do KPI (Ramon::PainelTimeSdr/Closer).
+  # vou_pensar_sem_retorno = "AAAA-MM-DD..AAAA-MM-DD", o período do painel (fim exclusivo), em SP.
+  def painel_filters(account, leads, params)
+    leads = leads.where(conversation_id: Ramon::PainelTimeSdr.sem_resposta(account, leads.reorder(nil)).first) if params[:sem_resposta].present?
+    return leads if params[:vou_pensar_sem_retorno].blank?
+
+    de, ate = params[:vou_pensar_sem_retorno].to_s.split('..').map { |dia| Date.parse(dia).in_time_zone(TIME_ZONE) }
+    leads.where(id: Ramon::PainelTimeCloser.vou_pensar_sem_retorno(account, de...ate).select(:lead_id))
+  rescue ArgumentError # data inválida: lista vazia, não a lista toda
+    leads.none
   end
 
   # Data do fechamento = won_at/lost_at (o Lead grava ao entrar na etapa
