@@ -22,6 +22,43 @@ const aba = (name, label, extra = {}) => ({
 const doAssistente = (name, label, extra = {}) =>
   aba(name, label, { ...extra, assistente: true });
 
+// Telas nativas que os cartões de Intranet → Configurações abrem: estão no mundo Intranet
+// (settings.routes.js, CONFIG_NA_INTRANET) e acendem a aba "Todas as configurações". O spec
+// settings/specs/configNaIntranet.spec.js quebra se uma rota desses módulos ficar fora daqui.
+// Respostas prontas e Macros ficam nas Conversas (o agente usa): ver menuConversas.itemConfiguracoes.
+export const NATIVAS_CONFIG = [
+  'general_settings_index',
+  'agent_list',
+  'agent_bots',
+  'attributes_list',
+  'labels_wrapper',
+  'labels_list',
+  'settings_inbox_list',
+  'settings_inbox_new',
+  'settings_inbox_finish',
+  'settings_inboxes_page_channel',
+  'settings_inboxes_add_agents',
+  'settings_inbox_show',
+  'settings_applications',
+  'settings_applications_integration',
+  'settings_integrations_dashboard_apps',
+  'settings_integrations_webhook',
+  'settings_integrations_slack',
+  'settings_integrations_linear',
+  'settings_integrations_notion',
+  'settings_integrations_shopify',
+  'settings_teams_list',
+  'settings_teams_new',
+  'settings_teams_finish',
+  'settings_teams_add_agents',
+  'settings_teams_edit',
+  'settings_teams_edit_members',
+  'settings_teams_edit_finish',
+  'sla_wrapper',
+  'sla_list',
+  'conversation_workflow_index',
+];
+
 const SECOES = [
   {
     label: 'RAMON.NAV.OPERACAO',
@@ -146,7 +183,8 @@ const SECOES = [
             acende: ['team_reports', 'team_reports_show'],
           }),
           aba('csat_reports', 'REL_CSAT', { adminOnly: true }),
-          // SLA nativo saiu (GL-17, decisão 12): plano pago, nunca abre. A rota segue existindo.
+          // SLA nativo fica até o nosso SLA sair (decisão 12, parte B do pacote Configurações).
+          aba('sla_reports', 'REL_SLA', { adminOnly: true }),
           aba('bot_reports', 'REL_BOT', { adminOnly: true }),
         ],
       },
@@ -169,6 +207,7 @@ const SECOES = [
         abas: [
           aba('ramon_configuracoes', 'CONFIGURACOES_TODAS', {
             adminOnly: true,
+            acende: NATIVAS_CONFIG,
           }),
           aba('ramon_funil_config', 'FUNIL_CONFIG', { adminOnly: true }),
           aba('ramon_registro_acoes', 'REGISTRO_ACOES', { adminOnly: true }),

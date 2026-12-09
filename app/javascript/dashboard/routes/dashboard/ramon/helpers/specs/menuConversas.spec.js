@@ -1,5 +1,6 @@
 import {
   enxugarMenuConversas,
+  itemConfiguracoes,
   estadoMenuConversas,
   iconeDoCanal,
   monogramasDosTimes,
@@ -140,5 +141,35 @@ describe('estadoMenuConversas (botão que recolhe o menu, D24)', () => {
         uiSettings: { is_contact_sidebar_open: true },
       })
     ).toEqual({ mostrarBotao: true, recolhido: false });
+  });
+});
+
+describe('itemConfiguracoes (GL-17)', () => {
+  const rota = name => ({ name });
+  const t = k => k;
+
+  it('admin: um item só, que leva à Intranet → Configurações e acende nas telas que ficaram aqui', () => {
+    const item = itemConfiguracoes({ isAdmin: true, rota, t });
+    expect(item).toMatchObject({
+      label: 'SIDEBAR.SETTINGS',
+      to: { name: 'ramon_configuracoes' },
+    });
+    expect(item.children).toBeUndefined();
+    expect(item.activeOn).toEqual(
+      expect.arrayContaining(['canned_list', 'macros_wrapper', 'macros_edit'])
+    );
+  });
+
+  it('agente não perde Respostas prontas nem Macros (rotas nativas que aceitam agente)', () => {
+    const item = itemConfiguracoes({ isAdmin: false, rota, t });
+    expect(item.to).toBeUndefined();
+    expect(item.children.map(c => c.to.name)).toEqual([
+      'canned_list',
+      'macros_wrapper',
+    ]);
+    expect(item.children.map(c => c.label)).toEqual([
+      'SIDEBAR.CANNED_RESPONSES',
+      'SIDEBAR.MACROS',
+    ]);
   });
 });

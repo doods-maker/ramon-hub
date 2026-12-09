@@ -6,17 +6,7 @@ import { formatBrl } from './currency';
 const P = 'RAMON.REGISTRO';
 const FUSO = 'America/Sao_Paulo';
 
-export const TIPOS = [
-  'lead',
-  'contato',
-  'conversa',
-  'dinheiro',
-  'acesso',
-  'ia',
-  'peticao',
-  'configuracao',
-  'entradas',
-];
+// Os tipos do filtro vêm do servidor (Ramon::RegistroAcoes::TIPOS); aqui só a cor de cada um.
 export const TOM_DO_TIPO = {
   lead: 'blue',
   contato: 'iris',
@@ -223,19 +213,10 @@ const frasePacote = (r, t, peticao) => [
 ];
 
 // Configuração (tipo configuracao): uma frase por coisa e ação; membro de caixa/time diz quem e onde.
-const CONFIG = {
-  Inbox: 'CAIXA',
-  InboxMember: 'CAIXA_MEMBRO',
-  Team: 'TIME',
-  TeamMember: 'TIME_MEMBRO',
-  Macro: 'MACRO',
-  Webhook: 'WEBHOOK',
-  AgentBot: 'ROBO',
-  AutomationRule: 'AUTOMACAO',
-};
+// O servidor manda `objeto` pronto (CAIXA, TIME_MEMBRO...): a lista de modelos mora só no Ruby.
 const ACAO_CONFIG = { create: 'CRIOU', update: 'EDITOU', destroy: 'EXCLUIU' };
 const fraseConfig = (r, t, nome) => [
-  `CONFIG_${CONFIG[r.modelo]}_${ACAO_CONFIG[r.acao] || 'EDITOU'}`,
+  `CONFIG_${r.objeto}_${ACAO_CONFIG[r.acao] || 'EDITOU'}`,
   { ...r.alvo, nome },
 ];
 
@@ -252,7 +233,6 @@ const ENTRADA = { sign_in: 'ENTROU', sign_out: 'SAIU' };
 const POR_MODELO = {
   Account: fraseConta,
   User: r => [ENTRADA[r.acao] || 'EDITOU'],
-  ...Object.fromEntries(Object.keys(CONFIG).map(m => [m, fraseConfig])),
   Lead: fraseLead,
   Contact: fraseContato,
   Conversation: fraseConversa,
@@ -264,7 +244,7 @@ const POR_MODELO = {
 };
 
 export const fraseDoRegistro = (r, t) => {
-  const montar = POR_MODELO[r.modelo];
+  const montar = r.objeto ? fraseConfig : POR_MODELO[r.modelo];
   const [chave, params = {}] = montar
     ? montar(r, t, r.alvo?.nome || '—')
     : ['EDITOU'];

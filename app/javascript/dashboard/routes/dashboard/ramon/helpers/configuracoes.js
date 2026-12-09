@@ -2,8 +2,9 @@
 // cartão por tela de configuração que JÁ existe. Nenhuma tela é reescrita: o cartão é um link
 // para a rota de sempre (nativa do Chatwoot ou nossa). `name` = rota; `assistente` = rota do
 // Captain com :assistantId (passa pelo resolvedor, como a aba do menu, via linkDaAba).
-// Fora de propósito: SLA, Papéis, Auditoria nativa e Segurança (SAML) são do plano pago e
-// nunca abrem no plano community; Cobrança só existe na nuvem do Chatwoot.
+// Fora de propósito: Papéis e Auditoria nativa (plano pago; as nossas são "Quem vê o quê" e o
+// Registro de ações), Segurança (só SAML, pago) e Cobrança (só na nuvem do Chatwoot). O SLA
+// nativo (pago) fica com cartão até o nosso SLA sair (decisão 12, parte B).
 const cartao = (name, chave, icone, assistente = false) => ({
   name,
   chave,
@@ -25,6 +26,7 @@ export const GRUPOS_CONFIGURACAO = [
       cartao('agent_bots', 'ROBOS', 'i-lucide-bot'),
       cartao('settings_applications', 'INTEGRACOES', 'i-lucide-blocks'),
       cartao('conversation_workflow_index', 'FLUXO', 'i-lucide-timer'),
+      cartao('sla_list', 'SLA', 'i-lucide-clock-alert'),
     ],
   },
   {

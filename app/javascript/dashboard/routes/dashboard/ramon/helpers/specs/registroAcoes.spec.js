@@ -9,7 +9,6 @@ import {
   quemFez,
   rotaDoAlvo,
   rotuloCampo,
-  TIPOS,
   TOM_DO_TIPO,
 } from '../registroAcoes';
 
@@ -355,8 +354,10 @@ describe('petições no registro', () => {
 });
 
 describe('configuração e entradas', () => {
-  const config = (modelo, acao, extra = {}) => ({
-    modelo,
+  // o servidor manda o `objeto` pronto (a lista de modelos mora só no Ruby)
+  const config = (objeto, acao, extra = {}) => ({
+    modelo: 'QualquerModelo',
+    objeto,
     tipo: 'configuracao',
     acao,
     mudancas: {},
@@ -365,24 +366,21 @@ describe('configuração e entradas', () => {
   });
 
   it.each([
-    [config('Inbox', 'create'), `${F}.CONFIG_CAIXA_CRIOU Escritório`],
-    [config('Inbox', 'update'), `${F}.CONFIG_CAIXA_EDITOU Escritório`],
-    [config('Team', 'destroy'), `${F}.CONFIG_TIME_EXCLUIU Escritório`],
-    [config('Macro', 'create'), `${F}.CONFIG_MACRO_CRIOU Escritório`],
-    [config('Webhook', 'update'), `${F}.CONFIG_WEBHOOK_EDITOU Escritório`],
-    [config('AgentBot', 'destroy'), `${F}.CONFIG_ROBO_EXCLUIU Escritório`],
+    [config('CAIXA', 'create'), `${F}.CONFIG_CAIXA_CRIOU Escritório`],
+    [config('CAIXA', 'update'), `${F}.CONFIG_CAIXA_EDITOU Escritório`],
+    [config('TIME', 'destroy'), `${F}.CONFIG_TIME_EXCLUIU Escritório`],
+    [config('MACRO', 'create'), `${F}.CONFIG_MACRO_CRIOU Escritório`],
+    [config('WEBHOOK', 'update'), `${F}.CONFIG_WEBHOOK_EDITOU Escritório`],
+    [config('ROBO', 'destroy'), `${F}.CONFIG_ROBO_EXCLUIU Escritório`],
+    [config('AUTOMACAO', 'update'), `${F}.CONFIG_AUTOMACAO_EDITOU Escritório`],
     [
-      config('AutomationRule', 'update'),
-      `${F}.CONFIG_AUTOMACAO_EDITOU Escritório`,
-    ],
-    [
-      config('InboxMember', 'create', {
+      config('CAIXA_MEMBRO', 'create', {
         alvo: { nome: 'Bruno', caixa: 'Escritório' },
       }),
       `${F}.CONFIG_CAIXA_MEMBRO_CRIOU Bruno | Escritório`,
     ],
     [
-      config('TeamMember', 'destroy', {
+      config('TIME_MEMBRO', 'destroy', {
         alvo: { nome: 'Bruno', time: 'recepção' },
       }),
       `${F}.CONFIG_TIME_MEMBRO_EXCLUIU Bruno | recepção`,
@@ -425,8 +423,7 @@ describe('configuração e entradas', () => {
     );
   });
 
-  it('os dois filtros novos existem, com cor', () => {
-    expect(TIPOS).toEqual(expect.arrayContaining(['configuracao', 'entradas']));
+  it('os dois tipos novos têm cor', () => {
     expect(TOM_DO_TIPO.configuracao).toBeTruthy();
     expect(TOM_DO_TIPO.entradas).toBeTruthy();
   });

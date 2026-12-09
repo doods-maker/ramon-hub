@@ -80,10 +80,14 @@ describe('Configuracoes.vue', () => {
     );
   });
 
-  it('SLA, Papéis e Auditoria nativa (plano pago) não têm cartão', () => {
-    const nomes = destinos(montar()).map(d => d['data-to']);
-    ['sla_list', 'custom_roles_list', 'auditlogs_list'].forEach(nome =>
+  it('Papéis e Auditoria nativa (pagos, já com versão nossa) não têm cartão; SLA fica até o nosso sair', () => {
+    const wrapper = montar();
+    const nomes = destinos(wrapper).map(d => d['data-to']);
+    ['custom_roles_list', 'auditlogs_list'].forEach(nome =>
       expect(nomes).not.toContain(nome)
+    );
+    expect(wrapper.find('[data-to="sla_list"]').text()).toContain(
+      'RAMON.CONFIGURACOES.CARTAO.SLA.TITULO'
     );
   });
 

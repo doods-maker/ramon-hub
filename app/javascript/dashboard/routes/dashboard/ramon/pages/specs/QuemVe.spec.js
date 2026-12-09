@@ -5,6 +5,9 @@ import RamonQuemVeAPI from 'dashboard/api/ramonQuemVe';
 const t = (key, params) =>
   params ? `${key} ${Object.values(params).join(' ')}` : key;
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t }) }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
 vi.mock('dashboard/api/ramonQuemVe', () => ({
   default: { carregar: vi.fn() },
 }));
@@ -39,6 +42,18 @@ const PESSOAS = [
   },
 ];
 
+const montar = () =>
+  mount(QuemVe, {
+    global: {
+      stubs: {
+        'router-link': {
+          props: ['to'],
+          template: '<a :data-to="to.name"><slot /></a>',
+        },
+      },
+    },
+  });
+
 const linha = (wrapper, nome) =>
   wrapper
     .findAll('[data-testid="quem-ve-linha"]')
@@ -49,7 +64,7 @@ describe('QuemVe.vue', () => {
 
   it('uma linha por pessoa: papel, times, conversas e telas', async () => {
     RamonQuemVeAPI.carregar.mockResolvedValue({ data: { pessoas: PESSOAS } });
-    const wrapper = mount(QuemVe);
+    const wrapper = montar();
     await flushPromises();
 
     const ana = linha(wrapper, 'Ana Gestora');
@@ -72,7 +87,7 @@ describe('QuemVe.vue', () => {
 
   it('carregando: esqueleto, sem "nenhuma pessoa" antes da resposta', () => {
     RamonQuemVeAPI.carregar.mockReturnValue(new Promise(() => {}));
-    const wrapper = mount(QuemVe);
+    const wrapper = montar();
     expect(wrapper.find('[data-testid="quem-ve-carregando"]').exists()).toBe(
       true
     );
@@ -81,7 +96,7 @@ describe('QuemVe.vue', () => {
 
   it('erro com "Tentar de novo", que pede de novo', async () => {
     RamonQuemVeAPI.carregar.mockRejectedValueOnce(new Error('rede'));
-    const wrapper = mount(QuemVe);
+    const wrapper = montar();
     await flushPromises();
     expect(wrapper.text()).toContain('RAMON.QUEM_VE.ERRO');
 
@@ -91,10 +106,23 @@ describe('QuemVe.vue', () => {
     expect(wrapper.findAll('[data-testid="quem-ve-linha"]')).toHaveLength(3);
   });
 
-  it('vazio só depois da resposta', async () => {
-    RamonQuemVeAPI.carregar.mockResolvedValue({ data: { pessoas: [] } });
-    const wrapper = mount(QuemVe);
+  it('diz o que a tabela cobre e o que não cobre', async () => {
+    RamonQuemVeAPI.carregar.mockResolvedValue({ data: { pessoas: PESSOAS } });
+    const wrapper = montar();
     await flushPromises();
-    expect(wrapper.text()).toContain('RAMON.QUEM_VE.VAZIO');
+    expect(wrapper.find('[data-testid="quem-ve-cobertura"]').text()).toBe(
+      'RAMON.QUEM_VE.COBERTURA'
+    );
+  });
+
+  it('vazio só depois da resposta: título, porquê e a ação de convidar', async () => {
+    RamonQuemVeAPI.carregar.mockResolvedValue({ data: { pessoas: [] } });
+    const wrapper = montar();
+    await flushPromises();
+    expect(wrapper.text()).toContain('RAMON.QUEM_VE.VAZIO_TITULO');
+    expect(wrapper.text()).toContain('RAMON.QUEM_VE.VAZIO_TEXTO');
+    expect(wrapper.find('[data-to="agent_list"]').text()).toBe(
+      'RAMON.QUEM_VE.VAZIO_ACAO'
+    );
   });
 });

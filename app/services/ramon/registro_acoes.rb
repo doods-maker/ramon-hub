@@ -11,15 +11,11 @@ class Ramon::RegistroAcoes
     'acesso' => %w[AccountUser],
     'ia' => %w[Account],
     'peticao' => %w[Peticao PeticaoArquivo],
-    'configuracao' => %w[Inbox InboxMember Team TeamMember Macro Webhook AgentBot AutomationRule Account],
+    'configuracao' => Configuracao::MODELOS,
     'entradas' => %w[User]
   }.freeze
-  # Account cai em ia ou configuracao conforme a linha (Conta#tipo); o resto tem um tipo só.
+  # Account cai em ia ou configuracao conforme a linha (Configuracao#tipo); o resto tem um tipo só.
   TIPO_DO_MODELO = TIPOS.flat_map { |tipo, modelos| modelos.map { |modelo| [modelo, tipo] } }.to_h.freeze
-  # alvo com nome próprio (caixa, time, macro...); o webhook sem nome mostra a url
-  CONFIG_COM_NOME = %w[Inbox Team Macro Webhook AgentBot AutomationRule].freeze
-  # membro de caixa/time: além da pessoa, onde (o removido só existe na trilha)
-  MEMBRO = { 'InboxMember' => { 'inbox_id' => :caixa }, 'TeamMember' => { 'team_id' => :time } }.freeze
   # campo do audited_changes → modelo cujo nome a tela mostra no lugar do id
   REFERENCIAS = {
     'lead_stage_id' => 'LeadStage', 'thesis_id' => 'Thesis', 'sdr_id' => 'User', 'closer_id' => 'User', 'assignee_id' => 'User',
@@ -40,13 +36,14 @@ class Ramon::RegistroAcoes
   end
 
   def resultado
-    audits = lista.includes(:user).to_a
+    # a coluna ia sai do mesmo SQL que filtra (Configuracao#tipo só lê): uma fonte só para "é IA?"
+    audits = lista.select("audits.*, #{Configuracao::IA} AS ia").includes(:user).to_a
     @registros = carregar(audits)
     @nomes = nomes(audits)
     {
       # linha da conta sem nada mudado no Perfil (ex.: a migração INICIAL) não é "mudou como a IA atende": sai da página
       registros: audits.map { |audit| linha(audit) }.reject { |registro| registro[:ia] == [] },
-      total: escopo.count, pagina: pagina, por_pagina: POR_PAGINA,
+      total: escopo.count, pagina: pagina, por_pagina: POR_PAGINA, tipos: TIPOS.keys,
       pessoas: @account.users.order(:name).map { |user| { id: user.id, nome: user.name } }
     }
   end
@@ -59,13 +56,14 @@ class Ramon::RegistroAcoes
 
   # Contato: a criação (todo contato novo do WhatsApp) não é ação sensível.
   # Acesso: só papel e entrada na conta (disponibilidade online/offline é ruído).
-  # Conta: o que mexeu no Perfil da IA (tipo ia) ou o que uma pessoa configurou (tipo configuracao), ver Conta.
+  # Conta, caixa e time: ver Configuracao (ia × configuração; o que não foi ação de pessoa fica de fora).
   def base
     Audited.audit_class
            .where(associated_type: 'Account', associated_id: @account.id, auditable_type: TIPOS.fetch(@params[:tipo], TIPOS.values.flatten.uniq))
            .where.not("audits.auditable_type = 'Contact' AND audits.action = 'create'")
            .where.not("audits.auditable_type = 'AccountUser' AND audits.action = 'update' AND audits.audited_changes->'role' IS NULL")
-           .where.not("audits.auditable_type = 'Account' AND NOT #{Conta.sql(@params[:tipo])}")
+           .where.not("audits.auditable_type = 'Account' AND NOT #{Configuracao.sql_conta(@params[:tipo])}")
+           .where.not(Configuracao::SEM_PESSOA)
   end
 
   def por_periodo(scope)
@@ -142,14 +140,14 @@ class Ramon::RegistroAcoes
   def linha(audit)
     da_conta = audit.auditable_type == 'Account'
     {
-      id: audit.id, quando: audit.created_at.iso8601, tipo: da_conta ? conta.tipo(audit) : TIPO_DO_MODELO[audit.auditable_type],
-      modelo: audit.auditable_type, acao: audit.action, comentario: audit.comment,
+      id: audit.id, quando: audit.created_at.iso8601, tipo: da_conta ? configuracao.tipo(audit) : TIPO_DO_MODELO[audit.auditable_type],
+      modelo: audit.auditable_type, objeto: Configuracao::OBJETOS[audit.auditable_type], acao: audit.action, comentario: audit.comment,
       quem: quem(audit.auditable_type == 'User' ? @registros.dig('User', audit.auditable_id) : audit.user),
       alvo: da_conta ? nil : alvo(audit), mudancas: da_conta ? {} : mudancas(audit)
-    }.merge(da_conta ? conta.extra(audit) : {})
+    }.merge(da_conta ? configuracao.extra(audit) : {})
   end
 
-  def conta = @conta ||= Conta.new(@account)
+  def configuracao = @configuracao ||= Configuracao.new(@account, method(:nome))
 
   # Sem autor = automação (job, webhook, auto-atribuição).
   def quem(user)
@@ -191,18 +189,11 @@ class Ramon::RegistroAcoes
     end
   end
 
-  # Configuração: coisa com nome; membro de caixa/time (quem e onde); entrada/saída não tem alvo (a pessoa é o "quem").
+  # Configuração: caixa, time, membro, macro...; entrada/saída não tem alvo (a pessoa é o "quem").
   def alvo_config(audit, registro)
-    tipo = audit.auditable_type
-    return if tipo == 'User'
-    return alvo_nomeado(audit, registro) if CONFIG_COM_NOME.include?(tipo)
+    return if audit.auditable_type == 'User'
 
-    alvo_pessoa(audit, registro).merge(MEMBRO.fetch(tipo, {}).to_h { |campo, chave| [chave, nome(campo, audit.audited_changes[campo])] })
-  end
-
-  def alvo_nomeado(audit, registro)
-    trilha = audit.audited_changes.values_at('name', 'url').map { |valor| Array(valor).last }
-    { nome: [registro&.try(:name), registro&.try(:url), *trilha].find(&:present?) }
+    Configuracao::OBJETOS.key?(audit.auditable_type) ? configuracao.alvo(audit, registro) : alvo_pessoa(audit, registro)
   end
 
   def alvo_peticao(id, peticao)

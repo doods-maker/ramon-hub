@@ -149,6 +149,12 @@ RSpec.describe 'Ramon Registro de ações API', type: :request do
       gravar(auditable: account, user: admin, audited_changes: { 'settings' => [{}, { 'auto_resolve_after' => 60 }] })
       # job mexendo na conta (sem pessoa, fora das colunas de configuração): não é configuração
       gravar(auditable: account, audited_changes: { 'custom_attributes' => [{}, { 'contador' => 1 }] })
+      # chave do settings sem rótulo (estado interno do fork), mesmo com pessoa: fora
+      gravar(auditable: account, user: admin, audited_changes: { 'settings' => [{}, { 'estado_interno' => 1 }] })
+      # caixa renomeada pelo sistema (ex.: reautorização do WhatsApp), sem pessoa: fora
+      gravar(auditable: inbox, audited_changes: { 'name' => %w[Escritório Escritório2] })
+      # chave da IA que passa de ausente para null: o SQL diz que é IA (uma fonte só), nunca configuração
+      gravar(auditable: account, user: admin, audited_changes: { 'settings' => [{}, { 'ia_limites' => nil }] })
     end
 
     it 'caixas, times, quem entrou e saiu deles e a configuração da conta', :aggregate_failures do
@@ -162,6 +168,11 @@ RSpec.describe 'Ramon Registro de ações API', type: :request do
       expect(por_modelo['InboxMember']['alvo']).to eq('nome' => 'Bruno SDR', 'caixa' => 'Escritório')
       expect(por_modelo['TeamMember']['alvo']).to eq('nome' => 'Bruno SDR', 'time' => 'recepção')
       expect(por_modelo['Account']).to include('alvo' => nil, 'mudancas' => {}, 'campos' => ['auto_resolve_after'])
+      expect(registros.pluck('modelo', 'objeto')).to include(%w[Inbox CAIXA], %w[InboxMember CAIXA_MEMBRO], %w[TeamMember TIME_MEMBRO])
+    end
+
+    it 'a tela recebe a lista de tipos do servidor' do
+      expect(listar['tipos']).to eq(Ramon::RegistroAcoes::TIPOS.keys)
     end
 
     it 'a configuração da conta não entra como mudança da IA' do

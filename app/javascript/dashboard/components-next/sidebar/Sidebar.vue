@@ -6,6 +6,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import {
   enxugarMenuConversas,
   iconeDoCanal,
+  itemConfiguracoes,
   monogramasDosTimes,
 } from 'dashboard/routes/dashboard/ramon/helpers/menuConversas'; // FORK(ramon)
 import {
@@ -500,17 +501,9 @@ const menuItems = computed(() => {
         },
       ],
     },
-    // FORK(ramon): as configurações saíram deste menu (GL-17, decisão 12): o admin tem um item só,
-    // que leva à Intranet → Configurações (cartões para as mesmas telas). SLA, Papéis e Auditoria
-    // nativa (plano pago, nunca abrem) não têm entrada em lugar nenhum; as rotas continuam.
-    // A permissão de administrador vem da rota (Policy do SidebarGroup).
-    {
-      name: 'Settings',
-      label: t('SIDEBAR.SETTINGS'),
-      icon: 'i-lucide-bolt',
-      to: accountScopedRoute('ramon_configuracoes'),
-      activeOn: ['ramon_configuracoes'],
-    },
+    // FORK(ramon): GL-17 — admin: item único para Intranet → Configurações; agente: Respostas
+    // prontas e Macros (helpers/menuConversas). SLA, Papéis e Auditoria nativa não têm mais entrada aqui.
+    itemConfiguracoes({ isAdmin: isAdmin.value, rota: accountScopedRoute, t }),
   ];
 });
 </script>

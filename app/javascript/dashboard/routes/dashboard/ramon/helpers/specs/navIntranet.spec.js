@@ -103,6 +103,7 @@ describe('secoesIntranet', () => {
               'inbox_reports_index',
               'team_reports_index',
               'csat_reports',
+              'sla_reports',
               'bot_reports',
             ],
           ],
@@ -215,6 +216,22 @@ describe('Inteligência', () => {
     expect(grupoDaRota('ramon_quem_ve', false)).toBeUndefined();
   });
 
+  it.each([
+    'settings_inbox_show',
+    'settings_teams_edit_members',
+    'agent_list',
+    'sla_list',
+  ])(
+    'tela nativa aberta por um cartão (%s) acende Configurações › Todas as configurações',
+    rota => {
+      const grupo = grupoDaRota(rota, true);
+      expect(grupo.key).toBe('configuracoes');
+      expect(grupo.abas.find(a => a.names.includes(rota)).name).toBe(
+        'ramon_configuracoes'
+      );
+    }
+  );
+
   it('Registro com tipo=ia é "Mudanças da IA" no Histórico; sem filtro, segue em Configurações', () => {
     const historico = grupoDaRota('ramon_registro_acoes', true, false, {
       tipo: 'ia',
@@ -266,15 +283,12 @@ describe('Campanhas e relatórios nativos na Intranet (2026-11-22)', () => {
     ['label_reports', 'atendimento'],
     ['team_reports_show', 'atendimento'],
     ['csat_reports', 'atendimento'],
+    ['sla_reports', 'atendimento'],
     ['bot_reports', 'atendimento'],
     ['label_reports_show', 'atendimento'],
     ['agent_reports', 'atendimento'],
   ])('%s acende %s', (rota, grupo) => {
     expect(grupoDaRota(rota, true).key).toBe(grupo);
-  });
-
-  it('SLA nativo (plano pago, nunca abre) sai do menu; a rota continua existindo', () => {
-    expect(grupoDaRota('sla_reports', true)).toBeUndefined();
   });
 
   it('agente não vê relatórios nativos nem campanhas (rotas só de admin)', () => {

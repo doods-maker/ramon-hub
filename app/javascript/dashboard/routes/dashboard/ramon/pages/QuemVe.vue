@@ -4,17 +4,20 @@
 // hoje — telas pelo mesmo filtro do menu (telasDaPessoa) e conversas pela regra do
 // Conversations::PermissionFilterService (admin vê tudo; agente vê as caixas de que é membro,
 // o que é dele e a fila dos times; na Equipe só o que participa).
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RamonQuemVeAPI from 'dashboard/api/ramonQuemVe';
+import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
 import { telasDaPessoa } from '../helpers/navIntranet';
 import {
   AVISO,
   CARTAO,
   ESQUELETO,
   FOCO_ANEL,
+  LINK,
   TEXTO_META,
   TEXTO_NOME,
   TEXTO_UI,
@@ -25,6 +28,7 @@ import {
 defineOptions({ name: 'RamonQuemVe' });
 
 const { t } = useI18n();
+const { accountScopedRoute } = useAccount();
 
 const pessoas = ref([]);
 const carregando = ref(true);
@@ -52,16 +56,20 @@ const nomesDasCaixas = caixas =>
     )
     .join(', ');
 
-const telas = pessoa => {
-  const grupos = telasDaPessoa(pessoa);
-  return {
-    grupos,
-    resumo: t('RAMON.QUEM_VE.TELAS_RESUMO', {
-      telas: grupos.reduce((n, g) => n + g.abas.length, 0),
-      areas: grupos.length,
-    }),
-  };
-};
+// As telas de cada pessoa saem uma vez por linha (o mesmo filtro do menu).
+const linhas = computed(() =>
+  pessoas.value.map(pessoa => {
+    const grupos = telasDaPessoa(pessoa);
+    return {
+      ...pessoa,
+      grupos,
+      resumo: t('RAMON.QUEM_VE.TELAS_RESUMO', {
+        telas: grupos.reduce((n, g) => n + g.abas.length, 0),
+        areas: grupos.length,
+      }),
+    };
+  })
+);
 
 onMounted(carregar);
 </script>
@@ -75,6 +83,14 @@ onMounted(carregar);
         :subtitle="t('RAMON.QUEM_VE.SUBTITLE')"
         compact
       />
+
+      <p
+        data-testid="quem-ve-cobertura"
+        class="m-0 max-w-3xl text-n-slate-11"
+        :class="TEXTO_UI"
+      >
+        {{ t('RAMON.QUEM_VE.COBERTURA') }}
+      </p>
 
       <div
         v-if="carregando && !pessoas.length"
@@ -98,9 +114,21 @@ onMounted(carregar);
           @click="carregar"
         />
       </div>
-      <p v-else-if="!pessoas.length" class="m-0 text-sm text-n-slate-11">
-        {{ t('RAMON.QUEM_VE.VAZIO') }}
-      </p>
+      <EstadoVazio
+        v-else-if="!pessoas.length"
+        :class="CARTAO"
+        icone="i-lucide-users"
+        :titulo="t('RAMON.QUEM_VE.VAZIO_TITULO')"
+        :texto="t('RAMON.QUEM_VE.VAZIO_TEXTO')"
+      >
+        <router-link
+          :to="accountScopedRoute('agent_list')"
+          class="mt-3"
+          :class="[LINK, TEXTO_UI]"
+        >
+          {{ t('RAMON.QUEM_VE.VAZIO_ACAO') }}
+        </router-link>
+      </EstadoVazio>
       <section v-else :class="CARTAO" class="!p-0 overflow-x-auto">
         <table class="w-full border-collapse text-left">
           <thead>
@@ -118,7 +146,7 @@ onMounted(carregar);
           </thead>
           <tbody class="divide-y divide-n-weak">
             <tr
-              v-for="pessoa in pessoas"
+              v-for="pessoa in linhas"
               :key="pessoa.id"
               data-testid="quem-ve-linha"
               class="align-top"
@@ -181,10 +209,10 @@ onMounted(carregar);
                     class="cursor-pointer rounded-sm text-n-slate-12"
                     :class="FOCO_ANEL"
                   >
-                    {{ telas(pessoa).resumo }}
+                    {{ pessoa.resumo }}
                   </summary>
                   <ul class="m-0 mt-2 flex list-none flex-col gap-1 p-0">
-                    <li v-for="grupo in telas(pessoa).grupos" :key="grupo.key">
+                    <li v-for="grupo in pessoa.grupos" :key="grupo.key">
                       <span class="font-medium">{{
                         `${t(grupo.label)}:`
                       }}</span>

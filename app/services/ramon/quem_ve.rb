@@ -19,8 +19,9 @@ class Ramon::QuemVe
     times = user.teams.where(account_id: @account.id).order(:name).pluck(:name)
     {
       id: user.id, nome: user.name, admin: account_user.administrator?, times: times,
-      juridico: times.include?(Ramon::Papeis::JURIDICO),
+      juridico: Ramon::Papeis.membro?(@account, user, Ramon::Papeis::JURIDICO),
       painel: Ramon::PainelAgentes.url_para(user).present?,
+      # as caixas que o PermissionFilterService usa (membro de caixa, fora a Equipe); o spec confere contra o filtro
       caixas: user.inboxes.where(account_id: @account.id, equipe: false).order(:name)
                   .map { |caixa| { nome: caixa.name, escritorio: caixa.portaria_enabled } }
     }

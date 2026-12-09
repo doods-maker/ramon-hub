@@ -67,6 +67,7 @@ const mountPage = async (data = {}) => {
       pagina: 1,
       por_pagina: 50,
       pessoas: [{ id: 1, nome: 'Ana Gestora' }],
+      tipos: ['lead', 'contato', 'ia', 'configuracao', 'entradas'],
       ...data,
     },
   });
@@ -240,6 +241,31 @@ describe('RegistroAcoes.vue', () => {
     await flushPromises();
     expect(RamonIaAtendimentoAPI.desfazer).toHaveBeenCalledWith(11, 'modelos');
     wrapper.unmount();
+  });
+
+  it('os tipos do filtro vêm do servidor; "Configuração" avisa o que ainda não é registrado', async () => {
+    const wrapper = await mountPage();
+    const opcoes = wrapper
+      .findAll('[data-testid="registro-tipo"] option')
+      .map(o => o.attributes('value'));
+    expect(opcoes).toEqual([
+      '',
+      'lead',
+      'contato',
+      'ia',
+      'configuracao',
+      'entradas',
+    ]);
+    expect(wrapper.find('[data-testid="registro-config-aviso"]').exists()).toBe(
+      false
+    );
+
+    await wrapper
+      .find('[data-testid="registro-tipo"]')
+      .setValue('configuracao');
+    expect(wrapper.find('[data-testid="registro-config-aviso"]').text()).toBe(
+      'RAMON.REGISTRO.CONFIG_NAO_REGISTRA'
+    );
   });
 
   it('sem resultado mostra o vazio', async () => {

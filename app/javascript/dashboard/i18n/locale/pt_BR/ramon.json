@@ -3101,9 +3101,17 @@
         "DOMAIN": "Domínio",
         "SUPPORT_EMAIL": "E-mail de suporte",
         "AUTO_RESOLVE_DURATION": "Resolver sozinho (dias)",
-        "FEATURE_FLAGS": "Recursos ligados",
         "AUTO_RESOLVE_AFTER": "Resolver sozinho depois de",
-        "AUTO_RESOLVE_MESSAGE": "Mensagem ao resolver sozinho"
+        "AUTO_RESOLVE_MESSAGE": "Mensagem ao resolver sozinho",
+        "AUTO_RESOLVE_IGNORE_WAITING": "Resolver sozinho ignora quem espera resposta",
+        "AUTO_RESOLVE_LABEL": "Etiqueta ao resolver sozinho",
+        "AUDIO_TRANSCRIPTIONS": "Transcrição de áudio",
+        "REPORTING_TIMEZONE": "Fuso dos relatórios",
+        "KEEP_PENDING_ON_BOT_FAILURE": "Manter pendente se o robô falhar",
+        "CAPTAIN_AUTO_RESOLVE_MODE": "Modo de resolver sozinho da IA",
+        "CAPTAIN_FEATURES": "Recursos da IA nativa",
+        "FUNIL_AUTOMATICO": "Funil automático",
+        "RAMON_CADERNO_NOTURNO": "Caderno noturno"
       },
       "FRASE": {
         "LEAD_ETAPA": "mudou a etapa de {de} para {para}",
@@ -3203,7 +3211,8 @@
         "O_QUE": "o que",
         "ALVO": "lead/contato",
         "MUDANCAS": "antes → depois"
-      }
+      },
+      "CONFIG_NAO_REGISTRA": "Ainda não entram aqui: Etiquetas, Respostas prontas, Atributos, Etapas do funil, Teses e as regras da IA."
     },
     "RADAR": {
       "PER_MONTH": "/mês",
@@ -3478,6 +3487,7 @@
       "REL_AO_VIVO": "Ao vivo",
       "REL_CONVERSAS": "Conversas",
       "REL_CSAT": "Satisfação (CSAT)",
+      "REL_SLA": "SLA",
       "REL_BOT": "IA (bot)",
       "ATENDIMENTO": "Atendimento",
       "REL_ATENDENTES": "Atendentes",
@@ -3928,6 +3938,10 @@
         "CONTA": {
           "TITULO": "Conta",
           "FRASE": "Nome da conta, idioma e dados gerais."
+        },
+        "SLA": {
+          "TITULO": "SLA (plano pago)",
+          "FRASE": "Prazos de resposta nativos do Chatwoot. Fica até o SLA do hub sair."
         }
       }
     },
@@ -3955,7 +3969,10 @@
       "TELAS_RESUMO": "{telas} telas em {areas} áreas",
       "ERRO": "Não foi possível carregar quem vê o quê.",
       "TENTAR": "Tentar de novo",
-      "VAZIO": "Nenhuma pessoa na conta ainda."
+      "COBERTURA": "A tabela cobre as conversas que cada pessoa vê e as telas que aparecem no menu dela. Não cobre o recorte dentro de cada tela (por exemplo, no Extrato cada um vê só o próprio).",
+      "VAZIO_TITULO": "Ninguém na conta ainda",
+      "VAZIO_TEXTO": "A tabela aparece quando houver pessoas convidadas para o hub.",
+      "VAZIO_ACAO": "Convidar pessoa"
     }
   },
   "CAPTAIN_RAMON": {

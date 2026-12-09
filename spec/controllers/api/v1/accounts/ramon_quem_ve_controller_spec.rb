@@ -34,6 +34,32 @@ RSpec.describe 'Ramon Quem vê o quê API', type: :request do
     expect(lista['Carla Advogada']).to include('juridico' => true, 'times' => ['advogados'], 'caixas' => [])
   end
 
+  # Guarda: a tabela descreve o Conversations::PermissionFilterService sem repetir o código dele. Se o filtro mudar
+  # (ex.: a caixa Equipe passar a valer pela participação de membro), este teste quebra e a tela precisa acompanhar.
+  it 'as conversas que a tabela promete são as que o filtro de permissão entrega', :aggregate_failures do
+    outra = create(:inbox, account: account, name: 'Comercial')
+    recepcao_time = create(:team, account: account, name: 'recepção')
+    create(:team_member, team: recepcao_time, user: advogada)
+    conversas = [
+      create(:conversation, account: account, inbox: Inbox.find_by(name: 'Escritório')),
+      create(:conversation, account: account, inbox: Inbox.find_by(name: 'Equipe')),
+      create(:conversation, account: account, inbox: outra),
+      create(:conversation, account: account, inbox: outra, assignee: advogada),
+      create(:conversation, account: account, inbox: outra, team: recepcao_time)
+    ].map(&:reload) # a auto-atribuição pode ter dado dono
+
+    lista = pessoas
+    [recepcao, advogada].each do |pessoa|
+      fatos = lista[pessoa.name]
+      prometidas = conversas.select do |conversa|
+        fatos['caixas'].pluck('nome').include?(conversa.inbox.name) || conversa.assignee_id == pessoa.id ||
+          fatos['times'].include?(conversa.team&.name)
+      end
+      entregues = Conversations::PermissionFilterService.new(Conversation.where(id: conversas.map(&:id)), pessoa, account).perform
+      expect(entregues.map(&:id)).to match_array(prometidas.map(&:id))
+    end
+  end
+
   it 'agente não vê' do
     get url, headers: recepcao.create_new_auth_token, as: :json
 

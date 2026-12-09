@@ -3101,9 +3101,17 @@
         "DOMAIN": "Domain",
         "SUPPORT_EMAIL": "Support email",
         "AUTO_RESOLVE_DURATION": "Auto-resolve (days)",
-        "FEATURE_FLAGS": "Enabled features",
         "AUTO_RESOLVE_AFTER": "Auto-resolve after",
-        "AUTO_RESOLVE_MESSAGE": "Auto-resolve message"
+        "AUTO_RESOLVE_MESSAGE": "Auto-resolve message",
+        "AUTO_RESOLVE_IGNORE_WAITING": "Auto-resolve ignores waiting conversations",
+        "AUTO_RESOLVE_LABEL": "Auto-resolve label",
+        "AUDIO_TRANSCRIPTIONS": "Audio transcription",
+        "REPORTING_TIMEZONE": "Reporting time zone",
+        "KEEP_PENDING_ON_BOT_FAILURE": "Keep pending if the bot fails",
+        "CAPTAIN_AUTO_RESOLVE_MODE": "AI auto-resolve mode",
+        "CAPTAIN_FEATURES": "Native AI features",
+        "FUNIL_AUTOMATICO": "Automatic funnel",
+        "RAMON_CADERNO_NOTURNO": "Night notebook"
       },
       "FRASE": {
         "LEAD_ETAPA": "moved the stage from {de} to {para}",
@@ -3203,7 +3211,8 @@
         "O_QUE": "what",
         "ALVO": "lead/contact",
         "MUDANCAS": "before → after"
-      }
+      },
+      "CONFIG_NAO_REGISTRA": "Not logged here yet: Labels, Canned responses, Attributes, Funnel stages, Theses and the AI rules."
     },
     "RADAR": {
       "PER_MONTH": "/mo",
@@ -3478,6 +3487,7 @@
       "REL_AO_VIVO": "Live",
       "REL_CONVERSAS": "Conversations",
       "REL_CSAT": "Satisfaction (CSAT)",
+      "REL_SLA": "SLA",
       "REL_BOT": "AI (bot)",
       "ATENDIMENTO": "Service",
       "REL_ATENDENTES": "Agents",
@@ -3928,6 +3938,10 @@
         "CONTA": {
           "TITULO": "Account",
           "FRASE": "Account name, language and general details."
+        },
+        "SLA": {
+          "TITULO": "SLA (paid plan)",
+          "FRASE": "Native Chatwoot response targets. Stays until the hub SLA ships."
         }
       }
     },
@@ -3955,7 +3969,10 @@
       "TELAS_RESUMO": "{telas} screens in {areas} areas",
       "ERRO": "Could not load who sees what.",
       "TENTAR": "Try again",
-      "VAZIO": "No people in the account yet."
+      "COBERTURA": "The table covers the conversations each person sees and the screens in their menu. It does not cover what each screen shows inside (for example, in the Statement each person sees only their own).",
+      "VAZIO_TITULO": "No one in the account yet",
+      "VAZIO_TEXTO": "The table shows up once people are invited to the hub.",
+      "VAZIO_ACAO": "Invite someone"
     }
   },
   "CAPTAIN_RAMON": {
