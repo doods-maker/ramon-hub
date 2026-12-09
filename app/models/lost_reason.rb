@@ -66,11 +66,12 @@ class LostReason < ApplicationRecord
   end
   # rubocop:enable Rails/SkipsModelValidations
 
-  def do_sistema? = self.class.do_sistema.include?(name)
+  # Pelo nome gravado: um update recusado (ex.: renomear "Outro") deixa o nome novo só na memória.
+  def do_sistema? = self.class.do_sistema.include?(name_in_database)
 
-  def leads_count = @leads_count ||= self.class.leads_do_motivo(account, name).count
+  def leads_count = @leads_count ||= self.class.leads_do_motivo(account, name_in_database).count
 
-  def no_roteiro? = @no_roteiro.nil? ? account.roteiro_passos.com_motivo_perda(name).exists? : @no_roteiro
+  def no_roteiro? = @no_roteiro.nil? ? account.roteiro_passos.com_motivo_perda(name_in_database).exists? : @no_roteiro
 
   def em_uso? = do_sistema? || leads_count.positive? || no_roteiro?
 
