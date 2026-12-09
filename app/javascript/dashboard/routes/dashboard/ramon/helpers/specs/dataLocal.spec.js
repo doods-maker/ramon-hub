@@ -1,4 +1,4 @@
-import { dataCurta, hojeBr } from '../dataLocal';
+import { dataCurta, diaSp, hojeBr } from '../dataLocal';
 
 describe('dataLocal', () => {
   it('dataCurta: dia, mês curto sem ponto e ano', () => {
@@ -14,5 +14,12 @@ describe('hojeBr', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-10T01:30:00Z'));
     expect(hojeBr()).toBe('2026-12-09');
+  });
+});
+
+describe('diaSp', () => {
+  it('dia de São Paulo de um horário (23h de SP já é amanhã em UTC)', () => {
+    expect(diaSp('2026-12-10T02:00:00Z')).toBe('2026-12-09');
+    expect(diaSp('2026-12-10T03:00:00Z')).toBe('2026-12-10');
   });
 });

@@ -17,13 +17,14 @@ import {
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { ferramentaInfo } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
-import { LINK, STATUS_TOM, fmtHora, rotuloCaso, useAbrir } from './execucoes';
+import { LINK, STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
+import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
 import ExecucoesAgente from './ExecucoesAgente.vue';
 
 defineOptions({ name: 'CaptainExecucoes' });
 
 const { t } = useI18n();
-const { abrirCaso, abrirConversa } = useAbrir();
+const { abrirLead, abrirNaCaixa } = useAbrirNoFunil();
 
 // I-EX4: a Visão geral abre direto a aba do agente com ?aba=agente.
 const route = useRoute();
@@ -298,7 +299,7 @@ const linhaTempo = run => `${fmtHora(run.created_at)} · ${run.duration_ms}ms`;
                   type="button"
                   data-testid="execucoes-caso"
                   :class="LINK"
-                  @click="abrirCaso(run.lead_id)"
+                  @click="abrirLead(run.lead_id)"
                 >
                   {{ rotuloCaso(t, run) }}
                 </button>
@@ -307,7 +308,7 @@ const linhaTempo = run => `${fmtHora(run.created_at)} · ${run.duration_ms}ms`;
                   type="button"
                   data-testid="execucoes-conversa"
                   :class="LINK"
-                  @click="abrirConversa(run.conversa_display_id)"
+                  @click="abrirNaCaixa(run.conversa_display_id)"
                 >
                   {{
                     t('INTEL.EXECUCOES.CONVERSA', {

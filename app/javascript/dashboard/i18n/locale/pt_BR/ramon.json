@@ -658,7 +658,6 @@
         "VALUE_LABEL": "Valor (R$)",
         "SAVE": "Salvar",
         "SKIP": "Pular",
-        "INVALID": "Valor inválido — use números, ex.: 1.500,00",
         "PERGUNTA_DOCUMENTOS": "Esse lead vai para Documentos?",
         "IR_PARA_DOCUMENTOS": "Ir para Documentos (o assistente de documentos junta o que falta)",
         "FICAR_SEM_DOCUMENTOS": "Ficar nesta etapa, sem passar por Documentos",

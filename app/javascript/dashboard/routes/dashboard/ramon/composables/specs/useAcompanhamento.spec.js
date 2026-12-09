@@ -3,16 +3,16 @@ import { mount } from '@vue/test-utils';
 import { useAcompanhamento } from '../useAcompanhamento';
 
 const montar = opcoes => {
-  let relogio;
+  let acompanhamento;
   const wrapper = mount(
     defineComponent({
       setup() {
-        relogio = useAcompanhamento(opcoes);
+        acompanhamento = useAcompanhamento(opcoes);
         return () => h('div');
       },
     })
   );
-  return { relogio, wrapper };
+  return { acompanhamento, wrapper };
 };
 
 describe('useAcompanhamento', () => {
@@ -20,10 +20,10 @@ describe('useAcompanhamento', () => {
   afterEach(() => vi.useRealTimers());
 
   it('seguir agenda uma volta só, depois do intervalo', () => {
-    const { relogio } = montar({ intervalo: 3000 });
+    const { acompanhamento } = montar({ intervalo: 3000 });
     const volta = vi.fn();
-    relogio.seguir(volta);
-    relogio.seguir(volta);
+    acompanhamento.seguir(volta);
+    acompanhamento.seguir(volta);
 
     vi.advanceTimersByTime(2999);
     expect(volta).not.toHaveBeenCalled();
@@ -32,55 +32,55 @@ describe('useAcompanhamento', () => {
   });
 
   it('parar cancela a volta agendada', () => {
-    const { relogio } = montar({ intervalo: 3000 });
+    const { acompanhamento } = montar({ intervalo: 3000 });
     const volta = vi.fn();
-    relogio.seguir(volta);
-    relogio.parar();
+    acompanhamento.seguir(volta);
+    acompanhamento.parar();
 
     vi.advanceTimersByTime(5000);
     expect(volta).not.toHaveBeenCalled();
   });
 
   it('desmontar a tela para o relógio e não agenda mais nada', () => {
-    const { relogio, wrapper } = montar({ intervalo: 3000 });
+    const { acompanhamento, wrapper } = montar({ intervalo: 3000 });
     const volta = vi.fn();
-    relogio.seguir(volta);
+    acompanhamento.seguir(volta);
     wrapper.unmount();
-    relogio.seguir(volta);
+    acompanhamento.seguir(volta);
 
     vi.advanceTimersByTime(10000);
     expect(volta).not.toHaveBeenCalled();
   });
 
   it('falhas seguidas tentam de novo até o teto; no teto desiste, sem nada agendado, e zera', () => {
-    const { relogio } = montar({ intervalo: 1000, teto: 3 });
+    const { acompanhamento } = montar({ intervalo: 1000, teto: 3 });
     const volta = vi.fn();
 
-    expect(relogio.tentarDeNovo(volta)).toBe(true);
-    expect(relogio.tentarDeNovo(volta)).toBe(true);
-    expect(relogio.tentarDeNovo(volta)).toBe(false);
+    expect(acompanhamento.tentarDeNovo(volta)).toBe(true);
+    expect(acompanhamento.tentarDeNovo(volta)).toBe(true);
+    expect(acompanhamento.tentarDeNovo(volta)).toBe(false);
     vi.advanceTimersByTime(5000);
     expect(volta).not.toHaveBeenCalled();
 
     // depois de desistir, a contagem recomeça
-    expect(relogio.tentarDeNovo(volta)).toBe(true);
+    expect(acompanhamento.tentarDeNovo(volta)).toBe(true);
   });
 
   it('uma volta boa zera as falhas', () => {
-    const { relogio } = montar({ intervalo: 1000, teto: 2 });
+    const { acompanhamento } = montar({ intervalo: 1000, teto: 2 });
     const volta = vi.fn();
-    relogio.tentarDeNovo(volta);
-    relogio.seguir(volta);
+    acompanhamento.tentarDeNovo(volta);
+    acompanhamento.seguir(volta);
 
-    expect(relogio.tentarDeNovo(volta)).toBe(true);
+    expect(acompanhamento.tentarDeNovo(volta)).toBe(true);
   });
 
   it('parar também zera as falhas', () => {
-    const { relogio } = montar({ intervalo: 1000, teto: 2 });
+    const { acompanhamento } = montar({ intervalo: 1000, teto: 2 });
     const volta = vi.fn();
-    relogio.tentarDeNovo(volta);
-    relogio.parar();
+    acompanhamento.tentarDeNovo(volta);
+    acompanhamento.parar();
 
-    expect(relogio.tentarDeNovo(volta)).toBe(true);
+    expect(acompanhamento.tentarDeNovo(volta)).toBe(true);
   });
 });

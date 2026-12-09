@@ -64,7 +64,7 @@ onMounted(async () => {
 });
 // desmontou: a resposta que ainda chegar é velha
 onBeforeUnmount(() => {
-  pedidos.novo();
+  pedidos.descartar();
 });
 </script>
 

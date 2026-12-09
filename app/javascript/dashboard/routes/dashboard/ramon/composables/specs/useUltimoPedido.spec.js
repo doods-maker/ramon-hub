@@ -29,4 +29,12 @@ describe('useUltimoPedido', () => {
     b.novo();
     expect(deA()).toBe(true);
   });
+
+  it('descartar() deixa velho o pedido no ar sem abrir outro (desmontou, estado novo por fora)', () => {
+    const pedidos = useUltimoPedido();
+    const noAr = pedidos.novo();
+    pedidos.descartar();
+    expect(noAr()).toBe(false);
+    expect(pedidos.vigente()()).toBe(true);
+  });
 });

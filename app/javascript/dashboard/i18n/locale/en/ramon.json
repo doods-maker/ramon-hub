@@ -667,7 +667,6 @@
         "VALUE_LABEL": "Value (R$)",
         "SAVE": "Save",
         "SKIP": "Skip",
-        "INVALID": "Invalid value — numbers only, e.g. 1,500.00",
         "PERGUNTA_DOCUMENTOS": "Does this lead go to Documents?",
         "IR_PARA_DOCUMENTOS": "Go to Documents (the documents assistant gathers what is missing)",
         "FICAR_SEM_DOCUMENTOS": "Stay in this stage, without going through Documents",

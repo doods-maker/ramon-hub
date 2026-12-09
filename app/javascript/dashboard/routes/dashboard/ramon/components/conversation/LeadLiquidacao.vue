@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LeadsAPI from 'dashboard/api/leads';
 import {
+  bordaDoValor,
   parseBrlInput,
   valorInvalido,
   valorTexto,
@@ -199,7 +200,7 @@ const baixarPdf = async () => {
           inputmode="decimal"
           data-testid="liq-rmi"
           class="font-mono"
-          :class="[CAMPO, { '!outline-n-ruby-8': valorInvalido(form.rmi) }]"
+          :class="[CAMPO, bordaDoValor(form.rmi)]"
         />
         <ErroValor data-testid="liq-rmi-erro" :valor="form.rmi" />
       </label>
@@ -355,7 +356,7 @@ const baixarPdf = async () => {
               inputmode="decimal"
               :data-testid="`liq-abatimento-valor-${i}`"
               class="font-mono"
-              :class="[CAMPO, { '!outline-n-ruby-8': valorInvalido(a.valor) }]"
+              :class="[CAMPO, bordaDoValor(a.valor)]"
             />
             <ErroValor
               :data-testid="`liq-abatimento-erro-${i}`"

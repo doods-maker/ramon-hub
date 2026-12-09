@@ -1,6 +1,6 @@
 <script setup>
-// Erro do campo de valor em reais (Liquidação, Pensão, Planejamento): preenchido e não é valor
-// (valorInvalido) → diz o que corrigir. A borda vermelha fica no campo, com a mesma regra.
+// Erro do campo de valor em reais: preenchido e não é valor (valorInvalido) → diz o que corrigir.
+// O campo põe a borda com bordaDoValor (helpers/currency), a mesma regra.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { valorInvalido } from '../helpers/currency';

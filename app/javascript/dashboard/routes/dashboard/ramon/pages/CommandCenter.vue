@@ -244,7 +244,7 @@ const jumpTo = index => {
 
 // ---- Ações ----------------------------------------------------------------
 // Clique num lead → abre o Funil e seleciona o lead (drawer).
-const { abrirLead: openLead, abrirConversa } = useAbrirNoFunil();
+const { abrir, abrirLead } = useAbrirNoFunil();
 
 // Clique numa etapa do funil → Funil só com essa etapa: zera o filtro salvo,
 // como o KPI (o setFilters já busca).
@@ -265,16 +265,6 @@ const openFiltered = filter => {
 
 const openAgenda = () => router.push(accountScopedRoute('ramon_agenda'));
 
-// Abrir conversa (padrão do fork: funil + dock); sem conversa → painel do lead.
-const openConversation = item => {
-  if (!item) return;
-  if (item.conversation_id) {
-    abrirConversa(item.conversation_id);
-  } else {
-    openLead(item.lead_id);
-  }
-};
-
 // Rascunho da IA: gera a resposta, deixa no campo de resposta da conversa
 // (rascunho do ReplyBox, lido ao montar) e abre o dock. Nada é enviado.
 const isDrafting = ref(false);
@@ -291,7 +281,7 @@ const aiDraft = async () => {
       key: `draft-${item.conversation_id}-REPLY`,
       message: draft.content,
     });
-    openConversation(item);
+    abrir(item);
   } catch (e) {
     useAlert(t('RAMON.COMMAND.QUEUE.AI_DRAFT_ERROR'));
   } finally {
@@ -598,7 +588,7 @@ useKeyboardEvents({
                 sm
                 icon="i-lucide-message-square"
                 :label="t('RAMON.COMMAND.QUEUE.OPEN_CONVERSATION')"
-                @click="openConversation(current)"
+                @click="abrir(current)"
               />
               <Button
                 v-if="current.conversation_id"
@@ -689,7 +679,7 @@ useKeyboardEvents({
           <h2 :class="TITULO">{{ t('RAMON.COMMAND.AGENDA.TITLE') }}</h2>
           <AgendaToday
             :items="agendaToday"
-            @select="openLead"
+            @select="abrirLead"
             @view-week="openAgenda"
           />
 

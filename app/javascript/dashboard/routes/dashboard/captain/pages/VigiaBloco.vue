@@ -5,7 +5,7 @@
 // mesma tela. Não dispara nada.
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useAbrir } from './execucoes';
+import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonWatchdogAPI from 'dashboard/api/ramonWatchdog';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
@@ -23,7 +23,7 @@ defineOptions({ name: 'CaptainVigiaBloco' });
 const VISIVEIS = 5;
 
 const { t } = useI18n();
-const { abrirCaso, abrirConversa } = useAbrir();
+const { abrirLead, abrirNaCaixa } = useAbrirNoFunil();
 
 const data = ref(null);
 const loading = ref(true);
@@ -142,7 +142,7 @@ const tomRegua = tentativas => (tentativas >= REGUA ? TOM.ruby : TOM.amber);
             type="button"
             class="flex-1 min-w-0"
             :class="LINHA"
-            @click="abrirCaso(item.lead_id)"
+            @click="abrirLead(item.lead_id)"
           >
             <div class="flex items-center gap-2">
               <span class="font-medium text-n-slate-12">{{ item.name }}</span>
@@ -187,7 +187,7 @@ const tomRegua = tentativas => (tentativas >= REGUA ? TOM.ruby : TOM.amber);
             class="mt-1 shrink-0"
             :title="t('INTEL.VIGIA.CONVERSA')"
             :aria-label="t('INTEL.VIGIA.CONVERSA')"
-            @click="abrirConversa(item.conversa_display_id)"
+            @click="abrirNaCaixa(item.conversa_display_id)"
           />
         </div>
         <button

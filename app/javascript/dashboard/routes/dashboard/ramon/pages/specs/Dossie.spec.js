@@ -9,6 +9,7 @@ vi.mock('vue-router', () => ({
 }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: vi.fn() }),
+  useMapGetter: () => ({ value: () => ({}) }),
 }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, te: () => false }),
@@ -245,6 +246,14 @@ describe('Dossie.vue', () => {
 
     const abrir = wrapper.find('[data-testid="dossie-calculos-abrir"]');
     expect(abrir.text()).toBe('RAMON.FICHA.CALCULOS_ABRIR');
+    // link do kit: cor, sublinhado e anel de foco
+    expect(abrir.classes()).toEqual(
+      expect.arrayContaining([
+        'text-n-blue-11',
+        'underline',
+        'focus-visible:ring-n-brand',
+      ])
+    );
     expect(JSON.parse(abrir.attributes('data-to'))).toEqual({
       name: 'ramon_calculos_lead',
       params: { leadId: 5 },

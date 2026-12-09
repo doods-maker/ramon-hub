@@ -209,7 +209,7 @@ const markDone = async () => {
 // Reunião não se adia (perderia lembretes e o horário no Google): o item
 // mostra "Remarcar", que abre o lead no Funil — o painel tem o Remarcar.
 const isMeetingItem = computed(() => current.value?.task_kind === 'meeting');
-const { abrirLead, abrirConversa } = useAbrirNoFunil();
+const { abrir, abrirLead } = useAbrirNoFunil();
 const openLeadToReschedule = () => abrirLead(current.value.lead_id);
 
 // Até quando adiar (HJ-01): amanhã, a segunda que vem ou uma data escolhida.
@@ -242,14 +242,12 @@ const snooze = async () => {
 const openConversation = () => {
   const item = current.value;
   if (!item) return;
-  if (item.conversation_id) {
-    abrirConversa(item.conversation_id);
-  } else if (item.contact_id) {
+  if (!item.conversation_id && item.contact_id) {
     router.push(
       accountScopedRoute('ramon_linha_da_vida', { contactId: item.contact_id })
     );
   } else {
-    abrirLead(item.lead_id);
+    abrir(item);
   }
 };
 

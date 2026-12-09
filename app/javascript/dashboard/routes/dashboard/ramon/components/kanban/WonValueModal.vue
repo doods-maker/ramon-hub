@@ -1,7 +1,13 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
-import { formatBrl, parseBrlInput } from '../../helpers/currency';
+import {
+  bordaDoValor,
+  formatBrl,
+  parseBrlInput,
+  valorInvalido,
+} from '../../helpers/currency';
+import ErroValor from '../ErroValor.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MotivoPulaDocumentos from '../MotivoPulaDocumentos.vue';
 import {
@@ -29,9 +35,7 @@ const valueInput = ref(null);
 onMounted(() => valueInput.value?.focus());
 
 // texto inválido não-vazio desabilita Salvar (senão viraria "Pular" silencioso)
-const isInvalid = computed(
-  () => value.value.trim() !== '' && parseBrlInput(value.value) === null
-);
+const isInvalid = computed(() => valorInvalido(value.value));
 const motivo = ref('');
 const ficar = ref(false);
 const faltaMotivo = computed(
@@ -75,17 +79,15 @@ onKeyStroke('Escape', cancel);
           inputmode="decimal"
           :placeholder="$t('RAMON.VALOR_EXEMPLO')"
           class="font-mono"
-          :class="[CAMPO, { '!outline-n-ruby-8': isInvalid }]"
+          :class="[CAMPO, bordaDoValor(value)]"
           @keyup.enter="save"
         />
       </label>
-      <p
-        v-if="isInvalid"
+      <ErroValor
         data-testid="won-value-error"
-        class="mt-1 mb-0 text-xs text-n-ruby-11"
-      >
-        {{ $t('RAMON.FUNIL.WON.INVALID') }}
-      </p>
+        class="block mt-1"
+        :valor="value"
+      />
       <MotivoPulaDocumentos
         v-if="pedeMotivo"
         v-model="motivo"

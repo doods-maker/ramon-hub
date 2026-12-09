@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
@@ -72,11 +73,7 @@ const prescriptionLabel = item =>
 const fmtDcb = value =>
   new Date(`${value}T00:00:00`).toLocaleDateString('pt-BR');
 
-// Padrão das outras páginas: abre o Funil e seleciona o lead (drawer).
-const openLead = id => {
-  router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/select', id);
-};
+const { abrirLead } = useAbrirNoFunil();
 
 // O servidor etiqueta os contatos (resgate-prescricao) e a gente abre a tela
 // de campanhas — nada é criado nem enviado daqui: quem monta e envia é o gestor.
@@ -195,7 +192,7 @@ const goToCampaigns = async () => {
             CARTAO_STATUS,
             isBleeding(item) ? FILETE.ruby : FILETE.amber,
           ]"
-          @click="openLead(item.lead_id)"
+          @click="abrirLead(item.lead_id)"
         >
           <div class="min-w-0">
             <p class="m-0 text-sm font-medium truncate text-n-slate-12">

@@ -74,15 +74,16 @@ const disparando = ref(false);
 // IA-18: o acompanhamento perdeu a rede e segue tentando (semContato); ou desistiu (rodadaPerdida = id).
 const semContato = ref(false);
 const rodadaPerdida = ref(null);
-const relogio = useAcompanhamento({
+const acompanhamento = useAcompanhamento({
   intervalo: POLL_MS,
   teto: POLL_TENTATIVAS,
 });
-// carregar (outro assistente, Tentar de novo) abre um pedido novo: resposta de rodada do anterior é descartada
+// carregar (outro assistente, Tentar de novo) e abrir uma rodada abrem um pedido novo: a resposta anterior
+// (de outro assistente ou a volta do relógio de outra rodada) é descartada
 const pedidos = useUltimoPedido();
 
 const pararPolling = () => {
-  relogio.parar();
+  acompanhamento.parar();
   semContato.value = false;
   rodadaPerdida.value = null;
 };
@@ -115,7 +116,7 @@ const alternarNoturno = async ligado => {
 // doRelogio = false: chamada direta (carregar, rodar, histórico), o erro sobe para quem chamou. true: volta do
 // relógio (ou "Tentar de novo"), que trata o erro aqui: falha passageira tenta de novo até o teto (IA-18).
 const abrirRodada = async (id, doRelogio = false) => {
-  if (!doRelogio) relogio.parar();
+  if (!doRelogio) acompanhamento.parar();
   const vale = pedidos.vigente();
   const volta = () => abrirRodada(id, true);
   try {
@@ -124,7 +125,7 @@ const abrirRodada = async (id, doRelogio = false) => {
     semContato.value = false;
     rodadaPerdida.value = null;
     rodada.value = data;
-    if (rodadaAtiva(data)) relogio.seguir(volta);
+    if (rodadaAtiva(data)) acompanhamento.seguir(volta);
     else if (rodadaAtiva(rodadas.value.find(item => item.id === id))) {
       // acabou agora: atualiza o placar do histórico
       carregarRodadas();
@@ -134,17 +135,22 @@ const abrirRodada = async (id, doRelogio = false) => {
     if (!vale()) return;
     const status = e?.response?.status;
     const passageira = !status || status >= 500;
-    if (passageira && relogio.tentarDeNovo(volta)) {
+    if (passageira && acompanhamento.tentarDeNovo(volta)) {
       semContato.value = true;
       return;
     }
     // 4xx (ex.: rodada apagada) ou ~1 min sem rede: para e deixa a pessoa tentar
-    relogio.parar();
+    acompanhamento.parar();
     semContato.value = false;
     rodadaPerdida.value = id;
   }
 };
 const tentarRodada = () => abrirRodada(rodadaPerdida.value, true);
+// rodada escolhida no histórico: pedido novo, para a volta do relógio da outra não escrever por cima
+const verRodada = id => {
+  pedidos.descartar();
+  return abrirRodada(id);
+};
 
 const carregar = async () => {
   pedidos.novo();
@@ -656,7 +662,7 @@ const tomStatus = status =>
                   type="button"
                   class="flex items-center justify-between w-full gap-2 px-2 py-1.5 text-left rounded-lg hover:bg-n-alpha-2"
                   :class="item.id === rodada?.id ? 'bg-n-alpha-2' : ''"
-                  @click="abrirRodada(item.id)"
+                  @click="verRodada(item.id)"
                 >
                   <span class="text-xs text-n-slate-11 font-mono">
                     {{ fmtQuando(item.created_at) }}

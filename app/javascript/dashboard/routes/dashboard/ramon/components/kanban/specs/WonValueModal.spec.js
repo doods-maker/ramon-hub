@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils';
 import WonValueModal from '../WonValueModal.vue';
 
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+
 const montar = props =>
   mount(WonValueModal, { props, global: { mocks: { $t: k => k } } });
 
@@ -44,5 +46,19 @@ describe('WonValueModal.vue', () => {
     expect(wrapper.emitted('confirmValue')[0]).toEqual([
       { value: null, motivo: 'Cliente já trouxe tudo' },
     ]);
+  });
+
+  it('valor que não é número: borda e frase do campo de valor, e Salvar travado', async () => {
+    const wrapper = montar({});
+    await wrapper.find('[data-testid="won-value-input"]').setValue('mil');
+    expect(wrapper.find('[data-testid="won-value-input"]').classes()).toContain(
+      '!outline-n-ruby-8'
+    );
+    expect(wrapper.find('[data-testid="won-value-error"]').text()).toBe(
+      'RAMON.CAMPO_VALOR.INVALIDO'
+    );
+    expect(
+      wrapper.find('[data-testid="won-value-save"]').attributes('disabled')
+    ).toBeDefined();
   });
 });

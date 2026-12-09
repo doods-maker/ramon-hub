@@ -46,7 +46,7 @@ const roteiro = ref(null);
 const pedidos = useUltimoPedido();
 // painel reaberto: invalida carga em voo, que sobrescreveria o estado novo
 const reaberto = novo => {
-  pedidos.novo();
+  pedidos.descartar();
   roteiro.value = novo;
 };
 const carregarRoteiro = async () => {

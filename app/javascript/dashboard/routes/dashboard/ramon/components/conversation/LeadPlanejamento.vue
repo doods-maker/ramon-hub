@@ -2,7 +2,11 @@
 import { ref, computed, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LeadsAPI from 'dashboard/api/leads';
-import { valorInvalido, valorTexto } from '../../helpers/currency';
+import {
+  bordaDoValor,
+  valorInvalido,
+  valorTexto,
+} from '../../helpers/currency';
 import ErroValor from '../ErroValor.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PlanejamentoTextos from './PlanejamentoTextos.vue';
@@ -17,6 +21,7 @@ import {
   SELECT,
   TITULO,
   TOM,
+  LINK,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -424,10 +429,7 @@ onBeforeUnmount(() => {
             inputmode="decimal"
             data-testid="planejamento-salario-atual"
             class="font-mono"
-            :class="[
-              CAMPO,
-              { '!outline-n-ruby-8': salarioInvalido('salario_atual') },
-            ]"
+            :class="[CAMPO, bordaDoValor(perfil?.salario_atual)]"
           />
           <ErroValor
             data-testid="planejamento-salario-atual-erro"
@@ -442,10 +444,7 @@ onBeforeUnmount(() => {
             inputmode="decimal"
             data-testid="planejamento-salario-emprego"
             class="font-mono"
-            :class="[
-              CAMPO,
-              { '!outline-n-ruby-8': salarioInvalido('salario_emprego') },
-            ]"
+            :class="[CAMPO, bordaDoValor(perfil?.salario_emprego)]"
           />
           <ErroValor
             data-testid="planejamento-salario-emprego-erro"
@@ -460,10 +459,7 @@ onBeforeUnmount(() => {
             inputmode="decimal"
             data-testid="planejamento-cenario-livre"
             class="font-mono"
-            :class="[
-              CAMPO,
-              { '!outline-n-ruby-8': salarioInvalido('cenario_livre') },
-            ]"
+            :class="[CAMPO, bordaDoValor(perfil?.cenario_livre)]"
           />
           <ErroValor
             data-testid="planejamento-cenario-livre-erro"
@@ -665,7 +661,7 @@ onBeforeUnmount(() => {
           :href="geracao.drive.pasta_url"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-n-blue-11 underline"
+          :class="LINK"
         >
           {{ $t('RAMON.SIMULADOR.PLANEJAMENTO_DRIVE_SALVO') }}
         </a>

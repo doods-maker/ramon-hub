@@ -1,7 +1,4 @@
 // Peças comuns das abas das Execuções (ferramentas da IA e agente Claude).
-import { useRouter } from 'vue-router';
-import { useStore } from 'dashboard/composables/store';
-import { useAccount } from 'dashboard/composables/useAccount';
 import { TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 // ok/erro (ferramentas) + limite, cap e timeout (agente_execucoes.status).
@@ -26,20 +23,3 @@ export const rotuloCaso = (t, item) =>
   item.lead_nome
     ? t('INTEL.EXECUCOES.CASO_NOME', { id: item.lead_id, nome: item.lead_nome })
     : t('INTEL.EXECUCOES.CASO', { id: item.lead_id });
-
-// Mesmo padrão do Vigia: abre o Funil e seleciona o caso; a conversa pelo nº.
-export const useAbrir = () => {
-  const router = useRouter();
-  const store = useStore();
-  const { accountScopedRoute } = useAccount();
-  return {
-    abrirCaso: id => {
-      router.push(accountScopedRoute('ramon_funil'));
-      store.dispatch('leads/select', id);
-    },
-    abrirConversa: displayId =>
-      router.push(
-        accountScopedRoute('inbox_conversation', { conversation_id: displayId })
-      ),
-  };
-};

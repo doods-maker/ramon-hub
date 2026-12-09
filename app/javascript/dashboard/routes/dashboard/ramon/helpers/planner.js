@@ -1,6 +1,6 @@
 // Regras puras do Planner. Datas ISO (YYYY-MM-DD) via Date.UTC, sem fuso nem lib.
 import { TOM } from './ui';
-import { hojeBr } from './dataLocal';
+import { diaSp, hojeBr } from './dataLocal';
 
 export const VISOES = ['mes', 'semana', 'lista', 'quadro', 'grid'];
 
@@ -205,8 +205,6 @@ const SLOT_VAZIO = ['reprovado', 'falhou']; // peça que não vai ao ar: o horá
 // Mesmo post com link diferente (/p/ × /reel/, www, ?igsh=): compara pelo código do post.
 const codigoDoPost = link =>
   (link || '').match(/\/(?:p|reel|tv)\/([^/?#]+)/)?.[1] || link || '';
-export const diaSp = iso =>
-  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const meioDia = data => `${data}T12:00:00-03:00`; // data sem hora ordena como o horário da grade
 const vaiAoFeed = p =>
   !FORA_DO_FEED.includes(p.formato) && !(p.tipo === 'reel' && p.trial);

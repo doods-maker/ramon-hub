@@ -163,6 +163,9 @@ export const ANEL_DENTRO =
 export const FOCO_ANEL =
   'focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-n-brand focus-visible:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-visible:ring-n-blue-11 dark:focus-visible:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
 
+// Link no meio do texto: cor e sublinhado (regra "Link com cor e sublinhado") + anel de foco. Depois de FOCO_ANEL.
+export const LINK = `rounded-sm text-n-blue-11 underline underline-offset-2 ${FOCO_ANEL}`;
+
 // Aba da página da Intranet (declarada aqui por causa do FOCO_ANEL, acima).
 export const ABA_PAGINA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5 ${FOCO_ANEL}`;
 
