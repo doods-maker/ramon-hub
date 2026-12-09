@@ -258,6 +258,57 @@ describe('RascunhoAcoes.vue', () => {
       expect(enviar(mount(RascunhoAcoes)).exists()).toBe(true);
     });
 
+    describe('duas notas de rascunho seguidas', () => {
+      const outraNota = (extra = {}) => ({
+        id: 70,
+        message_type: 1,
+        private: true,
+        created_at: 1050,
+        content: 'RASCUNHO (revisar antes de enviar):\nTexto mais novo.',
+        sender: { id: 2, type: 'captain_assistant' },
+        ...extra,
+      });
+
+      it('a mais antiga (há outra depois): sem Enviar, sem selo, só o Copiar', () => {
+        mensagens.value = [outraNota()];
+        const wrapper = mount(RascunhoAcoes);
+
+        expect(enviar(wrapper).exists()).toBe(false);
+        expect(wrapper.text()).not.toContain('RAMON.RASCUNHO_ACOES.ENVIADO');
+        expect(wrapper.text()).not.toContain('RAMON.RASCUNHO_ACOES.RESPONDIDO');
+        const icones = mount(RascunhoAcoes, { props: { modo: 'icones' } });
+        expect(icones.find('[data-testid="rascunho-copiar"]').exists()).toBe(
+          true
+        );
+        expect(icones.find('[data-testid="rascunho-editar"]').exists()).toBe(
+          false
+        );
+      });
+
+      it('a mais nova (a outra é anterior): o Enviar continua', () => {
+        mensagens.value = [outraNota({ created_at: 900 })];
+
+        expect(enviar(mount(RascunhoAcoes)).exists()).toBe(true);
+      });
+
+      it('nota privada comum depois: o Enviar continua', () => {
+        mensagens.value = [outraNota({ content: 'Liguei e não atendeu.' })];
+
+        expect(enviar(mount(RascunhoAcoes)).exists()).toBe(true);
+      });
+
+      it('respondida antes da nota nova: fica o selo da resposta', () => {
+        mensagens.value = [
+          outraNota({ created_at: 1200 }),
+          FORMATOS['carregada ao abrir (jbuilder)']({ created_at: 1100 }),
+        ];
+
+        expect(mount(RascunhoAcoes).text()).toContain(
+          'RAMON.RASCUNHO_ACOES.ENVIADO'
+        );
+      });
+    });
+
     it('resposta humana antes da fala do cliente (ambas depois da nota): conta a resposta', () => {
       mensagens.value = [
         cliente({ created_at: 1200 }),

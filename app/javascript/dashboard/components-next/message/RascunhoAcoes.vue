@@ -33,13 +33,17 @@ const enviando = ref(false);
 const enviado = ref(false);
 // A régua do Ramon::RascunhoCarimbo.nota_elegivel, lida das mensagens carregadas (sobrevive ao F5): a 1ª fala depois
 // da nota decide. Resposta pública humana = consumido ('enviado' se é o texto da nota, senão 'respondido');
-// fala do cliente = 'vencido'. null = o rascunho ainda vale.
+// fala do cliente ou nota-rascunho mais nova (o servidor só considera a mais nova) = 'vencido'. null = ainda vale.
 // Autor: messages#index manda só sender.type; o websocket manda sender_type (e sender, se o usuário existe).
 const conversaGetter = useMapGetter('getConversationById');
 const ehHumanaPublica = m =>
   m.message_type === MESSAGE_TYPE.OUTGOING &&
   !m.private &&
   (m.sender?.type ?? m.sender_type)?.toLowerCase() === 'user';
+// O mesmo prefixo que o Message.vue usa para dar estes botões à nota.
+const ehNotaRascunho = m =>
+  m.private &&
+  (m.content || '').startsWith('RASCUNHO (revisar antes de enviar)');
 const normal = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const desfecho = computed(() => {
   if (enviado.value) return 'enviado';
@@ -47,11 +51,13 @@ const desfecho = computed(() => {
     .filter(
       m =>
         m.created_at > createdAt.value &&
-        (m.message_type === MESSAGE_TYPE.INCOMING || ehHumanaPublica(m))
+        (m.message_type === MESSAGE_TYPE.INCOMING ||
+          ehHumanaPublica(m) ||
+          ehNotaRascunho(m))
     )
     .sort((a, b) => a.created_at - b.created_at)[0];
   if (!primeira) return null;
-  if (primeira.message_type === MESSAGE_TYPE.INCOMING) return 'vencido';
+  if (!ehHumanaPublica(primeira)) return 'vencido';
   return normal(primeira.content) === normal(texto.value)
     ? 'enviado'
     : 'respondido';
