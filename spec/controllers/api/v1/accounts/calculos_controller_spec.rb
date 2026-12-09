@@ -62,7 +62,7 @@ RSpec.describe 'Calculos API', type: :request do
       lead.update!(cnis: nil)
 
       post "/api/v1/accounts/#{account.id}/calculos/#{calculo.id}/reabrir",
-           headers: agent.create_new_auth_token, as: :json
+           params: { substituir: true }, headers: agent.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:success)
       corpo = response.parsed_body
@@ -163,6 +163,23 @@ RSpec.describe 'Calculos API', type: :request do
       reabrir(calculo, substituir: true)
       expect(response).to have_http_status(:success)
       expect(lead.reload.cnis['filename']).to eq('cnis.pdf')
+    end
+
+    it 'no próprio lead sem CNIS hoje também pergunta antes de gravar o do cálculo', :aggregate_failures do
+      lead.update!(cnis: nil)
+      calculo = cria_calculo(snapshot_cnis: cnis)
+
+      reabrir(calculo)
+      expect(response).to have_http_status(:conflict)
+      expect(lead.reload.cnis).to be_blank
+    end
+
+    it 'no próprio lead com o mesmo CNIS reabre sem perguntar' do
+      lead.update!(cnis: cnis)
+      calculo = cria_calculo(snapshot_cnis: cnis)
+
+      reabrir(calculo)
+      expect(response).to have_http_status(:success)
     end
   end
 

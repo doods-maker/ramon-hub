@@ -26,7 +26,8 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
   # rápido volta SEMPRE no rascunho de quem está abrindo (o rascunho de origem
   # pode ser de outra pessoa). De lead real, destino=rascunho copia pro meu
   # rascunho e deixa o lead intacto; sem destino, restaura no próprio lead. Se
-  # isso troca um CNIS diferente, só com substituir=true (409 = a tela pergunta).
+  # isso grava um CNIS que o lead não tem hoje (diferente ou nenhum), só com
+  # substituir=true (409 = a tela pergunta).
   def reabrir
     authorize(@calculo.lead, :update?) # o CNIS do lead volta pra tela (ou é sobrescrito nele)
     return render json: { error: 'LEAD_TEM_CNIS', created_at: @calculo.created_at.iso8601 }, status: :conflict if conflito_no_reabrir?
@@ -78,11 +79,17 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
   end
 
   def conflito_no_reabrir?
-    !abrir_no_rascunho? && conflito?(@calculo.lead)
+    return false if abrir_no_rascunho? || substituir?
+
+    @calculo.cnis_snapshot.present? && @calculo.lead.cnis != @calculo.cnis_snapshot
   end
 
   def conflito?(alvo)
-    !ActiveModel::Type::Boolean.new.cast(params[:substituir]) && cnis_diferente?(alvo, @calculo)
+    !substituir? && cnis_diferente?(alvo, @calculo)
+  end
+
+  def substituir?
+    ActiveModel::Type::Boolean.new.cast(params[:substituir])
   end
 
   def cnis_diferente?(lead, calculo)

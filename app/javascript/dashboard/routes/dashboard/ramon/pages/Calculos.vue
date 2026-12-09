@@ -22,6 +22,9 @@ const { t } = useI18n();
 const lead = ref(null);
 const loadingLead = ref(false);
 const errorLead = ref(false);
+// Número do pedido da troca de lead: resposta de um lead que já saiu da tela
+// (lead lento, Ctrl+K no seguinte) é descartada, inclusive a do reabrir.
+let pedidoLead = 0;
 
 // ---- calculadora sem cliente (padrão da tela, uso "hub = Previdenciarista"):
 // abre num caso de rascunho invisível no funil; a busca de pessoa fica a um
@@ -108,7 +111,9 @@ const abrirReaberto = (data, nome) => {
     };
     seguradoNome.value = nome || '';
   } else {
-    router.push({
+    // Mesmo lead (linha do Dossiê): replace tira o ?calculo sem criar volta.
+    const mesmoLead = Number(route.params.leadId) === data.lead_id;
+    router[mesmoLead ? 'replace' : 'push']({
       name: 'ramon_calculos_lead',
       params: { leadId: data.lead_id },
     });
@@ -120,10 +125,13 @@ const abrirReaberto = (data, nome) => {
 // responde 409 e a tela pergunta. Outro erro vira aviso e a lista fica.
 const executarReabrir = async (item, destino, substituir = false) => {
   reabrirPendente.value = null;
+  const pedido = pedidoLead;
   try {
     const { data } = await CalculosAPI.reabrir(item.id, destino, substituir);
+    if (pedido !== pedidoLead) return;
     abrirReaberto(data, item.segurado_nome);
   } catch (e) {
+    if (pedido !== pedidoLead) return;
     if (e?.response?.status === 409) {
       reabrirPendente.value = {
         ...item,
@@ -195,6 +203,8 @@ const fmtDateTime = iso =>
   });
 
 const fetchLead = async () => {
+  pedidoLead += 1;
+  const pedido = pedidoLead;
   if (!route.params.leadId) {
     lead.value = null;
     abrirCalculadora();
@@ -208,18 +218,21 @@ const fetchLead = async () => {
   }
   loadingLead.value = true;
   errorLead.value = false;
+  let data;
   try {
-    const { data } = await LeadsAPI.show(route.params.leadId);
-    lead.value = data;
+    ({ data } = await LeadsAPI.show(route.params.leadId));
   } catch (e) {
-    errorLead.value = true;
-  } finally {
-    loadingLead.value = false;
+    if (pedido === pedidoLead) {
+      errorLead.value = true;
+      loadingLead.value = false;
+    }
+    return;
   }
+  if (pedido !== pedidoLead) return;
+  lead.value = data;
+  loadingLead.value = false;
   // Linha do Dossiê (?calculo=<id>): abre aquele cálculo, como o Histórico.
-  if (lead.value && route.query?.calculo) {
-    executarReabrir({ id: route.query.calculo });
-  }
+  if (route.query?.calculo) executarReabrir({ id: route.query.calculo });
 };
 
 watch(() => route.params.leadId, fetchLead, { immediate: true });
@@ -393,7 +406,7 @@ const metaDe = item => {
           </template>
         </RamonPageHeader>
         <LeadSimulador
-          :key="simuladorKey"
+          :key="`${lead.id}-${simuladorKey}`"
           :lead="lead"
           :inicial="restaurado"
           :ultima-simulacao="lead.custom_attributes?.ultima_simulacao || null"

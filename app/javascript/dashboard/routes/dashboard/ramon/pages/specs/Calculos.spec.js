@@ -10,12 +10,14 @@ import CalculosAPI from 'dashboard/api/calculos';
 // componente, do mesmo jeito que a navegação real faria.
 const routeParams = reactive({});
 const routeQuery = reactive({});
-const push = vi.fn(({ params = {}, query = {} }) => {
+const navegar = ({ params = {}, query = {} }) => {
   Object.keys(routeParams).forEach(key => delete routeParams[key]);
   Object.assign(routeParams, params);
   Object.keys(routeQuery).forEach(key => delete routeQuery[key]);
   Object.assign(routeQuery, query);
-});
+};
+const push = vi.fn(navegar);
+const replace = vi.fn(navegar);
 
 const alertSpy = vi.fn();
 vi.mock('dashboard/composables', () => ({
@@ -26,7 +28,7 @@ vi.mock('vue-i18n', () => ({
 }));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: routeParams, query: routeQuery }),
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
 }));
 vi.mock('dashboard/api/contacts', () => ({
   default: { search: vi.fn() },
@@ -85,6 +87,7 @@ beforeEach(() => {
   Object.keys(routeParams).forEach(key => delete routeParams[key]);
   Object.keys(routeQuery).forEach(key => delete routeQuery[key]);
   push.mockClear();
+  replace.mockClear();
   ContactAPI.search.mockReset();
   LeadsAPI.get.mockReset();
   LeadsAPI.show.mockReset();
@@ -750,6 +753,34 @@ describe('Calculos.vue', () => {
       expect(stub.props('inicial')).toBeNull();
     });
 
+    it('respostas fora de ordem: vale o último lead pedido', async () => {
+      const pendentes = {};
+      LeadsAPI.show.mockImplementation(
+        id =>
+          new Promise(resolve => {
+            pendentes[id] = () =>
+              resolve({ data: { id: Number(id), name: `Lead ${id}` } });
+          })
+      );
+      const wrapper = mount(Calculos, mountOptions);
+      await flushPromises();
+
+      push({ name: 'ramon_calculos_lead', params: { leadId: '9' } }); // B, lento
+      await flushPromises();
+      push({ name: 'ramon_calculos_lead', params: { leadId: '42' } }); // C, rápido
+      await flushPromises();
+      pendentes['42']();
+      await flushPromises();
+      pendentes['9'](); // B responde por último
+      await flushPromises();
+
+      const stub = wrapper.findComponent({ name: 'LeadSimulador' });
+      expect(stub.props('lead').id).toBe(42);
+      expect(wrapper.find('[data-testid="calculos-skeleton"]').exists()).toBe(
+        false
+      );
+    });
+
     it('reabrir no próprio lead continua abrindo o cálculo dele', async () => {
       CalculosAPI.historico.mockResolvedValue({
         data: {
@@ -805,6 +836,58 @@ describe('Calculos.vue', () => {
       expect(CalculosAPI.reabrir).toHaveBeenCalledWith('9', undefined, false);
       const stub = wrapper.findComponent({ name: 'LeadSimulador' });
       expect(stub.props('inicial').tipo).toBe('elegibilidade');
+      // replace tira o ?calculo sem nova entrada: "voltar" vai ao Dossiê
+      expect(replace).toHaveBeenCalledWith({
+        name: 'ramon_calculos_lead',
+        params: { leadId: 40 },
+      });
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it('lead que falha ao carregar não reabre o cálculo com o lead anterior', async () => {
+      LeadsAPI.show.mockResolvedValueOnce({
+        data: { id: 30, name: 'Lead 30' },
+      });
+      routeParams.leadId = '30';
+      const wrapper = mount(Calculos, mountOptions);
+      await flushPromises();
+
+      LeadsAPI.show.mockRejectedValueOnce(new Error('rede'));
+      push({
+        name: 'ramon_calculos_lead',
+        params: { leadId: '40' },
+        query: { calculo: '9' },
+      });
+      await flushPromises();
+
+      expect(CalculosAPI.reabrir).not.toHaveBeenCalled();
+      expect(wrapper.find('[data-testid="calculos-retry"]').exists()).toBe(
+        true
+      );
+    });
+
+    it('trocou de lead antes do reabrir responder: a resposta é descartada', async () => {
+      let responder;
+      CalculosAPI.reabrir.mockReturnValueOnce(
+        new Promise(resolve => {
+          responder = resolve;
+        })
+      );
+      const wrapper = await abrirPeloDossie();
+
+      LeadsAPI.show.mockResolvedValue({ data: { id: 42, name: 'Lead 42' } });
+      push({ name: 'ramon_calculos_lead', params: { leadId: '42' } });
+      await flushPromises();
+      responder({
+        data: { lead_id: 40, tipo: 'elegibilidade', params: {}, cnis: null },
+      });
+      await flushPromises();
+
+      const stub = wrapper.findComponent({ name: 'LeadSimulador' });
+      expect(stub.props('lead').id).toBe(42);
+      expect(stub.props('inicial')).toBeNull();
+      expect(replace).not.toHaveBeenCalled();
+      expect(routeParams.leadId).toBe('42');
     });
 
     it('lead com outro CNIS: pergunta antes de substituir', async () => {
