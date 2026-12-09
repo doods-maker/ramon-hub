@@ -3587,6 +3587,7 @@
       "VINCULAR_ERRO": "Não deu para ligar a peça.",
       "FILA": {
         "SEM_PLANO": "Sem plano para os próximos dias.",
+        "SEM_PAUTA_ATE": "Sem pauta até {ate}.",
         "NADA_COBERTO": "Nada coberto ainda.",
         "ACABANDO": "Fila acabando: só {n} dia(s) coberto(s) (até {ate}).",
         "FALTAM": "Faltam: {lista}."
