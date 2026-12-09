@@ -39,13 +39,19 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
     )
   end
 
-  # Só os leads que a pessoa pode alterar (LeadPolicy); a resposta conta os que ficaram de fora (FU-06: lead de outro vendedor).
+  # Só os leads que a pessoa pode alterar (LeadPolicy). A resposta conta quem ficou de fora e por quê (FU-06):
+  # visto mas sem permissão = de outro vendedor; fora do Scope (apagado ou de outra visão) = não encontrado.
   # .to_h: hash simples serializa no ActiveJob sem depender de Parameters.
   def enqueue_lead_job
-    pedidos = Array(lead_params[:ids]).uniq
-    ids = policy_scope(@current_account.leads).where(id: pedidos).select { |lead| policy(lead).update? }.map(&:id)
+    pedidos = Array(lead_params[:ids]).map(&:to_i).uniq
+    vistos = policy_scope(@current_account.leads).where(id: pedidos).to_a
+    ids = vistos.select { |lead| policy(lead).update? }.map(&:id)
     Ramon::LeadBulkActionJob.perform_later(@current_account.id, current_user.id, lead_params.to_h.merge('ids' => ids))
-    { aceitos: ids.size, ignorados: pedidos.size - ids.size }
+    contagem_do_lote(pedidos.size, vistos.size, ids.size)
+  end
+
+  def contagem_do_lote(pedidos, vistos, aceitos)
+    { aceitos: aceitos, de_outro_vendedor: vistos - aceitos, nao_encontrados: pedidos - vistos }
   end
 
   def lead_params

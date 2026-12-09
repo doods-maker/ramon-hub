@@ -64,13 +64,24 @@ const followUpTitle = ref('');
 const wonMotivo = ref('');
 const wonFicar = ref(false);
 
-// Lead de outro vendedor fica de fora no servidor; o aviso conta quantos (FU-06).
-const avisoDoLote = (payload, { aceitos, ignorados } = {}) => {
-  if (!ignorados) return t('RAMON.KANBAN.BULK.QUEUED');
-  const contas = { aceitos, ignorados };
-  return payload.fields?.lead_stage_id
-    ? t('RAMON.KANBAN.BULK.PARCIAL_MOVIDOS', contas)
-    : t('RAMON.KANBAN.BULK.PARCIAL_ATUALIZADOS', contas);
+// O servidor deixa de fora o lead de outro vendedor e o que não acha (apagado ou fora da visão);
+// o aviso conta cada parte que tiver (FU-06).
+const avisoDoLote = (payload, resultado = {}) => {
+  const {
+    aceitos,
+    de_outro_vendedor: deOutro,
+    nao_encontrados: sumidos,
+  } = resultado;
+  if (!deOutro && !sumidos) return t('RAMON.KANBAN.BULK.QUEUED');
+  const feitos = payload.fields?.lead_stage_id ? 'MOVIDOS' : 'ATUALIZADOS';
+  return [
+    [feitos, aceitos],
+    ['DE_OUTRO_VENDEDOR', deOutro],
+    ['NAO_ENCONTRADOS', sumidos],
+  ]
+    .filter(([, n]) => n)
+    .map(([chave, n]) => t(`RAMON.KANBAN.BULK.PARCIAL.${chave}`, { n }))
+    .join(' · ');
 };
 
 const runBulk = async payload => {
@@ -251,14 +262,16 @@ onKeyStroke('Escape', () => {
         class="absolute bottom-full left-0 z-50 mb-2 w-56 flex flex-col gap-1.5"
         :class="MENU"
       >
-        <input
-          v-model="followUpDate"
-          data-testid="bulk-task-date"
-          type="datetime-local"
-          class="font-mono"
-          :class="CAMPO"
-          :aria-label="$t('RAMON.KANBAN.BULK.FOLLOW_UP_DATE')"
-        />
+        <label :class="ROTULO">
+          {{ $t('RAMON.KANBAN.BULK.FOLLOW_UP_DATE') }}
+          <input
+            v-model="followUpDate"
+            data-testid="bulk-task-date"
+            type="datetime-local"
+            class="font-mono"
+            :class="CAMPO"
+          />
+        </label>
         <label :class="ROTULO">
           {{ $t('RAMON.KANBAN.BULK.FOLLOW_UP_TITLE') }}
           <input

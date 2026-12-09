@@ -20,6 +20,7 @@ import {
   TOM,
 } from '../helpers/ui';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -174,23 +175,12 @@ const conversationUrl = lead =>
       <p v-if="searching" class="text-sm text-n-slate-10">
         {{ $t('RAMON.LINHA_DA_VIDA.SEARCHING') }}
       </p>
-      <div
+      <AvisoFalha
         v-else-if="searchError"
-        class="text-sm"
         data-testid="pessoa-search-error"
-      >
-        <p class="text-n-ruby-11">
-          {{ $t('RAMON.LINHA_DA_VIDA.SEARCH_ERROR') }}
-        </p>
-        <Button
-          data-testid="pessoa-search-retry"
-          link
-          xs
-          class="mt-1"
-          :label="$t('RAMON.LEAD_PANEL.RETRY')"
-          @click="retrySearch"
-        />
-      </div>
+        :frase="$t('RAMON.LINHA_DA_VIDA.SEARCH_ERROR')"
+        @tentar="retrySearch"
+      />
       <ul
         v-else-if="results.length"
         class="flex flex-col list-none !p-1.5"
@@ -230,19 +220,13 @@ const conversationUrl = lead =>
       <div class="h-32 rounded-xl bg-n-alpha-2" />
       <div class="h-32 rounded-xl bg-n-alpha-2" />
     </div>
-    <div v-else-if="error" class="text-sm">
-      <p class="text-n-ruby-11">
-        {{ $t('RAMON.LINHA_DA_VIDA.ERROR') }}
-      </p>
-      <Button
-        data-testid="lifeline-retry"
-        link
-        xs
-        class="mt-2"
-        :label="$t('RAMON.LEAD_PANEL.RETRY')"
-        @click="fetchData"
-      />
-    </div>
+    <AvisoFalha
+      v-else-if="error"
+      data-testid="lifeline-error"
+      class="max-w-5xl mx-auto"
+      :frase="$t('RAMON.LINHA_DA_VIDA.ERROR')"
+      @tentar="fetchData"
+    />
 
     <div v-else-if="contact" class="flex flex-col max-w-5xl gap-5 mx-auto">
       <!-- Cabeçalho: quem é + CPF · nascimento · telefone (só o que existir) -->

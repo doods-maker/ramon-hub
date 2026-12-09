@@ -224,4 +224,30 @@ describe('Dossie.vue', () => {
       query: { calculo: 31 },
     });
   });
+
+  it('cartão Cálculos vazio leva aos cálculos do lead, não só "Nenhum cálculo" (CL-03)', async () => {
+    LeadsAPI.getDossie.mockResolvedValue({
+      data: { ...payload, calculos: [] },
+    });
+    const wrapper = mount(Dossie, {
+      global: {
+        mocks: { $t: key => key },
+        stubs: {
+          RouterLink: {
+            props: ['to'],
+            template:
+              '<a data-testid="link" :data-to="JSON.stringify(to)"><slot /></a>',
+          },
+        },
+      },
+    });
+    await flushPromises();
+
+    const abrir = wrapper.find('[data-testid="dossie-calculos-abrir"]');
+    expect(abrir.text()).toBe('RAMON.FICHA.CALCULOS_ABRIR');
+    expect(JSON.parse(abrir.attributes('data-to'))).toEqual({
+      name: 'ramon_calculos_lead',
+      params: { leadId: 5 },
+    });
+  });
 });

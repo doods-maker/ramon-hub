@@ -597,6 +597,17 @@ const abrirNoFunil = () => {
             </h2>
             <p v-if="!calculos.length" class="text-sm text-n-slate-10">
               {{ $t('RAMON.FICHA.CALCULOS_EMPTY') }}
+              <router-link
+                v-if="pessoa.lead_id"
+                data-testid="dossie-calculos-abrir"
+                class="ms-1 text-n-blue-11 underline"
+                :to="{
+                  name: 'ramon_calculos_lead',
+                  params: { leadId: pessoa.lead_id },
+                }"
+              >
+                {{ $t('RAMON.FICHA.CALCULOS_ABRIR') }}
+              </router-link>
             </p>
             <ul v-else class="-mx-2 list-none">
               <li

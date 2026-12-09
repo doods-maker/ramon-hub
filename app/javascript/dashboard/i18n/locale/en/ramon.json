@@ -1,5 +1,8 @@
 {
   "RAMON": {
+    "CAMPO_VALOR": {
+      "INVALIDO": "Invalid value — numbers only, e.g. 1,500.00"
+    },
     "VALOR_EXEMPLO": "1.500,00",
     "NOTA_PRIVADA_ROTULO": "Private note",
     "CAIXA": {
@@ -896,8 +899,12 @@
         "CLEAR": "Clear",
         "ESC_HINT": "Esc cancels",
         "QUEUED": "Batch queued — cards will refresh shortly",
-        "PARCIAL_MOVIDOS": "{aceitos} moved · {ignorados} belong to another salesperson",
-        "PARCIAL_ATUALIZADOS": "{aceitos} queued · {ignorados} belong to another salesperson",
+        "PARCIAL": {
+          "MOVIDOS": "{n} moved",
+          "ATUALIZADOS": "{n} queued",
+          "DE_OUTRO_VENDEDOR": "{n} belong to another salesperson",
+          "NAO_ENCONTRADOS": "{n} not found (deleted or out of your view)"
+        },
         "FOLLOW_UP_DATE": "Follow-up date",
         "FOLLOW_UP_TITLE": "Title (optional)",
         "ERROR": "Couldn't run the batch — try again",
@@ -1447,6 +1454,7 @@
       "DOCS_TITLE": "Documents",
       "CALCULOS_TITLE": "Calculations",
       "CALCULOS_EMPTY": "No calculations yet.",
+      "CALCULOS_ABRIR": "Open calculations",
       "REUNIOES_TITLE": "Meetings",
       "REUNIOES_EMPTY": "No meetings yet. Record one and the minutes will appear here.",
       "RECORD_MEETING": "Record meeting",

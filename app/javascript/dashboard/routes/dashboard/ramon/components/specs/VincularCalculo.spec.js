@@ -91,13 +91,17 @@ describe('VincularCalculo.vue', () => {
     });
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="pessoa-search-error"]').exists()).toBe(
-      true
-    );
+    expect(
+      wrapper.find('[data-testid="pessoa-search-error"]').attributes('role')
+    ).toBe('alert');
     ContactAPI.search.mockResolvedValueOnce({
       data: { payload: [{ id: 5, name: 'Beltrano' }] },
     });
-    await wrapper.find('[data-testid="pessoa-search-retry"]').trigger('click');
+    await wrapper
+      .find(
+        '[data-testid="pessoa-search-error"] [data-testid="aviso-falha-tentar"]'
+      )
+      .trigger('click');
     await flushPromises();
     expect(wrapper.findAll('[data-testid="vincular-pessoa"]')).toHaveLength(1);
   });

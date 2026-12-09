@@ -328,22 +328,75 @@ describe('BulkActionsBar', () => {
     expect(await agendar('  ')).toBe('RAMON.KANBAN.BELL.DEFAULT_TITLE');
   });
 
-  // FU-06: o lote conta quem ficou de fora em vez de ignorar calado.
-  it('lote com leads de outro vendedor diz quantos moveu e quantos ficaram', async () => {
-    useAlert.mockClear();
-    dispatch.mockResolvedValueOnce({ aceitos: 7, ignorados: 3 });
+  // FU-06: o lote conta quem ficou de fora, e por quê, em vez de ignorar calado; só o que tiver.
+  const moverParaNovo = async () => {
     const wrapper = mountBar();
     await wrapper.find('[data-testid="bulk-move-stage"]').trigger('click');
     await wrapper.find('[data-testid="bulk-stage-option"]').trigger('click');
     await flushPromises();
+  };
+
+  it('lote com leads de outro vendedor e sumidos diz quantos moveu e por que os outros ficaram', async () => {
+    useAlert.mockClear();
+    dispatch.mockResolvedValueOnce({
+      aceitos: 7,
+      de_outro_vendedor: 2,
+      nao_encontrados: 1,
+    });
+    await moverParaNovo();
     expect(useAlert).toHaveBeenCalledWith(
-      'RAMON.KANBAN.BULK.PARCIAL_MOVIDOS {"aceitos":7,"ignorados":3}'
+      'RAMON.KANBAN.BULK.PARCIAL.MOVIDOS {"n":7} · RAMON.KANBAN.BULK.PARCIAL.DE_OUTRO_VENDEDOR {"n":2} · RAMON.KANBAN.BULK.PARCIAL.NAO_ENCONTRADOS {"n":1}'
     );
+  });
+
+  it('só não encontrados: o aviso não fala de outro vendedor', async () => {
+    useAlert.mockClear();
+    dispatch.mockResolvedValueOnce({
+      aceitos: 3,
+      de_outro_vendedor: 0,
+      nao_encontrados: 2,
+    });
+    await moverParaNovo();
+    expect(useAlert).toHaveBeenCalledWith(
+      'RAMON.KANBAN.BULK.PARCIAL.MOVIDOS {"n":3} · RAMON.KANBAN.BULK.PARCIAL.NAO_ENCONTRADOS {"n":2}'
+    );
+  });
+
+  it('follow-up com lead de outro vendedor: "na fila" no lugar de "movidos"', async () => {
+    useAlert.mockClear();
+    dispatch.mockResolvedValueOnce({
+      aceitos: 1,
+      de_outro_vendedor: 1,
+      nao_encontrados: 0,
+    });
+    const wrapper = mountBar();
+    await wrapper.find('[data-testid="bulk-follow-up"]').trigger('click');
+    await wrapper
+      .find('[data-testid="bulk-task-date"]')
+      .setValue('2026-12-10T09:00');
+    await wrapper.find('[data-testid="bulk-task-confirm"]').trigger('click');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith(
+      'RAMON.KANBAN.BULK.PARCIAL.ATUALIZADOS {"n":1} · RAMON.KANBAN.BULK.PARCIAL.DE_OUTRO_VENDEDOR {"n":1}'
+    );
+  });
+
+  it('a data do follow-up tem rótulo visível, como o título', async () => {
+    const wrapper = mountBar();
+    await wrapper.find('[data-testid="bulk-follow-up"]').trigger('click');
+    const rotulo = wrapper.find('[data-testid="bulk-task-date"]').element
+      .parentElement;
+    expect(rotulo.tagName).toBe('LABEL');
+    expect(rotulo.textContent).toContain('RAMON.KANBAN.BULK.FOLLOW_UP_DATE');
   });
 
   it('lote sem ninguém de fora segue com "Lote na fila"', async () => {
     useAlert.mockClear();
-    dispatch.mockResolvedValueOnce({ aceitos: 2, ignorados: 0 });
+    dispatch.mockResolvedValueOnce({
+      aceitos: 2,
+      de_outro_vendedor: 0,
+      nao_encontrados: 0,
+    });
     const wrapper = mountBar();
     await wrapper.find('[data-testid="bulk-move-stage"]').trigger('click');
     await wrapper.find('[data-testid="bulk-stage-option"]').trigger('click');
