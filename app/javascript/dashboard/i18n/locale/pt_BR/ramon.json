@@ -3519,7 +3519,6 @@
       "REL_AO_VIVO": "Ao vivo",
       "REL_CONVERSAS": "Conversas",
       "REL_CSAT": "Satisfação (CSAT)",
-      "REL_SLA": "SLA",
       "REL_BOT": "IA (bot)",
       "ATENDIMENTO": "Atendimento",
       "REL_ATENDENTES": "Atendentes",
@@ -4029,8 +4028,8 @@
           "FRASE": "Nome da conta, idioma e dados gerais."
         },
         "SLA": {
-          "TITULO": "SLA (plano pago)",
-          "FRASE": "Prazos de resposta nativos do Chatwoot. Fica até o SLA do hub sair."
+          "TITULO": "SLA",
+          "FRASE": "1º contato e próxima resposta no prazo, os estourados e os minutos de cada caixa."
         }
       }
     },
@@ -4626,6 +4625,7 @@
         "QUALQUER_EVENTO": "qualquer evento",
         "ANTES_DA_REUNIAO": "{tempo} antes da reunião",
         "DESDE_CONVERSA": "{tempo} depois da criação da conversa",
+        "NO_EXPEDIENTE": "conta só minutos do expediente (seg–sex, 7h–21h)",
         "A_CADA": "a cada {n} min",
         "PARAR": "Encerra a execução aqui.",
         "PARAR_OUTRO": "Nenhum caso bateu.",
@@ -4688,6 +4688,8 @@
         "ESPERAR_REUNIAO_AJUDA": "Conta para trás a partir do horário da reunião. Se esse momento já passou, não espera e marca Momento da espera já passou = sim.",
         "ESPERAR_CONVERSA": "Um tempo depois da criação da conversa",
         "ESPERAR_SLA": "O SLA da caixa (prazo da 1ª resposta)",
+        "ESPERAR_ESCALADA": "A escalada da caixa (60 min, ou o SLA + 15)",
+        "ESPERA_EXPEDIENTE": "Conta só os minutos do expediente do hub (segunda a sexta, das 7h às 21h): sábado passa para segunda às 7h.",
         "ESPERAR_CONVERSA_AJUDA": "Conta a partir da criação da conversa. Se esse momento já passou, não espera e marca Momento da espera já passou = sim.",
         "PARA_PESSOAS": "As pessoas marcadas abaixo (ninguém = responsável do lead)",
         "PARA_CLOSER_SDR": "Closer e SDR do lead (sem nenhum dos dois: os administradores)",
@@ -4698,6 +4700,8 @@
         "JANELA_INICIO": "Das",
         "JANELA_FIM": "Até",
         "JANELA_AJUDA": "Horário de São Paulo. Sem mudar nada vale o padrão: segunda a sexta, das 8h às 18h.",
+        "JANELA_EXPEDIENTE": "Segue o expediente do hub (seg–sex, 7h–21h)",
+        "USAR_HORARIO_PROPRIO": "Usar horário próprio",
         "HORA_N": "{h}h",
         "DIA_0": "Dom",
         "DIA_1": "Seg",

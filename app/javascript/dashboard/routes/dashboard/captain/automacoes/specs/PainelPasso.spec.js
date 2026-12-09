@@ -68,7 +68,7 @@ describe('PainelPasso', () => {
     expect(w.emitted('fechar')).toHaveLength(1);
   });
 
-  it('variáveis: as 5 do mockup e "+22 variáveis" mostra o resto; a ajuda vem antes dos chips', async () => {
+  it('variáveis: as 5 do mockup e "+23 variáveis" mostra o resto; a ajuda vem antes dos chips', async () => {
     const w = montarCom({
       no: { id: 'n3', data: { tipo: 'rascunho_texto', config: { texto: '' } } },
     });
@@ -77,7 +77,7 @@ describe('PainelPasso', () => {
     );
     expect(w.find('[data-testid="var-telefone"]').exists()).toBe(false);
     expect(w.get('[data-testid="mais-variaveis"]').text()).toBe(
-      '+22 variables'
+      '+23 variables'
     );
     await w.get('[data-testid="mais-variaveis"]').trigger('click');
     expect(w.find('[data-testid="var-telefone"]').exists()).toBe(true);
@@ -306,6 +306,65 @@ describe('PainelPasso', () => {
         juncao: 'e',
         condicoes: [{ ...cond, dias: [1, 2, 3, 4, 5], inicio: 7, fim: 18 }],
       },
+    ]);
+  });
+
+  it('se: com calendario expediente a janela é só leitura; "Usar horário próprio" tira o calendario', async () => {
+    const cond = {
+      campo: 'status',
+      operador: 'em_horario_comercial',
+      valor: '',
+      calendario: 'expediente',
+    };
+    const wrapper = montar({
+      id: 'n4',
+      data: { tipo: 'se', config: { juncao: 'e', condicoes: [cond] } },
+    });
+    expect(wrapper.text()).toContain(F.PAINEL.JANELA_EXPEDIENTE);
+    expect(wrapper.find('[data-testid="janela-inicio"]').exists()).toBe(false);
+
+    await wrapper
+      .find('[data-testid="janela-horario-proprio"]')
+      .trigger('click');
+    expect(wrapper.emitted('update:config').at(-1)).toEqual([
+      {
+        juncao: 'e',
+        condicoes: [
+          {
+            campo: 'status',
+            operador: 'em_horario_comercial',
+            valor: '',
+            dias: [1, 2, 3, 4, 5],
+            inicio: 7,
+            fim: 21,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('esperar: a escalada da caixa e o aviso de que conta minutos de expediente', async () => {
+    const wrapper = montar({
+      id: 'n7',
+      data: {
+        tipo: 'esperar',
+        config: {
+          desde: 'conversa',
+          prazo: 'escalada_caixa',
+          calendario: 'expediente',
+        },
+      },
+    });
+    expect(
+      wrapper.find('[data-testid="espera-escalada"]').element.checked
+    ).toBe(true);
+    expect(wrapper.find('[data-testid="espera-expediente"]').text()).toBe(
+      F.PAINEL.ESPERA_EXPEDIENTE
+    );
+
+    await wrapper.find('[data-testid="espera-sla"]').trigger('change');
+    expect(wrapper.emitted('update:config').at(-1)).toEqual([
+      { desde: 'conversa', prazo: 'sla_caixa', calendario: 'expediente' },
     ]);
   });
 

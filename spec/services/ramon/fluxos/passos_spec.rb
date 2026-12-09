@@ -353,9 +353,21 @@ RSpec.describe 'Ramon::Fluxos::Passos' do
       end
     end
 
-    it 'variáveis {primeira_resposta} e {sla_minutos} (o SLA da caixa, como o código)' do
+    it 'prazo escalada_caixa: max(60, SLA da caixa + 15), como a escalada do código', :aggregate_failures do
+      criada = Time.zone.parse('2026-12-07 13:00:00 UTC') # segunda, 10h em São Paulo
+      conversa.update_columns(created_at: criada) # rubocop:disable Rails/SkipsModelValidations
+      config = { 'desde' => 'conversa', 'prazo' => 'escalada_caixa', 'calendario' => 'expediente' }
+      travel_to(criada + 1.minute) do
+        expect(Ramon::Fluxos::Passos::Logica.esperar(config, ctx(alvo: conversa.reload))).to include(esperar_ate: criada + 60.minutes)
+        conversa.inbox.update!(first_response_sla_minutes: 90)
+        expect(Ramon::Fluxos::Passos::Logica.esperar(config, ctx(alvo: conversa.reload))).to include(esperar_ate: criada + 105.minutes)
+      end
+    end
+
+    it 'variáveis {primeira_resposta}, {sla_minutos} e {escalada_minutos} (o SLA da caixa, como o código)' do
       conversa.inbox.update!(first_response_sla_minutes: 15)
-      expect(ctx(alvo: conversa).dados.slice('primeira_resposta', 'sla_minutos')).to eq('primeira_resposta' => 'nao', 'sla_minutos' => 15)
+      expect(ctx(alvo: conversa).dados.slice('primeira_resposta', 'sla_minutos', 'escalada_minutos'))
+        .to eq('primeira_resposta' => 'nao', 'sla_minutos' => 15, 'escalada_minutos' => 60)
       conversa.update!(first_reply_created_at: Time.current)
       expect(ctx(alvo: conversa, ensaio: true).dados['primeira_resposta']).to eq('sim')
     end

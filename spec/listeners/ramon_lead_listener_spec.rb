@@ -482,12 +482,13 @@ RSpec.describe RamonLeadListener do
         expect(avisos).to eq([[gestor.id, 'Lead aguardando 1ª resposta há 5 min: Maria']])
       end
 
-      it 'caixa com SLA de 60 min: aviso aos 60 e sem escalada (como o código)' do
+      it 'caixa com SLA de 60 min: aviso aos 60 e escalada aos 75, nunca pulada (como o código)' do
         inbox.update!(first_response_sla_minutes: 60)
         nascer
         travel_to(dez + 60.minutes + 30.seconds) { relogio }
-        expect(trilha.grep(/\Asino:/)).to eq(['sino: Lead aguardando 1ª resposta há 60 min: Maria'])
-        expect(trilha).to include(a_string_ending_with('já passou: segue sem esperar'))
+        travel_to(dez + 75.minutes + 30.seconds) { relogio }
+        expect(trilha.grep(/\Asino:/)).to eq(['sino: Lead aguardando 1ª resposta há 60 min: Maria',
+                                              'sino: Lead aguardando 1ª resposta há 75 min: Maria'])
         expect(FluxoExecucao.where(fluxo: fluxo).pluck(:status)).to eq(['concluida'])
       end
 

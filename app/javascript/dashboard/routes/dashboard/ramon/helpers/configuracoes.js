@@ -4,7 +4,7 @@
 // Captain com :assistantId (passa pelo resolvedor, como a aba do menu, via linkDaAba).
 // Fora de propósito: Papéis e Auditoria nativa (plano pago; as nossas são "Quem vê o quê" e o
 // Registro de ações), Segurança (só SAML, pago) e Cobrança (só na nuvem do Chatwoot). O SLA
-// nativo (pago) fica com cartão até o nosso SLA sair (decisão 12, parte B).
+// nativo (pago) também: o cartão SLA abre o nosso (Resultados → SLA, decisão 12, parte B).
 const cartao = (name, chave, icone, assistente = false) => ({
   name,
   chave,
@@ -26,7 +26,7 @@ export const GRUPOS_CONFIGURACAO = [
       cartao('agent_bots', 'ROBOS', 'i-lucide-bot'),
       cartao('settings_applications', 'INTEGRACOES', 'i-lucide-blocks'),
       cartao('conversation_workflow_index', 'FLUXO', 'i-lucide-timer'),
-      cartao('sla_list', 'SLA', 'i-lucide-clock-alert'),
+      cartao('ramon_sla', 'SLA', 'i-lucide-clock-alert'),
     ],
   },
   {

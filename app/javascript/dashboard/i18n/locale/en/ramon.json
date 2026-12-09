@@ -3519,7 +3519,6 @@
       "REL_AO_VIVO": "Live",
       "REL_CONVERSAS": "Conversations",
       "REL_CSAT": "Satisfaction (CSAT)",
-      "REL_SLA": "SLA",
       "REL_BOT": "AI (bot)",
       "ATENDIMENTO": "Service",
       "REL_ATENDENTES": "Agents",
@@ -4029,8 +4028,8 @@
           "FRASE": "Account name, language and general details."
         },
         "SLA": {
-          "TITULO": "SLA (paid plan)",
-          "FRASE": "Native Chatwoot response targets. Stays until the hub SLA ships."
+          "TITULO": "SLA",
+          "FRASE": "First contact and next reply on time, the overruns and each inbox's minutes."
         }
       }
     },
@@ -4626,6 +4625,7 @@
         "QUALQUER_EVENTO": "any event",
         "ANTES_DA_REUNIAO": "{tempo} before the meeting",
         "DESDE_CONVERSA": "{tempo} after the conversation was created",
+        "NO_EXPEDIENTE": "counts business-hour minutes only (Mon–Fri, 7am–9pm)",
         "A_CADA": "every {n} min",
         "PARAR": "Ends the run here.",
         "PARAR_OUTRO": "No case matched.",
@@ -4688,6 +4688,8 @@
         "ESPERAR_REUNIAO_AJUDA": "Counts back from the meeting time. If that moment has already passed, it does not wait and sets Wait time already passed = yes.",
         "ESPERAR_CONVERSA": "An amount of time after the conversation was created",
         "ESPERAR_SLA": "The inbox SLA (first reply deadline)",
+        "ESPERAR_ESCALADA": "The inbox escalation (60 min, or SLA + 15)",
+        "ESPERA_EXPEDIENTE": "Counts only the hub business-hour minutes (Monday to Friday, 7am to 9pm): Saturday rolls to Monday 7am.",
         "ESPERAR_CONVERSA_AJUDA": "Counts from when the conversation was created. If that moment has already passed, it does not wait and sets Wait time already passed = yes.",
         "PARA_PESSOAS": "People checked below (none = lead owner)",
         "PARA_CLOSER_SDR": "Lead Closer and SDR (neither: the administrators)",
@@ -4698,6 +4700,8 @@
         "JANELA_INICIO": "From",
         "JANELA_FIM": "Until",
         "JANELA_AJUDA": "São Paulo time. Unchanged, the default applies: Monday to Friday, 8am to 6pm.",
+        "JANELA_EXPEDIENTE": "Follows the hub business hours (Mon–Fri, 7am–9pm)",
+        "USAR_HORARIO_PROPRIO": "Use own schedule",
         "HORA_N": "{h}h",
         "DIA_0": "Sun",
         "DIA_1": "Mon",

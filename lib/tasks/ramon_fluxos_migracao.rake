@@ -15,10 +15,11 @@ namespace :ramon do
       end
 
       desc 'GL-17: republica o fluxo do SLA da 1a resposta no calendario unico (seg-sex 07h-21h). ' \
-           'Uso: rake ramon:fluxos:migracao:sla_no_expediente[account_id]'
-      task :sla_no_expediente, [:account_id] => :environment do |_task, args|
-        fluxo = Ramon::Fluxos::Migracao.republicar_sla_no_expediente!(conta.call(args))
-        puts "Fluxo ##{fluxo.id} \"#{fluxo.nome}\" republicado na versao #{fluxo.versao_publicada.numero} (seg-sex, 07h-21h)."
+           'Rascunho com edicoes nao publicadas: para; forcar=1 guarda o rascunho numa versao e segue. ' \
+           'Uso: rake ramon:fluxos:migracao:sla_no_expediente[account_id] ou [account_id,forcar=1]'
+      task :sla_no_expediente, [:account_id, :forcar] => :environment do |_task, args|
+        resultado = Ramon::Fluxos::SlaNoExpediente.republicar!(conta.call(args), forcar: %w[1 forcar=1].include?(args[:forcar].to_s))
+        puts Ramon::Fluxos::SlaNoExpediente.mensagem(resultado)
       end
 
       desc 'normal = os fluxos assumem (exige a env do grupo =on); sombra = devolve ao codigo. ' \

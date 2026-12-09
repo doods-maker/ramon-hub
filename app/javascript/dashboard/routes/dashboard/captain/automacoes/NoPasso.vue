@@ -196,10 +196,16 @@ function detalheTexto() {
     case 'esperar': {
       if (c.ate === 'horario_comercial')
         return t(`${K}.PAINEL.ESPERAR_HORARIO`);
+      // GL-17: espera desde a conversa no expediente do hub diz que conta minutos de expediente
+      const noExpediente =
+        c.calendario === 'expediente' ? ` · ${t(`${K}.NO.NO_EXPEDIENTE`)}` : '';
       if (c.desde === 'conversa' && c.prazo === 'sla_caixa')
-        return t(`${K}.PAINEL.ESPERAR_SLA`);
+        return t(`${K}.PAINEL.ESPERAR_SLA`) + noExpediente;
+      if (c.desde === 'conversa' && c.prazo === 'escalada_caixa')
+        return t(`${K}.PAINEL.ESPERAR_ESCALADA`) + noExpediente;
       const tempo = `${c.quantidade ?? ''} ${c.unidade ? t(`${K}.${Number(c.quantidade) === 1 ? 'UNIDADES_UM' : 'UNIDADES'}.${c.unidade}`) : ''}`;
-      if (c.desde === 'conversa') return t(`${K}.NO.DESDE_CONVERSA`, { tempo });
+      if (c.desde === 'conversa')
+        return t(`${K}.NO.DESDE_CONVERSA`, { tempo }) + noExpediente;
       return c.antes_de === 'reuniao'
         ? t(`${K}.NO.ANTES_DA_REUNIAO`, { tempo })
         : tempo;
