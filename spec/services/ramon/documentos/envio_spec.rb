@@ -3,6 +3,10 @@ require 'rails_helper'
 # Canal da cobrança (spec §7): dentro da janela de 24 h, o texto aprovado do passo; fora, só o modelo aprovado pela Meta
 # (documentos_pendentes); sem ele, nada sai. Os textos esperados são os aprovados pelo Eduardo em 07/11, literais.
 RSpec.describe Ramon::Documentos::Envio do
+  # pelo nome, não pela classe capturada na carga: com reload do Zeitwerk no meio da partição, o stub_const do CONFIG
+  # cairia na classe nova e o mandar rodaria na velha (lição do CI)
+  def described_class = Ramon::Documentos::Envio
+
   let(:account) { create(:account) }
   let(:modelo) do
     { 'name' => 'documentos_pendentes', 'status' => 'APPROVED', 'category' => 'UTILITY', 'language' => 'pt_BR',

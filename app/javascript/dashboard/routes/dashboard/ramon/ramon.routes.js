@@ -45,6 +45,20 @@ export const routes = [
     meta: { permissions: ['administrator'], world: 'intranet' },
   },
   {
+    // Configurações num lugar só (GL-17): cartões que levam às telas de sempre.
+    path: frontendURL('accounts/:accountId/ramon/configuracoes'),
+    name: 'ramon_configuracoes',
+    component: () => import('./pages/Configuracoes.vue'),
+    meta: { permissions: ['administrator'], world: 'intranet' },
+  },
+  {
+    // Quem vê o quê: só leitura, só o gestor — o backend também barra.
+    path: frontendURL('accounts/:accountId/ramon/configuracoes/quem-ve'),
+    name: 'ramon_quem_ve',
+    component: () => import('./pages/QuemVe.vue'),
+    meta: { permissions: ['administrator'], world: 'intranet' },
+  },
+  {
     // Registro de ações (audit log): só o gestor — o backend também barra.
     path: frontendURL('accounts/:accountId/ramon/registro-de-acoes'),
     name: 'ramon_registro_acoes',

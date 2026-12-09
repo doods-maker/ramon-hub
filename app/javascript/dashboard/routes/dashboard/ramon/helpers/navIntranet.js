@@ -22,6 +22,43 @@ const aba = (name, label, extra = {}) => ({
 const doAssistente = (name, label, extra = {}) =>
   aba(name, label, { ...extra, assistente: true });
 
+// Telas nativas que os cartões de Intranet → Configurações abrem: estão no mundo Intranet
+// (settings.routes.js, CONFIG_NA_INTRANET) e acendem a aba "Todas as configurações". O spec
+// settings/specs/configNaIntranet.spec.js quebra se uma rota desses módulos ficar fora daqui.
+// Respostas prontas e Macros ficam nas Conversas (o agente usa): ver menuConversas.itemConfiguracoes.
+export const NATIVAS_CONFIG = [
+  'general_settings_index',
+  'agent_list',
+  'agent_bots',
+  'attributes_list',
+  'labels_wrapper',
+  'labels_list',
+  'settings_inbox_list',
+  'settings_inbox_new',
+  'settings_inbox_finish',
+  'settings_inboxes_page_channel',
+  'settings_inboxes_add_agents',
+  'settings_inbox_show',
+  'settings_applications',
+  'settings_applications_integration',
+  'settings_integrations_dashboard_apps',
+  'settings_integrations_webhook',
+  'settings_integrations_slack',
+  'settings_integrations_linear',
+  'settings_integrations_notion',
+  'settings_integrations_shopify',
+  'settings_teams_list',
+  'settings_teams_new',
+  'settings_teams_finish',
+  'settings_teams_add_agents',
+  'settings_teams_edit',
+  'settings_teams_edit_members',
+  'settings_teams_edit_finish',
+  'sla_wrapper',
+  'sla_list',
+  'conversation_workflow_index',
+];
+
 const SECOES = [
   {
     label: 'RAMON.NAV.OPERACAO',
@@ -146,6 +183,7 @@ const SECOES = [
             acende: ['team_reports', 'team_reports_show'],
           }),
           aba('csat_reports', 'REL_CSAT', { adminOnly: true }),
+          // SLA nativo fica até o nosso SLA sair (decisão 12, parte B do pacote Configurações).
           aba('sla_reports', 'REL_SLA', { adminOnly: true }),
           aba('bot_reports', 'REL_BOT', { adminOnly: true }),
         ],
@@ -165,9 +203,15 @@ const SECOES = [
         key: 'configuracoes',
         label: 'RAMON.NAV.CONFIGURACOES',
         icon: 'i-lucide-sliders-horizontal',
+        // GL-17 (decisão 12): a 1ª aba é a página com um cartão por tela de configuração.
         abas: [
+          aba('ramon_configuracoes', 'CONFIGURACOES_TODAS', {
+            adminOnly: true,
+            acende: NATIVAS_CONFIG,
+          }),
           aba('ramon_funil_config', 'FUNIL_CONFIG', { adminOnly: true }),
           aba('ramon_registro_acoes', 'REGISTRO_ACOES', { adminOnly: true }),
+          aba('ramon_quem_ve', 'QUEM_VE', { adminOnly: true }),
         ],
       },
     ],
@@ -291,6 +335,17 @@ export const secoesIntranet = (isAdmin, painel = false, juridico = false) =>
       }))
       .filter(grupo => grupo.abas.length),
   })).filter(secao => secao.grupos.length);
+
+// Quem vê o quê (Configurações): as telas de uma pessoa pelo MESMO filtro do menu, a partir
+// dos fatos que o backend manda (admin, painel dos agentes, time jurídico). Nada de regra nova.
+export const telasDaPessoa = ({ admin, painel, juridico }) =>
+  secoesIntranet(admin, painel, juridico)
+    .flatMap(s => s.grupos)
+    .map(({ key, label, abas }) => ({
+      key,
+      label,
+      abas: abas.map(({ name, label: rotulo }) => ({ name, label: rotulo })),
+    }));
 
 // A aba vale para esta rota (e, se pede query, para esta query).
 export const abaBate = (a, routeName, query = {}) =>

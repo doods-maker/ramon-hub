@@ -29,6 +29,48 @@ export const enxugarMenuConversas = (menu, { isAdmin }) =>
           : item
       );
 
+// Configurações no menu de Conversas (GL-17, decisão 12): o admin tem um item só, que leva à
+// Intranet → Configurações (as telas nativas abrem no mundo Intranet, settings.routes.js). Respostas
+// prontas e Macros ficaram neste mundo porque o agente também usa: para o admin o item acende nelas,
+// e quem não é admin segue com os dois atalhos de antes (as rotas nativas aceitam agente).
+const TELAS_DO_AGENTE = [
+  'canned_list',
+  'macros_wrapper',
+  'macros_new',
+  'macros_edit',
+];
+export const itemConfiguracoes = ({ isAdmin, rota, t }) => {
+  const item = {
+    name: 'Settings',
+    label: t('SIDEBAR.SETTINGS'),
+    icon: 'i-lucide-bolt',
+  };
+  if (isAdmin) {
+    return {
+      ...item,
+      to: rota('ramon_configuracoes'),
+      activeOn: ['ramon_configuracoes', ...TELAS_DO_AGENTE],
+    };
+  }
+  return {
+    ...item,
+    children: [
+      {
+        name: 'Settings Canned Responses',
+        label: t('SIDEBAR.CANNED_RESPONSES'),
+        icon: 'i-lucide-message-square-quote',
+        to: rota('canned_list'),
+      },
+      {
+        name: 'Settings Macros',
+        label: t('SIDEBAR.MACROS'),
+        icon: 'i-lucide-toy-brick',
+        to: rota('macros_wrapper'),
+      },
+    ],
+  };
+};
+
 // Ícone do canal no menu: Equipe = pessoas, Instagram = logo, o resto = balão.
 export const iconeDoCanal = inbox => {
   if (inbox.equipe) return 'i-lucide-users';

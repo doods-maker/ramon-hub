@@ -1,4 +1,9 @@
-import { secoesIntranet, grupoDaRota, linkDaAba } from '../navIntranet';
+import {
+  secoesIntranet,
+  grupoDaRota,
+  linkDaAba,
+  telasDaPessoa,
+} from '../navIntranet';
 
 const mapa = secoes =>
   secoes.map(s => [
@@ -102,7 +107,15 @@ describe('secoesIntranet', () => {
               'bot_reports',
             ],
           ],
-          ['configuracoes', ['ramon_funil_config', 'ramon_registro_acoes']],
+          [
+            'configuracoes',
+            [
+              'ramon_configuracoes',
+              'ramon_funil_config',
+              'ramon_registro_acoes',
+              'ramon_quem_ve',
+            ],
+          ],
         ],
       ],
       INTELIGENCIA_ADMIN,
@@ -196,6 +209,28 @@ describe('Inteligência', () => {
   ])('%s acende %s', (rota, grupo) => {
     expect(grupoDaRota(rota, true).key).toBe(grupo);
   });
+
+  it('Configurações: a página dos cartões e "Quem vê o quê" acendem o item; agente não acha', () => {
+    expect(grupoDaRota('ramon_configuracoes', true).key).toBe('configuracoes');
+    expect(grupoDaRota('ramon_quem_ve', true).key).toBe('configuracoes');
+    expect(grupoDaRota('ramon_quem_ve', false)).toBeUndefined();
+  });
+
+  it.each([
+    'settings_inbox_show',
+    'settings_teams_edit_members',
+    'agent_list',
+    'sla_list',
+  ])(
+    'tela nativa aberta por um cartão (%s) acende Configurações › Todas as configurações',
+    rota => {
+      const grupo = grupoDaRota(rota, true);
+      expect(grupo.key).toBe('configuracoes');
+      expect(grupo.abas.find(a => a.names.includes(rota)).name).toBe(
+        'ramon_configuracoes'
+      );
+    }
+  );
 
   it('Registro com tipo=ia é "Mudanças da IA" no Histórico; sem filtro, segue em Configurações', () => {
     const historico = grupoDaRota('ramon_registro_acoes', true, false, {
@@ -309,5 +344,50 @@ describe('Clientes: Protocolos e Validação de apto (CL-11)', () => {
     expect(grupoDaRota('ramon_protocolo', false, false, {}, true).key).toBe(
       'clientes'
     );
+  });
+});
+
+// Quem vê o quê (Configurações): as telas de cada pessoa saem do mesmo filtro do menu.
+const pessoa = extra => ({
+  id: 1,
+  nome: 'Fulana',
+  admin: false,
+  juridico: false,
+  painel: false,
+  times: [],
+  caixas: [],
+  ...extra,
+});
+const abas = p => telasDaPessoa(p).flatMap(g => g.abas.map(a => a.name));
+
+describe('telasDaPessoa (o mesmo filtro do menu da Intranet)', () => {
+  it('admin vê as mesmas abas que o menu mostra a um admin', () => {
+    const menu = secoesIntranet(true, true, false)
+      .flatMap(s => s.grupos)
+      .flatMap(g => g.abas.map(a => a.name));
+    expect(abas(pessoa({ admin: true, painel: true }))).toEqual(menu);
+  });
+
+  it('agente não vê Configurações; jurídico ganha Protocolos; painel só para quem foi liberado', () => {
+    const agente = abas(pessoa());
+    expect(agente).not.toContain('ramon_configuracoes');
+    expect(agente).not.toContain('ramon_protocolos');
+    expect(abas(pessoa({ juridico: true }))).toContain('ramon_protocolos');
+    expect(abas(pessoa({ admin: true }))).not.toContain('ramon_agentes');
+    expect(abas(pessoa({ admin: true, painel: true }))).toContain(
+      'ramon_agentes'
+    );
+  });
+
+  it('agrupa por item do menu, com o rótulo de cada aba', () => {
+    const hoje = telasDaPessoa(pessoa()).find(g => g.key === 'hoje');
+    expect(hoje).toEqual({
+      key: 'hoje',
+      label: 'RAMON.NAV.HOJE',
+      abas: [
+        { name: 'ramon_index', label: 'RAMON.NAV.OVERVIEW' },
+        { name: 'ramon_esteira', label: 'RAMON.NAV.ESTEIRA' },
+      ],
+    });
   });
 });

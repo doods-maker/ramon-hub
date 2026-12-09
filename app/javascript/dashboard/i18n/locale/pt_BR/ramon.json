@@ -3059,7 +3059,9 @@
         "dinheiro": "Dinheiro",
         "acesso": "Acesso",
         "ia": "IA",
-        "peticao": "Petição"
+        "peticao": "Petição",
+        "configuracao": "Configuração",
+        "entradas": "Entradas e saídas"
       },
       "PAPEL_CONTA": {
         "AGENTE": "Agente",
@@ -3104,7 +3106,22 @@
         "TIPO": "Tipo",
         "PRINCIPAL": "Principal",
         "POSICAO": "Posição",
-        "PETICAO_ID": "Petição"
+        "PETICAO_ID": "Petição",
+        "LOCALE": "Idioma",
+        "DOMAIN": "Domínio",
+        "SUPPORT_EMAIL": "E-mail de suporte",
+        "AUTO_RESOLVE_DURATION": "Resolver sozinho (dias)",
+        "AUTO_RESOLVE_AFTER": "Resolver sozinho depois de",
+        "AUTO_RESOLVE_MESSAGE": "Mensagem ao resolver sozinho",
+        "AUTO_RESOLVE_IGNORE_WAITING": "Resolver sozinho ignora quem espera resposta",
+        "AUTO_RESOLVE_LABEL": "Etiqueta ao resolver sozinho",
+        "AUDIO_TRANSCRIPTIONS": "Transcrição de áudio",
+        "REPORTING_TIMEZONE": "Fuso dos relatórios",
+        "KEEP_PENDING_ON_BOT_FAILURE": "Manter pendente se o robô falhar",
+        "CAPTAIN_AUTO_RESOLVE_MODE": "Modo de resolver sozinho da IA",
+        "CAPTAIN_FEATURES": "Recursos da IA nativa",
+        "FUNIL_AUTOMATICO": "Funil automático",
+        "RAMON_CADERNO_NOTURNO": "Caderno noturno"
       },
       "FRASE": {
         "LEAD_ETAPA": "mudou a etapa de {de} para {para}",
@@ -3149,7 +3166,34 @@
         "PETICAO_EDITOU": "editou a petição {peticao}",
         "PACOTE_ADICIONOU": "pôs {arquivo} no pacote de {peticao}",
         "PACOTE_REMOVEU": "tirou {arquivo} do pacote de {peticao}",
-        "PACOTE_MEXEU": "mexeu em {arquivo} no pacote de {peticao}"
+        "PACOTE_MEXEU": "mexeu em {arquivo} no pacote de {peticao}",
+        "CONFIG_CAIXA_CRIOU": "criou a caixa {nome}",
+        "CONFIG_CAIXA_EDITOU": "mudou a configuração da caixa {nome}",
+        "CONFIG_CAIXA_EXCLUIU": "excluiu a caixa {nome}",
+        "CONFIG_TIME_CRIOU": "criou o time {nome}",
+        "CONFIG_TIME_EDITOU": "mudou o time {nome}",
+        "CONFIG_TIME_EXCLUIU": "excluiu o time {nome}",
+        "CONFIG_MACRO_CRIOU": "criou a macro {nome}",
+        "CONFIG_MACRO_EDITOU": "mudou a macro {nome}",
+        "CONFIG_MACRO_EXCLUIU": "excluiu a macro {nome}",
+        "CONFIG_WEBHOOK_CRIOU": "criou o webhook {nome}",
+        "CONFIG_WEBHOOK_EDITOU": "mudou o webhook {nome}",
+        "CONFIG_WEBHOOK_EXCLUIU": "excluiu o webhook {nome}",
+        "CONFIG_ROBO_CRIOU": "criou o robô {nome}",
+        "CONFIG_ROBO_EDITOU": "mudou o robô {nome}",
+        "CONFIG_ROBO_EXCLUIU": "excluiu o robô {nome}",
+        "CONFIG_AUTOMACAO_CRIOU": "criou a automação {nome}",
+        "CONFIG_AUTOMACAO_EDITOU": "mudou a automação {nome}",
+        "CONFIG_AUTOMACAO_EXCLUIU": "excluiu a automação {nome}",
+        "CONFIG_CAIXA_MEMBRO_CRIOU": "colocou {nome} na caixa {caixa}",
+        "CONFIG_CAIXA_MEMBRO_EDITOU": "mexeu em {nome} na caixa {caixa}",
+        "CONFIG_CAIXA_MEMBRO_EXCLUIU": "tirou {nome} da caixa {caixa}",
+        "CONFIG_TIME_MEMBRO_CRIOU": "colocou {nome} no time {time}",
+        "CONFIG_TIME_MEMBRO_EDITOU": "mexeu em {nome} no time {time}",
+        "CONFIG_TIME_MEMBRO_EXCLUIU": "tirou {nome} do time {time}",
+        "CONFIG_CONTA": "mudou as configurações da conta: {campos}",
+        "ENTROU": "entrou no hub",
+        "SAIU": "saiu do hub"
       },
       "IA": {
         "DESFAZER": "Desfazer",
@@ -3177,7 +3221,8 @@
         "O_QUE": "o que",
         "ALVO": "lead/contato",
         "MUDANCAS": "antes → depois"
-      }
+      },
+      "CONFIG_NAO_REGISTRA": "Ainda não entram aqui: Etiquetas, Respostas prontas, Atributos, Etapas do funil, Teses e as regras da IA."
     },
     "RADAR": {
       "PER_MONTH": "/mês",
@@ -3459,7 +3504,9 @@
       "REL_ETIQUETAS": "Etiquetas",
       "REL_CAIXAS": "Caixas",
       "REL_TIMES": "Times",
-      "PLANNER": "Planner"
+      "PLANNER": "Planner",
+      "CONFIGURACOES_TODAS": "Todas as configurações",
+      "QUEM_VE": "Quem vê o quê"
     },
     "RAIL": {
       "INTERNOS": "Internos",
@@ -3818,6 +3865,131 @@
       "CONFIRMA_REVOGAR": "Revogar o link da TV?",
       "CONFIRMA_GERAR": "Gerar um novo link da TV?",
       "CONFIRMA_AVISO": "O link atual para de funcionar na hora: a TV mostra \"Sem conexão\" até abrir o link novo."
+    },
+    "CONFIGURACOES": {
+      "TITLE": "Configurações",
+      "SUBTITLE": "Tudo o que dá para ajustar no hub, num lugar só. Cada cartão abre a tela de sempre.",
+      "GRUPO": {
+        "ATENDIMENTO": "Atendimento",
+        "IA": "IA",
+        "FUNIL": "Funil e vendas",
+        "EQUIPE": "Equipe e registro"
+      },
+      "CARTAO": {
+        "CAIXAS": {
+          "TITULO": "Caixas",
+          "FRASE": "Números de WhatsApp e Instagram, horário, ausência e quem é membro."
+        },
+        "TIMES": {
+          "TITULO": "Times",
+          "FRASE": "Recepção, comercial, advogados: quem está em cada time."
+        },
+        "AGENTES": {
+          "TITULO": "Agentes",
+          "FRASE": "Quem entra no hub, como administrador ou agente."
+        },
+        "ETIQUETAS": {
+          "TITULO": "Etiquetas",
+          "FRASE": "As etiquetas das conversas e dos contatos."
+        },
+        "RESPOSTAS": {
+          "TITULO": "Respostas prontas",
+          "FRASE": "Textos que a equipe chama com / na caixa de resposta."
+        },
+        "MACROS": {
+          "TITULO": "Macros",
+          "FRASE": "Sequências de ações que rodam com um clique na conversa."
+        },
+        "ATRIBUTOS": {
+          "TITULO": "Atributos",
+          "FRASE": "Campos extras das conversas e dos contatos."
+        },
+        "ROBOS": {
+          "TITULO": "Robôs",
+          "FRASE": "Robôs ligados às caixas por webhook."
+        },
+        "INTEGRACOES": {
+          "TITULO": "Integrações",
+          "FRASE": "Webhooks, Google e outros aplicativos ligados ao hub."
+        },
+        "FLUXO": {
+          "TITULO": "Fluxo da conversa",
+          "FRASE": "Quando a conversa parada se resolve sozinha e o que é preciso para resolver."
+        },
+        "ASSISTENTES": {
+          "TITULO": "Assistentes",
+          "FRASE": "Os assistentes de IA e em que caixas cada um atende."
+        },
+        "REGRAS": {
+          "TITULO": "Regras",
+          "FRASE": "Instruções e limites do que o assistente pode dizer."
+        },
+        "SKILLS": {
+          "TITULO": "Skills",
+          "FRASE": "Os roteiros que o assistente segue em cada situação."
+        },
+        "ACOES_IA": {
+          "TITULO": "Ações da IA",
+          "FRASE": "O que a IA pode fazer sozinha no hub."
+        },
+        "LIMITES_IA": {
+          "TITULO": "Limites e teto",
+          "FRASE": "Como a IA atende: permissões, horário, limite por dia e teto em US$."
+        },
+        "ETAPAS": {
+          "TITULO": "Etapas do funil",
+          "FRASE": "As colunas do funil, a ordem e as regras de cada etapa."
+        },
+        "TESES": {
+          "TITULO": "Teses e honorários",
+          "FRASE": "Cada tese: roteiro, perguntas, documentos e honorário."
+        },
+        "REGISTRO": {
+          "TITULO": "Registro de ações",
+          "FRASE": "Quem mudou o quê e quando, inclusive configurações e entradas no hub."
+        },
+        "QUEM_VE": {
+          "TITULO": "Quem vê o quê",
+          "FRASE": "Que telas e que conversas cada pessoa vê hoje."
+        },
+        "CONTA": {
+          "TITULO": "Conta",
+          "FRASE": "Nome da conta, idioma e dados gerais."
+        },
+        "SLA": {
+          "TITULO": "SLA (plano pago)",
+          "FRASE": "Prazos de resposta nativos do Chatwoot. Fica até o SLA do hub sair."
+        }
+      }
+    },
+    "QUEM_VE": {
+      "TITLE": "Quem vê o quê",
+      "SUBTITLE": "Só leitura: mostra as regras que já decidem o acesso. Para mudar, ajuste o papel, o time ou a caixa da pessoa.",
+      "COL": {
+        "PESSOA": "Pessoa",
+        "CONVERSAS": "Conversas",
+        "TELAS": "Telas da Intranet"
+      },
+      "ADMIN": "Administrador",
+      "AGENTE": "Agente",
+      "TIMES": "Times: {times}",
+      "SEM_TIME": "Sem time",
+      "CAIXA_ESCRITORIO": "caixa do escritório",
+      "CONVERSAS": {
+        "TODAS": "Todas as conversas, de todas as caixas",
+        "CAIXAS": "Todas as conversas das caixas: {caixas}",
+        "SEM_CAIXA": "Não é membro de nenhuma caixa",
+        "TIMES": "A fila dos times: {times}",
+        "ATRIBUIDAS": "As conversas atribuídas a esta pessoa",
+        "EQUIPE": "No chat Equipe, só as conversas de que participa"
+      },
+      "TELAS_RESUMO": "{telas} telas em {areas} áreas",
+      "ERRO": "Não foi possível carregar quem vê o quê.",
+      "TENTAR": "Tentar de novo",
+      "COBERTURA": "A tabela cobre as conversas que cada pessoa vê e as telas que aparecem no menu dela. Não cobre o recorte dentro de cada tela (por exemplo, no Extrato cada um vê só o próprio).",
+      "VAZIO_TITULO": "Ninguém na conta ainda",
+      "VAZIO_TEXTO": "A tabela aparece quando houver pessoas convidadas para o hub.",
+      "VAZIO_ACAO": "Convidar pessoa"
     }
   },
   "CAPTAIN_RAMON": {

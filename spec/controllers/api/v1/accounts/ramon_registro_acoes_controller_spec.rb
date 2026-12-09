@@ -128,6 +128,68 @@ RSpec.describe 'Ramon Registro de ações API', type: :request do
                                        'quem' => { 'id' => admin.id, 'nome' => 'Ana Gestora' })
     expect(registros.first['ia']).to eq([{ 'alvo' => "tese:#{tese.id}", 'nome_alvo' => 'BPC/LOAS', 'campo' => 'permissao',
                                            'acao_ou_etapa' => 'marcar_reuniao', 'de' => 'rascunho', 'para' => 'sozinha' }])
-    expect(listar['registros'].count { |registro| registro['modelo'] == 'Account' }).to eq(1)
+    expect(listar['registros'].count { |registro| registro['tipo'] == 'ia' }).to eq(1)
+  end
+
+  # No CI não há enterprise/: Inbox, Team, membros, Account e User não são auditados; as linhas vêm como o enterprise grava.
+  describe 'tipo configuracao' do
+    let(:inbox) { create(:inbox, account: account, name: 'Escritório') }
+    let(:team) { create(:team, account: account, name: 'recepção') }
+
+    def gravar(atributos)
+      Audited.audit_class.create!({ associated: account, action: 'update' }.merge(atributos))
+    end
+
+    before do
+      gravar(auditable: inbox, user: admin, audited_changes: { 'name' => %w[Antiga Escritório] })
+      gravar(auditable_type: 'InboxMember', auditable_id: 999_001, action: 'destroy',
+             audited_changes: { 'id' => 999_001, 'user_id' => agente.id, 'inbox_id' => inbox.id })
+      gravar(auditable_type: 'TeamMember', auditable_id: 999_002, action: 'create', user: admin,
+             audited_changes: { 'id' => 999_002, 'user_id' => agente.id, 'team_id' => team.id })
+      gravar(auditable: account, user: admin, audited_changes: { 'settings' => [{}, { 'auto_resolve_after' => 60 }] })
+      # job mexendo na conta (sem pessoa, fora das colunas de configuração): não é configuração
+      gravar(auditable: account, audited_changes: { 'custom_attributes' => [{}, { 'contador' => 1 }] })
+      # chave do settings sem rótulo (estado interno do fork), mesmo com pessoa: fora
+      gravar(auditable: account, user: admin, audited_changes: { 'settings' => [{}, { 'estado_interno' => 1 }] })
+      # caixa renomeada pelo sistema (ex.: reautorização do WhatsApp), sem pessoa: fora
+      gravar(auditable: inbox, audited_changes: { 'name' => %w[Escritório Escritório2] })
+      # chave da IA que passa de ausente para null: o SQL diz que é IA (uma fonte só), nunca configuração
+      gravar(auditable: account, user: admin, audited_changes: { 'settings' => [{}, { 'ia_limites' => nil }] })
+    end
+
+    it 'caixas, times, quem entrou e saiu deles e a configuração da conta', :aggregate_failures do
+      registros = listar(tipo: 'configuracao')['registros']
+      por_modelo = registros.index_by { |registro| registro['modelo'] }
+
+      expect(registros.pluck('tipo').uniq).to eq(['configuracao'])
+      expect(registros.pluck('modelo', 'acao')).to contain_exactly(%w[Inbox update], %w[InboxMember destroy], %w[TeamMember create],
+                                                                   %w[Account update])
+      expect(por_modelo['Inbox']['alvo']).to eq('nome' => 'Escritório')
+      expect(por_modelo['InboxMember']['alvo']).to eq('nome' => 'Bruno SDR', 'caixa' => 'Escritório')
+      expect(por_modelo['TeamMember']['alvo']).to eq('nome' => 'Bruno SDR', 'time' => 'recepção')
+      expect(por_modelo['Account']).to include('alvo' => nil, 'mudancas' => {}, 'campos' => ['auto_resolve_after'])
+      expect(registros.pluck('modelo', 'objeto')).to include(%w[Inbox CAIXA], %w[InboxMember CAIXA_MEMBRO], %w[TeamMember TIME_MEMBRO])
+    end
+
+    it 'a tela recebe a lista de tipos do servidor' do
+      expect(listar['tipos']).to eq(Ramon::RegistroAcoes::TIPOS.keys)
+    end
+
+    it 'a configuração da conta não entra como mudança da IA' do
+      expect(listar(tipo: 'ia')['registros']).to be_empty
+    end
+  end
+
+  it 'tipo entradas: quem entrou e saiu do hub, também no filtro por pessoa', :aggregate_failures do
+    # o enterprise grava a entrada sem user_type: quem fez é a própria pessoa (o auditable)
+    %w[sign_in sign_out].each do |acao|
+      Audited.audit_class.create!(auditable: agente, associated: account, action: acao, user_id: agente.id)
+    end
+
+    registros = listar(tipo: 'entradas')['registros']
+    expect(registros.pluck('tipo', 'modelo', 'acao')).to contain_exactly(%w[entradas User sign_in], %w[entradas User sign_out])
+    expect(registros.pluck('quem').uniq).to eq([{ 'id' => agente.id, 'nome' => 'Bruno SDR' }])
+    expect(registros.pluck('alvo').uniq).to eq([nil])
+    expect(listar(user_id: agente.id)['registros'].pluck('modelo')).to include('User', 'Conversation')
   end
 end

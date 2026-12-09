@@ -27,6 +27,27 @@ import security from './security/security.routes';
 import conversationWorkflow from './conversationWorkflow/conversationWorkflow.routes';
 import captain from './captain/captain.routes';
 
+// FORK(ramon): GL-17 — as telas que os cartões de Intranet → Configurações abrem ficam no mundo
+// Intranet (o item Configurações acende pelas abas de navIntranet.js, NATIVAS_CONFIG). Respostas
+// prontas e Macros ficam nas Conversas porque o agente também usa; Perfil é pessoal.
+export const CONFIG_NA_INTRANET = [
+  account,
+  agent,
+  agentBot,
+  attributes,
+  inbox,
+  integrations,
+  labels,
+  sla,
+  teams,
+  conversationWorkflow,
+];
+const naIntranet = new Set(CONFIG_NA_INTRANET.flatMap(m => m.routes));
+const noMundo = rota =>
+  naIntranet.has(rota)
+    ? { ...rota, meta: { ...rota.meta, world: 'intranet' } }
+    : rota;
+
 export default {
   routes: [
     {
@@ -67,5 +88,5 @@ export default {
     ...security.routes,
     ...conversationWorkflow.routes,
     ...captain.routes,
-  ],
+  ].map(noMundo),
 };

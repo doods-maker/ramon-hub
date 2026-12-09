@@ -10,14 +10,17 @@ class Ramon::RegistroAcoes
     'dinheiro' => %w[ExtratoFechado MetaComercial],
     'acesso' => %w[AccountUser],
     'ia' => %w[Account],
-    'peticao' => %w[Peticao PeticaoArquivo]
+    'peticao' => %w[Peticao PeticaoArquivo],
+    'configuracao' => Configuracao::MODELOS,
+    'entradas' => %w[User]
   }.freeze
+  # Account cai em ia ou configuracao conforme a linha (Configuracao#tipo); o resto tem um tipo só.
   TIPO_DO_MODELO = TIPOS.flat_map { |tipo, modelos| modelos.map { |modelo| [modelo, tipo] } }.to_h.freeze
   # campo do audited_changes → modelo cujo nome a tela mostra no lugar do id
   REFERENCIAS = {
     'lead_stage_id' => 'LeadStage', 'thesis_id' => 'Thesis', 'sdr_id' => 'User', 'closer_id' => 'User', 'assignee_id' => 'User',
     'user_id' => 'User', 'team_id' => 'Team', 'contact_id' => 'Contact',
-    'responsavel_id' => 'User', 'protocolada_por_id' => 'User'
+    'responsavel_id' => 'User', 'protocolada_por_id' => 'User', 'inbox_id' => 'Inbox'
   }.freeze
   # associação que o alvo da linha precisa (contato do lead/conversa, pessoa da meta, petição do arquivo)
   INCLUI = { 'Lead' => :contact, 'Conversation' => :contact, 'MetaComercial' => :user,
@@ -33,13 +36,14 @@ class Ramon::RegistroAcoes
   end
 
   def resultado
-    audits = lista.includes(:user).to_a
+    # a coluna ia sai do mesmo SQL que filtra (Configuracao#tipo só lê): uma fonte só para "é IA?"
+    audits = lista.select("audits.*, #{Configuracao::IA} AS ia").includes(:user).to_a
     @registros = carregar(audits)
     @nomes = nomes(audits)
     {
       # linha da conta sem nada mudado no Perfil (ex.: a migração INICIAL) não é "mudou como a IA atende": sai da página
       registros: audits.map { |audit| linha(audit) }.reject { |registro| registro[:ia] == [] },
-      total: escopo.count, pagina: pagina, por_pagina: POR_PAGINA,
+      total: escopo.count, pagina: pagina, por_pagina: POR_PAGINA, tipos: TIPOS.keys,
       pessoas: @account.users.order(:name).map { |user| { id: user.id, nome: user.name } }
     }
   end
@@ -52,13 +56,14 @@ class Ramon::RegistroAcoes
 
   # Contato: a criação (todo contato novo do WhatsApp) não é ação sensível.
   # Acesso: só papel e entrada na conta (disponibilidade online/offline é ruído).
-  # Conta: só o que mexeu no Perfil da IA, nos limites gerais ou no teto (Ramon::PerfilIa::Historico).
+  # Conta, caixa e time: ver Configuracao (ia × configuração; o que não foi ação de pessoa fica de fora).
   def base
     Audited.audit_class
-           .where(associated_type: 'Account', associated_id: @account.id, auditable_type: TIPOS.fetch(@params[:tipo], TIPOS.values.flatten))
+           .where(associated_type: 'Account', associated_id: @account.id, auditable_type: TIPOS.fetch(@params[:tipo], TIPOS.values.flatten.uniq))
            .where.not("audits.auditable_type = 'Contact' AND audits.action = 'create'")
            .where.not("audits.auditable_type = 'AccountUser' AND audits.action = 'update' AND audits.audited_changes->'role' IS NULL")
-           .where.not("audits.auditable_type = 'Account' AND NOT #{Ramon::PerfilIa::Historico::SQL}")
+           .where.not("audits.auditable_type = 'Account' AND NOT #{Configuracao.sql_conta(@params[:tipo])}")
+           .where.not(Configuracao::SEM_PESSOA)
   end
 
   def por_periodo(scope)
@@ -69,8 +74,11 @@ class Ramon::RegistroAcoes
     scope.where(created_at: desde&.in_time_zone(FUSO)..ate&.in_time_zone(FUSO)&.end_of_day)
   end
 
+  # Entrada e saída: a pessoa é o próprio auditable (o enterprise grava sem user_type).
   def por_pessoa(scope)
-    @params[:user_id].present? ? scope.where(user_type: 'User', user_id: @params[:user_id]) : scope
+    return scope if @params[:user_id].blank?
+
+    scope.where(user_type: 'User', user_id: @params[:user_id]).or(scope.where(auditable_type: 'User', auditable_id: @params[:user_id]))
   end
 
   # Busca pelo nome do lead ou do contato — pega também as conversas e os leads do contato.
@@ -117,7 +125,7 @@ class Ramon::RegistroAcoes
   end
 
   def referencias(audit)
-    pares = audit.audited_changes.flat_map do |campo, valor|
+    pares = (audit.audited_changes || {}).flat_map do |campo, valor| # entrada/saída vem sem mudanças
       REFERENCIAS[campo] ? Array(valor).compact.map { |id| [REFERENCIAS[campo], id.to_i] } : []
     end
     base_id = mesclado_em(audit)
@@ -128,15 +136,18 @@ class Ramon::RegistroAcoes
     audit.comment.to_s[/\Amesclado:(\d+)\z/, 1]&.to_i
   end
 
-  # Linha da conta (tipo ia): o settings inteiro não vai; vai o que mudou em cada alvo do Perfil da IA.
+  # Linha da conta: o settings inteiro não vai; vai o que mudou em cada alvo do Perfil da IA (ia) ou os campos mexidos (configuracao).
   def linha(audit)
-    conta = audit.auditable_type == 'Account'
+    da_conta = audit.auditable_type == 'Account'
     {
-      id: audit.id, quando: audit.created_at.iso8601, tipo: TIPO_DO_MODELO[audit.auditable_type],
-      modelo: audit.auditable_type, acao: audit.action, comentario: audit.comment,
-      quem: quem(audit.user), alvo: conta ? nil : alvo(audit), mudancas: conta ? {} : mudancas(audit)
-    }.merge(conta ? { ia: (@historico ||= Ramon::PerfilIa::Historico.new(@account)).mudancas(audit) } : {})
+      id: audit.id, quando: audit.created_at.iso8601, tipo: da_conta ? configuracao.tipo(audit) : TIPO_DO_MODELO[audit.auditable_type],
+      modelo: audit.auditable_type, objeto: Configuracao::OBJETOS[audit.auditable_type], acao: audit.action, comentario: audit.comment,
+      quem: quem(audit.auditable_type == 'User' ? @registros.dig('User', audit.auditable_id) : audit.user),
+      alvo: da_conta ? nil : alvo(audit), mudancas: da_conta ? {} : mudancas(audit)
+    }.merge(da_conta ? configuracao.extra(audit) : {})
   end
+
+  def configuracao = @configuracao ||= Configuracao.new(@account, method(:nome))
 
   # Sem autor = automação (job, webhook, auto-atribuição).
   def quem(user)
@@ -174,8 +185,15 @@ class Ramon::RegistroAcoes
     when 'Conversation' then alvo_conversa(registro)
     when 'Peticao' then alvo_peticao(audit.auditable_id, registro)
     when 'PeticaoArquivo' then alvo_arquivo(audit, registro)
-    else alvo_pessoa(audit, registro)
+    else alvo_config(audit, registro)
     end
+  end
+
+  # Configuração: caixa, time, membro, macro...; entrada/saída não tem alvo (a pessoa é o "quem").
+  def alvo_config(audit, registro)
+    return if audit.auditable_type == 'User'
+
+    Configuracao::OBJETOS.key?(audit.auditable_type) ? configuracao.alvo(audit, registro) : alvo_pessoa(audit, registro)
   end
 
   def alvo_peticao(id, peticao)

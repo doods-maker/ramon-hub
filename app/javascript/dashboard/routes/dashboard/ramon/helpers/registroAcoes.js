@@ -6,15 +6,7 @@ import { formatBrl } from './currency';
 const P = 'RAMON.REGISTRO';
 const FUSO = 'America/Sao_Paulo';
 
-export const TIPOS = [
-  'lead',
-  'contato',
-  'conversa',
-  'dinheiro',
-  'acesso',
-  'ia',
-  'peticao',
-];
+// Os tipos do filtro vêm do servidor (Ramon::RegistroAcoes::TIPOS); aqui só a cor de cada um.
 export const TOM_DO_TIPO = {
   lead: 'blue',
   contato: 'iris',
@@ -23,6 +15,8 @@ export const TOM_DO_TIPO = {
   acesso: 'ruby',
   ia: 'slate',
   peticao: 'teal',
+  configuracao: 'slate',
+  entradas: 'slate',
 };
 
 // Campos que são número/data: vão em font-mono na tela.
@@ -88,10 +82,14 @@ export const formatarValor = (campo, valor, t) => {
   if (valor === null || valor === undefined || valor === '') return '—';
   if (valor === '[anonimizado]') return t(`${P}.ANONIMIZADO`);
   const formato = FORMATOS[campo];
-  return formato ? formato(valor, t) : String(valor);
+  if (formato) return formato(valor, t);
+  // jsonb das configurações (horário da caixa, ações da macro): texto, não "[object Object]"
+  return typeof valor === 'object' ? JSON.stringify(valor) : String(valor);
 };
 
-export const rotuloCampo = (campo, t) => t(`${P}.CAMPO.${campo.toUpperCase()}`);
+// Campo sem rótulo traduzido (coluna de caixa, chave do settings da conta) aparece com o nome cru.
+export const rotuloCampo = (campo, t) =>
+  t(`${P}.CAMPO.${campo.toUpperCase()}`, {}, campo);
 
 const tem = (r, campo) => Object.hasOwn(r.mudancas || {}, campo);
 const valor = (r, campo, i) => r.mudancas?.[campo]?.[i];
@@ -214,8 +212,27 @@ const frasePacote = (r, t, peticao) => [
   { peticao, arquivo: r.alvo?.arquivo || '—' },
 ];
 
+// Configuração (tipo configuracao): uma frase por coisa e ação; membro de caixa/time diz quem e onde.
+// O servidor manda `objeto` pronto (CAIXA, TIME_MEMBRO...): a lista de modelos mora só no Ruby.
+const ACAO_CONFIG = { create: 'CRIOU', update: 'EDITOU', destroy: 'EXCLUIU' };
+const fraseConfig = (r, t, nome) => [
+  `CONFIG_${r.objeto}_${ACAO_CONFIG[r.acao] || 'EDITOU'}`,
+  { ...r.alvo, nome },
+];
+
+const fraseConta = (r, t) =>
+  r.tipo === 'configuracao'
+    ? [
+        'CONFIG_CONTA',
+        { campos: (r.campos || []).map(c => rotuloCampo(c, t)).join(', ') },
+      ]
+    : ['IA_MUDOU'];
+
+const ENTRADA = { sign_in: 'ENTROU', sign_out: 'SAIU' };
+
 const POR_MODELO = {
-  Account: () => ['IA_MUDOU'],
+  Account: fraseConta,
+  User: r => [ENTRADA[r.acao] || 'EDITOU'],
   Lead: fraseLead,
   Contact: fraseContato,
   Conversation: fraseConversa,
@@ -227,7 +244,7 @@ const POR_MODELO = {
 };
 
 export const fraseDoRegistro = (r, t) => {
-  const montar = POR_MODELO[r.modelo];
+  const montar = r.objeto ? fraseConfig : POR_MODELO[r.modelo];
   const [chave, params = {}] = montar
     ? montar(r, t, r.alvo?.nome || '—')
     : ['EDITOU'];

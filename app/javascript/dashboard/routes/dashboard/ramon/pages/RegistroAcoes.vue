@@ -20,11 +20,11 @@ import {
   CHIP,
   ROTULO,
   SELECT,
+  TEXTO_UI,
   TITULO,
   TOM,
 } from '../helpers/ui';
 import {
-  TIPOS,
   TOM_DO_TIPO,
   fraseDoRegistro,
   linhaCsv,
@@ -44,7 +44,8 @@ const { accountScopedRoute } = useAccount();
 const route = useRoute();
 const router = useRouter();
 
-const tipoInicial = TIPOS.includes(route.query.tipo) ? route.query.tipo : '';
+// Tipo desconhecido na URL o backend ignora (lista tudo); os tipos do filtro vêm do servidor.
+const tipoInicial = route.query.tipo || '';
 const filtros = ref({
   desde: '',
   ate: '',
@@ -58,7 +59,7 @@ const filtros = ref({
 watch(
   () => route.query.tipo,
   v => {
-    const tipo = TIPOS.includes(v) ? v : '';
+    const tipo = v || '';
     if (filtros.value.tipo !== tipo) filtros.value.tipo = tipo;
   }
 );
@@ -72,6 +73,7 @@ watch(
 const pagina = ref(1);
 const registros = ref([]);
 const pessoas = ref([]);
+const tipos = ref([]);
 const total = ref(0);
 const porPagina = ref(50);
 const loading = ref(true);
@@ -93,6 +95,7 @@ const carregar = async () => {
     );
     registros.value = data.registros;
     pessoas.value = data.pessoas;
+    tipos.value = data.tipos || [];
     total.value = data.total;
     porPagina.value = data.por_pagina;
   } catch {
@@ -229,10 +232,10 @@ onMounted(carregar);
             v-model="filtros.tipo"
             data-testid="registro-tipo"
             :class="SELECT"
-            class="w-36"
+            class="w-44"
           >
             <option value="">{{ t('RAMON.REGISTRO.TODOS') }}</option>
-            <option v-for="tipo in TIPOS" :key="tipo" :value="tipo">
+            <option v-for="tipo in tipos" :key="tipo" :value="tipo">
               {{ t(`RAMON.REGISTRO.TIPO.${tipo}`) }}
             </option>
           </select>
@@ -259,6 +262,14 @@ onMounted(carregar);
           @click="exportarCsv"
         />
       </div>
+      <p
+        v-if="filtros.tipo === 'configuracao'"
+        data-testid="registro-config-aviso"
+        class="m-0 -mt-2 text-n-slate-11"
+        :class="TEXTO_UI"
+      >
+        {{ t('RAMON.REGISTRO.CONFIG_NAO_REGISTRA') }}
+      </p>
 
       <div v-if="loading" class="h-64 animate-pulse rounded-xl bg-n-alpha-2" />
       <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">

@@ -43,9 +43,12 @@ class Ramon::PerfilIa::Historico
     end
   end
 
+  # [antes, depois] do settings da linha (o Registro também lê, para os campos da configuração da conta).
+  def self.settings(audit) = Array(audit.audited_changes['settings']).values_at(0, 1).map { |s| s.is_a?(Hash) ? s : {} }
+
   private
 
-  def settings(audit) = Array(audit.audited_changes['settings']).values_at(0, 1).map { |s| s.is_a?(Hash) ? s : {} }
+  def settings(audit) = self.class.settings(audit)
 
   def perfis(antes, depois)
     alvos = ['padrao'] + SECAO.flat_map { |tipo, secao| (chaves(antes[secao]) | chaves(depois[secao])).map { |id| "#{tipo}:#{id}" } }
