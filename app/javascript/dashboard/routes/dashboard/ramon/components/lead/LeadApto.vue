@@ -5,14 +5,18 @@
 // ZapSign; sem ela o caso espera o advogado e a tela avisa). O Closer do lead reenvia o devolvido;
 // o admin designa o advogado do lead (tese sem advogado fixo, ex.: IR). Quem
 // pode cada ação o backend confere (apto_pode_validar vem do servidor).
-import { computed, ref } from 'vue';
+// Também no Dossiê (CL-10): `atualizado` devolve o lead com a situação nova,
+// para quem não lê o lead da store (o painel lê e ignora).
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ConfirmModal from '../ConfirmModal.vue';
 import { CAMPO, ROTULO, SECAO, TEXTAREA } from '../../helpers/ui';
 
 const props = defineProps({ lead: { type: Object, required: true } });
+const emit = defineEmits(['atualizado']);
 
 const store = useStore();
 const { t } = useI18n();
@@ -37,7 +41,12 @@ const prazo = computed(() =>
 const agir = async (acao, extra = {}) => {
   saving.value = true;
   try {
-    await store.dispatch('leads/apto', { id: props.lead.id, acao, ...extra });
+    const lead = await store.dispatch('leads/apto', {
+      id: props.lead.id,
+      acao,
+      ...extra,
+    });
+    emit('atualizado', lead);
     devolvendo.value = false;
     motivo.value = '';
   } catch (e) {
@@ -46,6 +55,26 @@ const agir = async (acao, extra = {}) => {
     saving.value = false;
   }
 };
+
+// Sem assinatura conferida (contrato em papel) o apto não volta atrás: confirma
+// antes, com o foco no Cancelar. Com assinatura, um clique.
+const confirmandoSemAssinatura = ref(false);
+const validar = () => {
+  if (props.lead.assinatura_conferida === false) {
+    confirmandoSemAssinatura.value = true;
+    return;
+  }
+  agir('validar');
+};
+const validarSemAssinatura = () => {
+  confirmandoSemAssinatura.value = false;
+  agir('validar');
+};
+
+// o select de designar precisa da equipe (o Dossiê não carrega antes)
+onMounted(() => {
+  if (admin.value && !agentes.value.length) store.dispatch('agents/get');
+});
 
 // vazio = volta para os advogados da tese
 const designar = event => {
@@ -97,7 +126,7 @@ const designar = event => {
         color="blue"
         :disabled="saving"
         :label="$t('RAMON.APTO.VALIDAR')"
-        @click="agir('validar')"
+        @click="validar"
       />
       <Button
         data-testid="apto-devolver"
@@ -155,5 +184,14 @@ const designar = event => {
         </option>
       </select>
     </label>
+    <ConfirmModal
+      v-if="confirmandoSemAssinatura"
+      :title="$t('RAMON.APTO.CONFIRMAR_SEM_ASSINATURA')"
+      :message="$t('RAMON.APTO.CONFIRMAR_SEM_ASSINATURA_MSG')"
+      :confirm-label="$t('RAMON.APTO.VALIDAR_MESMO_ASSIM')"
+      confirm-color="blue"
+      @confirm="validarSemAssinatura"
+      @cancel="confirmandoSemAssinatura = false"
+    />
   </div>
 </template>

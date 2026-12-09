@@ -48,6 +48,8 @@ describe('LeadMaternidade reaberta do histórico (K7)', () => {
         sem_historico: true,
       })
     );
+    // reabrir recalcula sem gravar linha nova: nada a recarregar
+    expect(wrapper.emitted('calculou')).toBeUndefined();
   });
 });
 
@@ -72,6 +74,7 @@ describe('LeadMaternidade', () => {
       data_evento: '2026-03-01',
       categoria: 'especial',
     });
+    expect(wrapper.emitted('calculou')).toHaveLength(1);
     expect(wrapper.find('[data-testid="maternidade-rmi"]').text()).toContain(
       'R$'
     );

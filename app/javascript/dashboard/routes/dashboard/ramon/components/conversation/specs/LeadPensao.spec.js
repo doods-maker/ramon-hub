@@ -87,6 +87,7 @@ describe('LeadPensao', () => {
       decisoes: {},
     });
     expect(wrapper.find('[data-testid="pensao-quotas"]').exists()).toBe(true);
+    expect(wrapper.emitted('calculou')).toHaveLength(1);
     expect(wrapper.find('[data-testid="pensao-quota-0"]').exists()).toBe(true);
     expect(
       wrapper.find('[data-testid="pensao-quota-cessa-dict-0"]').exists()

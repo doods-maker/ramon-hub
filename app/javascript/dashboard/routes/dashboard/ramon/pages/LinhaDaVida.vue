@@ -14,6 +14,7 @@ import {
   CAMPO_GRANDE,
   CARTAO,
   CHIP,
+  ESQUELETO,
   LINHA,
   SECAO,
   TITULO,
@@ -212,13 +213,13 @@ const conversationUrl = lead =>
     </div>
     <div
       v-else-if="loading"
-      class="flex flex-col max-w-5xl gap-5 mx-auto animate-pulse"
+      class="flex flex-col max-w-5xl gap-5 mx-auto"
       data-testid="lifeline-skeleton"
     >
-      <div class="w-1/3 h-8 rounded-lg bg-n-alpha-2" />
-      <div class="h-40 rounded-xl bg-n-alpha-2" />
-      <div class="h-32 rounded-xl bg-n-alpha-2" />
-      <div class="h-32 rounded-xl bg-n-alpha-2" />
+      <span class="w-1/3 h-8 !rounded-lg" :class="ESQUELETO" />
+      <span class="h-40 !rounded-xl" :class="ESQUELETO" />
+      <span class="h-32 !rounded-xl" :class="ESQUELETO" />
+      <span class="h-32 !rounded-xl" :class="ESQUELETO" />
     </div>
     <AvisoFalha
       v-else-if="error"
@@ -256,7 +257,24 @@ const conversationUrl = lead =>
           :class="[AVISO, TOM.amber]"
         >
           <span class="i-lucide-cake size-3.5 shrink-0" />
-          {{ $t('RAMON.LINHA_DA_VIDA.NO_BIRTHDATE_HINT') }}
+          <span class="min-w-0 flex-1">
+            {{ $t('RAMON.LINHA_DA_VIDA.NO_BIRTHDATE_HINT') }}
+          </span>
+          <!-- CL-12: o aviso diz onde cadastrar -->
+          <router-link
+            v-slot="{ navigate }"
+            custom
+            :to="{ name: 'contacts_edit', params: { contactId: contact.id } }"
+          >
+            <Button
+              data-testid="lifeline-editar-contato"
+              link
+              xs
+              class="shrink-0"
+              :label="$t('RAMON.LINHA_DA_VIDA.EDITAR_CONTATO')"
+              @click="navigate"
+            />
+          </router-link>
         </p>
       </header>
 
@@ -387,6 +405,23 @@ const conversationUrl = lead =>
                   xs
                   icon="i-lucide-file-text"
                   :label="$t('RAMON.DOSSIE.OPEN')"
+                  @click="navigate"
+                />
+              </router-link>
+              <router-link
+                v-slot="{ navigate }"
+                custom
+                :to="{
+                  name: 'ramon_calculos_lead',
+                  params: { leadId: lead.id },
+                }"
+              >
+                <Button
+                  data-testid="lifeline-calculos-link"
+                  link
+                  xs
+                  icon="i-lucide-calculator"
+                  :label="$t('RAMON.LINHA_DA_VIDA.CALCULOS')"
                   @click="navigate"
                 />
               </router-link>

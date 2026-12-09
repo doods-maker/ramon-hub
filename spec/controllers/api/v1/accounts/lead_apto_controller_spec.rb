@@ -75,4 +75,14 @@ RSpec.describe Api::V1::Accounts::LeadAptoController, type: :request do
     post "/api/v1/accounts/#{account.id}/lead_aptos/validar_lote", params: { ids: [lead.id] }, headers: advogada.create_new_auth_token, as: :json
     expect(response.parsed_body).to eq('validados' => [lead.id], 'recusados' => [])
   end
+
+  it 'a linha da lista traz o contrato à vista: pasta do Drive e data da assinatura', :aggregate_failures do
+    lead.update!(custom_attributes: { 'drive' => { 'pasta_id' => 'pasta-ficticia' },
+                                      'zapsign' => { 'status' => 'signed', 'assinado_em' => '2026-11-11' } })
+
+    get "/api/v1/accounts/#{account.id}/lead_aptos", headers: advogada.create_new_auth_token, as: :json
+
+    expect(response.parsed_body.first).to include('drive_url' => 'https://drive.google.com/drive/folders/pasta-ficticia',
+                                                  'contrato' => { 'status' => 'signed', 'assinado_em' => '2026-11-11' })
+  end
 end

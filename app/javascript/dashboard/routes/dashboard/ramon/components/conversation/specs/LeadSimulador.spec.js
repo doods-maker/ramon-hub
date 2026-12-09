@@ -1,6 +1,7 @@
 import { shallowMount, mount, flushPromises } from '@vue/test-utils';
 import LeadsAPI from 'dashboard/api/leads';
 import LeadSimulador from '../LeadSimulador.vue';
+import LeadPensao from '../LeadPensao.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 const alertSpy = vi.fn();
@@ -242,6 +243,8 @@ describe('LeadSimulador.vue', () => {
     await wrapper.find('[data-testid="sim-run"]').trigger('click');
     await flushPromises();
     expect(LeadsAPI.update).not.toHaveBeenCalled();
+    // o cálculo entrou no histórico: quem mostra a lista recarrega
+    expect(wrapper.emitted('calculou')).toHaveLength(1);
 
     // mexer no form depois do resultado não muda o que é salvo
     await wrapper.find('[data-testid="sim-der"]').setValue('2026-01-01');
@@ -925,5 +928,16 @@ describe('LeadSimulador.vue', () => {
       expect(LeadsAPI.trocarSexoCnis).toHaveBeenCalledWith(7, 'F');
       expect(LeadsAPI.uploadCnis).not.toHaveBeenCalled();
     });
+  });
+
+  it('o painel calculado avisa quem mostra a lista', async () => {
+    const wrapper = await montarComPainelCalculado();
+    expect(wrapper.emitted('calculou')).toHaveLength(1);
+  });
+
+  it('repassa o aviso de cálculo novo das abas (Pensão, Elegibilidade…)', async () => {
+    const wrapper = await montarComPainelCalculado();
+    wrapper.findComponent(LeadPensao).vm.$emit('calculou');
+    expect(wrapper.emitted('calculou')).toHaveLength(2);
   });
 });

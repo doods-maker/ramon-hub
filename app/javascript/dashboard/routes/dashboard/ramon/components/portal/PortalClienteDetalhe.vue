@@ -358,6 +358,7 @@ const dataHora = iso =>
               xs
               ruby
               class="ms-auto"
+              data-testid="assinatura-cancelar-documento"
               :label="t('RAMON.PORTAL_CLIENTES.CANCEL_DOCUMENT')"
               @click="cancelando = a"
             />
@@ -420,6 +421,7 @@ const dataHora = iso =>
       "
       :message="t('RAMON.PORTAL_CLIENTES.CANCEL_DOCUMENT_CONFIRM')"
       :confirm-label="t('RAMON.PORTAL_CLIENTES.CANCEL_DOCUMENT')"
+      :cancel-label="t('RAMON.PORTAL_CLIENTES.MANTER_DOCUMENTO')"
       @confirm="cancelarAssinatura"
       @cancel="cancelando = null"
     />

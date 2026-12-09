@@ -1034,7 +1034,9 @@
       "SEARCH_PLACEHOLDER": "Name, phone or email…",
       "SEARCHING": "Searching…",
       "SEARCH_EMPTY": "No one found for that term.",
-      "SEARCH_ERROR": "Search failed — try again."
+      "SEARCH_ERROR": "Search failed — try again.",
+      "EDITAR_CONTATO": "Edit contact",
+      "CALCULOS": "Calculations"
     },
     "CALCULOS": {
       "TITLE": "Calculations",
@@ -1059,7 +1061,6 @@
       "LOADING_LEADS": "Looking up their cases…",
       "ERROR": "Could not load this calculation",
       "EMPTY_NO_LEAD": "{name} has no case to attach the calculation to yet.",
-      "NOVO_CALCULO": "New calculation",
       "ADVBOX_SEARCH": "Search AdvBox",
       "ADVBOX_TITLE": "In AdvBox",
       "ADVBOX_EMPTY": "No AdvBox record matches that term.",
@@ -1081,7 +1082,13 @@
       "HIST_POR": "by {nome}",
       "APAGAR_TITULO": "Delete {nome}'s calculation?",
       "APAGAR_MENSAGEM": "It leaves everyone's history — this cannot be undone.",
-      "APAGAR_ERRO": "Could not delete the calculation."
+      "APAGAR_ERRO": "Could not delete the calculation.",
+      "DO_CLIENTE_TITULO": "This client's calculations",
+      "DO_CLIENTE_ERRO": "Could not load this client's calculations.",
+      "DO_CLIENTE_VAZIO": "No previous calculation for this client. What you calculate below is kept here.",
+      "DO_CLIENTE_TODOS": "See all ({count})",
+      "VOLTAR_LEAD": "Back to lead",
+      "CALCULO_RAPIDO_SEM_CLIENTE": "Quick calculation (no client)"
     },
     "TEMAS": {
       "TITLE": "Topics",
@@ -1420,7 +1427,8 @@
       "DETAIL_ERROR": "Could not load this client.",
       "REACTIVATE_TITLE": "Reactivate {nome}'s access?",
       "REACTIVATE_CONFIRM": "Access comes back with a new password — the previous one stops working.",
-      "REACTIVATE_CONFIRM_EMAIL": "Access comes back with a new password — the previous one stops working and the new one goes by e-mail to {email}."
+      "REACTIVATE_CONFIRM_EMAIL": "Access comes back with a new password — the previous one stops working and the new one goes by e-mail to {email}.",
+      "MANTER_DOCUMENTO": "Keep document"
     },
     "DOSSIE": {
       "OPEN": "Dossier",
@@ -1471,7 +1479,7 @@
       "OPEN_FULL": "Open full file",
       "PASSAGEM": {
         "TITLE": "Handover to the legal team",
-        "ENTREGAR": "Dossier delivered",
+        "ENTREGAR": "Mark as delivered to legal",
         "ENTREGUE_EM": "Dossier delivered on {data}",
         "ENTREGAR_ERRO": "Could not mark the delivery — try again",
         "CPF": "CPF",
@@ -2744,7 +2752,10 @@
         "devolvido": "Sent back by legal",
         "apto": "Ready for filing",
         "apto_por_prazo": "Ready for filing (deadline passed)"
-      }
+      },
+      "CONFIRMAR_SEM_ASSINATURA": "Approve the contract without a verified ZapSign signature?",
+      "CONFIRMAR_SEM_ASSINATURA_MSG": "The approval cannot be undone.",
+      "VALIDAR_MESMO_ASSIM": "Approve anyway"
     },
     "CONTRATO": {
       "LIMPO": "Clean contract ✓",
@@ -3008,7 +3019,6 @@
       "NAO_MONTADA": "The review has not been built yet. It is rebuilt every night from ADVBOX; the first full load takes a few nights.",
       "NENHUM": "No cases in this filter.",
       "LOAD_ERROR": "Could not load the review.",
-      "RETRY": "Try again",
       "PAGINACAO": "page {pagina} of {paginas}",
       "ANTERIOR": "Previous",
       "PROXIMA": "Next"
@@ -3628,9 +3638,16 @@
       "VALIDADOS": "{count} contract approved | {count} contract approved | {count} contracts approved",
       "CLOSER": "Closer: {nome}",
       "ERRO": "Could not load or save the review.",
-      "RETRY": "Try again",
       "DIAS_RESTANTES": "due today | {count} business day left | {count} business days left",
-      "SEM_VALIDADOR": "Thesis without a fixed lawyer and no ADVBOX owner: choose who reviews."
+      "SEM_VALIDADOR": "Thesis without a fixed lawyer and no ADVBOX owner: choose who reviews.",
+      "MARCAR_TODOS": "Select all",
+      "PULADOS": "{count} without verified signature was left out | {count} without verified signature was left out | {count} without verified signature were left out",
+      "RECUSADOS": "{count} was not approved (signature not verified or no longer waiting) | {count} was not approved (signature not verified or no longer waiting) | {count} were not approved (signature not verified or no longer waiting)",
+      "SEM_ASSINATURA_CAIXA": "Signature not verified in ZapSign: approve this contract from the Dossier, one at a time.",
+      "SEM_ASSINATURA_UM_A_UM": "To approve, open the Dossier and check the contract.",
+      "ABRIR_PASTA": "Open contract folder",
+      "CANCELAR": "Cancel",
+      "SEM_CLOSER": "no Closer"
     },
     "PLANNER": {
       "TITLE": "Planner",

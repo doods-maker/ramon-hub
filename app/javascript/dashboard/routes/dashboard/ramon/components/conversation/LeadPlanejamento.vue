@@ -31,6 +31,8 @@ const props = defineProps({
   // chamar o motor; linha antiga (sem dados) começa do zero.
   inicial: { type: Object, default: null },
 });
+// calculou: um cálculo novo entrou no histórico ("Cálculos deste cliente" recarrega).
+const emit = defineEmits(['calculou']);
 defineOptions({ name: 'LeadPlanejamento' });
 
 const { t } = useI18n();
@@ -276,6 +278,7 @@ const gerar = async () => {
       segurado_nome: props.seguradoNome || undefined,
     });
     calculoId.value = data.calculo_id;
+    emit('calculou');
     consultas = 0;
     agendar();
   } catch (error) {

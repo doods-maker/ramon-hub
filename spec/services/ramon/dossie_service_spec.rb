@@ -119,6 +119,19 @@ RSpec.describe Ramon::DossieService do
       expect(payload[:pessoa][:idade]).to be_nil
       expect(payload[:pendencias]).to eq(tasks: [], docs_missing: [])
     end
+
+    # Validar o apto pelo Dossiê (CL-10): a situação do contrato e se QUEM PEDE pode validar.
+    it 'traz o contrato apto e se a pessoa que pede pode validar', :aggregate_failures do
+      admin = create(:user, account: account, role: :administrator)
+      agente = create(:user, account: account, role: :agent)
+      lead = create(:lead, account: account, lead_stage: stage)
+      lead.update_columns(contrato_limpo_em: Ramon::ContratoApto::VALE_DESDE + 1.day, validacao_desde: Time.current) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(described_class.new(lead: lead, user: admin).perform[:apto])
+        .to include(id: lead.id, apto_situacao: 'aguardando', assinatura_conferida: true, apto_pode_validar: true)
+      expect(described_class.new(lead: lead, user: agente).perform[:apto]).to include(apto_pode_validar: false)
+      expect(described_class.new(lead: lead).perform[:apto]).to include(apto_pode_validar: false)
+    end
   end
 
   describe 'esteira, docs, calculos e reunioes (Ficha)' do

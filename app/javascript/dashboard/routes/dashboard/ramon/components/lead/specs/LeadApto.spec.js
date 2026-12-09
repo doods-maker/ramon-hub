@@ -40,7 +40,11 @@ const botao = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
 describe('LeadApto', () => {
   it('advogada da tese vê validar e devolver; validar chama a ação', async () => {
     const apto = vi.fn();
-    const wrapper = montar(aguardando, { apto });
+    // com assinatura conferida: um clique, sem confirmação
+    const wrapper = montar(
+      { ...aguardando, assinatura_conferida: true },
+      { apto }
+    );
 
     expect(botao(wrapper, 'apto-devolver').exists()).toBe(true);
     await botao(wrapper, 'apto-validar').trigger('click');
@@ -130,6 +134,42 @@ describe('LeadApto', () => {
       id: 7,
       acao: 'designar',
       userId: 9,
+    });
+  });
+
+  // Validar sem assinatura conferida (contrato em papel) não volta atrás: confirma antes.
+  describe('sem assinatura conferida', () => {
+    it('validar abre a confirmação (foco no Cancelar, do ConfirmModal) e só valida no "Validar mesmo assim"', async () => {
+      const apto = vi.fn();
+      const wrapper = montar(
+        { ...aguardando, assinatura_conferida: false },
+        { apto }
+      );
+
+      await botao(wrapper, 'apto-validar').trigger('click');
+      expect(apto).not.toHaveBeenCalled();
+      expect(wrapper.text()).toContain('RAMON.APTO.CONFIRMAR_SEM_ASSINATURA');
+      const confirmar = botao(wrapper, 'confirm-modal-confirm');
+      expect(confirmar.text()).toBe('RAMON.APTO.VALIDAR_MESMO_ASSIM');
+
+      await confirmar.trigger('click');
+      await flushPromises();
+      expect(apto).toHaveBeenCalledWith(expect.anything(), {
+        id: 7,
+        acao: 'validar',
+      });
+    });
+
+    it('cancelar não valida', async () => {
+      const apto = vi.fn();
+      const wrapper = montar(
+        { ...aguardando, assinatura_conferida: false },
+        { apto }
+      );
+      await botao(wrapper, 'apto-validar').trigger('click');
+      await botao(wrapper, 'confirm-modal-cancel').trigger('click');
+      expect(apto).not.toHaveBeenCalled();
+      expect(botao(wrapper, 'confirm-modal-confirm').exists()).toBe(false);
     });
   });
 });

@@ -86,4 +86,25 @@ describe('Painel do cliente: Enviar pra assinatura (CL-09)', () => {
     expect(PortalClientesAPI.assinatura).not.toHaveBeenCalled();
     expect(w.find('dialog').exists()).toBe(false);
   });
+
+  // CL-21: "Cancelar" ao lado de "Cancelar documento" convidava ao clique errado.
+  it('cancelar documento: a saída diz "Manter documento"', async () => {
+    const w = mount(PortalClienteDetalhe, {
+      props: {
+        cliente: {
+          ...CLIENTE,
+          assinaturas: [{ id: 3, nome: 'Procuração', status: 'pendente' }],
+        },
+        templates: TEMPLATES,
+      },
+      global: { mocks: { $t: k => k } },
+      attachTo: document.body,
+    });
+    await w
+      .find('[data-testid="assinatura-cancelar-documento"]')
+      .trigger('click');
+    expect(w.find('[data-testid="confirm-modal-cancel"]').text()).toBe(
+      'RAMON.PORTAL_CLIENTES.MANTER_DOCUMENTO'
+    );
+  });
 });

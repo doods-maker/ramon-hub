@@ -5,6 +5,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import { formatBrl } from '../../helpers/currency';
 import { formatCpf } from '../../helpers/cpf';
 import { prescriptionText } from '../../helpers/prescription';
+import { seloContrato } from '../../helpers/seloContrato';
 import { CARTAO, CHIP, TITULO, TOM } from '../../helpers/ui';
 
 // "Passagem ao jurídico" da ficha: o que o jurídico precisa pra assumir o caso,
@@ -41,33 +42,7 @@ const prescrevendo = computed(
   () => p.value.prescription?.lost_installments > 0
 );
 
-const contrato = computed(() => {
-  const c = p.value.contrato;
-  const k = 'RAMON.FICHA.PASSAGEM.';
-  if (!c) return { cor: 'text-n-slate-11', label: t(`${k}CONTRACT_NONE`) };
-  if (c.status === 'signed')
-    return {
-      cor: 'text-n-teal-11',
-      label: c.assinado_em
-        ? t(`${k}CONTRACT_SIGNED`, { date: dia(c.assinado_em, false) })
-        : t(`${k}CONTRACT_SIGNED_NO_DATE`),
-    };
-  if (c.status === 'refused')
-    return {
-      cor: 'text-n-ruby-11',
-      label: c.recusado_em
-        ? t(`${k}CONTRACT_REFUSED`, { date: dia(c.recusado_em, false) })
-        : t(`${k}CONTRACT_REFUSED_NO_DATE`),
-    };
-  if (c.status === 'cancelado')
-    return { cor: 'text-n-slate-11', label: t(`${k}CONTRACT_CANCELLED`) };
-  return {
-    cor: 'text-n-amber-11',
-    label: t(`${k}CONTRACT_SENT`, {
-      date: c.criado_em ? dia(c.criado_em, false) : '—',
-    }),
-  };
-});
+const contrato = computed(() => seloContrato(t, p.value.contrato));
 
 const simulacao = computed(() => {
   const s = p.value.simulacao;
@@ -310,5 +285,7 @@ const reuniao = computed(() => p.value.reuniao);
         </dd>
       </div>
     </dl>
+    <!-- o Dossiê põe aqui o Contrato apto (validar/devolver), junto do contrato e da pasta -->
+    <slot />
   </section>
 </template>

@@ -43,6 +43,8 @@ const props = defineProps({
   // abre com os parâmetros dela e o resultado salvo aparece rotulado.
   ultimaSimulacao: { type: Object, default: null },
 });
+// calculou: um cálculo novo entrou no histórico, aqui ou numa aba ("Cálculos deste cliente" recarrega).
+const emit = defineEmits(['calculou']);
 defineOptions({ name: 'LeadSimulador' });
 
 const { t } = useI18n();
@@ -338,6 +340,7 @@ const simulate = async ({ semHistorico = false } = {}) => {
     resultado.value = data;
     formDoResultado = { ...form.value, usar_cnis: Boolean(cnis.value) };
     valorSalvo.value = false;
+    if (!semHistorico) emit('calculou');
   } catch (error) {
     handleMotorError(error);
   } finally {
@@ -456,6 +459,7 @@ const calcularPainel = async ({ semHistorico = false } = {}) => {
       sem_historico: semHistorico || undefined,
     });
     painel.value = data;
+    if (!semHistorico) emit('calculou');
   } catch (error) {
     handleMotorError(error);
   } finally {
@@ -1439,6 +1443,7 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         :der="form.der"
         :segurado-nome="seguradoNome"
         :inicial="inicialDe('elegibilidade')"
+        @calculou="emit('calculou')"
       />
     </div>
 
@@ -1461,6 +1466,7 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         :lead="lead"
         :segurado-nome="seguradoNome"
         :inicial="inicialDe('pensao')"
+        @calculou="emit('calculou')"
       />
     </div>
 
@@ -1483,6 +1489,7 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         :lead="lead"
         :segurado-nome="seguradoNome"
         :inicial="inicialDe('maternidade')"
+        @calculou="emit('calculou')"
       />
     </div>
 
@@ -1505,6 +1512,7 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         :lead="lead"
         :segurado-nome="seguradoNome"
         :inicial="inicialDe('planejamento')"
+        @calculou="emit('calculou')"
       />
     </div>
 

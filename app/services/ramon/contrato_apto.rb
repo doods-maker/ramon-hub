@@ -44,12 +44,14 @@ module Ramon::ContratoApto
   end
 
   # Valida de uma vez os aguardando que a pessoa pode validar; o resto volta em recusados (sem erro).
+  # Sem assinatura conferida fica fora do lote (decisão 1b, 09/12/2026): o contrato em papel se valida um a um, no painel ou no Dossiê.
   def validar_lote!(account, user, ids)
-    leads = account.leads.where(id: ids).to_a
-    feitos = leads.select { |lead| situacao(lead) == 'aguardando' && pode_validar?(lead, user) }
+    feitos = account.leads.where(id: ids).select { |lead| cabe_no_lote?(lead, user) }
     Lead.transaction { feitos.each { |lead| validar!(lead, user) } }
     { validados: feitos.map(&:id), recusados: ids.map(&:to_i) - feitos.map(&:id) }
   end
+
+  def cabe_no_lote?(lead, user) = situacao(lead) == 'aguardando' && assinatura_ok?(lead) && pode_validar?(lead, user)
 
   # aguardando | devolvido | apto | apto_por_prazo | nil (ainda não chegou ao jurídico)
   def situacao(lead)

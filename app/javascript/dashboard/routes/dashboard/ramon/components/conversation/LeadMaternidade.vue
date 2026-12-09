@@ -12,6 +12,8 @@ const props = defineProps({
   // recalcula sem gravar outra linha no histórico.
   inicial: { type: Object, default: null },
 });
+// calculou: um cálculo novo entrou no histórico ("Cálculos deste cliente" recarrega).
+const emit = defineEmits(['calculou']);
 defineOptions({ name: 'LeadMaternidade' });
 
 const { t } = useI18n();
@@ -42,6 +44,7 @@ const calcular = async (extra = {}) => {
       ...extra,
     });
     resultado.value = data;
+    if (!extra.sem_historico) emit('calculou');
   } catch (error) {
     hasError.value = true;
     errorMessage.value =
