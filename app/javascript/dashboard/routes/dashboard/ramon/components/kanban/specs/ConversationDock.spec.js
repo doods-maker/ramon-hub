@@ -23,7 +23,7 @@ const build = ({ startWithChat = true, lead = null } = {}) => {
         actions: { closeDock },
       },
       conversations: {
-        namespaced: true,
+        // como no store real: o módulo conversations do Chatwoot não é namespaced
         getters: {
           getConversationById: () => () => (present ? chat : undefined),
           getSelectedChat: () => (present ? chat : {}),
@@ -96,7 +96,7 @@ describe('ConversationDock', () => {
           actions: { closeDock: vi.fn() },
         },
         conversations: {
-          namespaced: true,
+          // como no store real: o módulo conversations do Chatwoot não é namespaced
           getters: {
             getConversationById: () => () => undefined,
             getSelectedChat: () => ({}),
@@ -144,7 +144,7 @@ describe('ConversationDock', () => {
           actions: { closeDock: vi.fn() },
         },
         conversations: {
-          namespaced: true,
+          // como no store real: o módulo conversations do Chatwoot não é namespaced
           getters: {
             getConversationById: () => id => loaded[id],
             getSelectedChat: () => ({}),
@@ -191,5 +191,17 @@ describe('ConversationDock', () => {
     resolve();
     await flushPromises();
     expect(setActiveChat).not.toHaveBeenCalled();
+  });
+
+  // Eduardo 08/12: a conversa abria espremida no topo e o Copiloto cobria o Enviar.
+  it('corpo em flex (a conversa ocupa a altura toda) e o dock fica acima do Copiloto', async () => {
+    const { wrapper } = mountDock();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="dock-corpo"]').classes()).toEqual(
+      expect.arrayContaining(['flex', 'flex-1', 'min-h-0'])
+    );
+    expect(
+      wrapper.find('[data-testid="conversation-dock"]').classes()
+    ).toContain('md:bottom-20');
   });
 });

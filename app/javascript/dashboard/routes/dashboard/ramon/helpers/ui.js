@@ -357,6 +357,15 @@ export const FOLGA_BARRA_NO_HOVER =
 // na origem, reflow de 340 ms. fallbackOnBody: sem ele o clone nasce dentro da
 // coluna (overflow-hidden) e é cortado; fallbackTolerance: até 3 px de tremida
 // no clique não vira arrasto (senão engole o "abrir lead").
+// Segurar e arrastar um cartão não pode selecionar o texto dos outros (Eduardo
+// 08/12): o forceFallback arrasta com eventos de mouse, e o navegador seguia
+// estendendo a seleção. Do "pegar" (choose) ao "soltar" (unchoose) o body fica
+// sem seleção.
+export const semSelecaoNoArrasto = ligado => {
+  document.body.style.userSelect = ligado ? 'none' : '';
+  if (ligado) window.getSelection?.()?.removeAllRanges();
+};
+
 export const opcoesDeArrasto = reduzido => ({
   animation: reduzido ? 0 : 340,
   easing: 'cubic-bezier(.55,.05,.35,1)',
@@ -367,6 +376,8 @@ export const opcoesDeArrasto = reduzido => ({
   ghostClass: 'ramon-drag-vaga',
   // O rodapé "Arraste um lead para cá" não é item arrastável.
   draggable: '.ramon-drag-item',
+  onChoose: () => semSelecaoNoArrasto(true),
+  onUnchoose: () => semSelecaoNoArrasto(false),
 });
 
 export const movimentoReduzido = () =>

@@ -309,7 +309,13 @@ RSpec.describe Ramon::Planner do
     end
 
     it 'sem_plano quando os próximos 10 dias úteis não têm slot' do
-      expect(fila).to include(sem_plano: true, dias_cobertos: 0)
+      expect(fila).to include(sem_plano: true, dias_cobertos: 0, proximo: nil)
+    end
+
+    it 'proximo = dia do 1º horário futuro, mesmo além dos 10 dias úteis' do
+      slot(25)
+      slot(28)
+      expect(fila).to include(sem_plano: true, proximo: Date.new(2027, 1, 25))
     end
 
     it 'faltam conta vazios por formato nos 10 dias úteis' do

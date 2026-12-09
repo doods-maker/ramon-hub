@@ -1558,7 +1558,6 @@
       },
       "NAV_LABEL": "Lead panel sections",
       "HISTORY_IN_FICHA": "Full history in the file",
-      "SIMULADOR_BACK": "Back to panel",
       "SECAO": {
         "ATENDIMENTO": "Service",
         "CASO": "Case"
@@ -2574,9 +2573,7 @@
         "MENU_TITLE": "Snooze · Mark as pending"
       },
       "PAINEL": {
-        "ABRIR_LEAD": "Open lead panel",
         "TITULO_LEAD": "Lead panel",
-        "ABRIR_CLIENTE": "Open client panel",
         "TITULO_CLIENTE": "Client panel"
       }
     },
@@ -3611,6 +3608,7 @@
       "VINCULAR_ERRO": "Could not link the post.",
       "FILA": {
         "SEM_PLANO": "No plan for the coming days.",
+        "SEM_PAUTA_ATE": "Nothing scheduled until {ate}.",
         "NADA_COBERTO": "Nothing covered yet.",
         "ACABANDO": "Queue running out: only {n} day(s) covered (until {ate}).",
         "FALTAM": "Missing: {lista}."

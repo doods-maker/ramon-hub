@@ -81,6 +81,9 @@ describe('planner', () => {
     expect(textoFila(t, { sem_plano: true, aviso: true })).toBe(
       'RAMON.PLANNER.FILA.SEM_PLANO'
     );
+    expect(
+      textoFila(t, { sem_plano: true, aviso: true, proximo: '2027-01-04' })
+    ).toBe('RAMON.PLANNER.FILA.SEM_PAUTA_ATE {"ate":"04/01"}');
     expect(textoFila(t, { aviso: true, dias_cobertos: 0, ate: null })).toBe(
       'RAMON.PLANNER.FILA.NADA_COBERTO'
     );
