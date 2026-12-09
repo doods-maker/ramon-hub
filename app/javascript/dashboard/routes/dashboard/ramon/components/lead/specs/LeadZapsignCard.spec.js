@@ -1,9 +1,12 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import LeadZapsignCard from '../LeadZapsignCard.vue';
 import LeadsAPI from 'dashboard/api/leads';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('shared/helpers/mitt', () => ({ emitter: { emit: vi.fn() } }));
 vi.mock('dashboard/api/leads', () => ({
   default: {
     createZapsign: vi.fn(),
@@ -25,9 +28,9 @@ const eligibleLead = {
   contact_cpf: '05231877490',
 };
 
-const mountCard = async lead => {
+const mountCard = async (lead, inConversation = false) => {
   const wrapper = mount(LeadZapsignCard, {
-    props: { lead },
+    props: { lead, inConversation },
     global: { mocks: { $t: k => k } },
   });
   await flushPromises();
@@ -184,6 +187,26 @@ describe('LeadZapsignCard', () => {
     );
     expect(wrapper.find('[data-testid="zapsign-regenerate"]').exists()).toBe(
       true
+    );
+  });
+
+  it('na conversa: "Usar no editor" põe o link de assinatura no editor, sem enviar (CV-08)', async () => {
+    const comLink = {
+      ...eligibleLead,
+      custom_attributes: {
+        zapsign: { sign_url: 'https://zapsign/abc', doc_token: 'd1' },
+      },
+    };
+    const conversa = await mountCard(comLink, true);
+    await conversa.find('[data-testid="zapsign-usar-editor"]').trigger('click');
+    expect(emitter.emit).toHaveBeenCalledWith(
+      BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+      'https://zapsign/abc'
+    );
+    expect(conversa.find('[data-testid="zapsign-copy"]').exists()).toBe(true);
+    const gaveta = await mountCard(comLink);
+    expect(gaveta.find('[data-testid="zapsign-usar-editor"]').exists()).toBe(
+      false
     );
   });
 

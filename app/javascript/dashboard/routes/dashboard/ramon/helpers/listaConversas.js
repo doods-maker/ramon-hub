@@ -1,6 +1,8 @@
 import wootConstants from 'dashboard/constants/globals';
 import { dia } from './equipe';
 import { estadoQuemAtende } from '../composables/useQuemAtende';
+import { semAcento } from './texto';
+import { ehEscritorio } from './escritorio';
 
 const HORA = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
@@ -91,14 +93,14 @@ export const estadoDoPrazo = (prazoMs, agoraMs) => {
 
 export const assuntoDoEscritorio = (chat, inbox) => {
   const a = chat?.additional_attributes?.ramon_escritorio;
-  return inbox?.portaria_enabled && ['meu_processo', 'recepcao'].includes(a)
+  return ehEscritorio(inbox) && ['meu_processo', 'recepcao'].includes(a)
     ? a
     : null;
 };
 
 export const quemAtendeNaLinha = (chat, inbox) => {
   const nome = chat?.meta?.assignee?.name;
-  if (inbox?.portaria_enabled) {
+  if (ehEscritorio(inbox)) {
     if (nome) return { tipo: 'pessoa', nome };
     return chat?.additional_attributes?.ramon_escritorio === 'meu_processo'
       ? { tipo: 'ia', rotulo: 'IA_ANDAMENTO' }
@@ -120,7 +122,12 @@ export const estadoDaLista = ({ carregando, falhou, total }) => {
 };
 
 // "Pendentes · Minhas. As pendentes do Comercial estão com a IA."
-export const fraseDoVazio = ({ status, segmento, avancado, caixaComIa }, t) => {
+export const fraseDoVazio = (
+  { status, segmento, avancado, caixaComIa, busca },
+  t
+) => {
+  if (busca?.trim())
+    return t('RAMON.LISTA.VAZIO.BUSCA', { texto: busca.trim() });
   if (avancado) return t('RAMON.LISTA.VAZIO.AVANCADO');
   const nomeStatus = t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${status}.TEXT`);
   const frase = segmento
@@ -140,3 +147,25 @@ export const podeLimparFiltros = ({ pasta, equipe, avancado, segmento }) =>
   !pasta &&
   !equipe &&
   (avancado || segmento !== wootConstants.ASSIGNEE_TYPE.ALL);
+
+// Busca da lista (CV-16): filtra só as conversas já carregadas. Cada termo vale: o de texto no nome (sem acento),
+// o numérico no telefone (só dígitos) — "Maria 48" acha a Maria do 48. Enter continua indo à busca completa.
+// Texto vazio devolve a mesma lista.
+const NUMERICO = /^[\d()+-]+$/;
+const digitosDe = valor => String(valor || '').replace(/\D/g, '');
+export const filtrarConversas = (lista, texto) => {
+  const termos = (texto || '').trim().split(/\s+/).filter(Boolean);
+  if (!termos.length) return lista;
+  const nomes = termos.filter(t => !NUMERICO.test(t)).map(semAcento);
+  const numeros = termos
+    .filter(t => NUMERICO.test(t))
+    .map(digitosDe)
+    .filter(Boolean);
+  return lista.filter(({ meta }) => {
+    const nome = semAcento(meta?.sender?.name);
+    const fone = digitosDe(meta?.sender?.phone_number);
+    return (
+      nomes.every(n => nome.includes(n)) && numeros.every(d => fone.includes(d))
+    );
+  });
+};

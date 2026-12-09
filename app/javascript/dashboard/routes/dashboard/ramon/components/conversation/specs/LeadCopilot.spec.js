@@ -8,9 +8,9 @@ vi.mock('dashboard/api/ramonCopilot', () => ({
   default: { generate: vi.fn() },
 }));
 
-const mountCopilot = conversationId =>
+const mountCopilot = (conversationId, salvo = null) =>
   mount(LeadCopilot, {
-    props: { conversationId },
+    props: { conversationId, salvo },
     global: { mocks: { $t: k => k } },
   });
 const resumo = w => w.find('[data-testid="copilot-summary"]');
@@ -70,5 +70,30 @@ describe('LeadCopilot (linha Resumo da IA)', () => {
 
     // outra conversa não herda o resumo
     expect(resumo(mountCopilot(202)).exists()).toBe(false);
+  });
+
+  it('mostra o resumo gravado no lead (gerado por outra pessoa), com o autor, sem gerar de novo (CV-15)', () => {
+    const wrapper = mountCopilot(401, {
+      texto: 'Resumo que o SDR gerou.',
+      em: new Date().toISOString(),
+      autor: 'SDR Fictício',
+    });
+    expect(resumo(wrapper).text()).toBe('Resumo que o SDR gerou.');
+    expect(
+      wrapper.find('[data-testid="copilot-summary-time"]').text()
+    ).toContain('SDR Fictício');
+    expect(RamonCopilotAPI.generate).not.toHaveBeenCalled();
+  });
+
+  it('o resumo gerado agora vence o gravado mais antigo', async () => {
+    RamonCopilotAPI.generate.mockResolvedValue({ data: { content: 'Novo.' } });
+    const wrapper = mountCopilot(402, {
+      texto: 'Velho.',
+      em: '2026-12-01T10:00:00Z',
+      autor: 'SDR Fictício',
+    });
+    await wrapper.find('[data-testid="copilot-summarize"]').trigger('click');
+    await flushPromises();
+    expect(resumo(wrapper).text()).toBe('Novo.');
   });
 });

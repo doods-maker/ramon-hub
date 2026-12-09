@@ -2,8 +2,8 @@
 import { reactive } from 'vue';
 
 // Resumo da IA por conversa, no escopo do módulo: sobrevive à troca de aba
-// e ao remount do painel (antes sumia e o usuário pagava outra geração).
-// ponytail: só na memória da página — F5 limpa; persistir se pedirem.
+// e ao remount do painel mesmo antes do lead da store receber o resumo gravado.
+// O servidor grava o último no lead (CV-15): chega pela prop `salvo`.
 const summaries = reactive(new Map()); // conversationId → { summary, generatedAt }
 </script>
 
@@ -17,16 +17,30 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import { CARTAO, SOMBRA_XS, TITULO_CARTAO } from '../../helpers/ui';
 
-// Linha "Resumo da IA" do Resumo (o "Sugerir resposta" fica no cabeçalho).
+// Linha "Resumo da IA" do Resumo (o "Sugerir resposta" fica na caixa de resposta).
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
+  // último resumo gravado no lead: { texto, em, autor } (custom_attributes.resumo_ia)
+  salvo: { type: Object, default: null },
 });
 defineOptions({ name: 'LeadCopilot' });
 
 const { t } = useI18n();
-const cached = computed(() => summaries.get(String(props.conversationId)));
+// Vale o mais novo entre o gerado nesta página e o gravado no lead (outra pessoa pode ter gerado depois).
+const cached = computed(() => {
+  const local = summaries.get(String(props.conversationId));
+  const salvoEm = props.salvo?.texto ? Date.parse(props.salvo.em) || 0 : null;
+  if (salvoEm !== null && (!local || salvoEm > local.generatedAt))
+    return {
+      summary: props.salvo.texto,
+      generatedAt: salvoEm || null,
+      autor: props.salvo.autor || '',
+    };
+  return local;
+});
 const summary = computed(() => cached.value?.summary || '');
 const generatedAt = computed(() => cached.value?.generatedAt ?? null);
+const autor = computed(() => cached.value?.autor || '');
 const loading = ref(false);
 const expanded = ref(false);
 watch(
@@ -99,7 +113,7 @@ const generate = async () => {
           data-testid="copilot-summary-time"
           class="ml-auto font-mono text-xs tabular-nums text-n-slate-10"
         >
-          {{ generatedAgo }}
+          {{ [autor, generatedAgo].filter(Boolean).join(' · ') }}
         </span>
         <Button
           data-testid="copilot-summarize"

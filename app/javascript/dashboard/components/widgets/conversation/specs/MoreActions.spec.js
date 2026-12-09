@@ -100,13 +100,13 @@ describe('MoreActions.vue', () => {
     );
   });
 
-  it('resolverSemMenu: entram "Adiar até…" (com o submenu) e "Marcar como pendente" antes de um divisor', async () => {
+  it('resolverSemMenu: entram "Adiar até…" (com o submenu) e "Devolver à IA" (comercial) antes de um divisor', async () => {
     const wrapper = montar({}, { resolverSemMenu: true });
     await abrir(wrapper);
     const rotulos = wrapper.findAll('[role="menuitem"]').map(i => i.text());
     expect(rotulos.slice(0, 3)).toEqual([
       'Adiar até…',
-      'Marcar como pendente',
+      'Devolver à IA',
       'CONTACT_PANEL.MUTE_CONTACT',
     ]);
     expect(wrapper.find('[data-testid="mais-divisor"]').exists()).toBe(true);
@@ -114,9 +114,13 @@ describe('MoreActions.vue', () => {
     expect(wrapper.find('[data-testid="submenu-adiar"]').exists()).toBe(true);
   });
 
-  it('Adiar e Pendente do ⋯ não gravam aqui: fecham o menu e pedem ao ResolveAction (CMD_MUDAR_STATUS)', async () => {
+  it('Adiar e Pendente (escritório) do ⋯ não gravam aqui: fecham o menu e pedem ao ResolveAction (CMD_MUDAR_STATUS)', async () => {
     const emit = vi.spyOn(emitter, 'emit');
-    const wrapper = montar({}, { resolverSemMenu: true });
+    const wrapper = montar(
+      {},
+      { resolverSemMenu: true },
+      { portaria_enabled: true }
+    );
     await abrir(wrapper);
     await wrapper.find('[data-testid="mais-pendente"]').trigger('click');
     expect(emit).toHaveBeenCalledWith(CMD_MUDAR_STATUS, {

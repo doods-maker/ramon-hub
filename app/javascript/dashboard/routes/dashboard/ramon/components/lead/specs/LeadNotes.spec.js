@@ -109,11 +109,48 @@ describe('LeadNotes', () => {
       );
     });
 
+    it('rascunho que veio da conversa: sem "Usar no editor" (lá ele já tem os botões do rascunho)', () => {
+      const wrapper = mountNotes({
+        inConversation: true,
+        notes: [
+          {
+            ...note(
+              3,
+              `${RASCUNHO}
+Oi!`
+            ),
+            origem: 'conversa',
+          },
+        ],
+      });
+      expect(
+        wrapper.find('[data-testid="lead-note-usar-editor"]').exists()
+      ).toBe(false);
+    });
+
     it('fora da conversa (gaveta do Funil): sem botão', () => {
       const wrapper = mountNotes({ notes });
       expect(
         wrapper.find('[data-testid="lead-note-usar-editor"]').exists()
       ).toBe(false);
     });
+  });
+
+  it('linha do tempo única: cada nota diz a origem, e o mesmo id em origens diferentes não colide (CV-10)', () => {
+    const wrapper = mountNotes({
+      notes: [
+        { ...note(5, 'Anotei no lead'), origem: 'lead' },
+        { ...note(5, 'Anotei na conversa'), origem: 'conversa' },
+      ],
+    });
+    const notas = wrapper.findAll('[data-testid="lead-note"]');
+    expect(notas).toHaveLength(2);
+    expect(notas[0].text()).toContain('Anotei na conversa');
+    expect(notas[0].find('[data-testid="lead-note-origem"]').text()).toBe(
+      'RAMON.LEAD_PANEL.NOTES.ORIGEM.CONVERSA'
+    );
+    expect(notas[1].find('[data-testid="lead-note-origem"]').text()).toBe(
+      'RAMON.LEAD_PANEL.NOTES.ORIGEM.LEAD'
+    );
   });
 });

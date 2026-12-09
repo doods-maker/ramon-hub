@@ -303,6 +303,27 @@ describe('Esteira.vue', () => {
     expect(dispatchSpy).not.toHaveBeenCalledWith('theses/show', 5);
   });
 
+  it('roteiro e objeções aparecem já com o primeiro nome, sem {{nome}} (HJ-21)', async () => {
+    thesesRef.value = [
+      {
+        id: 5,
+        name: 'Restabelecimento B31',
+        items: [
+          { id: 1, section: 'abertura', content: 'Olá {{nome}}, tudo bem?' },
+          { id: 2, section: 'objecao', content: '{{nome}}, entendo.' },
+        ],
+      },
+    ];
+    const wrapper = await mountEsteira(enrichedPayload());
+    await wrapper
+      .find('[data-testid="esteira-script-objections-toggle"]')
+      .trigger('click');
+    const bloco = wrapper.find('[data-testid="esteira-script"]').text();
+    expect(bloco).toContain('Olá Maria, tudo bem?');
+    expect(bloco).toContain('Maria, entendo.');
+    expect(bloco).not.toContain('{{nome}}');
+  });
+
   it('fetches the thesis items when they are not cached yet', async () => {
     await mountEsteira(enrichedPayload());
     expect(dispatchSpy).toHaveBeenCalledWith('theses/show', 5);

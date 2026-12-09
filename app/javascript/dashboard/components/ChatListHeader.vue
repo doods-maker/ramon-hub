@@ -17,6 +17,7 @@ const props = defineProps({
   // FORK(ramon): nome da caixa só na rota de caixa (chip ao lado do título); etiqueta, time, pasta e Menções sem chip
   nomeDaCaixa: { type: String, default: '' },
   equipe: { type: Boolean, default: false }, // FORK(ramon): caixa Equipe sem status
+  escritorio: { type: Boolean, default: false }, // FORK(ramon): Pendentes = "Conferir andamento" (CV-14)
   hasAppliedFilters: { type: Boolean, required: true },
   hasActiveFolders: { type: Boolean, required: true },
   activeStatus: { type: String, required: true },
@@ -198,6 +199,7 @@ const toggleConversationLayout = () => {
       <ChipsStatus
         :ativo="activeStatus"
         :contagens="conversationStats.statusCounts"
+        :escritorio="escritorio"
         @trocar="onStatusChip"
       />
       <div class="relative ms-auto shrink-0">

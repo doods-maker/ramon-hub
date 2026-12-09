@@ -35,10 +35,13 @@ import { useConversationRequiredAttributes } from 'dashboard/composables/useConv
 
 import {
   estadoDaLista,
+  filtrarConversas,
   fraseDoVazio,
   horaDaCarga,
   podeLimparFiltros,
 } from 'dashboard/routes/dashboard/ramon/helpers/listaConversas'; // FORK(ramon)
+import { useBuscaDaLista } from 'dashboard/routes/dashboard/ramon/composables/useBuscaDaLista'; // FORK(ramon)
+import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio'; // FORK(ramon)
 import { emitter } from 'shared/helpers/mitt';
 
 import wootConstants from 'dashboard/constants/globals';
@@ -296,6 +299,7 @@ function sortByUnreadStatus(conversations) {
   });
 }
 
+const { texto: buscaDaLista } = useBuscaDaLista(); // FORK(ramon)
 const conversationList = computed(() => {
   let localConversationList = [];
 
@@ -332,7 +336,8 @@ const conversationList = computed(() => {
     localConversationList = sortByUnreadStatus(localConversationList);
   }
 
-  return localConversationList;
+  // FORK(ramon): a busca da lista filtra o que já está carregado (CV-16); Enter vai à busca completa
+  return filtrarConversas(localConversationList, buscaDaLista.value);
 });
 
 // FORK(ramon): estado da tela da lista (aviso/vazio/carregando/erro) no lugar do CHAT_LIST.LIST.404
@@ -353,17 +358,20 @@ const fraseVazio = computed(() =>
           : activeAssigneeTab.value,
       avancado: hasAppliedFiltersOrActiveFolders.value,
       caixaComIa: inbox.value.auto_create_lead ? inbox.value.name : null,
+      busca: buscaDaLista.value,
     },
     t
   )
 );
-const podeLimpar = computed(() =>
-  podeLimparFiltros({
-    pasta: hasActiveFolders.value,
-    equipe: inbox.value.equipe,
-    avancado: hasAppliedFilters.value,
-    segmento: activeAssigneeTab.value,
-  })
+const podeLimpar = computed(
+  () =>
+    !!buscaDaLista.value.trim() ||
+    podeLimparFiltros({
+      pasta: hasActiveFolders.value,
+      equipe: inbox.value.equipe,
+      avancado: hasAppliedFilters.value,
+      segmento: activeAssigneeTab.value,
+    })
 );
 // ponytail: sem carga boa, só há linhas vindas do websocket; mostra a hora atual
 const horaUltima = computed(() =>
@@ -603,6 +611,11 @@ function resetAndFetchData() {
 }
 
 function limparFiltros() {
+  // FORK(ramon): com a busca da lista ligada, "Limpar" só apaga o texto (CV-16)
+  if (buscaDaLista.value.trim()) {
+    buscaDaLista.value = '';
+    return;
+  }
   activeAssigneeTab.value = wootConstants.ASSIGNEE_TYPE.ALL;
   resetAndFetchData();
 }
@@ -626,6 +639,8 @@ function tentarDeNovo() {
 }
 
 function loadMoreConversations() {
+  // FORK(ramon): com a busca da lista ligada, nada de página nova a cada tecla (CV-16)
+  if (buscaDaLista.value.trim()) return;
   if (hasCurrentPageEndReached.value || chatListLoading.value) {
     return;
   }
@@ -893,6 +908,13 @@ watch(
   computed(() => props.conversationInbox),
   () => resetAndFetchData()
 );
+// FORK(ramon): a busca da lista é da caixa aberta; trocar de caixa, etiqueta, time ou pasta a limpa (CV-16)
+watch(
+  () => [props.conversationInbox, props.label, props.teamId, props.foldersId],
+  () => {
+    buscaDaLista.value = '';
+  }
+);
 watch(
   computed(() => props.label),
   () => resetAndFetchData()
@@ -932,6 +954,7 @@ watch(conversationFilters, (newVal, oldVal) => {
     <ChatListHeader
       :nome-da-caixa="inbox.name"
       :equipe="inbox.equipe"
+      :escritorio="ehEscritorio(inbox)"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
       :active-status="activeStatus"

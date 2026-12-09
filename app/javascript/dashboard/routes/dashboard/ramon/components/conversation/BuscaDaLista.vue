@@ -5,10 +5,12 @@ import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import { ANEL_DENTRO } from '../../helpers/ui';
+import { useBuscaDaLista } from '../../composables/useBuscaDaLista';
 
 const router = useRouter();
 const input = ref(null);
-const texto = ref('');
+// digitar filtra a lista carregada (CV-16); Enter busca em tudo
+const { texto } = useBuscaDaLista();
 
 const buscar = () => {
   const q = texto.value.trim();

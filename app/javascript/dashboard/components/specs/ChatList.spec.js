@@ -1,6 +1,7 @@
 import { shallowMount } from '@vue/test-utils';
 import { computed, ref } from 'vue';
 import ChatList from '../ChatList.vue';
+import { useBuscaDaLista } from 'dashboard/routes/dashboard/ramon/composables/useBuscaDaLista';
 
 // FORK(ramon): só o que o fork mudou na lista (estado de falha, chip da caixa); o resto é do core.
 const dispatch = vi.fn(() => Promise.resolve());
@@ -98,6 +99,7 @@ const acoes = () => dispatch.mock.calls.map(([nome]) => nome);
 beforeEach(() => {
   vi.useFakeTimers({ now: HOJE });
   reiniciar();
+  useBuscaDaLista().texto.value = '';
   caixa.value = { id: 1, name: 'Comercial' };
 });
 afterEach(() => vi.useRealTimers());
@@ -139,5 +141,56 @@ describe('ChatList (fork)', () => {
     expect(cab(montar()).props('nomeDaCaixa')).toBe('Comercial');
     caixa.value = {};
     expect(cab(montar({ label: 'acompanhar' })).props('nomeDaCaixa')).toBe('');
+  });
+
+  it('caixa do escritório: o topo recebe escritorio (Pendentes vira "Conferir andamento", CV-14)', () => {
+    const cab = w => w.findComponent({ name: 'ChatListHeader' });
+    expect(cab(montar()).props('escritorio')).toBe(false);
+    caixa.value = { id: 6, name: 'Escritório', portaria_enabled: true };
+    expect(cab(montar()).props('escritorio')).toBe(true);
+  });
+
+  it('busca da lista filtra as conversas carregadas; sem resultado, o vazio fala da busca e "Limpar" apaga o texto (CV-16)', async () => {
+    const maria = { ...linha, id: 2, meta: { sender: { name: 'Maria' } } };
+    const joao = { ...linha, id: 3, meta: { sender: { name: 'João' } } };
+    G.getMineChats = () => [maria, joao];
+    G.getChatListLoadError = { falhou: false };
+    const w = montar();
+    const lista = () =>
+      w.findComponent({ name: 'ConversationList' }).props('conversationList');
+    expect(lista()).toHaveLength(2);
+    useBuscaDaLista().texto.value = 'mar';
+    await w.vm.$nextTick();
+    expect(lista().map(c => c.id)).toEqual([2]);
+    useBuscaDaLista().texto.value = 'zzz';
+    await w.vm.$nextTick();
+    const vazio = w
+      .findAllComponents({ name: 'EstadoDaLista' })
+      .find(c => c.props('estado') === 'vazio');
+    expect(vazio.props('frase')).toBe('RAMON.LISTA.VAZIO.BUSCA');
+    expect(vazio.props('podeLimpar')).toBe(true);
+    await vazio.vm.$emit('limpar');
+    expect(useBuscaDaLista().texto.value).toBe('');
+  });
+
+  it('com a busca da lista ligada, a lista não pede a próxima página a cada tecla (CV-16)', async () => {
+    G.getChatListLoadError = { falhou: false };
+    const w = montar();
+    const lista = w.findComponent({ name: 'ConversationList' });
+    useBuscaDaLista().texto.value = 'mar';
+    await w.vm.$nextTick();
+    await lista.vm.$emit('loadMore');
+    expect(acoes()).not.toContain('fetchAllConversations');
+    useBuscaDaLista().texto.value = '';
+    await w.vm.$nextTick();
+    await lista.vm.$emit('loadMore');
+    expect(acoes()).toContain('fetchAllConversations');
+  });
+
+  it('trocar de caixa limpa a busca da lista (o texto não passa de uma caixa para outra)', async () => {
+    const w = montar();
+    useBuscaDaLista().texto.value = 'maria';
+    await w.setProps({ conversationInbox: 2 });
+    expect(useBuscaDaLista().texto.value).toBe('');
   });
 });

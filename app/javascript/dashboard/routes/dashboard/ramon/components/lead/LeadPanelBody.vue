@@ -32,15 +32,18 @@ import FormatoReuniao from './FormatoReuniao.vue';
 import LeadCopilot from '../conversation/LeadCopilot.vue';
 import LeadHistory from '../conversation/LeadHistory.vue';
 import LeadIaExecucoes from './LeadIaExecucoes.vue';
-import LeadSugerirResposta from '../conversation/LeadSugerirResposta.vue';
 import LeadPlaybook from '../conversation/LeadPlaybook.vue';
 import DocChecklist from './DocChecklist.vue';
 import ArquivosRecebidos from './ArquivosRecebidos.vue';
 import QualificacaoViva from './QualificacaoViva.vue';
 import { useLeadPanelTabs } from '../../composables/useLeadPanelSections';
-import { useTemperatura } from '../../composables/useTemperatura';
+import {
+  useTemperatura,
+  temperaturaDoPainel,
+} from '../../composables/useTemperatura';
 import { useFlashRemoto } from '../../composables/useFlashRemoto';
 import { prescriptionInfo } from '../../helpers/prescription';
+import { chaveDaOrigem } from '../../helpers/notas';
 import { brlInteiro, formatBrl, parseBrlInput } from '../../helpers/currency';
 import { waMeUrl, formatPhoneBr } from '../../helpers/phone';
 import { dataCurta } from '../../helpers/dataLocal';
@@ -68,6 +71,7 @@ import {
   CONTROLE_40,
   CHIP_NEUTRO,
   TEXTO_UI,
+  TEXTO_META,
   TITULO_CARTAO,
   FOCO_ANEL,
 } from '../../helpers/ui';
@@ -205,6 +209,9 @@ const { piscando } = useFlashRemoto(
   () => props.lead?.id
 );
 const wonValue = ref('');
+// CV-09: pediu a retomada aqui → quando o rascunho chegar (o broadcast muda o follow_up_last_at e as notas
+// recarregam), a aba Notas abre, com o rascunho no topo e o "Usar no editor" ao lado da conversa.
+const esperandoRetomada = ref(false);
 // sobe para recarregar as notas (nota-rascunho de confirmação que nasce no
 // backend, motivo do ganho que pulou Documentos)
 const notesTick = ref(0);
@@ -240,6 +247,7 @@ watch(
       stageId.value = l?.lead_stage_id ?? null;
       troca.cancelar();
       valueEditing.value = false;
+      esperandoRetomada.value = false;
       return;
     }
     // broadcast no mesmo lead: não mexer com prompt aberto nem select focado
@@ -321,20 +329,36 @@ const ultimaSimPartes = computed(() => {
       : null,
   ].filter(Boolean);
 });
-// ----- Temperatura (heurística local, só na conversa) + Risco de esfriar -----
+// ----- Temperatura + Risco de esfriar -----
+// Uma temperatura só (CV-11): a da IA, a mesma do Funil, com o motivo; sem ela, a conta local pelas mensagens
+// carregadas fica de reserva (só na conversa). A régua mora em temperaturaDoPainel.
+const TERMOMETRO = {
+  quente: { posicao: '85%', cor: 'text-n-teal-11' },
+  morno: { posicao: '48%', cor: 'text-n-amber-11' },
+  frio: { posicao: '10%', cor: 'text-n-ruby-11' },
+};
 const currentChat = useMapGetter('getSelectedChat');
 const chatMessages = computed(() => currentChat.value?.messages || []);
-const { nivel, hesitando } = useTemperatura(chatMessages);
+const { nivel: nivelLocal, hesitando } = useTemperatura(chatMessages);
+const temperatura = computed(() =>
+  temperaturaDoPainel(
+    props.lead,
+    inConversation.value ? nivelLocal.value : null
+  )
+);
 const risco = computed(() => Boolean(props.lead?.stalled));
 const followUpPending = ref(false);
 const RECUSAS = ['no_conversation', 'open_follow_up', 'recent_follow_up'];
 const prepararRetomada = async () => {
   if (followUpPending.value) return;
   followUpPending.value = true;
+  // liga antes do pedido (o broadcast pode chegar antes da resposta); recusa ou falha desliga
+  esperandoRetomada.value = true;
   try {
     await store.dispatch('leads/followUpDraft', props.lead.id);
     useAlert(t('RAMON.RISCO.PREPARADO'));
   } catch (e) {
+    esperandoRetomada.value = false;
     // 422 do backend diz POR QUE não dá pra preparar (antes: "em preparo" mentiroso)
     const recusa = e?.response?.data;
     useAlert(
@@ -516,7 +540,7 @@ const showReuniao = computed(() => {
 });
 
 // ----- notas: o painel carrega uma vez e usa no item Notas, no contador e na
-// "Última nota" do Resumo. follow_up_last_at muda no broadcast lead.updated
+// "Última nota" do Resumo. A lista já vem com as notas privadas da conversa (CV-10). follow_up_last_at muda no broadcast lead.updated
 // quando a retomada grava nota + contador (mesma transação); notesTick sobe
 // quando a reunião marcada aqui grava o rascunho → as notas recarregam -----
 const notes = ref([]);
@@ -541,6 +565,7 @@ const onNoteCreated = note => {
   notes.value = [...notes.value, note];
 };
 const ultimaNota = computed(() => notes.value[notes.value.length - 1]);
+const ultimaNotaOrigem = computed(() => t(chaveDaOrigem(ultimaNota.value)));
 const ultimaNotaQuando = computed(() =>
   ultimaNota.value?.created_at
     ? dynamicTime(new Date(ultimaNota.value.created_at).getTime() / 1000)
@@ -549,6 +574,14 @@ const ultimaNotaQuando = computed(() =>
 
 // ----- navegação por ícone -----
 const { activeTab, setTab } = useLeadPanelTabs();
+watch(
+  () => props.lead?.follow_up_last_at,
+  (agora, antes) => {
+    if (!esperandoRetomada.value || agora === antes) return;
+    esperandoRetomada.value = false;
+    setTab('notas');
+  }
+);
 // Conversa do lead na URL da API (display_id): na conversa, a aberta; na
 // gaveta, a do lead — o mesmo id que o dock usa (hoje coincidem em produção).
 const conversaId = computed(
@@ -1028,9 +1061,9 @@ const discard = async () => {
             <span class="i-lucide-message-square size-3.5" aria-hidden="true" />
             {{ $t('RAMON.KANBAN.CARD.WHATSAPP') }}
           </a>
-          <!-- lead perdido: reabrir = escolher uma etapa aberta (o useTrocaEtapa aplica as regras) -->
+          <!-- lead perdido: reabrir = escolher uma etapa aberta (o useTrocaEtapa aplica as regras); na conversa, pela pílula do cabeçalho -->
           <button
-            v-if="leadStage?.is_lost"
+            v-if="leadStage?.is_lost && !inConversation"
             type="button"
             data-testid="lead-reabrir"
             :class="BOTAO_SEC_28"
@@ -1039,10 +1072,6 @@ const discard = async () => {
             <span class="i-lucide-rotate-ccw size-3.5" aria-hidden="true" />
             {{ $t('RAMON.LEAD_PANEL.REABRIR') }}
           </button>
-          <LeadSugerirResposta
-            v-else-if="inConversation && conversationId"
-            :conversation-id="conversationId"
-          />
           <button
             type="button"
             data-testid="panel-add-task"
@@ -1134,11 +1163,13 @@ const discard = async () => {
 
         <!-- campos rotulados (como na referência): rótulo em cima, controle
              largo embaixo; editar = mexer no próprio controle -->
+        <!-- na conversa a etapa é a pílula do cabeçalho: aqui só VALOR (CV-12); a gaveta do Funil mantém o seletor -->
         <div
           data-testid="panel-campos"
-          class="mx-3 mt-4 grid grid-cols-2 gap-2"
+          class="mx-3 mt-4 grid gap-2"
+          :class="inConversation ? 'grid-cols-1' : 'grid-cols-2'"
         >
-          <div class="min-w-0">
+          <div v-if="!inConversation" class="min-w-0">
             <p class="mb-1.5" :class="TITULO">
               {{ $t('RAMON.LEAD_PANEL.FIELDS.ETAPA') }}
             </p>
@@ -1318,6 +1349,7 @@ const discard = async () => {
           v-if="inConversation && conversationId"
           class="mx-3 mt-3"
           :conversation-id="conversationId"
+          :salvo="lead.custom_attributes?.resumo_ia"
         />
 
         <!-- Documentos (cartão inteiro clicável → aba Documentos) -->
@@ -1399,9 +1431,9 @@ const discard = async () => {
           <LeadApto :lead="lead" />
         </div>
 
-        <!-- Temperatura (só na conversa; heurística local) -->
+        <!-- Temperatura: a da IA, igual à do Funil; sem ela, a conta local de reserva (CV-11) -->
         <div
-          v-if="inConversation && nivel"
+          v-if="temperatura"
           :class="[CARTAO, SOMBRA_XS]"
           class="mx-3 mt-3"
           data-testid="panel-card-termometro"
@@ -1415,30 +1447,39 @@ const discard = async () => {
             >
               <span
                 class="absolute -top-1 h-3.5 w-1 rounded bg-n-slate-12"
-                :style="{
-                  left:
-                    nivel === 'quente'
-                      ? '85%'
-                      : nivel === 'morna'
-                        ? '48%'
-                        : '10%',
-                }"
+                :style="{ left: TERMOMETRO[temperatura.nivel].posicao }"
               />
             </div>
-            <span
-              class="text-[11px] font-bold uppercase"
-              :class="
-                nivel === 'quente'
-                  ? 'text-n-teal-11'
-                  : nivel === 'morna'
-                    ? 'text-n-amber-11'
-                    : 'text-n-ruby-11'
-              "
-            >
-              {{ $t(`RAMON.TERMOMETRO.${nivel.toUpperCase()}`) }}
+            <span :class="[SOBRESCRITO, TERMOMETRO[temperatura.nivel].cor]">
+              {{
+                $t(
+                  `RAMON.FUNIL_AUTO.TEMPERATURA.${temperatura.nivel.toUpperCase()}`
+                )
+              }}
             </span>
           </div>
-          <p v-if="hesitando" class="mt-1.5 text-xs text-n-slate-11">
+          <p
+            v-if="temperatura.motivo || temperatura.avaliadaEm"
+            class="mt-1.5 text-n-slate-11"
+            :class="TEXTO_META"
+          >
+            {{
+              [
+                temperatura.motivo,
+                temperatura.avaliadaEm &&
+                  $t('RAMON.TERMOMETRO.AVALIADA_EM', {
+                    data: temperatura.avaliadaEm,
+                  }),
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            }}
+          </p>
+          <p
+            v-if="temperatura.fonte === 'local' && hesitando"
+            class="mt-1.5 text-n-slate-11"
+            :class="TEXTO_META"
+          >
             {{ $t('RAMON.TERMOMETRO.HESITANDO') }}
           </p>
         </div>
@@ -1502,7 +1543,7 @@ const discard = async () => {
           </span>
           <span class="truncate">{{ ultimaNota.body }}</span>
           <span class="shrink-0 text-n-slate-10">
-            {{ `· ${ultimaNotaQuando}` }}
+            {{ `· ${ultimaNotaQuando} · ${ultimaNotaOrigem}` }}
           </span>
         </button>
 
@@ -1523,7 +1564,11 @@ const discard = async () => {
         </SecaoRecolhivel>
       </template>
 
-      <LeadPlaybook v-else-if="shownTab === 'playbook'" :lead="lead" />
+      <LeadPlaybook
+        v-else-if="shownTab === 'playbook'"
+        :lead="lead"
+        :in-conversation="inConversation"
+      />
 
       <LeadNotes
         v-else-if="shownTab === 'notas'"
@@ -1564,6 +1609,7 @@ const discard = async () => {
       <LeadZapsignCard
         v-else-if="shownTab === 'contrato'"
         :lead="lead"
+        :in-conversation="inConversation"
         @complete-data="onCompleteData"
       />
     </div>

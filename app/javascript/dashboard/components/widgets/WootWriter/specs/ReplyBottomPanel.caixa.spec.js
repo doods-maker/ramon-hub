@@ -50,6 +50,7 @@ const montar = (props = {}, slots = {}) =>
         FileUpload: { template: '<div><slot /></div>' },
         VideoCallButton: true,
         BotaoSugerirHorarios: true,
+        BotaoSugerirResposta: true,
         BotaoAndamento: true,
         NextButton: {
           props: ['icon', 'label', 'disabled'],
@@ -223,6 +224,20 @@ describe('ReplyBottomPanel.vue (caixa)', () => {
     });
     expect(icones(w)).toContain('i-lucide-file-text');
     expect(w.find('[data-testid="caixa-mais"]').exists()).toBe(false);
+  });
+
+  it('"Sugerir resposta" fica na barra, logo antes do "Sugerir horários"; sai na Nota', () => {
+    const w = montar();
+    const resposta = w.findComponent({ name: 'BotaoSugerirResposta' });
+    expect(resposta.exists()).toBe(true);
+    expect(resposta.element.nextElementSibling).toBe(
+      w.findComponent({ name: 'BotaoSugerirHorarios' }).element
+    );
+    expect(
+      montar({ isNote: true, isOnPrivateNote: true })
+        .findComponent({ name: 'BotaoSugerirResposta' })
+        .exists()
+    ).toBe(false);
   });
 
   it('rotuloAcao chega aos botões da caixa como comRotulo', () => {

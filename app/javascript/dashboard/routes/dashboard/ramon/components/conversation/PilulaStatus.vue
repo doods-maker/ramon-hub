@@ -1,6 +1,7 @@
 <script setup>
-// Pílula de status da conversa (Aberta / Pendente / Adiada / Resolvida). Só a
-// pele: o status em si vem do pai. No Escritório, Pendente leva o motivo.
+// Pílula de status da conversa (Pendente / Adiada / Resolvida). Só a pele: o
+// status em si vem do pai. No Escritório, Pendente leva o motivo. Aberta não tem
+// pílula: o botão ao lado e a lista já dizem (Astryx Badge: marcar só o que pede atenção, CV-13).
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { aparenciaDoStatus, textoDoStatus } from '../../helpers/cabecalho';
@@ -29,8 +30,10 @@ const rotulo = computed(() =>
 );
 </script>
 
+<!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
   <span
+    v-if="status !== 'open'"
     data-testid="pilula-status"
     :class="[PILULA_STATUS, soIcone && 'size-6 justify-center p-0']"
     :aria-label="soIcone ? rotulo : undefined"

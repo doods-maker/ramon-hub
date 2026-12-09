@@ -3,6 +3,8 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import LeadsAPI from 'dashboard/api/leads';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from '../ConfirmModal.vue';
@@ -17,7 +19,11 @@ import {
   TOM,
 } from '../../helpers/ui';
 
-const props = defineProps({ lead: { type: Object, required: true } });
+const props = defineProps({
+  lead: { type: Object, required: true },
+  // na conversa há editor: o link vai direto para ele (CV-08)
+  inConversation: { type: Boolean, default: false },
+});
 const emit = defineEmits(['completeData']);
 
 defineOptions({ name: 'LeadZapsignCard' });
@@ -245,6 +251,10 @@ const onGenerate = () => {
   else generate();
 };
 
+// Só põe o link no editor; nada é enviado — quem envia é a pessoa.
+const usarNoEditor = () =>
+  emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, zapsign.value.sign_url);
+
 const copyLink = async () => {
   try {
     await copyTextToClipboard(zapsign.value.sign_url);
@@ -431,6 +441,15 @@ const copyLink = async () => {
         >
           <Button sm tabindex="-1" :label="$t('RAMON.ZAPSIGN.OPEN')" />
         </a>
+        <Button
+          v-if="inConversation"
+          data-testid="zapsign-usar-editor"
+          sm
+          faded
+          icon="i-lucide-corner-down-left"
+          :label="$t('RAMON.LEAD_PANEL.NOTES.USE_IN_EDITOR')"
+          @click="usarNoEditor"
+        />
         <Button
           data-testid="zapsign-copy"
           sm

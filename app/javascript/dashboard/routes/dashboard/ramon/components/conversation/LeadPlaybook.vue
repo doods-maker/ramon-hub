@@ -4,12 +4,16 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CARTAO, TITULO, CHIP, TOM } from '../../helpers/ui';
 import { preencherScript } from '../../helpers/scripts';
 
 const props = defineProps({
   lead: { type: Object, default: null },
+  // na conversa há editor: o roteiro vai direto para ele (CV-08)
+  inConversation: { type: Boolean, default: false },
 });
 defineOptions({ name: 'LeadPlaybook' });
 
@@ -87,10 +91,16 @@ const sections = computed(() => {
   );
 });
 
+// O texto já sai com o primeiro nome do lead, na tela, no editor e ao copiar.
+const texto = item => preencherScript(item.content, props.lead);
+// Só põe no editor; nada é enviado — quem envia é a pessoa.
+const usarNoEditor = item =>
+  emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, texto(item));
+
 const copiedId = ref(null);
 const copy = async item => {
   try {
-    await copyTextToClipboard(preencherScript(item.content, props.lead));
+    await copyTextToClipboard(texto(item));
   } catch (e) {
     useAlert(t('RAMON.DOCS.COPY_FAILED'));
     return;
@@ -174,11 +184,22 @@ const sectionLabelKey = section =>
               item.title
             }}</strong>
             <Button
+              v-if="inConversation"
+              data-testid="playbook-usar-editor"
+              sm
+              faded
+              class="shrink-0 ms-auto"
+              icon="i-lucide-corner-down-left"
+              :label="$t('RAMON.LEAD_PANEL.NOTES.USE_IN_EDITOR')"
+              @click="usarNoEditor(item)"
+            />
+            <Button
               data-testid="playbook-copy"
               sm
               faded
               slate
-              class="shrink-0 ms-auto"
+              class="shrink-0"
+              :class="{ 'ms-auto': !inConversation }"
               :icon="copiedId === item.id ? 'i-lucide-check' : 'i-lucide-copy'"
               :label="
                 copiedId === item.id
@@ -189,7 +210,7 @@ const sectionLabelKey = section =>
             />
           </div>
           <p class="text-sm whitespace-pre-wrap text-n-slate-12">
-            {{ item.content }}
+            {{ texto(item) }}
           </p>
         </div>
       </div>

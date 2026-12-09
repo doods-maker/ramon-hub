@@ -179,6 +179,10 @@ const mountBody = ({ props = {}, spies = {} } = {}) =>
     },
   });
 
+// O seletor de etapa do painel só existe na gaveta do Funil; na conversa, a etapa é a pílula do cabeçalho (CV-12).
+const mountGaveta = ({ props = {}, spies = {} } = {}) =>
+  mountBody({ props: { context: 'drawer', ...props }, spies });
+
 describe('LeadPanelBody', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -391,8 +395,8 @@ describe('LeadPanelBody', () => {
   describe('campos rotulados', () => {
     const campos = w => w.find('[data-testid="lead-panel-corpo"]');
 
-    it('Etapa, Valor, Atendimento, Caso e Próximo passo, nessa ordem', () => {
-      const wrapper = mountBody();
+    it('Etapa, Valor, Atendimento, Caso e Próximo passo, nessa ordem (gaveta)', () => {
+      const wrapper = mountGaveta();
       const texto = campos(wrapper).text();
       const ordem = [
         'RAMON.LEAD_PANEL.FIELDS.ETAPA',
@@ -407,11 +411,13 @@ describe('LeadPanelBody', () => {
       ).toBe(true);
     });
 
-    it('ETAPA e VALOR na grade; Tese e DCB na seção CASO; SDR e Closer na ATENDIMENTO', () => {
+    it('ETAPA e VALOR na grade (gaveta); Tese e DCB na seção CASO; SDR e Closer na ATENDIMENTO', () => {
       const w = mountBody();
       ['panel-stage', 'panel-value-chip'].forEach(id =>
         expect(
-          w.find(`[data-testid="panel-campos"] [data-testid="${id}"]`).exists()
+          mountGaveta()
+            .find(`[data-testid="panel-campos"] [data-testid="${id}"]`)
+            .exists()
         ).toBe(true)
       );
       ['field-thesis', 'field-dcb-em', 'field-channel'].forEach(id =>
@@ -426,8 +432,20 @@ describe('LeadPanelBody', () => {
       ).toBe(true);
     });
 
+    it('na conversa sai o seletor de etapa (fica a pílula do cabeçalho); VALOR ocupa a grade (CV-12)', () => {
+      const w = mountBody();
+      expect(w.find('[data-testid="panel-stage"]').exists()).toBe(false);
+      expect(w.find('[data-testid="panel-value-chip"]').exists()).toBe(true);
+      expect(w.find('[data-testid="panel-campos"]').classes()).toContain(
+        'grid-cols-1'
+      );
+      expect(
+        mountGaveta().find('[data-testid="panel-campos"]').classes()
+      ).toContain('grid-cols-2');
+    });
+
     it('não há mais pílula de etapa nem chip de valor fora dos campos', () => {
-      const wrapper = mountBody();
+      const wrapper = mountGaveta();
       expect(wrapper.findAll('[data-testid="panel-stage"]')).toHaveLength(1);
       expect(wrapper.find('.ramon-stage-pill').exists()).toBe(false);
     });
@@ -466,11 +484,13 @@ describe('LeadPanelBody', () => {
       lost_at: '2026-11-30T19:41:00Z',
     };
 
-    it('"Reabrir lead" no lugar de "Sugerir resposta" e abre o seletor de etapa', async () => {
-      const w = mountBody({ props: { lead: perdido } });
-      expect(w.findComponent({ name: 'LeadSugerirResposta' }).exists()).toBe(
-        false
-      );
+    it('"Reabrir lead" (gaveta) abre o seletor de etapa; na conversa reabre-se pela pílula do cabeçalho', async () => {
+      expect(
+        mountBody({ props: { lead: perdido } })
+          .find('[data-testid="lead-reabrir"]')
+          .exists()
+      ).toBe(false);
+      const w = mountGaveta({ props: { lead: perdido } });
       const select = w.find('[data-testid="panel-stage"]').element;
       select.focus = vi.fn();
       await w.find('[data-testid="lead-reabrir"]').trigger('click');
@@ -553,6 +573,16 @@ describe('LeadPanelBody', () => {
       expect(localStorage.getItem('ramon_lead_panel_tab')).toBe('notas');
     });
 
+    it('"Última nota" considera também a nota privada da conversa (CV-10)', async () => {
+      const wrapper = await comNotas([
+        { ...nota(1, 'do lead'), origem: 'lead' },
+        { ...nota(9, 'da conversa'), origem: 'conversa' },
+      ]);
+      const linha = wrapper.find('[data-testid="panel-ultima-nota"]');
+      expect(linha.text()).toContain('da conversa');
+      expect(linha.text()).toContain('RAMON.LEAD_PANEL.NOTES.ORIGEM.CONVERSA');
+    });
+
     it('nota criada no item Notas entra na lista e no contador', async () => {
       localStorage.setItem('ramon_lead_panel_tab', 'notas');
       const wrapper = await comNotas([nota(1, 'a')]);
@@ -616,6 +646,23 @@ describe('LeadPanelBody', () => {
         false
       );
       expect(localStorage.getItem('ramon_lead_panel_tab')).toBe('playbook');
+    });
+
+    it('Scripts e Contrato sabem se há editor ao lado (Usar no editor só na conversa)', () => {
+      localStorage.setItem('ramon_lead_panel_tab', 'playbook');
+      const playbook = w => w.findComponent({ name: 'LeadPlaybook' });
+      expect(playbook(mountBody()).props('inConversation')).toBe(true);
+      expect(
+        playbook(mountBody({ props: { context: 'drawer' } })).props(
+          'inConversation'
+        )
+      ).toBe(false);
+      localStorage.setItem('ramon_lead_panel_tab', 'contrato');
+      expect(
+        mountBody()
+          .findComponent({ name: 'LeadZapsignCard' })
+          .props('inConversation')
+      ).toBe(true);
     });
 
     it('restaura o item persistido', () => {
@@ -897,7 +944,7 @@ describe('LeadPanelBody', () => {
   describe('chip de etapa com guarda', () => {
     it('abre o LostReasonModal em etapa de perda sem motivo, sem PATCH', async () => {
       const update = vi.fn();
-      const wrapper = mountBody({ spies: { update } });
+      const wrapper = mountGaveta({ spies: { update } });
       await wrapper.find('[data-testid="panel-stage"]').setValue(3);
       expect(update).not.toHaveBeenCalled();
       expect(wrapper.findComponent(LostReasonModal).exists()).toBe(true);
@@ -905,7 +952,7 @@ describe('LeadPanelBody', () => {
 
     it('pede o motivo mesmo se o lead carrega um motivo antigo', async () => {
       const update = vi.fn();
-      const wrapper = mountBody({
+      const wrapper = mountGaveta({
         props: { lead: { ...lead, lost_reason: 'antigo' } },
         spies: { update },
       });
@@ -916,7 +963,7 @@ describe('LeadPanelBody', () => {
 
     it('faz o PATCH com lost_reason quando o modal confirma', async () => {
       const update = vi.fn();
-      const wrapper = mountBody({ spies: { update } });
+      const wrapper = mountGaveta({ spies: { update } });
       await wrapper.find('[data-testid="panel-stage"]').setValue(3);
       wrapper
         .findComponent(LostReasonModal)
@@ -931,7 +978,7 @@ describe('LeadPanelBody', () => {
 
     it('perda que falha ao gravar: fecha a janela e volta a etapa (A11)', async () => {
       const update = vi.fn(() => Promise.reject(new Error('500')));
-      const wrapper = mountBody({ spies: { update } });
+      const wrapper = mountGaveta({ spies: { update } });
       const select = wrapper.find('[data-testid="panel-stage"]');
       await select.setValue(3);
       wrapper
@@ -946,7 +993,7 @@ describe('LeadPanelBody', () => {
     it('etapa que não existe no funil: não troca nada e o select volta', async () => {
       const update = vi.fn();
       useAlert.mockClear();
-      const wrapper = mountBody({ spies: { update } });
+      const wrapper = mountGaveta({ spies: { update } });
       const select = wrapper.find('[data-testid="panel-stage"]');
       select.element.value = '999';
       await select.trigger('change');
@@ -959,7 +1006,7 @@ describe('LeadPanelBody', () => {
 
     it('pede o valor em etapa de ganho quando o lead não tem valor', async () => {
       const update = vi.fn();
-      const wrapper = mountBody({
+      const wrapper = mountGaveta({
         props: { lead: { ...lead, value: null } },
         spies: { update },
       });
@@ -981,7 +1028,7 @@ describe('LeadPanelBody', () => {
 
     it('pede confirmação pré-preenchida quando o lead já tem valor (ganho nunca é silencioso)', async () => {
       const update = vi.fn();
-      const wrapper = mountBody({ spies: { update } }); // lead.value = 48000
+      const wrapper = mountGaveta({ spies: { update } }); // lead.value = 48000
       await wrapper.find('[data-testid="panel-stage"]').setValue(2);
       expect(update).not.toHaveBeenCalled();
       expect(wrapper.find('[data-testid="stage-won-prompt"]').exists()).toBe(
@@ -1004,7 +1051,7 @@ describe('LeadPanelBody', () => {
     // Teste ponta a ponta de 07/11: o padrão é ir para Documentos, sem motivo.
     it('por padrão vai para Documentos, sem nota', async () => {
       const update = vi.fn();
-      const wrapper = mountBody({
+      const wrapper = mountGaveta({
         props: {
           lead: { ...lead, thesis_passa_documentos: true, docs_total: 2 },
         },
@@ -1023,7 +1070,7 @@ describe('LeadPanelBody', () => {
 
     it('ficar no Fechado pede o motivo (obrigatório) e grava como nota do lead', async () => {
       const update = vi.fn();
-      const wrapper = mountBody({
+      const wrapper = mountGaveta({
         props: {
           lead: { ...lead, thesis_passa_documentos: true, docs_total: 2 },
         },
@@ -1052,7 +1099,7 @@ describe('LeadPanelBody', () => {
     });
 
     it('nota do motivo que falha: as notas não recarregam (só recarregam quando a nota grava)', async () => {
-      const wrapper = mountBody({
+      const wrapper = mountGaveta({
         props: {
           lead: { ...lead, thesis_passa_documentos: true, docs_total: 2 },
         },
@@ -1075,7 +1122,7 @@ describe('LeadPanelBody', () => {
     });
 
     it('tese sem a chave: sem campo de motivo', async () => {
-      const wrapper = mountBody();
+      const wrapper = mountGaveta();
       await wrapper.find('[data-testid="panel-stage"]').setValue(2);
       expect(wrapper.findComponent(MotivoPulaDocumentos).exists()).toBe(false);
     });
@@ -1084,7 +1131,7 @@ describe('LeadPanelBody', () => {
   describe('de uma etapa de ganho para outra', () => {
     it('não pede valor: ganho → ganho não é ganho novo', async () => {
       const update = vi.fn();
-      const wrapper = mountBody({
+      const wrapper = mountGaveta({
         props: { lead: { ...lead, lead_stage_id: 2 } },
         spies: { update },
       });
@@ -1117,23 +1164,29 @@ describe('LeadPanelBody', () => {
       );
     });
 
-    it('"Sugerir resposta" fica no cabeçalho ao lado do + Tarefa, só na conversa', () => {
-      const sugerir = w => w.findComponent({ name: 'LeadSugerirResposta' });
+    it('"Sugerir resposta" saiu do painel (mora na caixa de resposta); o Resumo da IA fica no corpo', () => {
       const wrapper = mountBody();
-      expect(sugerir(wrapper).props('conversationId')).toBe(42);
-      expect(sugerir(wrapper).element.parentElement).toBe(
-        wrapper.find('[data-testid="panel-add-task"]').element.parentElement
+      expect(wrapper.find('[data-testid="copilot-suggest"]').exists()).toBe(
+        false
       );
-      // o Resumo da IA continua no corpo, só com o resumo
       expect(
         wrapper
           .find('[data-testid="lead-panel-corpo"]')
           .findComponent({ name: 'LeadCopilot' })
           .exists()
       ).toBe(true);
+    });
+
+    it('Resumo da IA recebe o último resumo gravado no lead (CV-15)', () => {
+      const resumoIa = { texto: 'Resumo.', em: '2026-12-09T10:00:00Z' };
+      const wrapper = mountBody({
+        props: {
+          lead: { ...lead, custom_attributes: { resumo_ia: resumoIa } },
+        },
+      });
       expect(
-        sugerir(mountBody({ props: { context: 'drawer' } })).exists()
-      ).toBe(false);
+        wrapper.findComponent({ name: 'LeadCopilot' }).props('salvo')
+      ).toEqual(resumoIa);
     });
 
     it('sem conversa, WhatsApp vira link wa.me', () => {
@@ -1609,31 +1662,55 @@ describe('LeadPanelBody', () => {
       content: 'oi tudo bem por aí',
       private: false,
     };
+    const card = w => w.find('[data-testid="panel-card-termometro"]');
+    const daIa = {
+      ...lead,
+      temperatura: 'morno',
+      custom_attributes: {
+        temperatura: { nivel: 'morno', motivo: 'Pediu um tempo para pensar' },
+      },
+    };
 
-    it('mostra o cartão Temperatura só na conversa, com mensagens do chat', () => {
-      const wrapper = mountBody({
+    it('uma temperatura só: a da IA (a mesma do Funil), com o motivo (CV-11)', () => {
+      const conversa = mountBody({
+        props: { lead: daIa },
         spies: { chatMessages: [hotMessage] },
       });
-      const card = wrapper.find('[data-testid="panel-card-termometro"]');
-      expect(card.exists()).toBe(true);
-      expect(card.text()).toContain('RAMON.TERMOMETRO.QUENTE');
+      expect(card(conversa).text()).toContain(
+        'RAMON.FUNIL_AUTO.TEMPERATURA.MORNO'
+      );
+      expect(card(conversa).text()).toContain('Pediu um tempo para pensar');
+      expect(
+        card(mountBody({ props: { lead: daIa, context: 'drawer' } })).exists()
+      ).toBe(true);
     });
 
-    it('sem mensagens incoming no chat, o cartão Temperatura não aparece', () => {
-      const wrapper = mountBody();
-      expect(
-        wrapper.find('[data-testid="panel-card-termometro"]').exists()
-      ).toBe(false);
+    it('avaliação da IA com mais de 7 dias mostra "avaliada em dd/mm"', () => {
+      const antiga = {
+        ...daIa,
+        custom_attributes: {
+          temperatura: { nivel: 'morno', em: '2026-01-05T12:00:00Z' },
+        },
+      };
+      expect(card(mountBody({ props: { lead: antiga } })).text()).toContain(
+        'RAMON.TERMOMETRO.AVALIADA_EM'
+      );
     });
 
-    it('no drawer não mostra o cartão Temperatura mesmo com mensagens', () => {
-      const wrapper = mountBody({
-        props: { context: 'drawer' },
-        spies: { chatMessages: [hotMessage] },
-      });
+    it('sem a IA, a conta pelas mensagens fica de reserva (só na conversa)', () => {
+      const conversa = mountBody({ spies: { chatMessages: [hotMessage] } });
+      expect(card(conversa).text()).toContain(
+        'RAMON.FUNIL_AUTO.TEMPERATURA.QUENTE'
+      );
       expect(
-        wrapper.find('[data-testid="panel-card-termometro"]').exists()
+        card(
+          mountBody({
+            props: { context: 'drawer' },
+            spies: { chatMessages: [hotMessage] },
+          })
+        ).exists()
       ).toBe(false);
+      expect(card(mountBody()).exists()).toBe(false);
     });
 
     it('mostra o cartão Risco quando o lead está stalled', () => {
@@ -1701,6 +1778,50 @@ describe('LeadPanelBody', () => {
       expect(wrapper.find('[data-testid="risco-sem-conversa"]').text()).toBe(
         'RAMON.RISCO.RECUSA.NO_CONVERSATION'
       );
+    });
+
+    it('o rascunho da retomada chega e a aba Notas abre nele, ao lado da conversa (CV-09)', async () => {
+      const stalled = { ...lead, stalled: true };
+      const wrapper = mountBody({ props: { lead: stalled } });
+      await wrapper
+        .find('[data-testid="risco-preparar-retomada"]')
+        .trigger('click');
+      await flushPromises();
+      expect(wrapper.findComponent({ name: 'LeadNotes' }).exists()).toBe(false);
+      await wrapper.setProps({
+        lead: { ...stalled, follow_up_last_at: '2026-12-09T12:00:00Z' },
+      });
+      await flushPromises();
+      expect(wrapper.findComponent({ name: 'LeadNotes' }).exists()).toBe(true);
+    });
+
+    it('retomada recusada desliga a espera: o broadcast seguinte não troca a aba (CV-09)', async () => {
+      const followUpDraft = vi.fn().mockRejectedValue({
+        response: { data: { reason: 'recent_follow_up', days_ago: 1 } },
+      });
+      const stalled = { ...lead, stalled: true };
+      const wrapper = mountBody({
+        props: { lead: stalled },
+        spies: { followUpDraft },
+      });
+      await wrapper
+        .find('[data-testid="risco-preparar-retomada"]')
+        .trigger('click');
+      await flushPromises();
+      await wrapper.setProps({
+        lead: { ...stalled, follow_up_last_at: '2026-12-09T12:00:00Z' },
+      });
+      await flushPromises();
+      expect(wrapper.findComponent({ name: 'LeadNotes' }).exists()).toBe(false);
+    });
+
+    it('broadcast de retomada sem ter pedido aqui não troca a aba', async () => {
+      const wrapper = mountBody();
+      await wrapper.setProps({
+        lead: { ...lead, follow_up_last_at: '2026-12-09T12:00:00Z' },
+      });
+      await flushPromises();
+      expect(wrapper.findComponent({ name: 'LeadNotes' }).exists()).toBe(false);
     });
 
     it('notas recarregam pelo follow_up_last_at do broadcast', async () => {

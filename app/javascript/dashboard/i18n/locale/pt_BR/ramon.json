@@ -233,6 +233,7 @@
       "RECOLHER_DICA": "Recolher/abrir o menu"
     },
     "LISTA": {
+      "CONFERIR_ANDAMENTO": "Conferir andamento",
       "RESPONSAVEL": "Responsável",
       "SEGMENTO": {
         "me": "Minhas",
@@ -274,6 +275,7 @@
         "FILTROS_SEGMENTO": "{status} · {segmento}.",
         "IA": "{frase} As pendentes do {caixa} estão com a IA.",
         "AVANCADO": "Filtro avançado ativo.",
+        "BUSCA": "Nada com “{texto}” nas conversas carregadas. Aperte Enter para buscar em todas.",
         "LIMPAR": "Limpar filtros"
       },
       "ERRO": {
@@ -1675,7 +1677,11 @@
         "LAST": "Última nota:",
         "SAVE_ERROR": "Não foi possível salvar a nota — tente de novo",
         "SYSTEM": "Sistema",
-        "USE_IN_EDITOR": "Usar no editor"
+        "USE_IN_EDITOR": "Usar no editor",
+        "ORIGEM": {
+          "LEAD": "no lead",
+          "CONVERSA": "na conversa"
+        }
       },
       "QUIZ": {
         "TITLE": "Triagem da LP",
@@ -2440,15 +2446,13 @@
     },
     "TERMOMETRO": {
       "TITLE": "Temperatura",
-      "QUENTE": "Quente",
-      "MORNA": "Morna",
-      "FRIA": "Fria",
-      "HESITANDO": "Sinal de hesitação nas últimas mensagens."
+      "HESITANDO": "Sinal de hesitação nas últimas mensagens.",
+      "AVALIADA_EM": "avaliada em {data}"
     },
     "RISCO": {
       "TITLE": "Risco de esfriar",
       "APOIO": "Nesta etapa há {days} d · {count} retomada(s) já feitas.",
-      "PREPARAR": "Preparar retomada (W4) →",
+      "PREPARAR": "Preparar mensagem de retomada →",
       "PREPARADO": "Retomada em preparo — o rascunho aparece nas notas e o evento na conversa.",
       "RECUSA": {
         "NO_CONVERSATION": "Este lead não tem conversa no WhatsApp — a retomada precisa da conversa para ser preparada.",
@@ -2650,7 +2654,9 @@
         "ESCOLHER": "Escolher data e hora…",
         "PENDENTE": "Marcar como pendente",
         "MENU_ARIA": "Adiar ou marcar como pendente",
-        "MENU_TITLE": "Adiar · Marcar como pendente"
+        "MENU_TITLE": "Adiar · Marcar como pendente",
+        "MENU_ARIA_COMERCIAL": "Adiar ou devolver à IA",
+        "MENU_TITLE_COMERCIAL": "Adiar · Devolver à IA"
       },
       "PAINEL": {
         "TITULO_LEAD": "Painel do lead",

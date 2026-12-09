@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 import { DICA_INVERTIDA, FOCO_ANEL } from '../../helpers/ui';
+import { ehEscritorio } from '../../helpers/escritorio';
 
 defineProps({
   // Conversa >= 640 (caixa >= 608): mostra "Manter a IA" ao lado do ícone.
@@ -21,8 +22,8 @@ const { chat, estado } = useQuemAtende();
 
 // Caixa do escritório (portaria): mensagem de pessoa para a IA de vez (backend ignora ramon_manter_ia) — sem a opção.
 const inboxGetter = useMapGetter('inboxes/getInbox');
-const escritorio = computed(
-  () => !!inboxGetter.value(chat.value?.inbox_id)?.portaria_enabled
+const escritorio = computed(() =>
+  ehEscritorio(inboxGetter.value(chat.value?.inbox_id))
 );
 const visivel = computed(
   () => !escritorio.value && ['ia', 'rascunho'].includes(estado.value)

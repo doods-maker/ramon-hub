@@ -40,6 +40,27 @@ RSpec.describe 'Ramon Conversation Copilot API', type: :request do
         expect(response.parsed_body['content']).to eq('Oi, tudo bem?')
       end
 
+      context 'when the conversation has a lead (CV-15)' do
+        let!(:lead) { create(:lead, account: account, conversation: conversation) }
+
+        it 'grava o último resumo no lead, com hora e autor, para quem abrir depois ver', :aggregate_failures do
+          allow(Ramon::LlmClient).to receive(:complete).and_return(llm_result('resumo para o closer'))
+          freeze_time do
+            post url, params: { mode: 'summary' }, headers: admin.create_new_auth_token, as: :json
+            resumo = lead.reload.custom_attributes['resumo_ia']
+            expect(resumo['texto']).to eq('resumo para o closer')
+            expect(resumo['em']).to eq(Time.current.iso8601)
+            expect(resumo['autor']).to eq(admin.name)
+          end
+        end
+
+        it 'o rascunho (mode=draft) não grava nada no lead' do
+          allow(Ramon::LlmClient).to receive(:complete).and_return(llm_result('Oi, tudo bem?'))
+          post url, params: { mode: 'draft' }, headers: admin.create_new_auth_token, as: :json
+          expect(lead.reload.custom_attributes).not_to have_key('resumo_ia')
+        end
+      end
+
       it 'rejeita modo desconhecido com 422' do
         post url, params: { mode: 'enviar' }, headers: admin.create_new_auth_token, as: :json
         expect(response).to have_http_status(:unprocessable_entity)

@@ -1,3 +1,3 @@
 json.payload do
-  json.array! @notes, partial: 'lead_note', as: :note
+  json.array! @notas, partial: 'nota', as: :nota
 end
