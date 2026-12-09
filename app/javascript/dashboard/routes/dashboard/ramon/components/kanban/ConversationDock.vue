@@ -15,7 +15,9 @@ defineOptions({ name: 'ConversationDock' });
 const store = useStore();
 const dockId = useMapGetter('leads/getDockConversationId');
 const selectedLead = useMapGetter('leads/getSelectedLead');
-const activeChat = useMapGetter('conversations/getSelectedChat');
+// O módulo conversations do Chatwoot não é namespaced: com o prefixo
+// 'conversations/' o getter não existia e o dock ficava em "Carregando conversa…".
+const activeChat = useMapGetter('getSelectedChat');
 
 const isOpen = computed(() => !!dockId.value);
 const drawerOpen = computed(() => !!selectedLead.value);
@@ -34,17 +36,17 @@ const activate = async id => {
   if (!id) return;
   loadFailed.value = false;
   try {
-    if (!store.getters['conversations/getConversationById'](id)) {
-      await store.dispatch('conversations/getConversation', id);
+    if (!store.getters.getConversationById(id)) {
+      await store.dispatch('getConversation', id);
     }
   } catch (e) {
     // segue: a checagem abaixo decide pelo que ficou (ou não) no store
   }
   // Resposta velha: o dock já trocou de conversa (ou fechou) durante o fetch.
   if (Number(id) !== Number(dockId.value)) return;
-  const conversation = store.getters['conversations/getConversationById'](id);
+  const conversation = store.getters.getConversationById(id);
   if (conversation) {
-    store.dispatch('conversations/setActiveChat', { data: conversation });
+    store.dispatch('setActiveChat', { data: conversation });
   } else {
     loadFailed.value = true;
   }

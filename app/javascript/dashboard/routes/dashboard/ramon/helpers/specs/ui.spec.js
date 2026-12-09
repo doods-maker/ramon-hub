@@ -1,8 +1,13 @@
-import { opcoesDeArrasto, FILETE_CELULA, FILETE_RISCO } from '../ui';
+import {
+  opcoesDeArrasto,
+  semSelecaoNoArrasto,
+  FILETE_CELULA,
+  FILETE_RISCO,
+} from '../ui';
 
 describe('opcoesDeArrasto', () => {
   it('arrasto levanta: fallback no body, classe de levantar, vaga invisível, reflow 340', () => {
-    expect(opcoesDeArrasto(false)).toEqual({
+    expect(opcoesDeArrasto(false)).toMatchObject({
       animation: 340,
       easing: 'cubic-bezier(.55,.05,.35,1)',
       forceFallback: true,
@@ -12,6 +17,25 @@ describe('opcoesDeArrasto', () => {
       ghostClass: 'ramon-drag-vaga',
       draggable: '.ramon-drag-item',
     });
+  });
+
+  it('pegar o cartão desliga a seleção de texto do body; soltar religa', () => {
+    const sel = document.createElement('p');
+    sel.textContent = 'texto de outro cartão';
+    document.body.appendChild(sel);
+    window.getSelection().selectAllChildren(sel);
+    const o = opcoesDeArrasto(false);
+    o.onChoose();
+    expect(document.body.style.userSelect).toBe('none');
+    expect(window.getSelection().toString()).toBe('');
+    o.onUnchoose();
+    expect(document.body.style.userSelect).toBe('');
+    sel.remove();
+  });
+
+  it('semSelecaoNoArrasto(false) não mexe na seleção do usuário', () => {
+    semSelecaoNoArrasto(false);
+    expect(document.body.style.userSelect).toBe('');
   });
 
   it('com movimento reduzido o reflow é 0', () => {

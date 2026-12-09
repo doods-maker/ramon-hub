@@ -758,15 +758,20 @@ describe('KanbanBoard.vue', () => {
       ).toBe('2 filtros ativos');
     });
 
-    it('o Filtros abre e fecha o painel (aria-expanded) e o chip de período abre', async () => {
+    // Eduardo 08/12: o "Qualquer data" abria a barra e não fechava mais.
+    it('o Filtros e o chip de período abrem e fecham o painel (aria-expanded)', async () => {
       const { wrapper } = montarComEstado({});
       const toggle = wrapper.find('[data-testid="filters-toggle"]');
       expect(toggle.attributes('aria-expanded')).toBe('false');
       await toggle.trigger('click');
       expect(toggle.attributes('aria-expanded')).toBe('true');
       await toggle.trigger('click');
-      await wrapper.find('[data-testid="period-chip"]').trigger('click');
+      const chip = wrapper.find('[data-testid="period-chip"]');
+      await chip.trigger('click');
       expect(toggle.attributes('aria-expanded')).toBe('true');
+      expect(chip.attributes('aria-expanded')).toBe('true');
+      await chip.trigger('click');
+      expect(toggle.attributes('aria-expanded')).toBe('false');
     });
 
     it('chip de período: "Qualquer data", "Desde 05/11" e "05/11 a 20/11"', () => {
