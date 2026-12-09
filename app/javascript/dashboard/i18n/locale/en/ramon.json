@@ -1544,7 +1544,6 @@
       },
       "NAV_LABEL": "Lead panel sections",
       "HISTORY_IN_FICHA": "Full history in the file",
-      "SIMULADOR_BACK": "Back to panel",
       "SECAO": {
         "ATENDIMENTO": "Service",
         "CASO": "Case"
@@ -2560,9 +2559,7 @@
         "MENU_TITLE": "Snooze · Mark as pending"
       },
       "PAINEL": {
-        "ABRIR_LEAD": "Open lead panel",
         "TITULO_LEAD": "Lead panel",
-        "ABRIR_CLIENTE": "Open client panel",
         "TITULO_CLIENTE": "Client panel"
       }
     },

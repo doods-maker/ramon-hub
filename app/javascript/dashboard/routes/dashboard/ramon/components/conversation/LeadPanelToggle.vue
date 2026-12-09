@@ -1,54 +1,37 @@
 <script setup>
-import { computed, nextTick } from 'vue';
-import { useUISettings } from 'dashboard/composables/useUISettings';
-import { ICONE_CABECALHO } from '../../helpers/ui';
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { usePainelLead } from '../../composables/usePainelLead';
+import { ICONE_CABECALHO, ABERTO_SECUNDARIO } from '../../helpers/ui';
 
-defineProps({
+const props = defineProps({
   // caixa do escritório: o painel se chama "do cliente"
   escritorio: { type: Boolean, default: false },
 });
 
 defineOptions({ name: 'LeadPanelToggle' });
 
-const { uiSettings, updateUISettings } = useUISettings();
-
-const isOpen = computed(() =>
-  Boolean(uiSettings.value.is_contact_sidebar_open)
+// Fica sempre no topo e alterna: abre e fecha o painel (o X do painel continua).
+const { aberto, alternar } = usePainelLead();
+const { t } = useI18n();
+const rotulo = computed(() =>
+  t(
+    props.escritorio
+      ? 'RAMON.CABECALHO.PAINEL.TITULO_CLIENTE'
+      : 'RAMON.CABECALHO.PAINEL.TITULO_LEAD'
+  )
 );
-
-// Só abre: com o painel aberto quem fecha é o X da barra do painel, que leva o
-// foco (este botão some ao abrir).
-const abrir = async () => {
-  updateUISettings({
-    is_contact_sidebar_open: true,
-    is_copilot_panel_open: false,
-  });
-  await nextTick();
-  document.querySelector('[data-testid="lead-panel-close"]')?.focus();
-};
 </script>
 
 <template>
   <button
-    v-if="!isOpen"
     type="button"
     data-testid="lead-panel-toggle"
-    :class="ICONE_CABECALHO"
-    :aria-label="
-      $t(
-        escritorio
-          ? 'RAMON.CABECALHO.PAINEL.ABRIR_CLIENTE'
-          : 'RAMON.CABECALHO.PAINEL.ABRIR_LEAD'
-      )
-    "
-    :title="
-      $t(
-        escritorio
-          ? 'RAMON.CABECALHO.PAINEL.TITULO_CLIENTE'
-          : 'RAMON.CABECALHO.PAINEL.TITULO_LEAD'
-      )
-    "
-    @click="abrir"
+    :class="[ICONE_CABECALHO, aberto && `${ABERTO_SECUNDARIO} text-n-slate-12`]"
+    :aria-pressed="aberto"
+    :aria-label="rotulo"
+    :title="rotulo"
+    @click="alternar"
   >
     <span class="i-lucide-panel-right size-4" />
   </button>

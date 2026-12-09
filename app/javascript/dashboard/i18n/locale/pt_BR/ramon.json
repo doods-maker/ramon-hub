@@ -1535,7 +1535,6 @@
       },
       "NAV_LABEL": "Seções do painel do lead",
       "HISTORY_IN_FICHA": "Histórico completo na ficha",
-      "SIMULADOR_BACK": "Voltar ao painel",
       "SECAO": {
         "ATENDIMENTO": "Atendimento",
         "CASO": "Caso"
@@ -2551,9 +2550,7 @@
         "MENU_TITLE": "Adiar · Marcar como pendente"
       },
       "PAINEL": {
-        "ABRIR_LEAD": "Abrir painel do lead",
         "TITULO_LEAD": "Painel do lead",
-        "ABRIR_CLIENTE": "Abrir painel do cliente",
         "TITULO_CLIENTE": "Painel do cliente"
       }
     },

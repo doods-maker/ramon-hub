@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted } from 'vue';
-import { onKeyStroke, onClickOutside } from '@vueuse/core';
+import { onClickOutside } from '@vueuse/core';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -33,7 +34,6 @@ import LeadHistory from '../conversation/LeadHistory.vue';
 import LeadIaExecucoes from './LeadIaExecucoes.vue';
 import LeadSugerirResposta from '../conversation/LeadSugerirResposta.vue';
 import LeadPlaybook from '../conversation/LeadPlaybook.vue';
-import LeadSimulador from '../conversation/LeadSimulador.vue';
 import DocChecklist from './DocChecklist.vue';
 import ArquivosRecebidos from './ArquivosRecebidos.vue';
 import QualificacaoViva from './QualificacaoViva.vue';
@@ -654,37 +654,21 @@ const shownTab = computed(() => {
   return activeTab.value;
 });
 
-// Simular abre largo por cima da conversa (não cabe nos 400px do painel);
-// a aba de baixo não muda, então fechar devolve o painel como estava.
-const simuladorAberto = ref(false);
-const navAtivo = computed(() =>
-  simuladorAberto.value ? 'simulador' : shownTab.value
-);
+// Calculadora fora do painel (decisão do Eduardo 08/12: quebrava a página):
+// o ícone e a linha "última simulação" levam à tela de Cálculos do lead.
+const router = useRouter();
+const abrirCalculos = () => {
+  router.push({
+    name: 'ramon_calculos_lead',
+    params: { leadId: props.lead.id },
+  });
+  emit('navigate');
+};
 const onNav = id => {
   if (!NAV.value.find(item => item.id === id)?.disponivel) return;
-  if (id === 'simulador') simuladorAberto.value = true;
+  if (id === 'simulador') abrirCalculos();
   else setTab(id);
 };
-// No document (antes do window): o Esc fecha só o Simulador, sem chegar à
-// gaveta do Kanban, que também fecha no Esc (onKeyStroke no window). Com o
-// foco num campo o Esc não fecha: o que foi digitado no form se perderia.
-const CAMPOS = ['INPUT', 'SELECT', 'TEXTAREA'];
-onKeyStroke(
-  'Escape',
-  e => {
-    if (!simuladorAberto.value) return;
-    e.stopPropagation();
-    if (CAMPOS.includes(e.target?.tagName)) return;
-    simuladorAberto.value = false;
-  },
-  { target: document }
-);
-watch(
-  () => props.lead?.id,
-  () => {
-    simuladorAberto.value = false;
-  }
-);
 const dossieRoute = computed(() => ({
   name: 'ramon_lead_dossie',
   params: { leadId: props.lead.id },
@@ -789,13 +773,13 @@ const discard = async () => {
         type="button"
         :aria-label="nomeAba(item)"
         :aria-disabled="item.disponivel ? undefined : 'true'"
-        :aria-current="navAtivo === item.id ? 'page' : undefined"
+        :aria-current="shownTab === item.id ? 'page' : undefined"
         :data-testid="`lead-nav-${item.id}`"
         :class="[
           NAV_ICONE,
           !item.disponivel
             ? NAV_ICONE_FORA
-            : navAtivo === item.id
+            : shownTab === item.id
               ? NAV_ICONE_ATIVO
               : NAV_ICONE_INATIVO,
         ]"
@@ -1399,7 +1383,7 @@ const discard = async () => {
             type="button"
             data-testid="panel-ultima-simulacao"
             class="block w-full p-0 mt-1.5 text-left text-xs text-n-slate-11 hover:text-n-slate-12"
-            @click="simuladorAberto = true"
+            @click="abrirCalculos"
           >
             {{ $t('RAMON.LEAD_PANEL.ANDAMENTO.LAST_SIM') }}
             <template v-for="(parte, i) in ultimaSimPartes" :key="i">
@@ -1582,36 +1566,5 @@ const discard = async () => {
         @complete-data="onCompleteData"
       />
     </div>
-
-    <!-- Simular largo, ancorado à direita, por cima da conversa -->
-    <Teleport to="body">
-      <div
-        v-if="simuladorAberto"
-        data-testid="lead-simulador-largo"
-        role="dialog"
-        :aria-label="$t('RAMON.LEAD_PANEL.TABS.SIMULADOR')"
-        class="fixed inset-y-0 right-0 z-50 flex flex-col w-[min(760px,92vw)] bg-n-solid-2 border-l border-n-weak shadow-xl"
-      >
-        <div
-          class="flex items-center gap-2 shrink-0 px-3 py-2 border-b border-n-weak"
-        >
-          <Button
-            data-testid="lead-simulador-voltar"
-            sm
-            ghost
-            slate
-            icon="i-lucide-arrow-left"
-            :label="$t('RAMON.LEAD_PANEL.SIMULADOR_BACK')"
-            @click="simuladorAberto = false"
-          />
-          <span class="truncate text-sm font-semibold text-n-slate-12">
-            {{ lead.name }}
-          </span>
-        </div>
-        <div class="flex-1 min-h-0 overflow-y-auto p-4">
-          <LeadSimulador :lead="lead" :ultima-simulacao="ultimaSim" />
-        </div>
-      </div>
-    </Teleport>
   </div>
 </template>
