@@ -5,7 +5,11 @@ import FloatingVue from 'floating-vue';
 
 // jsdom tem HTMLDialogElement sem showModal/close: o mínimo para a Janela do
 // kit. O Esc nativo não existe aqui; o teste dispara o evento `cancel`.
-const dialogo = window.HTMLDialogElement?.prototype;
+// Specs com ambiente node não têm window: o polyfill só entra no jsdom.
+const dialogo =
+  typeof window !== 'undefined' && typeof HTMLDialogElement !== 'undefined'
+    ? HTMLDialogElement.prototype
+    : null;
 if (dialogo && !dialogo.showModal) {
   dialogo.showModal = function showModal() {
     this.setAttribute('open', '');

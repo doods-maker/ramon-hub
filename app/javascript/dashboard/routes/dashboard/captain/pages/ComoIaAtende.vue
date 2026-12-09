@@ -338,6 +338,8 @@ const responderSaida = sair => {
 };
 onBeforeRouteLeave(() => {
   if (indoTestar || !nMudancas.value) return true;
+  // Outra navegação com a janela aberta: a anterior fica onde está.
+  respostaSaida.value?.(false);
   return new Promise(resolve => {
     respostaSaida.value = resolve;
   });

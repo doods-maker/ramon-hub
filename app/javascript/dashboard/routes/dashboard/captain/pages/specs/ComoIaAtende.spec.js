@@ -523,7 +523,10 @@ describe('Como a IA atende', () => {
     expect(confirmar).not.toHaveBeenCalled();
     expect(retomarTela()).toBeNull();
 
+    // segunda navegação com a janela aberta: a primeira fica (false)
+    const primeira = guard();
     const sair = guard();
+    await expect(primeira).resolves.toBe(false);
     await flushPromises();
     await clicar(wrapper, 'confirm-modal-confirm');
     await expect(sair).resolves.toBe(true);

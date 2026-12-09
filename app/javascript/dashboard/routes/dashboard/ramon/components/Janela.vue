@@ -1,9 +1,30 @@
+<script>
+// Pilha das Janelas abertas. Enquanto houver uma, o Esc é parado no window em
+// captura: não chega às escutas de Esc da ficha do lead, da gaveta, do dock ou
+// da barra de lote, nem quando o foco caiu no body (botão que ficou
+// desabilitado). Parar a propagação não cancela o Esc nativo: o navegador
+// ainda dispara `cancel` só no <dialog> de cima.
+const pilha = [];
+const pararEsc = evento => {
+  if (evento.key === 'Escape') evento.stopPropagation();
+};
+const empilhar = el => {
+  if (!pilha.length) window.addEventListener('keydown', pararEsc, true);
+  pilha.push(el);
+};
+const desempilhar = el => {
+  const i = pilha.indexOf(el);
+  if (i === -1) return;
+  pilha.splice(i, 1);
+  if (!pilha.length) window.removeEventListener('keydown', pararEsc, true);
+};
+</script>
+
 <script setup>
 // Janela do kit (Padrões Astryx, "Janela e ficha lateral"): <dialog> nativo
 // aberto com showModal(). O navegador dá a camada de cima, o fundo inerte e o
 // foco preso. Quem usa controla a vida da janela com v-if.
-// - Esc fecha só esta janela: emite `cancel` e o keydown não sobe para as
-//   escutas de Esc da ficha do lead, da gaveta, do dock ou da barra de lote.
+// - Esc fecha só esta janela (emite `cancel`); as escutas de baixo não ouvem.
 // - Clicar fora não fecha.
 // - Foco: vai para o título ao abrir (quem usa pode mudar no seu onMounted) e
 //   volta ao elemento de origem ao fechar.
@@ -23,12 +44,14 @@ let saindo = false;
 
 onMounted(() => {
   origem = document.activeElement;
+  empilhar(dialogo.value);
   dialogo.value.showModal();
   tituloEl.value.focus();
 });
 
 onBeforeUnmount(() => {
   saindo = true;
+  desempilhar(dialogo.value);
   if (dialogo.value?.open) dialogo.value.close();
   if (origem?.isConnected) origem.focus?.();
 });
@@ -60,7 +83,6 @@ const aoFechar = async () => {
     class="text-n-slate-12 backdrop:bg-modal-backdrop-light dark:backdrop:bg-modal-backdrop-dark"
     @cancel="aoCancelar"
     @close="aoFechar"
-    @keydown.esc.stop
   >
     <h3
       :id="tituloId"

@@ -94,9 +94,43 @@ describe('ConfirmModal (janela nativa do kit)', () => {
 
   it('clicar fora (no fundo) não fecha', async () => {
     const w = montar();
-    await w.find('dialog').trigger('click');
+    // o clique no ::backdrop chega com o próprio <dialog> como alvo
+    const dialogo = w.find('dialog');
+    await dialogo.trigger('click');
     expect(w.emitted('cancel')).toBeFalsy();
+    expect(dialogo.element.hasAttribute('open')).toBe(true);
+    expect(w.find('dialog').exists()).toBe(true);
     w.unmount();
+  });
+
+  it('Esc com o foco caído no body (botão ficou desabilitado) não chega à ficha', () => {
+    const fichaFechou = vi.fn();
+    window.addEventListener('keydown', fichaFechou);
+    const w = montar();
+    document.activeElement.blur();
+    expect(document.activeElement).toBe(document.body);
+    document.body.dispatchEvent(esc());
+    expect(fichaFechou).not.toHaveBeenCalled();
+
+    w.unmount();
+    document.body.dispatchEvent(esc());
+    expect(fichaFechou).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', fichaFechou);
+  });
+
+  it('janelas empilhadas: fechar a de cima mantém o Esc preso até a última sair', () => {
+    const fichaFechou = vi.fn();
+    window.addEventListener('keydown', fichaFechou);
+    const baixo = montar();
+    const cima = montar({ title: 'Outra', confirmLabel: 'Fazer' });
+    cima.unmount();
+    document.body.dispatchEvent(esc());
+    expect(fichaFechou).not.toHaveBeenCalled();
+
+    baixo.unmount();
+    document.body.dispatchEvent(esc());
+    expect(fichaFechou).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', fichaFechou);
   });
 
   it('ao fechar, o foco volta ao botão de origem', async () => {

@@ -135,6 +135,8 @@ const responderSaida = sair => {
 };
 onBeforeRouteLeave(() => {
   if (estado.value === 'parado') return true;
+  // Outra navegação com a janela aberta: a anterior fica onde está.
+  respostaSaida.value?.(false);
   return new Promise(resolve => {
     respostaSaida.value = resolve;
   });

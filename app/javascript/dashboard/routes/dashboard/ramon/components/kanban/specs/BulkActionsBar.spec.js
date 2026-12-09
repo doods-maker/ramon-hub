@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils';
 import BulkActionsBar from '../BulkActionsBar.vue';
 import LostReasonModal from '../LostReasonModal.vue';
 import ConfirmModal from '../../ConfirmModal.vue';
@@ -42,7 +42,7 @@ const stubStore = {
   dispatch,
 };
 
-const mountBar = () =>
+const mountBar = (store = stubStore) =>
   mount(BulkActionsBar, {
     global: {
       mocks: { $t: k => k },
@@ -50,26 +50,17 @@ const mountBar = () =>
       plugins: [
         {
           install: app => {
-            app.config.globalProperties.$store = stubStore;
+            app.config.globalProperties.$store = store;
           },
         },
       ],
     },
   });
 
+enableAutoUnmount(afterEach);
+
 describe('BulkActionsBar', () => {
   beforeEach(() => dispatch.mockClear());
-
-  // Primeiro de propósito: o onKeyStroke dos testes anteriores não sai no
-  // unmount aqui no jsdom e responderia o Esc por cima.
-  it('Esc com a ficha de um lead aberta fecha a ficha e não perde o lote', () => {
-    stubStore.getters['leads/getSelectedLead'] = { id: 10 };
-    const wrapper = mountBar();
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(dispatch).not.toHaveBeenCalledWith('leads/clearSelection');
-    wrapper.unmount();
-    delete stubStore.getters['leads/getSelectedLead'];
-  });
 
   it('mostra a contagem de selecionados', () => {
     const wrapper = mountBar();
@@ -358,5 +349,18 @@ describe('BulkActionsBar', () => {
     await wrapper.find('[data-testid="bulk-stage-option"]').trigger('click');
     await flushPromises();
     expect(useAlert).toHaveBeenCalledWith('RAMON.KANBAN.BULK.QUEUED');
+  });
+
+  it('Esc com a ficha de um lead aberta fecha a ficha e não perde o lote', () => {
+    // store e dispatch próprios: no vitest o onKeyStroke (vueuse 12 com outra
+    // cópia do Vue) não sai no unmount, e as barras dos testes anteriores
+    // ainda ouvem o Esc pelo stubStore.
+    const dispatchProprio = vi.fn().mockResolvedValue();
+    mountBar({
+      getters: { ...stubStore.getters, 'leads/getSelectedLead': { id: 10 } },
+      dispatch: dispatchProprio,
+    });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(dispatchProprio).not.toHaveBeenCalledWith('leads/clearSelection');
   });
 });

@@ -71,6 +71,20 @@ describe('ReuniaoRecorder', () => {
     confirmSpy.mockRestore();
   });
 
+  it('segunda navegação com a janela aberta: a primeira fica (resolve false)', async () => {
+    const wrapper = mount(ReuniaoRecorder);
+    const guard = onBeforeRouteLeave.mock.calls[0][0];
+    await wrapper.find('[data-testid="recorder-start"]').trigger('click');
+    const primeira = guard();
+    const segunda = guard();
+    await expect(primeira).resolves.toBe(false);
+    await wrapper.vm.$nextTick();
+    await wrapper
+      .find('[data-testid="confirm-modal-confirm"]')
+      .trigger('click');
+    await expect(segunda).resolves.toBe(true);
+  });
+
   it('"Descartar" pergunta antes; "Manter gravação" segue gravando', async () => {
     const wrapper = mount(ReuniaoRecorder);
     await wrapper.find('[data-testid="recorder-start"]').trigger('click');
