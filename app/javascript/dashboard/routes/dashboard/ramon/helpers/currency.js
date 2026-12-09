@@ -17,8 +17,9 @@ export const brlCompact = value =>
 
 // pt-BR: com vírgula, pontos são milhar ("1.234,56" → 1234.56); sem vírgula,
 // pontos em grupos de 3 também são milhar ("1.500" → 1500, nunca R$ 1,50);
-// fora disso, número JS padrão ("1234.56" → 1234.56).
-const SO_MILHAR = /^\d{1,3}(\.\d{3})+$/;
+// fora disso, número JS padrão ("1234.56" → 1234.56). Campo de valor não
+// aceita negativo: "-1.500" é inválido (null), como texto qualquer.
+const SO_MILHAR = /^[1-9]\d{0,2}(\.\d{3})+$/;
 export const parseBrlInput = raw => {
   if (raw === null || raw === undefined) return null;
   const cleaned = String(raw).replace(/[R$\s ]/g, '');
@@ -28,7 +29,17 @@ export const parseBrlInput = raw => {
     normalized = cleaned.replace(/\./g, '').replace(',', '.');
   else if (SO_MILHAR.test(cleaned)) normalized = cleaned.replace(/\./g, '');
   const number = Number(normalized);
-  return Number.isNaN(number) ? null : number;
+  return Number.isNaN(number) || number < 0 ? null : number;
+};
+
+// Campo preenchido que não é valor: o campo mostra o erro e trava o envio.
+export const valorInvalido = raw =>
+  String(raw ?? '').trim() !== '' && parseBrlInput(raw) === null;
+
+// Valor para o motor de cálculos, em texto ("1.500,00" → "1500"); vazio → ''.
+export const valorTexto = raw => {
+  const number = parseBrlInput(raw);
+  return number === null ? '' : String(number);
 };
 
 // "R$ 7.200": sem centavos, para o valor do cartão do Funil.

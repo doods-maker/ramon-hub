@@ -2,6 +2,11 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LeadsAPI from 'dashboard/api/leads';
+import {
+  parseBrlInput,
+  valorInvalido,
+  valorTexto,
+} from '../../helpers/currency';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import {
@@ -57,14 +62,14 @@ const brl = new Intl.NumberFormat('pt-BR', {
 });
 const money = value => brl.format(Number(value || 0));
 
-// "1518", "1518.50" ou "1518,50" — nunca "1.518" (milhar) que vira 1000x menor.
-const decimalValido = v => /^\d+([.,]\d{1,2})?$/.test(v);
+// percentual: "20" ou "20,5"
 const normDecimal = v => String(v).replace(',', '.');
 
+// Valor inválido trava o cálculo e aparece no campo, nunca some do envio.
 const canCalcular = computed(
   () =>
-    decimalValido(form.value.rmi) &&
-    Number(normDecimal(form.value.rmi)) > 0 &&
+    parseBrlInput(form.value.rmi) > 0 &&
+    !abatimentos.value.some(a => valorInvalido(a.valor)) &&
     Boolean(form.value.dib)
 );
 
@@ -90,16 +95,16 @@ const DATAS = [
 const payload = () => {
   const f = form.value;
   const p = {
-    rmi: normDecimal(f.rmi),
+    rmi: valorTexto(f.rmi),
     dib: f.dib,
     no_piso: f.no_piso,
     regime_pos_ec136: f.regime_pos_ec136,
     abatimentos: abatimentos.value
-      .filter(a => a.ano && a.mes && a.valor && decimalValido(a.valor))
+      .filter(a => a.ano && a.mes && a.valor)
       .map(a => ({
         ano: Number(a.ano),
         mes: Number(a.mes),
-        valor: normDecimal(a.valor),
+        valor: valorTexto(a.valor),
       })),
   };
   DATAS.forEach(k => {
@@ -192,8 +197,15 @@ const baixarPdf = async () => {
           inputmode="decimal"
           data-testid="liq-rmi"
           class="font-mono"
-          :class="[CAMPO]"
+          :class="[CAMPO, { '!outline-n-ruby-8': valorInvalido(form.rmi) }]"
         />
+        <span
+          v-if="valorInvalido(form.rmi)"
+          data-testid="liq-rmi-erro"
+          class="text-xs text-n-ruby-11"
+        >
+          {{ $t('RAMON.FUNIL.WON.INVALID') }}
+        </span>
       </label>
       <label :class="ROTULO">
         {{ $t('RAMON.LIQUIDACAO.DIB') }}
@@ -347,8 +359,15 @@ const baixarPdf = async () => {
               inputmode="decimal"
               :data-testid="`liq-abatimento-valor-${i}`"
               class="font-mono"
-              :class="[CAMPO]"
+              :class="[CAMPO, { '!outline-n-ruby-8': valorInvalido(a.valor) }]"
             />
+            <span
+              v-if="valorInvalido(a.valor)"
+              :data-testid="`liq-abatimento-erro-${i}`"
+              class="text-xs text-n-ruby-11"
+            >
+              {{ $t('RAMON.FUNIL.WON.INVALID') }}
+            </span>
           </label>
           <Button
             link

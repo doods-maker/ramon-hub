@@ -184,12 +184,13 @@ const serie = computed(() => linha.value?.volume?.serie ?? []);
 const maxSerie = computed(() => Math.max(1, ...serie.value.map(p => p.n)));
 const alturaBarra = n =>
   `${Math.max(4, Math.round((n / maxSerie.value) * 100))}%`;
-// média por dia útil já corrido (SDR): só os dias seg–sex até hoje.
+// média por dia útil já fechado (SDR): seg–sex antes de hoje, no dia de SP.
+// Sem nenhum dia fechado (1º dia útil do período), a média fica vazia.
 const mediaDiaUtil = computed(() => {
   const hoje = hojeBr();
   const dias = serie.value.filter(p => {
     const dia = new Date(`${p.inicio}T12:00:00`).getDay();
-    return p.inicio <= hoje && dia !== 0 && dia !== 6;
+    return p.inicio < hoje && dia !== 0 && dia !== 6;
   });
   if (!dias.length) return null;
   const total = dias.reduce((soma, p) => soma + p.n, 0);
@@ -202,10 +203,10 @@ const volumeLinha = computed(() => {
   const total = t('RAMON.PAINEL_TIME.VOLUME.TOTAL', {
     n: linha.value?.volume?.total ?? 0,
   });
-  if (papel.value !== 'sdr' || !mediaDiaUtil.value) return total;
-  const media = t('RAMON.PAINEL_TIME.VOLUME.MEDIA', {
-    media: mediaDiaUtil.value,
-  });
+  if (papel.value !== 'sdr') return total;
+  const media = mediaDiaUtil.value
+    ? t('RAMON.PAINEL_TIME.VOLUME.MEDIA', { media: mediaDiaUtil.value })
+    : t('RAMON.PAINEL_TIME.VOLUME.SEM_MEDIA');
   return `${total} · ${media}`;
 });
 

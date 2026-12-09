@@ -2760,7 +2760,8 @@
         "sdr": "Leads received per day",
         "closer": "Contracts per week",
         "TOTAL": "{n} in the period",
-        "MEDIA": "average {media}/business day"
+        "MEDIA": "average {media}/business day",
+        "SEM_MEDIA": "no average until the first business day closes"
       },
       "NOTA": "How to read: green = within the plan target, amber = close, red = act on it. Business hours: Mon–Fri, 8:30–12:00 and 13:30–18:00. A deadline still running (7 days, 24h, 48h) only counts once it is over or already met.",
       "VAZIO": "Nobody in the {papel} team yet — the team comes from Settings → Teams.",

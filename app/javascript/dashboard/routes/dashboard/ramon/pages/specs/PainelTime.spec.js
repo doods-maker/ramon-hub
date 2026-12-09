@@ -171,7 +171,20 @@ describe('PainelTime.vue', () => {
     };
     const wrapper = await montar(resposta({ time }));
     vi.useRealTimers();
-    expect(wrapper.text()).toContain('RAMON.PAINEL_TIME.VOLUME.MEDIA 5');
+    // Só o dia útil já fechado (terça, 4) entra: hoje (6) e amanhã (0) ficam fora.
+    expect(wrapper.text()).toContain('RAMON.PAINEL_TIME.VOLUME.MEDIA 4');
+  });
+
+  it('SDR: no 1º dia útil do período a média aparece como vazia, por extenso', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T15:00:00Z'));
+    const time = linha(null, null, 71);
+    time.volume = { total: 3, serie: [{ inicio: '2026-12-01', n: 3 }] };
+    const wrapper = await montar(resposta({ time }));
+    vi.useRealTimers();
+    const texto = wrapper.find('[data-testid="painel-volume-total"]').text();
+    expect(texto).toContain('RAMON.PAINEL_TIME.VOLUME.SEM_MEDIA');
+    expect(texto).not.toContain('RAMON.PAINEL_TIME.VOLUME.MEDIA ');
   });
 
   it('time vazio mostra o aviso', async () => {

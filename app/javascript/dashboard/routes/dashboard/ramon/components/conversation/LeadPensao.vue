@@ -1,7 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LeadsAPI from 'dashboard/api/leads';
+import { valorInvalido, valorTexto } from '../../helpers/currency';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import {
@@ -58,9 +59,10 @@ const brl = new Intl.NumberFormat('pt-BR', {
 const money = value => brl.format(Number(value || 0));
 const dataBr = iso => (iso ? iso.split('-').reverse().join('/') : '');
 
-// "1518", "1518.50" ou "1518,50" — nunca input number pra dinheiro (lição #95).
-const decimalValido = v => /^\d+([.,]\d{1,2})?$/.test(v);
-const normDecimal = v => String(v).replace(',', '.');
+// Texto, nunca input number pra dinheiro (lição #95): lido pelo parseBrlInput.
+const valorBeneficioInvalido = computed(() =>
+  valorInvalido(valorBeneficioObito.value)
+);
 
 const adicionarDependente = () =>
   dependentes.value.push({
@@ -98,9 +100,8 @@ const payload = () => {
     decisoes: decisoesPreenchidas(),
     segurado_nome: props.seguradoNome || undefined,
   };
-  if (valorBeneficioObito.value && decimalValido(valorBeneficioObito.value)) {
-    p.valor_beneficio_obito = normDecimal(valorBeneficioObito.value);
-  }
+  const valor = valorTexto(valorBeneficioObito.value);
+  if (valor) p.valor_beneficio_obito = valor;
   return p;
 };
 
@@ -174,8 +175,15 @@ const isCessaDict = v => v !== null && typeof v === 'object';
           inputmode="decimal"
           data-testid="pensao-valor-beneficio"
           class="font-mono"
-          :class="[CAMPO]"
+          :class="[CAMPO, { '!outline-n-ruby-8': valorBeneficioInvalido }]"
         />
+        <span
+          v-if="valorBeneficioInvalido"
+          data-testid="pensao-valor-beneficio-erro"
+          class="text-xs text-n-ruby-11"
+        >
+          {{ $t('RAMON.FUNIL.WON.INVALID') }}
+        </span>
       </label>
     </div>
 
@@ -260,7 +268,9 @@ const isCessaDict = v => v !== null && typeof v === 'object';
 
     <Button
       data-testid="pensao-calcular"
-      :disabled="!dataObito || !dependentes.length || isLoading"
+      :disabled="
+        !dataObito || !dependentes.length || valorBeneficioInvalido || isLoading
+      "
       sm
       class="self-start"
       :label="

@@ -2751,7 +2751,8 @@
         "sdr": "Leads recebidos por dia",
         "closer": "Contratos por semana",
         "TOTAL": "{n} no período",
-        "MEDIA": "média {media}/dia útil"
+        "MEDIA": "média {media}/dia útil",
+        "SEM_MEDIA": "sem média até fechar o 1º dia útil"
       },
       "NOTA": "Como ler: filete verde = dentro da meta do plano, âmbar = perto, vermelho = cobrar. Horário comercial: seg–sex, 8h30–12h e 13h30–18h. Prazo ainda correndo (7 dias, 24h, 48h) só conta quando venceu ou já foi cumprido.",
       "VAZIO": "Ninguém no time {papel} ainda — o time vem de Configurações → Times.",
