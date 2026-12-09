@@ -83,12 +83,12 @@ class Ramon::FacebookPublisher
     enviar(uri, req)
   end
 
-  # true quando publicou; nil quando o processamento falhou (cai pro vídeo comum).
+  # video_id quando publicou; nil quando o processamento falhou (cai pro vídeo comum).
   def aguardar(video_id)
     limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + PRAZO_VIDEO
     loop do
       status = get(video_id, fields: 'status')['status'] || {}
-      return true if status.dig('publishing_phase', 'status') == 'complete'
+      return video_id if status.dig('publishing_phase', 'status') == 'complete'
       return if falhou?(status)
       raise Erro, "Vídeo #{video_id} não ficou pronto a tempo" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= limite
 
