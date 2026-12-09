@@ -149,6 +149,23 @@ const tentarDeNovo = () =>
     () => RamonConteudoAPI.tentarDeNovo(peca.value.id, conferido.value)
   );
 
+const fb = computed(() => peca.value?.facebook);
+const fbTravado = computed(
+  () =>
+    !props.podeEditar ||
+    ocupado.value ||
+    ['publicando', 'publicado'].includes(fb.value?.status)
+);
+const fbTentar = () =>
+  pedirConfirmacao(
+    {
+      titulo: t('RAMON.CONTEUDO.FACEBOOK.CONFIRMAR_TENTAR'),
+      mensagem: t('RAMON.CONTEUDO.FACEBOOK.CONFIRMAR_TENTAR_MSG'),
+      rotulo: t('RAMON.CONTEUDO.FACEBOOK.TENTAR'),
+    },
+    () => RamonConteudoAPI.facebookTentar(peca.value.id)
+  );
+
 // Miniatura do story: horário se agendado, senão o status (pra conferir o BD2).
 const statusDoStory = computed(() => {
   const story = peca.value?.story;
@@ -597,6 +614,76 @@ watch(
         {{ t('RAMON.CONTEUDO.VER_NO_INSTAGRAM') }}
       </a>
     </template>
+    <div
+      v-if="fb && peca.status !== 'reprovado'"
+      data-testid="peca-facebook"
+      :class="SECAO"
+      class="flex flex-col gap-2 text-sm text-n-slate-12"
+    >
+      <label class="flex items-center gap-2">
+        <input
+          type="checkbox"
+          data-testid="fb-caixinha"
+          :checked="fb.ativo"
+          :disabled="fbTravado"
+          @change="
+            agir(() =>
+              RamonConteudoAPI.facebook(peca.id, $event.target.checked)
+            )
+          "
+        />
+        {{ t('RAMON.CONTEUDO.FACEBOOK.TAMBEM') }}
+      </label>
+      <p
+        v-if="!fb.conectado"
+        data-testid="fb-nao-conectado"
+        :class="[AVISO, TOM.amber]"
+      >
+        {{ t('RAMON.CONTEUDO.FACEBOOK.NAO_CONECTADO') }}
+      </p>
+      <p
+        v-if="fb.status === 'publicando'"
+        data-testid="fb-publicando"
+        :class="[AVISO, TOM.blue]"
+      >
+        {{ t('RAMON.CONTEUDO.FACEBOOK.PUBLICANDO') }}
+      </p>
+      <p
+        v-else-if="fb.status === 'publicado'"
+        data-testid="fb-no-ar"
+        class="flex items-center gap-2"
+      >
+        {{ t('RAMON.CONTEUDO.FACEBOOK.NO_AR') }}
+        <a
+          v-if="fb.permalink"
+          :href="fb.permalink"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-n-blue-11 underline"
+        >
+          {{ t('RAMON.CONTEUDO.FACEBOOK.VER_POST') }}
+        </a>
+      </p>
+      <div
+        v-else-if="fb.status === 'falhou'"
+        data-testid="fb-falhou"
+        class="flex flex-col items-start gap-2"
+      >
+        <p :class="[AVISO, TOM.ruby]">
+          {{ t('RAMON.CONTEUDO.FACEBOOK.FALHOU', { erro: fb.erro }) }}
+        </p>
+        <Button
+          v-if="podeEditar"
+          data-testid="fb-tentar"
+          sm
+          slate
+          faded
+          :label="t('RAMON.CONTEUDO.FACEBOOK.TENTAR')"
+          :disabled="ocupado"
+          @click="fbTentar"
+        />
+      </div>
+    </div>
     <div
       v-if="
         peca.blog_url || peca.blog_pedido_em || (podeEditar && peca.pode_blog)

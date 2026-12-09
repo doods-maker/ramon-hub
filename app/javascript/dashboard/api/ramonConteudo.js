@@ -56,6 +56,14 @@ class RamonConteudoAPI extends ApiClient {
     return axios.delete(`${this.url}/${id}/pedir_blog`);
   }
 
+  facebook(id, ativo) {
+    return axios.patch(`${this.url}/${id}/facebook`, { ativo });
+  }
+
+  facebookTentar(id) {
+    return axios.post(`${this.url}/${id}/facebook_tentar`);
+  }
+
   notas(id) {
     return axios.get(`${this.url}/${id}/notas`);
   }

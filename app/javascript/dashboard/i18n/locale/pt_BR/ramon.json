@@ -1169,6 +1169,17 @@
       "CANCELAR": "Cancelar agendamento",
       "TENTAR_DE_NOVO": "Tentar de novo",
       "VER_NO_INSTAGRAM": "Ver no Instagram",
+      "FACEBOOK": {
+        "TAMBEM": "Também no Facebook",
+        "NAO_CONECTADO": "Facebook não conectado — nada vai para lá até colar a Página no Super Admin.",
+        "PUBLICANDO": "Facebook: publicando…",
+        "NO_AR": "Facebook: no ar",
+        "VER_POST": "ver post",
+        "FALHOU": "Facebook falhou: {erro}",
+        "TENTAR": "Tentar de novo no Facebook",
+        "CONFIRMAR_TENTAR": "Tentar de novo no Facebook?",
+        "CONFIRMAR_TENTAR_MSG": "Confira na Página se o post não está lá antes — se estiver, sai em dobro."
+      },
       "BLOG": {
         "PEDIR": "Virar post de blog",
         "PEDIDO": "Blog pedido",

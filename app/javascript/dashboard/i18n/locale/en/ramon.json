@@ -1178,6 +1178,17 @@
       "CANCELAR": "Cancel schedule",
       "TENTAR_DE_NOVO": "Try again",
       "VER_NO_INSTAGRAM": "View on Instagram",
+      "FACEBOOK": {
+        "TAMBEM": "Also on Facebook",
+        "NAO_CONECTADO": "Facebook not connected — nothing goes there until the Page is pasted in Super Admin.",
+        "PUBLICANDO": "Facebook: publishing…",
+        "NO_AR": "Facebook: live",
+        "VER_POST": "view post",
+        "FALHOU": "Facebook failed: {erro}",
+        "TENTAR": "Retry on Facebook",
+        "CONFIRMAR_TENTAR": "Retry on Facebook?",
+        "CONFIRMAR_TENTAR_MSG": "Check the Page first to see whether the post is already there — if it is, it will be posted twice."
+      },
       "BLOG": {
         "PEDIR": "Turn into blog post",
         "PEDIDO": "Blog post requested",
