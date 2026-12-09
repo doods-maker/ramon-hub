@@ -69,7 +69,11 @@
         "atendimento": "Customer service (assistants)",
         "copiloto": "Copilot and hub functions",
         "documentos": "Generated FAQs (documents and conversations)",
-        "agente": "{'@'}claude agent"
+        "agente": "{'@'}claude agent",
+        "editor": "Reply editor",
+        "label_suggestion": "Label suggestion",
+        "audio_transcription": "Audio transcription",
+        "help_center_search": "Help center search"
       },
       "DESCRICOES": {
         "atendimento": "The agent that answers on WhatsApp, the Test screen and the Copilot panel in the conversation.",

@@ -274,7 +274,10 @@ const suspender = c => {
 // ⋯ da linha (CL-17): senha nova, reativar, suspender e excluir saem da vista.
 // Cada item abre a mesma janela de confirmação, com o foco no Cancelar.
 const menuDe = ref(null); // id do cliente com o ⋯ aberto
-const podeNovaSenha = c =>
+// botão ⋯ de cada linha: a janela e o Esc devolvem o foco a ele (o menu some).
+const botoesMais = {};
+// Acesso ativo que quem está logado gere: senha nova e suspender.
+const gereAcessoAtivo = c =>
   permissoes.value.gerir_acesso && !!c.convidado_em && !c.suspenso_em;
 const podeReativar = c =>
   permissoes.value.gerir_acesso && !!c.convidado_em && !!c.suspenso_em;
@@ -284,11 +287,15 @@ const temMenu = c =>
 const fecharMenu = id => {
   if (menuDe.value === id) menuDe.value = null;
 };
-const doMenu = (acao, c) => {
+// O item abre a janela de confirmação; ela volta o foco ao ⋯ da linha ao fechar.
+const escolherNoMenu = (acao, c) => {
   menuDe.value = null;
   acao(c);
+  if (confirmacao.value) confirmacao.value.origem = botoesMais[c.id];
 };
 onKeyStroke('Escape', () => {
+  if (menuDe.value === null) return;
+  botoesMais[menuDe.value]?.focus();
   menuDe.value = null;
 });
 
@@ -717,6 +724,7 @@ onMounted(async () => {
                   @keydown="navegarMenu"
                 >
                   <button
+                    :ref="el => (botoesMais[c.id] = el)"
                     type="button"
                     data-testid="portal-mais"
                     aria-haspopup="menu"
@@ -743,12 +751,12 @@ onMounted(async () => {
                     :class="MENU_FLUTUANTE"
                   >
                     <button
-                      v-if="podeNovaSenha(c)"
+                      v-if="gereAcessoAtivo(c)"
                       type="button"
                       role="menuitem"
                       data-testid="portal-nova-senha"
                       :class="ITEM_MENU"
-                      @click="doMenu(reenviar, c)"
+                      @click="escolherNoMenu(reenviar, c)"
                     >
                       {{ t('RAMON.PORTAL_CLIENTES.REINVITE') }}
                     </button>
@@ -758,17 +766,17 @@ onMounted(async () => {
                       role="menuitem"
                       data-testid="portal-reativar"
                       :class="ITEM_MENU"
-                      @click="doMenu(reativar, c)"
+                      @click="escolherNoMenu(reativar, c)"
                     >
                       {{ t('RAMON.PORTAL_CLIENTES.REACTIVATE') }}
                     </button>
                     <button
-                      v-if="podeNovaSenha(c)"
+                      v-if="gereAcessoAtivo(c)"
                       type="button"
                       role="menuitem"
                       data-testid="portal-suspender"
                       :class="ITEM_PERIGO"
-                      @click="doMenu(suspender, c)"
+                      @click="escolherNoMenu(suspender, c)"
                     >
                       {{ t('RAMON.PORTAL_CLIENTES.SUSPEND') }}
                     </button>
@@ -778,7 +786,7 @@ onMounted(async () => {
                       role="menuitem"
                       data-testid="portal-excluir"
                       :class="ITEM_PERIGO"
-                      @click="doMenu(excluir, c)"
+                      @click="escolherNoMenu(excluir, c)"
                     >
                       {{ t('RAMON.PORTAL_CLIENTES.DELETE') }}
                     </button>
@@ -822,6 +830,7 @@ onMounted(async () => {
       :message="confirmacao.message"
       :confirm-label="confirmacao.confirmLabel"
       :confirm-color="confirmacao.confirmColor"
+      :origem="confirmacao.origem"
       @confirm="confirmar"
       @cancel="confirmacao = null"
     />

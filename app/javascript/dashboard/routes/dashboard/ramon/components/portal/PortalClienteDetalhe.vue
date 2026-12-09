@@ -2,7 +2,7 @@
 // Detalhe de um cliente do Painel do Cliente (lado do escritório): e-mail,
 // recado por processo, documento pra assinatura e envios. Seções (SECAO),
 // nunca cartão dentro do cartão da lista.
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import PortalClientesAPI from 'dashboard/api/portalClientes';
@@ -12,6 +12,7 @@ import {
   AVISO,
   CAMPO,
   CHIP,
+  CITACAO,
   ROTULO,
   SECAO,
   SELECT,
@@ -40,11 +41,13 @@ const emailTravado = computed(
 );
 const aviso = ref('');
 const templateId = ref(null);
-const nomeDocumento = ref('Procuração');
+// O valor é o mesmo de sempre ("Procuração"); só saiu do código para o i18n.
+const nomeDocumento = ref(t('RAMON.PORTAL_CLIENTES.DOC_NAME_DEFAULT'));
 const enviandoAssinatura = ref(false);
+const botaoAssinatura = ref(null);
 // Sai para o cliente: a janela mostra modelo, nome e destinatário antes do ZapSign.
 const confirmandoAssinatura = ref(false);
-const nomeDoModelo = computed(
+const nomeDoModeloZapsign = computed(
   () => props.templates.find(tpl => tpl.token === templateId.value)?.name ?? ''
 );
 const destinatario = computed(() =>
@@ -88,6 +91,9 @@ const enviarAssinatura = async () => {
     erro(e);
   } finally {
     enviandoAssinatura.value = false;
+    // o botão ficou desabilitado no envio e perdeu o foco: devolve a ele
+    await nextTick();
+    botaoAssinatura.value?.$el?.focus();
   }
 };
 
@@ -310,6 +316,7 @@ const dataHora = iso =>
           />
         </label>
         <Button
+          ref="botaoAssinatura"
           data-testid="assinatura-enviar"
           sm
           faded
@@ -427,12 +434,13 @@ const dataHora = iso =>
     >
       <dl
         data-testid="assinatura-resumo"
-        class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm"
+        :class="CITACAO"
+        class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1"
       >
         <dt class="text-n-slate-11">
           {{ t('RAMON.PORTAL_CLIENTES.TEMPLATE') }}
         </dt>
-        <dd class="m-0 text-n-slate-12">{{ nomeDoModelo }}</dd>
+        <dd class="m-0 text-n-slate-12">{{ nomeDoModeloZapsign }}</dd>
         <dt class="text-n-slate-11">
           {{ t('RAMON.PORTAL_CLIENTES.DOC_NAME') }}
         </dt>

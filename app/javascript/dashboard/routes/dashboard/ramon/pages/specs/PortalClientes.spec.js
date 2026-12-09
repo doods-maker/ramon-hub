@@ -31,6 +31,12 @@ const CLIENTE = {
   envios_count: 0,
 };
 
+// Desmonta tudo no fim de cada teste: janela esquecida aberta prende o Esc dos próximos.
+const montados = [];
+afterEach(() => {
+  montados.splice(0).forEach(w => w.unmount());
+  document.body.innerHTML = '';
+});
 const montar = async (
   clientes = [],
   permissoes = { gerir_acesso: true, excluir: false }
@@ -50,6 +56,7 @@ const montar = async (
     },
     attachTo: document.body,
   });
+  montados.push(w);
   await flushPromises();
   return w;
 };
@@ -172,6 +179,7 @@ describe('Painel do cliente: ações perigosas no ⋯ (CL-17, CL-19)', () => {
     const excluir = w.find('[data-testid="portal-excluir"]');
     expect(excluir.attributes('role')).toBe('menuitem');
     expect(excluir.text()).toBe('RAMON.PORTAL_CLIENTES.DELETE');
+    expect(excluir.classes().join(' ')).toContain('ramon-perigo');
     await excluir.trigger('click');
     const janela = w.findComponent(ConfirmModal);
     expect(janela.props('confirmColor')).toBe('ruby');
@@ -179,6 +187,27 @@ describe('Painel do cliente: ações perigosas no ⋯ (CL-17, CL-19)', () => {
     expect(document.activeElement).toBe(
       w.find('[data-testid="confirm-modal-cancel"]').element
     );
+  });
+
+  it('fechar a janela aberta pelo ⋯ devolve o foco ao ⋯', async () => {
+    const w = await montar([CONVIDADO], TODAS);
+    const mais = w.find('[data-testid="portal-mais"]');
+    await mais.trigger('click');
+    await w.find('[data-testid="portal-excluir"]').trigger('click');
+    await w.find('[data-testid="confirm-modal-cancel"]').trigger('click');
+    expect(w.find('dialog').exists()).toBe(false);
+    expect(document.activeElement).toBe(mais.element);
+  });
+
+  it('Esc fecha o ⋯ e devolve o foco a ele', async () => {
+    const w = await montar([CONVIDADO], TODAS);
+    const mais = w.find('[data-testid="portal-mais"]');
+    await mais.trigger('click');
+    w.find('[data-testid="portal-excluir"]').element.focus();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(w.find('[data-testid="portal-menu"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(mais.element);
   });
 
   it('sem nenhuma ação de acesso, a linha não tem ⋯', async () => {

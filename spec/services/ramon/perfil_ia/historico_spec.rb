@@ -123,6 +123,14 @@ RSpec.describe Ramon::PerfilIa::Historico do
       expect(account.reload.captain_models).to eq('assistant' => 'deepseek-chat', 'copilot' => 'gpt-4.1')
     end
 
+    it 'modelos: se a função já foi trocada de novo depois da linha, recusa sem mexer em nada', :aggregate_failures do
+      audit = auditar({ 'captain_models' => { 'assistant' => 'deepseek-chat' } }, { 'captain_models' => { 'assistant' => 'claude-haiku-4-5' } })
+      account.update!(captain_models: { 'assistant' => 'gpt-4.1-mini' })
+
+      expect { historico.desfazer!(audit.id, 'modelos') }.to raise_error(described_class::Conflito, /trocado de novo/)
+      expect(account.reload.captain_models).to eq('assistant' => 'gpt-4.1-mini')
+    end
+
     it 'linha de outra conta ou fora do tipo ia = não encontrada; alvo que não mudou ou valor que não vale mais = recusa',
        :aggregate_failures do
       de_fora = auditar(antes, depois, create(:account))

@@ -13,6 +13,7 @@ import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
 import { mensagemErro } from '../helpers/erro';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
+import ConfirmModal from '../components/ConfirmModal.vue';
 import {
   CAMPO,
   CARTAO,
@@ -28,6 +29,7 @@ import {
   fraseDoRegistro,
   linhaCsv,
   mudancasDaIa,
+  modelosQueVoltam,
   mudancasDoRegistro,
   paraCsv,
   quandoSp,
@@ -142,7 +144,14 @@ const exportarCsv = async () => {
 
 // Desfazer (linha da IA): regrava o valor de antes só naquele alvo — vira outra linha do registro.
 const desfazendo = ref(false);
+// Desfazer troca de modelo muda a IA de novo: confirma antes, dizendo o que volta.
+const desfazendoModelo = ref(null); // registro esperando o confirmar
 const desfazer = async (registro, alvo) => {
+  if (alvo === 'modelos' && desfazendoModelo.value !== registro) {
+    desfazendoModelo.value = registro;
+    return;
+  }
+  desfazendoModelo.value = null;
   desfazendo.value = true;
   try {
     await RamonIaAtendimentoAPI.desfazer(registro.id, alvo);
@@ -408,5 +417,18 @@ onMounted(carregar);
         </footer>
       </section>
     </div>
+    <ConfirmModal
+      v-if="desfazendoModelo"
+      :title="t('RAMON.REGISTRO.IA.DESFAZER_MODELO_TITULO')"
+      :message="
+        t('RAMON.REGISTRO.IA.DESFAZER_MODELO_TEXTO', {
+          modelos: modelosQueVoltam(desfazendoModelo, t),
+        })
+      "
+      :confirm-label="t('RAMON.REGISTRO.IA.DESFAZER_MODELO_BOTAO')"
+      confirm-color="blue"
+      @confirm="desfazer(desfazendoModelo, 'modelos')"
+      @cancel="desfazendoModelo = null"
+    />
   </div>
 </template>

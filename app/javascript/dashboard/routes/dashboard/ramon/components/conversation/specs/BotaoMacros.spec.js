@@ -211,6 +211,28 @@ describe('BotaoMacros', () => {
     expect(w.find('[data-testid="macros-menu"]').exists()).toBe(false);
   });
 
+  it('enquanto roda, a linha da macro mostra o carregando no lugar do raio', async () => {
+    let soltar;
+    const execute = vi.fn(
+      () =>
+        new Promise(r => {
+          soltar = r;
+        })
+    );
+    const { w } = montar({ execute });
+    await abrir(w);
+    await linhas(w)[2].trigger('click');
+    await nextTick();
+    expect(linhas(w)[2].find('[data-testid="macro-rodando"]').exists()).toBe(
+      true
+    );
+    expect(linhas(w)[0].find('[data-testid="macro-rodando"]').exists()).toBe(
+      false
+    );
+    soltar({});
+    await flushPromises();
+  });
+
   it('Cancelar na confirmação não manda nada e mantém o menu', async () => {
     const { w, exec } = montar();
     await abrir(w);

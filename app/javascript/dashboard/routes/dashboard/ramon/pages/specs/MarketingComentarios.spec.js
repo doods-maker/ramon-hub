@@ -113,6 +113,10 @@ describe('MarketingComentarios', () => {
     );
     expect(w.find('dialog').exists()).toBe(false);
     expect(w.find('[data-testid="resposta"]').text()).toBe('Já te chamo!');
+    // a caixa fechou: o foco volta às ações do comentário, não cai no body
+    expect(document.activeElement).toBe(
+      primeiro(w).find('[data-testid="abrir-direct"]').element
+    );
   });
 
   it('Direct: confirmação diz o destino; Cancelar não manda nada e mantém o texto', async () => {
@@ -122,12 +126,33 @@ describe('MarketingComentarios', () => {
     await primeiro(w).find('[data-testid="enviar"]').trigger('click');
     expect(w.find('dialog').text()).toContain(`${C}.CONFIRMA_DIRECT_TEXTO`);
     expect(confirmar(w).text()).toBe(`${C}.ENVIAR_DIRECT`);
-    await w.find('[data-testid="confirm-modal-cancel"]').trigger('click');
+    const cancelar = w.find('[data-testid="confirm-modal-cancel"]');
+    expect(document.activeElement).toBe(cancelar.element);
+    await cancelar.trigger('click');
     await flushPromises();
     expect(RamonIgComentariosAPI.direct).not.toHaveBeenCalled();
     expect(primeiro(w).find('[data-testid="texto"]').element.value).toBe(
       'Oi, te chamei'
     );
+  });
+
+  it('antes da resposta não diz "Nenhum comentário" nem "0 sem resposta"', async () => {
+    let soltar;
+    RamonIgComentariosAPI.listar.mockReturnValue(
+      new Promise(r => {
+        soltar = r;
+      })
+    );
+    const w = mount(MarketingComentarios, {
+      global: { stubs: { RamonPageHeader: true }, mocks: { $t: k => k } },
+    });
+    await flushPromises();
+    expect(w.text()).not.toContain(`${C}.VAZIO`);
+    expect(w.find('[data-testid="contador"]').exists()).toBe(false);
+    soltar(resposta({ comentarios: [], sem_resposta: 0 }));
+    await flushPromises();
+    expect(w.text()).toContain(`${C}.VAZIO`);
+    expect(w.find('[data-testid="contador"]').exists()).toBe(true);
   });
 
   it('apagar regra pede confirmação antes', async () => {

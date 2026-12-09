@@ -1,7 +1,7 @@
 <script setup>
 // Comentários do Instagram: responder em público, mandar no Direct, esconder, e as
 // regras de resposta automática no Direct (só disparam com a chave geral ligada).
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -14,6 +14,7 @@ import {
   CAMPO,
   CARTAO,
   CHIP,
+  CITACAO,
   ROTULO,
   TEXTAREA,
   TOM,
@@ -31,8 +32,28 @@ const dmAuto = ref(false);
 const conectado = ref(true);
 const regras = ref([]);
 const hasError = ref(false);
+// "Nenhum comentário" e o contador só depois da 1ª resposta (nunca um falso 0).
+const carregado = ref(false);
 // Caixa fechada até escolher o destino: id do comentário -> 'publica' | 'direct'.
-const modo = ref({});
+const destino = ref({});
+// Tudo o que muda com o destino: rótulo da caixa e do botão, a janela e a API.
+const P = 'RAMON.MARKETING.COMENTARIOS';
+const DESTINOS = {
+  publica: {
+    rotulo: `${P}.RESPOSTA_PUBLICA`,
+    botao: `${P}.PUBLICAR`,
+    titulo: `${P}.CONFIRMA_PUBLICA_TITULO`,
+    texto: `${P}.CONFIRMA_PUBLICA_TEXTO`,
+    api: 'responder', // chamado na API (usa this.url)
+  },
+  direct: {
+    rotulo: `${P}.MENSAGEM_DIRECT`,
+    botao: `${P}.ENVIAR_DIRECT`,
+    titulo: `${P}.CONFIRMA_DIRECT_TITULO`,
+    texto: `${P}.CONFIRMA_DIRECT_TEXTO`,
+    api: 'direct',
+  },
+};
 // Texto por comentário E destino: o que foi escrito para o Direct não vira resposta pública.
 const textos = ref({}); // "id:destino" -> texto digitado
 const enviando = ref({}); // id -> true enquanto uma ação roda
@@ -47,13 +68,13 @@ const quando = iso =>
         timeStyle: 'short',
       })
     : '';
-const chave = c => `${c.id}:${modo.value[c.id]}`;
+const chave = c => `${c.id}:${destino.value[c.id]}`;
 const texto = c => (textos.value[chave(c)] || '').trim();
-const abrirCaixa = (c, destino) => {
-  modo.value = { ...modo.value, [c.id]: destino };
+const abrirCaixa = (c, d) => {
+  destino.value = { ...destino.value, [c.id]: d };
 };
 const fecharCaixa = c => {
-  modo.value = { ...modo.value, [c.id]: null };
+  destino.value = { ...destino.value, [c.id]: null };
 };
 const livre = c => !!texto(c) && !enviando.value[c.id];
 
@@ -69,6 +90,7 @@ const carregar = async () => {
     dmAuto.value = !!data.dm_auto;
     conectado.value = !!data.conectado;
     regras.value = data.regras;
+    carregado.value = true;
   } catch {
     if (!vale()) return;
     hasError.value = true;
@@ -85,7 +107,7 @@ const atualizarContador = async () => {
   }
 };
 
-// Troca o comentário pelo JSON devolvido e atualiza o contador.
+// Troca o comentário pelo JSON devolvido e atualiza o contador. Devolve se deu certo.
 const agir = async (c, acao, limpar) => {
   enviando.value = { ...enviando.value, [c.id]: true };
   try {
@@ -96,8 +118,10 @@ const agir = async (c, acao, limpar) => {
       fecharCaixa(c);
     }
     atualizarContador();
+    return true;
   } catch (e) {
     useAlert(mensagemErro(e, t('RAMON.MARKETING.COMENTARIOS.ERRO_ACAO')));
+    return false;
   } finally {
     enviando.value = { ...enviando.value, [c.id]: false };
   }
@@ -105,26 +129,32 @@ const agir = async (c, acao, limpar) => {
 // Sai para o público ou para a pessoa: confirma mostrando o texto e o destino.
 const aConfirmar = ref(null); // { c, destino, texto }
 const pedirEnvio = c => {
-  aConfirmar.value = { c, destino: modo.value[c.id], texto: texto(c) };
+  aConfirmar.value = { c, destino: destino.value[c.id], texto: texto(c) };
 };
-// Método da API por destino (chamado nela: usa this.url).
-const ENVIO = { publica: 'responder', direct: 'direct' };
-const enviar = () => {
-  const { c, destino, texto: conteudo } = aConfirmar.value;
+// O botão de origem fica desabilitado no envio e some quando a caixa fecha:
+// o foco volta às ações do comentário (deu certo) ou ao campo (falhou).
+const focarNoComentario = async (c, seletor) => {
+  await nextTick();
+  document.querySelector(`[data-comentario="${c.id}"] ${seletor}`)?.focus();
+};
+const enviar = async () => {
+  const { c, destino: d, texto: conteudo } = aConfirmar.value;
   aConfirmar.value = null;
-  agir(
+  const ok = await agir(
     c,
-    () => RamonIgComentariosAPI[ENVIO[destino]](c.id, conteudo),
-    `${c.id}:${destino}`
+    () => RamonIgComentariosAPI[DESTINOS[d].api](c.id, conteudo),
+    `${c.id}:${d}`
   );
+  focarNoComentario(c, ok ? '[data-testid="acoes"] button' : 'textarea');
 };
 const esconder = c =>
   agir(c, () => RamonIgComentariosAPI.esconder(c.id, !c.escondido));
 
-const rodarRegra = async acao => {
+const rodarRegra = async (acao, aoFalhar) => {
   try {
     await acao();
   } catch (e) {
+    aoFalhar?.();
     useAlert(mensagemErro(e, t('RAMON.MARKETING.COMENTARIOS.REGRAS.ERRO')));
   }
 };
@@ -138,17 +168,18 @@ const adicionarRegra = () =>
     novaRegra.value = { palavra: '', texto: '' };
   });
 // Recusou: a caixinha volta ao que o servidor tem (o :checked não repinta sozinho).
-const alternarRegra = async (r, evento) => {
-  try {
-    const { data } = await RamonIgComentariosAPI.atualizarRegra(r.id, {
-      ativa: !r.ativa,
-    });
-    regras.value = regras.value.map(x => (x.id === r.id ? data : x));
-  } catch (e) {
-    evento.target.checked = r.ativa;
-    useAlert(mensagemErro(e, t('RAMON.MARKETING.COMENTARIOS.REGRAS.ERRO')));
-  }
-};
+const alternarRegra = (r, evento) =>
+  rodarRegra(
+    async () => {
+      const { data } = await RamonIgComentariosAPI.atualizarRegra(r.id, {
+        ativa: !r.ativa,
+      });
+      regras.value = regras.value.map(x => (x.id === r.id ? data : x));
+    },
+    () => {
+      evento.target.checked = r.ativa;
+    }
+  );
 // Apagar leva junto o texto aprovado da DM: confirma antes.
 const apagando = ref(null);
 const apagarRegra = () => {
@@ -189,6 +220,7 @@ onMounted(carregar);
 
     <div class="flex flex-wrap items-center gap-3">
       <span
+        v-if="carregado"
         data-testid="contador"
         :class="[CHIP, semResposta ? TOM.amber : TOM.slate]"
       >
@@ -212,13 +244,14 @@ onMounted(carregar);
       />
     </div>
 
-    <p v-if="!comentarios.length" class="text-sm text-n-slate-10">
+    <p v-if="carregado && !comentarios.length" class="text-sm text-n-slate-10">
       {{ t('RAMON.MARKETING.COMENTARIOS.VAZIO') }}
     </p>
     <article
       v-for="c in comentarios"
       :key="c.id"
       data-testid="comentario"
+      :data-comentario="c.id"
       :class="CARTAO"
       class="flex gap-3"
     >
@@ -268,7 +301,7 @@ onMounted(carregar);
           {{ c.dm_texto }}
         </p>
         <div
-          v-if="!modo[c.id]"
+          v-if="!destino[c.id]"
           class="flex flex-wrap items-center gap-2"
           data-testid="acoes"
         >
@@ -308,11 +341,7 @@ onMounted(carregar);
         </div>
         <div v-else class="flex flex-col gap-2" data-testid="caixa">
           <label :class="ROTULO" data-testid="rotulo-texto">
-            {{
-              modo[c.id] === 'publica'
-                ? t('RAMON.MARKETING.COMENTARIOS.RESPOSTA_PUBLICA')
-                : t('RAMON.MARKETING.COMENTARIOS.MENSAGEM_DIRECT')
-            }}
+            {{ t(DESTINOS[destino[c.id]].rotulo) }}
             <textarea
               v-model="textos[chave(c)]"
               data-testid="texto"
@@ -320,21 +349,19 @@ onMounted(carregar);
               :class="TEXTAREA"
             />
           </label>
-          <p v-if="modo[c.id] === 'direct'" class="text-xs text-n-slate-10">
+          <p v-if="destino[c.id] === 'direct'" class="text-xs text-n-slate-10">
             {{ t('RAMON.MARKETING.COMENTARIOS.DICA_DIRECT') }}
           </p>
           <div class="flex flex-wrap items-center gap-2">
+            <!-- secundário: o primário da tela é o da janela de confirmação -->
             <Button
               data-testid="enviar"
-              blue
+              faded
+              slate
               sm
               :disabled="!livre(c)"
               :is-loading="!!enviando[c.id]"
-              :label="
-                modo[c.id] === 'publica'
-                  ? t('RAMON.MARKETING.COMENTARIOS.PUBLICAR')
-                  : t('RAMON.MARKETING.COMENTARIOS.ENVIAR_DIRECT')
-              "
+              :label="t(DESTINOS[destino[c.id]].botao)"
               @click="pedirEnvio(c)"
             />
             <Button
@@ -422,33 +449,16 @@ onMounted(carregar);
 
     <ConfirmModal
       v-if="aConfirmar"
-      :title="
-        aConfirmar.destino === 'publica'
-          ? t('RAMON.MARKETING.COMENTARIOS.CONFIRMA_PUBLICA_TITULO')
-          : t('RAMON.MARKETING.COMENTARIOS.CONFIRMA_DIRECT_TITULO')
-      "
+      :title="t(DESTINOS[aConfirmar.destino].titulo)"
       :message="
-        aConfirmar.destino === 'publica'
-          ? t('RAMON.MARKETING.COMENTARIOS.CONFIRMA_PUBLICA_TEXTO', {
-              autor: arroba(aConfirmar.c),
-            })
-          : t('RAMON.MARKETING.COMENTARIOS.CONFIRMA_DIRECT_TEXTO', {
-              autor: arroba(aConfirmar.c),
-            })
+        t(DESTINOS[aConfirmar.destino].texto, { autor: arroba(aConfirmar.c) })
       "
-      :confirm-label="
-        aConfirmar.destino === 'publica'
-          ? t('RAMON.MARKETING.COMENTARIOS.PUBLICAR')
-          : t('RAMON.MARKETING.COMENTARIOS.ENVIAR_DIRECT')
-      "
+      :confirm-label="t(DESTINOS[aConfirmar.destino].botao)"
       confirm-color="blue"
       @confirm="enviar"
       @cancel="aConfirmar = null"
     >
-      <p
-        data-testid="confirma-texto"
-        class="whitespace-pre-line border-s-2 border-n-weak ps-3 text-sm text-n-slate-12"
-      >
+      <p data-testid="confirma-texto" :class="CITACAO">
         {{ aConfirmar.texto }}
       </p>
     </ConfirmModal>

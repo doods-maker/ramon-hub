@@ -22,6 +22,8 @@ class Api::V1::Accounts::RamonIaAtendimentoController < Api::V1::Accounts::BaseC
   def desfazer
     Ramon::PerfilIa::Historico.new(Current.account).desfazer!(params.require(:audit_id), params.require(:alvo).to_s)
     head :no_content
+  rescue Ramon::PerfilIa::Historico::Conflito => e
+    render json: { error: e.message }, status: :conflict
   rescue ArgumentError => e
     render json: { error: e.message }, status: :unprocessable_entity
   end

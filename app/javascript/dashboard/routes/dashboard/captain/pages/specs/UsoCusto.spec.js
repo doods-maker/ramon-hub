@@ -192,6 +192,9 @@ describe('Uso e custo da IA', () => {
     );
     const confirmar = wrapper.find('[data-testid="confirm-modal-confirm"]');
     expect(confirmar.text()).toBe('Change model');
+    expect(document.activeElement).toBe(
+      wrapper.find('[data-testid="confirm-modal-cancel"]').element
+    );
     await confirmar.trigger('click');
     await flushPromises();
 

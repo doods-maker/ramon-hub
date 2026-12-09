@@ -32,23 +32,27 @@ export const haJanelaAberta = () => pilha.length > 0;
 //   evento `cancel`.
 // - Clicar fora não fecha.
 // - Foco: vai para o título ao abrir (quem usa pode mudar no seu onMounted) e
-//   volta ao elemento de origem ao fechar.
+//   volta ao elemento de origem ao fechar. Aberta de um menu que some junto
+//   (o ⋯ da linha), quem usa passa `origem` (o gatilho) para o foco ter onde voltar.
+//   Pela ConfirmModal, `origem` passa como atributo.
 import { ref, nextTick, onMounted, onBeforeUnmount, useId } from 'vue';
 import { JANELA, TITULO_JANELA } from '../helpers/ui';
 
-defineProps({
+const props = defineProps({
   titulo: { type: String, required: true },
+  // Elemento que recebe o foco ao fechar; sem ele, o que tinha o foco ao abrir.
+  origem: { type: null, default: null },
 });
 const emit = defineEmits(['cancel']);
 
 const dialogo = ref(null);
 const tituloEl = ref(null);
 const tituloId = useId();
-let origem = null;
+let voltarPara = null;
 let saindo = false;
 
 onMounted(() => {
-  origem = document.activeElement;
+  voltarPara = props.origem ?? document.activeElement;
   empilhar(dialogo.value);
   dialogo.value.showModal();
   tituloEl.value.focus();
@@ -58,7 +62,7 @@ onBeforeUnmount(() => {
   saindo = true;
   desempilhar(dialogo.value);
   if (dialogo.value?.open) dialogo.value.close();
-  if (origem?.isConnected) origem.focus?.();
+  if (voltarPara?.isConnected) voltarPara.focus?.();
 });
 
 // Esc: quem usa decide (ex.: não descartar o texto digitado). Se o navegador

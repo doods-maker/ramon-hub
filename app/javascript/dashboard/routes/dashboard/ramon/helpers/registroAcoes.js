@@ -336,6 +336,17 @@ export const mudancasDaIa = (r, t) => {
   return [...grupos.values()];
 };
 
+// Desfazer uma troca de modelo muda a IA: a janela diz o que volta
+// ("Atendimento (assistentes): deepseek-chat"); vazio = padrão do servidor.
+export const modelosQueVoltam = (r, t) =>
+  (r.ia || [])
+    .filter(m => m.alvo === 'modelos')
+    .map(
+      m =>
+        `${t(`IA_USO.ESCOLHA.FUNCOES.${m.acao_ou_etapa}`)}: ${m.de || t('IA_USO.ESCOLHA.PADRAO')}`
+    )
+    .join(', ');
+
 export const quemFez = (r, t) => r.quem?.nome || t(`${P}.AUTOMACAO`);
 
 // Para onde a linha leva: o dossiê do lead ou a Linha da Vida do contato.

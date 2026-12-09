@@ -69,7 +69,11 @@
         "atendimento": "Atendimento (assistentes)",
         "copiloto": "Copiloto e funções do hub",
         "documentos": "FAQs geradas (documentos e conversas)",
-        "agente": "Agente {'@'}claude"
+        "agente": "Agente {'@'}claude",
+        "editor": "Editor de respostas",
+        "label_suggestion": "Sugestão de etiquetas",
+        "audio_transcription": "Transcrição de áudio",
+        "help_center_search": "Busca na central de ajuda"
       },
       "DESCRICOES": {
         "atendimento": "O agente que responde no WhatsApp, o Testar e o painel do Copiloto na conversa.",

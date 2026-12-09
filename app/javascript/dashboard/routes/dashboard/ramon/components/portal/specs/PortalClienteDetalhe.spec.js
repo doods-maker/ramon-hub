@@ -58,12 +58,23 @@ describe('Painel do cliente: Enviar pra assinatura (CL-09)', () => {
 
     await confirmar.trigger('click');
     await flushPromises();
+    // o botão ficou desabilitado no envio: ao terminar, o foco volta a ele
+    expect(document.activeElement).toBe(
+      w.find('[data-testid="assinatura-enviar"]').element
+    );
     expect(PortalClientesAPI.assinatura).toHaveBeenCalledTimes(1);
     expect(PortalClientesAPI.assinatura).toHaveBeenCalledWith(
       7,
       expect.objectContaining({ template_id: 'tpl-1', nome: 'Procuração' })
     );
     expect(w.find('dialog').exists()).toBe(false);
+  });
+
+  it('o nome padrão do documento vem do i18n', () => {
+    const w = montar();
+    expect(w.find('[data-testid="assinatura-nome"]').element.value).toBe(
+      'RAMON.PORTAL_CLIENTES.DOC_NAME_DEFAULT'
+    );
   });
 
   it('Cancelar na confirmação não manda nada', async () => {

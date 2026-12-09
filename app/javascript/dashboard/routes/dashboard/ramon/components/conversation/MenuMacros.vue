@@ -16,6 +16,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 import {
   BUSCA_MENU,
+  CITACAO,
   ITEM_POP_ALTO,
   TEXTO_META,
   TEXTO_UI,
@@ -86,12 +87,13 @@ const oQueSai = macro =>
       });
     });
 
-const rodando = ref(false);
+// id da macro rodando: a linha dela mostra o carregando; as outras esperam.
+const rodando = ref(null);
 // Macro que fala com o cliente esperando o "Enviar ao cliente".
 const aConfirmar = ref(null);
 const executar = async macro => {
   if (rodando.value) return;
-  rodando.value = true;
+  rodando.value = macro.id;
   try {
     await store.dispatch('macros/execute', {
       macroId: macro.id,
@@ -104,7 +106,7 @@ const executar = async macro => {
   } catch (e) {
     useAlert(t('MACROS.ERROR'));
   } finally {
-    rodando.value = false;
+    rodando.value = null;
   }
 };
 
@@ -172,7 +174,15 @@ onMounted(() => {
         :class="ITEM_POP_ALTO"
         @click="escolher(m)"
       >
-        <span class="i-lucide-zap mt-0.5 size-4 shrink-0 text-n-slate-10" />
+        <Spinner
+          v-if="rodando === m.id"
+          data-testid="macro-rodando"
+          class="mt-0.5 size-4 shrink-0 text-n-slate-10"
+        />
+        <span
+          v-else
+          class="i-lucide-zap mt-0.5 size-4 shrink-0 text-n-slate-10"
+        />
         <span class="min-w-0 flex-1">
           <span
             data-testid="macro-nome"
@@ -216,7 +226,7 @@ onMounted(() => {
       :message="t('RAMON.CABECALHO.MACROS.CONFIRMAR_TEXTO')"
       :confirm-label="t('RAMON.CABECALHO.MACROS.ENVIAR')"
       confirm-color="blue"
-      :confirm-disabled="rodando"
+      :confirm-disabled="!!rodando"
       @confirm="executar(aConfirmar)"
       @cancel="aConfirmar = null"
     >
@@ -224,8 +234,7 @@ onMounted(() => {
         v-for="(texto, i) in oQueSai(aConfirmar)"
         :key="i"
         data-testid="macro-sai"
-        class="whitespace-pre-line border-s-2 border-n-weak ps-3 text-n-slate-12"
-        :class="TEXTO_UI"
+        :class="CITACAO"
       >
         {{ texto }}
       </p>

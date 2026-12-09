@@ -13,6 +13,8 @@ class Ramon::PerfilIa::Historico
   MODELOS = 'modelos'.freeze
   # feature do llm.yml → função da tela Uso e custo (a frase usa o nome da função)
   FUNCAO_DA_FEATURE = Ramon::LlmEscolha::FEATURES.invert.freeze
+  # Desfazer de uma troca de modelo que já foi trocada de novo depois (o controller responde 409).
+  class Conflito < StandardError; end
 
   def initialize(account)
     @account = account
@@ -144,23 +146,32 @@ class Ramon::PerfilIa::Historico
 
   # Modelo por função (Uso e custo → "Trocar modelo"); nil = padrão do servidor ('' gravado pela tela também é padrão).
   def modelos(antes, depois)
-    de, para = [antes, depois].map { |s| modelos_de(s) }
-    (de.keys | para.keys).filter_map do |feature|
-      next if de[feature] == para[feature]
-
-      { alvo: MODELOS, nome_alvo: nil, campo: 'modelo', acao_ou_etapa: FUNCAO_DA_FEATURE.fetch(feature, feature), de: de[feature],
-        para: para[feature] }
+    trocas_de_modelo(antes, depois).map do |troca|
+      { alvo: MODELOS, nome_alvo: nil, campo: 'modelo', acao_ou_etapa: funcao(troca[:feature]), de: troca[:de], para: troca[:para] }
     end
   end
 
-  # Só as funções trocadas nesta linha voltam; sem escolha antes, a função volta ao padrão. Modelo que saiu do llm.yml = recusa.
+  # Só as funções trocadas nesta linha voltam; sem escolha antes, a função volta ao padrão. Desfazer muda a IA de novo:
+  # se alguma função já foi trocada depois desta linha, recusa (Conflito → 409) sem mexer em nada. Modelo fora do llm.yml = recusa.
   def desfazer_modelos!(antes, depois)
-    de, para = [antes, depois].map { |s| modelos_de(s) }
-    mudadas = (de.keys | para.keys).reject { |k| de[k] == para[k] }
-    @account.update!(captain_models: Hash(@account.captain_models).except(*mudadas).merge(de.slice(*mudadas).compact))
+    trocas = trocas_de_modelo(antes, depois)
+    atual = modelos_de(Hash(@account.settings))
+    trocada = trocas.find { |troca| atual[troca[:feature]] != troca[:para] }
+    raise Conflito, "o modelo de #{funcao(trocada[:feature])} já foi trocado de novo depois desta linha: desfaça a troca mais nova" if trocada
+
+    voltam = trocas.to_h { |troca| [troca[:feature], troca[:de]] }
+    @account.update!(captain_models: Hash(@account.captain_models).except(*voltam.keys).merge(voltam.compact))
   rescue ActiveRecord::RecordInvalid => e
     raise ArgumentError, e.message
   end
+
+  # [{ feature:, de:, para: }] de cada função que mudou na linha.
+  def trocas_de_modelo(antes, depois)
+    de, para = [antes, depois].map { |s| modelos_de(s) }
+    (de.keys | para.keys).filter_map { |feature| { feature: feature, de: de[feature], para: para[feature] } if de[feature] != para[feature] }
+  end
+
+  def funcao(feature) = FUNCAO_DA_FEATURE.fetch(feature, feature)
 
   def modelos_de(settings) = settings[CHAVE_MODELOS].is_a?(Hash) ? settings[CHAVE_MODELOS].transform_values(&:presence) : {}
 end

@@ -117,6 +117,9 @@ export const TEXTO_CORPO = 'text-sm leading-[22px]'; // corpo da bolha
 export const TEXTO_TITULO = 'text-base leading-6 font-semibold';
 export const TEXTO_DESTAQUE =
   'text-2xl leading-8 font-semibold tracking-[-0.01em]';
+// "O que sai" dentro da janela de confirmação (texto da macro, resposta do
+// comentário, resumo do ZapSign): filete à esquerda, 13/20, quebra como digitado.
+export const CITACAO = `m-0 whitespace-pre-line border-s-2 border-n-weak ps-3 text-n-slate-12 ${TEXTO_UI}`;
 // Título de cartão do painel do lead (Resumo da IA, Documentos): 13/20 600.
 export const TITULO_CARTAO = `${TEXTO_UI} font-semibold text-n-slate-12`;
 
