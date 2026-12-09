@@ -168,6 +168,8 @@ export const FOCO_ANEL =
 
 // Link no meio do texto: cor e sublinhado (regra "Link com cor e sublinhado") + anel de foco. Depois de FOCO_ANEL.
 export const LINK = `rounded-sm text-n-blue-11 underline underline-offset-2 ${FOCO_ANEL}`;
+// Cartão que é link (Padrões Astryx, "Números": o cartão leva à tela): CARTAO + hover + anel de foco. Depois de FOCO_ANEL.
+export const CARTAO_LINK = `${CARTAO} flex h-full items-start gap-3 text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-1 ${FOCO_ANEL}`;
 
 // Aba da página da Intranet (declarada aqui por causa do FOCO_ANEL, acima).
 export const ABA_PAGINA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5 ${FOCO_ANEL}`;

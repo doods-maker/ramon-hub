@@ -22,6 +22,12 @@ class Ramon::PerfilIa::Historico
 
   def linhas = Audited.audit_class.where(auditable_type: 'Account', auditable_id: @account.id).where(SQL)
 
+  # O mesmo critério do SQL, para uma linha já carregada (o Registro separa ia de configuração da conta).
+  def ia?(audit)
+    antes, depois = settings(audit)
+    CHAVES.any? { |chave| antes[chave] != depois[chave] }
+  end
+
   # [{ alvo:, nome_alvo:, campo:, acao_ou_etapa:, de:, para: }] — campo: segue_padrao | base | marcador | permissao |
   # gatilho | limite | modelo. Permissão no valor efetivo (sozinha/rascunho/nunca); com troca de base, o que mudou por cima dela.
   def mudancas(audit)

@@ -229,7 +229,7 @@ onMounted(carregar);
             v-model="filtros.tipo"
             data-testid="registro-tipo"
             :class="SELECT"
-            class="w-36"
+            class="w-44"
           >
             <option value="">{{ t('RAMON.REGISTRO.TODOS') }}</option>
             <option v-for="tipo in TIPOS" :key="tipo" :value="tipo">

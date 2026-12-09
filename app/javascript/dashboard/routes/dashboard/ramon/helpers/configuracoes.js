@@ -1,0 +1,71 @@
+// Intranet → Configurações (GL-17, decisão 12 do Eduardo, 09/12/2026): um lugar só, com um
+// cartão por tela de configuração que JÁ existe. Nenhuma tela é reescrita: o cartão é um link
+// para a rota de sempre (nativa do Chatwoot ou nossa). `name` = rota; `assistente` = rota do
+// Captain com :assistantId (passa pelo resolvedor, como a aba do menu, via linkDaAba).
+// Fora de propósito: SLA, Papéis, Auditoria nativa e Segurança (SAML) são do plano pago e
+// nunca abrem no plano community; Cobrança só existe na nuvem do Chatwoot.
+const cartao = (name, chave, icone, assistente = false) => ({
+  name,
+  chave,
+  icone,
+  assistente,
+});
+
+export const GRUPOS_CONFIGURACAO = [
+  {
+    chave: 'ATENDIMENTO',
+    cartoes: [
+      cartao('settings_inbox_list', 'CAIXAS', 'i-lucide-inbox'),
+      cartao('settings_teams_list', 'TIMES', 'i-lucide-users'),
+      cartao('agent_list', 'AGENTES', 'i-lucide-square-user'),
+      cartao('labels_list', 'ETIQUETAS', 'i-lucide-tags'),
+      cartao('canned_list', 'RESPOSTAS', 'i-lucide-message-square-quote'),
+      cartao('macros_wrapper', 'MACROS', 'i-lucide-toy-brick'),
+      cartao('attributes_list', 'ATRIBUTOS', 'i-lucide-code'),
+      cartao('agent_bots', 'ROBOS', 'i-lucide-bot'),
+      cartao('settings_applications', 'INTEGRACOES', 'i-lucide-blocks'),
+      cartao('conversation_workflow_index', 'FLUXO', 'i-lucide-timer'),
+    ],
+  },
+  {
+    // As telas da IA moram no menu Inteligência; aqui entram como atalho.
+    chave: 'IA',
+    cartoes: [
+      cartao(
+        'captain_assistants_create_index',
+        'ASSISTENTES',
+        'i-lucide-bot-message-square'
+      ),
+      cartao(
+        'captain_assistants_settings_index',
+        'REGRAS',
+        'i-lucide-scroll-text',
+        true
+      ),
+      cartao(
+        'captain_assistants_scenarios_index',
+        'SKILLS',
+        'i-lucide-list-checks',
+        true
+      ),
+      cartao('captain_ferramentas_index', 'ACOES_IA', 'i-lucide-wrench'),
+      cartao('captain_como_ia_atende_index', 'LIMITES_IA', 'i-lucide-gauge'),
+    ],
+  },
+  {
+    // Motivos de perda não têm tela própria (vêm das saídas do roteiro da tese).
+    chave: 'FUNIL',
+    cartoes: [
+      cartao('ramon_funil_config', 'ETAPAS', 'i-lucide-filter'),
+      cartao('ramon_playbooks', 'TESES', 'i-lucide-book-open'),
+    ],
+  },
+  {
+    chave: 'EQUIPE',
+    cartoes: [
+      cartao('ramon_registro_acoes', 'REGISTRO', 'i-lucide-history'),
+      cartao('ramon_quem_ve', 'QUEM_VE', 'i-lucide-eye'),
+      cartao('general_settings_index', 'CONTA', 'i-lucide-briefcase'),
+    ],
+  },
+];

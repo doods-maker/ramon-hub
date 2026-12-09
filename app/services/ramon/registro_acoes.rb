@@ -10,14 +10,21 @@ class Ramon::RegistroAcoes
     'dinheiro' => %w[ExtratoFechado MetaComercial],
     'acesso' => %w[AccountUser],
     'ia' => %w[Account],
-    'peticao' => %w[Peticao PeticaoArquivo]
+    'peticao' => %w[Peticao PeticaoArquivo],
+    'configuracao' => %w[Inbox InboxMember Team TeamMember Macro Webhook AgentBot AutomationRule Account],
+    'entradas' => %w[User]
   }.freeze
+  # Account cai em ia ou configuracao conforme a linha (Conta#tipo); o resto tem um tipo só.
   TIPO_DO_MODELO = TIPOS.flat_map { |tipo, modelos| modelos.map { |modelo| [modelo, tipo] } }.to_h.freeze
+  # alvo com nome próprio (caixa, time, macro...); o webhook sem nome mostra a url
+  CONFIG_COM_NOME = %w[Inbox Team Macro Webhook AgentBot AutomationRule].freeze
+  # membro de caixa/time: além da pessoa, onde (o removido só existe na trilha)
+  MEMBRO = { 'InboxMember' => { 'inbox_id' => :caixa }, 'TeamMember' => { 'team_id' => :time } }.freeze
   # campo do audited_changes → modelo cujo nome a tela mostra no lugar do id
   REFERENCIAS = {
     'lead_stage_id' => 'LeadStage', 'thesis_id' => 'Thesis', 'sdr_id' => 'User', 'closer_id' => 'User', 'assignee_id' => 'User',
     'user_id' => 'User', 'team_id' => 'Team', 'contact_id' => 'Contact',
-    'responsavel_id' => 'User', 'protocolada_por_id' => 'User'
+    'responsavel_id' => 'User', 'protocolada_por_id' => 'User', 'inbox_id' => 'Inbox'
   }.freeze
   # associação que o alvo da linha precisa (contato do lead/conversa, pessoa da meta, petição do arquivo)
   INCLUI = { 'Lead' => :contact, 'Conversation' => :contact, 'MetaComercial' => :user,
@@ -52,13 +59,13 @@ class Ramon::RegistroAcoes
 
   # Contato: a criação (todo contato novo do WhatsApp) não é ação sensível.
   # Acesso: só papel e entrada na conta (disponibilidade online/offline é ruído).
-  # Conta: só o que mexeu no Perfil da IA, nos limites gerais ou no teto (Ramon::PerfilIa::Historico).
+  # Conta: o que mexeu no Perfil da IA (tipo ia) ou o que uma pessoa configurou (tipo configuracao), ver Conta.
   def base
     Audited.audit_class
-           .where(associated_type: 'Account', associated_id: @account.id, auditable_type: TIPOS.fetch(@params[:tipo], TIPOS.values.flatten))
+           .where(associated_type: 'Account', associated_id: @account.id, auditable_type: TIPOS.fetch(@params[:tipo], TIPOS.values.flatten.uniq))
            .where.not("audits.auditable_type = 'Contact' AND audits.action = 'create'")
            .where.not("audits.auditable_type = 'AccountUser' AND audits.action = 'update' AND audits.audited_changes->'role' IS NULL")
-           .where.not("audits.auditable_type = 'Account' AND NOT #{Ramon::PerfilIa::Historico::SQL}")
+           .where.not("audits.auditable_type = 'Account' AND NOT #{Conta.sql(@params[:tipo])}")
   end
 
   def por_periodo(scope)
@@ -69,8 +76,11 @@ class Ramon::RegistroAcoes
     scope.where(created_at: desde&.in_time_zone(FUSO)..ate&.in_time_zone(FUSO)&.end_of_day)
   end
 
+  # Entrada e saída: a pessoa é o próprio auditable (o enterprise grava sem user_type).
   def por_pessoa(scope)
-    @params[:user_id].present? ? scope.where(user_type: 'User', user_id: @params[:user_id]) : scope
+    return scope if @params[:user_id].blank?
+
+    scope.where(user_type: 'User', user_id: @params[:user_id]).or(scope.where(auditable_type: 'User', auditable_id: @params[:user_id]))
   end
 
   # Busca pelo nome do lead ou do contato — pega também as conversas e os leads do contato.
@@ -117,7 +127,7 @@ class Ramon::RegistroAcoes
   end
 
   def referencias(audit)
-    pares = audit.audited_changes.flat_map do |campo, valor|
+    pares = (audit.audited_changes || {}).flat_map do |campo, valor| # entrada/saída vem sem mudanças
       REFERENCIAS[campo] ? Array(valor).compact.map { |id| [REFERENCIAS[campo], id.to_i] } : []
     end
     base_id = mesclado_em(audit)
@@ -128,15 +138,18 @@ class Ramon::RegistroAcoes
     audit.comment.to_s[/\Amesclado:(\d+)\z/, 1]&.to_i
   end
 
-  # Linha da conta (tipo ia): o settings inteiro não vai; vai o que mudou em cada alvo do Perfil da IA.
+  # Linha da conta: o settings inteiro não vai; vai o que mudou em cada alvo do Perfil da IA (ia) ou os campos mexidos (configuracao).
   def linha(audit)
-    conta = audit.auditable_type == 'Account'
+    da_conta = audit.auditable_type == 'Account'
     {
-      id: audit.id, quando: audit.created_at.iso8601, tipo: TIPO_DO_MODELO[audit.auditable_type],
+      id: audit.id, quando: audit.created_at.iso8601, tipo: da_conta ? conta.tipo(audit) : TIPO_DO_MODELO[audit.auditable_type],
       modelo: audit.auditable_type, acao: audit.action, comentario: audit.comment,
-      quem: quem(audit.user), alvo: conta ? nil : alvo(audit), mudancas: conta ? {} : mudancas(audit)
-    }.merge(conta ? { ia: (@historico ||= Ramon::PerfilIa::Historico.new(@account)).mudancas(audit) } : {})
+      quem: quem(audit.auditable_type == 'User' ? @registros.dig('User', audit.auditable_id) : audit.user),
+      alvo: da_conta ? nil : alvo(audit), mudancas: da_conta ? {} : mudancas(audit)
+    }.merge(da_conta ? conta.extra(audit) : {})
   end
+
+  def conta = @conta ||= Conta.new(@account)
 
   # Sem autor = automação (job, webhook, auto-atribuição).
   def quem(user)
@@ -174,8 +187,22 @@ class Ramon::RegistroAcoes
     when 'Conversation' then alvo_conversa(registro)
     when 'Peticao' then alvo_peticao(audit.auditable_id, registro)
     when 'PeticaoArquivo' then alvo_arquivo(audit, registro)
-    else alvo_pessoa(audit, registro)
+    else alvo_config(audit, registro)
     end
+  end
+
+  # Configuração: coisa com nome; membro de caixa/time (quem e onde); entrada/saída não tem alvo (a pessoa é o "quem").
+  def alvo_config(audit, registro)
+    tipo = audit.auditable_type
+    return if tipo == 'User'
+    return alvo_nomeado(audit, registro) if CONFIG_COM_NOME.include?(tipo)
+
+    alvo_pessoa(audit, registro).merge(MEMBRO.fetch(tipo, {}).to_h { |campo, chave| [chave, nome(campo, audit.audited_changes[campo])] })
+  end
+
+  def alvo_nomeado(audit, registro)
+    trilha = audit.audited_changes.values_at('name', 'url').map { |valor| Array(valor).last }
+    { nome: [registro&.try(:name), registro&.try(:url), *trilha].find(&:present?) }
   end
 
   def alvo_peticao(id, peticao)

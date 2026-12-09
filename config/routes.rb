@@ -458,6 +458,7 @@ Rails.application.routes.draw do
           # Link só de leitura da TV (admin gera/revoga; RS-22)
           resource :ramon_tv_link, only: [:show, :create, :destroy], controller: 'ramon_tv_link'
           resources :ramon_registro_acoes, only: [:index], controller: 'ramon_registro_acoes'
+          resource :ramon_quem_ve, only: [:show], controller: 'ramon_quem_ve'
           resources :ramon_conferencia_fases, only: [:index, :update], controller: 'ramon_conferencia_fases' do
             post :aplicar, on: :collection
           end

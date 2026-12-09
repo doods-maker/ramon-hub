@@ -146,7 +146,7 @@ const SECOES = [
             acende: ['team_reports', 'team_reports_show'],
           }),
           aba('csat_reports', 'REL_CSAT', { adminOnly: true }),
-          aba('sla_reports', 'REL_SLA', { adminOnly: true }),
+          // SLA nativo saiu (GL-17, decisão 12): plano pago, nunca abre. A rota segue existindo.
           aba('bot_reports', 'REL_BOT', { adminOnly: true }),
         ],
       },
@@ -165,9 +165,14 @@ const SECOES = [
         key: 'configuracoes',
         label: 'RAMON.NAV.CONFIGURACOES',
         icon: 'i-lucide-sliders-horizontal',
+        // GL-17 (decisão 12): a 1ª aba é a página com um cartão por tela de configuração.
         abas: [
+          aba('ramon_configuracoes', 'CONFIGURACOES_TODAS', {
+            adminOnly: true,
+          }),
           aba('ramon_funil_config', 'FUNIL_CONFIG', { adminOnly: true }),
           aba('ramon_registro_acoes', 'REGISTRO_ACOES', { adminOnly: true }),
+          aba('ramon_quem_ve', 'QUEM_VE', { adminOnly: true }),
         ],
       },
     ],
@@ -291,6 +296,17 @@ export const secoesIntranet = (isAdmin, painel = false, juridico = false) =>
       }))
       .filter(grupo => grupo.abas.length),
   })).filter(secao => secao.grupos.length);
+
+// Quem vê o quê (Configurações): as telas de uma pessoa pelo MESMO filtro do menu, a partir
+// dos fatos que o backend manda (admin, painel dos agentes, time jurídico). Nada de regra nova.
+export const telasDaPessoa = ({ admin, painel, juridico }) =>
+  secoesIntranet(admin, painel, juridico)
+    .flatMap(s => s.grupos)
+    .map(({ key, label, abas }) => ({
+      key,
+      label,
+      abas: abas.map(({ name, label: rotulo }) => ({ name, label: rotulo })),
+    }));
 
 // A aba vale para esta rota (e, se pede query, para esta query).
 export const abaBate = (a, routeName, query = {}) =>

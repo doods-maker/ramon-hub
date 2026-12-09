@@ -8,6 +8,9 @@ import {
   quandoSp,
   quemFez,
   rotaDoAlvo,
+  rotuloCampo,
+  TIPOS,
+  TOM_DO_TIPO,
 } from '../registroAcoes';
 
 // t de teste: devolve a chave com os parâmetros em ordem (sem i18n real).
@@ -152,9 +155,9 @@ describe('fraseDoRegistro', () => {
   });
 
   it('modelo desconhecido cai na frase genérica', () => {
-    expect(fraseDoRegistro({ modelo: 'Inbox', acao: 'update' }, t)).toBe(
-      `${F}.EDITOU`
-    );
+    expect(
+      fraseDoRegistro({ modelo: 'ProgramaMetas', acao: 'update' }, t)
+    ).toBe(`${F}.EDITOU`);
   });
 });
 
@@ -348,5 +351,83 @@ describe('petições no registro', () => {
   it('formata prazo e principal', () => {
     expect(formatarValor('prazo', '2026-11-03', t)).toBe('03/11/2026');
     expect(formatarValor('principal', true, t)).toBe('RAMON.REGISTRO.SIM');
+  });
+});
+
+describe('configuração e entradas', () => {
+  const config = (modelo, acao, extra = {}) => ({
+    modelo,
+    tipo: 'configuracao',
+    acao,
+    mudancas: {},
+    alvo: { nome: 'Escritório' },
+    ...extra,
+  });
+
+  it.each([
+    [config('Inbox', 'create'), `${F}.CONFIG_CAIXA_CRIOU Escritório`],
+    [config('Inbox', 'update'), `${F}.CONFIG_CAIXA_EDITOU Escritório`],
+    [config('Team', 'destroy'), `${F}.CONFIG_TIME_EXCLUIU Escritório`],
+    [config('Macro', 'create'), `${F}.CONFIG_MACRO_CRIOU Escritório`],
+    [config('Webhook', 'update'), `${F}.CONFIG_WEBHOOK_EDITOU Escritório`],
+    [config('AgentBot', 'destroy'), `${F}.CONFIG_ROBO_EXCLUIU Escritório`],
+    [
+      config('AutomationRule', 'update'),
+      `${F}.CONFIG_AUTOMACAO_EDITOU Escritório`,
+    ],
+    [
+      config('InboxMember', 'create', {
+        alvo: { nome: 'Bruno', caixa: 'Escritório' },
+      }),
+      `${F}.CONFIG_CAIXA_MEMBRO_CRIOU Bruno | Escritório`,
+    ],
+    [
+      config('TeamMember', 'destroy', {
+        alvo: { nome: 'Bruno', time: 'recepção' },
+      }),
+      `${F}.CONFIG_TIME_MEMBRO_EXCLUIU Bruno | recepção`,
+    ],
+  ])('frase %#', (registro, esperado) =>
+    expect(fraseDoRegistro(registro, t)).toBe(esperado)
+  );
+
+  it('conta: configuração lista os campos; ia segue "mudou como a IA atende"', () => {
+    const conta = (tipo, campos) => ({
+      modelo: 'Account',
+      tipo,
+      acao: 'update',
+      mudancas: {},
+      alvo: null,
+      campos,
+    });
+    expect(
+      fraseDoRegistro(conta('configuracao', ['name', 'auto_resolve_after']), t)
+    ).toBe(
+      `${F}.CONFIG_CONTA RAMON.REGISTRO.CAMPO.NAME, RAMON.REGISTRO.CAMPO.AUTO_RESOLVE_AFTER`
+    );
+    expect(fraseDoRegistro(conta('ia'), t)).toBe(`${F}.IA_MUDOU`);
+  });
+
+  it('entrada e saída do hub', () => {
+    const entrada = acao => ({ modelo: 'User', tipo: 'entradas', acao });
+    expect(fraseDoRegistro(entrada('sign_in'), t)).toBe(`${F}.ENTROU`);
+    expect(fraseDoRegistro(entrada('sign_out'), t)).toBe(`${F}.SAIU`);
+  });
+
+  it('campo sem rótulo mostra o nome cru; valor objeto vira texto', () => {
+    // t com padrão, como o vue-i18n: chave que não existe devolve o padrão
+    const tPadrao = (key, params, padrao) =>
+      key === 'RAMON.REGISTRO.CAMPO.NAME' ? 'Nome' : (padrao ?? key);
+    expect(rotuloCampo('name', tPadrao)).toBe('Nome');
+    expect(rotuloCampo('greeting_message', tPadrao)).toBe('greeting_message');
+    expect(formatarValor('auto_assignment_config', { max: 3 }, t)).toBe(
+      '{"max":3}'
+    );
+  });
+
+  it('os dois filtros novos existem, com cor', () => {
+    expect(TIPOS).toEqual(expect.arrayContaining(['configuracao', 'entradas']));
+    expect(TOM_DO_TIPO.configuracao).toBeTruthy();
+    expect(TOM_DO_TIPO.entradas).toBeTruthy();
   });
 });

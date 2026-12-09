@@ -1,4 +1,9 @@
-import { secoesIntranet, grupoDaRota, linkDaAba } from '../navIntranet';
+import {
+  secoesIntranet,
+  grupoDaRota,
+  linkDaAba,
+  telasDaPessoa,
+} from '../navIntranet';
 
 const mapa = secoes =>
   secoes.map(s => [
@@ -98,11 +103,18 @@ describe('secoesIntranet', () => {
               'inbox_reports_index',
               'team_reports_index',
               'csat_reports',
-              'sla_reports',
               'bot_reports',
             ],
           ],
-          ['configuracoes', ['ramon_funil_config', 'ramon_registro_acoes']],
+          [
+            'configuracoes',
+            [
+              'ramon_configuracoes',
+              'ramon_funil_config',
+              'ramon_registro_acoes',
+              'ramon_quem_ve',
+            ],
+          ],
         ],
       ],
       INTELIGENCIA_ADMIN,
@@ -197,6 +209,12 @@ describe('Inteligência', () => {
     expect(grupoDaRota(rota, true).key).toBe(grupo);
   });
 
+  it('Configurações: a página dos cartões e "Quem vê o quê" acendem o item; agente não acha', () => {
+    expect(grupoDaRota('ramon_configuracoes', true).key).toBe('configuracoes');
+    expect(grupoDaRota('ramon_quem_ve', true).key).toBe('configuracoes');
+    expect(grupoDaRota('ramon_quem_ve', false)).toBeUndefined();
+  });
+
   it('Registro com tipo=ia é "Mudanças da IA" no Histórico; sem filtro, segue em Configurações', () => {
     const historico = grupoDaRota('ramon_registro_acoes', true, false, {
       tipo: 'ia',
@@ -248,12 +266,15 @@ describe('Campanhas e relatórios nativos na Intranet (2026-11-22)', () => {
     ['label_reports', 'atendimento'],
     ['team_reports_show', 'atendimento'],
     ['csat_reports', 'atendimento'],
-    ['sla_reports', 'atendimento'],
     ['bot_reports', 'atendimento'],
     ['label_reports_show', 'atendimento'],
     ['agent_reports', 'atendimento'],
   ])('%s acende %s', (rota, grupo) => {
     expect(grupoDaRota(rota, true).key).toBe(grupo);
+  });
+
+  it('SLA nativo (plano pago, nunca abre) sai do menu; a rota continua existindo', () => {
+    expect(grupoDaRota('sla_reports', true)).toBeUndefined();
   });
 
   it('agente não vê relatórios nativos nem campanhas (rotas só de admin)', () => {
@@ -309,5 +330,50 @@ describe('Clientes: Protocolos e Validação de apto (CL-11)', () => {
     expect(grupoDaRota('ramon_protocolo', false, false, {}, true).key).toBe(
       'clientes'
     );
+  });
+});
+
+// Quem vê o quê (Configurações): as telas de cada pessoa saem do mesmo filtro do menu.
+const pessoa = extra => ({
+  id: 1,
+  nome: 'Fulana',
+  admin: false,
+  juridico: false,
+  painel: false,
+  times: [],
+  caixas: [],
+  ...extra,
+});
+const abas = p => telasDaPessoa(p).flatMap(g => g.abas.map(a => a.name));
+
+describe('telasDaPessoa (o mesmo filtro do menu da Intranet)', () => {
+  it('admin vê as mesmas abas que o menu mostra a um admin', () => {
+    const menu = secoesIntranet(true, true, false)
+      .flatMap(s => s.grupos)
+      .flatMap(g => g.abas.map(a => a.name));
+    expect(abas(pessoa({ admin: true, painel: true }))).toEqual(menu);
+  });
+
+  it('agente não vê Configurações; jurídico ganha Protocolos; painel só para quem foi liberado', () => {
+    const agente = abas(pessoa());
+    expect(agente).not.toContain('ramon_configuracoes');
+    expect(agente).not.toContain('ramon_protocolos');
+    expect(abas(pessoa({ juridico: true }))).toContain('ramon_protocolos');
+    expect(abas(pessoa({ admin: true }))).not.toContain('ramon_agentes');
+    expect(abas(pessoa({ admin: true, painel: true }))).toContain(
+      'ramon_agentes'
+    );
+  });
+
+  it('agrupa por item do menu, com o rótulo de cada aba', () => {
+    const hoje = telasDaPessoa(pessoa()).find(g => g.key === 'hoje');
+    expect(hoje).toEqual({
+      key: 'hoje',
+      label: 'RAMON.NAV.HOJE',
+      abas: [
+        { name: 'ramon_index', label: 'RAMON.NAV.OVERVIEW' },
+        { name: 'ramon_esteira', label: 'RAMON.NAV.ESTEIRA' },
+      ],
+    });
   });
 });

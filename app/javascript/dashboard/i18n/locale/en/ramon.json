@@ -3049,7 +3049,9 @@
         "dinheiro": "Money",
         "acesso": "Access",
         "ia": "AI",
-        "peticao": "Petition"
+        "peticao": "Petition",
+        "configuracao": "Settings",
+        "entradas": "Sign-ins"
       },
       "PAPEL_CONTA": {
         "AGENTE": "Agent",
@@ -3094,7 +3096,14 @@
         "TIPO": "Type",
         "PRINCIPAL": "Main",
         "POSICAO": "Position",
-        "PETICAO_ID": "Petition"
+        "PETICAO_ID": "Petition",
+        "LOCALE": "Language",
+        "DOMAIN": "Domain",
+        "SUPPORT_EMAIL": "Support email",
+        "AUTO_RESOLVE_DURATION": "Auto-resolve (days)",
+        "FEATURE_FLAGS": "Enabled features",
+        "AUTO_RESOLVE_AFTER": "Auto-resolve after",
+        "AUTO_RESOLVE_MESSAGE": "Auto-resolve message"
       },
       "FRASE": {
         "LEAD_ETAPA": "moved the stage from {de} to {para}",
@@ -3139,7 +3148,34 @@
         "PETICAO_EDITOU": "edited the petition {peticao}",
         "PACOTE_ADICIONOU": "added {arquivo} to the package of {peticao}",
         "PACOTE_REMOVEU": "removed {arquivo} from the package of {peticao}",
-        "PACOTE_MEXEU": "changed {arquivo} in the package of {peticao}"
+        "PACOTE_MEXEU": "changed {arquivo} in the package of {peticao}",
+        "CONFIG_CAIXA_CRIOU": "created the inbox {nome}",
+        "CONFIG_CAIXA_EDITOU": "changed the settings of the inbox {nome}",
+        "CONFIG_CAIXA_EXCLUIU": "deleted the inbox {nome}",
+        "CONFIG_TIME_CRIOU": "created the team {nome}",
+        "CONFIG_TIME_EDITOU": "changed the team {nome}",
+        "CONFIG_TIME_EXCLUIU": "deleted the team {nome}",
+        "CONFIG_MACRO_CRIOU": "created the macro {nome}",
+        "CONFIG_MACRO_EDITOU": "changed the macro {nome}",
+        "CONFIG_MACRO_EXCLUIU": "deleted the macro {nome}",
+        "CONFIG_WEBHOOK_CRIOU": "created the webhook {nome}",
+        "CONFIG_WEBHOOK_EDITOU": "changed the webhook {nome}",
+        "CONFIG_WEBHOOK_EXCLUIU": "deleted the webhook {nome}",
+        "CONFIG_ROBO_CRIOU": "created the bot {nome}",
+        "CONFIG_ROBO_EDITOU": "changed the bot {nome}",
+        "CONFIG_ROBO_EXCLUIU": "deleted the bot {nome}",
+        "CONFIG_AUTOMACAO_CRIOU": "created the automation {nome}",
+        "CONFIG_AUTOMACAO_EDITOU": "changed the automation {nome}",
+        "CONFIG_AUTOMACAO_EXCLUIU": "deleted the automation {nome}",
+        "CONFIG_CAIXA_MEMBRO_CRIOU": "added {nome} to the inbox {caixa}",
+        "CONFIG_CAIXA_MEMBRO_EDITOU": "changed {nome} in the inbox {caixa}",
+        "CONFIG_CAIXA_MEMBRO_EXCLUIU": "removed {nome} from the inbox {caixa}",
+        "CONFIG_TIME_MEMBRO_CRIOU": "added {nome} to the team {time}",
+        "CONFIG_TIME_MEMBRO_EDITOU": "changed {nome} in the team {time}",
+        "CONFIG_TIME_MEMBRO_EXCLUIU": "removed {nome} from the team {time}",
+        "CONFIG_CONTA": "changed the account settings: {campos}",
+        "ENTROU": "signed in to the hub",
+        "SAIU": "signed out of the hub"
       },
       "IA": {
         "DESFAZER": "Undo",
@@ -3442,14 +3478,15 @@
       "REL_AO_VIVO": "Live",
       "REL_CONVERSAS": "Conversations",
       "REL_CSAT": "Satisfaction (CSAT)",
-      "REL_SLA": "SLA",
       "REL_BOT": "AI (bot)",
       "ATENDIMENTO": "Service",
       "REL_ATENDENTES": "Agents",
       "REL_ETIQUETAS": "Labels",
       "REL_CAIXAS": "Inboxes",
       "REL_TIMES": "Teams",
-      "PLANNER": "Planner"
+      "PLANNER": "Planner",
+      "CONFIGURACOES_TODAS": "All settings",
+      "QUEM_VE": "Who sees what"
     },
     "RAIL": {
       "INTERNOS": "Internal",
@@ -3801,6 +3838,124 @@
       "CONFIRMA_REVOGAR": "Revoke the TV link?",
       "CONFIRMA_GERAR": "Generate a new TV link?",
       "CONFIRMA_AVISO": "The current link stops working right away: the TV will show \"No connection\" until it opens the new link."
+    },
+    "CONFIGURACOES": {
+      "TITLE": "Settings",
+      "SUBTITLE": "Everything you can adjust in the hub, in one place. Each card opens the usual screen.",
+      "GRUPO": {
+        "ATENDIMENTO": "Customer service",
+        "IA": "AI",
+        "FUNIL": "Funnel and sales",
+        "EQUIPE": "Team and log"
+      },
+      "CARTAO": {
+        "CAIXAS": {
+          "TITULO": "Inboxes",
+          "FRASE": "WhatsApp and Instagram numbers, business hours, away message and members."
+        },
+        "TIMES": {
+          "TITULO": "Teams",
+          "FRASE": "Front desk, sales, lawyers: who is on each team."
+        },
+        "AGENTES": {
+          "TITULO": "Agents",
+          "FRASE": "Who can sign in to the hub, as administrator or agent."
+        },
+        "ETIQUETAS": {
+          "TITULO": "Labels",
+          "FRASE": "Labels for conversations and contacts."
+        },
+        "RESPOSTAS": {
+          "TITULO": "Canned responses",
+          "FRASE": "Texts the team inserts with / in the reply box."
+        },
+        "MACROS": {
+          "TITULO": "Macros",
+          "FRASE": "Sequences of actions that run with one click in the conversation."
+        },
+        "ATRIBUTOS": {
+          "TITULO": "Attributes",
+          "FRASE": "Extra fields for conversations and contacts."
+        },
+        "ROBOS": {
+          "TITULO": "Bots",
+          "FRASE": "Bots connected to inboxes through a webhook."
+        },
+        "INTEGRACOES": {
+          "TITULO": "Integrations",
+          "FRASE": "Webhooks, Google and other apps connected to the hub."
+        },
+        "FLUXO": {
+          "TITULO": "Conversation workflow",
+          "FRASE": "When an idle conversation resolves itself and what is required to resolve."
+        },
+        "ASSISTENTES": {
+          "TITULO": "Assistants",
+          "FRASE": "The AI assistants and which inboxes each one answers."
+        },
+        "REGRAS": {
+          "TITULO": "Rules",
+          "FRASE": "Instructions and limits on what the assistant may say."
+        },
+        "SKILLS": {
+          "TITULO": "Skills",
+          "FRASE": "The scripts the assistant follows in each situation."
+        },
+        "ACOES_IA": {
+          "TITULO": "AI actions",
+          "FRASE": "What the AI can do on its own in the hub."
+        },
+        "LIMITES_IA": {
+          "TITULO": "Limits and cap",
+          "FRASE": "How the AI works: permissions, hours, daily limit and US$ cap."
+        },
+        "ETAPAS": {
+          "TITULO": "Funnel stages",
+          "FRASE": "The funnel columns, their order and the rules of each stage."
+        },
+        "TESES": {
+          "TITULO": "Theses and fees",
+          "FRASE": "Each thesis: script, questions, documents and fee."
+        },
+        "REGISTRO": {
+          "TITULO": "Action log",
+          "FRASE": "Who changed what and when, including settings and sign-ins."
+        },
+        "QUEM_VE": {
+          "TITULO": "Who sees what",
+          "FRASE": "Which screens and conversations each person sees today."
+        },
+        "CONTA": {
+          "TITULO": "Account",
+          "FRASE": "Account name, language and general details."
+        }
+      }
+    },
+    "QUEM_VE": {
+      "TITLE": "Who sees what",
+      "SUBTITLE": "Read only: shows the rules that already decide access. To change it, adjust the person's role, team or inbox.",
+      "COL": {
+        "PESSOA": "Person",
+        "CONVERSAS": "Conversations",
+        "TELAS": "Intranet screens"
+      },
+      "ADMIN": "Administrator",
+      "AGENTE": "Agent",
+      "TIMES": "Teams: {times}",
+      "SEM_TIME": "No team",
+      "CAIXA_ESCRITORIO": "office inbox",
+      "CONVERSAS": {
+        "TODAS": "All conversations, in every inbox",
+        "CAIXAS": "All conversations in the inboxes: {caixas}",
+        "SEM_CAIXA": "Not a member of any inbox",
+        "TIMES": "The queue of the teams: {times}",
+        "ATRIBUIDAS": "Conversations assigned to this person",
+        "EQUIPE": "In the Team chat, only the conversations they take part in"
+      },
+      "TELAS_RESUMO": "{telas} screens in {areas} areas",
+      "ERRO": "Could not load who sees what.",
+      "TENTAR": "Try again",
+      "VAZIO": "No people in the account yet."
     }
   },
   "CAPTAIN_RAMON": {

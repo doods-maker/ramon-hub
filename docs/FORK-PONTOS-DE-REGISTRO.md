@@ -571,3 +571,15 @@ Spec: `docs/superpowers/specs/2026-11-20-coexistencia-completa-design.md`. Lógi
 | `app/javascript/dashboard/components-next/sidebar/useSidebarKeyboardShortcuts.js` | Alt+C/V/R/S não navegam com Janela aberta (`haJanelaAberta()` da `ramon/components/Janela.vue`) | atalho não age por trás de janela (Astryx) | P8 |
 | `app/javascript/dashboard/api/leads.js` | `get(params, { signal })` | cancelar a busca anterior do Ctrl+K (FU-07) | P8 |
 | `app/javascript/dashboard/i18n/locale/pt_BR/chatlist.json` + `pt_BR/advancedFilters.json` | +`SORT_ORDER_ITEMS.unread`, +`FILTER.CONTACT_SEARCH_PLACEHOLDER`/`CONTACT_FALLBACK`/`ATTRIBUTES.CONTACT` (en intocado) | lista de conversas sem inglês (CV-18) | P8 |
+## Configurações centralizadas, parte A (09/12/2026)
+
+GL-17, decisão 12 do Eduardo: uma página **Intranet → Configurações** com cartões para as telas que já existem; as configurações saem do menu das Conversas. SLA, Papéis e Auditoria nativa (plano pago, travados no community) somem do menu em todo lugar. **Nenhuma rota foi apagada**: as telas nativas continuam abrindo pelo link direto e pelos cartões.
+
+| Arquivo | Mudança | Por quê | Onde |
+|---|---|---|---|
+| `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` | o grupo `Settings` (Conta, Agentes, Times, Atribuição, Caixas, Etiquetas, Atributos, Robôs, Macros, Respostas prontas, Integrações, **Auditoria**, **Papéis**, **SLA**, Fluxo da conversa, Segurança, Cobrança) vira um item só, `Settings` → `ramon_configuracoes` (a rota é só de admin: a `Policy` do `SidebarGroup` esconde do agente); sai o `hasAdvancedAssignment`, que só servia a esse grupo | configurações num lugar só; telas pagas sem entrada | config-centralizada A |
+| `config/routes.rb` | `resource :ramon_quem_ve, only: [:show]` (após `ramon_registro_acoes`) | "Quem vê o quê" (só admin, só leitura) | config-centralizada A |
+
+**Do fork, sem tocar no core:** `navIntranet.js` (aba `sla_reports` sai do item Atendimento; item Configurações ganha `ramon_configuracoes` e `ramon_quem_ve`; `telasDaPessoa`), `ramon.routes.js` (2 rotas), `pages/Configuracoes.vue` + `helpers/configuracoes.js` (lista dos cartões), `pages/QuemVe.vue` + `api/ramonQuemVe.js`, `ui.js` (`CARTAO_LINK`), `Ramon::QuemVe` + controller, `Ramon::RegistroAcoes` (tipos `configuracao` e `entradas`) + `Ramon::RegistroAcoes::Conta`, `Ramon::PerfilIa::Historico#ia?`.
+
+**Dependência do enterprise (conferir no rebase):** o Registro lê as linhas que o enterprise grava em `audits`: `enterprise/app/models/enterprise/audit/*.rb` (Inbox create/update; Team, Macro, Webhook, AgentBot, AutomationRule; Account update; InboxMember e TeamMember por `Enterprise::AuditLog.create` com os atributos crus) e `enterprise/app/controllers/enterprise/devise_overrides/sessions_controller.rb` (`sign_in`/`sign_out` com `auditable` = a pessoa, sem `audited_changes`). Se o upstream mudar esse formato, os specs do Registro (que gravam as linhas como o enterprise grava, porque o CI roda sem `enterprise/`) não pegam: conferir na trilha da VPS.
