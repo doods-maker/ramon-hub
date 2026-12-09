@@ -192,4 +192,16 @@ describe('ConversationDock', () => {
     await flushPromises();
     expect(setActiveChat).not.toHaveBeenCalled();
   });
+
+  // Eduardo 08/12: a conversa abria espremida no topo e o Copiloto cobria o Enviar.
+  it('corpo em flex (a conversa ocupa a altura toda) e o dock fica acima do Copiloto', async () => {
+    const { wrapper } = mountDock();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="dock-corpo"]').classes()).toEqual(
+      expect.arrayContaining(['flex', 'flex-1', 'min-h-0'])
+    );
+    expect(
+      wrapper.find('[data-testid="conversation-dock"]').classes()
+    ).toContain('md:bottom-20');
+  });
 });

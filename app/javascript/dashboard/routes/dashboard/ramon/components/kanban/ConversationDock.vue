@@ -67,10 +67,11 @@ onKeyStroke('Escape', () => {
     enter-from-class="opacity-0"
     leave-to-class="opacity-0"
   >
+    <!-- bottom-20: acima do botão do Copiloto (fixed bottom-4 right-4), que cobria o Enviar -->
     <div
       v-if="isOpen"
       data-testid="conversation-dock"
-      class="fixed z-50 inset-0 flex flex-col overflow-hidden bg-n-solid-1 border-n-weak shadow-lg md:inset-auto md:bottom-4 md:h-[560px] md:max-h-[calc(100vh-2rem)] md:w-[440px] md:rounded-xl md:border"
+      class="fixed z-50 inset-0 flex flex-col overflow-hidden bg-n-solid-1 border-n-weak shadow-lg md:inset-auto md:bottom-20 md:h-[560px] md:max-h-[calc(100vh-6rem)] md:w-[440px] md:rounded-xl md:border"
       :class="drawerOpen ? 'md:right-[25rem]' : 'md:right-4'"
     >
       <header class="flex items-center gap-2 px-3 py-2 border-b border-n-weak">
@@ -87,7 +88,9 @@ onKeyStroke('Escape', () => {
           @click="close"
         />
       </header>
-      <div class="flex-1 min-h-0">
+      <!-- flex (linha): a ConversationBox não tem h-full e, num bloco, encolhia
+           para a altura do conteúdo, espremendo as mensagens no topo -->
+      <div data-testid="dock-corpo" class="flex flex-1 min-h-0">
         <ConversationBox
           v-if="isReady"
           :inbox-id="activeChat.inbox_id"
@@ -96,7 +99,7 @@ onKeyStroke('Escape', () => {
         <div
           v-else-if="loadFailed"
           data-testid="dock-load-error"
-          class="flex flex-col items-center justify-center gap-3 h-full text-sm text-n-slate-11"
+          class="flex flex-col items-center justify-center flex-1 gap-3 h-full text-sm text-n-slate-11"
         >
           {{ $t('RAMON.FUNIL.CONVERSATION_ERROR') }}
           <div class="flex gap-2">
@@ -120,7 +123,7 @@ onKeyStroke('Escape', () => {
         <div
           v-else
           data-testid="dock-loading"
-          class="flex items-center justify-center h-full text-sm text-n-slate-10"
+          class="flex flex-1 items-center justify-center h-full text-sm text-n-slate-10"
         >
           {{ $t('RAMON.FUNIL.LOADING_CONVERSATION') }}
         </div>
