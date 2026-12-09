@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_08_300001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_08_400001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1908,6 +1908,19 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_300001) do
     t.index ["responsavel_id"], name: "index_ramon_pastas_prontas_on_responsavel_id"
   end
 
+  create_table "ramon_peca_destinos", force: :cascade do |t|
+    t.bigint "peca_id", null: false
+    t.string "rede", null: false
+    t.string "status", default: "publicando", null: false
+    t.string "post_id"
+    t.string "permalink"
+    t.text "erro"
+    t.datetime "iniciado_em"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["peca_id", "rede"], name: "index_ramon_peca_destinos_on_peca_id_and_rede", unique: true
+  end
+
   create_table "ramon_peca_notas", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "peca_id"
@@ -1977,6 +1990,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_300001) do
     t.datetime "blog_pedido_em"
     t.string "blog_url"
     t.datetime "blog_feito_em"
+    t.boolean "tambem_facebook", default: true, null: false
     t.index ["account_id", "slug"], name: "index_ramon_pecas_on_account_id_and_slug", unique: true
     t.index ["account_id"], name: "index_ramon_pecas_on_account_id"
     t.index ["mae_id"], name: "index_ramon_pecas_on_mae_id"
@@ -2388,6 +2402,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_300001) do
   add_foreign_key "ramon_meta_gastos", "accounts", on_delete: :cascade
   add_foreign_key "ramon_pastas_prontas", "accounts", on_delete: :cascade
   add_foreign_key "ramon_pastas_prontas", "users", column: "responsavel_id", on_delete: :nullify
+  add_foreign_key "ramon_peca_destinos", "ramon_pecas", column: "peca_id", on_delete: :cascade
   add_foreign_key "ramon_peca_notas", "accounts", on_delete: :cascade
   add_foreign_key "ramon_peca_notas", "ramon_conteudo_slots", column: "slot_id", on_delete: :cascade
   add_foreign_key "ramon_peca_notas", "ramon_pecas", column: "peca_id", on_delete: :cascade
