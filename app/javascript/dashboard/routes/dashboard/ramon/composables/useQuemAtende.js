@@ -36,9 +36,17 @@ export const ESTADOS = {
   },
 };
 
+// Responsável = SDR do lead (ramon_lead.sdr_id). Na conversa pendente ele não conta como pessoa atendendo: a IA
+// atende na frente dele — a mesma regra do Ramon::IaFreio.motivo (assignee_id != lead.sdr_id).
+export const ehSdrDoLead = chat => {
+  const id = chat?.meta?.assignee?.id;
+  return id != null && id === chat?.ramon_lead?.sdr_id;
+};
+
 // Regra pura (a lista de conversas lê a mesma): pessoa > pausa > equipe (não pendente) > rascunho/ia.
 export const estadoQuemAtende = (chat, pausaServidor = null) => {
-  if (chat?.meta?.assignee?.name) return 'pessoa';
+  const sdrNaFrenteDaIa = chat?.status === 'pending' && ehSdrDoLead(chat);
+  if (chat?.meta?.assignee?.name && !sdrNaFrenteDaIa) return 'pessoa';
   const pausa = chat?.custom_attributes?.ia_pausa || null;
   if (pausa === 'pausada' || pausaServidor === 'pausada') return 'pausada';
   if (chat?.status !== 'pending') return 'equipe';
@@ -64,9 +72,10 @@ export function useQuemAtende(pausaServidor = computed(() => null)) {
   );
 
   // Devolver à IA: tira o responsável, a pausa e põe a conversa de volta na fila da IA (pendente).
+  // O SDR do lead fica (a conversa segue nas Minhas dele, com a IA na frente).
   const devolver = async () => {
     const id = chat.value.id;
-    if (pessoa.value)
+    if (pessoa.value && !ehSdrDoLead(chat.value))
       await store.dispatch('assignAgent', { conversationId: id, agentId: 0 });
     if (pausa.value) {
       const { ia_pausa: _antes, ...resto } = chat.value.custom_attributes || {};

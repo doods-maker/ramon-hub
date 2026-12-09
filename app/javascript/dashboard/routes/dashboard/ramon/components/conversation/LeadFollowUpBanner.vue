@@ -1,9 +1,12 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useIntervalFn } from '@vueuse/core';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { usePainelLead } from '../../composables/usePainelLead';
-import { CHIP, TOM, AVISO_TEXTO, BOTAO_CABECALHO } from '../../helpers/ui';
+import { prazoDaConversa } from '../../helpers/listaConversas';
+import { AVISO_TEXTO, BOTAO_CABECALHO } from '../../helpers/ui';
+import SeloPrazo from './SeloPrazo.vue';
 
 defineProps({
   // abaixo de 980 (recolhimento.bannerCompacto): só o ícone (texto no aria-label e no title)
@@ -71,58 +74,36 @@ const label = computed(() => {
   return parts.join(' · ');
 });
 
-// Chip de SLA de 1ª resposta (Ramon::Cadencia via payload do lead).
-// replied_at presente → verde com o tempo gasto (due - alvo = criação);
-// pendente no prazo → âmbar com contagem; vencido → ruby. Date.now() aqui
-// não é reativo — o chip re-renderiza quando o lead muda (broadcast), o que
-// basta: o estado "estourado" chega junto com qualquer atividade nova.
-const slaChip = computed(() => {
-  const sla = lead.value?.sla;
-  if (!sla?.due_at) return null;
-  const due = new Date(sla.due_at).getTime();
-  const targetMs = (Number(sla.minutes) || 0) * 60000;
-  if (sla.replied_at) {
-    const taken = Math.max(
-      0,
-      Math.round(
-        (new Date(sla.replied_at).getTime() - (due - targetMs)) / 60000
-      )
-    );
-    return {
-      tone: TOM.teal,
-      icon: 'i-lucide-check',
-      text: t('RAMON.SLA.CHIP_OK', { minutes: taken }),
-    };
-  }
-  const leftMin = Math.floor((due - Date.now()) / 60000);
-  if (leftMin >= 0)
-    return {
-      tone: TOM.amber,
-      icon: 'i-lucide-timer',
-      text: t('RAMON.SLA.CHIP_PENDING', { minutes: leftMin }),
-    };
-  return {
-    tone: TOM.ruby,
-    icon: 'i-lucide-timer-off',
-    text: t('RAMON.SLA.CHIP_BREACHED'),
-  };
+// Prazo da 1ª resposta: a mesma regra (só aberta, até 24 h) e o mesmo selo da lista. O relógio de 1 s só anda
+// enquanto há prazo; o selo lê o "agora" daqui (o nome do provide é o da lista).
+const inboxGetter = useMapGetter('inboxes/getInbox');
+const prazoEm = computed(() =>
+  prazoDaConversa(
+    currentChat.value,
+    inboxGetter.value(currentChat.value?.inbox_id),
+    Date.now()
+  )
+);
+const agora = ref(Date.now());
+const relogio = useIntervalFn(
+  () => {
+    agora.value = Date.now();
+  },
+  1000,
+  { immediate: false, immediateCallback: true }
+);
+watch(prazoEm, prazo => (prazo ? relogio.resume() : relogio.pause()), {
+  immediate: true,
 });
+provide('agoraDaLista', agora);
 </script>
 
 <template>
   <span
-    v-if="label || slaChip"
+    v-if="label || prazoEm"
     class="hidden sm:inline-flex items-center gap-1.5"
   >
-    <span
-      v-if="slaChip"
-      data-testid="lead-sla-chip"
-      :title="slaChip.text"
-      :class="[CHIP, slaChip.tone]"
-    >
-      <span class="size-3.5 shrink-0" :class="slaChip.icon" />
-      <span v-if="!compacto" class="truncate max-w-40">{{ slaChip.text }}</span>
-    </span>
+    <SeloPrazo v-if="prazoEm" :prazo-em="prazoEm" />
     <!-- botão do topo como os outros (BOTAO_CABECALHO); o âmbar fica só no ícone -->
     <button
       v-if="label"

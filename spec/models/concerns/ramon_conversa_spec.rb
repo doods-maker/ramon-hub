@@ -14,7 +14,8 @@ RSpec.describe RamonConversa do
   it 'expõe etapa, cor, tese e SDR do lead da conversa' do
     create(:lead, account: account, conversation: conversation, lead_stage: stage, thesis: thesis, sdr: sdr)
     expect(conversation.reload.ramon_lead_slim).to include(
-      stage_name: 'Reunião marcada', stage_color: '#6D28D9', thesis_name: 'Auxílio-acidente', sdr_name: 'Camila', closer_name: nil
+      stage_name: 'Reunião marcada', stage_color: '#6D28D9', thesis_name: 'Auxílio-acidente', sdr_name: 'Camila', closer_name: nil,
+      sdr_id: sdr.id
     )
   end
 

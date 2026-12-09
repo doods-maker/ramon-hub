@@ -6,9 +6,13 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 const dispatch = vi.fn(async () => {});
 const inbox = ref({});
+const mensagens = ref([]);
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: (...args) => dispatch(...args) }),
-  useMapGetter: () => ref(() => inbox.value),
+  useMapGetter: nome =>
+    nome === 'getConversationById'
+      ? ref(() => ({ id: 19, messages: mensagens.value }))
+      : ref(() => inbox.value),
 }));
 
 const useAlert = vi.fn();
@@ -29,8 +33,9 @@ vi.mock('shared/helpers/clipboard', () => ({
 const content = ref('');
 const conversationId = ref(19);
 const inboxId = ref(7);
+const createdAt = ref(1000);
 vi.mock('../provider.js', () => ({
-  useMessageContext: () => ({ content, conversationId, inboxId }),
+  useMessageContext: () => ({ content, conversationId, inboxId, createdAt }),
 }));
 
 const NOTA =
@@ -41,6 +46,7 @@ describe('RascunhoAcoes.vue', () => {
   beforeEach(() => {
     content.value = NOTA;
     inbox.value = {};
+    mensagens.value = [];
     dispatch.mockClear();
     emit.mockClear();
     useAlert.mockClear();
@@ -130,5 +136,54 @@ describe('RascunhoAcoes.vue', () => {
         .find('[data-testid="rascunho-enviar-ia-segue"]')
         .exists()
     ).toBe(true);
+  });
+
+  describe('rascunho já usado (sobrevive ao F5)', () => {
+    const resposta = (extra = {}) => ({
+      id: 50,
+      message_type: 1,
+      private: false,
+      sender_type: 'User',
+      created_at: 1100,
+      ...extra,
+    });
+
+    it('resposta humana pública depois da nota: sem Enviar, com o selo Enviado', () => {
+      mensagens.value = [resposta()];
+      const wrapper = mount(RascunhoAcoes);
+
+      expect(wrapper.find('[data-testid="rascunho-enviar"]').exists()).toBe(
+        false
+      );
+      expect(
+        wrapper.find('[data-testid="rascunho-enviar-ia-segue"]').exists()
+      ).toBe(false);
+      expect(wrapper.text()).toContain('RAMON.RASCUNHO_ACOES.ENVIADO');
+    });
+
+    it('rascunho usado: no canto fica só o Copiar (sem Editar)', () => {
+      mensagens.value = [resposta()];
+      const wrapper = mount(RascunhoAcoes, { props: { modo: 'icones' } });
+
+      expect(wrapper.find('[data-testid="rascunho-copiar"]').exists()).toBe(
+        true
+      );
+      expect(wrapper.find('[data-testid="rascunho-editar"]').exists()).toBe(
+        false
+      );
+    });
+
+    it.each([
+      ['resposta antes da nota', { created_at: 900 }],
+      ['nota privada depois', { private: true }],
+      ['mensagem da IA depois', { sender_type: 'Captain::Assistant' }],
+      ['fala do cliente depois', { message_type: 0, sender_type: 'Contact' }],
+    ])('%s: o Enviar continua', (_, extra) => {
+      mensagens.value = [resposta(extra)];
+
+      expect(
+        mount(RascunhoAcoes).find('[data-testid="rascunho-enviar"]').exists()
+      ).toBe(true);
+    });
   });
 });

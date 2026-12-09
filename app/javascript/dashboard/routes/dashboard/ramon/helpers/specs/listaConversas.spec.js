@@ -176,6 +176,17 @@ describe('quemAtendeNaLinha', () => {
         comercial
       )
     ).toEqual({ tipo: 'pessoa', nome: 'Larissa Prado' }));
+  it('pendente atribuída ao SDR do lead = IA atendendo (não o SDR)', () =>
+    expect(
+      quemAtendeNaLinha(
+        {
+          status: 'pending',
+          meta: { assignee: { id: 9, name: 'Larissa Prado' } },
+          ramon_lead: { ...lead, sdr_id: 9 },
+        },
+        comercial
+      )
+    ).toEqual({ tipo: 'ia', rotulo: 'IA_ATENDENDO' }));
   it('aberta sem responsável: Closer, depois SDR, senão ninguém', () => {
     expect(
       quemAtendeNaLinha(

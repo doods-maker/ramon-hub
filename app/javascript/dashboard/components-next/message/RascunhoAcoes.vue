@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { MESSAGE_TYPE } from 'shared/constants/messages';
 import { useMessageContext } from './provider.js';
 
 // Nota-rascunho da IA/automação na conversa: 1ª linha "RASCUNHO (revisar antes de enviar)…", texto nas seguintes.
@@ -18,7 +19,7 @@ const props = defineProps({
 defineOptions({ name: 'RascunhoAcoes' });
 const { t } = useI18n();
 const store = useStore();
-const { content, conversationId, inboxId } = useMessageContext();
+const { content, conversationId, inboxId, createdAt } = useMessageContext();
 // Caixa do escritório: a IA para de vez quando a equipe escreve, então não há "IA segue".
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const escritorio = computed(
@@ -30,10 +31,23 @@ const texto = computed(() =>
 );
 const enviando = ref(false);
 const enviado = ref(false);
+// Rascunho consumido = resposta pública humana depois da nota (a régua do Ramon::RascunhoCarimbo.nota_elegivel),
+// lida das mensagens carregadas: sobrevive ao F5 e vale para quem abre a conversa depois.
+const conversaGetter = useMapGetter('getConversationById');
+const respondido = computed(() =>
+  (conversaGetter.value(conversationId.value)?.messages || []).some(
+    m =>
+      m.message_type === MESSAGE_TYPE.OUTGOING &&
+      !m.private &&
+      m.sender_type === 'User' &&
+      m.created_at > createdAt.value
+  )
+);
+const usado = computed(() => enviado.value || respondido.value);
 
 // manterIa: "Enviar, IA segue" (a conversa continua com a IA); senão "Enviar e assumir" (resposta humana abre a conversa).
 const enviar = async manterIa => {
-  if (enviando.value || enviado.value) return;
+  if (enviando.value || usado.value) return;
   enviando.value = true;
   try {
     await store.dispatch('createPendingMessageAndSend', {
@@ -68,6 +82,7 @@ const copiar = async () => {
     class="flex items-center gap-0.5"
   >
     <button
+      v-if="!usado"
       type="button"
       data-testid="rascunho-editar"
       class="rounded-md p-1 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
@@ -93,7 +108,7 @@ const copiar = async () => {
     data-testid="rascunho-acoes"
     class="inline-flex items-center gap-3 text-xs font-medium"
   >
-    <span v-if="enviado" class="text-n-teal-11">
+    <span v-if="usado" class="text-n-teal-11">
       {{ t('RAMON.RASCUNHO_ACOES.ENVIADO') }}
     </span>
     <template v-else>
