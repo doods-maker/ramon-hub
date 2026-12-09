@@ -844,6 +844,49 @@ describe('Calculos.vue', () => {
       expect(push).not.toHaveBeenCalled();
     });
 
+    it('lead sem CNIS: a pergunta fala em colocar o CNIS, não em substituir', async () => {
+      CalculosAPI.reabrir.mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            error: 'LEAD_SEM_CNIS',
+            lead_tem_cnis: false,
+            created_at: '2026-12-02T10:00:00.000Z',
+          },
+        },
+      });
+      const wrapper = await abrirPeloDossie();
+
+      expect(wrapper.text()).toContain(
+        'RAMON.CALCULOS.REABRIR_TITULO_SEM_CNIS'
+      );
+      expect(wrapper.text()).not.toContain('RAMON.CALCULOS.REABRIR_TITULO ');
+      expect(
+        wrapper.find('[data-testid="confirm-modal-confirm"]').text()
+      ).toContain('RAMON.CALCULOS.REABRIR_USAR');
+    });
+
+    it('trocar de lead com a pergunta aberta fecha a pergunta', async () => {
+      CalculosAPI.reabrir.mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: { lead_tem_cnis: true, created_at: '2026-12-02T10:00:00.000Z' },
+        },
+      });
+      const wrapper = await abrirPeloDossie();
+      expect(
+        wrapper.find('[data-testid="confirm-modal-confirm"]').exists()
+      ).toBe(true);
+
+      LeadsAPI.show.mockResolvedValue({ data: { id: 42, name: 'Lead 42' } });
+      push({ name: 'ramon_calculos_lead', params: { leadId: '42' } });
+      await flushPromises();
+
+      expect(
+        wrapper.find('[data-testid="confirm-modal-confirm"]').exists()
+      ).toBe(false);
+    });
+
     it('lead que falha ao carregar não reabre o cálculo com o lead anterior', async () => {
       LeadsAPI.show.mockResolvedValueOnce({
         data: { id: 30, name: 'Lead 30' },

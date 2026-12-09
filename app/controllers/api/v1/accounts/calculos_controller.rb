@@ -30,7 +30,7 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
   # substituir=true (409 = a tela pergunta).
   def reabrir
     authorize(@calculo.lead, :update?) # o CNIS do lead volta pra tela (ou é sobrescrito nele)
-    return render json: { error: 'LEAD_TEM_CNIS', created_at: @calculo.created_at.iso8601 }, status: :conflict if conflito_no_reabrir?
+    return render json: conflito_reabrir_json, status: :conflict if conflito_no_reabrir?
 
     destino = abrir_no_rascunho? ? rascunho_com_tese : @calculo.lead
     destino.update!(cnis: @calculo.cnis_snapshot) if @calculo.cnis_snapshot.present?
@@ -82,6 +82,13 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
     return false if abrir_no_rascunho? || substituir?
 
     @calculo.cnis_snapshot.present? && @calculo.lead.cnis != @calculo.cnis_snapshot
+  end
+
+  # lead_tem_cnis escolhe a pergunta da tela: "Substituir o CNIS atual…" ou
+  # "Colocar neste lead o CNIS…".
+  def conflito_reabrir_json
+    tem = @calculo.lead.cnis.present?
+    { error: tem ? 'LEAD_TEM_CNIS' : 'LEAD_SEM_CNIS', lead_tem_cnis: tem, created_at: @calculo.created_at.iso8601 }
   end
 
   def conflito?(alvo)

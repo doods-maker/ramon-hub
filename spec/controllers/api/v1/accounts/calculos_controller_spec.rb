@@ -157,7 +157,8 @@ RSpec.describe 'Calculos API', type: :request do
 
       reabrir(calculo)
       expect(response).to have_http_status(:conflict)
-      expect(response.parsed_body).to include('error' => 'LEAD_TEM_CNIS', 'created_at' => calculo.created_at.iso8601)
+      expect(response.parsed_body).to include('error' => 'LEAD_TEM_CNIS', 'lead_tem_cnis' => true,
+                                              'created_at' => calculo.created_at.iso8601)
       expect(lead.reload.cnis['filename']).to eq('cnis-atual.pdf')
 
       reabrir(calculo, substituir: true)
@@ -171,6 +172,7 @@ RSpec.describe 'Calculos API', type: :request do
 
       reabrir(calculo)
       expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body).to include('error' => 'LEAD_SEM_CNIS', 'lead_tem_cnis' => false)
       expect(lead.reload.cnis).to be_blank
     end
 

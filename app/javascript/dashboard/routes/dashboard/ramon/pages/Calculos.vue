@@ -136,6 +136,7 @@ const executarReabrir = async (item, destino, substituir = false) => {
       reabrirPendente.value = {
         ...item,
         created_at: item.created_at || e.response.data?.created_at,
+        lead_sem_cnis: e.response.data?.lead_tem_cnis === false,
       };
     } else {
       useAlert(t('RAMON.CALCULOS.REABRIR_ERRO'));
@@ -205,6 +206,8 @@ const fmtDateTime = iso =>
 const fetchLead = async () => {
   pedidoLead += 1;
   const pedido = pedidoLead;
+  // A pergunta "substituir o CNIS?" era do lead anterior: não fica por cima.
+  reabrirPendente.value = null;
   if (!route.params.leadId) {
     lead.value = null;
     abrirCalculadora();
@@ -770,11 +773,19 @@ const metaDe = item => {
     <ConfirmModal
       v-if="reabrirPendente"
       :title="
-        $t('RAMON.CALCULOS.REABRIR_TITULO', {
-          data: diaMes(reabrirPendente.created_at),
-        })
+        reabrirPendente.lead_sem_cnis
+          ? $t('RAMON.CALCULOS.REABRIR_TITULO_SEM_CNIS', {
+              data: diaMes(reabrirPendente.created_at),
+            })
+          : $t('RAMON.CALCULOS.REABRIR_TITULO', {
+              data: diaMes(reabrirPendente.created_at),
+            })
       "
-      :confirm-label="$t('RAMON.CALCULOS.REABRIR_SUBSTITUIR')"
+      :confirm-label="
+        reabrirPendente.lead_sem_cnis
+          ? $t('RAMON.CALCULOS.REABRIR_USAR')
+          : $t('RAMON.CALCULOS.REABRIR_SUBSTITUIR')
+      "
       :alt-label="
         route.params.leadId ? '' : $t('RAMON.CALCULOS.REABRIR_RASCUNHO')
       "
