@@ -650,7 +650,7 @@ describe('LeadSimulador.vue', () => {
       .trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-testid="liq-rmi"]').element.value).toBe(
-      '3500.00'
+      '3500,00'
     );
     expect(liq()).not.toContain('display: none');
     expect(

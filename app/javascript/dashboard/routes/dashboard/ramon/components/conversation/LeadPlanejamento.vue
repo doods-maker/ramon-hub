@@ -2,6 +2,7 @@
 import { ref, computed, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LeadsAPI from 'dashboard/api/leads';
+import { valorInvalido, valorTexto } from '../../helpers/currency';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PlanejamentoTextos from './PlanejamentoTextos.vue';
 import {
@@ -90,6 +91,12 @@ const ocupado = computed(
 const comSalarioEmprego = computed(
   () => perfil.value?.forma === 'pro_labore_mais_salario'
 );
+// Salários em pt-BR ("3.500,00"): inválido trava o Calcular e aparece no campo.
+const SALARIOS = ['salario_atual', 'salario_emprego', 'cenario_livre'];
+const salarioInvalido = campo =>
+  (campo !== 'salario_emprego' || comSalarioEmprego.value) &&
+  valorInvalido(perfil.value?.[campo]);
+const algumSalarioInvalido = computed(() => SALARIOS.some(salarioInvalido));
 const comFacultativo = computed(() =>
   perfil.value?.forma?.startsWith('pro_labore')
 );
@@ -197,7 +204,11 @@ const perfilParaEnviar = () => {
   const p = perfil.value;
   return {
     ...p,
-    salario_emprego: comSalarioEmprego.value ? p.salario_emprego : '',
+    salario_atual: valorTexto(p.salario_atual),
+    salario_emprego: comSalarioEmprego.value
+      ? valorTexto(p.salario_emprego)
+      : '',
+    cenario_livre: valorTexto(p.cenario_livre),
     facultativo_semestral: comFacultativo.value && p.facultativo_semestral,
   };
 };
@@ -412,8 +423,18 @@ onBeforeUnmount(() => {
             inputmode="decimal"
             data-testid="planejamento-salario-atual"
             class="font-mono"
-            :class="CAMPO"
+            :class="[
+              CAMPO,
+              { '!outline-n-ruby-8': salarioInvalido('salario_atual') },
+            ]"
           />
+          <span
+            v-if="salarioInvalido('salario_atual')"
+            data-testid="planejamento-salario-atual-erro"
+            class="text-xs text-n-ruby-11"
+          >
+            {{ $t('RAMON.FUNIL.WON.INVALID') }}
+          </span>
         </label>
         <label v-if="comSalarioEmprego" :class="ROTULO">
           {{ $t('RAMON.SIMULADOR.PLANEJAMENTO_SALARIO_EMPREGO') }}
@@ -423,8 +444,18 @@ onBeforeUnmount(() => {
             inputmode="decimal"
             data-testid="planejamento-salario-emprego"
             class="font-mono"
-            :class="CAMPO"
+            :class="[
+              CAMPO,
+              { '!outline-n-ruby-8': salarioInvalido('salario_emprego') },
+            ]"
           />
+          <span
+            v-if="salarioInvalido('salario_emprego')"
+            data-testid="planejamento-salario-emprego-erro"
+            class="text-xs text-n-ruby-11"
+          >
+            {{ $t('RAMON.FUNIL.WON.INVALID') }}
+          </span>
         </label>
         <label :class="ROTULO">
           {{ $t('RAMON.SIMULADOR.PLANEJAMENTO_CENARIO_LIVRE') }}
@@ -434,8 +465,18 @@ onBeforeUnmount(() => {
             inputmode="decimal"
             data-testid="planejamento-cenario-livre"
             class="font-mono"
-            :class="CAMPO"
+            :class="[
+              CAMPO,
+              { '!outline-n-ruby-8': salarioInvalido('cenario_livre') },
+            ]"
           />
+          <span
+            v-if="salarioInvalido('cenario_livre')"
+            data-testid="planejamento-cenario-livre-erro"
+            class="text-xs text-n-ruby-11"
+          >
+            {{ $t('RAMON.FUNIL.WON.INVALID') }}
+          </span>
         </label>
         <label :class="ROTULO">
           {{ $t('RAMON.SIMULADOR.PLANEJAMENTO_TURMA') }}
@@ -482,7 +523,7 @@ onBeforeUnmount(() => {
       </details>
       <Button
         data-testid="planejamento-calcular"
-        :disabled="ocupado"
+        :disabled="ocupado || algumSalarioInvalido"
         :variant="dados ? 'faded' : null"
         :color="dados ? 'slate' : null"
         sm

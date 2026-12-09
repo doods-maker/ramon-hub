@@ -157,6 +157,39 @@ describe('LeadPensao', () => {
     expect(wrapper.find('[data-testid="pensao-quotas"]').exists()).toBe(true);
   });
 
+  it('valor do benefício "1.500,00" vai ao motor como 1500', async () => {
+    LeadsAPI.pensao.mockResolvedValue({ data: resultadoComQuotas });
+    const wrapper = mountPensao();
+    await wrapper
+      .find('[data-testid="pensao-data-obito"]')
+      .setValue('2026-01-10');
+    await wrapper
+      .find('[data-testid="pensao-valor-beneficio"]')
+      .setValue('1.500,00');
+    await wrapper.find('[data-testid="pensao-calcular"]').trigger('click');
+    await flushPromises();
+    expect(LeadsAPI.pensao).toHaveBeenCalledWith(
+      9,
+      expect.objectContaining({ valor_beneficio_obito: '1500' })
+    );
+  });
+
+  it('valor do benefício inválido mostra o erro e trava calcular', async () => {
+    const wrapper = mountPensao();
+    await wrapper
+      .find('[data-testid="pensao-data-obito"]')
+      .setValue('2026-01-10');
+    await wrapper
+      .find('[data-testid="pensao-valor-beneficio"]')
+      .setValue('mil');
+    expect(
+      wrapper.find('[data-testid="pensao-valor-beneficio-erro"]').exists()
+    ).toBe(true);
+    expect(
+      wrapper.find('[data-testid="pensao-calcular"]').attributes('disabled')
+    ).toBeDefined();
+  });
+
   it('adiciona e remove dependentes dinamicamente', async () => {
     const wrapper = mountPensao();
     expect(wrapper.find('[data-testid="pensao-dependente-0"]').exists()).toBe(

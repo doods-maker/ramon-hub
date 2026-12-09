@@ -7,6 +7,7 @@ import Draggable from 'vuedraggable';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
+import { hojeBr } from '../../helpers/planner';
 import LeadsAPI from 'dashboard/api/leads';
 import { EMPTY_FILTERS, toParams } from 'dashboard/store/modules/leads';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -538,7 +539,7 @@ onMounted(() => {
 
 const exportCsv = () => {
   const all = allLeads.value;
-  const date = new Date().toISOString().slice(0, 10);
+  const date = hojeBr();
   const channels = getters['leadConfig/getChannels'].value;
   downloadCsvFile(`funil-${date}.csv`, leadsToCsv(all, channels));
 };

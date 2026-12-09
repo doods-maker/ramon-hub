@@ -212,6 +212,34 @@ describe('LeadPlanejamento', () => {
     );
   });
 
+  it('salários em pt-BR vão ao motor como número; inválido trava calcular', async () => {
+    LeadsAPI.planejamento.mockResolvedValue(resposta());
+    const w = montar();
+    await clicar(w, 'planejamento-comecar');
+    await w
+      .find('[data-testid="planejamento-salario-atual"]')
+      .setValue('3.500,00');
+    await w
+      .find('[data-testid="planejamento-cenario-livre"]')
+      .setValue('1.518');
+    await clicar(w, 'planejamento-calcular');
+    expect(LeadsAPI.planejamento).toHaveBeenLastCalledWith(13, {
+      segurado_nome: undefined,
+      perfil: expect.objectContaining({
+        salario_atual: '3500',
+        cenario_livre: '1518',
+      }),
+    });
+
+    await w.find('[data-testid="planejamento-cenario-livre"]').setValue('mil');
+    expect(
+      w.find('[data-testid="planejamento-cenario-livre-erro"]').exists()
+    ).toBe(true);
+    expect(
+      w.find('[data-testid="planejamento-calcular"]').attributes('disabled')
+    ).toBeDefined();
+  });
+
   it('formas sem textos aprovados aparecem como "aguardando aprovação dos textos"', async () => {
     LeadsAPI.planejamento.mockResolvedValue(resposta());
     const w = montar();

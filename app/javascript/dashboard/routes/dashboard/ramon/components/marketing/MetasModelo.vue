@@ -35,16 +35,9 @@ const mesBr = valor =>
     month: 'short',
     year: 'numeric',
   });
-// Mostra e lê no formato pt-BR: "1.215" é mil duzentos e quinze (o parseBrlInput
-// trataria como 1,215 — só pontos em grupos de 3 = milhar).
+// Mostra e lê no formato pt-BR: "1.215" é mil duzentos e quinze.
 const numeroBr = valor =>
   Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-const lerNumero = texto => {
-  const limpo = String(texto).trim();
-  if (/^\d{1,3}(\.\d{3})+$/.test(limpo))
-    return Number(limpo.replace(/\./g, ''));
-  return parseBrlInput(limpo);
-};
 
 // { '2026-10-01': { contratos: {id, valor, editada}, ... }, ... } na ordem dos meses.
 const meses = computed(() => {
@@ -74,7 +67,7 @@ const salvar = async (meta, evento) => {
   const desfazer = () => {
     evento.target.value = numeroBr(meta.valor);
   };
-  const valor = lerNumero(evento.target.value);
+  const valor = parseBrlInput(evento.target.value);
   if (valor === null || valor < 0) {
     desfazer();
     useAlert(t('RAMON.MARKETING.METAS.VALOR_INVALIDO'));

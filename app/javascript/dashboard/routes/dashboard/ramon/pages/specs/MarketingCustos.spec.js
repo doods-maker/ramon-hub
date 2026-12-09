@@ -78,6 +78,25 @@ describe('MarketingCustos', () => {
     expect(RamonMarketingAPI.get).toHaveBeenCalledTimes(2);
   });
 
+  it('à noite, "1.500" grava mil e quinhentos com a data de hoje em SP', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 22h30 de 30/11 em São Paulo = 01h30 de 01/12 em UTC (RS-16 e RS-17).
+    vi.setSystemTime(new Date('2026-12-01T01:30:00Z'));
+    RamonMarketingAPI.get.mockResolvedValue(resposta());
+    RamonMarketingAPI.criarCusto.mockResolvedValue({ data: {} });
+    const w = await montar();
+    vi.useRealTimers();
+    const valor = w.find('input[inputmode="decimal"]');
+    expect(valor.attributes('placeholder')).toBe('RAMON.VALOR_EXEMPLO');
+    await valor.setValue('1.500');
+    await w.findAll('select')[0].setValue('impulsionamento');
+    await w.find('form').trigger('submit');
+    await flushPromises();
+    expect(RamonMarketingAPI.criarCusto).toHaveBeenCalledWith(
+      expect.objectContaining({ valor: 1500, data: '2026-11-30' })
+    );
+  });
+
   it('sem valor não chama a API', async () => {
     RamonMarketingAPI.get.mockResolvedValue(resposta());
     const w = await montar();

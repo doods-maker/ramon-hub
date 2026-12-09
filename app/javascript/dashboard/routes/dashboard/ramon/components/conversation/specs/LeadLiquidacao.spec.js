@@ -47,7 +47,7 @@ describe('LeadLiquidacao', () => {
     await flushPromises();
     expect(LeadsAPI.liquidacao).toHaveBeenCalledWith(
       7,
-      expect.objectContaining({ rmi: '1518.00', dib: '2022-03-10' })
+      expect.objectContaining({ rmi: '1518', dib: '2022-03-10' })
     );
     expect(wrapper.find('[data-testid="liq-resultado"]').text()).toContain(
       '105.000,00'
@@ -97,10 +97,42 @@ describe('LeadLiquidacao', () => {
     );
   });
 
-  it('rmi com ponto de milhar ("1.518") desabilita calcular', async () => {
+  it('rmi com ponto de milhar ("1.518,00") vai ao motor como 1518', async () => {
+    LeadsAPI.liquidacao.mockResolvedValue({
+      data: { total_geral: '1.00', honorarios: {}, avisos: [] },
+    });
     const wrapper = mountLiq();
-    await wrapper.find('[data-testid="liq-rmi"]').setValue('1.518');
+    await wrapper.find('[data-testid="liq-rmi"]').setValue('1.518,00');
     await wrapper.find('[data-testid="liq-dib"]').setValue('2022-03-10');
+    await wrapper.find('[data-testid="liq-run"]').trigger('click');
+    await flushPromises();
+    expect(LeadsAPI.liquidacao).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ rmi: '1518' })
+    );
+  });
+
+  it('rmi inválida mostra o erro no campo e trava calcular', async () => {
+    const wrapper = mountLiq();
+    await wrapper.find('[data-testid="liq-rmi"]').setValue('mil');
+    await wrapper.find('[data-testid="liq-dib"]').setValue('2022-03-10');
+    expect(wrapper.find('[data-testid="liq-rmi-erro"]').exists()).toBe(true);
+    expect(
+      wrapper.find('[data-testid="liq-run"]').attributes('disabled')
+    ).toBeDefined();
+  });
+
+  it('abatimento inválido mostra o erro e trava calcular, sem sumir do envio', async () => {
+    const wrapper = mountLiq();
+    await wrapper.find('[data-testid="liq-rmi"]').setValue('1518');
+    await wrapper.find('[data-testid="liq-dib"]').setValue('2022-03-10');
+    await wrapper.find('[data-testid="liq-abatimento-add"]').trigger('click');
+    await wrapper
+      .find('[data-testid="liq-abatimento-valor-0"]')
+      .setValue('mil e trezentos');
+    expect(wrapper.find('[data-testid="liq-abatimento-erro-0"]').exists()).toBe(
+      true
+    );
     expect(
       wrapper.find('[data-testid="liq-run"]').attributes('disabled')
     ).toBeDefined();
@@ -117,7 +149,7 @@ describe('LeadLiquidacao', () => {
     await flushPromises();
     expect(LeadsAPI.liquidacao).toHaveBeenCalledWith(
       7,
-      expect.objectContaining({ rmi: '1518.50' })
+      expect.objectContaining({ rmi: '1518.5' })
     );
   });
 
@@ -126,7 +158,26 @@ describe('LeadLiquidacao', () => {
     wrapper.vm.preencher('3396.58');
     await wrapper.vm.$nextTick();
     expect(wrapper.find('[data-testid="liq-rmi"]').element.value).toBe(
-      '3396.58'
+      '3396,58'
+    );
+  });
+
+  it('preencher() com float de 3 casas mostra 2 casas pt-BR, nunca milhar', async () => {
+    LeadsAPI.liquidacao.mockResolvedValue({
+      data: { total_geral: '1.00', honorarios: {}, avisos: [] },
+    });
+    const wrapper = mountLiq();
+    wrapper.vm.preencher(812.345);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="liq-rmi"]').element.value).toBe(
+      '812,35'
+    );
+    await wrapper.find('[data-testid="liq-dib"]').setValue('2022-03-10');
+    await wrapper.find('[data-testid="liq-run"]').trigger('click');
+    await flushPromises();
+    expect(LeadsAPI.liquidacao).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ rmi: '812.35' })
     );
   });
 
@@ -142,13 +193,13 @@ describe('LeadLiquidacao', () => {
     await wrapper.find('[data-testid="liq-abatimento-mes-0"]').setValue('2');
     await wrapper
       .find('[data-testid="liq-abatimento-valor-0"]')
-      .setValue('1300.50');
+      .setValue('1.300,50');
     await wrapper.find('[data-testid="liq-run"]').trigger('click');
     await flushPromises();
     expect(LeadsAPI.liquidacao).toHaveBeenCalledWith(
       7,
       expect.objectContaining({
-        abatimentos: [{ ano: 2023, mes: 2, valor: '1300.50' }],
+        abatimentos: [{ ano: 2023, mes: 2, valor: '1300.5' }],
       })
     );
   });

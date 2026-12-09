@@ -293,6 +293,7 @@ const submit = async () => {
                 data-testid="new-lead-value"
                 type="text"
                 inputmode="decimal"
+                :placeholder="$t('RAMON.VALOR_EXEMPLO')"
                 class="font-mono"
                 :class="[CAMPO, { '!outline-n-ruby-8': isValueInvalid }]"
               />
