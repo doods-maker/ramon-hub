@@ -75,16 +75,17 @@ const label = computed(() => {
 });
 
 // Prazo da 1ª resposta: a mesma regra (só aberta, até 24 h) e o mesmo selo da lista. O relógio de 1 s só anda
-// enquanto há prazo; o selo lê o "agora" daqui (o nome do provide é o da lista).
+// enquanto há prazo; o selo lê o "agora" daqui (o nome do provide é o da lista). O corte de 24 h usa o mesmo
+// relógio; parado, o "agora" velho só pode manter o selo, e o resume atualiza na hora (immediateCallback).
 const inboxGetter = useMapGetter('inboxes/getInbox');
+const agora = ref(Date.now());
 const prazoEm = computed(() =>
   prazoDaConversa(
     currentChat.value,
     inboxGetter.value(currentChat.value?.inbox_id),
-    Date.now()
+    agora.value
   )
 );
-const agora = ref(Date.now());
 const relogio = useIntervalFn(
   () => {
     agora.value = Date.now();

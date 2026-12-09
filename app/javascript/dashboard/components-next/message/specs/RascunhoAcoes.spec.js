@@ -138,52 +138,134 @@ describe('RascunhoAcoes.vue', () => {
     ).toBe(true);
   });
 
-  describe('rascunho já usado (sobrevive ao F5)', () => {
-    const resposta = (extra = {}) => ({
-      id: 50,
-      message_type: 1,
+  describe('rascunho já usado ou vencido (sobrevive ao F5)', () => {
+    // Formato real de cada caminho: messages#index (jbuilder _message) manda só sender.type;
+    // o websocket (push_event_data) manda sender_type e sender.type; usuário apagado = sem sender.
+    const FORMATOS = {
+      'carregada ao abrir (jbuilder)': extra => ({
+        id: 50,
+        message_type: 1,
+        private: false,
+        created_at: 1100,
+        content: TEXTO,
+        sender: { id: 3, type: 'user' },
+        ...extra,
+      }),
+      'chegada pelo websocket': extra => ({
+        id: 50,
+        message_type: 1,
+        private: false,
+        created_at: 1100,
+        content: TEXTO,
+        sender_type: 'User',
+        sender: { id: 3, type: 'user' },
+        ...extra,
+      }),
+      'websocket de usuário apagado (sem sender)': extra => ({
+        id: 50,
+        message_type: 1,
+        private: false,
+        created_at: 1100,
+        content: TEXTO,
+        sender_type: 'User',
+        ...extra,
+      }),
+    };
+    const cliente = (extra = {}) => ({
+      id: 60,
+      message_type: 0,
       private: false,
-      sender_type: 'User',
-      created_at: 1100,
+      created_at: 1050,
+      content: 'Oi, e aí?',
+      sender: { id: 8, type: 'contact' },
       ...extra,
     });
+    const enviar = w => w.find('[data-testid="rascunho-enviar"]');
 
-    it('resposta humana pública depois da nota: sem Enviar, com o selo Enviado', () => {
-      mensagens.value = [resposta()];
+    describe.each(Object.entries(FORMATOS))('resposta %s', (_, resposta) => {
+      it('mesmo texto da nota (com espaços diferentes): sem Enviar, selo Enviado', () => {
+        mensagens.value = [
+          resposta({
+            content: '  se desistir, você não paga nada.\n Quer   seguir? ',
+          }),
+        ];
+        const wrapper = mount(RascunhoAcoes);
+
+        expect(enviar(wrapper).exists()).toBe(false);
+        expect(
+          wrapper.find('[data-testid="rascunho-enviar-ia-segue"]').exists()
+        ).toBe(false);
+        expect(wrapper.text()).toContain('RAMON.RASCUNHO_ACOES.ENVIADO');
+      });
+
+      it('outro texto: sem Enviar, selo Respondido', () => {
+        mensagens.value = [resposta({ content: 'Posso te ligar amanhã?' })];
+        const wrapper = mount(RascunhoAcoes);
+
+        expect(enviar(wrapper).exists()).toBe(false);
+        expect(wrapper.text()).toContain('RAMON.RASCUNHO_ACOES.RESPONDIDO');
+        expect(wrapper.text()).not.toContain('RAMON.RASCUNHO_ACOES.ENVIADO');
+      });
+
+      it('no canto fica só o Copiar (sem Editar)', () => {
+        mensagens.value = [resposta()];
+        const wrapper = mount(RascunhoAcoes, { props: { modo: 'icones' } });
+
+        expect(wrapper.find('[data-testid="rascunho-copiar"]').exists()).toBe(
+          true
+        );
+        expect(wrapper.find('[data-testid="rascunho-editar"]').exists()).toBe(
+          false
+        );
+      });
+
+      it.each([
+        ['resposta antes da nota', { created_at: 900 }],
+        ['nota privada depois', { private: true }],
+        [
+          'mensagem da IA depois',
+          {
+            sender_type: 'Captain::Assistant',
+            sender: { type: 'captain_assistant' },
+          },
+        ],
+      ])('%s: o Enviar continua', (__, extra) => {
+        mensagens.value = [resposta(extra)];
+
+        expect(enviar(mount(RascunhoAcoes)).exists()).toBe(true);
+      });
+    });
+
+    it('cliente escreveu depois da nota e ninguém respondeu: vencido, sem Enviar e sem selo', () => {
+      mensagens.value = [cliente()];
       const wrapper = mount(RascunhoAcoes);
 
-      expect(wrapper.find('[data-testid="rascunho-enviar"]').exists()).toBe(
-        false
-      );
-      expect(
-        wrapper.find('[data-testid="rascunho-enviar-ia-segue"]').exists()
-      ).toBe(false);
-      expect(wrapper.text()).toContain('RAMON.RASCUNHO_ACOES.ENVIADO');
-    });
-
-    it('rascunho usado: no canto fica só o Copiar (sem Editar)', () => {
-      mensagens.value = [resposta()];
-      const wrapper = mount(RascunhoAcoes, { props: { modo: 'icones' } });
-
-      expect(wrapper.find('[data-testid="rascunho-copiar"]').exists()).toBe(
+      expect(enviar(wrapper).exists()).toBe(false);
+      expect(wrapper.text()).not.toContain('RAMON.RASCUNHO_ACOES.ENVIADO');
+      expect(wrapper.text()).not.toContain('RAMON.RASCUNHO_ACOES.RESPONDIDO');
+      const icones = mount(RascunhoAcoes, { props: { modo: 'icones' } });
+      expect(icones.find('[data-testid="rascunho-copiar"]').exists()).toBe(
         true
       );
-      expect(wrapper.find('[data-testid="rascunho-editar"]').exists()).toBe(
+      expect(icones.find('[data-testid="rascunho-editar"]').exists()).toBe(
         false
       );
     });
 
-    it.each([
-      ['resposta antes da nota', { created_at: 900 }],
-      ['nota privada depois', { private: true }],
-      ['mensagem da IA depois', { sender_type: 'Captain::Assistant' }],
-      ['fala do cliente depois', { message_type: 0, sender_type: 'Contact' }],
-    ])('%s: o Enviar continua', (_, extra) => {
-      mensagens.value = [resposta(extra)];
+    it('cliente escreveu antes da nota: o Enviar continua', () => {
+      mensagens.value = [cliente({ created_at: 900 })];
 
-      expect(
-        mount(RascunhoAcoes).find('[data-testid="rascunho-enviar"]').exists()
-      ).toBe(true);
+      expect(enviar(mount(RascunhoAcoes)).exists()).toBe(true);
+    });
+
+    it('resposta humana antes da fala do cliente (ambas depois da nota): conta a resposta', () => {
+      mensagens.value = [
+        cliente({ created_at: 1200 }),
+        FORMATOS['carregada ao abrir (jbuilder)']({ created_at: 1100 }),
+      ];
+      const wrapper = mount(RascunhoAcoes);
+
+      expect(wrapper.text()).toContain('RAMON.RASCUNHO_ACOES.ENVIADO');
     });
   });
 });

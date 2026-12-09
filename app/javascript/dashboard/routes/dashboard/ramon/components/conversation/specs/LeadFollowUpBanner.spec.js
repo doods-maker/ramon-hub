@@ -237,6 +237,17 @@ describe('LeadFollowUpBanner.vue', () => {
       expect(wrapper.find('[data-testid="selo-prazo"]').exists()).toBe(false);
     });
 
+    it('o corte de 24 h anda com o relógio: o selo sai quando passa de 24 h', async () => {
+      // prazo (5 min) venceu há 24 h menos 1 s
+      const wrapper = await mountComPrazo(
+        conversa({ created_at: AGORA / 1000 - 300 - 86400 + 1 })
+      );
+      expect(wrapper.find('[data-testid="selo-prazo"]').exists()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(wrapper.find('[data-testid="selo-prazo"]').exists()).toBe(false);
+    });
+
     it('caixa sem funil de leads: sem selo', async () => {
       const wrapper = await mountComPrazo(conversa(), {});
       expect(wrapper.find('[data-testid="selo-prazo"]').exists()).toBe(false);

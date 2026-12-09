@@ -31,19 +31,32 @@ const texto = computed(() =>
 );
 const enviando = ref(false);
 const enviado = ref(false);
-// Rascunho consumido = resposta pública humana depois da nota (a régua do Ramon::RascunhoCarimbo.nota_elegivel),
-// lida das mensagens carregadas: sobrevive ao F5 e vale para quem abre a conversa depois.
+// A régua do Ramon::RascunhoCarimbo.nota_elegivel, lida das mensagens carregadas (sobrevive ao F5): a 1ª fala depois
+// da nota decide. Resposta pública humana = consumido ('enviado' se é o texto da nota, senão 'respondido');
+// fala do cliente = 'vencido'. null = o rascunho ainda vale.
+// Autor: messages#index manda só sender.type; o websocket manda sender_type (e sender, se o usuário existe).
 const conversaGetter = useMapGetter('getConversationById');
-const respondido = computed(() =>
-  (conversaGetter.value(conversationId.value)?.messages || []).some(
-    m =>
-      m.message_type === MESSAGE_TYPE.OUTGOING &&
-      !m.private &&
-      m.sender_type === 'User' &&
-      m.created_at > createdAt.value
-  )
-);
-const usado = computed(() => enviado.value || respondido.value);
+const ehHumanaPublica = m =>
+  m.message_type === MESSAGE_TYPE.OUTGOING &&
+  !m.private &&
+  (m.sender?.type ?? m.sender_type)?.toLowerCase() === 'user';
+const normal = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const desfecho = computed(() => {
+  if (enviado.value) return 'enviado';
+  const primeira = (conversaGetter.value(conversationId.value)?.messages || [])
+    .filter(
+      m =>
+        m.created_at > createdAt.value &&
+        (m.message_type === MESSAGE_TYPE.INCOMING || ehHumanaPublica(m))
+    )
+    .sort((a, b) => a.created_at - b.created_at)[0];
+  if (!primeira) return null;
+  if (primeira.message_type === MESSAGE_TYPE.INCOMING) return 'vencido';
+  return normal(primeira.content) === normal(texto.value)
+    ? 'enviado'
+    : 'respondido';
+});
+const usado = computed(() => !!desfecho.value);
 
 // manterIa: "Enviar, IA segue" (a conversa continua com a IA); senão "Enviar e assumir" (resposta humana abre a conversa).
 const enviar = async manterIa => {
@@ -104,12 +117,15 @@ const copiar = async () => {
     </button>
   </div>
   <div
-    v-else-if="texto"
+    v-else-if="texto && desfecho !== 'vencido'"
     data-testid="rascunho-acoes"
     class="inline-flex items-center gap-3 text-xs font-medium"
   >
-    <span v-if="usado" class="text-n-teal-11">
+    <span v-if="desfecho === 'enviado'" class="text-n-teal-11">
       {{ t('RAMON.RASCUNHO_ACOES.ENVIADO') }}
+    </span>
+    <span v-else-if="desfecho === 'respondido'" class="text-n-slate-11">
+      {{ t('RAMON.RASCUNHO_ACOES.RESPONDIDO') }}
     </span>
     <template v-else>
       <button
