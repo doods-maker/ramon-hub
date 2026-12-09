@@ -13,6 +13,11 @@ RSpec.describe Ramon::FacebookPublisher do
     expect(pub.publicar).to eq 'PG_9'
   end
 
+  it 'levanta Erro quando a Meta responde 2xx sem id' do
+    stub_request(:post, "#{g}/PG/photos").to_return(resposta(success: true))
+    expect { pub.publicar }.to raise_error(described_class::Erro, 'resposta sem id')
+  end
+
   context 'with carrossel' do
     let(:peca) { build(:peca, tipo: 'carrossel', imagens: %w[https://m/1.jpg https://m/2.jpg], legenda: 'L') }
 

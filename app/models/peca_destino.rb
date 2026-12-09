@@ -8,7 +8,7 @@ class PecaDestino < ApplicationRecord
 
   belongs_to :peca
 
-  validates :rede, presence: true, uniqueness: { scope: :peca_id }
+  validates :rede, presence: true # unicidade: índice [peca_id, rede] (create_or_find_by! depende dele)
   validates :status, inclusion: { in: STATUS }
 
   # ponytail: sem iniciado_em (linha recém-criada) também conta como parado.

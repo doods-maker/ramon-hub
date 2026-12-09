@@ -25,12 +25,15 @@ class Ramon::FacebookPublisher
   def publicar
     raise Erro, 'Facebook não configurado (super admin → Facebook → RAMON_FB_PAGE_ID e RAMON_FB_PAGE_TOKEN)' if @token.blank? || @page.blank?
 
-    case @peca.tipo
-    when 'carrossel' then carrossel
-    when 'reel' then reel
-    when 'story' then story
-    else estatico
-    end
+    id = case @peca.tipo
+         when 'carrossel' then carrossel
+         when 'reel' then reel
+         when 'story' then story
+         else estatico
+         end
+    raise Erro, 'resposta sem id' if id.blank?
+
+    id
   end
 
   # O link pode vir relativo (/reel/123).
@@ -64,6 +67,8 @@ class Ramon::FacebookPublisher
 
   def reel
     video_id = post("#{@page}/video_reels", upload_phase: 'start')['video_id']
+    raise Erro, 'resposta sem id' if video_id.blank?
+
     rupload(video_id)
     post("#{@page}/video_reels", video_id: video_id, upload_phase: 'finish', video_state: 'PUBLISHED', description: @peca.legenda)
     aguardar(video_id) || video_comum

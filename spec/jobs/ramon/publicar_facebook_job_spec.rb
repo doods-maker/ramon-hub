@@ -56,6 +56,17 @@ RSpec.describe Ramon::PublicarFacebookJob do
     expect(peca.reload.slice(:status, :erro, :ig_media_id)).to eq antes
   end
 
+  it 'destino falhou só re-publica com tentar: true' do
+    create(:peca_destino, peca: peca, status: 'falhou', erro: 'timeout')
+    described_class.perform_now(peca.id)
+    expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
+
+    stub_publicar
+    stub_link
+    described_class.perform_now(peca.id, tentar: true)
+    expect(destino).to have_attributes(status: 'publicado', post_id: 'PG_9')
+  end
+
   it 'post_id gravado antes do erro do link = publicado' do
     stub_publicar
     stub_request(:get, "#{g}/PG_9").with(query: hash_including({})).to_raise(StandardError.new('rede caiu'))
