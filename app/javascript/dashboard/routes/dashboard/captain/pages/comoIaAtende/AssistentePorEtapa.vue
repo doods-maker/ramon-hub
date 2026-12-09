@@ -4,13 +4,15 @@
 // do Perfil), por isso fica ao lado dos Limites gerais. Veio da Configuração do
 // Funil (Inteligência num lugar só, 2026-11-22). Sem Captain/assistentes ou com
 // a chave da etapa Documentos desligada, o bloco nem aparece.
+// IA-06: a escolha é rascunho da página (v-model = só o que mudou, id da etapa → assistente ou null); quem grava é o
+// "Salvar alterações" da página, junto com o resto.
 import { computed, onMounted, ref } from 'vue';
 import { useStore } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
-import { useAlert } from 'dashboard/composables';
 import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
-import { mensagemErro } from 'dashboard/routes/dashboard/ramon/helpers/erro';
 import { CAMPO } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+
+const mudancas = defineModel({ type: Object, default: () => ({}) });
 
 const store = useStore();
 const { t } = useI18n();
@@ -37,15 +39,17 @@ onMounted(() => {
     .catch(() => {});
 });
 
-const salvar = (stage, raw) => {
+const naTela = stage =>
+  (stage.id in mudancas.value
+    ? mudancas.value[stage.id]
+    : stage.captain_assistant_id) ?? '';
+const escolher = (stage, raw) => {
   const id = raw === '' ? null : Number(raw);
-  if (id === (stage.captain_assistant_id ?? null)) return;
-  store
-    .dispatch('leadConfig/updateStage', {
-      id: stage.id,
-      captain_assistant_id: id,
-    })
-    .catch(e => useAlert(mensagemErro(e, t('RAMON.FUNIL.SAVE_ERROR'))));
+  const { [stage.id]: _antes, ...resto } = mudancas.value;
+  mudancas.value =
+    id === (stage.captain_assistant_id ?? null)
+      ? resto
+      : { ...resto, [stage.id]: id };
 };
 </script>
 
@@ -67,11 +71,11 @@ const salvar = (stage, raw) => {
       >
         <span class="truncate">{{ s.name }}</span>
         <select
-          :value="s.captain_assistant_id ?? ''"
+          :value="naTela(s)"
           data-testid="stage-assistente"
           class="!w-52"
           :class="CAMPO"
-          @change="e => salvar(s, e.target.value)"
+          @change="e => escolher(s, e.target.value)"
         >
           <option value="">{{ t(`${K}.DA_CAIXA`) }}</option>
           <option v-for="a in assistentes" :key="a.id" :value="a.id">

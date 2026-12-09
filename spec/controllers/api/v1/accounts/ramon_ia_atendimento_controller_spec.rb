@@ -117,6 +117,33 @@ RSpec.describe 'Ramon IA Atendimento API', type: :request do
     end
   end
 
+  describe 'etapas: quem atende nas etapas de ganho no mesmo Salvar (IA-06)' do
+    let(:ganho) { account.lead_stages.find_by(is_won: true) }
+
+    it 'grava a etapa junto com o perfil e deixa a troca no Registro de ações (tipo ia)', :aggregate_failures do
+      ganho.update_column(:captain_assistant_id, 5) # rubocop:disable Rails/SkipsModelValidations
+      alterar({ padrao: { base: 'acelerada' }, etapas: { ganho.id => nil } })
+
+      expect(response).to have_http_status(:success)
+      expect(ganho.reload.captain_assistant_id).to be_nil
+      expect(ler['padrao']).to include('base' => 'acelerada')
+      trilha = Audited.audit_class.where(auditable_type: 'LeadStage', auditable_id: ganho.id, associated_id: account.id)
+      expect(trilha.last.audited_changes).to eq('captain_assistant_id' => [5, nil])
+    end
+
+    it 'uma parte recusada desfaz o Salvar inteiro (etapa e perfil)', :aggregate_failures do
+      ganho.update_column(:captain_assistant_id, 5) # rubocop:disable Rails/SkipsModelValidations
+      antes = account.reload.settings
+      alterar({ padrao: { base: 'xablau' }, etapas: { ganho.id => nil } })
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(ganho.reload.captain_assistant_id).to eq(5)
+
+      alterar({ padrao: { base: 'acelerada' }, etapas: { ganho.id => 999_999 } })
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(account.reload.settings).to eq(antes)
+    end
+  end
+
   it 'GET traz os avisos de dependência e a caixa com perfil mesmo sem assistente', :aggregate_failures do
     tese # criada antes do GET (let preguiçoso)
     caixa = create(:inbox, account: account)

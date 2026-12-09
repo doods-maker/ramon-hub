@@ -230,9 +230,45 @@ const fraseConta = (r, t) =>
 
 const ENTRADA = { sign_in: 'ENTROU', sign_out: 'SAIU' };
 
+// IA-02: skill apagada e a volta pelo Desfazer; diretriz e limite do assistente (o que saiu ou entrou na lista).
+const fraseSkill = (r, t, skill) => [
+  r.acao === 'restaurar' ? 'IA_SKILL_VOLTOU' : 'IA_SKILL_APAGOU',
+  { skill },
+];
+const REGRAS = { response_guidelines: 'DIRETRIZ', guardrails: 'LIMITE' };
+const MUDOU = { DIRETRIZ: 'IA_DIRETRIZES_MUDOU', LIMITE: 'IA_LIMITES_MUDOU' };
+const fraseRegras = (r, t, assistente) => {
+  const campo = Object.keys(REGRAS).find(c => tem(r, c)) || 'guardrails';
+  const [antes = [], depois = []] = (r.mudancas?.[campo] || []).map(
+    v => v || []
+  );
+  const saiu = antes.filter(x => !depois.includes(x));
+  const entrou = depois.filter(x => !antes.includes(x));
+  const tipo = REGRAS[campo];
+  if (saiu.length && !entrou.length)
+    return [`IA_${tipo}_APAGOU`, { texto: saiu.join(' · '), assistente }];
+  if (entrou.length && !saiu.length)
+    return [`IA_${tipo}_ENTROU`, { texto: entrou.join(' · '), assistente }];
+  return [MUDOU[tipo], { assistente }];
+};
+// IA-06: quem atende na etapa de ganho (vazio = o assistente da caixa).
+const fraseEtapaIa = (r, t, etapa) => {
+  const caixa = t('RAMON.COMO_IA.ASSISTENTE_ETAPA.DA_CAIXA');
+  const [de, para] = r.mudancas?.captain_assistant_id || [];
+  return [
+    'IA_ETAPA_ASSISTENTE',
+    { etapa, de: de ?? caixa, para: para ?? caixa },
+  ];
+};
+// A frase já diz o que mudou: sem a lista "antes → depois".
+const SEM_DETALHE = ['Captain::Scenario', 'Captain::Assistant', 'LeadStage'];
+
 const POR_MODELO = {
   Account: fraseConta,
   User: r => [ENTRADA[r.acao] || 'EDITOU'],
+  'Captain::Scenario': fraseSkill,
+  'Captain::Assistant': fraseRegras,
+  LeadStage: fraseEtapaIa,
   Lead: fraseLead,
   Contact: fraseContato,
   Conversation: fraseConversa,
@@ -253,7 +289,7 @@ export const fraseDoRegistro = (r, t) => {
 
 // Só a edição tem "antes → depois"; criação e exclusão contam na frase.
 export const mudancasDoRegistro = (r, t) => {
-  if (r.acao !== 'update') return [];
+  if (r.acao !== 'update' || SEM_DETALHE.includes(r.modelo)) return [];
   return Object.entries(r.mudancas || {}).map(([campo, [antes, depois]]) => ({
     campo,
     rotulo: rotuloCampo(campo, t),

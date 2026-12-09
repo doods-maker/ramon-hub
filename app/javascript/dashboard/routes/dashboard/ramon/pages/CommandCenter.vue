@@ -23,7 +23,9 @@ import LossesByThesis from '../components/command/LossesByThesis.vue';
 import Sparkline from '../components/command/Sparkline.vue';
 import Variacao from '../components/Variacao.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
 import {
+  ATALHO,
   CARTAO,
   CARTAO_STATUS,
   CHIP,
@@ -297,10 +299,18 @@ const markDone = async () => {
   if (!item || isActing.value) return;
   isActing.value = true;
   try {
-    await RamonEsteiraAPI.done(item.lead_id);
+    const { data: feito } = await RamonEsteiraAPI.done(item.lead_id);
     queue.value.shift();
-    useAlert(t('RAMON.ESTEIRA.DONE_TOAST'));
     store.dispatch('ramonDashboard/fetch');
+    // HJ-12: um F sem querer volta pelo "Desfazer" do aviso (item no topo, meta relida).
+    oferecerDesfazerNaEsteira(
+      t('RAMON.ESTEIRA.DONE_TOAST'),
+      feito?.atividade_id,
+      () => {
+        queue.value.unshift(item);
+        store.dispatch('ramonDashboard/fetch');
+      }
+    );
   } catch (e) {
     useAlert(t('RAMON.ESTEIRA.ACTION_ERROR'));
   } finally {
@@ -607,10 +617,15 @@ useKeyboardEvents({
                 sm
                 faded
                 slate
-                :label="t('RAMON.COMMAND.QUEUE.DONE')"
                 :disabled="isActing"
                 @click="markDone"
-              />
+              >
+                {{ t('RAMON.COMMAND.QUEUE.DONE') }}
+                <!-- celular: sem dica de teclado (Padrões Astryx) -->
+                <kbd :class="ATALHO" class="hidden md:inline">
+                  {{ t('RAMON.ESTEIRA.KEY.DONE') }}
+                </kbd>
+              </Button>
               <span class="ml-auto text-[11px] text-n-slate-10">
                 {{ t('RAMON.COMMAND.QUEUE.HINT') }}
               </span>

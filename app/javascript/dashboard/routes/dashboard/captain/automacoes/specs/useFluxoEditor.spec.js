@@ -275,4 +275,111 @@ describe('useFluxoEditor', () => {
     expect(ed.mostrarErros.value).toBe(true);
     expect(ed.nosComErro.value.has('n3')).toBe(true);
   });
+
+  describe('desfazer (IA-05)', () => {
+    const PUBLICADA = {
+      nos: [RASCUNHO.nos[0]],
+      setas: [],
+    };
+    const abrir = async (extra = {}) => {
+      RamonFluxosAPI.show.mockResolvedValue({
+        data: {
+          id: 7,
+          nome: 'F',
+          versao: 3,
+          versoes: [],
+          rascunho: RASCUNHO,
+          ...extra,
+        },
+      });
+      const aoApagar = vi.fn();
+      const ed = useFluxoEditor({ aoApagar });
+      await ed.carregar(7);
+      await nextTick();
+      return { ed, aoApagar };
+    };
+
+    it('apagar um passo empilha o desenho de antes; desfazer volta passo e seta', async () => {
+      const { ed, aoApagar } = await abrir();
+      expect(ed.podeDesfazer.value).toBe(false);
+      ed.nodes.value = ed.nodes.value.filter(n => n.id !== 'n2');
+      ed.edges.value = [];
+      await nextTick();
+      expect(aoApagar).toHaveBeenCalledWith('passo');
+      expect(ed.podeDesfazer.value).toBe(true);
+
+      ed.desfazer();
+      await nextTick();
+      expect(ed.nodes.value.map(n => n.id)).toEqual(['n1', 'n2']);
+      expect(ed.edges.value).toHaveLength(1);
+      expect(ed.podeDesfazer.value).toBe(false);
+      expect(aoApagar).toHaveBeenCalledTimes(1);
+    });
+
+    it('seta apagada também empilha, e o desfazer traz a seta', async () => {
+      const { ed, aoApagar } = await abrir();
+      ed.edges.value = [];
+      await nextTick();
+      expect(aoApagar).toHaveBeenCalledWith('seta');
+      ed.desfazer();
+      await nextTick();
+      expect(ed.edges.value).toHaveLength(1);
+    });
+
+    it('editar o passo empilha uma vez por sequência de digitação; arrastar não empilha', async () => {
+      const { ed, aoApagar } = await abrir();
+      ed.nodes.value = ed.nodes.value.map(n => ({
+        ...n,
+        position: { x: n.position.x + 40, y: n.position.y },
+      }));
+      await nextTick();
+      expect(ed.podeDesfazer.value).toBe(false);
+
+      ed.nodes.value = comTexto(ed.nodes.value, 'o');
+      await nextTick();
+      ed.nodes.value = comTexto(ed.nodes.value, 'ol');
+      await nextTick();
+      ed.nodes.value = comTexto(ed.nodes.value, 'olá');
+      await nextTick();
+      expect(aoApagar).not.toHaveBeenCalled();
+
+      ed.desfazer();
+      await nextTick();
+      expect(ed.nodes.value[1].data.config).toEqual({ texto: 'oi' });
+      expect(ed.podeDesfazer.value).toBe(false);
+    });
+
+    it('refazer (Ctrl+Shift+Z) devolve o que o desfazer tirou; mudança nova limpa o refazer', async () => {
+      const { ed } = await abrir();
+      ed.nodes.value = comTexto(ed.nodes.value, 'novo');
+      await nextTick();
+      ed.desfazer();
+      await nextTick();
+      expect(ed.podeRefazer.value).toBe(true);
+      ed.refazer();
+      await nextTick();
+      expect(ed.nodes.value[1].data.config).toEqual({ texto: 'novo' });
+      expect(ed.podeRefazer.value).toBe(false);
+
+      ed.desfazer();
+      await nextTick();
+      ed.nodes.value = comTexto(ed.nodes.value, 'outro');
+      await nextTick();
+      expect(ed.podeRefazer.value).toBe(false);
+    });
+
+    it('voltar à versão publicada troca o desenho, e o desfazer traz o rascunho de volta', async () => {
+      const { ed, aoApagar } = await abrir({ publicada: PUBLICADA });
+      expect(ed.estadoRascunho.value).toBe('rascunho');
+      ed.voltarPublicada();
+      await nextTick();
+      expect(ed.nodes.value.map(n => n.id)).toEqual(['n1']);
+      expect(ed.estadoRascunho.value).toBe('publicado');
+      expect(aoApagar).not.toHaveBeenCalled();
+
+      ed.desfazer();
+      await nextTick();
+      expect(ed.nodes.value.map(n => n.id)).toEqual(['n1', 'n2']);
+    });
+  });
 });

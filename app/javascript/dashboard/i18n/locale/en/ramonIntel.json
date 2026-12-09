@@ -54,7 +54,14 @@
       "USO_AJUDA": "How many times this skill's actions ran in real conversations in the last 30 days. Test and test cases do not count; an action used by two skills counts in both.",
       "EXEMPLO_LABEL": "Sample message (shown in Test)",
       "EXEMPLO_PLACEHOLDER": "E.g.: What documents are missing in this case?",
-      "PAPEIS_LABEL": "Roles that use it most (shown first in Test)"
+      "PAPEIS_LABEL": "Roles that use it most (shown first in Test)",
+      "APAGAR": {
+        "TITULO_UMA": "Delete the skill “{nome}”?",
+        "TITULO_LOTE": "Delete {n} skills?",
+        "MENSAGEM": "The AI stops following this recipe in every conversation. Right after, you can undo it from the notice.",
+        "MANTER": "Keep",
+        "DESLIGAR": "Just turn off"
+      }
     },
     "EXECUCOES": {
       "ABA_FERRAMENTAS": "AI actions",

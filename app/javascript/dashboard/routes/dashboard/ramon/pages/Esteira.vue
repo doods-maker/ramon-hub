@@ -11,6 +11,7 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
 import { brlCompact } from '../helpers/currency';
 import { preencherScript } from '../helpers/scripts';
 import {
@@ -190,15 +191,26 @@ const jumpTo = index => {
 // Guarda compartilhada: duplo-acionamento em Feito/Adiar comia o próximo.
 const isActing = ref(false);
 
+// HJ-12: Feito e Adiar têm "Desfazer" no aviso — um F sem querer não fica.
+// A volta põe o item de novo na frente da fila (e tira o Feito da meta).
+const voltarItem = (item, feito) => () => {
+  if (feito) doneCount.value -= 1;
+  items.value.unshift(item);
+};
+
 const markDone = async () => {
   const item = current.value;
   if (!item || isActing.value) return;
   isActing.value = true;
   try {
-    await RamonEsteiraAPI.done(item.lead_id);
+    const { data } = await RamonEsteiraAPI.done(item.lead_id);
     doneCount.value += 1;
     items.value.shift();
-    useAlert(t('RAMON.ESTEIRA.DONE_TOAST'));
+    oferecerDesfazerNaEsteira(
+      t('RAMON.ESTEIRA.DONE_TOAST'),
+      data?.atividade_id,
+      voltarItem(item, true)
+    );
   } catch (e) {
     useAlert(t('RAMON.ESTEIRA.ACTION_ERROR'));
   } finally {
@@ -228,9 +240,17 @@ const snooze = async () => {
   isActing.value = true;
   try {
     const ate = dataDeVolta(adiarQuando.value, adiarData.value) || amanhaIso;
-    await RamonEsteiraAPI.snooze(item.lead_id, item.task_id, ate);
+    const { data } = await RamonEsteiraAPI.snooze(
+      item.lead_id,
+      item.task_id,
+      ate
+    );
     items.value.shift();
-    useAlert(t('RAMON.ESTEIRA.SNOOZED_TOAST', { date: dataBr(ate) }));
+    oferecerDesfazerNaEsteira(
+      t('RAMON.ESTEIRA.SNOOZED_TOAST', { date: dataBr(ate) }),
+      data?.atividade_id,
+      voltarItem(item, false)
+    );
   } catch (e) {
     useAlert(t('RAMON.ESTEIRA.ACTION_ERROR'));
   } finally {

@@ -7,6 +7,7 @@ import IntranetSidebar from './ramon/components/IntranetSidebar.vue';
 import AbasIntranet from './ramon/components/AbasIntranet.vue';
 import AlertaChegada from './ramon/components/equipe/AlertaChegada.vue';
 import ChegouCliente from './ramon/components/equipe/ChegouCliente.vue';
+import AvisoDesfazer from './ramon/components/AvisoDesfazer.vue'; // FORK(ramon)
 import WootKeyShortcutModal from 'dashboard/components/widgets/modal/WootKeyShortcutModal.vue';
 import AddAccountModal from 'dashboard/components/app/AddAccountModal.vue';
 import UpgradePage from 'dashboard/routes/dashboard/upgrade/UpgradePage.vue';
@@ -48,6 +49,7 @@ export default {
     FloatingCallWidget,
     AlertaChegada,
     ChegouCliente,
+    AvisoDesfazer,
     MobileSidebarLauncher,
   },
   setup() {
@@ -207,6 +209,7 @@ export default {
         <FloatingCallWidget v-if="hasActiveCall || hasIncomingCall" />
         <AlertaChegada />
         <ChegouCliente />
+        <AvisoDesfazer />
       </div>
       <AddAccountModal
         :show="showCreateAccountModal"

@@ -31,6 +31,11 @@ class CaptainScenarios extends ApiClient {
   delete({ assistantId, id }) {
     return axios.delete(`${this.url}/${assistantId}/scenarios/${id}`);
   }
+
+  // ramon (IA-02): Desfazer de quem apagou
+  restaurar({ assistantId, id }) {
+    return axios.post(`${this.url}/${assistantId}/scenarios/${id}/restaurar`);
+  }
 }
 
 export default new CaptainScenarios();

@@ -303,4 +303,35 @@ RSpec.describe 'Api::V1::Accounts::Captain::Scenarios', type: :request do
       end
     end
   end
+
+  # ramon (IA-02): o "Desfazer" do aviso depois de apagar a skill.
+  describe 'POST /api/v1/accounts/{account.id}/captain/assistants/{assistant.id}/scenarios/{id}/restaurar' do
+    let(:base) { "/api/v1/accounts/#{account.id}/captain/assistants/#{assistant.id}/scenarios" }
+    let!(:scenario) { create(:captain_scenario, assistant: assistant, account: account, title: 'Vou pensar', enabled: false) }
+
+    it 'admin traz a skill apagada de volta, com o mesmo id e os mesmos dados', :aggregate_failures do
+      delete "#{base}/#{scenario.id}", headers: admin.create_new_auth_token
+      post "#{base}/#{scenario.id}/restaurar", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      volta = Captain::Scenario.find(scenario.id)
+      expect([volta.title, volta.enabled, volta.instruction]).to eq(['Vou pensar', false, scenario.instruction])
+    end
+
+    it 'agente não restaura' do
+      delete "#{base}/#{scenario.id}", headers: admin.create_new_auth_token
+      post "#{base}/#{scenario.id}/restaurar", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'não restaura a skill apagada de outro assistente' do
+      outro = create(:captain_assistant, account: account)
+      delete "#{base}/#{scenario.id}", headers: admin.create_new_auth_token
+      post "/api/v1/accounts/#{account.id}/captain/assistants/#{outro.id}/scenarios/#{scenario.id}/restaurar",
+           headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
 end

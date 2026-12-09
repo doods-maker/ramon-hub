@@ -4,6 +4,7 @@ import CaptainFerramentasAPI from 'dashboard/api/captain/ferramentas';
 import { useAlert } from 'dashboard/composables';
 import CasosTeste from '../CasosTeste.vue';
 import CasoForm from '../CasoForm.vue';
+import { oferecerDesfazer } from 'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue';
 
 // rota reativa: dá para trocar de assistente no meio do teste
 const rota = vi.hoisted(() => ({ atual: null }));
@@ -19,6 +20,13 @@ vi.mock('dashboard/components-next/captain/PageLayout.vue', () => ({
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock(
+  'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue',
+  () => ({
+    default: {},
+    oferecerDesfazer: vi.fn(),
+  })
+);
 vi.mock('../AbasTestar.vue', () => ({ default: { template: '<nav />' } }));
 vi.mock('dashboard/api/captain/ferramentas', () => ({
   default: { get: vi.fn() },
@@ -32,6 +40,7 @@ vi.mock('dashboard/api/captain/iaCasos', () => ({
     criar: vi.fn(),
     atualizar: vi.fn(),
     remover: vi.fn(),
+    restaurar: vi.fn(),
     noturno: vi.fn().mockResolvedValue({ data: { noturno: true } }),
   },
 }));
@@ -382,6 +391,27 @@ describe('Casos de teste da IA', () => {
     await flushPromises();
     expect(useAlert).toHaveBeenCalled();
     expect(wrapper.findComponent(CasoForm).exists()).toBe(true);
+  });
+
+  it('excluir um caso oferece Desfazer, que traz o caso de volta (IA-02)', async () => {
+    IaCasosAPI.remover.mockResolvedValue({});
+    IaCasosAPI.restaurar.mockResolvedValue({ data: CASOS[0] });
+    oferecerDesfazer.mockReset();
+    const wrapper = await montar();
+    await wrapper
+      .findAll('[data-testid="caso-linha"] button')[0]
+      .trigger('click');
+    await wrapper.find('[data-testid="caso-editar"]').trigger('click');
+    const id = wrapper.vm.$.setupState.editando.id;
+    wrapper.findComponent(CasoForm).vm.$emit('remover');
+    await flushPromises();
+    expect(wrapper.findComponent(CasoForm).exists()).toBe(false);
+    expect(oferecerDesfazer).toHaveBeenCalledTimes(1);
+
+    IaCasosAPI.casos.mockClear();
+    await oferecerDesfazer.mock.calls[0][1]();
+    expect(IaCasosAPI.restaurar).toHaveBeenCalledWith(1, id);
+    expect(IaCasosAPI.casos).toHaveBeenCalled();
   });
 
   it('segunda rodada do mesmo assistente: avisa e não quebra', async () => {

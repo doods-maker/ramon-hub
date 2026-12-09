@@ -153,6 +153,60 @@ describe('fraseDoRegistro', () => {
     );
   });
 
+  // IA-02 e IA-06: o que muda a IA fora do Perfil também conta no Histórico da IA
+  it('IA: skill apagada e restaurada, diretriz/limite que saiu ou voltou e quem atende na etapa', () => {
+    const ia = (modelo, acao, mudancas, nome) => ({
+      modelo,
+      tipo: 'ia',
+      acao,
+      mudancas,
+      alvo: { nome },
+    });
+    expect(
+      fraseDoRegistro(ia('Captain::Scenario', 'destroy', {}, 'Vou pensar'), t)
+    ).toBe(`${F}.IA_SKILL_APAGOU Vou pensar`);
+    expect(
+      fraseDoRegistro(ia('Captain::Scenario', 'restaurar', {}, 'Vou pensar'), t)
+    ).toBe(`${F}.IA_SKILL_VOLTOU Vou pensar`);
+
+    const guias = (de, para) =>
+      ia(
+        'Captain::Assistant',
+        'update',
+        { response_guidelines: [de, para] },
+        'Recepção'
+      );
+    expect(fraseDoRegistro(guias(['A', 'B'], ['A']), t)).toBe(
+      `${F}.IA_DIRETRIZ_APAGOU B | Recepção`
+    );
+    expect(fraseDoRegistro(guias(['A'], ['A', 'B']), t)).toBe(
+      `${F}.IA_DIRETRIZ_ENTROU B | Recepção`
+    );
+    expect(
+      fraseDoRegistro(
+        ia(
+          'Captain::Assistant',
+          'update',
+          { guardrails: [['X'], ['Y']] },
+          'Recepção'
+        ),
+        t
+      )
+    ).toBe(`${F}.IA_LIMITES_MUDOU Recepção`);
+    expect(mudancasDoRegistro(guias(['A', 'B'], ['A']), t)).toEqual([]);
+
+    const etapa = ia(
+      'LeadStage',
+      'update',
+      { captain_assistant_id: ['Documentos', null] },
+      'Ganho'
+    );
+    expect(fraseDoRegistro(etapa, t)).toBe(
+      `${F}.IA_ETAPA_ASSISTENTE Ganho | Documentos | RAMON.COMO_IA.ASSISTENTE_ETAPA.DA_CAIXA`
+    );
+    expect(mudancasDoRegistro(etapa, t)).toEqual([]);
+  });
+
   it('modelo desconhecido cai na frase genérica', () => {
     expect(
       fraseDoRegistro({ modelo: 'ProgramaMetas', acao: 'update' }, t)

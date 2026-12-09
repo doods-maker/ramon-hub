@@ -57,6 +57,16 @@ RSpec.describe 'Api::V1::Accounts::Captain::IaCasos', type: :request do
     expect(Captain::IaCaso.exists?(caso.id)).to be(false)
   end
 
+  it 'admin desfaz o apagar: o caso volta com o mesmo id (IA-02)', :aggregate_failures do
+    caso = Captain::IaCaso.create!(dados.merge(account: account, assistant: assistant))
+    delete "#{url}/#{caso.id}", headers: admin.create_new_auth_token, as: :json
+
+    post "#{url}/#{caso.id}/restaurar", headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:success)
+    expect(Captain::IaCaso.find(caso.id)).to have_attributes(titulo: dados[:titulo], grupo: 'auxilio-acidente')
+  end
+
   it 'nao enxerga assistente de outra conta' do
     outro = create(:captain_assistant, account: create(:account))
 

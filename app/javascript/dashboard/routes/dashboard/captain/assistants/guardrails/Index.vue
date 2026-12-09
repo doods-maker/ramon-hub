@@ -17,6 +17,8 @@ import AddNewRulesInput from 'dashboard/components-next/captain/assistant/AddNew
 import AddNewRulesDialog from 'dashboard/components-next/captain/assistant/AddNewRulesDialog.vue';
 import RuleCard from 'dashboard/components-next/captain/assistant/RuleCard.vue';
 import BulkSelectBar from 'dashboard/components-next/captain/assistant/BulkSelectBar.vue';
+import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
+import { useLixeiraDeRegras } from '../useLixeiraDeRegras';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -137,28 +139,21 @@ const editGuardrail = async ({ id, content }) => {
   }
 };
 
-const deleteGuardrail = async id => {
-  try {
-    const updated = guardrailsContent.value.filter((_, idx) => idx !== id);
-    await saveGuardrails(updated);
-    useAlert(t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.DELETE.SUCCESS'));
-  } catch {
-    useAlert(t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.DELETE.ERROR'));
-  }
-};
-
-const bulkDeleteGuardrails = async () => {
-  try {
-    if (bulkSelectedIds.value.size === 0) return;
-    const updated = guardrailsContent.value.filter(
-      (_, idx) => !bulkSelectedIds.value.has(idx)
-    );
-    await saveGuardrails(updated);
-    bulkSelectedIds.value.clear();
-    useAlert(t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.DELETE.SUCCESS'));
-  } catch {
-    useAlert(t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.DELETE.ERROR'));
-  }
+// IA-02: lixeira com Desfazer (useLixeiraDeRegras); em lote, confirma antes.
+const { apagar: apagarGuardrails } = useLixeiraDeRegras({
+  regras: guardrailsContent,
+  salvar: saveGuardrails,
+  tipo: 'LIMITE',
+  erro: 'CAPTAIN.ASSISTANTS.GUARDRAILS.API.DELETE.ERROR',
+});
+const deleteGuardrail = id => apagarGuardrails([id]);
+const confirmandoLote = ref(false);
+const bulkDeleteGuardrails = () => {
+  confirmandoLote.value = false;
+  if (!bulkSelectedIds.value.size) return;
+  apagarGuardrails([...bulkSelectedIds.value]).then(apagou => {
+    if (apagou) bulkSelectedIds.value = new Set();
+  });
 };
 
 const addAllExample = () => {
@@ -222,7 +217,7 @@ const addAllExample = () => {
             :delete-label="
               $t('CAPTAIN.ASSISTANTS.GUARDRAILS.BULK_ACTION.BULK_DELETE_BUTTON')
             "
-            @bulk-delete="bulkDeleteGuardrails"
+            @bulk-delete="confirmandoLote = true"
           >
             <template #default-actions>
               <AddNewRulesDialog
@@ -297,6 +292,15 @@ const addAllExample = () => {
           @add="addGuardrail"
         />
       </div>
+      <ConfirmModal
+        v-if="confirmandoLote"
+        :title="t('RAMON.DESFAZER.LIMITE.TITULO', bulkSelectedIds.size)"
+        :message="t('RAMON.DESFAZER.LIMITE.MENSAGEM')"
+        :confirm-label="t('RAMON.DESFAZER.LIMITE.ACAO', bulkSelectedIds.size)"
+        :cancel-label="t('RAMON.DESFAZER.MANTER')"
+        @confirm="bulkDeleteGuardrails"
+        @cancel="confirmandoLote = false"
+      />
     </template>
   </PageLayout>
 </template>

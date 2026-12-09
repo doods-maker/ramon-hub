@@ -1,4 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
+import { createStore } from 'vuex';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
@@ -354,6 +355,78 @@ describe('Como a IA atende', () => {
       },
     });
     expect(achar(wrapper, 'nao-salvas').exists()).toBe(false);
+  });
+
+  it('"Quem atende nas etapas de ganho" entra no rascunho e vai no mesmo PATCH do Salvar (IA-06)', async () => {
+    const recarregarEtapas = vi.fn();
+    const store = createStore({
+      modules: {
+        leadConfig: { namespaced: true, actions: { get: recarregarEtapas } },
+      },
+    });
+    RamonIaAtendimentoAPI.salvar.mockClear();
+    RamonIaAtendimentoAPI.salvar.mockResolvedValue({ data: dados() });
+    const wrapper = mount(ComoIaAtende, {
+      global: {
+        plugins: [store],
+        stubs: {
+          AssistentePorEtapa: {
+            name: 'AssistentePorEtapa',
+            props: ['modelValue'],
+            emits: ['update:modelValue'],
+            template: '<i />',
+          },
+          RouterLink: true,
+        },
+      },
+    });
+    await flushPromises();
+    wrapper
+      .findComponent({ name: 'AssistentePorEtapa' })
+      .vm.$emit('update:modelValue', { 3: 5 });
+    await flushPromises();
+    expect(achar(wrapper, 'nao-salvas').text()).toBe('1 unsaved change');
+    expect(RamonIaAtendimentoAPI.salvar).not.toHaveBeenCalled();
+
+    await clicar(wrapper, 'salvar');
+    await flushPromises();
+    expect(RamonIaAtendimentoAPI.salvar).toHaveBeenCalledWith({
+      etapas: { 3: 5 },
+    });
+    expect(recarregarEtapas).toHaveBeenCalled();
+    expect(achar(wrapper, 'nao-salvas').exists()).toBe(false);
+  });
+
+  it('Salvar recusado: a etapa continua no rascunho (nada ficou pela metade)', async () => {
+    const store = createStore({
+      modules: { leadConfig: { namespaced: true, actions: { get: vi.fn() } } },
+    });
+    RamonIaAtendimentoAPI.salvar.mockRejectedValueOnce({
+      response: { data: { error: 'etapa recusada' } },
+    });
+    const wrapper = mount(ComoIaAtende, {
+      global: {
+        plugins: [store],
+        stubs: {
+          AssistentePorEtapa: {
+            name: 'AssistentePorEtapa',
+            props: ['modelValue'],
+            emits: ['update:modelValue'],
+            template: '<i />',
+          },
+          RouterLink: true,
+        },
+      },
+    });
+    await flushPromises();
+    wrapper
+      .findComponent({ name: 'AssistentePorEtapa' })
+      .vm.$emit('update:modelValue', { 3: 5 });
+    await flushPromises();
+    await clicar(wrapper, 'salvar');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith('etapa recusada');
+    expect(achar(wrapper, 'nao-salvas').text()).toBe('1 unsaved change');
   });
 
   it('religar um dia ou redigitar o mesmo valor não conta como alteração não salva', async () => {

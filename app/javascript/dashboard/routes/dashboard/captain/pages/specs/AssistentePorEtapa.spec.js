@@ -26,11 +26,12 @@ const montar = ({
     },
   });
   return mount(AssistentePorEtapa, {
+    props: { modelValue: {} },
     global: { plugins: [store], mocks: { $t: k => k } },
   });
 };
 
-it('etapa de ganho escolhe o assistente da etapa (vazio = o da caixa)', async () => {
+it('etapa de ganho escolhe o assistente no rascunho da página: não grava no select (IA-06)', async () => {
   CaptainAssistantAPI.get.mockResolvedValueOnce({
     data: { payload: [{ id: 5, name: 'Documentos' }] },
   });
@@ -48,15 +49,17 @@ it('etapa de ganho escolhe o assistente da etapa (vazio = o da caixa)', async ()
   expect(selects).toHaveLength(2);
 
   await selects[0].setValue('5');
-  expect(updateStage).toHaveBeenLastCalledWith(expect.anything(), {
-    id: 3,
-    captain_assistant_id: 5,
-  });
+  expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([{ 3: 5 }]);
+  await wrapper.setProps({ modelValue: { 3: 5 } });
   await selects[1].setValue('');
-  expect(updateStage).toHaveBeenLastCalledWith(expect.anything(), {
-    id: 4,
-    captain_assistant_id: null,
-  });
+  expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([
+    { 3: 5, 4: null },
+  ]);
+  // voltar ao que está salvo não é mudança
+  await wrapper.setProps({ modelValue: { 3: 5, 4: null } });
+  await selects[0].setValue('');
+  expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([{ 4: null }]);
+  expect(updateStage).not.toHaveBeenCalled();
 });
 
 it('sem assistentes (sem o Captain), o bloco nem aparece', async () => {

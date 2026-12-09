@@ -27,6 +27,11 @@ class Api::V1::Accounts::Captain::IaCasosController < Api::V1::Accounts::BaseCon
     head :no_content
   end
 
+  # IA-02: o "Desfazer" do aviso traz o caso apagado de volta, com o mesmo id (RamonLixeira).
+  def restaurar
+    render json: Captain::IaCaso.restaurar!(params[:id], 'account_id' => Current.account.id, 'assistant_id' => @assistant.id)
+  end
+
   private
 
   def set_assistant

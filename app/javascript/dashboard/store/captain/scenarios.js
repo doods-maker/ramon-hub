@@ -34,5 +34,12 @@ export default createStore({
         return throwErrorMessage(error);
       }
     },
+
+    // ramon (IA-02): o "Desfazer" do aviso traz a skill apagada de volta.
+    restaurar: async ({ commit }, { id, assistantId }) => {
+      const { data } = await CaptainScenarios.restaurar({ id, assistantId });
+      commit(mutations.UPSERT, data);
+      return data;
+    },
   }),
 });

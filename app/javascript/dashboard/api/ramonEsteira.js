@@ -15,6 +15,13 @@ class RamonEsteiraAPI extends ApiClient {
     return axios.post(`${this.url}/done`, { lead_id: leadId });
   }
 
+  // "Desfazer" do aviso (HJ-12): atividade_id que o done/snooze devolveu.
+  desfazer(atividadeId) {
+    return axios.delete(`${this.url}/desfazer`, {
+      params: { atividade_id: atividadeId },
+    });
+  }
+
   // ate: YYYY-MM-DD em que o lead volta à fila (sem ela, amanhã).
   snooze(leadId, taskId, ate) {
     return axios.post(`${this.url}/snooze`, {

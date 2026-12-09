@@ -143,4 +143,66 @@ RSpec.describe 'Ramon Esteira API', type: :request do
       expect(lead.lead_activities.where(kind: 'esteira_adiado').pluck(:to_value)).to contain_exactly('2026-12-15', '2026-12-10')
     end
   end
+
+  # HJ-12: o aviso do Feito e do Adiar tem "Desfazer".
+  describe 'DELETE /ramon_esteira/desfazer' do
+    let(:lead) { create(:lead, account: account, lead_stage: active_stage) }
+
+    def fazer(acao, params = {})
+      post "#{url}/#{acao}", params: { lead_id: lead.id }.merge(params), headers: agent.create_new_auth_token, as: :json
+      response.parsed_body['atividade_id']
+    end
+
+    def desfazer(atividade_id, user = agent)
+      delete "#{url}/desfazer", params: { atividade_id: atividade_id }, headers: user.create_new_auth_token, as: :json
+    end
+
+    it 'desfazer o Feito tira a atividade: o item volta à fila e à meta', :aggregate_failures do
+      create(:lead_task, account: account, lead: lead, title: 'Ligar', due_at: 1.day.ago)
+      desfazer(fazer('done'))
+
+      expect(response).to have_http_status(:success)
+      expect(lead.lead_activities.where(kind: 'esteira_done')).to be_empty
+      get url, headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body['items'].pluck('lead_id')).to eq([lead.id])
+      expect(response.parsed_body['board']['done_today']).to eq(0)
+    end
+
+    it 'desfazer o Adiar devolve a tarefa à data de antes e tira o adiamento', :aggregate_failures do
+      task = create(:lead_task, account: account, lead: lead, due_at: Time.utc(2026, 12, 8, 17, 30, 0))
+      travel_to(Time.utc(2026, 12, 9, 13, 0, 0)) do
+        desfazer(fazer('snooze', task_id: task.id, ate: '2026-12-14'))
+      end
+
+      expect(response).to have_http_status(:success)
+      expect(task.reload.due_at).to eq(Time.utc(2026, 12, 8, 17, 30, 0))
+      expect(lead.lead_activities.where(kind: 'esteira_adiado')).to be_empty
+    end
+
+    it 'desfazer o Adiar sem tarefa apaga o "Retomar contato" e a atividade de tarefa criada', :aggregate_failures do
+      atividade = fazer('snooze')
+      expect(lead.lead_activities.where(kind: 'task_created').count).to eq(1)
+
+      expect { desfazer(atividade) }.to change { lead.lead_tasks.open_tasks.count }.from(1).to(0)
+      expect(lead.lead_activities.where(kind: 'task_created')).to be_empty
+    end
+
+    it 'o Feito de ontem não se desfaz: a meta do dia já fechou', :aggregate_failures do
+      atividade = travel_to(1.day.ago) { fazer('done') }
+      desfazer(atividade)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(lead.lead_activities.where(kind: 'esteira_done').count).to eq(1)
+    end
+
+    it 'só quem fez desfaz, e só Feito ou Adiar', :aggregate_failures do
+      outro = create(:user, account: account, role: :agent)
+      desfazer(fazer('done'), outro)
+      expect(response).to have_http_status(:not_found)
+
+      nota = lead.lead_activities.create!(account: account, user: agent, kind: 'task_created', to_value: 'x')
+      desfazer(nota.id)
+      expect(response).to have_http_status(:not_found)
+    end
+  end
 end

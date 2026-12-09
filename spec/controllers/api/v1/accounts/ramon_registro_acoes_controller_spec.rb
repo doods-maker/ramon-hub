@@ -192,4 +192,28 @@ RSpec.describe 'Ramon Registro de ações API', type: :request do
     expect(registros.pluck('alvo').uniq).to eq([nil])
     expect(listar(user_id: agente.id)['registros'].pluck('modelo')).to include('User', 'Conversation')
   end
+
+  it 'tipo ia: a troca de quem atende na etapa de ganho aparece com o nome da etapa (IA-06)', :aggregate_failures do
+    ganho = account.lead_stages.find_by(is_won: true)
+    ganho.update_column(:captain_assistant_id, 5) # rubocop:disable Rails/SkipsModelValidations
+    Audited.audit_class.as_user(admin) { ganho.update!(captain_assistant_id: nil) }
+
+    registro = listar(tipo: 'ia')['registros'].find { |r| r['modelo'] == 'LeadStage' }
+    expect(registro).to include('tipo' => 'ia', 'acao' => 'update', 'alvo' => { 'nome' => ganho.name })
+    expect(registro['mudancas']).to eq('captain_assistant_id' => ['#5', nil])
+  end
+
+  # IA-02: apagar e restaurar skill ficam no Histórico da IA. Depende do enterprise (o CI FOSS remove a pasta).
+  it 'tipo ia: skill apagada e restaurada aparecem com o nome da skill', :aggregate_failures, if: ChatwootApp.enterprise? do
+    skill = create(:captain_scenario, account: account, assistant: create(:captain_assistant, account: account), title: 'Vou pensar')
+    id = skill.id
+    Audited.audit_class.as_user(admin) do
+      skill.destroy!
+      Captain::Scenario.restaurar!(id, 'account_id' => account.id, 'assistant_id' => skill.assistant_id)
+    end
+
+    registros = listar(tipo: 'ia')['registros'].select { |r| r['modelo'] == 'Captain::Scenario' }
+    expect(registros.pluck('acao')).to eq(%w[restaurar destroy])
+    expect(registros.map { |r| r['alvo'] }).to all(eq('nome' => 'Vou pensar'))
+  end
 end

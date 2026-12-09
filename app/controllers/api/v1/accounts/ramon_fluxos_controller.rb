@@ -10,8 +10,9 @@ class Api::V1::Accounts::RamonFluxosController < Api::V1::Accounts::BaseControll
     render json: { payload: payload, resumo: resumo(payload.reject { |f| f[:origem] == 'sistema' }) }
   end
 
+  # publicada: o desenho no ar, para o "Voltar à versão publicada" do editor (IA-05); nil = nunca publicado.
   def show
-    render json: item(@fluxo).merge(rascunho: @fluxo.rascunho, ficha: ficha,
+    render json: item(@fluxo).merge(rascunho: @fluxo.rascunho, ficha: ficha, publicada: @fluxo.versao_publicada&.grafo,
                                     versoes: @fluxo.versoes.order(numero: :desc).map { |v| { numero: v.numero, created_at: v.created_at } })
   end
 

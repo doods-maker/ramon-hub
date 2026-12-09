@@ -8,10 +8,14 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { onClickOutside } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
+import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { haJanelaAberta } from 'dashboard/routes/dashboard/ramon/components/Janela.vue';
+import { oferecerDesfazer } from 'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import {
+  ATALHO,
   AVISO,
   CHIP,
   CHIP_20,
@@ -73,7 +77,19 @@ const {
   publicar,
   ensaiar,
   rodar,
-} = useFluxoEditor();
+  podeDesfazer,
+  desfazer,
+  podeRefazer,
+  refazer,
+  voltarPublicada,
+} = useFluxoEditor({
+  // IA-05: passo ou seta apagada (Delete ou menu) volta pelo aviso ou pelo Ctrl+Z
+  aoApagar: tipo =>
+    oferecerDesfazer(
+      t(`${K}.EDITOR.${tipo === 'seta' ? 'SETA_APAGADA' : 'PASSO_APAGADO'}`),
+      () => desfazer()
+    ),
+});
 
 const quadro = ref(null);
 const selecionado = ref(null);
@@ -262,6 +278,32 @@ const duplicarNo = id => {
 const excluirNo = id => {
   selecionado.value = id;
   excluirPasso();
+};
+
+// IA-05: Ctrl+Z desfaz a última mudança do desenho e Ctrl+Shift+Z refaz (mudos em campo focado e atrás de janela).
+const atalhoDoDesenho = (pode, acao) => ({
+  action: e => {
+    if (somenteLeitura.value || haJanelaAberta() || !pode.value) return;
+    e.preventDefault();
+    acao();
+  },
+});
+useKeyboardEvents({
+  '$mod+KeyZ': atalhoDoDesenho(podeDesfazer, desfazer),
+  '$mod+Shift+KeyZ': atalhoDoDesenho(podeRefazer, refazer),
+});
+const desfazerPeloMenu = () => {
+  versoesAbertas.value = false;
+  desfazer();
+};
+// Descartar o rascunho e voltar ao que está no ar; o aviso (e o Ctrl+Z) traz o rascunho de volta.
+const clicarVoltarPublicada = () => {
+  versoesAbertas.value = false;
+  voltarPublicada();
+  oferecerDesfazer(
+    t(`${K}.EDITOR.VOLTOU_PUBLICADA`, { versao: fluxo.value.versao }),
+    () => desfazer()
+  );
 };
 
 // cabeçalho
@@ -560,6 +602,32 @@ const resumoExec = ex => {
                   {{ t(`${K}.EDITOR.NO_AR`) }}
                 </span>
               </div>
+              <div class="my-1 h-px bg-n-weak" />
+              <button
+                type="button"
+                data-testid="versoes-desfazer"
+                :disabled="!podeDesfazer"
+                :class="FOCO_ANEL"
+                class="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-n-slate-12 hover:bg-n-hover disabled:cursor-not-allowed disabled:text-n-slate-10 disabled:hover:bg-transparent"
+                @click="desfazerPeloMenu"
+              >
+                {{ t(`${K}.EDITOR.DESFAZER_PASSO`) }}
+                <kbd :class="ATALHO">{{
+                  t(`${K}.EDITOR.ATALHO_DESFAZER`)
+                }}</kbd>
+              </button>
+              <button
+                v-if="fluxo.publicada && estadoRascunho === 'rascunho'"
+                type="button"
+                data-testid="versoes-voltar-publicada"
+                :class="FOCO_ANEL"
+                class="w-full rounded-md px-2 py-1.5 text-left text-[13px] text-n-slate-12 hover:bg-n-hover"
+                @click="clicarVoltarPublicada"
+              >
+                {{
+                  t(`${K}.EDITOR.VOLTAR_PUBLICADA`, { versao: fluxo.versao })
+                }}
+              </button>
             </div>
           </div>
           <Button

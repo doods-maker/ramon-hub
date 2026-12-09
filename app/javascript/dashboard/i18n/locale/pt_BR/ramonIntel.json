@@ -54,7 +54,14 @@
       "USO_AJUDA": "Quantas vezes as ações desta skill rodaram no atendimento de verdade nos últimos 30 dias. O Testar e os Casos de teste não contam; ação usada por duas skills conta nas duas.",
       "EXEMPLO_LABEL": "Fala de exemplo (aparece no Testar)",
       "EXEMPLO_PLACEHOLDER": "Ex.: O que falta de documento deste caso?",
-      "PAPEIS_LABEL": "Papéis que mais usam (aparecem primeiro no Testar)"
+      "PAPEIS_LABEL": "Papéis que mais usam (aparecem primeiro no Testar)",
+      "APAGAR": {
+        "TITULO_UMA": "Excluir a skill “{nome}”?",
+        "TITULO_LOTE": "Excluir {n} skills?",
+        "MENSAGEM": "A IA deixa de seguir esta receita em todo atendimento. Logo depois, dá para desfazer pelo aviso.",
+        "MANTER": "Manter",
+        "DESLIGAR": "Só desligar"
+      }
     },
     "EXECUCOES": {
       "ABA_FERRAMENTAS": "Ações da IA",

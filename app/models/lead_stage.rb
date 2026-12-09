@@ -4,6 +4,8 @@ class LeadStage < ApplicationRecord
   AUTOMATION_LABELS = %w[fase-qualificacao].freeze
 
   belongs_to :account
+  # IA-06: quem atende na etapa de ganho é mudança na IA — fica no Registro de ações (tipo ia)
+  audited only: %w[captain_assistant_id], on: [:update], associated_with: :account
   has_many :leads, dependent: :restrict_with_exception
 
   validates :name, presence: true, uniqueness: { scope: :account_id }

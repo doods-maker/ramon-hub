@@ -10,6 +10,7 @@ import { useAlert } from 'dashboard/composables';
 import RamonPeticoesAPI from 'dashboard/api/ramonPeticoes';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SeletorDrive from './SeletorDrive.vue';
+import ConfirmModal from '../ConfirmModal.vue';
 import { baixarTodos, erroPeticao, formatarMB } from './helpers';
 import { CARTAO, CHIP, SELECT, TITULO, TOM } from '../../helpers/ui';
 
@@ -58,8 +59,13 @@ const marcarPrincipal = arquivo =>
     RamonPeticoesAPI.atualizarArquivo(id(), arquivo.id, { principal: true })
   );
 
-const remover = arquivo =>
+// CL-13: tirar do pacote não tem volta (o arquivo some): confirma antes.
+const aRemover = ref(null);
+const remover = () => {
+  const arquivo = aRemover.value;
+  aRemover.value = null;
   executar(() => RamonPeticoesAPI.removerArquivo(id(), arquivo.id));
+};
 
 // Um por vez: o backend numera pela ordem de chegada.
 const enviar = async evento => {
@@ -202,8 +208,10 @@ const adicionadoDoDrive = data => {
                 faded
                 ruby
                 icon="i-lucide-trash-2"
+                :data-testid="`pacote-remover-${a.id}`"
                 :title="t('RAMON.PETICOES.REMOVER')"
-                @click="remover(a)"
+                :aria-label="t('RAMON.PETICOES.REMOVER')"
+                @click="aRemover = a"
               />
             </template>
           </div>
@@ -214,6 +222,17 @@ const adicionadoDoDrive = data => {
       </li>
     </ul>
 
+    <ConfirmModal
+      v-if="aRemover"
+      :title="
+        t('RAMON.PETICOES.REMOVER_TITULO', { nome: aRemover.nome_numerado })
+      "
+      :message="t('RAMON.PETICOES.REMOVER_MSG')"
+      :confirm-label="t('RAMON.PETICOES.REMOVER')"
+      :cancel-label="t('RAMON.PETICOES.MANTER')"
+      @confirm="remover"
+      @cancel="aRemover = null"
+    />
     <SeletorDrive
       v-if="seletorAberto"
       :peticao-id="peticao.id"

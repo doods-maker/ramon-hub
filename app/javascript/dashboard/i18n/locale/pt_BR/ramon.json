@@ -3021,7 +3021,8 @@
       "LOAD_ERROR": "Não foi possível carregar a conferência.",
       "PAGINACAO": "página {pagina} de {paginas}",
       "ANTERIOR": "Anterior",
-      "PROXIMA": "Próxima"
+      "PROXIMA": "Próxima",
+      "JA_ENVIADO": "Já enviado. Recarregue a página para aplicar de novo."
     },
     "REGISTRO": {
       "TITLE": "Registro de ações",
@@ -3193,7 +3194,16 @@
         "CONFIG_TIME_MEMBRO_EXCLUIU": "tirou {nome} do time {time}",
         "CONFIG_CONTA": "mudou as configurações da conta: {campos}",
         "ENTROU": "entrou no hub",
-        "SAIU": "saiu do hub"
+        "SAIU": "saiu do hub",
+        "IA_SKILL_APAGOU": "apagou a skill {skill}",
+        "IA_SKILL_VOLTOU": "desfez: a skill {skill} voltou",
+        "IA_DIRETRIZ_APAGOU": "apagou a diretriz “{texto}” ({assistente})",
+        "IA_DIRETRIZ_ENTROU": "pôs a diretriz “{texto}” ({assistente})",
+        "IA_DIRETRIZES_MUDOU": "mudou as diretrizes ({assistente})",
+        "IA_LIMITE_APAGOU": "apagou o limite “{texto}” ({assistente})",
+        "IA_LIMITE_ENTROU": "pôs o limite “{texto}” ({assistente})",
+        "IA_LIMITES_MUDOU": "mudou os limites ({assistente})",
+        "IA_ETAPA_ASSISTENTE": "trocou quem atende na etapa {etapa}: {de} → {para}"
       },
       "IA": {
         "DESFAZER": "Desfazer",
@@ -3406,7 +3416,10 @@
           "nao_parece_peticao": "O primeiro arquivo não parece uma petição. Veja se o PDF certo é o 01.",
           "subpastas": "As subpastas ({detalhe}) foram ignoradas. Só valem os arquivos da própria pasta."
         }
-      }
+      },
+      "REMOVER_TITULO": "Remover “{nome}” do pacote?",
+      "REMOVER_MSG": "O arquivo sai do pacote desta petição. Para voltar, é preciso enviar de novo.",
+      "MANTER": "Manter"
     },
     "BI_CARGA": {
       "ERRO": "Não deu para abrir o BI.",
@@ -3990,6 +4003,28 @@
       "VAZIO_TITULO": "Ninguém na conta ainda",
       "VAZIO_TEXTO": "A tabela aparece quando houver pessoas convidadas para o hub.",
       "VAZIO_ACAO": "Convidar pessoa"
+    },
+    "DESFAZER": {
+      "ACAO": "Desfazer",
+      "FECHAR": "Fechar aviso",
+      "ERRO": "Não deu para desfazer.",
+      "TENTAR": "Tentar de novo",
+      "MANTER": "Manter",
+      "SKILL_APAGADA": "Skill apagada | {n} skills apagadas",
+      "EXCLUIR_SKILL": "Excluir skill | Excluir {n} skills",
+      "SKILLS_PARCIAL": "Voltaram {voltaram}; não voltaram {faltaram}.",
+      "DIRETRIZ": {
+        "APAGADA": "Diretriz apagada | {n} diretrizes apagadas",
+        "TITULO": "Excluir a diretriz? | Excluir {n} diretrizes?",
+        "ACAO": "Excluir diretriz | Excluir {n} diretrizes",
+        "MENSAGEM": "A IA deixa de seguir o que foi apagado. Logo depois, dá para desfazer pelo aviso."
+      },
+      "LIMITE": {
+        "APAGADA": "Limite apagado | {n} limites apagados",
+        "TITULO": "Excluir o limite? | Excluir {n} limites?",
+        "ACAO": "Excluir limite | Excluir {n} limites",
+        "MENSAGEM": "A IA deixa de respeitar o que foi apagado. Logo depois, dá para desfazer pelo aviso."
+      }
     }
   },
   "CAPTAIN_RAMON": {
@@ -4086,7 +4121,8 @@
         "EXCLUIR": "Excluir caso",
         "ERRO_TITULO": "Dê um título ao caso.",
         "ERRO_FALAS": "A última fala precisa ser da pessoa, com texto."
-      }
+      },
+      "REMOVIDO": "Caso de teste apagado"
     },
     "NIVEL": {
       "consulta": "Consulta",
@@ -4513,7 +4549,13 @@
         "TESTAR_CONTA": "Testar na conta…",
         "ZOOM_N": "{n}%",
         "FERRAMENTAS": "Ferramentas do quadro",
-        "MINIMAPA": "Minimapa"
+        "MINIMAPA": "Minimapa",
+        "PASSO_APAGADO": "Passo apagado",
+        "DESFAZER_PASSO": "Desfazer a última mudança",
+        "ATALHO_DESFAZER": "Ctrl+Z",
+        "VOLTAR_PUBLICADA": "Voltar à versão publicada (v{versao})",
+        "VOLTOU_PUBLICADA": "Rascunho trocado pela v{versao}",
+        "SETA_APAGADA": "Seta apagada"
       },
       "NO": {
         "SAI_RASCUNHO": "Vai como rascunho: alguém da equipe envia.",

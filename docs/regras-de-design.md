@@ -110,7 +110,7 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 - [ ] Recarregar mantém a lista na tela, esmaecida. Uma parte que falha não derruba a tela inteira.
 
 ### Confirmar ou desfazer
-- [ ] Dá para voltar → faz na hora e mostra aviso com "Desfazer", que fica até a pessoa decidir.
+- [ ] Dá para voltar → faz na hora e mostra aviso com "Desfazer", que fica até a pessoa decidir. Peça do kit: `AvisoDesfazer` (`oferecerDesfazer(frase, volta)`; o servidor guarda o que foi apagado, ex.: `RamonLixeira`).
 - [ ] Não dá para voltar, ou sai para o cliente ou o público → confirma antes, numa janela que mostra o que vai sair (texto, modelo, destinatário). O botão tem o verbo ("Enviar ao cliente"), o foco abre no "Cancelar".
 - [ ] Muda a IA → só grava no botão ("Salvar", "Trocar modelo") e fica no Histórico da IA. Uma regra de salvar por tela; nada de select que grava ao mudar.
 - [ ] Excluir e suspender moram no menu "⋯", em vermelho, não expostos em cada linha.

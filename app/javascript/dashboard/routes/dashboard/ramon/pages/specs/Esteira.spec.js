@@ -3,6 +3,7 @@ import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import { createStore } from 'vuex';
 import leadsModule from 'dashboard/store/modules/leads';
 import Esteira from '../Esteira.vue';
+import { oferecerDesfazer } from '../../components/AvisoDesfazer.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 
@@ -36,7 +37,11 @@ vi.mock('dashboard/composables', () => ({
 }));
 
 vi.mock('dashboard/api/ramonEsteira', () => ({
-  default: { get: vi.fn(), done: vi.fn(), snooze: vi.fn() },
+  default: { get: vi.fn(), done: vi.fn(), snooze: vi.fn(), desfazer: vi.fn() },
+}));
+vi.mock('../../components/AvisoDesfazer.vue', () => ({
+  default: {},
+  oferecerDesfazer: vi.fn(),
 }));
 
 const payload = {
@@ -138,6 +143,43 @@ describe('Esteira.vue', () => {
     await wrapper.find('[data-testid="esteira-done"]').trigger('click');
     await flushPromises();
     expect(RamonEsteiraAPI.done).toHaveBeenCalledWith(1);
+    expect(wrapper.find('[data-testid="esteira-current"]').text()).toContain(
+      'João'
+    );
+  });
+
+  it('Feito oferece Desfazer, que devolve o item à fila e à meta (HJ-12)', async () => {
+    RamonEsteiraAPI.done.mockResolvedValue({ data: { atividade_id: 55 } });
+    RamonEsteiraAPI.desfazer.mockResolvedValue({});
+    const wrapper = await mountEsteira();
+    await wrapper.find('[data-testid="esteira-done"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('João');
+    expect(oferecerDesfazer).toHaveBeenCalledTimes(1);
+
+    await oferecerDesfazer.mock.calls[0][1]();
+    await flushPromises();
+    expect(RamonEsteiraAPI.desfazer).toHaveBeenCalledWith(55);
+    expect(wrapper.find('[data-testid="esteira-current"]').text()).toContain(
+      'Maria'
+    );
+    expect(wrapper.vm.$.setupState.doneCount).toBe(3);
+  });
+
+  it('Adiar oferece Desfazer, que devolve o item à fila (HJ-12)', async () => {
+    RamonEsteiraAPI.snooze.mockResolvedValue({ data: { atividade_id: 56 } });
+    RamonEsteiraAPI.desfazer.mockResolvedValue({});
+    const wrapper = await mountEsteira({
+      ...payload,
+      items: [payload.items[1]],
+    });
+    await wrapper.find('[data-testid="esteira-snooze"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="esteira-empty"]').exists()).toBe(true);
+
+    await oferecerDesfazer.mock.calls[0][1]();
+    await flushPromises();
+    expect(RamonEsteiraAPI.desfazer).toHaveBeenCalledWith(56);
     expect(wrapper.find('[data-testid="esteira-current"]').text()).toContain(
       'João'
     );

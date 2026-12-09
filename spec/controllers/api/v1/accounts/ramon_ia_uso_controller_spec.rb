@@ -11,11 +11,8 @@ RSpec.describe 'Ramon IA Uso API', type: :request do
                          custo_usd: custo, created_at: Time.current }.merge(outros))
   end
 
-  it 'agente não vê nem muda', :aggregate_failures do
+  it 'agente não vê' do
     get url, headers: agente.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:unauthorized)
-
-    patch url, params: { teto_diario_usd: 5 }, headers: agente.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unauthorized)
   end
 
@@ -64,14 +61,9 @@ RSpec.describe 'Ramon IA Uso API', type: :request do
     expect(response.parsed_body['chaves']).to include('deepseek' => false, 'openai' => false)
   end
 
-  it 'admin define e limpa o teto diário (e recusa valor inválido)', :aggregate_failures do
-    patch url, params: { teto_diario_usd: '2,50' }, headers: admin.create_new_auth_token, as: :json
-    expect(Ramon::IaGastoAlerta.teto(account.reload)).to eq(2.5)
-
-    patch url, params: { teto_diario_usd: '-1' }, headers: admin.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
-
-    patch url, params: { teto_diario_usd: '' }, headers: admin.create_new_auth_token, as: :json
-    expect(Ramon::IaGastoAlerta.teto(account.reload)).to be_nil
+  # IA-06: o teto tem um lugar só para mudar (Como a IA atende → Limites gerais, que entra no Histórico).
+  it 'não muda mais o teto por aqui' do
+    expect { patch url, params: { teto_diario_usd: 5 }, headers: admin.create_new_auth_token, as: :json }
+      .not_to(change { Ramon::IaGastoAlerta.teto(account.reload) })
   end
 end

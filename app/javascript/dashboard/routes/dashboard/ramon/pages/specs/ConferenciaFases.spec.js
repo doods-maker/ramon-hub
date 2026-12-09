@@ -203,6 +203,29 @@ describe('ConferenciaFases.vue', () => {
     );
   });
 
+  it('depois de aplicar, o botão fica desabilitado até recarregar: sem segundo envio (CL-13)', async () => {
+    const wrapper = await mountPage({ aplicar: true });
+    RamonConferenciaFasesAPI.aplicar.mockResolvedValue({
+      data: { enfileirados: 3 },
+    });
+    const botao = () => wrapper.find('[data-testid="conferencia-aplicar"]');
+    await botao().trigger('click');
+    await wrapper
+      .find('[data-testid="confirm-modal-confirm"]')
+      .trigger('click');
+    await flushPromises();
+
+    // a lista recarrega na hora (o que já saiu some da fila de aplicar)
+    expect(RamonConferenciaFasesAPI.get).toHaveBeenCalledTimes(2);
+    expect(botao().attributes('disabled')).toBeDefined();
+    expect(botao().attributes('title')).toBe('RAMON.CONFERENCIA.JA_ENVIADO');
+    await botao().trigger('click');
+    expect(wrapper.find('[data-testid="confirm-modal-confirm"]').exists()).toBe(
+      false
+    );
+    expect(RamonConferenciaFasesAPI.aplicar).toHaveBeenCalledTimes(1);
+  });
+
   it('busca volta pra página 1 com o filtro', async () => {
     const wrapper = await mountPage();
     await wrapper
