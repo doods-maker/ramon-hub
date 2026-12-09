@@ -111,6 +111,22 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     end
   end
 
+  # Caixinha "Publicar também no Facebook": só muda enquanto o post não saiu nem está saindo.
+  def facebook
+    destino = @peca.facebook
+    return render json: { error: 'Já foi ao Facebook — não dá mais para desmarcar.' }, status: :conflict if destino&.travado?
+
+    @peca.update!(tambem_facebook: ActiveModel::Type::Boolean.new.cast(params.require(:ativo)))
+    render json: detalhe(@peca)
+  end
+
+  def facebook_tentar
+    return render json: { error: 'Nada para tentar de novo no Facebook.' }, status: :unprocessable_entity unless facebook_json(@peca)[:pode_tentar]
+
+    Ramon::PublicarFacebookJob.perform_later(@peca.id, tentar: true)
+    render json: detalhe(@peca)
+  end
+
   private
 
   # última barreira contra post duplicado: se a Meta já devolveu id, nunca republicar
@@ -175,6 +191,7 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     linha(peca).merge(conteudo: peca.conteudo, legenda: peca.legenda, imagens: peca.imagens,
                       nota_reprovacao: peca.nota_reprovacao, colaboradores: Ramon::InstagramPublisher.colaboradores(peca.legenda),
                       story: story_json(peca.story), opcoes: opcoes_json(peca), **blog_json(peca),
+                      facebook: facebook_json(peca),
                       sugestao_horario: peca.status == 'montado' ? Ramon::GradeConteudo.sugestao(peca)&.iso8601 : nil)
   end
 
@@ -182,10 +199,17 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     { pode_blog: peca.pode_virar_blog?, blog_pedido_em: peca.blog_pedido_em&.iso8601, blog_url: peca.blog_url }
   end
 
+  def facebook_json(peca)
+    destino = peca.facebook
+    ativo = (peca.mae || peca).tambem_facebook # o story segue a caixinha da mãe
+    { ativo: ativo, conectado: Ramon::FacebookPublisher.conectado?, status: destino&.status, permalink: destino&.permalink,
+      erro: destino&.erro, travado: destino&.travado? || false, pode_tentar: (ativo && destino&.retentavel?) || false }
+  end
+
   def story_json(story)
     return unless story
 
     { id: story.id, status: story.status, imagem: story.imagens.first,
-      agendado_para: story.agendado_para&.iso8601, permalink: story.permalink }
+      agendado_para: story.agendado_para&.iso8601, permalink: story.permalink, facebook: facebook_json(story) }
   end
 end

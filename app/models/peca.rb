@@ -25,6 +25,7 @@ class Peca < ApplicationRecord
   belongs_to :slot, class_name: 'ConteudoSlot', optional: true
   has_many :notas, class_name: 'PecaNota', inverse_of: :peca, dependent: nil
   has_many :versoes, class_name: 'PecaVersao', inverse_of: :peca, dependent: nil
+  has_many :destinos, class_name: 'PecaDestino', dependent: :destroy
   has_one :story, -> { where(tipo: 'story') }, class_name: 'Peca', foreign_key: :mae_id, inverse_of: :mae, dependent: :destroy
 
   scope :do_quadro, -> { where(mae_id: nil) }
@@ -137,6 +138,8 @@ class Peca < ApplicationRecord
   def travada?
     status == 'montando' && montagem_iniciada_em.present? && montagem_iniciada_em < TRAVA.ago
   end
+
+  def facebook = destinos.find_by(rede: 'facebook')
 
   # Público: o PublicarPecasJob chama depois de update_columns (que pula o callback). N1 = B: o gatilho "Peça mudou
   # de status" ({evento} = o status novo) só avisa os fluxos comuns.

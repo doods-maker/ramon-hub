@@ -444,6 +444,15 @@
   description: 'Token de longa duração do @ramonantonioadvogados (painel Meta → produto Instagram → Gerar token). Renovado sozinho toda semana.'
   locked: false
   type: secret
+- name: RAMON_FB_PAGE_ID
+  display_title: 'ID da Página do Facebook (conteúdo)'
+  description: 'ID numérico da Página do escritório, onde as peças também são publicadas.'
+  locked: false
+- name: RAMON_FB_PAGE_TOKEN
+  display_title: 'Token da Página do Facebook (conteúdo)'
+  description: 'Token da Página (Graph Explorer → token de longa duração da Página). Não vence.'
+  locked: false
+  type: secret
 # ------- End of Instagram Channel Related Config ------- #
 
 # ------- TikTok Channel Related Config ------- #
