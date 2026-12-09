@@ -25,8 +25,8 @@ RSpec.describe Ramon::FacebookPublisher do
       fotos = stub_request(:post, "#{g}/PG/photos").with(body: hash_including('published' => 'false'))
                                                    .to_return(resposta(id: 'f1'), resposta(id: 'f2'))
       feed = stub_request(:post, "#{g}/PG/feed")
-             .with(body: hash_including('message' => 'L', 'attached_media[0]' => '{"media_fbid":"f1"}',
-                                        'attached_media[1]' => '{"media_fbid":"f2"}'))
+             .with(body: hash_including('message' => 'L', # WebMock junta attached_media[i] num array, na ordem
+                                        'attached_media' => ['{"media_fbid":"f1"}', '{"media_fbid":"f2"}']))
              .to_return(resposta(id: 'PG_7'))
       expect(pub.publicar).to eq 'PG_7'
       expect(fotos).to have_been_requested.twice
