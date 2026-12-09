@@ -19,7 +19,11 @@ import {
   TOM,
 } from '../../helpers/ui';
 
-const props = defineProps({ leadId: { type: Number, required: true } });
+const props = defineProps({
+  leadId: { type: Number, required: true },
+  // Agenda (HJ-10): a tarefa clicada, não a 1ª do lead. Concluída, ela some e o cartão também.
+  taskId: { type: Number, default: null },
+});
 // rascunho de confirmação nasce nas notas ao remarcar → o painel recarrega
 const emit = defineEmits(['notesChanged']);
 
@@ -28,8 +32,12 @@ const store = useStore();
 const { t } = useI18n();
 
 const getByLead = useMapGetter('leadTasks/getByLead');
-// 1ª tarefa aberta (o getter já ordena por due_at asc).
-const task = computed(() => getByLead.value?.(props.leadId)?.[0] ?? null);
+// 1ª tarefa aberta (o getter já ordena por due_at asc), ou a escolhida pelo taskId.
+const task = computed(() => {
+  const abertas = getByLead.value?.(props.leadId) ?? [];
+  if (props.taskId) return abertas.find(x => x.id === props.taskId) ?? null;
+  return abertas[0] ?? null;
+});
 const isMeeting = computed(() => task.value?.kind === 'meeting');
 // "quinta, 20/08 às 14:00" — reunião mostra quando é, não "em 3 dias".
 const meetingWhen = computed(() => {
@@ -262,7 +270,7 @@ const reschedule = ({ dueAt }) =>
       {{ task.title }}
     </p>
     <router-link
-      v-if="isMeeting"
+      v-if="isMeeting && !taskId"
       v-slot="{ navigate }"
       custom
       :to="{ name: 'ramon_agenda' }"

@@ -31,7 +31,7 @@ class Api::V1::Accounts::RamonAgendaController < Api::V1::Accounts::BaseControll
     Rails.cache.fetch("ramon_agenda_google:#{conta.user_id}:#{@from.iso8601}:#{@to.iso8601}", expires_in: CACHE_TTL) do
       Ramon::GoogleAgenda::Cliente.new(conta).eventos(de: @from, ate: @to)
                                   .reject { |e| e[:cancelado] || e[:hub_task_id].present? }
-                                  .map { |e| { user_id: conta.user_id, inicio: e[:inicio], fim: e[:fim], titulo: e[:titulo] } }
+                                  .map { |e| { user_id: conta.user_id, inicio: e[:inicio], fim: e[:fim], titulo: e[:titulo], link: e[:link] } }
     end
   end
 

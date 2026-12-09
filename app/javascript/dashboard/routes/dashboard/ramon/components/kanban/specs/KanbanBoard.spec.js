@@ -69,6 +69,7 @@ const buildStore = ({
   // leads/flags/filtros que o teste pode mudar depois de montar
   estado = reactive({ isFetching: false, leads, filters: FILTROS_VAZIOS }),
   dashboard = null,
+  leadSelecionado = null,
 } = {}) =>
   createStore({
     getters: { getCurrentRole: () => role },
@@ -80,6 +81,7 @@ const buildStore = ({
           getLeads: () => estado.leads,
           getSelectedIds: () => [],
           getDockConversationId: () => null,
+          getSelectedLead: () => leadSelecionado,
           getWonRequest: () => wonRequest,
           getUIFlags: () => ({ isFetching: estado.isFetching }),
           getFilters: () => estado.filters,
@@ -156,6 +158,14 @@ describe('KanbanBoard.vue', () => {
     expect(wrapper.findComponent({ name: 'ConversationDock' }).exists()).toBe(
       true
     );
+  });
+
+  it('com a ficha do lead aberta, avisa o dock (comFicha) para andar para o lado', () => {
+    const dock = w => w.findComponent({ name: 'ConversationDock' });
+    expect(dock(mountBoard()).props('comFicha')).toBe(false);
+    expect(
+      dock(mountBoard({ leadSelecionado: { id: 10 } })).props('comFicha')
+    ).toBe(true);
   });
 
   it('busca leadConfig, filtros de leads e agents no mount', () => {

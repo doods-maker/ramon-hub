@@ -397,7 +397,14 @@
       "MORE": "+{count} more",
       "PREV": "Previous",
       "NEXT": "Next",
-      "LOAD_ERROR": "Couldn't load the agenda"
+      "LOAD_ERROR": "Couldn't load the agenda",
+      "COMPROMISSO": {
+        "FECHAR": "Close",
+        "ABRIR_LEAD": "Open lead",
+        "ABRIR_CONVERSA": "Open conversation",
+        "ENTRAR_MEET": "Join Meet",
+        "ABRIR_GOOGLE": "Open in Google Calendar"
+      }
     },
     "AUDIO": {
       "TRANSCRIBED": "transcribed"
@@ -425,6 +432,7 @@
     "COMMAND": {
       "TITLE": "Command Center",
       "RELOAD": "Reload",
+      "TIMES_ERRO": "Couldn't load your team.",
       "PLACAR": "TV scoreboard",
       "GREETING_MORNING": "Good morning, {name}",
       "GREETING_AFTERNOON": "Good afternoon, {name}",

@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils';
 import { ref } from 'vue';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
@@ -236,9 +236,12 @@ const mountPage = async (data = payload(), queue = esteira()) => {
 };
 
 describe('CommandCenter.vue', () => {
+  // Tela montada fica escutando a volta à aba: desmonta a de cada teste.
+  enableAutoUnmount(afterEach);
   beforeEach(() => {
     routeQuery = {};
     vi.clearAllMocks();
+    dispatchSpy.mockReset();
     dataRef.value = null;
     flagsRef.value = { isFetching: false, hasError: false };
     roleRef.value = 'administrator';
@@ -285,6 +288,148 @@ describe('CommandCenter.vue', () => {
       adminAdvogado.findComponent({ name: 'MeuDiaAdvbox' }).props('comAgenda')
     ).toBe(true);
     expect(adminAdvogado.find('[data-testid="kpi-strip"]').exists()).toBe(true);
+  });
+
+  it.each(['advogados', 'recepção'])(
+    'time %s: sem fila de vendas nem painel comercial na tela (HJ-09)',
+    async time => {
+      roleRef.value = 'agent';
+      teamsRef.value = [{ id: 3, name: time, is_member: true }];
+      // o servidor manda só a agenda do dia para eles
+      const tela = await mountPage({ painel: 'enxuto', agenda_today: [] });
+      expect(RamonEsteiraAPI.get).not.toHaveBeenCalled();
+      ['kpi-strip', 'daily-goal', 'start-day', 'queue-hero'].forEach(id =>
+        expect(tela.find(`[data-testid="${id}"]`).exists()).toBe(false)
+      );
+      expect(tela.find('.animate-pulse').exists()).toBe(false);
+    }
+  );
+
+  it('recepção: a agenda do dia volta, junto com os atendimentos (HJ-09)', async () => {
+    roleRef.value = 'agent';
+    const agenda = [
+      { id: 5, lead_id: 1, title: 'Reunião', due_at: '2026-12-09T15:00:00Z' },
+    ];
+    teamsRef.value = [{ id: 2, name: 'recepção', is_member: true }];
+    const recepcao = await mountPage({
+      painel: 'enxuto',
+      agenda_today: agenda,
+    });
+    expect(
+      recepcao.findComponent({ name: 'AgendaToday' }).props('items')
+    ).toEqual(agenda);
+    teamsRef.value = [{ id: 3, name: 'advogados', is_member: true }];
+    const advogada = await mountPage({ painel: 'enxuto', agenda_today: [] });
+    expect(advogada.findComponent({ name: 'AgendaToday' }).exists()).toBe(
+      false
+    );
+  });
+
+  it('vendedor: painel e times saem juntos; a fila vem quando o time chega', async () => {
+    roleRef.value = 'agent';
+    teamsRef.value = [{ id: 4, name: 'sdr', is_member: true }];
+    let timeChegou;
+    dispatchSpy.mockImplementation(acao =>
+      acao === 'teams/get'
+        ? new Promise(r => {
+            timeChegou = r;
+          })
+        : undefined
+    );
+    dataRef.value = payload();
+    RamonEsteiraAPI.get.mockResolvedValue({ data: esteira() });
+    const tela = mount(CommandCenter, {
+      global: {
+        mocks: { $t: k => k },
+        stubs: {
+          NightCopilot: true,
+          AtendimentosHoje: true,
+          MeuDiaAdvbox: true,
+        },
+      },
+    });
+    await flushPromises();
+    expect(dispatchSpy).toHaveBeenCalledWith('teams/get');
+    expect(dispatchSpy).toHaveBeenCalledWith('ramonDashboard/fetch');
+    expect(RamonEsteiraAPI.get).not.toHaveBeenCalled();
+    expect(tela.find('[data-testid="kpi-strip"]').exists()).toBe(false);
+
+    timeChegou();
+    await flushPromises();
+    expect(RamonEsteiraAPI.get).toHaveBeenCalledTimes(1);
+    expect(
+      dispatchSpy.mock.calls.filter(([acao]) => acao === 'ramonDashboard/fetch')
+    ).toHaveLength(1);
+    expect(tela.find('[data-testid="kpi-strip"]').exists()).toBe(true);
+  });
+
+  it('não conseguiu carregar o time: fica sem painel comercial e oferece tentar de novo', async () => {
+    roleRef.value = 'agent';
+    teamsRef.value = [{ id: 4, name: 'sdr', is_member: true }];
+    dispatchSpy.mockImplementation(acao =>
+      acao === 'teams/get' ? Promise.reject(new Error('rede')) : undefined
+    );
+    const tela = await mountPage();
+    ['kpi-strip', 'queue-hero', 'start-day'].forEach(id =>
+      expect(tela.find(`[data-testid="${id}"]`).exists()).toBe(false)
+    );
+    expect(RamonEsteiraAPI.get).not.toHaveBeenCalled();
+    const aviso = tela.find('[data-testid="times-erro"]');
+    expect(aviso.text()).toContain('RAMON.COMMAND.TIMES_ERRO');
+
+    dispatchSpy.mockImplementation(() => undefined);
+    await aviso.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(tela.find('[data-testid="times-erro"]').exists()).toBe(false);
+    expect(tela.find('[data-testid="kpi-strip"]').exists()).toBe(true);
+    expect(RamonEsteiraAPI.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('recarregando, a fila fica na tela esmaecida', async () => {
+    const tela = await mountPage();
+    let responder;
+    RamonEsteiraAPI.get.mockReturnValue(
+      new Promise(r => {
+        responder = r;
+      })
+    );
+    await tela.find('[data-testid="reload"]').trigger('click');
+    expect(tela.find('[data-testid="queue-coluna"]').classes()).toContain(
+      'opacity-50'
+    );
+    responder({ data: esteira() });
+    await flushPromises();
+    expect(tela.find('[data-testid="queue-coluna"]').classes()).not.toContain(
+      'opacity-50'
+    );
+  });
+
+  it('volta à aba depois de 2 minutos: atualiza painel e fila, mantendo o lead da frente (HJ-22)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let estado = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => estado,
+    });
+    const tela = await mountPage();
+    await tela.find('[data-testid="queue-next-item"]').trigger('click');
+    expect(tela.find('[data-testid="queue-hero"]').text()).toContain(
+      'Sebastião'
+    );
+    dispatchSpy.mockClear();
+    RamonEsteiraAPI.get.mockClear();
+    estado = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(2 * 60 * 1000);
+    estado = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+    expect(dispatchSpy).toHaveBeenCalledWith('ramonDashboard/fetch');
+    expect(RamonEsteiraAPI.get).toHaveBeenCalledTimes(1);
+    expect(tela.find('[data-testid="queue-hero"]').text()).toContain(
+      'Sebastião'
+    );
+    vi.useRealTimers();
   });
 
   it('"Enquanto você dormia" some para o jurídico e a recepção; o gestor continua vendo (HJ-04)', async () => {

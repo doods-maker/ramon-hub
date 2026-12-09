@@ -8,19 +8,19 @@ import Button from 'dashboard/components-next/button/Button.vue';
 const props = defineProps({
   // Board com modal aberto: Esc é do modal, não do dock.
   suspendEsc: { type: Boolean, default: false },
+  // A ficha do lead está aberta à direita (Funil): o dock anda para o lado dela. Quem monta decide.
+  comFicha: { type: Boolean, default: false },
 });
 
 defineOptions({ name: 'ConversationDock' });
 
 const store = useStore();
 const dockId = useMapGetter('leads/getDockConversationId');
-const selectedLead = useMapGetter('leads/getSelectedLead');
 // O módulo conversations do Chatwoot não é namespaced: com o prefixo
 // 'conversations/' o getter não existia e o dock ficava em "Carregando conversa…".
 const activeChat = useMapGetter('getSelectedChat');
 
 const isOpen = computed(() => !!dockId.value);
-const drawerOpen = computed(() => !!selectedLead.value);
 // Só monta a ConversationBox nativa quando a conversa do dock já é a conversa
 // ATIVA no store. Montá-la antes (chat vazio) quebrava o render do dock inteiro
 // no caminho "conversa fria" (antes do setActiveChat async resolver).
@@ -72,7 +72,7 @@ onKeyStroke('Escape', () => {
       v-if="isOpen"
       data-testid="conversation-dock"
       class="fixed z-50 inset-0 flex flex-col overflow-hidden bg-n-solid-1 border-n-weak shadow-lg md:inset-auto md:bottom-20 md:h-[560px] md:max-h-[calc(100vh-6rem)] md:w-[440px] md:rounded-xl md:border"
-      :class="drawerOpen ? 'md:right-[25rem]' : 'md:right-4'"
+      :class="comFicha ? 'md:right-[25rem]' : 'md:right-4'"
     >
       <header class="flex items-center gap-2 px-3 py-2 border-b border-n-weak">
         <span class="flex-1 text-sm font-medium text-n-slate-12 truncate">{{

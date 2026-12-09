@@ -75,8 +75,9 @@ export const TOM = {
 export const AVISO = 'rounded-lg px-3 py-2 text-xs';
 
 // Linha clicável de lista (documento, opção de menu).
-export const LINHA =
-  'w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:opacity-60';
+// Linha que não é clicável (compromisso do Google, tarefa feita na Agenda): o desenho da LINHA, sem hover.
+export const LINHA_FIXA = 'w-full rounded-lg px-2 py-1.5 text-left text-sm';
+export const LINHA = `${LINHA_FIXA} hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:opacity-60`;
 
 // Botão xs compacto (ações rápidas do card do funil): cabe 2 por linha na
 // célula das raias (240px) como cabia antes.

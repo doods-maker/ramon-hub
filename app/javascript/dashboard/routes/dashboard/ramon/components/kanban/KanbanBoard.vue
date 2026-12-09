@@ -63,6 +63,8 @@ const { t } = useI18n();
 const { isAdmin } = useAdmin();
 
 const stages = computed(() => getters['leadConfig/getStages'].value);
+// Ficha do lead aberta: o dock da conversa anda para o lado dela.
+const fichaAberta = computed(() => !!getters['leads/getSelectedLead']?.value);
 
 // Conversão por etapa (do dashboard): mapa stage_id → rate, só quando alguém
 // de fato entrou na etapa na janela — mesma guarda de FunnelConversion.vue.
@@ -861,7 +863,7 @@ const exportCsv = () => {
     />
     <BulkActionsBar v-if="selectedIds.length" :suspend-esc="anyModalOpen()" />
     <LeadDrawer @open-conversation="onOpenConversation" />
-    <ConversationDock :suspend-esc="anyModalOpen()" />
+    <ConversationDock :suspend-esc="anyModalOpen()" :com-ficha="fichaAberta" />
     <Transition
       enter-active-class="transition-opacity duration-150"
       leave-active-class="transition-opacity duration-150"

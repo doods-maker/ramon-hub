@@ -15,7 +15,7 @@ RSpec.describe 'Ramon Agenda Google API', type: :request do
 
   def evento(titulo, hub_task_id: nil, cancelado: false)
     { id: "e-#{titulo}", inicio: Time.zone.parse('2026-10-20 10:00'), fim: Time.zone.parse('2026-10-20 11:00'),
-      titulo: titulo, cancelado: cancelado, hub_task_id: hub_task_id }
+      titulo: titulo, cancelado: cancelado, hub_task_id: hub_task_id, link: "https://calendar.example.com/#{titulo}" }
   end
 
   before do
@@ -35,11 +35,12 @@ RSpec.describe 'Ramon Agenda Google API', type: :request do
     expect(response).to have_http_status(:forbidden)
   end
 
-  it 'membro do comercial recebe os compromissos de todos os membros e a lista de membros' do
+  it 'membro do comercial recebe os compromissos de todos os membros e a lista de membros', :aggregate_failures do
     get base, params: periodo, headers: ana.create_new_auth_token, as: :json
     expect(response).to have_http_status(:ok)
     body = response.parsed_body
     expect(body['payload'].pluck('titulo')).to contain_exactly('Compromisso Ana', 'Compromisso Bia')
+    expect(body['payload'].pluck('link')).to include('https://calendar.example.com/Compromisso Ana')
     expect(body['membros'].pluck('id')).to contain_exactly(ana.id, bia.id)
   end
 
