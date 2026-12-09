@@ -156,6 +156,12 @@ const fbTravado = computed(
     ocupado.value ||
     ['publicando', 'publicado'].includes(fb.value?.status)
 );
+// Se o servidor recusar, o `ativo` não muda e o Vue não repinta: força de volta.
+const fbAlternar = async e => {
+  const caixa = e.target;
+  await agir(() => RamonConteudoAPI.facebook(peca.value.id, caixa.checked));
+  caixa.checked = !!peca.value.facebook?.ativo;
+};
 const fbTentar = () =>
   pedirConfirmacao(
     {
@@ -626,11 +632,7 @@ watch(
           data-testid="fb-caixinha"
           :checked="fb.ativo"
           :disabled="fbTravado"
-          @change="
-            agir(() =>
-              RamonConteudoAPI.facebook(peca.id, $event.target.checked)
-            )
-          "
+          @change="fbAlternar"
         />
         {{ t('RAMON.CONTEUDO.FACEBOOK.TAMBEM') }}
       </label>
@@ -670,7 +672,7 @@ watch(
         class="flex flex-col items-start gap-2"
       >
         <p :class="[AVISO, TOM.ruby]">
-          {{ t('RAMON.CONTEUDO.FACEBOOK.FALHOU', { erro: fb.erro }) }}
+          {{ t('RAMON.CONTEUDO.FACEBOOK.FALHOU', { erro: fb.erro || '' }) }}
         </p>
         <Button
           v-if="podeEditar"

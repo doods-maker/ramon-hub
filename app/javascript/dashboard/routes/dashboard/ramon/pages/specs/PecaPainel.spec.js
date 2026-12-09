@@ -19,7 +19,11 @@ vi.mock('dashboard/api/ramonConteudo', () => ({
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({
+    t: (key, p) => (p && 'erro' in p ? `${key}|${p.erro}` : key),
+  }),
+}));
 
 const montada = {
   id: 3,
@@ -539,5 +543,27 @@ describe('PecaPainel Facebook', () => {
     const r = montar();
     await flushPromises();
     expect(r.find('[data-testid="peca-facebook"]').exists()).toBe(false);
+  });
+
+  it('servidor recusa: a caixinha volta ao valor real', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({ data: comFb() });
+    RamonConteudoAPI.facebook.mockRejectedValue({
+      response: { data: { error: 'x' } },
+    });
+    const w = montar();
+    await flushPromises();
+    const caixa = w.get('[data-testid="fb-caixinha"]');
+    await caixa.setValue(false);
+    await flushPromises();
+    expect(caixa.element.checked).toBe(true);
+  });
+
+  it('falhou sem erro: não escreve "null"', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: comFb({ status: 'falhou', erro: null }),
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.get('[data-testid="fb-falhou"]').text()).not.toContain('null');
   });
 });
