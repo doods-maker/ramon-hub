@@ -2,9 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { useUISettings } from 'dashboard/composables/useUISettings';
-import Button from 'dashboard/components-next/button/Button.vue';
-import { CHIP, TOM } from '../../helpers/ui';
+import { usePainelLead } from '../../composables/usePainelLead';
+import { CHIP, TOM, AVISO_TEXTO, BOTAO_CABECALHO } from '../../helpers/ui';
 
 defineProps({
   // abaixo de 900 (recolhimento.bannerCompacto): só o ícone (texto no aria-label e no title)
@@ -15,7 +14,8 @@ defineOptions({ name: 'LeadFollowUpBanner' });
 
 const { t } = useI18n();
 const store = useStore();
-const { updateUISettings } = useUISettings();
+// Mesmo efeito do LeadPanelToggle: abre e fecha o painel do lead.
+const { alternar: alternarPainel } = usePainelLead();
 
 const currentChat = useMapGetter('getSelectedChat');
 const leadByConv = useMapGetter('leads/getLeadByConversationId');
@@ -107,14 +107,6 @@ const slaChip = computed(() => {
     text: t('RAMON.SLA.CHIP_BREACHED'),
   };
 });
-
-// Mesmo efeito do LeadPanelToggle: abre o painel do lead (e fecha o Copilot).
-const openPanel = () => {
-  updateUISettings({
-    is_contact_sidebar_open: true,
-    is_copilot_panel_open: false,
-  });
-};
 </script>
 
 <template>
@@ -131,18 +123,21 @@ const openPanel = () => {
       <span class="size-3.5 shrink-0" :class="slaChip.icon" />
       <span v-if="!compacto" class="truncate max-w-40">{{ slaChip.text }}</span>
     </span>
-    <Button
+    <!-- botão do topo como os outros (BOTAO_CABECALHO); o âmbar fica só no ícone -->
+    <button
       v-if="label"
+      type="button"
       data-testid="lead-follow-up-banner"
-      sm
-      faded
-      amber
-      icon="i-lucide-history"
-      class="max-w-48"
       :title="label"
       :aria-label="label"
-      :label="compacto ? undefined : label"
-      @click="openPanel"
-    />
+      :class="[
+        BOTAO_CABECALHO,
+        compacto ? 'w-8 justify-center !px-0' : 'max-w-48',
+      ]"
+      @click="alternarPainel"
+    >
+      <span class="i-lucide-history size-4 shrink-0" :class="AVISO_TEXTO" />
+      <span v-if="!compacto" class="truncate">{{ label }}</span>
+    </button>
   </span>
 </template>

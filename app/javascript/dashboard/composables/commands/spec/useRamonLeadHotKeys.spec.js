@@ -244,15 +244,13 @@ describe('useRamonLeadHotKeys', () => {
     });
   });
 
-  it('pre-selects the simulator tab and opens the drawer', () => {
+  it('opens the Cálculos page for the lead (the simulator left the panel)', () => {
     const { ramonLeadHotKeys } = setup();
     const sim = ramonLeadHotKeys.value.find(a => a.id === 'ramon_lead_10_sim');
     sim.handler();
-    expect(localStorage.getItem('ramon_lead_panel_tab')).toBe('simulador');
-    expect(store.dispatch).toHaveBeenCalledWith('leads/select', 10);
     expect(router.push).toHaveBeenCalledWith({
-      name: 'ramon_funil',
-      params: { accountId: 1 },
+      name: 'ramon_calculos_lead',
+      params: { accountId: 1, leadId: 10 },
     });
   });
 

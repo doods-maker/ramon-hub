@@ -29,7 +29,6 @@ const leadIcon = lead =>
   `<svg role="img" class="ninja-icon" width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="6" fill="#2563eb"/><text x="12" y="12.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, sans-serif" font-size="9" font-weight="600" fill="#ffffff">${initials(lead.name)}</text></svg>`;
 
 const MAX_LEADS = 15;
-const PANEL_TAB_KEY = 'ramon_lead_panel_tab';
 
 // Risco = prescrevendo (parcelas já perdidas ou a <6m do penhasco) OU tarefa
 // vencida — esses leads sobem para o topo da seção.
@@ -121,13 +120,12 @@ export function useRamonLeadHotKeys() {
     });
   };
 
+  // A calculadora saiu do painel do lead (08/12): o atalho abre a tela de Cálculos.
   const openSimulator = lead => {
-    try {
-      localStorage.setItem(PANEL_TAB_KEY, 'simulador');
-    } catch (e) {
-      // localStorage indisponível: a gaveta abre na aba padrão
-    }
-    openFunnelWithLead(lead.id);
+    router.push({
+      name: 'ramon_calculos_lead',
+      params: { accountId: accountId.value, leadId: lead.id },
+    });
   };
 
   const buildLeadActions = (lead, targetStages, section) => {

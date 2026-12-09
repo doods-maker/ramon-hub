@@ -17,6 +17,8 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p?.date ? `${k} ${p.date}` : k) }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const routerPush = vi.fn();
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }));
 vi.mock('shared/helpers/clipboard', () => ({ copyTextToClipboard: vi.fn() }));
 vi.mock('dashboard/api/leads', () => ({
   default: { getNotes: vi.fn(), createNote: vi.fn(() => Promise.resolve({})) },
@@ -157,7 +159,6 @@ const stubs = {
   LeadFields: true,
   AvatarIniciais: false,
   LeadPlaybook: true,
-  LeadSimulador: true,
   SecaoAtendimento: false,
   SecaoCaso: false,
   SecaoRecolhivel: false,
@@ -633,9 +634,6 @@ describe('LeadPanelBody', () => {
         expect(wrapper.findComponent({ name: 'LeadNextAction' }).exists()).toBe(
           true
         );
-        expect(
-          wrapper.find('[data-testid="lead-simulador-largo"]').exists()
-        ).toBe(false);
       }
     );
 
@@ -808,56 +806,24 @@ describe('LeadPanelBody', () => {
     });
   });
 
-  describe('Simular largo', () => {
-    const largo = wrapper =>
-      wrapper.find('[data-testid="lead-simulador-largo"]');
-
-    it('abre por cima com o Simulador; Esc fecha e o item ativo volta', async () => {
+  // Eduardo 08/12: a calculadora saiu do painel (quebrava a página).
+  describe('Simular leva à tela de Cálculos', () => {
+    it('o ícone abre Cálculos do lead e a aba do painel não muda', async () => {
+      routerPush.mockClear();
       localStorage.setItem('ramon_lead_panel_tab', 'playbook');
       const wrapper = mountBody();
       await wrapper.find('[data-testid="lead-nav-simulador"]').trigger('click');
-      expect(largo(wrapper).exists()).toBe(true);
-      expect(
-        largo(wrapper).findComponent({ name: 'LeadSimulador' }).exists()
-      ).toBe(true);
-      expect(
-        wrapper.find('[aria-current="page"]').attributes('data-testid')
-      ).toBe('lead-nav-simulador');
-
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      await flushPromises();
-      expect(largo(wrapper).exists()).toBe(false);
+      expect(routerPush).toHaveBeenCalledWith({
+        name: 'ramon_calculos_lead',
+        params: { leadId: lead.id },
+      });
+      expect(wrapper.emitted('navigate')).toHaveLength(1);
+      expect(wrapper.findComponent({ name: 'LeadSimulador' }).exists()).toBe(
+        false
+      );
       expect(
         wrapper.find('[aria-current="page"]').attributes('data-testid')
       ).toBe('lead-nav-playbook');
-      expect(localStorage.getItem('ramon_lead_panel_tab')).toBe('playbook');
-    });
-
-    it.each(['input', 'select', 'textarea'])(
-      'Esc com foco num %s não fecha (o que foi digitado se perderia)',
-      async tag => {
-        const wrapper = mountBody();
-        await wrapper
-          .find('[data-testid="lead-nav-simulador"]')
-          .trigger('click');
-        const campo = document.createElement(tag);
-        document.body.appendChild(campo);
-        campo.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
-        );
-        await flushPromises();
-        expect(largo(wrapper).exists()).toBe(true);
-        campo.remove();
-      }
-    );
-
-    it('"Voltar ao painel" fecha', async () => {
-      const wrapper = mountBody();
-      await wrapper.find('[data-testid="lead-nav-simulador"]').trigger('click');
-      await wrapper
-        .find('[data-testid="lead-simulador-voltar"]')
-        .trigger('click');
-      expect(largo(wrapper).exists()).toBe(false);
     });
   });
 
@@ -1749,7 +1715,7 @@ describe('LeadPanelBody', () => {
       expect(LeadsAPI.getNotes).toHaveBeenLastCalledWith(7);
     });
 
-    it('Andamento mostra a última simulação e leva ao Simulador', async () => {
+    it('Andamento mostra a última simulação e leva a Cálculos', async () => {
       const ultima = {
         mensal: 706,
         atrasados: 25416,
@@ -1766,12 +1732,12 @@ describe('LeadPanelBody', () => {
       expect(linha.text()).toContain(`~${formatBrl(25416)}`);
       expect(linha.text()).toContain(`~${formatBrl(706)}`);
       expect(linha.text()).toContain('02/10');
+      routerPush.mockClear();
       await linha.trigger('click');
-      const sim = wrapper
-        .find('[data-testid="lead-simulador-largo"]')
-        .findComponent({ name: 'LeadSimulador' });
-      expect(sim.exists()).toBe(true);
-      expect(sim.props('ultimaSimulacao')).toEqual(ultima);
+      expect(routerPush).toHaveBeenCalledWith({
+        name: 'ramon_calculos_lead',
+        params: { leadId: lead.id },
+      });
     });
 
     it('sem simulação, nenhuma linha no Andamento', () => {

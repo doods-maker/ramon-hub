@@ -5,9 +5,10 @@ import LeadFollowUpBanner from '../LeadFollowUpBanner.vue';
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 
 const updateSpy = vi.fn();
+const settings = {};
 vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({
-    uiSettings: { value: {} },
+    uiSettings: { value: settings },
     updateUISettings: (...a) => updateSpy(...a),
   }),
 }));
@@ -43,7 +44,10 @@ const mountBanner = ({ lead, chatId = 42, props = {} } = {}) => {
 };
 
 describe('LeadFollowUpBanner.vue', () => {
-  beforeEach(() => updateSpy.mockClear());
+  beforeEach(() => {
+    updateSpy.mockClear();
+    settings.is_contact_sidebar_open = false;
+  });
 
   it('shows the stalled pill with the days count', async () => {
     const { wrapper } = mountBanner({
@@ -108,6 +112,34 @@ describe('LeadFollowUpBanner.vue', () => {
       is_contact_sidebar_open: true,
       is_copilot_panel_open: false,
     });
+  });
+
+  // Eduardo 08/12: clicar de novo na retomada fecha o painel.
+  it('closes the lead panel on click when it is already open', async () => {
+    settings.is_contact_sidebar_open = true;
+    const { wrapper } = mountBanner({
+      lead: structuredClone({ ...baseLead, follow_up_count: 1 }),
+    });
+    await flushPromises();
+    await wrapper
+      .find('[data-testid="lead-follow-up-banner"]')
+      .trigger('click');
+    expect(updateSpy).toHaveBeenCalledWith({
+      is_contact_sidebar_open: false,
+      is_copilot_panel_open: false,
+    });
+  });
+
+  it('uses the same header button style as the others (amber only on the icon)', async () => {
+    const { wrapper } = mountBanner({
+      lead: structuredClone({ ...baseLead, follow_up_count: 1 }),
+    });
+    await flushPromises();
+    const b = wrapper.find('[data-testid="lead-follow-up-banner"]');
+    expect(b.element.tagName).toBe('BUTTON');
+    expect(b.classes()).toEqual(
+      expect.arrayContaining(['border-n-weak', 'bg-n-surface-1', 'h-8'])
+    );
   });
 
   it('dispatches peekForConversation when the lead is not in the store', async () => {
