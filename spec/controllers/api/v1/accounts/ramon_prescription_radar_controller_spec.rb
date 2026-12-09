@@ -119,6 +119,25 @@ RSpec.describe 'Ramon Prescription Radar API', type: :request do
       expect((body['pendentes'] + body['concluidos']).pluck('id')).not_to include(fora.id)
     end
 
+    # FU-24: o concluído com carimbo vem do SQL; o de antes do carimbo (docs completos sem docs_completos_em) ainda conta.
+    it 'concluídos somam os carimbados e os de antes do carimbo, do ganho mais novo ao mais antigo', :aggregate_failures do
+      thesis = create(:thesis, account: account)
+      doc_item = create(:thesis_item, thesis: thesis, section: 'documento')
+      recebido = { 'doc_status' => { doc_item.id.to_s => 'recebido' } }
+      carimbado = create(:lead, account: account, lead_stage: won_stage, thesis: thesis, custom_attributes: recebido)
+      antigo = create(:lead, account: account, lead_stage: won_stage, thesis: thesis, custom_attributes: recebido)
+      carimbado.update_columns(won_at: 2.days.ago) # rubocop:disable Rails/SkipsModelValidations
+      antigo.update_columns(won_at: 1.day.ago, docs_completos_em: nil) # rubocop:disable Rails/SkipsModelValidations
+
+      get url, headers: agent.create_new_auth_token, as: :json
+
+      body = response.parsed_body
+      expect(carimbado.reload.docs_completos_em).to be_present
+      expect(body['concluidos'].pluck('id')).to eq([antigo.id, carimbado.id])
+      expect(body['concluidos_total']).to eq(2)
+      expect(body['pendentes']).to be_empty
+    end
+
     it 'ordena os pendentes por urgência de prescrição: sangrando (maior valor) → prazo curto → sem DCB' do
       thesis = create(:thesis, account: account)
       create(:thesis_item, thesis: thesis, section: 'documento')

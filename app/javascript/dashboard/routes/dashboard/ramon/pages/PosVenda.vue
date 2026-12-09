@@ -16,6 +16,7 @@ import {
   CARTAO_STATUS,
   CHIP,
   FILETE,
+  FOCO_ANEL,
   LINHA,
   TITULO,
   TOM,
@@ -195,18 +196,24 @@ const cobrar = async item => {
             v-for="item in pendentes"
             :key="item.id"
             data-testid="pos-venda-row"
-            class="flex items-center justify-between gap-3 cursor-pointer hover:bg-n-alpha-2"
+            class="flex items-center justify-between gap-3 hover:bg-n-alpha-2"
             :class="[
               CARTAO_STATUS,
               item.dias > 7 ? FILETE.amber : 'border-l-n-weak',
             ]"
-            @click="abrirLead(item.id)"
           >
-            <div class="min-w-0 flex-1">
-              <p class="m-0 text-sm font-medium truncate text-n-slate-12">
+            <!-- botão de verdade (abre com Enter); Cobrar e Abrir conversa ficam ao lado, fora dele -->
+            <button
+              type="button"
+              data-testid="pos-venda-abrir"
+              class="min-w-0 flex-1 rounded-md text-left"
+              :class="FOCO_ANEL"
+              @click="abrirLead(item.id)"
+            >
+              <span class="block text-sm font-medium truncate text-n-slate-12">
                 {{ item.name }}
-              </p>
-              <p class="m-0 mt-0.5 text-xs truncate text-n-slate-10">
+              </span>
+              <span class="block mt-0.5 text-xs truncate text-n-slate-10">
                 {{ t('RAMON.POS_VENDA.DIAS', { dias: item.dias }) }} ·
                 {{
                   t('RAMON.POS_VENDA.DOCS', {
@@ -214,23 +221,23 @@ const cobrar = async item => {
                     total: item.docs_total,
                   })
                 }}
-              </p>
+              </span>
               <!-- O que falta: mesmas cores do checklist do painel -->
-              <ul
+              <span
                 v-if="item.docs_pendentes?.length"
                 data-testid="pos-venda-docs-pendentes"
-                class="m-0 mt-1.5 flex list-none flex-wrap gap-1 p-0"
+                class="mt-1.5 flex flex-wrap gap-1"
               >
-                <li
+                <span
                   v-for="doc in item.docs_pendentes"
                   :key="doc.id"
                   :class="[CHIP, statusChip(doc)]"
                   :title="t(`RAMON.DOCS.STATUS.${doc.status.toUpperCase()}`)"
                 >
                   {{ doc.title }}
-                </li>
-              </ul>
-            </div>
+                </span>
+              </span>
+            </button>
             <div class="flex shrink-0 items-center gap-2">
               <span
                 v-if="prescricao(item)"
@@ -295,22 +302,23 @@ const cobrar = async item => {
           </p>
 
           <template v-if="showConcluidos">
-            <div
+            <button
               v-for="item in concluidos"
               :key="item.id"
+              type="button"
               data-testid="pos-venda-row-concluido"
-              class="flex items-center justify-between gap-3 cursor-pointer hover:bg-n-alpha-2"
-              :class="CARTAO"
+              class="flex items-center justify-between gap-3 text-left hover:bg-n-alpha-2"
+              :class="[CARTAO, FOCO_ANEL]"
               @click="abrirLead(item.id)"
             >
-              <div class="flex items-center gap-2 min-w-0">
+              <span class="flex items-center gap-2 min-w-0">
                 <span
                   class="i-lucide-check-circle-2 size-4 shrink-0 text-n-teal-11"
                 />
-                <p class="m-0 text-sm font-medium truncate text-n-slate-12">
+                <span class="text-sm font-medium truncate text-n-slate-12">
                   {{ item.name }}
-                </p>
-              </div>
+                </span>
+              </span>
               <span
                 v-if="item.drive_concluido"
                 data-testid="pos-venda-drive-chip"
@@ -319,7 +327,7 @@ const cobrar = async item => {
               >
                 {{ t('RAMON.POS_VENDA.DRIVE_CHIP') }}
               </span>
-            </div>
+            </button>
           </template>
         </div>
       </template>

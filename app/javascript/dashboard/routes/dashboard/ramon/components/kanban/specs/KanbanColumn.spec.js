@@ -52,17 +52,15 @@ describe('KanbanColumn.vue', () => {
     });
   });
 
-  it('emite "move" ao reordenar na própria coluna (evt.moved)', () => {
+  // FU-02 (decisão 6a): a coluna se ordena sozinha; arrastar só troca de etapa.
+  it('não reordena dentro da coluna: sort desligado e evt.moved não emite "move"', () => {
     const wrapper = mountColumn();
-    wrapper
-      .findComponent(Draggable)
-      .vm.$emit('change', { moved: { element: { id: 10 }, newIndex: 1 } });
-
-    expect(wrapper.emitted('move')[0][0]).toEqual({
-      id: 10,
-      leadStageId: 5,
-      newIndex: 1,
+    const arrasto = wrapper.findComponent(Draggable);
+    expect(arrasto.vm.$attrs.sort).toBe(false);
+    arrasto.vm.$emit('change', {
+      moved: { element: { id: 10 }, newIndex: 1 },
     });
+    expect(wrapper.emitted('move')).toBeFalsy();
   });
 
   it('NÃO emite "move" para a coluna de origem (evt.removed)', () => {
@@ -189,6 +187,15 @@ describe('KanbanColumn.vue', () => {
       expect(vazio.classes()).toContain('border-dashed');
       expect(vazio.classes()).toContain('text-n-slate-11');
       expect(find(w, 'stage-total').text()).toBe('R$\u00a00,00');
+    });
+
+    it('com filtro ligado: diz que o filtro escondeu os leads e oferece "Limpar filtros" (FU-21)', async () => {
+      const w = mountFull({ leads: [], quadroTemLeads: true, filtrado: true });
+      const vazio = find(w, 'column-empty');
+      expect(vazio.text()).toContain('Nenhum lead desta etapa no filtro');
+      expect(vazio.text()).not.toContain('Arraste');
+      await find(w, 'column-empty-limpar').trigger('click');
+      expect(w.emitted('limparFiltros')).toHaveLength(1);
     });
 
     it('sem leads no quadro (filtro sem resultado): sem tracejado', () => {

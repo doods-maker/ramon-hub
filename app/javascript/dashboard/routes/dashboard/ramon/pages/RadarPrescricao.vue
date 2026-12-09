@@ -10,7 +10,15 @@ import RamonPrescriptionRadarAPI from 'dashboard/api/ramonPrescriptionRadar';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { brlCompact, formatBrl } from '../helpers/currency';
 import { prescriptionChip } from '../helpers/prescription';
-import { CARTAO_STATUS, CHIP, FILETE, TOM } from '../helpers/ui';
+import {
+  CARTAO,
+  CARTAO_STATUS,
+  CHIP,
+  FILETE,
+  TEXTO_DESTAQUE,
+  TEXTO_UI,
+  TOM,
+} from '../helpers/ui';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 
@@ -55,7 +63,10 @@ const tagging = ref(false);
 
 const isBleeding = item => item.lost_installments > 0;
 const isHot = item => item.pct_consumed > 0.75;
-const barWidth = item => `${Math.round(Math.min(item.pct_consumed, 1) * 100)}%`;
+const pctConsumido = item => Math.round(Math.min(item.pct_consumed, 1) * 100);
+const barWidth = item => `${pctConsumido(item)}%`;
+// O backend corta a lista em 100: dizer quando há mais (FU-18).
+const listaCortada = computed(() => totalCount.value > items.value.length);
 
 // Mesma frase do card do funil e do painel do lead (KANBAN.CARD.PRESCRIPTION_*);
 // no Radar o prazo aparece sempre, por longe que esteja.
@@ -125,26 +136,47 @@ const goToCampaigns = async () => {
         </template>
       </RamonPageHeader>
 
-      <!-- Linha-resumo: sangramento (ruby) · em risco 90d (âmbar) -->
-      <p
+      <!-- Stat: o valor que prescreve em destaque, com o rótulo embaixo (FU-18) -->
+      <div
         v-if="data"
         data-testid="radar-summary"
-        class="m-0 text-sm text-n-slate-11"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2"
       >
-        <b class="font-mono font-medium tabular-nums text-n-ruby-11">
-          {{ brlCompact(summary.bleeding_monthly)
-          }}{{ t('RAMON.RADAR.PER_MONTH') }}
-        </b>
-        {{
-          t('RAMON.RADAR.SUMMARY_BLEEDING', { count: summary.bleeding_count })
-        }}
-        ·
-        <b class="font-mono font-medium tabular-nums text-n-amber-11">
-          {{ brlCompact(summary.at_risk_90d_monthly)
-          }}{{ t('RAMON.RADAR.PER_MONTH') }}
-        </b>
-        {{ t('RAMON.RADAR.SUMMARY_RISK') }}
-      </p>
+        <div data-testid="radar-stat-bleeding" :class="CARTAO">
+          <p
+            data-testid="radar-stat-valor"
+            class="m-0 font-mono tabular-nums text-n-ruby-11"
+            :class="TEXTO_DESTAQUE"
+          >
+            {{ brlCompact(summary.bleeding_monthly)
+            }}<span class="text-sm font-medium">{{
+              t('RAMON.RADAR.PER_MONTH')
+            }}</span>
+          </p>
+          <p class="m-0 mt-1 text-n-slate-11" :class="TEXTO_UI">
+            {{
+              t('RAMON.RADAR.SUMMARY_BLEEDING', {
+                count: summary.bleeding_count,
+              })
+            }}
+          </p>
+        </div>
+        <div data-testid="radar-stat-risk" :class="CARTAO">
+          <p
+            data-testid="radar-stat-valor"
+            class="m-0 font-mono tabular-nums text-n-amber-11"
+            :class="TEXTO_DESTAQUE"
+          >
+            {{ brlCompact(summary.at_risk_90d_monthly)
+            }}<span class="text-sm font-medium">{{
+              t('RAMON.RADAR.PER_MONTH')
+            }}</span>
+          </p>
+          <p class="m-0 mt-1 text-n-slate-11" :class="TEXTO_UI">
+            {{ t('RAMON.RADAR.SUMMARY_RISK') }}
+          </p>
+        </div>
+      </div>
 
       <!-- Skeleton no primeiro load -->
       <div
@@ -228,7 +260,20 @@ const goToCampaigns = async () => {
               </span>
             </p>
           </div>
-          <div class="h-1.5 rounded-full bg-n-alpha-2">
+          <div
+            data-testid="radar-bar"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="pctConsumido(item)"
+            :title="
+              t('RAMON.RADAR.PRAZO_CONSUMIDO', { pct: pctConsumido(item) })
+            "
+            :aria-label="
+              t('RAMON.RADAR.PRAZO_CONSUMIDO', { pct: pctConsumido(item) })
+            "
+            class="h-1.5 rounded-full bg-n-alpha-2"
+          >
             <span
               class="block h-full rounded-full"
               :class="isHot(item) ? 'bg-n-ruby-9' : 'bg-n-amber-9'"
@@ -252,6 +297,14 @@ const goToCampaigns = async () => {
             </span>
           </div>
         </button>
+        <p
+          v-if="listaCortada"
+          data-testid="radar-truncated"
+          class="m-0 text-n-slate-11"
+          :class="TEXTO_UI"
+        >
+          {{ t('RAMON.RADAR.SHOWING', { n: items.length, total: totalCount }) }}
+        </p>
       </div>
     </div>
 

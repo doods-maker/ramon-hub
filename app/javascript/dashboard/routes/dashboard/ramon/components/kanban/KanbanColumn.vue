@@ -17,6 +17,7 @@ import {
   ITEM_POP,
   FOCO_ANEL,
   ESQUELETO,
+  LINK,
   RAIO_MEDIO,
   SOMBRA_XS,
   TEXTO_UI,
@@ -41,6 +42,8 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   // Há leads em outra coluna: liga o tracejado "Arraste um lead para cá".
   quadroTemLeads: { type: Boolean, default: false },
+  // Filtro ou quadro ligado: a coluna vazia diz que o filtro escondeu os leads (FU-21).
+  filtrado: { type: Boolean, default: false },
   modoSoma: { type: String, default: 'soma' },
   // Primeira carga: cabeçalho real, contagem e cartões em esqueleto. `indice`
   // (posição da coluna) decide quantos cartões-esqueleto e as larguras das barras.
@@ -62,6 +65,7 @@ const emit = defineEmits([
   'removeStage',
   'novoLead',
   'trocarSoma',
+  'limparFiltros',
 ]);
 
 // vuedraggable precisa de um array GRAVÁVEL (v-model) para mover o card de fato.
@@ -75,11 +79,11 @@ watch(
   }
 );
 
-// added = card chegou de outra coluna (persiste etapa nova); moved = reordenou
-// dentro da própria coluna (persiste posição). removed = saiu p/ outra coluna:
+// added = card chegou de outra coluna (persiste etapa nova). Sem reordenar
+// dentro da coluna (sort: false, FU-02); removed = saiu p/ outra coluna:
 // ignorado, pois a coluna de DESTINO já persiste via added.
 const onChange = evt => {
-  const change = evt.added || evt.moved;
+  const change = evt.added;
   if (!change) return;
   emit('move', {
     id: change.element.id,
@@ -386,8 +390,23 @@ const toggleCollapsed = () => {
           class="flex flex-col items-center justify-center gap-1.5 min-h-[120px] px-3 py-4 border border-dashed border-n-strong text-center text-xs leading-4 text-n-slate-11"
           :class="RAIO_MEDIO"
         >
-          <span class="i-lucide-hand size-4 text-n-slate-10" />
-          {{ $t('RAMON.KANBAN.COLUMN.VAZIA') }}
+          <template v-if="filtrado">
+            <span class="i-lucide-filter size-4 text-n-slate-11" />
+            {{ $t('RAMON.KANBAN.COLUMN.VAZIA_FILTRO') }}
+            <button
+              type="button"
+              data-testid="column-empty-limpar"
+              class="mt-1 font-medium"
+              :class="LINK"
+              @click="emit('limparFiltros')"
+            >
+              {{ $t('RAMON.FUNIL.SEM_RESULTADO.LIMPAR') }}
+            </button>
+          </template>
+          <template v-else>
+            <span class="i-lucide-hand size-4 text-n-slate-10" />
+            {{ $t('RAMON.KANBAN.COLUMN.VAZIA') }}
+          </template>
         </div>
       </template>
     </Draggable>

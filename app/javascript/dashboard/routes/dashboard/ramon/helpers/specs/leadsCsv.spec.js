@@ -16,6 +16,9 @@ describe('leadsToCsv', () => {
           sdr_name: null,
           closer_name: null,
           lost_reason: null,
+          stage_entered_at: '2026-12-02T01:30:00Z',
+          won_at: null,
+          lost_at: null,
         },
       ],
       [{ key: 'meta_ads', label: 'Meta Ads' }]
@@ -24,10 +27,11 @@ describe('leadsToCsv', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true);
     const [header, row] = csv.slice(1).split('\n');
     expect(header).toBe(
-      'nome;telefone;etapa;tese;prioridade;valor;origem;canal;sdr;closer;motivo_perda'
+      'nome;telefone;etapa;tese;prioridade;valor;origem;canal;sdr;closer;motivo_perda;entrou_na_etapa;ganho_em;perdido_em'
     );
+    // valor com vírgula (soma no Excel pt-BR); data dd/mm/aaaa no dia de SP (01h30 UTC = 22h30 do dia 1º)
     expect(row).toBe(
-      'Joao;+554899999;Novo;Auxilio-acidente;;9800.5;lp-meta;Meta Ads;;;'
+      "Joao;'+554899999;Novo;Auxilio-acidente;;9800,50;lp-meta;Meta Ads;;;;01/12/2026;;"
     );
   });
 
@@ -47,5 +51,28 @@ describe('leadsToCsv', () => {
         .split('\n')[1]
         .split(';')[4]
     ).toBe('Alta');
+  });
+
+  // FU-16: o nome vem do contato do WhatsApp (de fora): nunca vira fórmula no Excel
+  it('texto que começa com = + - @ ganha apóstrofo e não vira fórmula', () => {
+    const linha = leadsToCsv([
+      { name: '=HYPERLINK("x")', source: '@fonte', lost_reason: '-1+1' },
+    ]).split('\n')[1];
+    expect(linha.startsWith(`"'=HYPERLINK(""x"")"`)).toBe(true);
+    expect(linha).toContain(";'@fonte;");
+    expect(linha).toContain(";'-1+1;");
+  });
+
+  it('valor sem casa decimal e valor vazio', () => {
+    const colunaValor = lead => leadsToCsv([lead]).split('\n')[1].split(';')[5];
+    expect(colunaValor({ value: '1500.0' })).toBe('1500,00');
+    expect(colunaValor({ value: null })).toBe('');
+  });
+
+  it('ganho e perda saem com a data do fechamento', () => {
+    const linha = leadsToCsv([
+      { won_at: '2026-11-20T15:00:00Z', lost_at: '2026-11-21T15:00:00Z' },
+    ]).split('\n')[1];
+    expect(linha.endsWith(';20/11/2026;21/11/2026')).toBe(true);
   });
 });

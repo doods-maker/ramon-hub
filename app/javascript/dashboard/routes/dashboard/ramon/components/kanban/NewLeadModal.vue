@@ -19,6 +19,7 @@ import {
   SELECT,
   ROTULO,
   AVISO,
+  LINK,
   TOM,
   FUNDO_JANELA,
   JANELA,
@@ -177,6 +178,8 @@ const submit = async () => {
         force: existingLead.value ? true : undefined,
       });
       emit('created', lead);
+      // FU-15: abre a ficha do lead criado (o relato do telefonema vai na hora)
+      if (lead?.id) store.dispatch('leads/select', lead.id);
       emit('close');
     } catch (error) {
       const existing = error?.response?.data?.existing;
@@ -233,15 +236,15 @@ const submit = async () => {
               stage: existingStageName,
             })
           }}</span>
-          <Button
+          <button
+            type="button"
             data-testid="new-lead-open-existing"
-            link
-            xs
-            amber
-            class="shrink-0"
-            :label="$t('RAMON.FUNIL.NEW.OPEN_EXISTING')"
+            class="shrink-0 font-medium"
+            :class="LINK"
             @click="openExisting"
-          />
+          >
+            {{ $t('RAMON.FUNIL.NEW.OPEN_EXISTING') }}
+          </button>
         </div>
 
         <label :class="ROTULO">
@@ -339,6 +342,7 @@ const submit = async () => {
               ? $t('RAMON.FUNIL.NEW.CREATE_ANYWAY')
               : $t('RAMON.FUNIL.SAVE')
           "
+          :is-loading="submitting"
           :disabled="
             !name.trim() || submitting || !stages.length || isValueInvalid
           "

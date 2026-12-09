@@ -33,7 +33,7 @@ const emit = defineEmits(['update', 'removerQuadro', 'limpar']);
         {{ $t('RAMON.FUNIL.SEM_RESULTADO.DICA') }}
       </p>
       <FilterChips
-        class="mt-3.5 mb-4"
+        class="mt-3.5 mb-4 justify-center"
         :filters="filters"
         :quadro="quadro"
         @update="partial => emit('update', partial)"

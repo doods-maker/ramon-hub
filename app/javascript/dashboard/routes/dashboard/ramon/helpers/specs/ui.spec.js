@@ -16,6 +16,8 @@ describe('opcoesDeArrasto', () => {
       dragClass: 'ramon-drag-lift',
       ghostClass: 'ramon-drag-vaga',
       draggable: '.ramon-drag-item',
+      // FU-02: a ordem da coluna é automática; arrastar só troca de etapa
+      sort: false,
     });
   });
 

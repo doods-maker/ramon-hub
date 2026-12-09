@@ -1,6 +1,12 @@
-import { mount } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import RamonLeadImportsAPI from 'dashboard/api/ramonLeadImports';
 import FunilConfig from '../FunilConfig.vue';
+
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/api/ramonLeadImports', () => ({
+  default: { create: vi.fn(), show: vi.fn() },
+}));
 
 const STAGES = [
   { id: 1, name: 'Novo', stalled_after_days: 3, probability: 20 },
@@ -172,4 +178,67 @@ it('chave da etapa Documentos desligada: nem o aviso aparece', () => {
   expect(
     wrapper.find('[data-testid="funil-config-assistente-moveu"]').exists()
   ).toBe(false);
+});
+
+// FU-22: quem importa 200 leads sabe se entraram 200 ou 20.
+describe('importar leads acompanha o andamento', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const enviar = async wrapper => {
+    const campo = wrapper.find('[data-testid="import-leads-file"]');
+    Object.defineProperty(campo.element, 'files', {
+      value: [new File(['nome'], 'leads.csv')],
+    });
+    await campo.trigger('change');
+    await wrapper.find('[data-testid="import-leads-submit"]').trigger('click');
+    await flushPromises();
+  };
+  const aviso = wrapper => wrapper.find('[data-testid="import-leads-status"]');
+
+  it('consulta a cada 3 s e termina com "180 de 200 importados"', async () => {
+    RamonLeadImportsAPI.create.mockResolvedValue({
+      data: { id: 42, status: 'pending' },
+    });
+    RamonLeadImportsAPI.show
+      .mockResolvedValueOnce({
+        data: {
+          status: 'processing',
+          total_records: 200,
+          processed_records: 50,
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          status: 'completed',
+          total_records: 200,
+          processed_records: 180,
+        },
+      });
+    const wrapper = mountPage();
+    await enviar(wrapper);
+    expect(aviso(wrapper).text()).toBe('Import queued. Follow it here.');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(RamonLeadImportsAPI.show).toHaveBeenCalledWith(42);
+    expect(aviso(wrapper).text()).toBe('Importing: 50 of 200 rows.');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(aviso(wrapper).text()).toBe('180 of 200 imported.');
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(RamonLeadImportsAPI.show).toHaveBeenCalledTimes(2);
+  });
+
+  it('falhou: diz que falhou e para de consultar', async () => {
+    RamonLeadImportsAPI.create.mockResolvedValue({
+      data: { id: 43, status: 'pending' },
+    });
+    RamonLeadImportsAPI.show.mockReset().mockResolvedValue({
+      data: { status: 'failed', total_records: 0, processed_records: 0 },
+    });
+    const wrapper = mountPage();
+    await enviar(wrapper);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(aviso(wrapper).text()).toContain('The import failed.');
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(RamonLeadImportsAPI.show).toHaveBeenCalledTimes(1);
+  });
 });

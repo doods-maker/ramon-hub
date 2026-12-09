@@ -19,6 +19,7 @@ import {
   CAMPO,
   ESQUELETO,
   FOCO_ANEL,
+  LINK,
   SEGMENTADO,
   SEGMENTADO_ATIVO,
   SEGMENTADO_BOTAO,
@@ -53,6 +54,8 @@ import LostReasonModal from './LostReasonModal.vue';
 import WonValueModal from './WonValueModal.vue';
 import NamePromptModal from '../NamePromptModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
+import { haJanelaAberta } from '../Janela.vue';
+import FilterChips from './FilterChips.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const emit = defineEmits(['newLead']);
@@ -314,10 +317,15 @@ watch([viewMode, groupBy], ([view, group]) => {
 const abrirFilaDoDia = () => router.push({ name: 'ramon_esteira' });
 
 // Aplicar um quadro remonta as colunas (:key) para relerem o colapso salvo.
+// "Todos"/"Limpar filtros" (board nulo) mantêm a visão e o agrupamento (FU-12).
 const columnsKey = ref(0);
 const onApplyBoard = board => {
-  viewMode.value = VIEW_MODES.includes(board?.view) ? board.view : 'columns';
-  groupBy.value = GROUP_BYS.includes(board?.groupBy) ? board.groupBy : 'thesis';
+  if (board) {
+    viewMode.value = VIEW_MODES.includes(board.view) ? board.view : 'columns';
+    groupBy.value = GROUP_BYS.includes(board.groupBy)
+      ? board.groupBy
+      : 'thesis';
+  }
   columnsKey.value += 1;
 };
 
@@ -332,10 +340,12 @@ const allLeads = computed(() =>
 const flatLeads = () => allLeads.value;
 
 // Resumo do topo. "N de M": M = total do quadro sem filtro (fechados ≤ 90 dias),
-// lido na última carga sem filtro e sem quadro; nunca o funnel do dashboard (que
-// conta todos os perdidos da história). Página aberta já filtrada = sem M.
+// contado pelo servidor a cada carga, mesmo com a página aberta já filtrada
+// (FU-03); nunca o funnel do dashboard (que conta todos os perdidos da história).
 const quadro = ref(null);
-const totalSemFiltro = ref(null);
+const totalSemFiltro = computed(
+  () => getters['leads/getTotalQuadro']?.value ?? null
+);
 const filtrado = computed(() => temFiltro(filters.value) || !!quadro.value);
 // "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
 // SavedViews já zera os filtros — emitir EMPTY_FILTERS também carregaria duas vezes).
@@ -343,18 +353,16 @@ const limparFiltros = () => {
   if (quadro.value) quadro.value = null;
   else onFilterUpdate({ ...EMPTY_FILTERS });
 };
-watch(
-  () => uiFlags.value.isFetching,
-  (now, prev) => {
-    if (!prev || now || loadError.value) return;
-    if (filtrado.value) return;
-    totalSemFiltro.value = allLeads.value.length;
-  }
-);
 const resumo = computed(() => resumoDoQuadro(allLeads.value));
 // Carregou e o filtro/quadro não deixou nada: cartão central em cima das colunas.
 const semResultado = computed(
   () => !initialLoading.value && !allLeads.value.length && filtrado.value
+);
+// Filtro ligado sempre à vista (FU-03): fileira de chips sob a faixa de quadros.
+// A busca sozinha já aparece no campo; com o quadro vazio, os chips ficam no
+// cartão central.
+const mostrarFiltrosAtivos = computed(
+  () => (activeFilterCount.value > 0 || !!quadro.value) && !semResultado.value
 );
 // A busca fura a janela de 90 dias: N maior que M não vira "N de M".
 const resumoFiltrado = computed(
@@ -383,31 +391,30 @@ const anyModalOpen = () =>
   !!stageTypeToConfirm.value ||
   newStageModalOpen.value;
 
+// FU-08: só as Colunas mostram o foco; e atalho não age por trás da ficha do
+// lead nem de uma Janela aberta.
+const atalhosMudos = () =>
+  viewMode.value !== 'columns' ||
+  anyModalOpen() ||
+  haJanelaAberta() ||
+  !!getters['leads/getSelectedId']?.value;
+const atalho = acao => ({
+  action: () => {
+    if (!atalhosMudos()) acao();
+  },
+});
+
 useKeyboardEvents({
-  KeyJ: {
-    action: () => {
-      if (!anyModalOpen()) moveFocus(1);
-    },
-  },
-  KeyK: {
-    action: () => {
-      if (!anyModalOpen()) moveFocus(-1);
-    },
-  },
-  KeyE: {
-    action: () => {
-      if (anyModalOpen()) return;
-      const lead = focusedLead();
-      if (lead) onOpenLead(lead);
-    },
-  },
-  KeyC: {
-    action: () => {
-      if (anyModalOpen()) return;
-      const lead = focusedLead();
-      if (lead?.conversation_id) onOpenConversation(lead.conversation_id);
-    },
-  },
+  KeyJ: atalho(() => moveFocus(1)),
+  KeyK: atalho(() => moveFocus(-1)),
+  KeyE: atalho(() => {
+    const lead = focusedLead();
+    if (lead) onOpenLead(lead);
+  }),
+  KeyC: atalho(() => {
+    const lead = focusedLead();
+    if (lead?.conversation_id) onOpenConversation(lead.conversation_id);
+  }),
 });
 
 // Erro do servidor (nome duplicado, valor inválido…) aparece com o motivo.
@@ -716,6 +723,27 @@ const exportCsv = () => {
         @click="abrirFilaDoDia"
       />
     </div>
+    <div
+      v-if="mostrarFiltrosAtivos"
+      data-testid="filtros-ativos"
+      class="flex items-center gap-1.5 px-4 pb-2 shrink-0"
+    >
+      <FilterChips
+        :filters="filters"
+        :quadro="quadro"
+        @update="onFilterUpdate"
+        @remover-quadro="quadro = null"
+      />
+      <button
+        type="button"
+        data-testid="filtros-ativos-limpar"
+        class="ms-1 text-xs font-medium"
+        :class="LINK"
+        @click="limparFiltros"
+      >
+        {{ $t('RAMON.FUNIL.SEM_RESULTADO.LIMPAR') }}
+      </button>
+    </div>
     <!-- v-show (não v-if): o board reage ao evento update do KanbanFilters
          mesmo com o painel fechado, e abrir/fechar não perde o estado da busca -->
     <div v-show="filtersOpen" class="pb-1 border-b border-n-weak">
@@ -786,10 +814,12 @@ const exportCsv = () => {
             :conversion-rate="rateFor(element.id)"
             :editable="isAdmin"
             :quadro-tem-leads="allLeads.length > 0"
+            :filtrado="filtrado"
             :modo-soma="modoSoma"
             :lote="selectedIds.length > 0"
             @novo-lead="stageId => emit('newLead', stageId)"
             @trocar-soma="modo => (modoSoma = modo)"
+            @limpar-filtros="limparFiltros"
             @move="onMove"
             @open-conversation="onOpenConversation"
             @open-lead="onOpenLead"
@@ -825,6 +855,16 @@ const exportCsv = () => {
         @limpar="limparFiltros"
       />
     </div>
+    <FunilSemResultado
+      v-else-if="semResultado"
+      class="mx-auto mt-24 w-[400px]"
+      :total="totalSemFiltro"
+      :filters="filters"
+      :quadro="quadro"
+      @update="onFilterUpdate"
+      @remover-quadro="quadro = null"
+      @limpar="limparFiltros"
+    />
     <SwimlaneBoard
       v-else-if="viewMode === 'lanes'"
       :stages="orderedStages"
@@ -837,16 +877,6 @@ const exportCsv = () => {
       @open-lead="onOpenLead"
       @open-dossie="onOpenDossie"
       @toggle-select="onToggleSelect"
-    />
-    <FunilSemResultado
-      v-else-if="semResultado"
-      class="mx-auto mt-24 w-[400px]"
-      :total="totalSemFiltro"
-      :filters="filters"
-      :quadro="quadro"
-      @update="onFilterUpdate"
-      @remover-quadro="quadro = null"
-      @limpar="limparFiltros"
     />
     <LeadListView
       v-else

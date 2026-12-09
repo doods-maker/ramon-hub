@@ -97,12 +97,22 @@ module Ramon::LeadRadar
   # estado — pendente = checklist de documento incompleto; concluído = completo.
   # Ganho sem tese não tem checklist (nunca vira contrato limpo): vai pro bloco
   # "Ganhos sem tese". Tese sem item de documento fica fora (nada a coletar).
+  # FU-24: o carimbo docs_completos_em (some ao desmarcar um item) resolve no SQL os concluídos, que crescem todo mês; a
+  # conta em memória fica só para quem não tem carimbo (pendentes, sem tese e concluídos de antes do carimbo).
   def pos_venda(account)
-    ganhos = ganhos_pos_venda(account)
-    com_docs = ganhos.select { |l| l.docs_counts[:total].positive? }
-    pendentes, concluidos = com_docs.partition { |l| l.docs_counts[:received] < l.docs_counts[:total] }
-    { pendentes: pendentes.sort_by { |l| urgencia(l) }, concluidos: concluidos.sort_by(&:won_at).last(CONCLUIDOS_LIMITE).reverse,
-      concluidos_total: concluidos.size, sem_tese: ganhos.select { |l| l.thesis_id.nil? }.sort_by(&:won_at) }
+    abertos = ganhos_pos_venda(account).where(docs_completos_em: nil).to_a
+    pendentes, sem_carimbo = abertos.select { |l| l.docs_counts[:total].positive? }
+                                    .partition { |l| l.docs_counts[:received] < l.docs_counts[:total] }
+    { pendentes: pendentes.sort_by { |l| urgencia(l) }, **concluidos_pos_venda(account, sem_carimbo),
+      sem_tese: abertos.select { |l| l.thesis_id.nil? }.sort_by(&:won_at) }
+  end
+
+  # Concluídos: os carimbados vêm do SQL (só os mais recentes e a contagem) + os de antes do carimbo, já na memória.
+  def concluidos_pos_venda(account, sem_carimbo)
+    carimbados = ganhos_pos_venda(account).where.not(docs_completos_em: nil)
+    recentes = carimbados.reorder(won_at: :desc).limit(CONCLUIDOS_LIMITE).to_a
+    { concluidos: (recentes + sem_carimbo).sort_by(&:won_at).last(CONCLUIDOS_LIMITE).reverse,
+      concluidos_total: carimbados.count + sem_carimbo.size }
   end
 
   def ganhos_pos_venda(account)

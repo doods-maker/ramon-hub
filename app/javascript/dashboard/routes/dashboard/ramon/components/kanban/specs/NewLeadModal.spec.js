@@ -167,3 +167,63 @@ describe('NewLeadModal — valor', () => {
     ).toBeDefined();
   });
 });
+
+// FU-15: o Closer anota o relato na hora; o Salvar mostra que roda; o aviso de duplicado se lê.
+describe('NewLeadModal — depois de criar', () => {
+  it('abre a ficha do lead criado', async () => {
+    const { wrapper, dispatch } = mountModal();
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-save"]').trigger('click');
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith('leads/select', 99);
+    expect(wrapper.emitted('close')).toBeTruthy();
+  });
+
+  it('o Salvar mostra que está rodando enquanto cria', async () => {
+    const { wrapper, dispatch } = mountModal();
+    let terminar;
+    dispatch.mockImplementation(tipo =>
+      tipo === 'leads/create'
+        ? new Promise(r => {
+            terminar = () => r({ id: 99 });
+          })
+        : Promise.resolve()
+    );
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-save"]').trigger('click');
+    await flushPromises();
+    const salvar = wrapper.findComponent('[data-testid="new-lead-save"]');
+    expect(salvar.props('isLoading')).toBe(true);
+    terminar();
+    await flushPromises();
+    expect(salvar.props('isLoading')).toBe(false);
+  });
+
+  it('"Abrir existente" é link azul do kit, legível sobre o aviso âmbar', async () => {
+    const { wrapper, dispatch } = mountModal();
+    dispatch.mockImplementation(tipo =>
+      tipo === 'leads/create'
+        ? Promise.reject(
+            Object.assign(new Error('duplicado'), {
+              response: {
+                status: 409,
+                data: {
+                  existing: { id: 7, name: 'Lead Teste', stage_name: 'Novo' },
+                },
+              },
+            })
+          )
+        : Promise.resolve()
+    );
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-save"]').trigger('click');
+    await flushPromises();
+    const abrir = wrapper.find('[data-testid="new-lead-open-existing"]');
+    expect(abrir.element.tagName).toBe('BUTTON');
+    expect(abrir.classes()).toContain('text-n-blue-11');
+    expect(abrir.classes()).toContain('underline');
+    expect(abrir.classes().join(' ')).not.toContain('amber');
+    await abrir.trigger('click');
+    expect(dispatch).toHaveBeenCalledWith('leads/select', 7);
+  });
+});

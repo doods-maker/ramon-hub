@@ -853,6 +853,7 @@
         "OPCOES": "Opções da etapa {etapa}",
         "EXPANDIR_ROTULO": "Expandir coluna {etapa}, 1 lead | Expandir coluna {etapa}, {count} leads",
         "VAZIA": "Arraste um lead para cá",
+        "VAZIA_FILTRO": "Nenhum lead desta etapa no filtro",
         "SOMA": "Soma",
         "PONDERADO": "Ponderado",
         "SOMA_TROCAR": "Trocar entre Soma e Ponderado",
@@ -959,7 +960,12 @@
       "HINT": "Cria/atualiza pessoas (match por CPF → telefone → email) e, quando as colunas de caso vierem preenchidas, os casos. Linhas inválidas voltam num CSV de rejeitadas.",
       "SAMPLE": "Baixar modelo",
       "SUBMIT": "Importar",
-      "SENT": "Import na fila — processa em cerca de um minuto.",
+      "STATUS": {
+        "PENDING": "Importação na fila. Acompanhe aqui.",
+        "PROCESSING": "Importando: {n} de {total} linhas.",
+        "COMPLETED": "{n} de {total} importados.",
+        "FAILED": "A importação falhou. Confira o arquivo e tente de novo."
+      },
       "ERROR": "Falha no import — confira o arquivo e tente de novo."
     },
     "DRAWER": {
@@ -3236,6 +3242,8 @@
     },
     "RADAR": {
       "PER_MONTH": "/mês",
+      "SHOWING": "Mostrando {n} de {total} leads.",
+      "PRAZO_CONSUMIDO": "{pct}% do prazo consumido",
       "SUMMARY_BLEEDING": "prescrevendo em {count} leads",
       "SUMMARY_RISK": "entram em risco nos próximos 90 dias",
       "DCB": "DCB {date}",

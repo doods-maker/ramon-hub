@@ -675,6 +675,19 @@ RSpec.describe 'Leads API', type: :request do
       it 'busca por nome acha o fechado antigo' do
         expect(leads_with(q: 'Perdido antigo')).to eq([perdido_antigo.id])
       end
+
+      # "N de M" do Funil (FU-03): M = o quadro sem filtro (abertos + fechados dos últimos 90 dias), mesmo com filtro ligado.
+      it 'meta.total_quadro conta o quadro sem filtro, com ou sem filtro na busca', :aggregate_failures do
+        leads_with(q: 'Perdido antigo')
+        expect(response.parsed_body.dig('meta', 'total_quadro')).to eq(3)
+        leads_with
+        expect(response.parsed_body.dig('meta', 'total_quadro')).to eq(3)
+      end
+
+      it 'a busca do Ctrl+K (limit) não conta o total' do
+        leads_with(q: 'Ganho', limit: 5)
+        expect(response.parsed_body).not_to have_key('meta')
+      end
     end
   end
 

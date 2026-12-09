@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -60,15 +60,51 @@ const onImportFileChange = () => {
   hasImportFile.value = !!importFileInput.value?.files?.length;
 };
 
+// Andamento do import (FU-22): consulta o `show` a cada 3 s até terminar e
+// mostra "180 de 200 importados". Sair da tela para a consulta.
+const importStatus = ref(null);
+const CONSULTA_MS = 3000;
+let consulta = null;
+const pararConsulta = () => clearTimeout(consulta);
+onBeforeUnmount(pararConsulta);
+const acompanharImport = id => {
+  consulta = setTimeout(async () => {
+    try {
+      const { data } = await RamonLeadImportsAPI.show(id);
+      importStatus.value = data;
+    } catch {
+      // rede piscou: tenta de novo na próxima volta
+    }
+    if (!['completed', 'failed'].includes(importStatus.value?.status)) {
+      acompanharImport(id);
+    }
+  }, CONSULTA_MS);
+};
+const TOM_DO_IMPORT = {
+  completed: TOM.teal,
+  failed: TOM.ruby,
+};
+const textoDoImport = computed(() => {
+  const st = importStatus.value;
+  if (!st) return '';
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys -- PENDING/PROCESSING/COMPLETED/FAILED
+  return t(`RAMON.IMPORT.STATUS.${String(st.status).toUpperCase()}`, {
+    n: st.processed_records ?? 0,
+    total: st.total_records ?? 0,
+  });
+});
+
 const submitImport = async () => {
   const file = importFileInput.value?.files?.[0];
   if (!file) return;
   importing.value = true;
+  pararConsulta();
   try {
-    await RamonLeadImportsAPI.create(file);
-    useAlert(t('RAMON.IMPORT.SENT'));
+    const { data } = await RamonLeadImportsAPI.create(file);
+    importStatus.value = { status: 'pending' };
     importFileInput.value.value = '';
     hasImportFile.value = false;
+    acompanharImport(data.id);
   } catch (e) {
     useAlert(t('RAMON.IMPORT.ERROR'));
   } finally {
@@ -236,10 +272,20 @@ const submitImport = async () => {
             sm
             class="shrink-0"
             :label="$t('RAMON.IMPORT.SUBMIT')"
+            :is-loading="importing"
             :disabled="importing || !hasImportFile"
             @click="submitImport"
           />
         </div>
+        <p
+          v-if="importStatus"
+          data-testid="import-leads-status"
+          role="status"
+          class="m-0"
+          :class="[AVISO, TOM_DO_IMPORT[importStatus.status] || TOM.slate]"
+        >
+          {{ textoDoImport }}
+        </p>
       </section>
     </div>
   </div>

@@ -28,6 +28,14 @@ vi.mock('@vueuse/core', async importOriginal => {
 });
 
 import { useAlert } from 'dashboard/composables';
+import { haJanelaAberta } from '../../Janela.vue';
+
+// Os quadros de outros testes deixam Janelas abertas (nenhum desmonta): o
+// teste diz se há Janela, sem trocar o componente.
+vi.mock('../../Janela.vue', async importOriginal => ({
+  ...(await importOriginal()),
+  haJanelaAberta: vi.fn(() => false),
+}));
 
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
@@ -83,6 +91,8 @@ const buildStore = ({
           getWonRequest: () => wonRequest,
           getUIFlags: () => ({ isFetching: estado.isFetching }),
           getFilters: () => estado.filters,
+          getTotalQuadro: () => estado.totalQuadro ?? null,
+          getSelectedId: () => estado.selectedId ?? null,
         },
       },
       ramonDashboard: {
@@ -566,17 +576,24 @@ describe('KanbanBoard.vue', () => {
       expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('Carregando o funil…');
     });
 
-    it('com filtro depois de uma carga sem filtro: "0 de 22 leads · R$ 0" (totalSemFiltro)', async () => {
-      const { wrapper, estado } = montarComEstado({});
-      await carregar(estado, leads22());
+    it('com filtro: "0 de 22 leads · R$ 0" com o total do quadro que o servidor conta', async () => {
+      const { wrapper, estado } = montarComEstado({ totalQuadro: 22 });
       await carregar(estado, [], { ...FILTROS_VAZIOS, q: 'Kowalski' });
       expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('0 de 22 leads · R$ 0');
-      // o total fica quando o filtro sai e volta: nunca é zerado
       await carregar(estado, leads22(), FILTROS_VAZIOS);
       expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('22 leads · R$ 110.400');
     });
 
-    it('página aberta já filtrada: sem total conhecido, "0 leads · R$ 0" sem "de"', async () => {
+    it('página aberta já filtrada (atalho do Centro) também mostra "N de M" (FU-03)', async () => {
+      const { wrapper, estado } = montarComEstado({
+        filters: { ...FILTROS_VAZIOS, overdueTask: true },
+        totalQuadro: 22,
+      });
+      await carregar(estado, leads22().slice(0, 4));
+      expect(SEM_ESPACOS(resumo(wrapper).text())).toMatch(/^4 de 22 leads/);
+    });
+
+    it('sem o total do servidor, filtrado mostra só "0 leads · R$ 0"', async () => {
       const { wrapper, estado } = montarComEstado({
         filters: { ...FILTROS_VAZIOS, q: 'Kowalski' },
       });
@@ -585,8 +602,7 @@ describe('KanbanBoard.vue', () => {
     });
 
     it('a busca pode trazer mais que o total (fura os 90 dias): "40 leads", sem "de"', async () => {
-      const { wrapper, estado } = montarComEstado({});
-      await carregar(estado, leads22());
+      const { wrapper, estado } = montarComEstado({ totalQuadro: 22 });
       const quarenta = Array.from({ length: 40 }, (_, i) => ({
         id: 500 + i,
         name: `Lead ${i}`,
@@ -599,19 +615,17 @@ describe('KanbanBoard.vue', () => {
 
     it('o total não usa o funnel do dashboard', async () => {
       const { wrapper, estado } = montarComEstado(
-        {},
+        { totalQuadro: 22 },
         {
           dashboard: { conversion: [], funnel: [{ stage_id: 1, count: 1480 }] },
         }
       );
-      await carregar(estado, leads22());
       await carregar(estado, [], { ...FILTROS_VAZIOS, q: 'x' });
       expect(SEM_ESPACOS(resumo(wrapper).text())).toBe('0 de 22 leads · R$ 0');
     });
 
     it('com quadro ativo (sem filtro) o resumo também mostra "de"', async () => {
-      const { wrapper, estado } = montarComEstado({});
-      await carregar(estado, leads22());
+      const { wrapper, estado } = montarComEstado({ totalQuadro: 22 });
       wrapper
         .findComponent({ name: 'SavedViews' })
         .vm.$emit('update:quadro', { id: 1, name: 'Trabalhista' });
@@ -644,8 +658,7 @@ describe('KanbanBoard.vue', () => {
       const cartao = wrapper =>
         wrapper.find('[data-testid="funil-sem-resultado"]');
       const comFiltroSemLeads = async () => {
-        const m = montarComEstado({});
-        await carregar(m.estado, leads22());
+        const m = montarComEstado({ totalQuadro: 22 });
         await carregar(m.estado, [], { ...FILTROS_VAZIOS, q: 'Kowalski' });
         return m;
       };
@@ -791,13 +804,198 @@ describe('KanbanBoard.vue', () => {
       ).toBe('05/11 a 20/11');
     });
 
-    it('a linha de chips do topo saiu', () => {
-      // com leads na tela o cartão de "sem resultado" não existe: nenhum chip
-      const { wrapper } = montarComEstado({
-        leads: leads22(),
-        filters: { ...FILTROS_VAZIOS, agentId: 3 },
+    describe('filtro ativo sempre à vista (FU-03)', () => {
+      const fileira = wrapper => wrapper.find('[data-testid="filtros-ativos"]');
+
+      it('com filtro e leads na tela, os chips ficam abaixo da faixa de quadros, com Limpar', async () => {
+        const { wrapper } = montarComEstado({
+          leads: leads22(),
+          filters: { ...FILTROS_VAZIOS, overdueTask: true },
+        });
+        expect(
+          fileira(wrapper)
+            .find('[data-testid="filter-chip-overdueTask"]')
+            .exists()
+        ).toBe(true);
+        dispatch.mockClear();
+        await fileira(wrapper)
+          .find('[data-testid="filtros-ativos-limpar"]')
+          .trigger('click');
+        expect(dispatch).toHaveBeenCalledWith(
+          'leads/setFilters',
+          EMPTY_FILTERS
+        );
       });
-      expect(wrapper.find('[data-testid="filter-chips"]').exists()).toBe(false);
+
+      it('o × do chip tira só aquele filtro', async () => {
+        const { wrapper } = montarComEstado({
+          leads: leads22(),
+          filters: { ...FILTROS_VAZIOS, agentId: 3 },
+        });
+        await wrapper
+          .find('[data-testid="filter-chip-remove-agentId"]')
+          .trigger('click');
+        expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
+          agentId: null,
+        });
+      });
+
+      it('sem filtro (ou só a busca, que já está no campo) não há fileira', () => {
+        expect(
+          fileira(montarComEstado({ leads: leads22() }).wrapper).exists()
+        ).toBe(false);
+        const { wrapper } = montarComEstado({
+          leads: leads22(),
+          filters: { ...FILTROS_VAZIOS, q: 'ana' },
+        });
+        expect(fileira(wrapper).exists()).toBe(false);
+      });
+
+      it('com o quadro vazio, os chips ficam só no cartão central (sem repetir)', async () => {
+        const { wrapper, estado } = montarComEstado({
+          filters: { ...FILTROS_VAZIOS, agentId: 3 },
+        });
+        await carregar(estado, []);
+        expect(fileira(wrapper).exists()).toBe(false);
+        expect(
+          wrapper.find('[data-testid="funil-sem-resultado"]').exists()
+        ).toBe(true);
+      });
+
+      it('a coluna sabe que o filtro está ligado e o "Limpar filtros" dela limpa (FU-21)', async () => {
+        const { wrapper } = montarComEstado({
+          leads: leads22(),
+          filters: { ...FILTROS_VAZIOS, agentId: 3 },
+        });
+        const coluna = wrapper.findAllComponents(KanbanColumn)[1];
+        expect(coluna.props('filtrado')).toBe(true);
+        dispatch.mockClear();
+        coluna.vm.$emit('limparFiltros');
+        expect(dispatch).toHaveBeenCalledWith(
+          'leads/setFilters',
+          EMPTY_FILTERS
+        );
+      });
+
+      it('nas Raias, filtro sem resultado mostra o cartão central (FU-21)', async () => {
+        const { wrapper, estado } = montarComEstado({
+          filters: { ...FILTROS_VAZIOS, agentId: 3 },
+        });
+        await carregar(estado, []);
+        await wrapper
+          .find('[data-testid="view-toggle-lanes"]')
+          .trigger('click');
+        expect(
+          wrapper.find('[data-testid="funil-sem-resultado"]').exists()
+        ).toBe(true);
+      });
+    });
+
+    it('"Todos" ou "Limpar" mantêm a Lista ou as Raias e o agrupamento (FU-12)', async () => {
+      const { wrapper } = montarComEstado({});
+      await wrapper.find('[data-testid="view-toggle-lanes"]').trigger('click');
+      await wrapper.find('[data-testid="lanes-group-closer"]').trigger('click');
+      const views = wrapper.findComponent({ name: 'SavedViews' });
+      views.vm.$emit('apply', null);
+      await wrapper.vm.$nextTick();
+      expect(
+        wrapper
+          .find('[data-testid="view-toggle-lanes"]')
+          .attributes('aria-pressed')
+      ).toBe('true');
+      expect(
+        wrapper
+          .find('[data-testid="lanes-group-closer"]')
+          .attributes('aria-pressed')
+      ).toBe('true');
+      // um quadro salvo continua trazendo a visão dele
+      views.vm.$emit('apply', { id: 2, view: 'list', groupBy: 'sdr' });
+      await wrapper.vm.$nextTick();
+      expect(
+        wrapper
+          .find('[data-testid="view-toggle-list"]')
+          .attributes('aria-pressed')
+      ).toBe('true');
+    });
+
+    describe('atalhos J/K/E (FU-08)', () => {
+      // cada teste com seus ids: um quadro de outro teste também escuta o document
+      const tres = base =>
+        [0, 1, 2].map(i => ({
+          id: base + i,
+          name: `L${base + i}`,
+          lead_stage_id: 1,
+        }));
+      // o useKeyboardEvents liga a escuta depois de detectar o teclado (assíncrono)
+      const escutando = () =>
+        new Promise(r => {
+          setTimeout(r, 0);
+        });
+      const tecla = async letra => {
+        // campo focado por outro teste faz o atalho se calar (digitação)
+        document.activeElement?.blur?.();
+        document.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: letra,
+            code: `Key${letra.toUpperCase()}`,
+          })
+        );
+        await flushPromises();
+      };
+      // o cartão focado rola até a vista; o jsdom não tem scrollIntoView
+      beforeAll(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+      });
+      const foco = wrapper =>
+        wrapper.findAllComponents(KanbanColumn)[0].props('focusedLeadId');
+
+      it('nas Colunas, j foca o 1º cartão e e abre a ficha', async () => {
+        const { wrapper } = montarComEstado({ leads: tres(900) });
+        await escutando();
+        await tecla('j');
+        expect(foco(wrapper)).toBe(900);
+        await tecla('e');
+        expect(dispatch).toHaveBeenCalledWith('leads/select', 900);
+      });
+
+      it('na Lista e nas Raias não agem (nada abre às cegas)', async () => {
+        const { wrapper } = montarComEstado({ leads: tres(910) });
+        await escutando();
+        await wrapper.find('[data-testid="view-toggle-list"]').trigger('click');
+        await tecla('j');
+        await tecla('e');
+        await wrapper
+          .find('[data-testid="view-toggle-lanes"]')
+          .trigger('click');
+        await tecla('j');
+        await tecla('e');
+        expect(dispatch).not.toHaveBeenCalledWith('leads/select', 910);
+        await wrapper
+          .find('[data-testid="view-toggle-columns"]')
+          .trigger('click');
+        expect(foco(wrapper)).toBeNull();
+      });
+
+      it('com uma Janela aberta não agem', async () => {
+        haJanelaAberta.mockReturnValue(true);
+        const { wrapper } = montarComEstado({ leads: tres(920) });
+        await escutando();
+        await tecla('j');
+        haJanelaAberta.mockReturnValue(false);
+        expect(foco(wrapper)).toBeNull();
+      });
+
+      it('com a ficha do lead aberta não agem', async () => {
+        const { wrapper } = montarComEstado({
+          leads: tres(930),
+          selectedId: 932,
+        });
+        await escutando();
+        await tecla('j');
+        await tecla('e');
+        expect(foco(wrapper)).toBeNull();
+        expect(dispatch).not.toHaveBeenCalledWith('leads/select', 930);
+      });
     });
 
     it('a 1049 de área a busca vira lupa; clicar mostra o campo focado', async () => {

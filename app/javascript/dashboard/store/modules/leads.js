@@ -4,10 +4,19 @@ import LeadsAPI from '../../api/leads';
 import ContactAPI from '../../api/contacts';
 import BulkActionsAPI from '../../api/bulkActions';
 import { someNaJanela } from '../../routes/dashboard/ramon/helpers/stage';
+import { useUltimoPedido } from '../../routes/dashboard/ramon/composables/useUltimoPedido';
 
 const FILTERS_KEY = 'ramon_lead_filters';
 // ensureForConversation em curso, por conversa (ver a action).
 const ensureEmCurso = new Map();
+// Busca e filtros seguidos: só a resposta do último pedido do quadro vale (FU-17).
+const pedidosDoQuadro = useUltimoPedido();
+
+// Coluna ordenada sozinha (FU-02, decisão 6a): quem está há mais tempo na etapa
+// vem primeiro; sem data de entrada, no fim. A ordem manual saiu.
+const entrouEm = lead =>
+  lead.stage_entered_at ? Date.parse(lead.stage_entered_at) : Infinity;
+const porTempoNaEtapa = (a, b) => entrouEm(a) - entrouEm(b) || a.id - b.id;
 
 export const toParams = (filters = {}) => {
   const map = {
@@ -122,6 +131,8 @@ export const state = {
   // valor, o mesmo do arrastar. { id, leadStageId } | null.
   wonRequest: null,
   filters: { ...EMPTY_FILTERS },
+  // Leads do quadro sem filtro nenhum, contados pelo servidor: o M do "N de M".
+  totalQuadro: null,
   uiFlags: {
     isFetching: false,
     isCreating: false,
@@ -137,7 +148,7 @@ export const getters = {
   getLeadsByStage: _state => stageId =>
     _state.records
       .filter(lead => lead.lead_stage_id === stageId)
-      .sort((a, b) => a.position - b.position),
+      .sort(porTempoNaEtapa),
   getUIFlags(_state) {
     return _state.uiFlags;
   },
@@ -161,6 +172,9 @@ export const getters = {
   getFilters(_state) {
     return _state.filters;
   },
+  getTotalQuadro(_state) {
+    return _state.totalQuadro ?? null;
+  },
   getSelectedIds(_state) {
     return _state.selectedIds;
   },
@@ -171,12 +185,18 @@ export const getters = {
 
 export const actions = {
   get: async ({ commit, state: moduleState = {} }) => {
+    const vale = pedidosDoQuadro.novo();
     commit(types.SET_LEAD_UI_FLAG, { isFetching: true });
     try {
       const response = await LeadsAPI.get(toParams(moduleState.filters));
+      if (!vale()) return;
       commit(types.SET_LEADS, response.data.payload);
+      commit(
+        types.SET_LEAD_TOTAL_QUADRO,
+        response.data.meta?.total_quadro ?? null
+      );
     } finally {
-      commit(types.SET_LEAD_UI_FLAG, { isFetching: false });
+      if (vale()) commit(types.SET_LEAD_UI_FLAG, { isFetching: false });
     }
   },
   setFilters: async ({ commit, dispatch }, partial) => {
@@ -464,6 +484,9 @@ export const mutations = {
   },
   [types.SET_DOCK_CONVERSATION](_state, id) {
     _state.dockConversationId = id;
+  },
+  [types.SET_LEAD_TOTAL_QUADRO](_state, total) {
+    _state.totalQuadro = total;
   },
   [types.SET_LEAD_FILTERS](_state, partial) {
     _state.filters = { ..._state.filters, ...partial };

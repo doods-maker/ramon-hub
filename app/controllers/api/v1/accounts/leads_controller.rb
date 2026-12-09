@@ -15,6 +15,7 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
     @leads = filtered_leads
     # `limit` só vem do Ctrl+K (até 20, por relevância); sem ele a busca do Funil não muda.
     @leads = @leads.ordem_relevancia(params[:q]).limit(params[:limit].to_i.clamp(1, 20)) if params[:limit].present?
+    @total_quadro = total_quadro if params[:limit].blank? && params[:contact_id].blank?
   end
 
   def show; end
@@ -163,6 +164,11 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
     leads = apply_cadence_filters(apply_period_filters(leads))
     leads = search_leads(leads, params[:q]) if params[:q].present?
     leads
+  end
+
+  # "N de M" do Funil (FU-03): M = o quadro sem filtro nenhum, na mesma base do índice (funil + janela dos fechados).
+  def total_quadro
+    Ramon::LeadRadar.closed_window(Current.account, policy_scope(Current.account.leads).funil, {}).count
   end
 
   def apply_equality_filters(leads)

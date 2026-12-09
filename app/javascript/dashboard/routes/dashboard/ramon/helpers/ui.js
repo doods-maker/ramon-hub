@@ -390,6 +390,9 @@ export const opcoesDeArrasto = reduzido => ({
   ghostClass: 'ramon-drag-vaga',
   // O rodapé "Arraste um lead para cá" não é item arrastável.
   draggable: '.ramon-drag-item',
+  // FU-02 (decisão 6a): sem ordem manual dentro da coluna (ela se ordena por
+  // tempo na etapa); arrastar continua trocando de etapa.
+  sort: false,
   onChoose: () => semSelecaoNoArrasto(true),
   onUnchoose: () => semSelecaoNoArrasto(false),
 });
