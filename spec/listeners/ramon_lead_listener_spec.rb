@@ -461,12 +461,25 @@ RSpec.describe RamonLeadListener do
         expect(FluxoExecucao.where(fluxo: fluxo).pluck(:status)).to eq(['concluida'])
       end
 
-      it 'aviso só no horário do passo (7h–21h, todo dia); a escalada é esperada mesmo fora dele' do
-        cedo = Time.zone.parse('2026-10-05 09:30:00 UTC') # 6h30 em São Paulo
+      # GL-17: o fluxo conta no calendário único (Ramon::Expediente, seg–sex 7h–21h), como o código
+      it 'os minutos só correm no expediente: nascida às 6h30, aviso às 7h05 e escalada às 8h' do
+        cedo = Time.zone.parse('2026-10-05 09:30:00 UTC') # segunda, 6h30 em São Paulo
         nascer(cedo)
-        travel_to(cedo + 5.minutes + 30.seconds) { relogio }  # 6h35: fora → sem aviso, segue para a escalada
-        travel_to(cedo + 60.minutes + 30.seconds) { relogio } # 7h30: dentro → gestores
-        expect(avisos).to eq([[gestor.id, 'Lead aguardando 1ª resposta há 60 min: Maria']])
+        travel_to(cedo + 30.minutes) { relogio }               # 7h00: ainda nada
+        expect(avisos).to be_empty
+        travel_to(cedo + 35.minutes + 30.seconds) { relogio }  # 7h05: aviso
+        travel_to(cedo + 90.minutes + 30.seconds) { relogio }  # 8h00: escalada
+        expect(avisos).to eq([[gestor.id, 'Lead aguardando 1ª resposta há 5 min: Maria'],
+                              [gestor.id, 'Lead aguardando 1ª resposta há 60 min: Maria']])
+      end
+
+      it 'conversa de sábado: nada no fim de semana; o aviso sai na segunda às 7h05' do
+        sabado = Time.zone.parse('2026-10-10 15:00:00 UTC') # sábado, 12h em São Paulo
+        nascer(sabado)
+        travel_to(sabado + 1.day) { relogio }
+        expect(avisos).to be_empty
+        travel_to(Time.zone.parse('2026-10-12 10:05:30 UTC')) { relogio } # segunda, 7h05
+        expect(avisos).to eq([[gestor.id, 'Lead aguardando 1ª resposta há 5 min: Maria']])
       end
 
       it 'caixa com SLA de 60 min: aviso aos 60 e sem escalada (como o código)' do

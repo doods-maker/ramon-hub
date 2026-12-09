@@ -38,6 +38,35 @@ RSpec.describe Ramon::Fluxos::Migracao do
     expect(described_class.descrever(account, 'sla')).to include('Agora o CÓDIGO faz o aviso de SLA da 1ª resposta')
   end
 
+  describe 'SLA no calendário único (GL-17: Ramon::Expediente, seg–sex 07h–21h)' do
+    def nos(fluxo) = fluxo.reload.versao_publicada.grafo['nos'].index_by { |n| n['id'] }
+    def horario(passo) = passo['config']['condicoes'].find { |c| c['operador'] == 'em_horario_comercial' }
+
+    it 'o fluxo criado já nasce com as esperas e os horários no expediente', :aggregate_failures do
+      fluxo = described_class.semear(account, 'sla').first
+
+      expect(nos(fluxo).values_at('n2', 'n7').map { |n| n['config']['calendario'] }).to eq(%w[expediente expediente])
+      expect(horario(nos(fluxo)['n4'])).to include('calendario' => 'expediente')
+      expect(horario(nos(fluxo)['n4'])).not_to have_key('dias')
+    end
+
+    it 'republicar_sla_no_expediente! leva o fluxo já publicado (todo dia, 7h–21h) para o expediente', :aggregate_failures do
+      antigo = { 'campo' => 'status', 'operador' => 'em_horario_comercial', 'valor' => '', 'dias' => (0..6).to_a, 'inicio' => 7, 'fim' => 21 }
+      grafo = grafo_linear({ 'tipo' => 'conversa_criada' }, ['esperar', { 'desde' => 'conversa', 'prazo' => 'sla_caixa' }],
+                           ['se', { 'juncao' => 'e', 'condicoes' => [antigo] }], ['parar', {}])
+      fluxo = fluxo_publicado(account, grafo, sistema_chave: 'sla_primeira_resposta', modo: 'normal')
+      versao = fluxo.versao_publicada.numero
+
+      described_class.republicar_sla_no_expediente!(account)
+
+      tipos = %w[esperar se]
+      espera, se = nos(fluxo).values.select { |n| tipos.include?(n['tipo']) }
+      expect(fluxo.versao_publicada.numero).to eq(versao + 1)
+      expect(espera['config']).to include('calendario' => 'expediente', 'prazo' => 'sla_caixa')
+      expect(horario(se)).to eq('campo' => 'status', 'operador' => 'em_horario_comercial', 'valor' => '', 'calendario' => 'expediente')
+    end
+  end
+
   it 'lead ganho e eventos do ADVBOX (B4.4/B4.5): cada migração com a sua chave e o seu gatilho' do
     fluxo_publicado(account, grafo_linear({ 'tipo' => 'lead_ganho' }, ['parar', {}]), sistema_chave: 'lead_ganho', modo: 'normal')
     fluxo_publicado(account, grafo_linear({ 'tipo' => 'evento_advbox' }, ['parar', {}]), sistema_chave: 'eventos_advbox', modo: 'normal')

@@ -32,13 +32,16 @@ module Ramon::Fluxos::Passos::Logica
 
   # B4.2: conta a partir da CRIAÇÃO da conversa (SLA da 1ª resposta). prazo 'sla_caixa' = o SLA da caixa da conversa
   # (Ramon::Cadencia.sla_minutes, a mesma regra do código). Já passou → segue e marca {horario_passou} = sim
-  # (a escalada de 60 min do código só é agendada se ainda for futura).
+  # (a escalada de 60 min do código só é agendada se ainda for futura). 'calendario' => 'expediente' (GL-17): os minutos
+  # só correm no Ramon::Expediente (seg–sex, 07h–21h), como no código — sábado → segunda 07h.
   def esperar_conversa(config, ctx)
     conversa = ctx.conversa
     raise(Ramon::Fluxos::PassoImpossivel, 'sem conversa (ou caixa) para contar o tempo') unless conversa&.inbox
 
     tempo = config['prazo'] == 'sla_caixa' ? Ramon::Cadencia.sla_minutes(conversa.inbox).minutes : duracao(config)
-    ate_ou_passou(conversa.created_at + tempo)
+    return ate_ou_passou(conversa.created_at + tempo) unless config['calendario'] == 'expediente'
+
+    ate_ou_passou(Ramon::Expediente.prazo_no_expediente(conversa.created_at, tempo.in_minutes))
   end
 
   def ate_ou_passou(ate)

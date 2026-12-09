@@ -14,6 +14,13 @@ namespace :ramon do
         puts Ramon::Fluxos::Migracao.descrever(account, args[:grupo])
       end
 
+      desc 'GL-17: republica o fluxo do SLA da 1a resposta no calendario unico (seg-sex 07h-21h). ' \
+           'Uso: rake ramon:fluxos:migracao:sla_no_expediente[account_id]'
+      task :sla_no_expediente, [:account_id] => :environment do |_task, args|
+        fluxo = Ramon::Fluxos::Migracao.republicar_sla_no_expediente!(conta.call(args))
+        puts "Fluxo ##{fluxo.id} \"#{fluxo.nome}\" republicado na versao #{fluxo.versao_publicada.numero} (seg-sex, 07h-21h)."
+      end
+
       desc 'normal = os fluxos assumem (exige a env do grupo =on); sombra = devolve ao codigo. ' \
            'Uso: rake ramon:fluxos:migracao:modo[grupo,account_id,normal]'
       task :modo, [:grupo, :account_id, :modo] => :environment do |_task, args|

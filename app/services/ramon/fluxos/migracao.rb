@@ -111,6 +111,31 @@ module Ramon::Fluxos::Migracao
     end
   end
 
+  # GL-17: o SLA da 1ª resposta no calendário único (Ramon::Expediente, seg–sex 07h–21h). O JSON migrado já nasce assim;
+  # o fluxo já publicado da conta passa pelo rake ramon:fluxos:migracao:sla_no_expediente[conta], que republica a versão
+  # em vigor com as esperas desde a conversa e os "Se em horário" apontando para o calendário (o resto fica igual).
+  def republicar_sla_no_expediente!(account)
+    fluxo = fluxo(account, 'sla_primeira_resposta') || raise(ArgumentError, "Fluxo do SLA ainda não criado na conta #{account.id}")
+    fluxo.update!(rascunho: no_expediente(fluxo.versao_publicada&.grafo || fluxo.rascunho))
+    fluxo.publicar!(nil)
+    fluxo.reload
+  end
+
+  def no_expediente(desenho)
+    desenho.merge('nos' => desenho['nos'].map { |passo| passo_no_expediente(passo) })
+  end
+
+  def passo_no_expediente(passo)
+    config = passo['config'] || {}
+    return passo.merge('config' => config.merge('calendario' => 'expediente')) if passo['tipo'] == 'esperar' && config['desde'] == 'conversa'
+    return passo unless passo['tipo'] == 'se'
+
+    condicoes = Array(config['condicoes']).map do |c|
+      c['operador'] == 'em_horario_comercial' ? c.except('dias', 'inicio', 'fim').merge('calendario' => 'expediente') : c
+    end
+    passo.merge('config' => config.merge('condicoes' => condicoes))
+  end
+
   # mover_etapa sem etapa no JSON recebe a etapa da conta (B4.5: a de ganho).
   def com_etapa(desenho, etapa_id)
     desenho.merge('nos' => desenho['nos'].map { |n| n['tipo'] == 'mover_etapa' ? n.deep_merge('config' => { 'etapa_id' => etapa_id }) : n })

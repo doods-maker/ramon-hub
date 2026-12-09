@@ -82,6 +82,29 @@ RSpec.describe Ramon::FirstResponseSlaJob do
       expect(Notification.where(notification_type: 'ramon_sla_breach').pluck(:user_id)).to eq([sdr.id])
     end
 
+    # 23/07/2026 é quinta: 10h em São Paulo
+    it 'caixa com SLA de 60 min ou mais: a escalada vem 15 min depois do aviso, nunca pulada', :aggregate_failures do
+      conversation.inbox.update!(first_response_sla_minutes: 90)
+      criada = Time.zone.parse('2026-07-23 13:00:00 UTC')
+      conversation.update_columns(created_at: criada) # rubocop:disable Rails/SkipsModelValidations
+
+      travel_to(criada + 90.minutes) do
+        expect { described_class.perform_now(conversation.id) }
+          .to have_enqueued_job(described_class).with(conversation.id, true).at(criada + 105.minutes)
+      end
+      travel_to(criada + 105.minutes) { described_class.perform_now(conversation.id, true) }
+      expect(Notification.where(notification_type: 'ramon_sla_breach').order(:id).last.meta['minutos']).to eq('105')
+    end
+
+    it 'aviso atrasado (fila parada) não pula a escalada: ela sai logo em seguida' do
+      criada = Time.zone.parse('2026-07-23 13:00:00 UTC')
+      conversation.update_columns(created_at: criada) # rubocop:disable Rails/SkipsModelValidations
+
+      travel_to(criada + 2.hours) do
+        expect { described_class.perform_now(conversation.id) }.to have_enqueued_job(described_class).with(conversation.id, true)
+      end
+    end
+
     it 'lead sem SDR avisa os gestores' do
       travel_to Time.zone.parse('2026-07-23 13:00:00 UTC') do
         described_class.perform_now(conversation.id)

@@ -26,6 +26,15 @@ RSpec.describe Ramon::Fluxos::Horario do
     expect(described_class.proximo(sp('2026-10-10 05:00'), { 'dias' => [1], 'inicio' => 9, 'fim' => 12 })).to eq(sp('2026-10-12 09:00'))
   end
 
+  it 'calendario expediente: a janela é a do Ramon::Expediente (seg–sex, 07h–21h), não a do passo', :aggregate_failures do
+    expediente = { 'calendario' => 'expediente', 'dias' => [0, 6], 'inicio' => 0, 'fim' => 24 }
+    expect(described_class.comercial?(sp('2026-12-14 07:00'), expediente)).to be(true) # segunda
+    expect(described_class.comercial?(sp('2026-12-11 21:00'), expediente)).to be(false) # sexta
+    expect(described_class.comercial?(sp('2026-12-12 10:00'), expediente)).to be(false) # sábado
+    expect(described_class.proximo(sp('2026-12-12 10:00'), expediente)).to eq(sp('2026-12-14 07:00'))
+    expect(described_class.janela_valida?({ 'calendario' => 'expediente' })).to be(true)
+  end
+
   it 'janela válida: ao menos 1 dia de 0 a 6, início antes do fim, fim até 24; sem chaves = o padrão' do
     expect(described_class.janela_valida?({})).to be(true)
     expect(described_class.janela_valida?({ 'dias' => [0, 6], 'inicio' => 0, 'fim' => 24 })).to be(true)

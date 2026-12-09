@@ -1,6 +1,8 @@
 # Horário comercial do escritório para fluxos (condição "agora é horário comercial" e "esperar até o horário comercial").
 # B4.2: cada passo pode ter a SUA janela — 'dias' (0 = domingo … 6 = sábado), 'inicio' e 'fim' (horas; fim exclusivo,
 # 24 = até a meia-noite) no config do passo ou da condição. Sem as chaves = o padrão seg–sex 8h–18h. Fuso de São Paulo.
+# 'calendario' => 'expediente' (GL-17): a janela é a do Ramon::Expediente (seg–sex, 07h–21h), o calendário único dos
+# avisos de SLA — vence as chaves do passo, para o fluxo do SLA nunca divergir do código.
 module Ramon::Fluxos::Horario
   ZONA = 'America/Sao_Paulo'.freeze
   INICIO = 8
@@ -12,6 +14,8 @@ module Ramon::Fluxos::Horario
   # Dia fora de 0–6 é ignorado e lista vazia vira o padrão: o `until` de `proximo` nunca gira à toa.
   def janela(config)
     c = config || {}
+    return expediente if c['calendario'] == 'expediente'
+
     dias = Array(c['dias']).map(&:to_i) & (0..6).to_a
     { dias: dias.presence || DIAS, inicio: (c['inicio'] || INICIO).to_i, fim: (c['fim'] || FIM).to_i }
   end
@@ -21,6 +25,10 @@ module Ramon::Fluxos::Horario
     dias = config.key?('dias') ? Array(config['dias']).map(&:to_i) : DIAS
     j = janela(config)
     dias.any? && (dias - (0..6).to_a).empty? && (0...j[:fim]).cover?(j[:inicio]) && j[:fim] <= 24
+  end
+
+  def expediente
+    { dias: Ramon::Expediente::DIAS.to_a, inicio: Ramon::Expediente::HORAS.first, fim: Ramon::Expediente::HORAS.last + 1 }
   end
 
   def comercial?(momento, config = nil)

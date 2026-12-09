@@ -69,10 +69,14 @@ module Ramon::Cadencia
 
   # Playbook operacional §2: "lead sem resposta humana, nunca > 1h"; o aviso sai antes, aos N min.
   PROXIMA_PADRAO_MINUTOS = '30'.freeze
-  # Escalada aos gestores: 60 min, ou o SLA da caixa + 15 se a caixa der mais que 45 — sempre depois do aviso a
-  # quem atende, nunca pulada (o teto de 240 do SLA da caixa limita a espera).
+  # Escalada aos gestores (1º contato e próxima resposta): 60 min, ou o SLA da caixa + 15 se a caixa der mais que 45 —
+  # sempre depois do aviso a quem atende, nunca pulada (o teto de 240 do SLA da caixa limita a espera).
   ESCALADA_MINUTOS = 60
   FOLGA_ESCALADA = 15
+
+  def escalada_minutes(sla_minutos)
+    [ESCALADA_MINUTOS, sla_minutos + FOLGA_ESCALADA].max
+  end
 
   def proxima_minutes(inbox)
     inbox.next_response_sla_minutes || proxima_padrao
@@ -83,7 +87,7 @@ module Ramon::Cadencia
   end
 
   def proxima_escalada_minutes(inbox)
-    [ESCALADA_MINUTOS, proxima_minutes(inbox) + FOLGA_ESCALADA].max
+    escalada_minutes(proxima_minutes(inbox))
   end
 
   # Mensagem do cliente que abre a vigia: caixa de lead, conversa com a equipe (aberta; pendente = a IA responde), já
@@ -117,7 +121,12 @@ module Ramon::Cadencia
   end
 
   def abre_espera?(message)
-    ultima = respostas_humanas(message.conversation).maximum(:id) || 0
-    message.conversation.messages.incoming.where('messages.id > ?', ultima).minimum(:id) == message.id
+    abertura_da_espera(message.conversation) == message.id
+  end
+
+  # A mensagem do cliente que abriu a espera de agora: a 1ª dele depois da última resposta humana (nil = ninguém esperando).
+  def abertura_da_espera(conversation)
+    ultima = respostas_humanas(conversation).maximum(:id) || 0
+    conversation.messages.incoming.where('messages.id > ?', ultima).minimum(:id)
   end
 end

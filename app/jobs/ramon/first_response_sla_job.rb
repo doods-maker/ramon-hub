@@ -3,11 +3,10 @@
 # apita se a conversa seguir aberta e sem primeira resposta.
 # Minutos contados no expediente (Ramon::Expediente: seg–sex, 07h–21h; o relógio volta a correr na abertura seguinte).
 # 1º disparo (N min): sino do SDR do lead (sem SDR → gestores) + ntfy.
-# Escalada (60 min da criação, "nunca > 1h"): sino dos gestores.
+# Escalada (60 min da criação, "nunca > 1h"; caixa de 45 min ou mais: SLA + 15, Ramon::Cadencia.escalada_minutes —
+# nunca pulada): sino dos gestores.
 class Ramon::FirstResponseSlaJob < ApplicationJob
   queue_as :low
-
-  ESCALADA = 60.minutes
 
   def perform(conversation_id, escalada = false) # rubocop:disable Style/OptionalBooleanParameter
     conversation = Conversation.find_by(id: conversation_id)
@@ -23,7 +22,8 @@ class Ramon::FirstResponseSlaJob < ApplicationJob
   private
 
   def avisar(lead, conversation, escalada)
-    escalada ? escalate(lead) : alert(lead, Ramon::Cadencia.sla_minutes(conversation.inbox))
+    minutos = Ramon::Cadencia.sla_minutes(conversation.inbox)
+    escalada ? escalate(lead, Ramon::Cadencia.escalada_minutes(minutos)) : alert(lead, minutos)
   end
 
   def alert(lead, minutes)
@@ -33,8 +33,8 @@ class Ramon::FirstResponseSlaJob < ApplicationJob
                                             body: "Lead aguardando 1ª resposta há #{minutes}min: #{Ramon::NtfyPushJob.rotulo(lead)}")
   end
 
-  def escalate(lead)
-    notify(lead, Ramon::Papeis.gestor_ids(lead.account), ESCALADA.in_minutes.to_i)
+  def escalate(lead, minutes)
+    notify(lead, Ramon::Papeis.gestor_ids(lead.account), minutes)
   end
 
   def notify(lead, user_ids, minutes)
@@ -42,8 +42,9 @@ class Ramon::FirstResponseSlaJob < ApplicationJob
                                        meta: { 'minutos' => minutes.to_s }, user_ids: user_ids).perform
   end
 
+  # Sem `future?`: aviso atrasado (fila parada) ou caixa longa não pulam a escalada; ela sai na hora.
   def schedule_escalation(conversation)
-    at = Ramon::Expediente.prazo_no_expediente(conversation.created_at, ESCALADA.in_minutes)
-    self.class.set(wait_until: at).perform_later(conversation.id, true) if at.future?
+    minutos = Ramon::Cadencia.escalada_minutes(Ramon::Cadencia.sla_minutes(conversation.inbox))
+    self.class.set(wait_until: Ramon::Expediente.prazo_no_expediente(conversation.created_at, minutos)).perform_later(conversation.id, true)
   end
 end

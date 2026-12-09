@@ -15,14 +15,15 @@ RSpec.describe Ramon::NextResponseSlaJob do
   before do
     conversation.update_columns(first_reply_created_at: dez - 1.hour) # rubocop:disable Rails/SkipsModelValidations
     allow(Ramon::NtfyPushJob).to receive(:perform_now)
+    mensagem(:incoming, dez) # a mensagem do cliente que abriu a espera
   end
 
   def mensagem(tipo, quando, **attrs)
     travel_to(quando) { create(:message, account: account, inbox: inbox, conversation: conversation, message_type: tipo, **attrs) }
   end
 
-  def rodar(escalada: false, quando: dez + 30.minutes)
-    travel_to(quando) { described_class.perform_now(conversation.id, dez, escalada) }
+  def rodar(escalada: false, quando: dez + 30.minutes, desde: dez)
+    travel_to(quando) { described_class.perform_now(conversation.id, desde, escalada) }
   end
 
   def avisados = Notification.where(notification_type: 'ramon_sla_proxima').pluck(:user_id)
@@ -43,8 +44,28 @@ RSpec.describe Ramon::NextResponseSlaJob do
 
     Notification.delete_all
     lead.update!(closer: nil)
-    rodar
+    mensagem(:outgoing, dez + 31.minutes, sender: create(:user, account: account))
+    mensagem(:incoming, dez + 40.minutes) # espera nova
+    rodar(desde: dez + 40.minutes, quando: dez + 70.minutes)
     expect(avisados).to eq([gestor.id])
+  end
+
+  it 'dois jobs da mesma espera (mensagem e handoff da IA): avisa e escala uma vez só', :aggregate_failures do
+    rodar
+    rodar(desde: dez + 10.minutes, quando: dez + 40.minutes) # o handoff agendou outro para a mesma espera
+    expect(avisados).to eq([atendente.id])
+
+    rodar(escalada: true, quando: dez + 60.minutes)
+    rodar(escalada: true, quando: dez + 70.minutes, desde: dez + 10.minutes)
+    expect(avisados).to eq([atendente.id, gestor.id])
+    expect(conversation.reload.additional_attributes).to include('sla_proxima_avisada_msg_id' => Message.incoming.first.id,
+                                                                 'sla_proxima_escalada_msg_id' => Message.incoming.first.id)
+  end
+
+  it 'fora do expediente o job não se perde: volta na abertura seguinte' do
+    sabado = Time.zone.parse('2026-12-12 13:00:00 UTC')
+    expect { rodar(quando: sabado) }
+      .to have_enqueued_job(described_class).with(conversation.id, dez, false).at(Time.zone.parse('2026-12-14 10:00:00 UTC'))
   end
 
   it 'não avisa se alguém da equipe respondeu depois do início da espera' do
@@ -69,7 +90,7 @@ RSpec.describe Ramon::NextResponseSlaJob do
   end
 
   # 01:00 UTC de terça = 22:00 de segunda em São Paulo; 12/12 = sábado
-  it 'fora do expediente (noite ou fim de semana) não avisa', :aggregate_failures do
+  it 'fora do expediente (noite ou fim de semana) não avisa na hora', :aggregate_failures do
     rodar(quando: Time.zone.parse('2026-12-08 01:00:00 UTC'))
     rodar(quando: Time.zone.parse('2026-12-12 13:00:00 UTC'))
 
