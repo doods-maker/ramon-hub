@@ -486,9 +486,9 @@ describe('LeadCard.vue', () => {
 
     beforeEach(() => vi.clearAllMocks());
 
-    it('renderiza a barra e repassa move { id, leadStageId, newIndex: 0, lead }', () => {
+    it('renderiza a barra e repassa move { id, leadStageId, lead }', () => {
       const w = mountCard();
-      const payload = { id: 10, leadStageId: 2, newIndex: 0, lead };
+      const payload = { id: 10, leadStageId: 2, lead };
       barra(w).vm.$emit('move', payload);
       expect(w.emitted('move')[0][0]).toEqual(payload);
     });

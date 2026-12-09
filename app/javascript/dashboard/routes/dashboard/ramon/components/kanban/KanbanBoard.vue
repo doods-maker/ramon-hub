@@ -19,6 +19,7 @@ import {
   CAMPO,
   ESQUELETO,
   FOCO_ANEL,
+  LINK,
   SEGMENTADO,
   SEGMENTADO_ATIVO,
   SEGMENTADO_BOTAO,
@@ -53,6 +54,8 @@ import LostReasonModal from './LostReasonModal.vue';
 import WonValueModal from './WonValueModal.vue';
 import NamePromptModal from '../NamePromptModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
+import { haJanelaAberta } from '../Janela.vue';
+import FilterChips from './FilterChips.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const emit = defineEmits(['newLead']);
@@ -170,23 +173,23 @@ const filtersOpen = ref(false);
 const activeFilterCount = computed(() => contaFiltros(filters.value));
 const periodo = computed(() => periodoDoFiltro(filters.value));
 
-// Movimento em curso (id, coluna de destino, posição): o `salvar` precisa dele
-// tanto no arrastar quanto no Ctrl K. A regra de perda/ganho vive no useTrocaEtapa.
-const movimento = ref({ id: null, leadStageId: null, position: undefined });
+// Movimento em curso (id, coluna de destino): o `salvar` precisa dele tanto no
+// arrastar quanto no Ctrl K. A regra de perda/ganho vive no useTrocaEtapa. Sem
+// posição: a coluna se ordena sozinha (FU-02).
+const movimento = ref({ id: null, leadStageId: null });
 
 // Caminho de hoje para troca direta: `leads/move`, desfazer só ao trocar de coluna.
 const salvarDireto = async () => {
-  const { id, leadStageId, position } = movimento.value;
+  const { id, leadStageId } = movimento.value;
   // Lead fora do store do quadro: usa o do pedido.
   const lead = findLead(id) ?? movimento.value.lead;
   // Guarda a origem ANTES de persistir, para o desfazer do toast.
   const previous = {
     leadStageId: lead?.lead_stage_id,
-    position: lead?.position,
     lostReason: lead?.lost_reason,
   };
   try {
-    await store.dispatch('leads/move', { id, leadStageId, position });
+    await store.dispatch('leads/move', { id, leadStageId });
   } catch (e) {
     useAlert(erroAoSalvarLead(e, t));
     boardVersion.value += 1; // devolve o card à origem
@@ -203,7 +206,6 @@ const salvarDireto = async () => {
         store.dispatch('leads/move', {
           id,
           leadStageId: previous.leadStageId,
-          position: previous.position ?? 0,
           ...(previous.lostReason ? { lostReason: previous.lostReason } : {}),
         }),
     });
@@ -211,20 +213,15 @@ const salvarDireto = async () => {
   return true;
 };
 
-// Perda e ganho: a posição do arrasto não vem no `lote` do useTrocaEtapa; este
-// adaptador a lê de `movimento` por closure. Um update só (move + motivo/valor); erro mantém a janela aberta.
+// Perda e ganho: um update só (move + motivo/valor); erro mantém a janela aberta.
 const salvar = async ({ ids, destino, extra }) => {
-  const m = movimento.value;
-  const alvo = ids ?? [m.id];
+  const alvo = ids ?? [movimento.value.id];
   try {
     await Promise.all(
       alvo.map(id =>
         store.dispatch('leads/update', {
           id,
           lead_stage_id: destino.id,
-          ...(destino.id === m.leadStageId && m.position != null
-            ? { position: m.position }
-            : {}),
           ...extra,
         })
       )
@@ -238,8 +235,8 @@ const salvar = async ({ ids, destino, extra }) => {
 
 const troca = useTrocaEtapa({ salvar, salvarDireto });
 
-const onMove = ({ id, leadStageId, newIndex, lead }) => {
-  movimento.value = { id, leadStageId, position: newIndex, lead };
+const onMove = ({ id, leadStageId, lead }) => {
+  movimento.value = { id, leadStageId, lead };
   return troca.trocar([findLead(id) ?? lead ?? { id }], findStage(leadStageId));
 };
 
@@ -256,7 +253,6 @@ watch(
     movimento.value = {
       id: request.id,
       leadStageId: request.leadStageId,
-      position: request.position,
     };
     troca.trocar(
       [request.lead ?? findLead(request.id) ?? { id: request.id }],
@@ -316,10 +312,15 @@ watch([viewMode, groupBy], ([view, group]) => {
 const abrirFilaDoDia = () => router.push({ name: 'ramon_esteira' });
 
 // Aplicar um quadro remonta as colunas (:key) para relerem o colapso salvo.
+// "Todos"/"Limpar filtros" (board nulo) mantêm a visão e o agrupamento (FU-12).
 const columnsKey = ref(0);
 const onApplyBoard = board => {
-  viewMode.value = VIEW_MODES.includes(board?.view) ? board.view : 'columns';
-  groupBy.value = GROUP_BYS.includes(board?.groupBy) ? board.groupBy : 'thesis';
+  if (board) {
+    viewMode.value = VIEW_MODES.includes(board.view) ? board.view : 'columns';
+    groupBy.value = GROUP_BYS.includes(board.groupBy)
+      ? board.groupBy
+      : 'thesis';
+  }
   columnsKey.value += 1;
 };
 
@@ -334,10 +335,10 @@ const allLeads = computed(() =>
 const flatLeads = () => allLeads.value;
 
 // Resumo do topo. "N de M": M = total do quadro sem filtro (fechados ≤ 90 dias),
-// lido na última carga sem filtro e sem quadro; nunca o funnel do dashboard (que
-// conta todos os perdidos da história). Página aberta já filtrada = sem M.
+// contado pelo servidor a cada carga, mesmo com a página aberta já filtrada
+// (FU-03); nunca o funnel do dashboard (que conta todos os perdidos da história).
 const quadro = ref(null);
-const totalSemFiltro = ref(null);
+const totalSemFiltro = computed(() => getters['leads/getTotalQuadro']?.value);
 const filtrado = computed(() => temFiltro(filters.value) || !!quadro.value);
 // "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
 // SavedViews já zera os filtros — emitir EMPTY_FILTERS também carregaria duas vezes).
@@ -345,18 +346,16 @@ const limparFiltros = () => {
   if (quadro.value) quadro.value = null;
   else onFilterUpdate({ ...EMPTY_FILTERS });
 };
-watch(
-  () => uiFlags.value.isFetching,
-  (now, prev) => {
-    if (!prev || now || loadError.value) return;
-    if (filtrado.value) return;
-    totalSemFiltro.value = allLeads.value.length;
-  }
-);
 const resumo = computed(() => resumoDoQuadro(allLeads.value));
 // Carregou e o filtro/quadro não deixou nada: cartão central em cima das colunas.
 const semResultado = computed(
   () => !initialLoading.value && !allLeads.value.length && filtrado.value
+);
+// Filtro ligado sempre à vista (FU-03): fileira de chips sob a faixa de quadros.
+// A busca sozinha já aparece no campo; com o quadro vazio, os chips ficam no
+// cartão central.
+const mostrarFiltrosAtivos = computed(
+  () => (activeFilterCount.value > 0 || !!quadro.value) && !semResultado.value
 );
 // A busca fura a janela de 90 dias: N maior que M não vira "N de M".
 const resumoFiltrado = computed(
@@ -385,31 +384,30 @@ const anyModalOpen = () =>
   !!stageTypeToConfirm.value ||
   newStageModalOpen.value;
 
+// FU-08: só as Colunas mostram o foco; e atalho não age por trás da ficha do
+// lead nem de uma Janela aberta.
+const atalhosMudos = () =>
+  viewMode.value !== 'columns' ||
+  anyModalOpen() ||
+  haJanelaAberta() ||
+  !!getters['leads/getSelectedId']?.value;
+const atalho = acao => ({
+  action: () => {
+    if (!atalhosMudos()) acao();
+  },
+});
+
 useKeyboardEvents({
-  KeyJ: {
-    action: () => {
-      if (!anyModalOpen()) moveFocus(1);
-    },
-  },
-  KeyK: {
-    action: () => {
-      if (!anyModalOpen()) moveFocus(-1);
-    },
-  },
-  KeyE: {
-    action: () => {
-      if (anyModalOpen()) return;
-      const lead = focusedLead();
-      if (lead) onOpenLead(lead);
-    },
-  },
-  KeyC: {
-    action: () => {
-      if (anyModalOpen()) return;
-      const lead = focusedLead();
-      if (lead?.conversation_id) onOpenConversation(lead.conversation_id);
-    },
-  },
+  KeyJ: atalho(() => moveFocus(1)),
+  KeyK: atalho(() => moveFocus(-1)),
+  KeyE: atalho(() => {
+    const lead = focusedLead();
+    if (lead) onOpenLead(lead);
+  }),
+  KeyC: atalho(() => {
+    const lead = focusedLead();
+    if (lead?.conversation_id) onOpenConversation(lead.conversation_id);
+  }),
 });
 
 // Erro do servidor (nome duplicado, valor inválido…) aparece com o motivo.
@@ -718,6 +716,27 @@ const exportCsv = () => {
         @click="abrirFilaDoDia"
       />
     </div>
+    <div
+      v-if="mostrarFiltrosAtivos"
+      data-testid="filtros-ativos"
+      class="flex items-center gap-2 px-4 pb-2 shrink-0"
+    >
+      <FilterChips
+        :filters="filters"
+        :quadro="quadro"
+        @update="onFilterUpdate"
+        @remover-quadro="quadro = null"
+      />
+      <button
+        type="button"
+        data-testid="filtros-ativos-limpar"
+        class="text-xs font-medium"
+        :class="LINK"
+        @click="limparFiltros"
+      >
+        {{ $t('RAMON.FUNIL.SEM_RESULTADO.LIMPAR') }}
+      </button>
+    </div>
     <!-- v-show (não v-if): o board reage ao evento update do KanbanFilters
          mesmo com o painel fechado, e abrir/fechar não perde o estado da busca -->
     <div v-show="filtersOpen" class="pb-1 border-b border-n-weak">
@@ -788,10 +807,12 @@ const exportCsv = () => {
             :conversion-rate="rateFor(element.id)"
             :editable="isAdmin"
             :quadro-tem-leads="allLeads.length > 0"
+            :filtrado="filtrado"
             :modo-soma="modoSoma"
             :lote="selectedIds.length > 0"
             @novo-lead="stageId => emit('newLead', stageId)"
             @trocar-soma="modo => (modoSoma = modo)"
+            @limpar-filtros="limparFiltros"
             @move="onMove"
             @open-conversation="onOpenConversation"
             @open-lead="onOpenLead"
@@ -827,6 +848,16 @@ const exportCsv = () => {
         @limpar="limparFiltros"
       />
     </div>
+    <FunilSemResultado
+      v-else-if="semResultado"
+      class="mx-auto mt-24 w-[400px]"
+      :total="totalSemFiltro"
+      :filters="filters"
+      :quadro="quadro"
+      @update="onFilterUpdate"
+      @remover-quadro="quadro = null"
+      @limpar="limparFiltros"
+    />
     <SwimlaneBoard
       v-else-if="viewMode === 'lanes'"
       :stages="orderedStages"
@@ -839,16 +870,6 @@ const exportCsv = () => {
       @open-lead="onOpenLead"
       @open-dossie="onOpenDossie"
       @toggle-select="onToggleSelect"
-    />
-    <FunilSemResultado
-      v-else-if="semResultado"
-      class="mx-auto mt-24 w-[400px]"
-      :total="totalSemFiltro"
-      :filters="filters"
-      :quadro="quadro"
-      @update="onFilterUpdate"
-      @remover-quadro="quadro = null"
-      @limpar="limparFiltros"
     />
     <LeadListView
       v-else

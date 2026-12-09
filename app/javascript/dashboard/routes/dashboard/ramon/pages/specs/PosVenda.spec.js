@@ -142,4 +142,20 @@ describe('PosVenda.vue', () => {
       wrapper.find('[data-testid="pos-venda-concluidos-recentes"]').exists()
     ).toBe(true);
   });
+
+  // FU-24: as linhas abrem pelo teclado, como a lista "Sem tese" (nada de <div @click>)
+  it('pendente e concluído abrem o lead por um botão de verdade', async () => {
+    const wrapper = await mountPage();
+    const abrir = wrapper.find('[data-testid="pos-venda-abrir"]');
+    expect(abrir.element.tagName).toBe('BUTTON');
+    await abrir.trigger('click');
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/select', 1);
+    await wrapper
+      .find('[data-testid="pos-venda-toggle-concluidos"]')
+      .trigger('click');
+    const concluido = wrapper.find('[data-testid="pos-venda-row-concluido"]');
+    expect(concluido.element.tagName).toBe('BUTTON');
+    await concluido.trigger('click');
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/select', 9);
+  });
 });

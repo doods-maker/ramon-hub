@@ -80,11 +80,16 @@ module Ramon::LeadRadar
     nil
   end
 
+  # Filtro que mira fechados de propósito (ou uma pessoa): dispensa a janela.
+  def janela_dispensada?(params)
+    CLOSED_WINDOW_BYPASS.any? { |key| params[key].present? }
+  end
+
   # Data do fechamento = won_at/lost_at (o Lead grava ao entrar na etapa
   # ganha/perdida); stage_entered_at cobre etapa que virou ganha/perdida depois.
   # Documentos e Jurídico são ganho mas trabalho em andamento (pasta, esteira, advogado): não somem pela janela.
-  def closed_window(account, leads, params)
-    return leads if CLOSED_WINDOW_BYPASS.any? { |key| params[key].present? }
+  def closed_window(account, leads, sem_janela: false)
+    return leads if sem_janela
 
     em_andamento = [Ramon::EtapaDeGanho::DOCUMENTOS, Ramon::EtapaDeGanho::JURIDICO]
     closed_stage_ids = account.lead_stages.where('is_won OR is_lost')
@@ -97,12 +102,27 @@ module Ramon::LeadRadar
   # estado — pendente = checklist de documento incompleto; concluído = completo.
   # Ganho sem tese não tem checklist (nunca vira contrato limpo): vai pro bloco
   # "Ganhos sem tese". Tese sem item de documento fica fora (nada a coletar).
+  # FU-24, a regra: só entra em pendentes/concluídos o ganho cuja tese tem item de documento (sem tese vai para
+  # "sem tese"; tese sem item de documento fica fora). Entre esses, o carimbo docs_completos_em (some ao desmarcar um
+  # item ou quando a tese ganha item novo) resolve os concluídos no SQL; a conta em memória fica para os sem carimbo.
   def pos_venda(account)
-    ganhos = ganhos_pos_venda(account)
-    com_docs = ganhos.select { |l| l.docs_counts[:total].positive? }
-    pendentes, concluidos = com_docs.partition { |l| l.docs_counts[:received] < l.docs_counts[:total] }
-    { pendentes: pendentes.sort_by { |l| urgencia(l) }, concluidos: concluidos.sort_by(&:won_at).last(CONCLUIDOS_LIMITE).reverse,
-      concluidos_total: concluidos.size, sem_tese: ganhos.select { |l| l.thesis_id.nil? }.sort_by(&:won_at) }
+    com_documento = ganhos_pos_venda(account).where(thesis_id: teses_com_documento)
+    pendentes, sem_carimbo = com_documento.where(docs_completos_em: nil).to_a
+                                          .partition { |l| l.docs_counts[:received] < l.docs_counts[:total] }
+    { pendentes: pendentes.sort_by { |l| urgencia(l) }, **concluidos_pos_venda(com_documento, sem_carimbo),
+      sem_tese: ganhos_pos_venda(account).where(thesis_id: nil).to_a.sort_by(&:won_at) }
+  end
+
+  def teses_com_documento
+    ThesisItem.unscoped.where(section: 'documento').select(:thesis_id)
+  end
+
+  # Concluídos: os carimbados vêm do SQL (só os mais recentes e a contagem) + os de antes do carimbo, já na memória.
+  def concluidos_pos_venda(com_documento, sem_carimbo)
+    carimbados = com_documento.where.not(docs_completos_em: nil)
+    recentes = carimbados.reorder(won_at: :desc).limit(CONCLUIDOS_LIMITE).to_a
+    { concluidos: (recentes + sem_carimbo).sort_by(&:won_at).last(CONCLUIDOS_LIMITE).reverse,
+      concluidos_total: carimbados.count + sem_carimbo.size }
   end
 
   def ganhos_pos_venda(account)

@@ -118,6 +118,9 @@ export const TEXTO_CORPO = 'text-sm leading-[22px]'; // corpo da bolha
 export const TEXTO_TITULO = 'text-base leading-6 font-semibold';
 export const TEXTO_DESTAQUE =
   'text-2xl leading-8 font-semibold tracking-[-0.01em]';
+// Número principal de um Stat (Padrões Astryx, "Números"): 24, algarismos da
+// mesma largura; o rótulo vai embaixo, em TEXTO_UI cinza.
+export const NUMERO_DESTAQUE = `${TEXTO_DESTAQUE} font-mono tabular-nums`;
 // "O que sai" dentro da janela de confirmação (texto da macro, resposta do
 // comentário, resumo do ZapSign): filete à esquerda, 13/20, quebra como digitado.
 export const CITACAO = `m-0 whitespace-pre-line border-s-2 border-n-weak ps-3 text-n-slate-12 ${TEXTO_UI}`;

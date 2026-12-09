@@ -4,7 +4,11 @@ import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import Draggable from 'vuedraggable';
 import { useStore } from 'dashboard/composables/store';
-import { DEFAULT_STAGE_COLOR, slaApplies } from '../../helpers/stage';
+import {
+  DEFAULT_STAGE_COLOR,
+  entrarNaColuna,
+  slaApplies,
+} from '../../helpers/stage';
 import { formatBrl } from '../../helpers/currency';
 import {
   rotuloContagem,
@@ -17,6 +21,7 @@ import {
   ITEM_POP,
   FOCO_ANEL,
   ESQUELETO,
+  LINK,
   RAIO_MEDIO,
   SOMBRA_XS,
   TEXTO_UI,
@@ -41,6 +46,8 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   // Há leads em outra coluna: liga o tracejado "Arraste um lead para cá".
   quadroTemLeads: { type: Boolean, default: false },
+  // Filtro ou quadro ligado: a coluna vazia diz que o filtro escondeu os leads (FU-21).
+  filtrado: { type: Boolean, default: false },
   modoSoma: { type: String, default: 'soma' },
   // Primeira carga: cabeçalho real, contagem e cartões em esqueleto. `indice`
   // (posição da coluna) decide quantos cartões-esqueleto e as larguras das barras.
@@ -62,6 +69,7 @@ const emit = defineEmits([
   'removeStage',
   'novoLead',
   'trocarSoma',
+  'limparFiltros',
 ]);
 
 // vuedraggable precisa de um array GRAVÁVEL (v-model) para mover o card de fato.
@@ -75,17 +83,19 @@ watch(
   }
 );
 
-// added = card chegou de outra coluna (persiste etapa nova); moved = reordenou
-// dentro da própria coluna (persiste posição). removed = saiu p/ outra coluna:
-// ignorado, pois a coluna de DESTINO já persiste via added.
+// added = card chegou de outra coluna (persiste etapa nova) e já entra no
+// lugar da ordem (FU-02). Sem reordenar dentro da coluna (:sort="false");
+// removed = saiu p/ outra coluna: ignorado, a coluna de DESTINO persiste.
 const onChange = evt => {
-  const change = evt.added || evt.moved;
+  const change = evt.added;
   if (!change) return;
-  emit('move', {
-    id: change.element.id,
-    leadStageId: props.stage.id,
-    newIndex: change.newIndex,
-  });
+  localLeads.value = entrarNaColuna(
+    localLeads.value,
+    change.element,
+    props.stage,
+    Date.now()
+  );
+  emit('move', { id: change.element.id, leadStageId: props.stage.id });
 };
 
 const { t } = useI18n();
@@ -360,6 +370,7 @@ const toggleCollapsed = () => {
       group="leads"
       item-key="id"
       v-bind="OPCOES_ARRASTO"
+      :sort="false"
       class="flex flex-col gap-2 flex-1 min-h-[120px] overflow-y-auto overflow-x-hidden -mx-1 px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       @change="onChange"
     >
@@ -386,8 +397,23 @@ const toggleCollapsed = () => {
           class="flex flex-col items-center justify-center gap-1.5 min-h-[120px] px-3 py-4 border border-dashed border-n-strong text-center text-xs leading-4 text-n-slate-11"
           :class="RAIO_MEDIO"
         >
-          <span class="i-lucide-hand size-4 text-n-slate-10" />
-          {{ $t('RAMON.KANBAN.COLUMN.VAZIA') }}
+          <template v-if="filtrado">
+            <span class="i-lucide-search-x size-4 text-n-slate-11" />
+            {{ $t('RAMON.KANBAN.COLUMN.VAZIA_FILTRO') }}
+            <button
+              type="button"
+              data-testid="column-empty-limpar"
+              class="mt-1 font-medium"
+              :class="LINK"
+              @click="emit('limparFiltros')"
+            >
+              {{ $t('RAMON.FUNIL.SEM_RESULTADO.LIMPAR') }}
+            </button>
+          </template>
+          <template v-else>
+            <span class="i-lucide-hand size-4 text-n-slate-10" />
+            {{ $t('RAMON.KANBAN.COLUMN.VAZIA') }}
+          </template>
         </div>
       </template>
     </Draggable>

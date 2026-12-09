@@ -1,6 +1,6 @@
 <script setup>
 // Filtros ativos como chips neutros removíveis ("Responsável: Eduardo ✕"), com o
-// quadro ativo à frente. Hoje só o cartão de "sem resultado" os mostra.
+// quadro ativo à frente. O cartão de "sem resultado" e a fileira do Funil os mostram.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
@@ -120,10 +120,7 @@ const rotuloTirar = chip =>
 </script>
 
 <template>
-  <div
-    class="flex flex-wrap items-center justify-center gap-1.5"
-    data-testid="filter-chips"
-  >
+  <div class="flex flex-wrap items-center gap-1.5" data-testid="filter-chips">
     <span
       v-for="chip in chips"
       :key="chip.key"

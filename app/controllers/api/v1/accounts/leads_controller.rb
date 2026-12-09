@@ -15,6 +15,7 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
     @leads = filtered_leads
     # `limit` só vem do Ctrl+K (até 20, por relevância); sem ele a busca do Funil não muda.
     @leads = @leads.ordem_relevancia(params[:q]).limit(params[:limit].to_i.clamp(1, 20)) if params[:limit].present?
+    @total_quadro = total_quadro if params[:limit].blank? && params[:contact_id].blank?
   end
 
   def show; end
@@ -154,16 +155,29 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
     # includes mata o N+1 do índice do Kanban: o partial toca 7 belongs_to +
     # lead_triages (latest_triage) + thesis_items (docs_counts) por lead. Sem
     # isto, board de N leads = ~10N SELECTs.
-    leads = policy_scope(Current.account.leads)
+    leads = base_do_quadro
             .includes(:lead_stage, { thesis: :thesis_items }, :sdr, :closer, :contact, :lead_triages, :lead_tasks, { conversation: :inbox })
-    # Caso de cálculo só aparece nas visões por pessoa (Cálculos, gaveta, Linha da Vida).
-    leads = leads.funil if params[:contact_id].blank?
     leads = apply_equality_filters(leads)
     leads = leads.where('sdr_id = :a OR closer_id = :a', a: params[:agent_id]) if params[:agent_id].present?
     leads = apply_cadence_filters(apply_period_filters(leads))
     leads = search_leads(leads, params[:q]) if params[:q].present?
     leads
   end
+
+  # O que a pessoa pode ver no quadro, antes de qualquer filtro. Caso de cálculo só aparece nas visões por pessoa
+  # (Cálculos, gaveta, Linha da Vida).
+  def base_do_quadro
+    leads = policy_scope(Current.account.leads)
+    params[:contact_id].blank? ? leads.funil : leads
+  end
+
+  # "N de M" do Funil (FU-03): M = a base do quadro sem os filtros, no mesmo universo do N: filtro que fura a janela
+  # dos 90 dias (busca, etapa, closed_all, won_since) conta o M também sem ela.
+  def total_quadro
+    Ramon::LeadRadar.closed_window(Current.account, base_do_quadro, sem_janela: sem_janela?).count
+  end
+
+  def sem_janela? = Ramon::LeadRadar.janela_dispensada?(params)
 
   def apply_equality_filters(leads)
     return leads.none if params[:priority].present? && Lead.priorities.exclude?(params[:priority])
@@ -177,7 +191,7 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
   def apply_period_filters(leads)
     leads = leads.where(created_at: data_do_parametro(:created_after).beginning_of_day..) if params[:created_after].present?
     leads = leads.where(created_at: ..data_do_parametro(:created_before).end_of_day) if params[:created_before].present?
-    Ramon::LeadRadar.closed_window(Current.account, leads, params)
+    Ramon::LeadRadar.closed_window(Current.account, leads, sem_janela: sem_janela?)
   end
 
   def apply_cadence_filters(leads)

@@ -8,6 +8,7 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { DEFAULT_STAGE_COLOR } from '../helpers/stage';
 import { mensagemErro } from '../helpers/erro';
+import { useAcompanhamento } from '../composables/useAcompanhamento';
 import { CARTAO, TITULO, CAMPO, ARQUIVO, AVISO, TOM } from '../helpers/ui';
 
 const store = useStore();
@@ -60,15 +61,58 @@ const onImportFileChange = () => {
   hasImportFile.value = !!importFileInput.value?.files?.length;
 };
 
+// Andamento do import (FU-22): consulta o `show` a cada 3 s até terminar e
+// mostra "180 de 200 importados". Teto de 10 min (200 voltas) ou 5 falhas de
+// rede seguidas: depois, "está demorando". Sair da tela para a consulta.
+const importStatus = ref(null);
+const CONSULTA_MS = 3000;
+const VOLTAS_MAX = 200;
+const acompanhamento = useAcompanhamento({ intervalo: CONSULTA_MS, teto: 5 });
+let voltas = 0;
+const terminou = st => ['completed', 'failed'].includes(st?.status);
+const demorando = () => {
+  importStatus.value = { ...importStatus.value, status: 'demorando' };
+};
+const volta = id => async () => {
+  voltas += 1;
+  try {
+    const { data } = await RamonLeadImportsAPI.show(id);
+    importStatus.value = data;
+  } catch {
+    if (!acompanhamento.tentarDeNovo(volta(id))) demorando();
+    return;
+  }
+  if (terminou(importStatus.value)) return;
+  if (voltas >= VOLTAS_MAX) demorando();
+  else acompanhamento.seguir(volta(id));
+};
+const TOM_DO_IMPORT = {
+  completed: TOM.teal,
+  failed: TOM.ruby,
+  demorando: TOM.amber,
+};
+const textoDoImport = computed(() => {
+  const st = importStatus.value;
+  if (!st) return '';
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys -- PENDING/PROCESSING/COMPLETED/FAILED
+  return t(`RAMON.IMPORT.STATUS.${String(st.status).toUpperCase()}`, {
+    n: st.processed_records ?? 0,
+    total: st.total_records ?? 0,
+  });
+});
+
 const submitImport = async () => {
   const file = importFileInput.value?.files?.[0];
   if (!file) return;
   importing.value = true;
+  acompanhamento.parar();
+  voltas = 0;
   try {
-    await RamonLeadImportsAPI.create(file);
-    useAlert(t('RAMON.IMPORT.SENT'));
+    const { data } = await RamonLeadImportsAPI.create(file);
+    importStatus.value = { status: 'pending' };
     importFileInput.value.value = '';
     hasImportFile.value = false;
+    acompanhamento.seguir(volta(data.id));
   } catch (e) {
     useAlert(t('RAMON.IMPORT.ERROR'));
   } finally {
@@ -236,10 +280,20 @@ const submitImport = async () => {
             sm
             class="shrink-0"
             :label="$t('RAMON.IMPORT.SUBMIT')"
+            :is-loading="importing"
             :disabled="importing || !hasImportFile"
             @click="submitImport"
           />
         </div>
+        <p
+          v-if="importStatus"
+          data-testid="import-leads-status"
+          role="status"
+          class="m-0"
+          :class="[AVISO, TOM_DO_IMPORT[importStatus.status] || TOM.slate]"
+        >
+          {{ textoDoImport }}
+        </p>
       </section>
     </div>
   </div>

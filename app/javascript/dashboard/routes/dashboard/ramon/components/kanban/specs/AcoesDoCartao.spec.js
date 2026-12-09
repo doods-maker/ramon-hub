@@ -113,15 +113,13 @@ describe('AcoesDoCartao', () => {
     expect(w.emitted().menuChange).toEqual([[true]]);
   });
 
-  it('escolher uma etapa emite move { id, leadStageId, newIndex: 0, lead } e fecha o menu (menuChange(false))', async () => {
+  it('escolher uma etapa emite move { id, leadStageId, lead } e fecha o menu (menuChange(false))', async () => {
     const w = montar();
     await abrir(w, 'card-action-move');
     await w
       .find('[data-testid="move-option"][data-stage-id="4"]')
       .trigger('click');
-    expect(w.emitted().move).toEqual([
-      [{ id: 5, leadStageId: 4, newIndex: 0, lead }],
-    ]);
+    expect(w.emitted().move).toEqual([[{ id: 5, leadStageId: 4, lead }]]);
     expect(por(w, 'move-menu').exists()).toBe(false);
     expect(w.emitted().menuChange).toEqual([[true], [false]]);
   });

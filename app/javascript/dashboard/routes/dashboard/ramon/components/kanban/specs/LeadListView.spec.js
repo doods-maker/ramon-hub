@@ -67,7 +67,7 @@ const sort = (w, k) => w.find(`[data-testid="list-sort-${k}"]`);
 describe('LeadListView', () => {
   it('ordena por Etapa ↑ (ordem do quadro) por padrão, com aria-sort ascending no th da Etapa', () => {
     const w = mountList();
-    // etapa 1: position 0 (Caio) antes de position 1 (Bia); etapa 2: Ana
+    // etapa 1: Caio (9 dias na etapa) antes de Bia (3); etapa 2: Ana
     expect(nomes(w)).toEqual(['Caio', 'Bia', 'Ana']);
     expect(
       sort(w, 'stage').element.closest('th').getAttribute('aria-sort')
@@ -306,11 +306,54 @@ describe('LeadListView', () => {
     expect(ordenado).not.toContain('text-n-slate-11');
   });
 
-  it('desempate pela posição no quadro sempre ↑, também com a ordem principal ↓', async () => {
+  // entre etapas diferentes o desempate é a ordem das etapas, nos dois sentidos de entrada (comparador simétrico)
+  it('desempate entre etapas: a ordem das etapas, não o tempo, seja qual for a ordem de entrada', async () => {
+    const etapas = [
+      { id: 1, name: 'Novo' },
+      { id: 7, name: 'Fechado', is_won: true },
+    ];
+    const novo = {
+      id: 1,
+      name: 'Ana',
+      lead_stage_id: 1,
+      stage_entered_at: diasAtras(9),
+      value: 10,
+    };
+    const fechado = {
+      id: 2,
+      name: 'Bia',
+      lead_stage_id: 7,
+      stage_entered_at: diasAtras(1),
+      value: 10,
+    };
+    // empate no valor: só o desempate decide
+    const ordem = async lista => {
+      const w = mountList({
+        leads: lista,
+        stages: etapas,
+        selectedLeadIds: [],
+      });
+      await sort(w, 'value').trigger('click');
+      return nomes(w);
+    };
+    expect(await ordem([novo, fechado])).toEqual(['Ana', 'Bia']);
+    expect(await ordem([fechado, novo])).toEqual(['Ana', 'Bia']);
+  });
+
+  // FU-02: o desempate é a ordem da coluna (tempo na etapa), não a posição antiga
+  it('desempate pela ordem da coluna sempre ↑, também com a ordem principal ↓', async () => {
+    const lead = (id, name, dias, position, value) => ({
+      id,
+      name,
+      lead_stage_id: 1,
+      stage_entered_at: diasAtras(dias),
+      position,
+      value,
+    });
     const empate = [
-      { id: 1, name: 'Zé', lead_stage_id: 1, position: 2, value: 100 },
-      { id: 2, name: 'Yara', lead_stage_id: 1, position: 1, value: 100 },
-      { id: 3, name: 'Xavier', lead_stage_id: 1, position: 0, value: 50 },
+      lead(1, 'Zé', 1, 0, 100),
+      lead(2, 'Yara', 2, 5, 100),
+      lead(3, 'Xavier', 3, 9, 50),
     ];
     const w = mountList({ leads: empate, selectedLeadIds: [] });
     await sort(w, 'value').trigger('click');

@@ -11,7 +11,7 @@ RSpec.describe Ramon::LeadRadar do
       em_docs, em_juridico, em_fechado = [documentos, juridico, fechado].map { |s| create(:lead, account: account, lead_stage: s) }
       account.leads.where(id: [em_docs, em_juridico, em_fechado].map(&:id)).update_all(won_at: 120.days.ago) # rubocop:disable Rails/SkipsModelValidations
 
-      visiveis = described_class.closed_window(account, account.leads, {})
+      visiveis = described_class.closed_window(account, account.leads)
 
       expect(visiveis).to include(em_docs, em_juridico)
       expect(visiveis).not_to include(em_fechado)

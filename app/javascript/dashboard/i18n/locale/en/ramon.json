@@ -863,6 +863,7 @@
         "OPCOES": "Options for stage {etapa}",
         "EXPANDIR_ROTULO": "Expand column {etapa}, 1 lead | Expand column {etapa}, {count} leads",
         "VAZIA": "Drag a lead here",
+        "VAZIA_FILTRO": "No leads from this stage in the filter",
         "SOMA": "Sum",
         "PONDERADO": "Weighted",
         "SOMA_TROCAR": "Switch between Sum and Weighted",
@@ -969,7 +970,13 @@
       "HINT": "Creates/updates people (matched by CPF → phone → email) and, when case columns are present, their cases. Invalid rows come back as a rejected-rows CSV.",
       "SAMPLE": "Download template",
       "SUBMIT": "Import",
-      "SENT": "Import queued — it runs in about a minute.",
+      "STATUS": {
+        "PENDING": "Import queued. Follow it here.",
+        "PROCESSING": "Importing: {n} of {total} rows.",
+        "COMPLETED": "{n} of {total} imported.",
+        "FAILED": "The import failed. Check the file and try again.",
+        "DEMORANDO": "The import is taking a while. Check back later."
+      },
       "ERROR": "Import failed — check the file and try again."
     },
     "DRAWER": {
@@ -3244,6 +3251,8 @@
     },
     "RADAR": {
       "PER_MONTH": "/mo",
+      "SHOWING": "Showing {n} of {total} leads.",
+      "PRAZO_CONSUMIDO": "{pct}% of the deadline used",
       "SUMMARY_BLEEDING": "prescribing across {count} leads",
       "SUMMARY_RISK": "become at risk in the next 90 days",
       "DCB": "DCB {date}",

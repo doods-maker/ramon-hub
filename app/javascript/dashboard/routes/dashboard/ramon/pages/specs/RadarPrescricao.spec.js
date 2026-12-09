@@ -105,6 +105,45 @@ describe('RadarPrescricao.vue', () => {
     expect(summaryText).toContain('RAMON.RADAR.SUMMARY_RISK');
   });
 
+  // FU-18: o número que importa salta aos olhos; a lista diz quando corta
+  it('mostra os dois totais grandes (Stat), em mono, com o rótulo embaixo', async () => {
+    const wrapper = await mountPage();
+    const sangrando = wrapper.find('[data-testid="radar-stat-bleeding"]');
+    const numero = sangrando.find('[data-testid="radar-stat-valor"]');
+    expect(numero.classes()).toEqual(
+      expect.arrayContaining(['text-2xl', 'font-mono', 'tabular-nums'])
+    );
+    expect(numero.text()).toContain('RAMON.RADAR.PER_MONTH');
+    expect(sangrando.text()).toContain('RAMON.RADAR.SUMMARY_BLEEDING 8');
+    expect(wrapper.find('[data-testid="radar-stat-risk"]').text()).toContain(
+      'RAMON.RADAR.SUMMARY_RISK'
+    );
+  });
+
+  it('avisa "Mostrando 3 de 140" quando a lista corta', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="radar-truncated"]').text()).toBe(
+      'RAMON.RADAR.SHOWING 3 140'
+    );
+  });
+
+  it('sem corte, sem aviso', async () => {
+    const dados = payload();
+    dados.summary.total_count = 3;
+    const wrapper = await mountPage({ data: dados });
+    expect(wrapper.find('[data-testid="radar-truncated"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('a barra diz o que mede: progressbar com o % do prazo consumido', async () => {
+    const wrapper = await mountPage();
+    const barra = wrapper.findAll('[data-testid="radar-bar"]')[2];
+    expect(barra.attributes('role')).toBe('progressbar');
+    expect(barra.attributes('aria-valuenow')).toBe('97');
+    expect(barra.attributes('title')).toBe('RAMON.RADAR.PRAZO_CONSUMIDO 97');
+  });
+
   it('renders rows in the order the backend sent (bleeding first)', async () => {
     const wrapper = await mountPage();
     const names = wrapper

@@ -5,11 +5,12 @@
 import { ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import { opcoesDeArrasto, movimentoReduzido } from '../../helpers/ui';
+import { entrarNaColuna } from '../../helpers/stage';
 import LeadCard from './LeadCard.vue';
 
 const props = defineProps({
   leads: { type: Array, default: () => [] },
-  stageId: { type: Number, required: true },
+  stage: { type: Object, required: true },
   laneKey: { type: [String, Number], required: true },
   selectedLeadIds: { type: Array, default: () => [] },
   lote: { type: Boolean, default: false },
@@ -32,16 +33,18 @@ watch(
   }
 );
 
+// Só `added` (troca de etapa) grava, e o cartão já entra no lugar da ordem
+// (FU-02); dentro da célula não se reordena (:sort="false").
 const onChange = evt => {
-  // ponytail: só `added` (troca de etapa) grava — `moved` (reorder dentro da
-  // célula) não persiste posição no server, então não fingimos um save.
   const change = evt.added;
   if (!change) return;
-  emit('move', {
-    id: change.element.id,
-    leadStageId: props.stageId,
-    newIndex: change.newIndex,
-  });
+  localLeads.value = entrarNaColuna(
+    localLeads.value,
+    change.element,
+    props.stage,
+    Date.now()
+  );
+  emit('move', { id: change.element.id, leadStageId: props.stage.id });
 };
 </script>
 
@@ -51,6 +54,7 @@ const onChange = evt => {
     :group="`lane-${laneKey}`"
     item-key="id"
     v-bind="OPCOES_ARRASTO"
+    :sort="false"
     class="flex flex-col gap-1.5 min-h-[56px] p-1.5 rounded-lg bg-n-alpha-1"
     data-testid="swimlane-cell"
     @change="onChange"
