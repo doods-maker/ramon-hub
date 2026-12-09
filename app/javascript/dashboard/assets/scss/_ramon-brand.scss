@@ -80,6 +80,8 @@
   --ramon-sucesso-texto: 15 118 110;
   --ramon-atencao-texto: 146 64 14;
   --ramon-perigo-texto: 180 35 47;
+  --ramon-perigo-botao: 202 36 77; // GL-19: 5,4:1 com o branco
+  --ramon-perigo-botao-hover: 180 35 47;
   --ramon-flash-cor: 37 99 235;
   --ramon-flash-alfa: 0.1;
   --ramon-hover: 0 0 0 / 0.04;
@@ -186,6 +188,8 @@
   --ramon-sucesso-texto: 45 212 191;
   --ramon-atencao-texto: 251 191 36;
   --ramon-perigo-texto: 255 138 143;
+  --ramon-perigo-botao: 202 36 77; // o texto do botão é branco também no escuro
+  --ramon-perigo-botao-hover: 180 35 47;
   --ramon-flash-cor: 59 130 246;
   --ramon-flash-alfa: 0.18;
   --ramon-hover: 255 255 255 / 0.05;

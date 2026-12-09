@@ -3,7 +3,12 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Janela from '../Janela.vue';
-import { SELECT, TEXTAREA, RODAPE_JANELA } from '../../helpers/ui';
+import {
+  BOTAO_PERIGO,
+  SELECT,
+  TEXTAREA,
+  RODAPE_JANELA,
+} from '../../helpers/ui';
 
 const props = defineProps({
   lostReasons: { type: Array, default: () => [] },
@@ -99,6 +104,7 @@ const aoEsc = () => {
         data-testid="lost-reason-confirm"
         sm
         ruby
+        :class="BOTAO_PERIGO"
         :label="$t('RAMON.FUNIL.LOST.CONFIRM')"
         :disabled="!canConfirm"
         @click="confirm"

@@ -5,7 +5,7 @@
 import { ref, onMounted } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Janela from './Janela.vue';
-import { RODAPE_JANELA } from '../helpers/ui';
+import { BOTAO_PERIGO, RODAPE_JANELA } from '../helpers/ui';
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -22,15 +22,17 @@ const props = defineProps({
   cancelLabel: { type: String, default: '' },
   // Campo obrigatório no slot (ex.: motivo) ainda vazio: segura o confirmar.
   confirmDisabled: { type: Boolean, default: false },
+  // Só onde a ação volta (ex.: salvar uma ideia): o foco abre no confirmar e
+  // o Enter confirma. O padrão é o foco no Cancelar (regra 2 da seção 4).
+  focoNoConfirmar: { type: Boolean, default: false },
 });
 const emit = defineEmits(['confirm', 'cancel', 'alt']);
 
-// Vermelho: foco no Cancelar (um Enter distraído não exclui). Azul: foco no
-// confirmar, Enter confirma.
+// Foco no Cancelar: um Enter distraído não exclui nem manda nada ao cliente.
 const cancelButton = ref(null);
 const confirmButton = ref(null);
 onMounted(() => {
-  const alvo = props.confirmColor === 'ruby' ? cancelButton : confirmButton;
+  const alvo = props.focoNoConfirmar ? confirmButton : cancelButton;
   alvo.value?.$el?.focus();
 });
 </script>
@@ -67,6 +69,7 @@ onMounted(() => {
         data-testid="confirm-modal-confirm"
         sm
         :color="confirmColor"
+        :class="confirmColor === 'ruby' ? BOTAO_PERIGO : ''"
         :label="confirmLabel"
         :disabled="confirmDisabled"
         @click="emit('confirm')"

@@ -326,130 +326,128 @@ const reschedule = ({ dueAt }) =>
       </template>
     </div>
 
-    <Teleport to="body">
-      <Janela
-        v-if="resultadoAberto"
-        data-testid="resultado-janela"
-        :titulo="$t('RAMON.LEAD_PANEL.NEXT_ACTION.RESULTADO_TITULO')"
-        @cancel="resultadoAberto = false"
-      >
-        <p class="mb-3 text-xs text-n-slate-10">
-          {{ task.title
-          }}<template v-if="meetingWhen"> · {{ meetingWhen }} </template>
-        </p>
-        <label class="mb-3 flex items-center gap-1.5 text-xs text-n-slate-11">
-          <input
-            v-model="vouPensar"
-            type="checkbox"
-            data-testid="resultado-vou-pensar"
-            :disabled="busy || !podeRegistrar"
-          />
-          {{ $t('RAMON.REUNIAO.VOU_PENSAR') }}
-        </label>
-        <div class="flex flex-col gap-2">
-          <Button
-            data-testid="resultado-qualificada"
-            sm
-            teal
-            icon="i-lucide-check"
-            :label="$t('RAMON.REUNIAO.QUALIFICADA')"
-            :disabled="busy || !podeRegistrar"
-            @click="registrarResultado('qualificada')"
-          />
-          <Button
-            data-testid="resultado-nao-qualificada"
-            sm
-            faded
-            slate
-            :label="$t('RAMON.REUNIAO.NAO_QUALIFICADA')"
-            :disabled="busy || !podeRegistrar"
-            @click="registrarResultado('nao_qualificada')"
-          />
-          <Button
-            data-testid="resultado-nao-compareceu"
-            sm
-            faded
-            amber
-            icon="i-lucide-user-x"
-            :label="$t('RAMON.LEAD_PANEL.NEXT_ACTION.NAO_COMPARECEU')"
-            :disabled="busy"
-            @click="naoCompareceu"
-          />
-        </div>
-        <p
-          v-if="!podeRegistrar"
-          data-testid="resultado-so-closer"
-          class="mt-3 mb-0 text-xs text-n-slate-10"
-        >
-          {{ $t('RAMON.LEAD_PANEL.NEXT_ACTION.SO_CLOSER') }}
-        </p>
-        <div :class="RODAPE_JANELA">
-          <Button
-            sm
-            ghost
-            slate
-            :label="$t('RAMON.MODAL.CANCEL')"
-            @click="resultadoAberto = false"
-          />
-        </div>
-      </Janela>
-      <ConfirmModal
-        v-if="cancelarAberto"
-        :title="$t('RAMON.LEAD_PANEL.NEXT_ACTION.CANCELAR')"
-        :message="mensagemCancelar"
-        :confirm-label="$t('RAMON.LEAD_PANEL.NEXT_ACTION.CANCELAR')"
-        :cancel-label="$t('RAMON.LEAD_PANEL.NEXT_ACTION.MANTER')"
-        @confirm="cancelar"
-        @cancel="cancelarAberto = false"
-      />
-      <Janela
-        v-if="remarcarAberto"
-        data-testid="remarcar-janela"
-        :titulo="$t('RAMON.LEAD_PANEL.NEXT_ACTION.REMARCAR_TITULO')"
-        @cancel="remarcarAberto = false"
-      >
-        <p class="mb-3 text-xs text-n-slate-10">{{ task.title }}</p>
+    <Janela
+      v-if="resultadoAberto"
+      data-testid="resultado-janela"
+      :titulo="$t('RAMON.LEAD_PANEL.NEXT_ACTION.RESULTADO_TITULO')"
+      @cancel="resultadoAberto = false"
+    >
+      <p class="mb-3 text-xs text-n-slate-10">
+        {{ task.title
+        }}<template v-if="meetingWhen"> · {{ meetingWhen }} </template>
+      </p>
+      <label class="mb-3 flex items-center gap-1.5 text-xs text-n-slate-11">
         <input
-          v-model="novoHorario"
-          data-testid="remarcar-data"
-          type="datetime-local"
-          :min="minHorario"
-          :class="CAMPO"
-          class="font-mono"
+          v-model="vouPensar"
+          type="checkbox"
+          data-testid="resultado-vou-pensar"
+          :disabled="busy || !podeRegistrar"
         />
-        <FormatoReuniao v-model="novoFormato" class="mt-3" />
-        <p
-          v-if="horarioOcupado"
-          data-testid="remarcar-ocupado"
-          :class="[AVISO, TOM.amber]"
-          class="mt-3 mb-0"
-        >
-          {{ $t('RAMON.TASKS.BUSY_MESSAGE') }}
-        </p>
-        <p class="mt-3 mb-0 text-xs text-n-slate-10">
-          {{ $t('RAMON.LEAD_PANEL.NEXT_ACTION.REMARCAR_HINT') }}
-        </p>
-        <div :class="RODAPE_JANELA">
-          <Button
-            sm
-            faded
-            slate
-            :label="$t('RAMON.MODAL.CANCEL')"
-            @click="remarcarAberto = false"
-          />
-          <Button
-            data-testid="remarcar-confirmar"
-            sm
-            :label="
-              horarioOcupado
-                ? $t('RAMON.TASKS.MEETING_CONFLICT_CONFIRM')
-                : $t('RAMON.LEAD_PANEL.NEXT_ACTION.REMARCAR')
-            "
-            :disabled="busy || !novoHorario"
-            @click="remarcar(Boolean(horarioOcupado))"
-          />
-        </div>
-      </Janela>
-    </Teleport>
+        {{ $t('RAMON.REUNIAO.VOU_PENSAR') }}
+      </label>
+      <div class="flex flex-col gap-2">
+        <Button
+          data-testid="resultado-qualificada"
+          sm
+          teal
+          icon="i-lucide-check"
+          :label="$t('RAMON.REUNIAO.QUALIFICADA')"
+          :disabled="busy || !podeRegistrar"
+          @click="registrarResultado('qualificada')"
+        />
+        <Button
+          data-testid="resultado-nao-qualificada"
+          sm
+          faded
+          slate
+          :label="$t('RAMON.REUNIAO.NAO_QUALIFICADA')"
+          :disabled="busy || !podeRegistrar"
+          @click="registrarResultado('nao_qualificada')"
+        />
+        <Button
+          data-testid="resultado-nao-compareceu"
+          sm
+          faded
+          amber
+          icon="i-lucide-user-x"
+          :label="$t('RAMON.LEAD_PANEL.NEXT_ACTION.NAO_COMPARECEU')"
+          :disabled="busy"
+          @click="naoCompareceu"
+        />
+      </div>
+      <p
+        v-if="!podeRegistrar"
+        data-testid="resultado-so-closer"
+        class="mt-3 mb-0 text-xs text-n-slate-10"
+      >
+        {{ $t('RAMON.LEAD_PANEL.NEXT_ACTION.SO_CLOSER') }}
+      </p>
+      <div :class="RODAPE_JANELA">
+        <Button
+          sm
+          ghost
+          slate
+          :label="$t('RAMON.MODAL.CANCEL')"
+          @click="resultadoAberto = false"
+        />
+      </div>
+    </Janela>
+    <ConfirmModal
+      v-if="cancelarAberto"
+      :title="$t('RAMON.LEAD_PANEL.NEXT_ACTION.CANCELAR')"
+      :message="mensagemCancelar"
+      :confirm-label="$t('RAMON.LEAD_PANEL.NEXT_ACTION.CANCELAR')"
+      :cancel-label="$t('RAMON.LEAD_PANEL.NEXT_ACTION.MANTER')"
+      @confirm="cancelar"
+      @cancel="cancelarAberto = false"
+    />
+    <Janela
+      v-if="remarcarAberto"
+      data-testid="remarcar-janela"
+      :titulo="$t('RAMON.LEAD_PANEL.NEXT_ACTION.REMARCAR_TITULO')"
+      @cancel="remarcarAberto = false"
+    >
+      <p class="mb-3 text-xs text-n-slate-10">{{ task.title }}</p>
+      <input
+        v-model="novoHorario"
+        data-testid="remarcar-data"
+        type="datetime-local"
+        :min="minHorario"
+        :class="CAMPO"
+        class="font-mono"
+      />
+      <FormatoReuniao v-model="novoFormato" class="mt-3" />
+      <p
+        v-if="horarioOcupado"
+        data-testid="remarcar-ocupado"
+        :class="[AVISO, TOM.amber]"
+        class="mt-3 mb-0"
+      >
+        {{ $t('RAMON.TASKS.BUSY_MESSAGE') }}
+      </p>
+      <p class="mt-3 mb-0 text-xs text-n-slate-10">
+        {{ $t('RAMON.LEAD_PANEL.NEXT_ACTION.REMARCAR_HINT') }}
+      </p>
+      <div :class="RODAPE_JANELA">
+        <Button
+          sm
+          faded
+          slate
+          :label="$t('RAMON.MODAL.CANCEL')"
+          @click="remarcarAberto = false"
+        />
+        <Button
+          data-testid="remarcar-confirmar"
+          sm
+          :label="
+            horarioOcupado
+              ? $t('RAMON.TASKS.MEETING_CONFLICT_CONFIRM')
+              : $t('RAMON.LEAD_PANEL.NEXT_ACTION.REMARCAR')
+          "
+          :disabled="busy || !novoHorario"
+          @click="remarcar(Boolean(horarioOcupado))"
+        />
+      </div>
+    </Janela>
   </div>
 </template>

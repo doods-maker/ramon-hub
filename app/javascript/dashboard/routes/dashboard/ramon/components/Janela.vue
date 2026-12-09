@@ -18,13 +18,18 @@ const desempilhar = el => {
   pilha.splice(i, 1);
   if (!pilha.length) window.removeEventListener('keydown', pararEsc, true);
 };
+
+// Para atalhos de tela: "tem Janela aberta?" sem procurar dialog[open].
+export const haJanelaAberta = () => pilha.length > 0;
 </script>
 
 <script setup>
 // Janela do kit (Padrões Astryx, "Janela e ficha lateral"): <dialog> nativo
 // aberto com showModal(). O navegador dá a camada de cima, o fundo inerte e o
 // foco preso. Quem usa controla a vida da janela com v-if.
-// - Esc fecha só esta janela (emite `cancel`); as escutas de baixo não ouvem.
+// - Esc fecha só esta janela (emite `cancel`). Com uma Janela aberta, nenhum
+//   Esc chega a escutas, nem às de dentro dela; quem precisa do Esc usa o
+//   evento `cancel`.
 // - Clicar fora não fecha.
 // - Foco: vai para o título ao abrir (quem usa pode mudar no seu onMounted) e
 //   volta ao elemento de origem ao fechar.

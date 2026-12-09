@@ -102,6 +102,10 @@ export const JANELA =
 export const TITULO_JANELA = 'mb-3 text-base font-medium text-n-slate-12';
 // Rodapé da janela: secundário à esquerda do primário, alinhados à direita.
 export const RODAPE_JANELA = 'mt-4 flex justify-end gap-2';
+// Botão destrutivo da janela (GL-19): o ruby-9 do Button dá 3,9:1 com o
+// branco; o token do kit dá 5,4:1 (hover 6,5:1) nos dois temas.
+export const BOTAO_PERIGO =
+  '!bg-[rgb(var(--ramon-perigo-botao))] hover:enabled:!bg-[rgb(var(--ramon-perigo-botao-hover))] focus-visible:!bg-[rgb(var(--ramon-perigo-botao-hover))]';
 
 // ===== LiderHub (07/12/2026, prompt 5.7–5.9) =====
 // Escala de texto (tamanho/entrelinha). Peso (medium/semibold) quem usa escolhe,

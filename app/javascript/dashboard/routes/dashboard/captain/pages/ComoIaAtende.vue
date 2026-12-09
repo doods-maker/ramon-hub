@@ -6,10 +6,11 @@
 // Avisos de dependência (âmbar, do que está salvo) e o Histórico = Registro de ações filtrado no tipo ia.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
+import { useConfirmarSaida } from 'dashboard/routes/dashboard/ramon/composables/useConfirmarSaida';
 import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
 import {
   AVISO,
@@ -328,22 +329,11 @@ onMounted(() => {
   carregar();
 });
 onBeforeUnmount(() => window.removeEventListener('beforeunload', avisarSaida));
-// Sair com alteração não salva: o guard espera a resposta da janela do kit
-// (o vue-router aceita Promise). Indo ao Testar o não salvo fica guardado
-// (guardarTela): sem pergunta.
-const respostaSaida = ref(null);
-const responderSaida = sair => {
-  respostaSaida.value?.(sair);
-  respostaSaida.value = null;
-};
-onBeforeRouteLeave(() => {
-  if (indoTestar || !nMudancas.value) return true;
-  // Outra navegação com a janela aberta: a anterior fica onde está.
-  respostaSaida.value?.(false);
-  return new Promise(resolve => {
-    respostaSaida.value = resolve;
-  });
-});
+// Sair com alteração não salva pergunta na janela do kit. Indo ao Testar o
+// não salvo fica guardado (guardarTela): sem pergunta.
+const { perguntandoSaida, responderSaida } = useConfirmarSaida(
+  () => !indoTestar && nMudancas.value > 0
+);
 </script>
 
 <template>
@@ -650,7 +640,7 @@ onBeforeRouteLeave(() => {
       </main>
     </div>
     <ConfirmModal
-      v-if="respostaSaida"
+      v-if="perguntandoSaida"
       data-testid="sair-sem-salvar"
       :title="t(`${K}.SAIR_TITULO`)"
       :message="t(`${K}.SAIR`)"

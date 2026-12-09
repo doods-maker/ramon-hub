@@ -1,11 +1,11 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { onBeforeRouteLeave } from 'vue-router';
 import ReunioesAPI from 'dashboard/api/reunioes';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from '../ConfirmModal.vue';
+import { useConfirmarSaida } from '../../composables/useConfirmarSaida';
 import { CAMPO_GRANDE, CARTAO } from '../../helpers/ui';
 
 const props = defineProps({
@@ -126,21 +126,10 @@ const descartar = () => {
 
 onBeforeUnmount(limpar);
 
-// Sair da tela com gravação: o guard espera a resposta da janela do kit
-// (o vue-router aceita Promise).
-const respostaSaida = ref(null);
-const responderSaida = sair => {
-  respostaSaida.value?.(sair);
-  respostaSaida.value = null;
-};
-onBeforeRouteLeave(() => {
-  if (estado.value === 'parado') return true;
-  // Outra navegação com a janela aberta: a anterior fica onde está.
-  respostaSaida.value?.(false);
-  return new Promise(resolve => {
-    respostaSaida.value = resolve;
-  });
-});
+// Sair da tela com gravação pergunta na janela do kit.
+const { perguntandoSaida, responderSaida } = useConfirmarSaida(
+  () => estado.value !== 'parado'
+);
 </script>
 
 <template>
@@ -246,7 +235,7 @@ onBeforeRouteLeave(() => {
       @cancel="pedirDescarte = false"
     />
     <ConfirmModal
-      v-if="respostaSaida"
+      v-if="perguntandoSaida"
       data-testid="recorder-sair"
       :title="t('RAMON.REUNIOES.LEAVE_TITLE')"
       :message="

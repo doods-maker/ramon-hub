@@ -37,10 +37,37 @@ describe('ConfirmModal (janela nativa do kit)', () => {
     w.unmount();
   });
 
-  it('botão azul: o foco abre no confirmar', () => {
-    const w = montar({ confirmColor: 'blue' });
+  it('botão azul também abre em Cancelar (sai para o cliente, não volta)', () => {
+    const w = montar({
+      confirmColor: 'blue',
+      confirmLabel: 'Aprovar e agendar',
+    });
+    expect(document.activeElement).toBe(cancelar(w));
+    w.unmount();
+  });
+
+  it('focoNoConfirmar: só onde a ação volta, o Enter confirma', () => {
+    const w = montar({ confirmColor: 'blue', focoNoConfirmar: true });
     expect(document.activeElement).toBe(confirmar(w));
     w.unmount();
+  });
+
+  it('confirmar vermelho usa o vermelho do kit (contraste 4,5:1); azul não', () => {
+    const vermelho = montar();
+    expect(confirmar(vermelho).className).toContain('--ramon-perigo-botao');
+    vermelho.unmount();
+    const azul = montar({ confirmColor: 'blue' });
+    expect(confirmar(azul).className).not.toContain('--ramon-perigo-botao');
+    azul.unmount();
+  });
+
+  it('haJanelaAberta() lê a pilha', async () => {
+    const { haJanelaAberta } = await import('../Janela.vue');
+    expect(haJanelaAberta()).toBe(false);
+    const w = montar();
+    expect(haJanelaAberta()).toBe(true);
+    w.unmount();
+    expect(haJanelaAberta()).toBe(false);
   });
 
   it('Esc (cancel nativo) fecha só a janela: emite cancel', () => {
