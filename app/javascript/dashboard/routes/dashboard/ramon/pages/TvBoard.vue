@@ -11,14 +11,14 @@ import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useDadosTv } from '../composables/useDadosTv';
+import { pegarTokenTv } from '../helpers/linkTv';
 import { brlCompact } from '../helpers/currency';
 import { CARTAO } from '../helpers/ui';
 import Variacao from '../components/Variacao.vue';
 
 const props = defineProps({
-  // link só de leitura (a rota lê o token do fragmento #t=); falso = admin logado
+  // link só de leitura (/app/tv#t=<token>); falso = admin logado
   publica: { type: Boolean, default: false },
-  token: { type: String, default: '' },
 });
 
 // Kit em tamanho de TV: rótulo/sub/número maiores que os do hub.
@@ -32,9 +32,10 @@ const CARTAO_TV = `${CARTAO} !px-5 !py-4`;
 const { t } = useI18n();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
-const { data, hasError } = useDadosTv({
+// O "#t=" sai da barra ao abrir e o token fica no localStorage (F5 e TV religada).
+const { data, hasError, revogado } = useDadosTv({
   publica: props.publica,
-  token: props.token,
+  token: props.publica ? pegarTokenTv() : '',
 });
 const tv = computed(() => data.value?.tv || null);
 const month = computed(() => tv.value?.month || null);
@@ -95,7 +96,9 @@ const minutosSemAtualizar = computed(() =>
 const desatualizado = computed(
   () => minutosSemAtualizar.value >= DESATUALIZADO_MIN
 );
-const alerta = computed(() => desatualizado.value || semConexao.value);
+const alerta = computed(
+  () => revogado.value || desatualizado.value || semConexao.value
+);
 
 let clockTimer;
 onMounted(() => {
@@ -274,7 +277,10 @@ const funnelLine = computed(() => {
             class="size-[7px] rounded-full"
             :class="alerta ? 'bg-n-amber-9' : 'bg-n-teal-9'"
           />
-          <template v-if="semConexao">{{ t('RAMON.TV.SEM_CONEXAO') }}</template>
+          <template v-if="revogado">{{ t('RAMON.TV.REVOGADO') }}</template>
+          <template v-else-if="semConexao">
+            {{ t('RAMON.TV.SEM_CONEXAO') }}
+          </template>
           <template v-else-if="desatualizado">
             {{ t('RAMON.TV.STALE', { min: minutosSemAtualizar }) }}
           </template>

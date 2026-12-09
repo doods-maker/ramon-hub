@@ -299,31 +299,62 @@ describe('TvBoard.vue', () => {
     wrapper.unmount();
   });
 
-  describe('pelo link só de leitura (/tv/:token)', () => {
+  describe('pelo link só de leitura (/app/tv#t=<token>)', () => {
     let fetchSpy;
     beforeEach(() => {
       fetchSpy = vi.fn(() =>
-        Promise.resolve({ ok: true, json: () => Promise.resolve(payload()) })
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve(payload()),
+        })
       );
       vi.stubGlobal('fetch', fetchSpy);
+      localStorage.clear();
+      window.history.replaceState(null, '', '/app/tv');
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    const mountPublico = async (token = 'abc-_123') => {
+    const mountPublico = async () => {
       const wrapper = mount(TvBoard, {
-        props: { publica: true, token },
+        props: { publica: true },
         global: { mocks: { $t: k => k } },
       });
       await flushPromises();
       return wrapper;
     };
-
-    it('lê só o endpoint da TV, token no cabeçalho (nunca no caminho), sem cookie, sem o store e sem "Voltar ao hub"', async () => {
-      const wrapper = await mountPublico();
+    const pediuCom = token =>
       expect(fetchSpy).toHaveBeenCalledWith('/ramon_tv', {
         credentials: 'omit',
-        headers: { Accept: 'application/json', 'X-Tv-Token': 'abc-_123' },
+        headers: { Accept: 'application/json', 'X-Tv-Token': token },
       });
+
+    it('ao abrir, o #t= sai da barra e do histórico e o token vai para o localStorage', async () => {
+      window.history.replaceState(
+        { current: '/app/tv#t=abc-_123' },
+        '',
+        '/app/tv#t=abc-_123'
+      );
+      const wrapper = await mountPublico();
+      expect(window.location.hash).toBe('');
+      expect(window.location.href).not.toContain('abc-_123');
+      expect(JSON.stringify(window.history.state)).not.toContain('abc-_123');
+      expect(localStorage.getItem('ramon_tv_token')).toBe('abc-_123');
+      pediuCom('abc-_123');
+      wrapper.unmount();
+    });
+
+    it('F5 (ou TV religada) sem o #t=: usa o token guardado', async () => {
+      localStorage.setItem('ramon_tv_token', 'guardado-1');
+      const wrapper = await mountPublico();
+      pediuCom('guardado-1');
+      wrapper.unmount();
+    });
+
+    it('lê só o endpoint da TV, token no cabeçalho (nunca no caminho), sem cookie, sem o store e sem "Voltar ao hub"', async () => {
+      localStorage.setItem('ramon_tv_token', 'abc-_123');
+      const wrapper = await mountPublico();
+      pediuCom('abc-_123');
       expect(dispatchSpy).not.toHaveBeenCalled();
       expect(subscribers).toHaveLength(0);
       expect(wrapper.findAll('[data-testid="tv-race-row"]')).toHaveLength(2);
@@ -335,8 +366,8 @@ describe('TvBoard.vue', () => {
       wrapper.unmount();
     });
 
-    it('link sem token: nem pede, e mostra "Sem conexão com o hub"', async () => {
-      const wrapper = await mountPublico('');
+    it('sem #t= e sem token guardado: nem pede, e mostra "Sem conexão com o hub"', async () => {
+      const wrapper = await mountPublico();
       expect(fetchSpy).not.toHaveBeenCalled();
       expect(wrapper.find('[data-testid="tv-live"]').text()).toContain(
         'RAMON.TV.SEM_CONEXAO'
@@ -344,12 +375,39 @@ describe('TvBoard.vue', () => {
       wrapper.unmount();
     });
 
-    it('link revogado (404): "Sem conexão com o hub", sem tela vazia "ao vivo"', async () => {
-      fetchSpy.mockImplementation(() => Promise.resolve({ ok: false }));
+    it('link revogado (404): apaga o token guardado, some com os números e avisa para gerar outro', async () => {
+      vi.useFakeTimers();
+      localStorage.setItem('ramon_tv_token', 'velho');
+      fetchSpy.mockImplementation(() =>
+        Promise.resolve({ ok: false, status: 404 })
+      );
+      const wrapper = await mountPublico();
+      const selo = wrapper.find('[data-testid="tv-live"]');
+      expect(selo.text()).toContain('RAMON.TV.REVOGADO');
+      expect(selo.classes()).toContain('text-n-amber-11');
+      expect(localStorage.getItem('ramon_tv_token')).toBeNull();
+      expect(wrapper.find('[data-testid="tv-hero-value"]').exists()).toBe(
+        false
+      );
+      // não insiste com o token morto
+      fetchSpy.mockClear();
+      vi.advanceTimersByTime(60 * 1000);
+      await flushPromises();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      wrapper.unmount();
+      vi.useRealTimers();
+    });
+
+    it('queda do servidor (500) não apaga o token: "Sem conexão com o hub"', async () => {
+      localStorage.setItem('ramon_tv_token', 'bom');
+      fetchSpy.mockImplementation(() =>
+        Promise.resolve({ ok: false, status: 500 })
+      );
       const wrapper = await mountPublico();
       expect(wrapper.find('[data-testid="tv-live"]').text()).toContain(
         'RAMON.TV.SEM_CONEXAO'
       );
+      expect(localStorage.getItem('ramon_tv_token')).toBe('bom');
       wrapper.unmount();
     });
   });

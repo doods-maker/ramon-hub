@@ -1,4 +1,9 @@
-import { semTokenTv, tokenDoHash } from '../linkTv';
+import {
+  esquecerTokenTv,
+  pegarTokenTv,
+  semTokenTv,
+  tokenDoHash,
+} from '../linkTv';
 
 describe('linkTv', () => {
   it('lê o token do fragmento #t=', () => {
@@ -12,5 +17,16 @@ describe('linkTv', () => {
       'https://hub.test/app/tv'
     );
     expect(semTokenTv('/app/accounts/1/funil')).toBe('/app/accounts/1/funil');
+  });
+
+  it('pegarTokenTv: do #t= guarda e limpa a barra; sem #t= usa o guardado; esquecer apaga', () => {
+    localStorage.clear();
+    window.history.replaceState(null, '', '/app/tv?x=1#t=tok-1');
+    expect(pegarTokenTv()).toBe('tok-1');
+    expect(window.location.hash).toBe('');
+    expect(window.location.search).toBe('?x=1');
+    expect(pegarTokenTv()).toBe('tok-1'); // F5
+    esquecerTokenTv();
+    expect(pegarTokenTv()).toBe('');
   });
 });

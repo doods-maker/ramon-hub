@@ -2592,7 +2592,8 @@
       "STALE": "out of date for {min} min",
       "MONTH_APTOS": "Contracts this month",
       "MONTH_WON_SUB": "{value} won this month",
-      "TODAY_APTOS": "contracts"
+      "TODAY_APTOS": "contracts",
+      "REVOGADO": "TV link revoked — generate a new one in the hub"
     },
     "CABECALHO": {
       "ETAPA": {

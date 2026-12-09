@@ -2583,7 +2583,8 @@
       "STALE": "desatualizado há {min} min",
       "MONTH_APTOS": "Contratos do mês",
       "MONTH_WON_SUB": "{value} em ganhos no mês",
-      "TODAY_APTOS": "contratos"
+      "TODAY_APTOS": "contratos",
+      "REVOGADO": "Link da TV revogado — gere outro no hub"
     },
     "CABECALHO": {
       "ETAPA": {
