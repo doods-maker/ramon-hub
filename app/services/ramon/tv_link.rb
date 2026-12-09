@@ -1,7 +1,9 @@
 # Link só de leitura do Placar de TV (RS-22, decisão 2b do Eduardo, 09/12/2026): a TV abre o placar sem sessão de admin.
 # O token urlsafe de 32 bytes é a credencial e vale SÓ para Public::RamonTvController (os dados da TV); não é token de
-# usuário, então nenhuma outra rota o aceita. Na conta fica só o SHA-256 (custom_attributes, que não vão para o
-# frontend): o link aparece uma vez, ao gerar. Gerar de novo troca o token (o link antigo morre); revogar apaga.
+# usuário, então nenhuma outra rota o aceita. Ele vai no FRAGMENTO do link (/app/tv#t=…), que o navegador não manda
+# ao servidor, e volta no cabeçalho X-Tv-Token: nunca no caminho nem na query, para não cair em log (Rails, lograge,
+# Caddy). Na conta fica só o SHA-256 (custom_attributes, que não vão para o frontend): o link aparece uma vez, ao
+# gerar. Gerar de novo troca o token (o link antigo morre); revogar apaga.
 module Ramon::TvLink
   module_function
 
@@ -11,7 +13,7 @@ module Ramon::TvLink
   def gerar(account)
     token = SecureRandom.urlsafe_base64(32)
     gravar(account, DIGEST => digest(token), DESDE => Time.current.iso8601)
-    "#{ENV.fetch('FRONTEND_URL', '')}/app/tv/#{token}"
+    "#{ENV.fetch('FRONTEND_URL', '')}/app/tv#t=#{token}"
   end
 
   def revogar(account)

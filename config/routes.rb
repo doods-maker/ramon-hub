@@ -923,8 +923,9 @@ Rails.application.routes.draw do
   # Revisão pública de peça/roteiro: só ver e comentar (token = credencial). Nenhuma outra rota em /r/.
   get 'r/:token', to: 'public/ramon_revisao#show', as: :ramon_revisao
   post 'r/:token/comentar', to: 'public/ramon_revisao#comentar', as: :ramon_revisao_comentar
-  # Placar de TV pelo link só de leitura (token = credencial; só os dados da TV, só GET). A página é /app/tv/:token.
-  get 'ramon_tv/:token', to: 'public/ramon_tv#show', as: :ramon_tv_publica
+  # Placar de TV pelo link só de leitura (só os dados da TV, só GET). O token vem no cabeçalho X-Tv-Token, nunca no
+  # caminho (log); a página é /app/tv#t=<token>.
+  get 'ramon_tv', to: 'public/ramon_tv#show', as: :ramon_tv_publica
 
   # Painel do Cliente (cliente.ramonantonio.adv.br → Caddy redir / → /cliente).
   # Fora do namespace :public (força JSON) e fora de Portal:: (help center).

@@ -27,6 +27,11 @@ class Ramon::ExtratoVariavel
     pares.map { |user, papel| linha(user, papel) }
   end
 
+  # Quem conta contrato apto no mês (Closer e híbrido), no mesmo recorte de pessoas do extrato: a corrida da TV.
+  def quem_conta_aptos
+    pares.reject { |_user, papel| papel == Ramon::Papeis::SDR }.map(&:first)
+  end
+
   private
 
   def pares

@@ -97,6 +97,15 @@ const mesNome = computed(() => {
 const pctMeta = p =>
   Math.min(100, Math.round(((p.contagem || 0) / p.meta) * 100));
 const fatorBr = fator => Number(fator ?? 1).toLocaleString('pt-BR');
+// "12 × R$ 30,00" ou, com dois valores (até a meta e acima), "10 × R$ 8,00 + 2 × R$ 12,00"
+const somaMontada = unidades => {
+  const porValor = new Map();
+  unidades.forEach(u => {
+    const valor = Number(u.valor) || 0;
+    porValor.set(valor, (porValor.get(valor) || 0) + 1);
+  });
+  return [...porValor].map(([valor, n]) => `${n} × ${brl(valor)}`).join(' + ');
+};
 const conta = p => {
   const soma = p.unidades.reduce((acc, u) => acc + (Number(u.valor) || 0), 0);
   const bonus = bonusDe(p).length
@@ -109,7 +118,9 @@ const conta = p => {
     {
       chave: 'soma',
       op: '',
-      rotulo: t('RAMON.EXTRATO.CONTA_SOMA', { n: p.unidades.length }),
+      rotulo: p.unidades.length
+        ? t('RAMON.EXTRATO.CONTA_SOMA', { conta: somaMontada(p.unidades) })
+        : t('RAMON.EXTRATO.CONTA_SOMA_VAZIA'),
       valor: brl(soma),
     },
     {

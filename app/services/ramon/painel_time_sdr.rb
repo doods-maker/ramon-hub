@@ -10,14 +10,18 @@ class Ramon::PainelTimeSdr < Ramon::PainelTimeBase
       AND DATE(rc.created_at AT TIME ZONE 'UTC' AT TIME ZONE :zona) = DATE(leads.created_at AT TIME ZONE 'UTC' AT TIME ZONE :zona))
   SQL
 
-  # Regra única do "sem resposta": o KPI conta daqui e o Funil filtra daqui (sem_resposta=1, RS-29).
-  # Devolve [ids das conversas atrasadas, quantas esperam].
-  def self.sem_resposta(account, leads, agora = Time.current)
-    esperando = account.conversations.open.joins(:inbox)
-                       .where(inboxes: { auto_create_lead: true }, first_reply_created_at: nil)
-                       .where(id: leads.select(:conversation_id)).pluck(:id, :created_at)
-    atrasadas = esperando.select { |_id, desde| Ramon::HorarioComercial.minutos_entre(desde, agora, account) > LIMITE_SEM_RESPOSTA }
-    [atrasadas.map(&:first), esperando.size]
+  # Conversas abertas dos leads, em caixa de lead, ainda sem 1ª resposta.
+  def self.esperando(account, leads)
+    account.conversations.open.joins(:inbox).where(inboxes: { auto_create_lead: true }, first_reply_created_at: nil)
+           .where(id: leads.select(:conversation_id))
+  end
+
+  # Regra única do "sem resposta": as que esperam há +60 min comerciais. O KPI conta daqui e o Funil filtra daqui
+  # (sem_resposta=1, RS-29).
+  def self.ids_sem_resposta(account, leads, agora = Time.current)
+    esperando(account, leads).pluck(:id, :created_at).filter_map do |id, desde|
+      id if Ramon::HorarioComercial.minutos_entre(desde, agora, account) > LIMITE_SEM_RESPOSTA
+    end
   end
 
   def kpis
@@ -56,8 +60,8 @@ class Ramon::PainelTimeSdr < Ramon::PainelTimeBase
   # Agora (ignora o período): conversa aberta do lead, em caixa de lead, sem
   # 1ª resposta, esperando há mais de 60 minutos de horário comercial.
   def sem_resposta
-    atrasadas, esperando = self.class.sem_resposta(account, dos_sdrs)
-    { valor: atrasadas.size, num: atrasadas.size, den: esperando }
+    atrasadas = self.class.ids_sem_resposta(account, dos_sdrs).size
+    { valor: atrasadas, num: atrasadas, den: self.class.esperando(account, dos_sdrs).count }
   end
 
   # Coorte: leads qualificados criados no período; agendada = tem meeting_scheduled.

@@ -25,6 +25,7 @@ import {
   initializeChatwootEvents,
 } from 'dashboard/helper/scriptHelpers.js';
 import FluentIcon from 'shared/components/FluentIcon/DashboardIcon.vue';
+import { semTokenTv } from 'dashboard/routes/dashboard/ramon/helpers/linkTv';
 import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { domPurifyConfig } from 'shared/helpers/HTMLSanitizer.js';
 
@@ -49,6 +50,12 @@ app.use(store);
 app.use(pinia);
 app.use(router);
 
+// Ramon (RS-22): URL do evento sem o "#t=<token>" do link da TV.
+const semTokenNoEvento = event => {
+  if (event.request?.url) event.request.url = semTokenTv(event.request.url);
+  return event;
+};
+
 // [VITE] Disabled this, need to renable later
 if (window.errorLoggingConfig) {
   Sentry.init({
@@ -71,6 +78,16 @@ if (window.errorLoggingConfig) {
     ignoreErrors: [
       'ResizeObserver loop completed with undelivered notifications',
     ],
+    // Ramon (RS-22): o token do link da TV vive no fragmento "#t=…"; não vai ao Sentry.
+    beforeSend: semTokenNoEvento,
+    beforeSendTransaction: semTokenNoEvento,
+    beforeBreadcrumb: breadcrumb => {
+      ['from', 'to', 'url'].forEach(chave => {
+        if (breadcrumb.data?.[chave])
+          breadcrumb.data[chave] = semTokenTv(breadcrumb.data[chave]);
+      });
+      return breadcrumb;
+    },
   });
 }
 

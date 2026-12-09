@@ -25,6 +25,7 @@ import {
 } from '../helpers/ui';
 import { COR_STATUS, formatarKpi, statusKpi } from '../helpers/painelTime';
 import { hojeBr } from '../helpers/dataLocal';
+import { montarPeriodo } from '../helpers/periodoFiltro';
 
 defineOptions({ name: 'RamonPainelTime' });
 
@@ -122,24 +123,48 @@ const carregar = async () => {
   }
 };
 
-// RS-29: o número leva à lista. KPI acionável → Funil com a MESMA regra da
-// contagem (backend: Ramon::LeadRadar.painel_filters), da pessoa em foco.
-const diaDe = iso => String(iso).slice(0, 10);
+// RS-29: o número leva à lista. KPI acionável → Funil com a MESMA regra e as
+// MESMAS pessoas da contagem (backend: Ramon::LeadRadar.painel_filters): o time
+// inteiro ou a pessoa em foco, só pelo papel do cartão (SDR ou Closer).
+// '0' = ninguém (lista vazia), nunca o funil inteiro.
+const idsEmFoco = () => {
+  const grupo =
+    dados.value?.time && linha.value === dados.value.time
+      ? pessoas.value
+      : [linha.value];
+  return (
+    grupo
+      .map(p => p?.user?.id)
+      .filter(Boolean)
+      .join(',') || '0'
+  );
+};
 const FILTRO_KPI = {
-  sem_resposta: () => ({ semResposta: true }),
+  sem_resposta: () => ({ sdrIds: idsEmFoco(), semResposta: true }),
   vou_pensar_48h: () => ({
-    vouPensarSemRetorno: `${diaDe(dados.value.inicio)}..${diaDe(dados.value.fim)}`,
+    closerIds: idsEmFoco(),
+    vouPensarSemRetorno: montarPeriodo(dados.value.inicio, dados.value.fim),
   }),
 };
 const abrirFunil = chave => {
-  const dono = linha.value?.user?.id;
   router.push(accountScopedRoute('ramon_funil'));
   store.dispatch('leads/setFilters', {
     ...EMPTY_FILTERS,
-    agentId: dono ? String(dono) : null,
     ...FILTRO_KPI[chave](),
   });
 };
+
+// Tema 7.10: todo número diz de quando ("hoje", "esta semana", "dezembro").
+// O "sem resposta" é contado agora e já diz isso no rótulo.
+const rotuloPeriodo = computed(() => {
+  if (['hoje', 'semana'].includes(periodo.value))
+    return t(`RAMON.PAINEL_TIME.PERIODO_ROTULO.${periodo.value}`);
+  if (!dados.value?.inicio) return '';
+  return new Date(dados.value.inicio).toLocaleDateString('pt-BR', {
+    month: 'long',
+    timeZone: 'America/Sao_Paulo',
+  });
+});
 
 const trocarPapel = valor => {
   papel.value = valor;
@@ -171,16 +196,34 @@ const cartoes = computed(() =>
     titulo: bloco.titulo,
     itens: bloco.kpis.map(chave => {
       const kpi = linha.value?.kpis?.[chave];
+      const anterior = linha.value?.anterior?.kpis?.[chave];
       const status = statusDe(chave, kpi);
-      return {
+      const item = {
         chave,
         valor: valorDe(chave, kpi),
         atual: kpi?.valor ?? null,
-        anterior: linha.value?.anterior?.kpis?.[chave]?.valor ?? null,
+        anterior: anterior?.valor ?? null,
         meta: metas.value[chave] ?? {},
         alvo: alvoTexto(chave),
         detalhe: detalhe(kpi),
+        periodo: chave === 'sem_resposta' ? '' : rotuloPeriodo.value,
         status,
+      };
+      // "Vou pensar": o número é a contagem da lista do Funil; a taxa vai de apoio.
+      if (chave !== 'vou_pensar_48h' || kpi?.sem_retorno == null) return item;
+      return {
+        ...item,
+        valor: formatarKpi(kpi.sem_retorno, 'n'),
+        atual: kpi.sem_retorno,
+        anterior: anterior?.sem_retorno ?? null,
+        meta: { unidade: 'n', sentido: 'max' },
+        detalhe: kpi.den
+          ? t('RAMON.PAINEL_TIME.TAXA_RETOMADA', {
+              taxa: formatarKpi(kpi.valor, '%'),
+              num: kpi.num,
+              den: kpi.den,
+            })
+          : '',
       };
     }),
   }))
@@ -421,7 +464,7 @@ onMounted(carregar);
                   ? `relative w-full text-left hover:border-n-strong ${FOCO_ANEL}`
                   : '',
               ]"
-              class="!px-3.5"
+              class="!px-3"
               @click="FILTRO_KPI[item.chave] && abrirFunil(item.chave)"
             >
               <span
@@ -432,8 +475,15 @@ onMounted(carregar);
               <span v-if="FILTRO_KPI[item.chave]" class="sr-only">
                 {{ t('RAMON.PAINEL_TIME.ABRIR_NO_FUNIL') }}
               </span>
-              <span class="block text-xs text-n-slate-11">
+              <span class="block pe-4 text-xs text-n-slate-11">
                 {{ t(`RAMON.PAINEL_TIME.KPI.${item.chave}`) }}
+                <span
+                  v-if="item.periodo"
+                  data-testid="painel-kpi-periodo"
+                  class="text-n-slate-10"
+                >
+                  {{ `· ${item.periodo}` }}
+                </span>
               </span>
               <span
                 data-testid="painel-kpi-valor"

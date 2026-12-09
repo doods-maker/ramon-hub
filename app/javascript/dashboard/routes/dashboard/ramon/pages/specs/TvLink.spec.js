@@ -5,6 +5,9 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k) }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
 vi.mock('shared/helpers/clipboard', () => ({ copyTextToClipboard: vi.fn() }));
 const api = vi.hoisted(() => ({
   get: vi.fn(),
@@ -30,7 +33,7 @@ describe('TvLink.vue (link só de leitura da TV, RS-22)', () => {
     api.get.mockResolvedValue({ data: { desde: null } });
     api.gerar.mockResolvedValue({
       data: {
-        url: 'https://hub.test/app/tv/abc',
+        url: 'https://hub.test/app/tv#t=abc',
         desde: '2026-12-09T10:00:00Z',
       },
     });
@@ -46,7 +49,7 @@ describe('TvLink.vue (link só de leitura da TV, RS-22)', () => {
     await flushPromises();
     expect(api.gerar).toHaveBeenCalled();
     expect(wrapper.find('[data-testid="tv-link-url"]').element.value).toBe(
-      'https://hub.test/app/tv/abc'
+      'https://hub.test/app/tv#t=abc'
     );
   });
 

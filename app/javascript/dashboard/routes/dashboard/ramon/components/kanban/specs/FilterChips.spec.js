@@ -105,9 +105,13 @@ describe('FilterChips', () => {
 
   it('mostra chip removível pros atalhos do Painel do time (RS-29)', async () => {
     const wrapper = mountChips({
+      sdrIds: '3',
       semResposta: true,
       vouPensarSemRetorno: '2026-12-01..2027-01-01',
     });
+    expect(wrapper.find('[data-testid="filter-chip-sdrIds"]').text()).toContain(
+      'Eduardo'
+    );
     expect(
       wrapper.find('[data-testid="filter-chip-semResposta"]').exists()
     ).toBe(true);
@@ -121,6 +125,12 @@ describe('FilterChips', () => {
     expect(wrapper.emitted().update[0][0]).toEqual({
       vouPensarSemRetorno: null,
     });
+    // período malformado não vira chip (o backend o ignora)
+    expect(
+      mountChips({ vouPensarSemRetorno: '2026-12-01' })
+        .find('[data-testid="filter-chip-vouPensarSemRetorno"]')
+        .exists()
+    ).toBe(false);
   });
 
   it('mostra chip removível pros atalhos dos KPIs do Centro', async () => {

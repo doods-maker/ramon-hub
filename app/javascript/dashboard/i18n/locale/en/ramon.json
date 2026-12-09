@@ -737,7 +737,9 @@
         "CLEAR": "Clear",
         "TOGGLE": "Filters",
         "SEM_RESPOSTA": "No reply for 1h+",
-        "VOU_PENSAR_SEM_RETORNO": "\"Will think\" with no follow-up in 48h"
+        "VOU_PENSAR_SEM_RETORNO": "\"Will think\" with no follow-up in 48h",
+        "SDR": "SDR",
+        "CLOSER": "Closer"
       },
       "VIEWS": {
         "SAVE": "Save view",
@@ -2586,8 +2588,11 @@
       "NEXT": "Next appointment",
       "NEXT_EMPTY": "Nothing scheduled.",
       "TICKER_NOW": "Now:",
-      "TICKER": "{closer} closed {lead} — {value} · {benefit}",
-      "STALE": "out of date for {min} min"
+      "TICKER": "{closer} closed {lead} · {benefit}",
+      "STALE": "out of date for {min} min",
+      "MONTH_APTOS": "Contracts this month",
+      "MONTH_WON_SUB": "{value} won this month",
+      "TODAY_APTOS": "contracts"
     },
     "CABECALHO": {
       "ETAPA": {
@@ -2775,7 +2780,7 @@
         "nao_qualificada": "\"Not qualified\" meetings",
         "conversao": "Closing (qualified meeting → contract)",
         "assinado_na_reuniao": "Signed during the meeting",
-        "vou_pensar_48h": "\"Will think it over\" followed up in 48h",
+        "vou_pensar_48h": "\"Will think\" with no follow-up in 48h",
         "docs_7d": "Documents complete in 7 days",
         "cancelamento_7d": "Cancelled within 7 days",
         "painel": "Client portal delivered",
@@ -2823,7 +2828,12 @@
       "VAZIO_AGENTE": "You are not in the {papel} team.",
       "LOAD_ERROR": "Could not load the dashboard.",
       "RETRY": "Try again",
-      "ABRIR_NO_FUNIL": "Open these leads in the Funnel"
+      "ABRIR_NO_FUNIL": "Open these leads in the Funnel",
+      "PERIODO_ROTULO": {
+        "hoje": "today",
+        "semana": "this week"
+      },
+      "TAXA_RETOMADA": "followed up {taxa} · {num} of {den}"
     },
     "EXTRATO": {
       "TITLE": "Variable pay statement",
@@ -2915,7 +2925,8 @@
       "TOTAL_MES": "Month total · {mes}",
       "DE_META": "{n} of {meta} · {oque}",
       "CONTAGEM_N": "{n} · {oque}",
-      "CONTA_SOMA": "Sum of the units ({n})"
+      "CONTA_SOMA": "Sum of the units ({conta})",
+      "CONTA_SOMA_VAZIA": "Sum of the units"
     },
     "CONFERENCIA": {
       "TITLE": "Phase review",

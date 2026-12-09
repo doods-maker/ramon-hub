@@ -151,11 +151,17 @@ const TV = {
       { name: 'Assinatura', count: 2 },
     ],
     month: {
+      aptos: 8,
       won_value: 312000,
       won_count: 8,
       goal: 400000,
       business_days_left: 6,
-      today: { won_count: 2, new_count: 9, avg_first_response_minutes: 18.4 },
+      today: {
+        aptos: 2,
+        won_count: 2,
+        new_count: 9,
+        avg_first_response_minutes: 18.4,
+      },
     },
     by_thesis: [
       {
@@ -228,7 +234,6 @@ const TV = {
     last_won: {
       lead_iniciais: 'Z. L.',
       closer_name: 'Camila',
-      value: 39800,
       benefit: 'Aposentadoria por invalidez',
     },
   },

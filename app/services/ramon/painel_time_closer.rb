@@ -116,11 +116,13 @@ class Ramon::PainelTimeCloser < Ramon::PainelTimeBase
     taxa(ganhos.where(PAINEL_SQL).count, ganhos.count)
   end
 
-  # Cada marca "vou pensar" do período, retomada em até 48h (RETOMADA_SQL).
+  # Cada marca "vou pensar" do período, retomada em até 48h (RETOMADA_SQL). sem_retorno = leads da lista do Funil
+  # (o número grande do cartão; a taxa vai de apoio).
   def vou_pensar_48h
     marcas = atividades('vou_pensar').where(created_at: periodo, lead_id: dos_closers.select(:id))
     retomadas = marcas.where(RETOMADA_SQL)
-    taxa(retomadas.count, marcas.where(created_at: ...48.hours.ago).or(retomadas).count)
+    sem_retorno = self.class.vou_pensar_sem_retorno(account, periodo).where(lead_id: dos_closers.select(:id)).distinct.count(:lead_id)
+    taxa(retomadas.count, marcas.where(created_at: ...48.hours.ago).or(retomadas).count).merge(sem_retorno: sem_retorno)
   end
 
   def dia(momento)

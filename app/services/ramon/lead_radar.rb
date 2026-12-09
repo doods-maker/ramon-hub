@@ -51,16 +51,33 @@ module Ramon::LeadRadar
     painel_filters(account, leads, params)
   end
 
-  # Clique num KPI do Painel do time (RS-29) → Funil com a mesma regra do KPI (Ramon::PainelTimeSdr/Closer).
-  # vou_pensar_sem_retorno = "AAAA-MM-DD..AAAA-MM-DD", o período do painel (fim exclusivo), em SP.
+  # Clique num KPI do Painel do time (RS-29) → Funil com a mesma regra e as mesmas pessoas do KPI
+  # (Ramon::PainelTimeSdr/Closer): sdr_ids/closer_ids = quem o cartão soma, só pelo papel em foco.
   def painel_filters(account, leads, params)
-    leads = leads.where(conversation_id: Ramon::PainelTimeSdr.sem_resposta(account, leads.reorder(nil)).first) if params[:sem_resposta].present?
-    return leads if params[:vou_pensar_sem_retorno].blank?
+    leads = leads.where(sdr_id: ids_do_parametro(params[:sdr_ids])) if params[:sdr_ids].present?
+    leads = leads.where(closer_id: ids_do_parametro(params[:closer_ids])) if params[:closer_ids].present?
+    leads = leads.where(conversation_id: Ramon::PainelTimeSdr.ids_sem_resposta(account, leads.reorder(nil))) if params[:sem_resposta].present?
+    periodo = periodo_do_parametro(params[:vou_pensar_sem_retorno])
+    return leads unless periodo
 
-    de, ate = params[:vou_pensar_sem_retorno].to_s.split('..').map { |dia| Date.parse(dia).in_time_zone(TIME_ZONE) }
-    leads.where(id: Ramon::PainelTimeCloser.vou_pensar_sem_retorno(account, de...ate).select(:lead_id))
-  rescue ArgumentError # data inválida: lista vazia, não a lista toda
-    leads.none
+    leads.where(id: Ramon::PainelTimeCloser.vou_pensar_sem_retorno(account, periodo).select(:lead_id))
+  end
+
+  # "11,12" → [11, 12]; nada válido → [] (lista vazia, nunca a de todo mundo).
+  def ids_do_parametro(valor)
+    valor.to_s.split(',').map(&:to_i).select(&:positive?)
+  end
+
+  # "AAAA-MM-DD..AAAA-MM-DD" (fim exclusivo, dias de SP) → Range de Time; data única, malformada ou fim antes do
+  # início → nil (sem filtro, nunca intervalo sem fim). Par do helpers/periodoFiltro.js do front.
+  def periodo_do_parametro(valor)
+    casou = valor.to_s.match(/\A(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})\z/)
+    return unless casou
+
+    de, ate = casou.captures.map { |dia| Date.iso8601(dia).in_time_zone(TIME_ZONE) }
+    de...ate if de < ate
+  rescue Date::Error
+    nil
   end
 
   # Data do fechamento = won_at/lost_at (o Lead grava ao entrar na etapa

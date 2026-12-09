@@ -229,6 +229,7 @@ describe('Extrato.vue (duas grades)', () => {
       'total',
     ]);
     expect(linhas[0].text()).toContain('8,00'); // soma das unidades
+    expect(linhas[0].text()).toContain('1 × R$'); // a soma montada, como no mockup
     expect(linhas[1].text()).toContain('0,8');
     expect(linhas[2].text()).toContain('12,80');
     expect(linhas[5].text()).toContain('16,70');

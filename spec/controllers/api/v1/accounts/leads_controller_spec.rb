@@ -593,7 +593,23 @@ RSpec.describe 'Leads API', type: :request do
         retomado = marcar.call('Retomado', 3.days.ago)
         create(:lead_task, account: account, lead: retomado, kind: 'follow_up', due_at: Time.current, created_at: 2.days.ago)
         expect(leads_with(vou_pensar_sem_retorno: '2026-10-01..2026-11-01')).to eq([parado.id])
-        expect(leads_with(vou_pensar_sem_retorno: 'lixo')).to eq([])
+        # data única, malformada ou invertida = sem filtro (nunca intervalo sem fim)
+        todos = account.leads.pluck(:id)
+        %w[lixo 2026-10-01 2026-10-01.. 2026-13-01..2026-11-01 2026-11-01..2026-10-01].each do |valor|
+          expect(leads_with(vou_pensar_sem_retorno: valor)).to match_array(todos), valor
+        end
+      end
+
+      it 'filtra pelo papel em foco: sdr_ids só olha o SDR e closer_ids só o Closer', :aggregate_failures do
+        ana = create(:user, account: account, role: :agent)
+        bia = create(:user, account: account, role: :agent)
+        de_ana = account.leads.create!(name: 'SDR Ana', lead_stage: novo, sdr: ana)
+        ana_closer = account.leads.create!(name: 'Closer Ana', lead_stage: novo, closer: ana)
+        de_bia = account.leads.create!(name: 'SDR Bia', lead_stage: novo, sdr: bia)
+        expect(leads_with(sdr_ids: ana.id.to_s)).to eq([de_ana.id])
+        expect(leads_with(sdr_ids: "#{ana.id},#{bia.id}")).to contain_exactly(de_ana.id, de_bia.id)
+        expect(leads_with(closer_ids: ana.id.to_s)).to eq([ana_closer.id])
+        expect(leads_with(sdr_ids: 'abc')).to eq([])
       end
     end
 

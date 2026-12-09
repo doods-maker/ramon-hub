@@ -92,9 +92,11 @@ describe('PainelTime.vue', () => {
 
     await cartao().trigger('click');
     expect(push).toHaveBeenCalledWith({ name: 'ramon_funil' });
+    // time: só os SDRs que o cartão soma, e só como SDR
     expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
       agentId: null,
       stalled: false,
+      sdrIds: '11,12',
       semResposta: true,
     });
 
@@ -103,15 +105,16 @@ describe('PainelTime.vue', () => {
       .trigger('click');
     await cartao().trigger('click');
     expect(dispatch).toHaveBeenLastCalledWith('leads/setFilters', {
-      agentId: '12',
+      agentId: null,
       stalled: false,
+      sdrIds: '12',
       semResposta: true,
     });
   });
 
-  it('Closer: "vou pensar" abre o Funil com os sem retorno do período do painel', async () => {
+  it('Closer: "vou pensar" mostra a contagem da lista (taxa de apoio) e abre o Funil com os sem retorno do período', async () => {
     const closer = linha(null, null, 71);
-    closer.kpis = { vou_pensar_48h: kpi(50, 1, 2) };
+    closer.kpis = { vou_pensar_48h: { ...kpi(50, 1, 2), sem_retorno: 3 } };
     const wrapper = await montar(
       resposta({
         papel: 'closer',
@@ -122,12 +125,18 @@ describe('PainelTime.vue', () => {
     );
     await wrapper.find('[data-testid="painel-papel-closer"]').trigger('click');
     await flushPromises();
-    await wrapper
-      .find('[data-testid="painel-kpi-vou_pensar_48h"]')
-      .trigger('click');
+    const cartao = wrapper.find('[data-testid="painel-kpi-vou_pensar_48h"]');
+    expect(cartao.find('[data-testid="painel-kpi-valor"]').text()).toBe('3');
+    expect(cartao.text()).toContain('RAMON.PAINEL_TIME.TAXA_RETOMADA 50% 1 2');
+    // tema 7.10: o período ao lado do rótulo
+    expect(cartao.find('[data-testid="painel-kpi-periodo"]').text()).toContain(
+      'dezembro'
+    );
+    await cartao.trigger('click');
     expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
       agentId: null,
       stalled: false,
+      closerIds: '11,12',
       vouPensarSemRetorno: '2026-12-01..2027-01-01',
     });
   });

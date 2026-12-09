@@ -363,7 +363,8 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
       expect(tv['next_meeting']).to include('lead_iniciais' => Ramon::TvMetrics.iniciais(won.name), 'user_name' => closer.name)
       expect(Time.zone.parse(tv['next_meeting']['at'])).to be_within(1.minute).of(meeting.due_at)
       expect(tv['last_won']).to include('lead_iniciais' => Ramon::TvMetrics.iniciais(won.name), 'closer_name' => closer.name,
-                                        'value' => 30_000.0, 'benefit' => thesis.name)
+                                        'benefit' => thesis.name)
+      expect(tv['last_won']).not_to have_key('value') # letreiro sem valor
       expect(tv.to_json).not_to include(won.name)
     end
 
@@ -375,8 +376,11 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
 
   # RS-23 (decisão 8a): a corrida conta contratos aptos por Closer, a mesma conta do Extrato, não R$ ganho.
   describe 'corrida da TV' do
+    let(:time_closer) { create(:team, account: account, name: 'closer') }
     let(:camila) { create(:user, account: account, role: :agent, name: 'Camila Teste') }
     let(:bruno) { create(:user, account: account, role: :agent, name: 'Bruno Teste') }
+
+    before { [camila, bruno].each { |pessoa| create(:team_member, team: time_closer, user: pessoa) } }
 
     def apto(closer, quando: Time.current, value: 1000)
       create(:lead, account: account, lead_stage: active_stage, closer: closer, value: value).tap do |lead|
@@ -384,16 +388,27 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
       end
     end
 
-    it 'ordena por aptos do mês, não pelo valor, e ignora apto de outro mês', :aggregate_failures do
+    it 'ordena por aptos do mês, não pelo valor, e ignora apto de outro mês e quem está fora do Extrato', :aggregate_failures do
       apto(camila, value: 90_000)
       2.times { apto(bruno) }
       apto(camila, quando: 2.months.ago)
+      3.times { apto(create(:user, account: account, role: :agent, name: 'Fora do Time')) }
       get url, headers: admin.create_new_auth_token, as: :json
       expect(response.parsed_body['tv']['race']).to eq([{ 'name' => 'Bruno Teste', 'aptos' => 2 }, { 'name' => 'Camila Teste', 'aptos' => 1 }])
     end
 
+    it 'o número grande é contratos do mês (aptos) e o de hoje também; o R$ fica de apoio', :aggregate_failures do
+      apto(camila)
+      apto(bruno, quando: 2.months.ago)
+      get url, headers: admin.create_new_auth_token, as: :json
+      month = response.parsed_body['tv']['month']
+      expect(month['aptos']).to eq(1)
+      expect(month['today']['aptos']).to eq(1)
+      expect(month).to have_key('won_value')
+      expect(month['prev']).to have_key('aptos')
+    end
+
     it 'bate com a contagem do Extrato da mesma pessoa' do
-      create(:team_member, team: create(:team, account: account, name: 'closer'), user: bruno)
       2.times { apto(bruno) }
       get url, headers: admin.create_new_auth_token, as: :json
       mes = Time.current.in_time_zone('America/Sao_Paulo').to_date.beginning_of_month

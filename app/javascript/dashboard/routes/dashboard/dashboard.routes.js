@@ -10,6 +10,7 @@ import helpcenterRoutes from './helpcenter/helpcenter.routes';
 import campaignsRoutes from './campaigns/campaigns.routes';
 import { routes as captainRoutes } from './captain/captain.routes';
 import { routes as ramonRoutes } from './ramon/ramon.routes';
+import { tokenDoHash } from './ramon/helpers/linkTv';
 import AppContainer from './Dashboard.vue';
 import Suspended from './suspended/Index.vue';
 import NoAccounts from './noAccounts/Index.vue';
@@ -54,11 +55,12 @@ export default {
     },
     {
       // Mesmo placar pelo link só de leitura (RS-22): sem login nem sessão de admin na TV.
-      // O token só abre os dados da TV (Public::RamonTvController); o admin gera/revoga em Resultados → TV.
-      path: frontendURL('tv/:token'),
+      // O token vem no fragmento (/app/tv#t=…), que não vai ao servidor nem ao log, e só abre
+      // os dados da TV (Public::RamonTvController); o admin gera/revoga em Resultados → TV.
+      path: frontendURL('tv'),
       name: 'ramon_tv_publica',
       meta: { publica: true },
-      props: true,
+      props: route => ({ publica: true, token: tokenDoHash(route.hash) }),
       component: () => import('./ramon/pages/TvBoard.vue'),
     },
     {

@@ -4,6 +4,7 @@
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import RamonTvLinkAPI from 'dashboard/api/ramonTvLink';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -15,6 +16,7 @@ import { AVISO, CAMPO, CARTAO, ESQUELETO, ROTULO, TOM } from '../helpers/ui';
 defineOptions({ name: 'RamonTvLink' });
 
 const { t } = useI18n();
+const { accountScopedRoute } = useAccount();
 const carregando = ref(true);
 const erroCarga = ref(false);
 const desde = ref(null);
@@ -95,7 +97,7 @@ onMounted(carregar);
       >
         <template #actions>
           <router-link
-            :to="{ name: 'ramon_tv' }"
+            :to="accountScopedRoute('ramon_tv')"
             data-testid="tv-link-abrir"
             class="text-[13px] font-medium text-n-blue-11 underline"
           >

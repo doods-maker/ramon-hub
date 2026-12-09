@@ -87,6 +87,7 @@ describe('leads filters', () => {
     const state = {
       filters: {
         ...EMPTY_FILTERS,
+        sdrIds: '11,12',
         semResposta: true,
         vouPensarSemRetorno: '2026-12-01..2027-01-01',
       },
@@ -94,6 +95,7 @@ describe('leads filters', () => {
     await actions.get({ commit, state });
     expect(axios.get).toHaveBeenLastCalledWith(expect.any(String), {
       params: {
+        sdr_ids: '11,12',
         sem_resposta: true,
         vou_pensar_sem_retorno: '2026-12-01..2027-01-01',
       },

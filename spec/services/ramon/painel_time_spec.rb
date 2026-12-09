@@ -146,7 +146,7 @@ RSpec.describe Ramon::PainelTime do
       marca(lead, 'vou_pensar', agora - 3.days)
       marca(lead, 'vou_pensar', agora - 1.hour) # ainda no prazo, sem retomada: fora
 
-      expect(kpis('closer')[:vou_pensar_48h]).to eq(valor: 66.7, num: 2, den: 3)
+      expect(kpis('closer')[:vou_pensar_48h]).to eq(valor: 66.7, num: 2, den: 3, sem_retorno: 1)
     end
   end
 
