@@ -4,6 +4,7 @@
 // conversa) e os minutos de cada caixa de lead. Só o admin entra (rota e backend); os minutos gravam na caixa.
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { PERIODOS } from '../helpers/periodos';
 import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -28,13 +29,13 @@ import {
   SEGMENTADO_ATIVO,
   SEGMENTADO_BOTAO,
   TEXTO_DESTAQUE,
+  TEXTO_ERRO,
   TITULO,
   TOM,
 } from '../helpers/ui';
 
 defineOptions({ name: 'RamonSla' });
 
-const PERIODOS = ['hoje', 'semana', 'mes', 'mes_passado'];
 const TIPOS = ['primeiro', 'proxima'];
 
 const { t } = useI18n();
@@ -84,9 +85,11 @@ const filtrar = tipo => {
 };
 
 const valor = texto => (String(texto).trim() === '' ? null : Number(texto));
+// Inteiro de 1 ao teto (240, Ramon::Cadencia::SLA_TETO_MINUTOS, a mesma validação da caixa); vazio = padrão.
+const teto = computed(() => dados.value?.padrao?.teto ?? 240);
 const invalido = texto => {
   const n = valor(texto);
-  return n !== null && !(Number.isInteger(n) && n > 0);
+  return n !== null && !(Number.isInteger(n) && n > 0 && n <= teto.value);
 };
 const mudadas = computed(() =>
   (dados.value?.caixas ?? []).filter(c => {
@@ -101,27 +104,31 @@ const temInvalido = computed(() =>
     m => invalido(m.primeiro) || invalido(m.proxima)
   )
 );
+// Uma gravação por caixa mudada; a que falhar volta ao valor salvo (recarrega) e é nomeada no aviso.
 const salvando = ref(false);
 const salvar = async () => {
   salvando.value = true;
-  try {
-    await Promise.all(
-      mudadas.value.map(c =>
-        store.dispatch('inboxes/updateInbox', {
-          id: c.id,
-          formData: false,
-          first_response_sla_minutes: valor(minutos.value[c.id].primeiro),
-          next_response_sla_minutes: valor(minutos.value[c.id].proxima),
-        })
-      )
-    );
-    useAlert(t('RAMON.SLA.SALVO'));
-    await carregar();
-  } catch {
-    useAlert(t('RAMON.SLA.ERRO_SALVAR'));
-  } finally {
-    salvando.value = false;
-  }
+  const caixas = mudadas.value;
+  const resultados = await Promise.allSettled(
+    caixas.map(c =>
+      store.dispatch('inboxes/updateInbox', {
+        id: c.id,
+        formData: false,
+        first_response_sla_minutes: valor(minutos.value[c.id].primeiro),
+        next_response_sla_minutes: valor(minutos.value[c.id].proxima),
+      })
+    )
+  );
+  const falharam = caixas
+    .filter((_, i) => resultados[i].status === 'rejected')
+    .map(c => c.nome);
+  useAlert(
+    falharam.length
+      ? t('RAMON.SLA.ERRO_SALVAR', { caixas: falharam.join(', ') })
+      : t('RAMON.SLA.SALVO')
+  );
+  await carregar();
+  salvando.value = false;
 };
 
 watch(periodo, carregar);
@@ -152,7 +159,7 @@ onMounted(carregar);
           :aria-pressed="periodo === p ? 'true' : 'false'"
           @click="periodo = p"
         >
-          {{ t(`RAMON.PAINEL_TIME.PERIODO.${p}`) }}
+          {{ t(`RAMON.PERIODO.${p}`) }}
         </button>
       </div>
 
@@ -166,9 +173,14 @@ onMounted(carregar);
       <div
         v-if="!dados && carregando"
         aria-busy="true"
-        class="grid gap-3 sm:grid-cols-2"
+        data-testid="sla-carregando"
+        class="flex flex-col gap-5"
       >
-        <span v-for="n in 2" :key="n" class="h-28" :class="ESQUELETO" />
+        <div class="grid gap-3 sm:grid-cols-2">
+          <span v-for="n in 2" :key="n" class="h-28" :class="ESQUELETO" />
+        </div>
+        <span class="h-40" :class="ESQUELETO" />
+        <span class="h-32" :class="ESQUELETO" />
       </div>
 
       <template v-if="dados">
@@ -233,23 +245,70 @@ onMounted(carregar);
               {{ t(`RAMON.SLA.TIPO.${filtro}`) }}
               <span class="i-lucide-x size-3" />
             </button>
+            <span
+              v-if="dados.total_estourados > dados.estourados.length"
+              data-testid="sla-mostrando"
+              class="ms-auto font-mono text-xs tabular-nums text-n-slate-10"
+            >
+              {{
+                t('RAMON.SLA.MOSTRANDO', {
+                  n: dados.estourados.length,
+                  total: dados.total_estourados,
+                })
+              }}
+            </span>
           </div>
           <div :class="[CARTAO, carregando && RECARREGANDO]" class="!p-0">
             <EstadoVazio
-              v-if="!estourados.length"
+              v-if="!estourados.length && filtro"
               data-testid="sla-vazio"
-              :icone="filtro ? 'i-lucide-search' : 'i-lucide-circle-check'"
-              :titulo="t(filtro ? 'RAMON.SLA.VAZIO_FILTRO' : 'RAMON.SLA.VAZIO')"
-              :texto="t('RAMON.SLA.VAZIO_TEXTO')"
+              icone="i-lucide-search"
+              :titulo="
+                t('RAMON.SLA.VAZIO_FILTRO', {
+                  tipo: t(`RAMON.SLA.TIPO.${filtro}`),
+                })
+              "
+              :texto="t('RAMON.SLA.VAZIO_FILTRO_TEXTO')"
             >
               <Button
-                v-if="filtro"
                 slate
                 outline
                 xs
                 class="mt-3"
                 :label="t('RAMON.SLA.LIMPAR_FILTRO')"
                 @click="filtro = null"
+              />
+            </EstadoVazio>
+            <EstadoVazio
+              v-else-if="!estourados.length && !dados.caixas.length"
+              data-testid="sla-vazio"
+              icone="i-lucide-inbox"
+              :titulo="t('RAMON.SLA.SEM_CAIXA')"
+              :texto="t('RAMON.SLA.SEM_CAIXA_TEXTO')"
+            >
+              <router-link
+                :to="{ name: 'settings_inbox_list' }"
+                class="mt-3 text-[13px]"
+                :class="LINK"
+              >
+                {{ t('RAMON.SLA.LIGAR_CRIAR_LEAD') }}
+              </router-link>
+            </EstadoVazio>
+            <EstadoVazio
+              v-else-if="!estourados.length"
+              data-testid="sla-vazio"
+              icone="i-lucide-circle-check"
+              :titulo="t('RAMON.SLA.VAZIO')"
+              :texto="t('RAMON.SLA.VAZIO_TEXTO')"
+            >
+              <Button
+                v-if="periodo !== 'mes_passado'"
+                slate
+                outline
+                xs
+                class="mt-3"
+                :label="t('RAMON.SLA.VER_MES_PASSADO')"
+                @click="periodo = 'mes_passado'"
               />
             </EstadoVazio>
             <div v-else class="overflow-x-auto">
@@ -332,7 +391,15 @@ onMounted(carregar);
               icone="i-lucide-inbox"
               :titulo="t('RAMON.SLA.SEM_CAIXA')"
               :texto="t('RAMON.SLA.SEM_CAIXA_TEXTO')"
-            />
+            >
+              <router-link
+                :to="{ name: 'settings_inbox_list' }"
+                class="mt-3 text-[13px]"
+                :class="LINK"
+              >
+                {{ t('RAMON.SLA.LIGAR_CRIAR_LEAD') }}
+              </router-link>
+            </EstadoVazio>
             <table v-else class="w-full text-[13px]">
               <thead>
                 <tr>
@@ -364,6 +431,7 @@ onMounted(carregar);
                       type="number"
                       inputmode="numeric"
                       min="1"
+                      :max="teto"
                       step="1"
                       :placeholder="String(dados.padrao[tipo])"
                       :aria-label="
@@ -382,12 +450,8 @@ onMounted(carregar);
                 </tr>
               </tbody>
             </table>
-            <p
-              v-if="temInvalido"
-              role="alert"
-              class="m-0 text-xs text-[rgb(var(--ramon-perigo-texto))]"
-            >
-              {{ t('RAMON.SLA.MINUTOS_INVALIDOS') }}
+            <p v-if="temInvalido" role="alert" :class="TEXTO_ERRO">
+              {{ t('RAMON.SLA.MINUTOS_INVALIDOS', { teto }) }}
             </p>
             <div v-if="dados.caixas.length" class="flex justify-end">
               <Button

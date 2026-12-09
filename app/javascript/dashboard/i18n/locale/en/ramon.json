@@ -2784,12 +2784,6 @@
         "sdr": "SDR",
         "closer": "Closer"
       },
-      "PERIODO": {
-        "hoje": "Today",
-        "semana": "Week",
-        "mes": "This month",
-        "mes_passado": "Last month"
-      },
       "TIME_TODO": "Whole team",
       "BLOCO": {
         "META": "Monthly target",
@@ -3574,6 +3568,12 @@
         "DISABLED": "Disabled"
       }
     },
+    "PERIODO": {
+      "hoje": "Today",
+      "semana": "Week",
+      "mes": "This month",
+      "mes_passado": "Last month"
+    },
     "SLA": {
       "TITLE": "SLA",
       "SUBTITLE": "First contact and next reply on time, per inbox",
@@ -3591,7 +3591,7 @@
       "ESTOURADOS": "Over the SLA in the period",
       "LIMPAR_FILTRO": "Clear filter",
       "VAZIO": "No conversation over the SLA",
-      "VAZIO_FILTRO": "Nothing over the SLA of this type",
+      "VAZIO_FILTRO": "Nothing over the SLA for {tipo} in the period",
       "VAZIO_TEXTO": "Every lead was answered within its inbox's minutes in this period.",
       "COLUNA": {
         "LEAD": "Lead",
@@ -3605,14 +3605,18 @@
       "ESPERANDO": "Still waiting",
       "MIN": "{n} min",
       "MINUTOS": "Minutes per inbox",
-      "MINUTOS_AJUDA": "Empty field uses the default: {primeiro} min for the first contact and {proxima} min for the next reply. Only business hours count for the next reply (7am to 9pm).",
+      "MINUTOS_AJUDA": "Empty field uses the default: {primeiro} min for the first contact and {proxima} min for the next reply. Only business hours count (Monday to Friday, 7am to 9pm).",
       "SEM_CAIXA": "No lead inbox",
       "SEM_CAIXA_TEXTO": "Turn on \"Create lead\" in an inbox to measure its SLA.",
       "CAMPO": "{tipo} minutes, {caixa}",
-      "MINUTOS_INVALIDOS": "Use whole minutes above zero, or leave it empty for the default.",
+      "MINUTOS_INVALIDOS": "Use whole minutes from 1 to {teto}, or leave it empty for the default.",
       "SALVAR": "Save minutes",
       "SALVO": "Minutes saved",
-      "ERRO_SALVAR": "Couldn't save the minutes. Try again."
+      "ERRO_SALVAR": "Couldn't save the minutes of: {caixas}. They went back to the saved value.",
+      "VAZIO_FILTRO_TEXTO": "The other type's overruns show up without the filter.",
+      "LIGAR_CRIAR_LEAD": "Turn on \"Create lead\" in the inboxes",
+      "VER_MES_PASSADO": "See last month",
+      "MOSTRANDO": "Showing {n} of {total}"
     },
     "VARIACAO": {
       "PONTOS": "{n} pp",

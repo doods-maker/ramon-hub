@@ -151,7 +151,8 @@ const SECOES = [
         abas: [
           aba('ramon_painel_time', 'PAINEL_TIME'),
           aba('ramon_extrato', 'EXTRATO'),
-          // Nosso SLA (GL-17): substitui o SLA nativo do plano pago. O cartão "SLA" de Configurações aponta para cá.
+          // Nosso SLA (GL-17): substitui o SLA nativo do plano pago. Quando a página Configurações (PR #448) entrar, o
+          // cartão "SLA" dela aponta para esta rota e o SLA nativo sai do menu.
           aba('ramon_sla', 'SLA', { adminOnly: true }),
           aba('ramon_relatorios', 'RELATORIOS', { adminOnly: true }),
           aba('ramon_bi_escritorio', 'BI_ESCRITORIO', { adminOnly: true }),

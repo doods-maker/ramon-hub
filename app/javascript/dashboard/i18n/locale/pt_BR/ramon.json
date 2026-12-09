@@ -2784,12 +2784,6 @@
         "sdr": "SDR",
         "closer": "Closer"
       },
-      "PERIODO": {
-        "hoje": "Hoje",
-        "semana": "Semana",
-        "mes": "Este mês",
-        "mes_passado": "Mês passado"
-      },
       "TIME_TODO": "Time todo",
       "BLOCO": {
         "META": "Meta do mês",
@@ -3574,6 +3568,12 @@
         "DISABLED": "Desativado"
       }
     },
+    "PERIODO": {
+      "hoje": "Hoje",
+      "semana": "Semana",
+      "mes": "Este mês",
+      "mes_passado": "Mês passado"
+    },
     "SLA": {
       "TITLE": "SLA",
       "SUBTITLE": "1º contato e próxima resposta no prazo, por caixa",
@@ -3591,7 +3591,7 @@
       "ESTOURADOS": "Estourados no período",
       "LIMPAR_FILTRO": "Limpar filtro",
       "VAZIO": "Nenhuma conversa estourou o prazo",
-      "VAZIO_FILTRO": "Nenhum estouro deste tipo",
+      "VAZIO_FILTRO": "Nenhum estouro de {tipo} no período",
       "VAZIO_TEXTO": "Todo lead foi respondido dentro dos minutos da caixa neste período.",
       "COLUNA": {
         "LEAD": "Lead",
@@ -3605,14 +3605,18 @@
       "ESPERANDO": "Ainda esperando",
       "MIN": "{n} min",
       "MINUTOS": "Minutos por caixa",
-      "MINUTOS_AJUDA": "Campo vazio usa o padrão: {primeiro} min no 1º contato e {proxima} min na próxima resposta. Na próxima resposta só contam os minutos do expediente (7h às 21h).",
+      "MINUTOS_AJUDA": "Campo vazio usa o padrão: {primeiro} min no 1º contato e {proxima} min na próxima resposta. Só contam os minutos do expediente (segunda a sexta, das 7h às 21h).",
       "SEM_CAIXA": "Nenhuma caixa de lead",
       "SEM_CAIXA_TEXTO": "Ligue \"Criar lead\" numa caixa para medir o SLA dela.",
       "CAMPO": "Minutos de {tipo}, {caixa}",
-      "MINUTOS_INVALIDOS": "Use minutos inteiros acima de zero, ou deixe vazio para o padrão.",
+      "MINUTOS_INVALIDOS": "Use minutos inteiros de 1 a {teto}, ou deixe vazio para o padrão.",
       "SALVAR": "Salvar minutos",
       "SALVO": "Minutos salvos",
-      "ERRO_SALVAR": "Não deu para salvar os minutos. Tente de novo."
+      "ERRO_SALVAR": "Não salvou os minutos de: {caixas}. Os valores voltaram ao que estava salvo.",
+      "VAZIO_FILTRO_TEXTO": "Os estouros do outro tipo aparecem sem o filtro.",
+      "LIGAR_CRIAR_LEAD": "Ligar \"Criar lead\" nas caixas",
+      "VER_MES_PASSADO": "Ver o mês passado",
+      "MOSTRANDO": "Mostrando {n} de {total}"
     },
     "VARIACAO": {
       "PONTOS": "{n} p.p.",

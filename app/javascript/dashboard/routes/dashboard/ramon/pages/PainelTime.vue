@@ -4,6 +4,7 @@
 // pessoa; SDR/Closer veem só os próprios números (o backend filtra).
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { PERIODOS } from '../helpers/periodos';
 import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -31,7 +32,6 @@ import { montarPeriodo } from '../helpers/periodoFiltro';
 defineOptions({ name: 'RamonPainelTime' });
 
 const PAPEIS = ['sdr', 'closer'];
-const PERIODOS = ['hoje', 'semana', 'mes', 'mes_passado'];
 // Blocos de cartões por papel (ordem do mockup aprovado 06/10).
 const BLOCOS = {
   sdr: [
@@ -339,7 +339,7 @@ onMounted(carregar);
             :class="segmento(periodo === p)"
             @click="periodo = p"
           >
-            {{ t(`RAMON.PAINEL_TIME.PERIODO.${p}`) }}
+            {{ t(`RAMON.PERIODO.${p}`) }}
           </button>
         </div>
         <div

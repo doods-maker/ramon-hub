@@ -30,15 +30,16 @@ RSpec.describe Ramon::SlaRelatorio do
   end
 
   describe '1º contato' do
-    it 'conta no prazo quem foi respondido em até N min; conversa só com a IA (pendente, sem resposta) fica fora', :aggregate_failures do
+    it 'conta no prazo quem foi respondido em até N min de expediente; conversa só com a IA (pendente) fica fora', :aggregate_failures do
       conversa(sp.parse('2026-12-02 10:00'), apos: 2)
       conversa(sp.parse('2026-12-03 10:00'), apos: 20)
       conversa(sp.parse('2026-12-04 10:00'), status: :pending)
+      conversa(sp.parse('2026-12-04 20:58'), apos: 2 + (58 * 60) + 1) # sexta 20h58 → segunda 07h01: 3 min, no prazo
       conversa(sp.parse('2026-11-05 10:00'), apos: 1)
       conversa(sp.parse('2026-11-20 10:00'), apos: 30) # depois do corte do anterior: não conta
 
       primeiro = relatorio[:primeiro]
-      expect(primeiro).to include(no_prazo: 1, total: 2, pct: 50.0)
+      expect(primeiro).to include(no_prazo: 2, total: 3, pct: 66.7)
       expect(primeiro[:anterior]).to include(no_prazo: 1, total: 1, pct: 100.0)
     end
   end
@@ -47,7 +48,7 @@ RSpec.describe Ramon::SlaRelatorio do
     it 'mede as esperas em minutos de expediente contra o SLA da caixa; quem ainda espera também conta', :aggregate_failures do
       espera(sp.parse('2026-12-02 10:00'), 10)
       espera(sp.parse('2026-12-03 10:00'), 45)
-      espera(sp.parse('2026-12-04 20:50'), 620) # 20h50 → 07h10: 20 min de expediente, no prazo
+      espera(sp.parse('2026-12-03 20:50'), 620) # quinta 20h50 → sexta 07h10: 20 min de expediente, no prazo
       conversa(sp.parse('2026-12-08 09:00'), apos: 1).update_columns(waiting_since: sp.parse('2026-12-09 10:00')) # rubocop:disable Rails/SkipsModelValidations
       outra = create(:inbox, account: account, auto_create_lead: false)
       espera(sp.parse('2026-12-05 10:00'), 300, conversation: create(:conversation, account: account, inbox: outra))
@@ -73,6 +74,7 @@ RSpec.describe Ramon::SlaRelatorio do
     espera(sp.parse('2026-12-04 10:00'), 75)
 
     estourados = relatorio[:estourados]
+    expect(relatorio[:total_estourados]).to eq(2)
     expect(estourados.pluck(:tipo)).to eq(%w[proxima primeiro])
     expect(estourados.first).to include(caixa: 'Comercial', passou: 45, quem: 'Ana Atendente', esperando: false)
     expect(estourados.last).to include(tipo: 'primeiro', conversa: lenta.display_id, lead: 'Maria Fictícia', passou: 15, quem: 'Ana Atendente')
@@ -83,6 +85,6 @@ RSpec.describe Ramon::SlaRelatorio do
     create(:inbox, account: account, auto_create_lead: false)
 
     expect(relatorio[:caixas]).to eq([{ id: caixa.id, nome: 'Comercial', primeiro: 10, proxima: 45 }])
-    expect(relatorio[:padrao]).to eq(primeiro: 5, proxima: 30)
+    expect(relatorio[:padrao]).to eq(primeiro: 5, proxima: 30, teto: 240)
   end
 end

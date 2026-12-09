@@ -1,14 +1,12 @@
 # SLA de 1ª resposta (mapa comercial 23/07; playbook operacional §2): agendado
 # pelo RamonLeadListener quando a conversa nasce em inbox de lead. No fire, só
 # apita se a conversa seguir aberta e sem primeira resposta.
+# Minutos contados no expediente (Ramon::Expediente: seg–sex, 07h–21h; o relógio volta a correr na abertura seguinte).
 # 1º disparo (N min): sino do SDR do lead (sem SDR → gestores) + ntfy.
 # Escalada (60 min da criação, "nunca > 1h"): sino dos gestores.
 class Ramon::FirstResponseSlaJob < ApplicationJob
   queue_as :low
 
-  TIME_ZONE = 'America/Sao_Paulo'.freeze
-  # Horas cheias em que os avisos ao time saem (07h00–20h59). O aviso da janela do WhatsApp usa o mesmo.
-  EXPEDIENTE = (7..20)
   ESCALADA = 60.minutes
 
   def perform(conversation_id, escalada = false) # rubocop:disable Style/OptionalBooleanParameter
@@ -19,7 +17,7 @@ class Ramon::FirstResponseSlaJob < ApplicationJob
     return if lead.blank?
 
     schedule_escalation(conversation) unless escalada
-    avisar(lead, conversation, escalada) if business_hours?
+    avisar(lead, conversation, escalada) if Ramon::Expediente.no_expediente? # calendário: Ramon::Expediente
   end
 
   private
@@ -45,13 +43,7 @@ class Ramon::FirstResponseSlaJob < ApplicationJob
   end
 
   def schedule_escalation(conversation)
-    at = conversation.created_at + ESCALADA
+    at = Ramon::Expediente.prazo_no_expediente(conversation.created_at, ESCALADA.in_minutes)
     self.class.set(wait_until: at).perform_later(conversation.id, true) if at.future?
-  end
-
-  # Só alerta entre 07–21 do escritório: fora disso ninguém responde mesmo —
-  # a manhã seguinte é coberta pelo /bom-dia.
-  def business_hours?
-    EXPEDIENTE.cover?(Time.current.in_time_zone(TIME_ZONE).hour)
   end
 end

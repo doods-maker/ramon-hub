@@ -234,6 +234,9 @@ export const ITEM_PERIGO = `${ITEM_BASE} text-[rgb(var(--ramon-perigo-texto))]`;
 export const BOTAO_MAIS = `grid size-6 place-items-center rounded-full border border-n-weak bg-n-surface-2 text-n-slate-11 hover:border-n-strong hover:text-n-slate-12 ${FOCO_ANEL}`;
 // Campo com erro de validação: o contorno vira perigo.
 export const ERRO_CAMPO = '!outline-[rgb(var(--ramon-perigo-texto))]';
+// Texto que diz o que corrigir num campo com erro (vai junto da borda ERRO_CAMPO: erro nunca só pela cor).
+export const TEXTO_ERRO =
+  'm-0 text-xs leading-4 text-[rgb(var(--ramon-perigo-texto))]';
 // Rótulo de formulário do painel lateral: 12/500, 6 acima do controle.
 export const ROTULO_CAMPO =
   'flex flex-col gap-1.5 text-xs font-medium text-n-slate-11';

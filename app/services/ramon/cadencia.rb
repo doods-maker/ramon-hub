@@ -9,7 +9,7 @@ module Ramon::Cadencia
 
   # Variante SQL — filtra um escopo de leads pelos parados. `agora` vai como bind (e não NOW()) para
   # o relógio dos fluxos e o travel_to dos specs valerem; o bind fica do lado da coluna timestamp
-  # (bind menos interval o PG tentaria ler como interval — ver sla_breached_count).
+  # (bind menos interval o PG tentaria ler como interval).
   def parados(leads, agora = Time.current)
     leads.joins(:lead_stage)
          .where.not(lead_stages: { stalled_after_days: nil })
@@ -28,6 +28,8 @@ module Ramon::Cadencia
 
   # Meta do SDR (playbook operacional §2): 1ª resposta em até 5 min.
   SLA_PADRAO_MINUTOS = '5'.freeze
+  # Teto dos minutos de SLA da caixa (1º contato e próxima resposta; validação do Inbox e campo da tela SLA).
+  SLA_TETO_MINUTOS = 240
 
   def sla_minutes(inbox)
     inbox.first_response_sla_minutes || sla_padrao
@@ -37,11 +39,6 @@ module Ramon::Cadencia
     ENV.fetch('RAMON_SLA_FIRST_RESPONSE_MINUTES', SLA_PADRAO_MINUTOS).to_i
   end
 
-  # Interpolação segura: só o inteiro do env entra na string.
-  def sla_threshold_sql
-    "COALESCE(inboxes.first_response_sla_minutes, #{sla_padrao})"
-  end
-
   # Conversas que contam pro SLA: nascidas em inbox de lead dentro do período.
   def sla_conversations(account, range)
     account.conversations.joins(:inbox)
@@ -49,20 +46,18 @@ module Ramon::Cadencia
            .where(conversations: { created_at: range })
   end
 
-  # Estourou = respondida além de N min, OU ainda aberta com a equipe, sem resposta, criada há mais de N.
-  # N por conversa: SLA da própria inbox, com fallback no env (COALESCE por linha). Conversa sem resposta que
-  # não está aberta (a IA atendendo, resolvida) não estoura: ninguém da equipe estava devendo (CV-04).
-  # Epoch em vez de aritmética de interval: o bind de Time entrava como literal de tipo desconhecido e o PG
-  # tentava resolvê-lo como interval; dentro do COALESCE ele vira timestamp, como a coluna.
+  # Estourou = mais de N minutos de expediente (Ramon::Expediente: seg–sex, 07h–21h) entre a criação e a 1ª resposta
+  # — ou agora, se segue aberta com a equipe e sem resposta. N = SLA da própria inbox, senão o env. Conversa sem
+  # resposta que não está aberta (a IA atendendo, resolvida) não estoura: ninguém da equipe estava devendo (CV-04).
+  # Em Ruby (não SQL) porque o calendário não cabe numa conta de epoch; o volume é o de um dia/mês de leads.
   def sla_estourados(scope, agora = Time.current)
-    scope.where(<<~SQL.squish, agora)
-      EXTRACT(EPOCH FROM (COALESCE(conversations.first_reply_created_at, ?) - conversations.created_at)) / 60.0 > (#{sla_threshold_sql})
-      AND (conversations.first_reply_created_at IS NOT NULL OR conversations.status = #{Conversation.statuses[:open]})
-    SQL
+    sla_cobradas(scope).includes(:inbox).select do |c|
+      Ramon::Expediente.minutos_no_expediente(c.created_at, c.first_reply_created_at || agora) > sla_minutes(c.inbox)
+    end
   end
 
   def sla_breached_count(scope)
-    sla_estourados(scope).count
+    sla_estourados(scope).size
   end
 
   # As que contam no % do 1º contato: respondidas, ou ainda abertas com a equipe (mesmo corte do estouro).
@@ -70,10 +65,14 @@ module Ramon::Cadencia
     scope.where.not(first_reply_created_at: nil).or(scope.where(status: :open))
   end
 
-  # ---- SLA da próxima resposta (por inbox, fallback no env) -------------------
+  # ---- SLA da próxima resposta (por inbox, fallback no env; minutos de Ramon::Expediente) ----
 
   # Playbook operacional §2: "lead sem resposta humana, nunca > 1h"; o aviso sai antes, aos N min.
   PROXIMA_PADRAO_MINUTOS = '30'.freeze
+  # Escalada aos gestores: 60 min, ou o SLA da caixa + 15 se a caixa der mais que 45 — sempre depois do aviso a
+  # quem atende, nunca pulada (o teto de 240 do SLA da caixa limita a espera).
+  ESCALADA_MINUTOS = 60
+  FOLGA_ESCALADA = 15
 
   def proxima_minutes(inbox)
     inbox.next_response_sla_minutes || proxima_padrao
@@ -83,13 +82,33 @@ module Ramon::Cadencia
     ENV.fetch('RAMON_SLA_NEXT_RESPONSE_MINUTES', PROXIMA_PADRAO_MINUTOS).to_i
   end
 
-  # Vigia a próxima resposta: caixa de lead, conversa com a equipe (aberta; pendente = a IA responde) e já
-  # respondida uma vez (antes disso é o SLA da 1ª resposta).
-  def vigia_proxima?(conversation)
-    conversation.open? && conversation.first_reply_created_at.present? && conversation.inbox.auto_create_lead?
+  def proxima_escalada_minutes(inbox)
+    [ESCALADA_MINUTOS, proxima_minutes(inbox) + FOLGA_ESCALADA].max
   end
 
-  # Resposta humana: a regra de Message#human_response? em SQL (IA, bot, automação e campanha não contam).
+  # Mensagem do cliente que abre a vigia: caixa de lead, conversa com a equipe (aberta; pendente = a IA responde), já
+  # respondida uma vez (antes disso é o SLA da 1ª resposta) e 1ª do cliente desde a última resposta humana — as
+  # seguintes da mesma espera já têm o job da primeira, então não agendam outro.
+  def abre_vigia?(message)
+    conversation = message.conversation
+    conversation.open? && conversation.first_reply_created_at.present? && conversation.inbox.auto_create_lead? && abre_espera?(message)
+  end
+
+  # A IA passou a conversa para a equipe com o cliente falando por último: a espera conta do handoff.
+  def vigia_no_handoff?(conversation)
+    return false unless conversation.open? && conversation.inbox.auto_create_lead?
+
+    conversation.messages.where(private: false, message_type: %i[incoming outgoing]).reorder(id: :desc).first&.incoming? || false
+  end
+
+  # O cliente segue esperando a equipe desde `desde`: conversa aberta de caixa de lead, sem resposta humana depois.
+  def esperando_desde?(conversation, desde)
+    conversation.open? && conversation.inbox.auto_create_lead? &&
+      !respostas_humanas(conversation).exists?(['messages.created_at >= ?', desde])
+  end
+
+  # Resposta humana: a regra de Message#human_response? em SQL (IA, bot, automação e campanha não contam). As duas
+  # versões são conferidas lado a lado no spec (cadencia_resposta_humana_spec.rb) — mudar uma é mudar a outra.
   def respostas_humanas(conversation)
     conversation.messages.outgoing.where(private: false)
                 .where("messages.sender_type = 'User' OR (messages.content_attributes ->> 'external_echo') IS NOT NULL")
@@ -97,48 +116,8 @@ module Ramon::Cadencia
                 .where("(messages.additional_attributes ->> 'campaign_id') IS NULL")
   end
 
-  # A mensagem abriu a espera de agora: é a 1ª do cliente depois da última resposta humana (e nenhuma veio
-  # depois dela). As seguintes da mesma espera não reabrem o prazo.
   def abre_espera?(message)
     ultima = respostas_humanas(message.conversation).maximum(:id) || 0
     message.conversation.messages.incoming.where('messages.id > ?', ultima).minimum(:id) == message.id
-  end
-
-  # ---- Expediente dos avisos ao time (Ramon::FirstResponseSlaJob::EXPEDIENTE: 07h00–20h59 de SP, todo dia) --
-
-  def no_expediente?(momento)
-    Ramon::FirstResponseSlaJob::EXPEDIENTE.cover?(momento.in_time_zone(Ramon::FirstResponseSlaJob::TIME_ZONE).hour)
-  end
-
-  # `inicio` + `minutos` contados só dentro do expediente (o que sobra da noite passa para as 07h).
-  def prazo_no_expediente(inicio, minutos)
-    momento = inicio.in_time_zone(Ramon::FirstResponseSlaJob::TIME_ZONE)
-    restante = minutos * 60.0
-    loop do
-      abre, fecha = janela_do_expediente(momento.to_date)
-      momento = [momento, abre].max
-      livre = fecha - momento
-      return momento + restante if restante < livre
-
-      restante -= [livre, 0].max
-      momento = janela_do_expediente(momento.to_date + 1).first
-    end
-  end
-
-  # Minutos (Float) de [inicio, fim] que caem no expediente.
-  def minutos_no_expediente(inicio, fim)
-    return 0.0 if fim <= inicio
-
-    zona = Ramon::FirstResponseSlaJob::TIME_ZONE
-    (inicio.in_time_zone(zona).to_date..fim.in_time_zone(zona).to_date).sum do |dia|
-      abre, fecha = janela_do_expediente(dia)
-      [[fecha, fim].min - [abre, inicio].max, 0].max / 60.0
-    end
-  end
-
-  def janela_do_expediente(dia)
-    zona = ActiveSupport::TimeZone[Ramon::FirstResponseSlaJob::TIME_ZONE]
-    horas = Ramon::FirstResponseSlaJob::EXPEDIENTE
-    [zona.local(dia.year, dia.month, dia.day, horas.first), zona.local(dia.year, dia.month, dia.day, horas.last + 1)]
   end
 end

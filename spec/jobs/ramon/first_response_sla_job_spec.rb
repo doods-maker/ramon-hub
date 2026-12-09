@@ -57,6 +57,15 @@ RSpec.describe Ramon::FirstResponseSlaJob do
     expect(Ramon::NtfyPushJob).not_to have_received(:perform_now)
   end
 
+  # 25/07/2026 é sábado: fora do expediente (seg–sex), mesmo às 10h
+  it 'no fim de semana é no-op' do
+    travel_to Time.zone.parse('2026-07-25 13:00:00 UTC') do
+      described_class.perform_now(conversation.id)
+    end
+
+    expect(Ramon::NtfyPushJob).not_to have_received(:perform_now)
+  end
+
   describe 'sino (papéis)' do
     let(:sdr) { create(:user, account: account, role: :agent) }
     let!(:gestor) { create(:user, account: account, role: :administrator) }

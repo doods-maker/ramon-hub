@@ -4,7 +4,7 @@
 # (Ramon::ExtratoVariavel) — o realizado é a mesma contagem que paga.
 # `user` presente = só a linha dela (agente), sem o agregado do time.
 class Ramon::PainelTime
-  TIME_ZONE = Ramon::ExtratoVariavel::TIME_ZONE
+  TIME_ZONE = Ramon::Periodo::TIME_ZONE
   PERIODOS = Ramon::Periodo::TODOS
   # Contados agora, sem período: não têm anterior.
   AO_VIVO = %i[sem_resposta].freeze
@@ -82,12 +82,11 @@ class Ramon::PainelTime
 
   # Mês da meta: o passado em "mes_passado"; senão o corrente (hoje/semana também).
   def mes
-    (periodo == 'mes_passado' ? agora.to_date.prev_month : agora.to_date).beginning_of_month
+    intervalo_do_mes.begin.to_date
   end
 
   def intervalo_do_mes
-    inicio = ActiveSupport::TimeZone[TIME_ZONE].local(mes.year, mes.month, 1)
-    inicio...(inicio + 1.month)
+    @intervalo_do_mes ||= Ramon::Periodo.intervalo(periodo == 'mes_passado' ? 'mes_passado' : 'mes', agora)
   end
 
   def intervalo

@@ -4,7 +4,7 @@
 module Ramon::Periodo
   module_function
 
-  TIME_ZONE = 'America/Sao_Paulo'.freeze
+  TIME_ZONE = Ramon::Expediente::TIME_ZONE
   TODOS = %w[hoje semana mes mes_passado].freeze
   PASSO = { 'hoje' => 1.day, 'semana' => 1.week }.freeze
 

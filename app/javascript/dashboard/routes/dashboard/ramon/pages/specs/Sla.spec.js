@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import Sla from '../Sla.vue';
 import RamonSlaAPI from 'dashboard/api/ramonSla';
+import { useAlert } from 'dashboard/composables';
 
 const t = (key, params) =>
   params ? `${key} ${Object.values(params).join(' ')}` : key;
@@ -14,7 +15,7 @@ vi.mock('dashboard/api/ramonSla', () => ({ default: { get: vi.fn() } }));
 
 const RouterLink = {
   props: ['to'],
-  template: '<a :data-conversa="to.params.conversation_id"><slot /></a>',
+  template: '<a :data-conversa="to.params?.conversation_id"><slot /></a>',
 };
 
 const resposta = () => ({
@@ -46,8 +47,9 @@ const resposta = () => ({
         esperando: false,
       },
     ],
+    total_estourados: 2,
     caixas: [{ id: 7, nome: 'Comercial', primeiro: null, proxima: 45 }],
-    padrao: { primeiro: 5, proxima: 30 },
+    padrao: { primeiro: 5, proxima: 30, teto: 240 },
   },
 });
 
@@ -106,15 +108,71 @@ describe('Sla.vue', () => {
     });
   });
 
-  it('minuto inválido não salva e diz o que corrigir', async () => {
-    const wrapper = await montar();
+  it.each(['0', '241'])(
+    'minuto %s não salva e diz o que corrigir',
+    async minutos => {
+      const wrapper = await montar();
 
-    await wrapper.find('[data-testid="sla-minutos-7-primeiro"]').setValue('0');
+      await wrapper
+        .find('[data-testid="sla-minutos-7-primeiro"]')
+        .setValue(minutos);
 
-    expect(
-      wrapper.find('[data-testid="sla-salvar"]').attributes('disabled')
-    ).toBeDefined();
-    expect(wrapper.text()).toContain('RAMON.SLA.MINUTOS_INVALIDOS');
+      expect(
+        wrapper.find('[data-testid="sla-salvar"]').attributes('disabled')
+      ).toBeDefined();
+      expect(wrapper.text()).toContain('RAMON.SLA.MINUTOS_INVALIDOS 240');
+    }
+  );
+
+  it('caixa que falha ao salvar é nomeada no aviso e a tela recarrega', async () => {
+    const dados = resposta();
+    dados.data.caixas.push({ id: 8, nome: 'Bravo', primeiro: 5, proxima: 30 });
+    const wrapper = await montar(dados);
+    dispatch.mockImplementation((_, { id }) =>
+      id === 8 ? Promise.reject(new Error('x')) : Promise.resolve()
+    );
+
+    await wrapper.find('[data-testid="sla-minutos-7-primeiro"]').setValue('10');
+    await wrapper.find('[data-testid="sla-minutos-8-primeiro"]').setValue('20');
+    await wrapper.find('[data-testid="sla-salvar"]').trigger('click');
+    await flushPromises();
+
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(useAlert).toHaveBeenCalledWith('RAMON.SLA.ERRO_SALVAR Bravo');
+    expect(RamonSlaAPI.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('com mais estourados que a lista mostra, diz "Mostrando N de total"', async () => {
+    const dados = resposta();
+    dados.data.total_estourados = 140;
+    const wrapper = await montar(dados);
+
+    expect(wrapper.find('[data-testid="sla-mostrando"]').text()).toBe(
+      'RAMON.SLA.MOSTRANDO 2 140'
+    );
+  });
+
+  it('filtro sem estouro diz de qual tipo, sem dizer que todo lead foi respondido', async () => {
+    const dados = resposta();
+    dados.data.estourados = dados.data.estourados.filter(
+      e => e.tipo === 'primeiro'
+    );
+    const wrapper = await montar(dados);
+
+    await wrapper.find('[data-testid="sla-cartao-proxima"]').trigger('click');
+
+    const vazio = wrapper.find('[data-testid="sla-vazio"]');
+    expect(vazio.text()).toContain(
+      'RAMON.SLA.VAZIO_FILTRO RAMON.SLA.TIPO.proxima'
+    );
+    expect(vazio.text()).not.toContain('RAMON.SLA.VAZIO_TEXTO');
+  });
+
+  it('enquanto carrega mostra o esqueleto da tela', () => {
+    RamonSlaAPI.get.mockReturnValue(new Promise(() => {}));
+    const wrapper = mount(Sla, { global: { stubs: { RouterLink } } });
+
+    expect(wrapper.find('[data-testid="sla-carregando"]').exists()).toBe(true);
   });
 
   it('falha ao carregar mostra o aviso com "Tentar de novo", nunca o vazio', async () => {
