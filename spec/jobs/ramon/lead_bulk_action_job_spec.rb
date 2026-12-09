@@ -27,6 +27,12 @@ RSpec.describe Ramon::LeadBulkActionJob do
     expect(lead_b.reload.sdr_id).to eq(user.id)
   end
 
+  it 'assigns the Closer in bulk' do
+    run('ids' => [lead_a.id, lead_b.id], 'fields' => { 'closer_id' => user.id })
+
+    expect([lead_a.reload.closer_id, lead_b.reload.closer_id]).to eq([user.id, user.id])
+  end
+
   it 'applies the lost reason together with the move to a lost stage' do
     lost_stage = create(:lead_stage, account: account, name: 'Perda lote', is_lost: true)
     run('ids' => [lead_a.id], 'fields' => { 'lead_stage_id' => lost_stage.id, 'lost_reason' => 'Sem retorno' })

@@ -350,6 +350,34 @@ RSpec.describe 'Api::V1::Accounts::BulkActionsController', type: :request do
                headers: agent.create_new_auth_token, params: { type: 'Lead', ids: [lead.id], fields: { lead_stage_id: 7 } }
         end.to have_enqueued_job(Ramon::LeadBulkActionJob).with(account.id, agent.id, hash_including('ids' => []))
       end
+
+      # FU-06: o vendedor só altera o lead dele; o lote conta quem ficou de fora em vez de ignorar calado.
+      it 'vendedor: lead de outro vendedor fica fora do lote e a resposta conta aceitos e ignorados', :aggregate_failures do
+        create(:team_member, team: create(:team, account: account, name: Ramon::Papeis::SDR), user: agent)
+        meu = create(:lead, account: account, sdr: agent)
+        do_outro = create(:lead, account: account, sdr: agent_1)
+
+        expect do
+          post "/api/v1/accounts/#{account.id}/bulk_actions",
+               headers: agent.create_new_auth_token, params: { type: 'Lead', ids: [meu.id, do_outro.id], fields: { lead_stage_id: 7 } }, as: :json
+        end.to have_enqueued_job(Ramon::LeadBulkActionJob).with(account.id, agent.id, hash_including('ids' => [meu.id]))
+        expect(response.parsed_body).to eq('aceitos' => 1, 'ignorados' => 1)
+      end
+
+      # FU-19: redistribuir entre Closers em lote, só o gestor (como o SDR).
+      it 'gestor atribui o Closer em lote; agente não', :aggregate_failures do
+        lead = create(:lead, account: account)
+        admin = create(:user, account: account, role: :administrator)
+        payload = { type: 'Lead', ids: [lead.id], fields: { closer_id: agent_1.id } }
+
+        expect do
+          post "/api/v1/accounts/#{account.id}/bulk_actions", headers: admin.create_new_auth_token, params: payload
+        end.to have_enqueued_job(Ramon::LeadBulkActionJob).with(account.id, admin.id, hash_including('fields' => { 'closer_id' => agent_1.id.to_s }))
+
+        expect do
+          post "/api/v1/accounts/#{account.id}/bulk_actions", headers: agent.create_new_auth_token, params: payload
+        end.to have_enqueued_job(Ramon::LeadBulkActionJob).with(account.id, agent.id, hash_excluding('fields' => hash_including('closer_id')))
+      end
     end
   end
 end

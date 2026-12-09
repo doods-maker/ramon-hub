@@ -428,10 +428,12 @@ const ir = (name, params = {}, query = {}) =>
                 {{ assistente.name }}
               </p>
               <div class="flex flex-wrap gap-1.5 mt-1">
+                <!-- Skills é tela de admin (IA-03): para o agente o chip só informa. -->
                 <button
                   type="button"
-                  class="hover:underline"
+                  class="enabled:hover:underline disabled:cursor-default"
                   :class="[CHIP, TOM.slate]"
+                  :disabled="!isAdmin"
                   @click="
                     ir('captain_assistants_scenarios_index', {
                       assistantId: assistente.id,

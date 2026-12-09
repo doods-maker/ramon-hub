@@ -12,6 +12,7 @@ import { useAlert } from 'dashboard/composables';
 import RamonPeticoesAPI from 'dashboard/api/ramonPeticoes';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmButton from 'dashboard/components-next/button/ConfirmButton.vue';
+import { useJuridico } from '../composables/useJuridico';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import PeticaoForm from '../components/peticoes/PeticaoForm.vue';
 import PacoteEditor from '../components/peticoes/PacoteEditor.vue';
@@ -31,10 +32,12 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const { isAdmin } = useAdmin();
+const juridico = useJuridico();
 const meuId = useMapGetter('getCurrentUserID');
 
-// Conferência, lista de pastas e apontar: só admin até o lançamento.
-const pastaLiberada = isAdmin; // ponytail: trocar por ref(true) no lançamento
+// Conferência, lista de pastas e apontar: admin e time `advogados` (decisão 5a,
+// 09/12/2026), a mesma regra do RamonPeticaoPolicy.
+const pastaLiberada = computed(() => isAdmin.value || juridico.value);
 const STATUS = computed(() =>
   pastaLiberada.value
     ? ['conferencia', 'rascunho', 'protocolada']
@@ -45,12 +48,7 @@ const TOM_STATUS = {
   rascunho: TOM.amber,
   protocolada: TOM.teal,
 };
-// O sino leva direto à conferência.
-const status = ref(
-  route.query.status === 'conferencia' && pastaLiberada.value
-    ? 'conferencia'
-    : 'rascunho'
-);
+const status = ref('rascunho');
 const lista = ref([]);
 const tribunais = ref([]);
 const tipos = ref([]);
@@ -98,6 +96,17 @@ const carregar = async () => {
   }
 };
 
+// O sino leva direto à conferência. Os times podem chegar depois da tela
+// (useJuridico busca): quando chegam, a lista recarrega na conferência.
+watch(
+  pastaLiberada,
+  liberada => {
+    if (liberada && route.query.status === 'conferencia') {
+      status.value = 'conferencia';
+    }
+  },
+  { immediate: true }
+);
 watch(peticaoId, carregar, { immediate: true });
 watch(status, () => carregarLista().catch(falhaCarga));
 

@@ -13,7 +13,7 @@ import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
-import { CARTAO, CAMPO, LINHA, MENU } from '../../helpers/ui';
+import { CARTAO, CAMPO, LINHA, MENU, ROTULO } from '../../helpers/ui';
 import MotivoPulaDocumentos from '../MotivoPulaDocumentos.vue';
 import LostReasonModal from './LostReasonModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
@@ -33,13 +33,21 @@ const lostReasons = computed(
   () => getters['leadConfig/getLostReasons']?.value ?? []
 );
 const agents = computed(() => getters['agents/getAgents']?.value ?? []);
-// Papéis (playbook §13): só o gestor troca o SDR em lote.
+// Papéis (playbook §13): só o gestor troca o SDR e o Closer em lote (FU-19).
+const PAPEIS = [
+  { key: 'sdr', campo: 'sdr_id', label: 'RAMON.KANBAN.BULK.ASSIGN' },
+  {
+    key: 'closer',
+    campo: 'closer_id',
+    label: 'RAMON.KANBAN.BULK.ASSIGN_CLOSER',
+  },
+];
 const isAdmin = computed(
   () => getters.getCurrentRole?.value === 'administrator'
 );
 const dockOpen = computed(() => !!getters['leads/getDockConversationId'].value);
 
-// Um menu por vez: 'stage' | 'sdr' | 'task' | null. v-show mantém o estado.
+// Um menu por vez: 'stage' | 'sdr' | 'closer' | 'task' | null. v-show mantém o estado.
 const openMenu = ref(null);
 const toggleMenu = name => {
   openMenu.value = openMenu.value === name ? null : name;
@@ -49,15 +57,25 @@ const closeMenus = () => {
 };
 
 const followUpDate = ref('');
+const followUpTitle = ref('');
 
 const wonMotivo = ref('');
 const wonFicar = ref(false);
 
+// Lead de outro vendedor fica de fora no servidor; o aviso conta quantos (FU-06).
+const avisoDoLote = (payload, { aceitos, ignorados } = {}) => {
+  if (!ignorados) return t('RAMON.KANBAN.BULK.QUEUED');
+  const contas = { aceitos, ignorados };
+  return payload.fields?.lead_stage_id
+    ? t('RAMON.KANBAN.BULK.PARCIAL_MOVIDOS', contas)
+    : t('RAMON.KANBAN.BULK.PARCIAL_ATUALIZADOS', contas);
+};
+
 const runBulk = async payload => {
   closeMenus();
   try {
-    await store.dispatch('leads/bulkAction', payload);
-    useAlert(t('RAMON.KANBAN.BULK.QUEUED'));
+    const resultado = await store.dispatch('leads/bulkAction', payload);
+    useAlert(avisoDoLote(payload, resultado));
     return true;
   } catch (e) {
     useAlert(t('RAMON.KANBAN.BULK.ERROR'));
@@ -106,17 +124,19 @@ const confirmWon = () => {
   });
 };
 
-const pickAgent = agent => runBulk({ fields: { sdr_id: agent.id } });
+const pickAgent = (papel, agent) =>
+  runBulk({ fields: { [papel.campo]: agent.id } });
 
 const confirmFollowUp = () => {
   if (!followUpDate.value) return;
   runBulk({
     task: {
       due_at: new Date(followUpDate.value).toISOString(),
-      title: t('RAMON.KANBAN.BELL.DEFAULT_TITLE'),
+      title: followUpTitle.value.trim() || t('RAMON.KANBAN.BELL.DEFAULT_TITLE'),
     },
   });
   followUpDate.value = '';
+  followUpTitle.value = '';
 };
 
 const clearSelection = () => store.dispatch('leads/clearSelection');
@@ -183,33 +203,35 @@ onKeyStroke('Escape', () => {
         </button>
       </div>
     </div>
-    <div v-if="isAdmin" class="relative">
-      <Button
-        data-testid="bulk-assign-sdr"
-        xs
-        faded
-        slate
-        :label="$t('RAMON.KANBAN.BULK.ASSIGN')"
-        @click="toggleMenu('sdr')"
-      />
-      <div
-        v-show="openMenu === 'sdr'"
-        data-testid="bulk-sdr-menu"
-        class="absolute bottom-full left-0 z-50 mb-2 w-56 max-h-64 overflow-y-auto"
-        :class="MENU"
-      >
-        <button
-          v-for="agent in agents"
-          :key="agent.id"
-          data-testid="bulk-sdr-option"
-          class="block truncate text-n-slate-12"
-          :class="LINHA"
-          @click="pickAgent(agent)"
+    <template v-if="isAdmin">
+      <div v-for="papel in PAPEIS" :key="papel.key" class="relative">
+        <Button
+          :data-testid="`bulk-assign-${papel.key}`"
+          xs
+          faded
+          slate
+          :label="$t(papel.label)"
+          @click="toggleMenu(papel.key)"
+        />
+        <div
+          v-show="openMenu === papel.key"
+          :data-testid="`bulk-${papel.key}-menu`"
+          class="absolute bottom-full left-0 z-50 mb-2 w-56 max-h-64 overflow-y-auto"
+          :class="MENU"
         >
-          {{ agent.name }}
-        </button>
+          <button
+            v-for="agent in agents"
+            :key="agent.id"
+            :data-testid="`bulk-${papel.key}-option`"
+            class="block truncate text-n-slate-12"
+            :class="LINHA"
+            @click="pickAgent(papel, agent)"
+          >
+            {{ agent.name }}
+          </button>
+        </div>
       </div>
-    </div>
+    </template>
     <div class="relative">
       <Button
         data-testid="bulk-follow-up"
@@ -231,7 +253,19 @@ onKeyStroke('Escape', () => {
           type="datetime-local"
           class="font-mono"
           :class="CAMPO"
+          :aria-label="$t('RAMON.KANBAN.BULK.FOLLOW_UP_DATE')"
         />
+        <label :class="ROTULO">
+          {{ $t('RAMON.KANBAN.BULK.FOLLOW_UP_TITLE') }}
+          <input
+            v-model="followUpTitle"
+            data-testid="bulk-task-title"
+            type="text"
+            maxlength="255"
+            :class="CAMPO"
+            :placeholder="$t('RAMON.KANBAN.BELL.DEFAULT_TITLE')"
+          />
+        </label>
         <Button
           data-testid="bulk-task-confirm"
           sm

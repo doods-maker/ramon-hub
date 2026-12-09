@@ -167,7 +167,7 @@ describe('grupoDaRota', () => {
 });
 
 describe('Inteligência', () => {
-  it('agente vê só o que a rota de hoje deixa (sem Como atende, Automações, Teses, custo e registro)', () => {
+  it('agente vê FAQs, Testar e Execuções; as 5 telas de configuração somem (decisão 7a)', () => {
     const ia = secoesIntranet(false).find(
       s => s.label === 'RAMON.NAV.INTELIGENCIA'
     );
@@ -177,16 +177,6 @@ describe('Inteligência', () => {
         [
           ['ia_visao_geral', ['captain_visao_geral_index']],
           ['ia_teses', ['captain_assistants_responses_index']],
-          [
-            'ia_assistentes',
-            [
-              'captain_assistants_create_index',
-              'captain_assistants_settings_index',
-              'captain_assistants_scenarios_index',
-              'captain_ferramentas_index',
-              'captain_assistants_inboxes_index',
-            ],
-          ],
           ['ia_testar', ['captain_assistants_playground_index']],
           ['ia_historico', ['captain_execucoes_index']],
         ],
@@ -292,5 +282,32 @@ describe('Conteúdo para a advogada', () => {
   it('agente sem jurídico não vê Marketing; admin segue vendo tudo', () => {
     expect(marketing(false, false)).toBeUndefined();
     expect(marketing(true, false)).toHaveLength(6);
+  });
+});
+
+describe('Clientes: Protocolos e Validação de apto (CL-11)', () => {
+  const clientes = (admin, juridico) =>
+    secoesIntranet(admin, false, juridico)
+      .flatMap(s => s.grupos)
+      .find(g => g.key === 'clientes')
+      .abas.map(a => a.name);
+  const SO_JURIDICO = ['ramon_protocolos', 'ramon_validacao_apto'];
+
+  it('SDR/Closer (agente fora do jurídico) não vê as duas abas', () => {
+    expect(clientes(false, false)).toEqual([
+      'ramon_pessoas',
+      'ramon_portal_clientes',
+      'ramon_conferencia_fases',
+      'ramon_calculos',
+    ]);
+    expect(grupoDaRota('ramon_protocolo', false)).toBeUndefined();
+  });
+
+  it('time advogados e admin seguem vendo', () => {
+    expect(clientes(false, true)).toEqual(expect.arrayContaining(SO_JURIDICO));
+    expect(clientes(true, false)).toEqual(expect.arrayContaining(SO_JURIDICO));
+    expect(grupoDaRota('ramon_protocolo', false, false, {}, true).key).toBe(
+      'clientes'
+    );
   });
 });

@@ -1027,6 +1027,27 @@ describe('KanbanBoard.vue', () => {
   describe('undo do drag & drop', () => {
     beforeEach(() => useAlert.mockClear());
 
+    // FU-06: a LeadPolicy barra o lead de outro vendedor (401); "tente de novo" não resolve.
+    it('lead de outro vendedor: avisa de quem é, não "tente de novo"', async () => {
+      const wrapper = mountBoard();
+      dispatch.mockRejectedValueOnce({ response: { status: 401, data: {} } });
+      wrapper
+        .findComponent(KanbanColumn)
+        .vm.$emit('move', { id: 10, leadStageId: 2, newIndex: 3 });
+      await flushPromises();
+      expect(useAlert).toHaveBeenCalledWith('RAMON.FUNIL.OUTRO_VENDEDOR');
+    });
+
+    it('outra falha segue com "Não foi possível salvar"', async () => {
+      const wrapper = mountBoard();
+      dispatch.mockRejectedValueOnce(new Error('rede'));
+      wrapper
+        .findComponent(KanbanColumn)
+        .vm.$emit('move', { id: 10, leadStageId: 2, newIndex: 3 });
+      await flushPromises();
+      expect(useAlert).toHaveBeenCalledWith('RAMON.FUNIL.SAVE_ERROR');
+    });
+
     it('dispara toast com Desfazer após mover para etapa comum', async () => {
       const wrapper = mountBoard();
       wrapper

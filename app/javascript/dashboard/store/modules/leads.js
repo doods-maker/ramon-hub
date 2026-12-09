@@ -235,13 +235,15 @@ export const actions = {
     { commit, state: moduleState },
     { fields, task, ids } = {}
   ) => {
-    await BulkActionsAPI.create({
+    // { aceitos, ignorados }: o servidor conta os leads de outro vendedor (FU-06).
+    const { data } = await BulkActionsAPI.create({
       type: 'Lead',
       ids: ids || moduleState.selectedIds,
       ...(fields ? { fields } : {}),
       ...(task ? { task } : {}),
     });
     commit(types.SET_LEAD_SELECTION, []);
+    return data;
   },
   requestWon: ({ commit }, request) => {
     commit(types.SET_LEAD_WON_REQUEST, request);
