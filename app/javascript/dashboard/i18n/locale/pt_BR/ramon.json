@@ -1176,7 +1176,9 @@
         "NO_AR": "Facebook: no ar",
         "VER_POST": "ver post",
         "FALHOU": "Facebook falhou: {erro}",
-        "STORY": "Story:",
+        "STORY_PUBLICANDO": "Story no Facebook: publicando…",
+        "STORY_NO_AR": "Story no Facebook: no ar",
+        "STORY_FALHOU": "Story no Facebook falhou: {erro}",
         "TENTAR": "Tentar de novo no Facebook",
         "CONFIRMAR_TENTAR": "Tentar de novo no Facebook?",
         "CONFIRMAR_TENTAR_MSG": "Confira na Página se o post não está lá antes — se estiver, sai em dobro."

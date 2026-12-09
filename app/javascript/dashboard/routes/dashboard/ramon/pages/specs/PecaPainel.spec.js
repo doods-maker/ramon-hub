@@ -605,11 +605,31 @@ describe('PecaPainel Facebook', () => {
     });
     const w = montar();
     await flushPromises();
+    expect(w.get('[data-testid="fb-story"]').text()).toContain(
+      'RAMON.CONTEUDO.FACEBOOK.STORY_FALHOU'
+    );
     expect(w.get('[data-testid="fb-story"]').text()).toContain('boom');
     await w.get('[data-testid="fb-story-tentar"]').trigger('click');
     await w.get('[data-testid="confirm-modal-confirm"]').trigger('click');
     await flushPromises();
     expect(RamonConteudoAPI.facebookTentar).toHaveBeenCalledWith(9);
+  });
+
+  it('mãe sem destino mas story com destino: a seção aparece', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: {
+        ...comFb({}),
+        status: 'publicado',
+        story: {
+          id: 9,
+          status: 'publicado',
+          facebook: fb({ status: 'falhou', erro: 'boom', pode_tentar: true }),
+        },
+      },
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="fb-story-tentar"]').exists()).toBe(true);
   });
 
   it('já publicada no Instagram sem destino do Facebook: sem a seção', async () => {

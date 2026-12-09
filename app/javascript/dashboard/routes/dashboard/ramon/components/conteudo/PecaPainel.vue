@@ -159,7 +159,11 @@ const fbVisivel = computed(
   () =>
     fb.value &&
     peca.value.status !== 'reprovado' &&
-    !(peca.value.status === 'publicado' && !fb.value.status)
+    !(
+      peca.value.status === 'publicado' &&
+      !fb.value.status &&
+      !fbStory.value?.status
+    )
 );
 // Se o servidor recusar, o `ativo` não muda e o Vue não repinta: força de volta.
 const fbAlternar = async e => {
@@ -696,12 +700,11 @@ watch(
         class="flex flex-col items-start gap-2"
       >
         <p class="flex items-center gap-2">
-          {{ t('RAMON.CONTEUDO.FACEBOOK.STORY') }}
           <template v-if="fbStory.status === 'publicando'">
-            {{ t('RAMON.CONTEUDO.FACEBOOK.PUBLICANDO') }}
+            {{ t('RAMON.CONTEUDO.FACEBOOK.STORY_PUBLICANDO') }}
           </template>
           <template v-else-if="fbStory.status === 'publicado'">
-            {{ t('RAMON.CONTEUDO.FACEBOOK.NO_AR') }}
+            {{ t('RAMON.CONTEUDO.FACEBOOK.STORY_NO_AR') }}
             <a
               v-if="fbStory.permalink"
               :href="fbStory.permalink"
@@ -714,7 +717,9 @@ watch(
           </template>
           <template v-else>
             {{
-              t('RAMON.CONTEUDO.FACEBOOK.FALHOU', { erro: fbStory.erro || '' })
+              t('RAMON.CONTEUDO.FACEBOOK.STORY_FALHOU', {
+                erro: fbStory.erro || '',
+              })
             }}
           </template>
         </p>
