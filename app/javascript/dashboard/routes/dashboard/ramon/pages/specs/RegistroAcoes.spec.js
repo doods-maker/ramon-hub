@@ -184,6 +184,64 @@ describe('RegistroAcoes.vue', () => {
     expect(RamonRegistroAcoesAPI.listar).toHaveBeenCalledTimes(2);
   });
 
+  it('desfazer troca de modelo muda a IA: confirma com o modelo que volta, foco no Cancelar', async () => {
+    const ia = {
+      id: 11,
+      quando: '2026-12-09T12:00:00Z',
+      tipo: 'ia',
+      modelo: 'Account',
+      acao: 'update',
+      comentario: null,
+      quem: { id: 1, nome: 'Eduardo' },
+      alvo: null,
+      mudancas: {},
+      ia: [
+        {
+          alvo: 'modelos',
+          nome_alvo: null,
+          campo: 'modelo',
+          acao_ou_etapa: 'atendimento',
+          de: 'deepseek-chat',
+          para: 'claude-haiku-4-5',
+        },
+      ],
+    };
+    RamonIaAtendimentoAPI.desfazer.mockResolvedValue({});
+    RamonRegistroAcoesAPI.listar.mockResolvedValue({
+      data: {
+        registros: [ia],
+        total: 1,
+        pagina: 1,
+        por_pagina: 50,
+        pessoas: [],
+      },
+    });
+    const wrapper = mount(RegistroAcoes, {
+      global: {
+        mocks: { $t: t },
+        stubs: { RouterLink: { props: ['to'], template: '<a><slot /></a>' } },
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await wrapper.find('[data-testid="registro-desfazer"]').trigger('click');
+    expect(RamonIaAtendimentoAPI.desfazer).not.toHaveBeenCalled();
+    const janela = wrapper.find('dialog');
+    expect(janela.text()).toContain('RAMON.REGISTRO.IA.DESFAZER_MODELO_TEXTO');
+    expect(janela.text()).toContain(
+      'IA_USO.ESCOLHA.FUNCOES.atendimento: deepseek-chat'
+    );
+    expect(document.activeElement).toBe(
+      wrapper.find('[data-testid="confirm-modal-cancel"]').element
+    );
+    await wrapper
+      .find('[data-testid="confirm-modal-confirm"]')
+      .trigger('click');
+    await flushPromises();
+    expect(RamonIaAtendimentoAPI.desfazer).toHaveBeenCalledWith(11, 'modelos');
+    wrapper.unmount();
+  });
+
   it('sem resultado mostra o vazio', async () => {
     const wrapper = await mountPage({ registros: [], total: 0 });
     expect(wrapper.find('[data-testid="registro-vazio"]').exists()).toBe(true);

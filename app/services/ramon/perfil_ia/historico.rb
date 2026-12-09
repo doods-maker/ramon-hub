@@ -1,13 +1,20 @@
 # Histórico do Perfil da IA (Registro de ações, tipo "ia"): as linhas de auditoria da Account que mexeram no Perfil
-# (ia_atendimento), nos limites gerais (ia_limites) ou no teto em US$. Para cada linha, o que mudou em cada alvo
-# ("BPC/LOAS: marcar reunião rascunho → sozinha" — a frase sai na tela, com i18n) e o Desfazer de um alvo só.
+# (ia_atendimento), nos limites gerais (ia_limites), no teto em US$ ou no modelo por função (captain_models, IA-07).
+# Para cada linha, o que mudou em cada alvo ("BPC/LOAS: marcar reunião rascunho → sozinha" — a frase sai na tela, com i18n)
+# e o Desfazer de um alvo só.
 class Ramon::PerfilIa::Historico
-  CHAVES = [Ramon::PerfilIa::CHAVE, Ramon::IaLimites::CHAVE, Ramon::IaGastoAlerta::CHAVE_TETO].freeze
+  CHAVE_MODELOS = 'captain_models'.freeze
+  CHAVES = [Ramon::PerfilIa::CHAVE, Ramon::IaLimites::CHAVE, Ramon::IaGastoAlerta::CHAVE_TETO, CHAVE_MODELOS].freeze
   # A linha da Account entra se alguma das CHAVES ficou diferente entre o antes e o depois do settings.
   SQL = "(#{CHAVES.map { |k| "audits.audited_changes #> '{settings,0,#{k}}' IS DISTINCT FROM audits.audited_changes #> '{settings,1,#{k}}'" }
                 .join(' OR ')})".freeze
   SECAO = { 'tese' => 'teses', 'caixa' => 'caixas' }.freeze
   LIMITES = 'limites'.freeze
+  MODELOS = 'modelos'.freeze
+  # feature do llm.yml → função da tela Uso e custo (a frase usa o nome da função)
+  FUNCAO_DA_FEATURE = Ramon::LlmEscolha::FEATURES.invert.freeze
+  # Desfazer de uma troca de modelo que já foi trocada de novo depois (o controller responde 409).
+  class Conflito < StandardError; end
 
   def initialize(account)
     @account = account
@@ -16,10 +23,10 @@ class Ramon::PerfilIa::Historico
   def linhas = Audited.audit_class.where(auditable_type: 'Account', auditable_id: @account.id).where(SQL)
 
   # [{ alvo:, nome_alvo:, campo:, acao_ou_etapa:, de:, para: }] — campo: segue_padrao | base | marcador | permissao |
-  # gatilho | limite. Permissão no valor efetivo (sozinha/rascunho/nunca); com troca de base, o que mudou por cima dela.
+  # gatilho | limite | modelo. Permissão no valor efetivo (sozinha/rascunho/nunca); com troca de base, o que mudou por cima dela.
   def mudancas(audit)
     antes, depois = settings(audit)
-    perfis(Hash(antes[Ramon::PerfilIa::CHAVE]), Hash(depois[Ramon::PerfilIa::CHAVE])) + limites(antes, depois)
+    perfis(Hash(antes[Ramon::PerfilIa::CHAVE]), Hash(depois[Ramon::PerfilIa::CHAVE])) + limites(antes, depois) + modelos(antes, depois)
   end
 
   # Regrava o valor de antes da linha só naquele alvo, pelo mesmo caminho de escrita (vira outra linha de auditoria).
@@ -29,7 +36,11 @@ class Ramon::PerfilIa::Historico
     raise ArgumentError, 'este alvo não mudou nesta linha' if mudancas(audit).none? { |m| m[:alvo] == alvo }
 
     antes, depois = settings(audit)
-    alvo == LIMITES ? desfazer_limites!(antes, depois) : desfazer_perfil!(alvo, Hash(antes[Ramon::PerfilIa::CHAVE]))
+    case alvo
+    when LIMITES then desfazer_limites!(antes, depois)
+    when MODELOS then desfazer_modelos!(antes, depois)
+    else desfazer_perfil!(alvo, Hash(antes[Ramon::PerfilIa::CHAVE]))
+    end
   end
 
   private
@@ -132,4 +143,35 @@ class Ramon::PerfilIa::Historico
   end
 
   def limites_de(settings) = settings[Ramon::IaLimites::CHAVE].is_a?(Hash) ? settings[Ramon::IaLimites::CHAVE] : {}
+
+  # Modelo por função (Uso e custo → "Trocar modelo"); nil = padrão do servidor ('' gravado pela tela também é padrão).
+  def modelos(antes, depois)
+    trocas_de_modelo(antes, depois).map do |troca|
+      { alvo: MODELOS, nome_alvo: nil, campo: 'modelo', acao_ou_etapa: funcao(troca[:feature]), de: troca[:de], para: troca[:para] }
+    end
+  end
+
+  # Só as funções trocadas nesta linha voltam; sem escolha antes, a função volta ao padrão. Desfazer muda a IA de novo:
+  # se alguma função já foi trocada depois desta linha, recusa (Conflito → 409) sem mexer em nada. Modelo fora do llm.yml = recusa.
+  def desfazer_modelos!(antes, depois)
+    trocas = trocas_de_modelo(antes, depois)
+    atual = modelos_de(Hash(@account.settings))
+    trocada = trocas.find { |troca| atual[troca[:feature]] != troca[:para] }
+    raise Conflito, "o modelo de #{funcao(trocada[:feature])} já foi trocado de novo depois desta linha: desfaça a troca mais nova" if trocada
+
+    voltam = trocas.to_h { |troca| [troca[:feature], troca[:de]] }
+    @account.update!(captain_models: Hash(@account.captain_models).except(*voltam.keys).merge(voltam.compact))
+  rescue ActiveRecord::RecordInvalid => e
+    raise ArgumentError, e.message
+  end
+
+  # [{ feature:, de:, para: }] de cada função que mudou na linha.
+  def trocas_de_modelo(antes, depois)
+    de, para = [antes, depois].map { |s| modelos_de(s) }
+    (de.keys | para.keys).filter_map { |feature| { feature: feature, de: de[feature], para: para[feature] } if de[feature] != para[feature] }
+  end
+
+  def funcao(feature) = FUNCAO_DA_FEATURE.fetch(feature, feature)
+
+  def modelos_de(settings) = settings[CHAVE_MODELOS].is_a?(Hash) ? settings[CHAVE_MODELOS].transform_values(&:presence) : {}
 end

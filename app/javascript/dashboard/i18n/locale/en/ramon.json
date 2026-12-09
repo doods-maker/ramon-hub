@@ -1331,7 +1331,8 @@
       "SIGNATURES": "pending signatures",
       "RECADO": "Message to client",
       "RECADO_SAVE": "Save message",
-      "DELETE": "Delete",
+      "DELETE": "Remove client from the Portal",
+      "MORE_ACTIONS": "More actions for {nome}",
       "DELETE_CONFIRM": "Uploads, signatures and messages go with it (files not yet copied to Drive are lost). Access records (date, time and IP) are kept for 6 months, as the Marco Civil requires. The ADVBOX record stays. To only remove access, use Suspend.",
       "EMAIL_EDIT": "E-mail",
       "EMAIL_SAVE": "Save e-mail",
@@ -1339,6 +1340,11 @@
       "SEND_SIGNATURE": "Send for signature",
       "TEMPLATE": "ZapSign template",
       "DOC_NAME": "Document name",
+      "TEMPLATE_PICK": "Pick a template",
+      "DOC_NAME_DEFAULT": "Procuração",
+      "SIGNATURE_TO": "To",
+      "SIGNATURE_CONFIRM_TITLE": "Send the document for signature?",
+      "SIGNATURE_CONFIRM": "It shows up in the client's portal right away. Once sent, it can only be cancelled.",
       "SIGNATURES_LIST": "Signatures sent",
       "EMPTY": "No client invited yet.",
       "LOAD_ERROR": "Could not load the list.",
@@ -1368,7 +1374,7 @@
       "REACTIVATE": "Reactivate access",
       "SUSPEND_TITLE": "Suspend {nome}'s access?",
       "SUSPEND_CONFIRM": "The client can no longer sign in and is signed out now. Nothing is deleted: uploads, signatures and history stay, and you can reactivate later.",
-      "DELETE_TITLE": "Delete {nome} from the Client Portal?",
+      "DELETE_TITLE": "Remove {nome} from the Client Portal?",
       "HISTORY": "History",
       "EVENTS": {
         "CONVIDOU": "invited to the portal",
@@ -2613,7 +2619,11 @@
         "BOTAO": "Macros",
         "BUSCAR": "Search macro…",
         "GERENCIAR": "Manage macros",
-        "VAZIO_BUSCA": "No macro"
+        "VAZIO_BUSCA": "No macro",
+        "CONFIRMAR_TITULO": "Run the macro “{nome}”?",
+        "CONFIRMAR_TEXTO": "This goes to the customer now and cannot be undone:",
+        "ANEXO": "Attachment: {nome}",
+        "ENVIAR": "Send to customer"
       },
       "RESOLVER": {
         "ADIAR": "Snooze until…",
@@ -3114,6 +3124,9 @@
       },
       "IA": {
         "DESFAZER": "Undo",
+        "DESFAZER_MODELO_TITULO": "Undo the model change?",
+        "DESFAZER_MODELO_TEXTO": "The AI goes back to answering leads with {modelos}.",
+        "DESFAZER_MODELO_BOTAO": "Restore model",
         "DESFEITO": "Undone: the previous value is back (it stays in the log).",
         "ERRO": "Couldn't undo.",
         "PADRAO": "the default",
@@ -3125,7 +3138,8 @@
         "MARCADOR": "how far it goes on its own: {de} → {para}",
         "PERMISSAO": "{acao}: {de} → {para}",
         "GATILHO": "calls the team in {etapa}: {de} → {para}",
-        "LIMITE": "{rotulo}: {de} → {para}"
+        "LIMITE": "{rotulo}: {de} → {para}",
+        "MODELO": "{funcao} model: {de} → {para}"
       },
       "CSV": {
         "QUANDO": "when",
@@ -3478,9 +3492,14 @@
         "ESCONDIDO": "hidden",
         "RESPONDIDO": "replied",
         "DIRECT_ENVIADO": "Direct sent",
-        "TEXTO": "Text",
-        "RESPONDER": "Reply",
-        "MANDAR_DIRECT": "Send on Direct",
+        "RESPOSTA_PUBLICA": "Public reply",
+        "MENSAGEM_DIRECT": "Direct message",
+        "PUBLICAR": "Publish reply",
+        "ENVIAR_DIRECT": "Send on Direct",
+        "CONFIRMA_PUBLICA_TITULO": "Publish the reply on Instagram?",
+        "CONFIRMA_PUBLICA_TEXTO": "Everyone sees it on the post, as a reply to {autor}:",
+        "CONFIRMA_DIRECT_TITULO": "Send on Direct?",
+        "CONFIRMA_DIRECT_TEXTO": "Goes only to {autor}, on Instagram Direct:",
         "DICA_DIRECT": "one message only, up to 7 days after the comment",
         "ESCONDER": "Hide",
         "MOSTRAR": "Show",
@@ -3492,7 +3511,9 @@
           "TEXTO": "Message",
           "ATIVA": "Active",
           "DICA_ATIVA": "Turning a rule on = approving this text to be sent.",
-          "APAGAR": "Delete",
+          "APAGAR": "Delete rule",
+          "APAGAR_TITULO": "Delete the rule “{palavra}”?",
+          "APAGAR_TEXTO": "The approved Direct text goes with it.",
           "ADICIONAR": "Add rule",
           "ERRO": "Could not save the rule."
         }

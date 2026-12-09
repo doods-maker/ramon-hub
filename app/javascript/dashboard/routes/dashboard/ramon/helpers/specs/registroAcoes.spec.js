@@ -291,6 +291,30 @@ describe('mudancasDaIa (tipo ia)', () => {
       linhaCsv({ ...r, quando: '2026-10-17T12:00:00Z', tipo: 'ia' }, t)[5]
     ).toContain('BPC/LOAS: ');
   });
+
+  it('troca de modelo da IA (IA-07): função e modelo de → para; vazio = padrão do servidor', () => {
+    const r = {
+      modelo: 'Account',
+      ia: [
+        m('modelos', 'modelo', 'deepseek-chat', 'claude-haiku-4-5', {
+          acao_ou_etapa: 'atendimento',
+        }),
+        m('modelos', 'modelo', null, 'gpt-4.1-mini', {
+          acao_ou_etapa: 'documentos',
+        }),
+      ],
+    };
+    expect(mudancasDaIa(r, t)).toEqual([
+      {
+        alvo: 'modelos',
+        nome: 'IA_USO.ESCOLHA.TITULO',
+        frases: [
+          `${I}.MODELO IA_USO.ESCOLHA.FUNCOES.atendimento | deepseek-chat | claude-haiku-4-5`,
+          `${I}.MODELO IA_USO.ESCOLHA.FUNCOES.documentos | IA_USO.ESCOLHA.PADRAO | gpt-4.1-mini`,
+        ],
+      },
+    ]);
+  });
 });
 
 describe('petições no registro', () => {

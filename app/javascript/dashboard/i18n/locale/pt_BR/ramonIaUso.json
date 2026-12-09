@@ -59,6 +59,9 @@
       "EM_USO": "Em uso: {modelo}",
       "SEM_CHAVE": "sem chave",
       "SALVO": "Modelo salvo.",
+      "TROCAR": "Trocar modelo",
+      "CONFIRMA_TITULO": "Trocar o modelo do atendimento?",
+      "CONFIRMA_TEXTO": "A IA passa a responder os leads com {modelo}.",
       "ERRO_SALVAR": "Não consegui salvar o modelo.",
       "ASSINATURA": "Assinatura do Claude só para uso interno do gestor: nunca atende cliente nem a equipe.",
       "FIXO": "Fixo",
@@ -66,7 +69,11 @@
         "atendimento": "Atendimento (assistentes)",
         "copiloto": "Copiloto e funções do hub",
         "documentos": "FAQs geradas (documentos e conversas)",
-        "agente": "Agente {'@'}claude"
+        "agente": "Agente {'@'}claude",
+        "editor": "Editor de respostas",
+        "label_suggestion": "Sugestão de etiquetas",
+        "audio_transcription": "Transcrição de áudio",
+        "help_center_search": "Busca na central de ajuda"
       },
       "DESCRICOES": {
         "atendimento": "O agente que responde no WhatsApp, o Testar e o painel do Copiloto na conversa.",

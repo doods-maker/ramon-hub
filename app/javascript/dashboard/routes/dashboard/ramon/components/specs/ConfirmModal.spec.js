@@ -170,6 +170,14 @@ describe('ConfirmModal (janela nativa do kit)', () => {
     expect(document.activeElement).toBe(origem);
   });
 
+  it('origem: quem abriu de um menu que sumiu passa o gatilho, e o foco volta a ele', () => {
+    const gatilho = document.createElement('button');
+    document.body.appendChild(gatilho);
+    const w = montar({ origem: gatilho });
+    w.unmount();
+    expect(document.activeElement).toBe(gatilho);
+  });
+
   it('se o navegador fechar mesmo assim (Esc repetido), avisa cancel uma vez', () => {
     const w = montar();
     const dialogo = w.find('dialog').element;

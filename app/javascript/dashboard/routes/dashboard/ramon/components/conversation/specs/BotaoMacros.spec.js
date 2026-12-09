@@ -84,7 +84,11 @@ const montar = ({ macros = MACROS, props = {}, execute } = {}) => {
   });
   const w = mount(BotaoMacros, {
     props: { conversationId: 42, ...props },
-    global: { plugins: [store], stubs: { 'router-link': RouterLinkStub } },
+    global: {
+      plugins: [store],
+      stubs: { 'router-link': RouterLinkStub },
+      mocks: { $t: k => k },
+    },
     attachTo: document.body,
   });
   return { w, exec, get };
@@ -155,17 +159,89 @@ describe('BotaoMacros', () => {
     expect(w.text()).toContain('Nenhuma macro');
   });
 
-  it('clicar roda macros/execute nesta conversa, avisa e fecha', async () => {
+  it('macro sem mensagem ao cliente roda direto nesta conversa, avisa e fecha', async () => {
     const { w, exec } = montar();
     await abrir(w);
-    await linhas(w)[0].trigger('click');
+    await linhas(w)[2].trigger('click');
     await flushPromises();
+    expect(w.find('dialog').exists()).toBe(false);
     expect(exec).toHaveBeenCalledWith(expect.anything(), {
-      macroId: 3,
+      macroId: 2,
       conversationIds: [42],
     });
     expect(useAlert).toHaveBeenCalledWith('Macro executada com sucesso');
     expect(w.find('[data-testid="macros-menu"]').exists()).toBe(false);
+  });
+
+  it('macro com "Enviar mensagem": confirma mostrando o texto, foco no Cancelar, e só roda no "Enviar ao cliente"', async () => {
+    const { w, exec } = montar({
+      macros: [
+        {
+          id: 5,
+          name: 'Pedir documentos',
+          actions: [
+            {
+              action_name: 'send_message',
+              action_params: ['Oi! Pode mandar o RG?'],
+            },
+            { action_name: 'add_label', action_params: ['sem-documentacao'] },
+          ],
+        },
+      ],
+    });
+    await abrir(w);
+    await linhas(w)[0].trigger('click');
+    await flushPromises();
+    expect(exec).not.toHaveBeenCalled();
+    const janela = w.find('dialog');
+    expect(janela.text()).toContain('Oi! Pode mandar o RG?');
+    expect(janela.text()).toContain('Pedir documentos');
+    expect(document.activeElement).toBe(
+      w.find('[data-testid="confirm-modal-cancel"]').element
+    );
+    const enviar = w.find('[data-testid="confirm-modal-confirm"]');
+    expect(enviar.text()).toBe('Enviar ao cliente');
+    await enviar.trigger('click');
+    await flushPromises();
+    expect(exec).toHaveBeenCalledTimes(1);
+    expect(exec).toHaveBeenCalledWith(expect.anything(), {
+      macroId: 5,
+      conversationIds: [42],
+    });
+    expect(w.find('[data-testid="macros-menu"]').exists()).toBe(false);
+  });
+
+  it('enquanto roda, a linha da macro mostra o carregando no lugar do raio', async () => {
+    let soltar;
+    const execute = vi.fn(
+      () =>
+        new Promise(r => {
+          soltar = r;
+        })
+    );
+    const { w } = montar({ execute });
+    await abrir(w);
+    await linhas(w)[2].trigger('click');
+    await nextTick();
+    expect(linhas(w)[2].find('[data-testid="macro-rodando"]').exists()).toBe(
+      true
+    );
+    expect(linhas(w)[0].find('[data-testid="macro-rodando"]').exists()).toBe(
+      false
+    );
+    soltar({});
+    await flushPromises();
+  });
+
+  it('Cancelar na confirmação não manda nada e mantém o menu', async () => {
+    const { w, exec } = montar();
+    await abrir(w);
+    await linhas(w)[0].trigger('click');
+    await w.find('[data-testid="confirm-modal-cancel"]').trigger('click');
+    await flushPromises();
+    expect(exec).not.toHaveBeenCalled();
+    expect(w.find('dialog').exists()).toBe(false);
+    expect(w.find('[data-testid="macros-menu"]').exists()).toBe(true);
   });
 
   it('falha na execução avisa o erro e mantém o menu', async () => {
@@ -175,7 +251,7 @@ describe('BotaoMacros', () => {
       }),
     });
     await abrir(w);
-    await linhas(w)[0].trigger('click');
+    await linhas(w)[2].trigger('click');
     await flushPromises();
     expect(useAlert).toHaveBeenCalledWith(macrosJson.MACROS.ERROR);
   });

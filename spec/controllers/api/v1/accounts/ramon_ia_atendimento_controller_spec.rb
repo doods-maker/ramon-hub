@@ -162,5 +162,18 @@ RSpec.describe 'Ramon IA Atendimento API', type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body['error']).to include('base desconhecida')
     end
+
+    it 'troca de modelo já trocada de novo depois = 409 com a mensagem', :aggregate_failures do
+      audit = Audited.audit_class.create!(auditable: account, associated: account, action: 'update',
+                                          audited_changes: { 'settings' => [{ 'captain_models' => { 'assistant' => 'deepseek-chat' } },
+                                                                            { 'captain_models' => { 'assistant' => 'claude-haiku-4-5' } }] })
+      account.update!(captain_models: { 'assistant' => 'gpt-4.1-mini' })
+
+      desfazer(audit, 'modelos')
+
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body['error']).to include('trocado de novo')
+      expect(account.reload.captain_models).to eq('assistant' => 'gpt-4.1-mini')
+    end
   end
 end

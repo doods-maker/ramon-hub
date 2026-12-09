@@ -59,13 +59,25 @@ RSpec.describe Ramon::PerfilIa::Historico do
     end
   end
 
+  describe '#mudancas (modelo da IA, IA-07)' do
+    it 'troca de modelo por função no alvo modelos; vazio = padrão do servidor' do
+      antes = { 'captain_models' => { 'assistant' => 'deepseek-chat', 'copilot' => '' } }
+      depois = { 'captain_models' => { 'assistant' => 'claude-haiku-4-5', 'copilot' => nil, 'documentos' => 'gpt-4.1-mini' } }
+
+      expect(historico.mudancas(auditar(antes, depois)).map { |m| m.values_at(:alvo, :campo, :acao_ou_etapa, :de, :para) }).to eq(
+        [%w[modelos modelo atendimento deepseek-chat claude-haiku-4-5], ['modelos', 'modelo', 'documentos', nil, 'gpt-4.1-mini']]
+      )
+    end
+  end
+
   describe '#linhas' do
-    it 'só as linhas da conta que mexeram no Perfil, nos limites ou no teto' do
+    it 'só as linhas da conta que mexeram no Perfil, nos limites, no teto ou no modelo' do
       ia = auditar(perfis, perfis(tese.id.to_s => { 'base' => 'acelerada' }))
+      modelo = auditar({ 'captain_models' => {} }, { 'captain_models' => { 'assistant' => 'claude-haiku-4-5' } })
       auditar({ 'auto_resolve_after' => nil }, { 'auto_resolve_after' => 60 })
       auditar(perfis, perfis(tese.id.to_s => { 'base' => 'acelerada' }), create(:account))
 
-      expect(historico.linhas).to eq([ia])
+      expect(historico.linhas).to contain_exactly(ia, modelo)
     end
   end
 
@@ -99,6 +111,24 @@ RSpec.describe Ramon::PerfilIa::Historico do
 
       expect(account.reload.settings['ia_limites']).to eq('retomadas_dia' => 15, 'atraso' => { 'min' => 10, 'max' => 90 })
       expect(account.settings['ramon_ia_teto_diario_usd']).to be_nil
+    end
+
+    it 'modelos: só as funções trocadas na linha voltam; sem escolha antes = volta ao padrão', :aggregate_failures do
+      audit = auditar({ 'captain_models' => { 'assistant' => 'deepseek-chat' } },
+                      { 'captain_models' => { 'assistant' => 'claude-haiku-4-5', 'documentos' => 'gpt-4.1-mini' } })
+      account.update!(captain_models: { 'assistant' => 'claude-haiku-4-5', 'documentos' => 'gpt-4.1-mini', 'copilot' => 'gpt-4.1' })
+
+      historico.desfazer!(audit.id, 'modelos')
+
+      expect(account.reload.captain_models).to eq('assistant' => 'deepseek-chat', 'copilot' => 'gpt-4.1')
+    end
+
+    it 'modelos: se a função já foi trocada de novo depois da linha, recusa sem mexer em nada', :aggregate_failures do
+      audit = auditar({ 'captain_models' => { 'assistant' => 'deepseek-chat' } }, { 'captain_models' => { 'assistant' => 'claude-haiku-4-5' } })
+      account.update!(captain_models: { 'assistant' => 'gpt-4.1-mini' })
+
+      expect { historico.desfazer!(audit.id, 'modelos') }.to raise_error(described_class::Conflito, /trocado de novo/)
+      expect(account.reload.captain_models).to eq('assistant' => 'gpt-4.1-mini')
     end
 
     it 'linha de outra conta ou fora do tipo ia = não encontrada; alvo que não mudou ou valor que não vale mais = recusa',

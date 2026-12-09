@@ -305,10 +305,17 @@ const FRASE_IA = {
       ...deParaCom(m, v => valorDoLimite(m.acao_ou_etapa, v, t)),
     });
   },
+  // Troca de modelo na tela Uso e custo (IA-07); sem modelo = padrão do servidor.
+  modelo: (m, t) =>
+    t(`${IA}.MODELO`, {
+      funcao: t(`IA_USO.ESCOLHA.FUNCOES.${m.acao_ou_etapa}`),
+      ...deParaCom(m, v => v || t('IA_USO.ESCOLHA.PADRAO')),
+    }),
 };
 const nomeDoAlvoIa = (m, t) => {
   if (m.alvo === 'padrao') return t(`${C}.PADRAO`);
   if (m.alvo === 'limites') return t(`${C}.GERAIS.TITULO`);
+  if (m.alvo === 'modelos') return t('IA_USO.ESCOLHA.TITULO');
   return m.nome_alvo || `#${m.alvo.split(':')[1]}`;
 };
 
@@ -328,6 +335,17 @@ export const mudancasDaIa = (r, t) => {
   });
   return [...grupos.values()];
 };
+
+// Desfazer uma troca de modelo muda a IA: a janela diz o que volta
+// ("Atendimento (assistentes): deepseek-chat"); vazio = padrão do servidor.
+export const modelosQueVoltam = (r, t) =>
+  (r.ia || [])
+    .filter(m => m.alvo === 'modelos')
+    .map(
+      m =>
+        `${t(`IA_USO.ESCOLHA.FUNCOES.${m.acao_ou_etapa}`)}: ${m.de || t('IA_USO.ESCOLHA.PADRAO')}`
+    )
+    .join(', ');
 
 export const quemFez = (r, t) => r.quem?.nome || t(`${P}.AUTOMACAO`);
 

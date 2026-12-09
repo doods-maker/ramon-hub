@@ -3,6 +3,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { onKeyStroke } from '@vueuse/core';
+import { vOnClickOutside } from '@vueuse/components';
 import { useAlert } from 'dashboard/composables';
 import PortalClientesAPI from 'dashboard/api/portalClientes';
 import RamonCalculosAPI from 'dashboard/api/ramonCalculos';
@@ -19,12 +21,17 @@ import {
   CARTAO,
   CHIP,
   ESQUELETO,
+  ICONE_CABECALHO,
+  ITEM_MENU,
+  ITEM_PERIGO,
+  MENU_FLUTUANTE,
   RECARREGANDO,
   SECAO,
   TITULO,
   TOM,
 } from '../helpers/ui';
 import { FILTROS, filtrarClientes } from '../helpers/portalClientes';
+import { navegarMenu } from '../helpers/navegarMenu';
 
 defineOptions({ name: 'RamonPortalClientes' });
 
@@ -263,6 +270,34 @@ const suspender = c => {
     },
   };
 };
+
+// ⋯ da linha (CL-17): senha nova, reativar, suspender e excluir saem da vista.
+// Cada item abre a mesma janela de confirmação, com o foco no Cancelar.
+const menuDe = ref(null); // id do cliente com o ⋯ aberto
+// botão ⋯ de cada linha: a janela e o Esc devolvem o foco a ele (o menu some).
+const botoesMais = {};
+// Acesso ativo que quem está logado gere: senha nova e suspender.
+const gereAcessoAtivo = c =>
+  permissoes.value.gerir_acesso && !!c.convidado_em && !c.suspenso_em;
+const podeReativar = c =>
+  permissoes.value.gerir_acesso && !!c.convidado_em && !!c.suspenso_em;
+const temMenu = c =>
+  (permissoes.value.gerir_acesso && !!c.convidado_em) ||
+  permissoes.value.excluir;
+const fecharMenu = id => {
+  if (menuDe.value === id) menuDe.value = null;
+};
+// O item abre a janela de confirmação; ela volta o foco ao ⋯ da linha ao fechar.
+const escolherNoMenu = (acao, c) => {
+  menuDe.value = null;
+  acao(c);
+  if (confirmacao.value) confirmacao.value.origem = botoesMais[c.id];
+};
+onKeyStroke('Escape', () => {
+  if (menuDe.value === null) return;
+  botoesMais[menuDe.value]?.focus();
+  menuDe.value = null;
+});
 
 const copiar = async (texto, ok) => {
   try {
@@ -606,6 +641,7 @@ onMounted(async () => {
               <button
                 type="button"
                 class="flex min-w-0 flex-1 flex-col items-start gap-1 text-start"
+                :aria-expanded="aberto?.id === c.id"
                 @click="abrir(c.id)"
               >
                 <span class="flex min-w-0 max-w-full items-center gap-2">
@@ -669,49 +705,93 @@ onMounted(async () => {
                 <span class="font-mono">{{ c.envios_count }}</span>
                 {{ t('RAMON.PORTAL_CLIENTES.UPLOADS') }}
               </span>
-              <!-- 1º convite: todo agente; senha nova/suspender: gerir_acesso; excluir: admin.
-                   Largura fixa: a coluna "Último acesso" fica alinhada entre as linhas. -->
-              <div class="flex w-[19rem] shrink-0 justify-end gap-4">
+              <!-- 1º convite à vista (todo agente); senha nova, reativar e suspender
+                   (gerir_acesso) e excluir (admin) no ⋯. Largura fixa: a coluna
+                   "Último acesso" fica alinhada entre as linhas. -->
+              <div class="flex w-28 shrink-0 items-center justify-end gap-2">
                 <Button
-                  v-if="
-                    !c.suspenso_em &&
-                    (!c.convidado_em || permissoes.gerir_acesso)
-                  "
+                  v-if="!c.convidado_em && !c.suspenso_em"
                   data-testid="portal-convidar-linha"
                   link
                   xs
-                  :label="
-                    c.convidado_em
-                      ? t('RAMON.PORTAL_CLIENTES.REINVITE')
-                      : t('RAMON.PORTAL_CLIENTES.INVITE')
-                  "
+                  :label="t('RAMON.PORTAL_CLIENTES.INVITE')"
                   @click="reenviar(c)"
                 />
-                <template v-if="permissoes.gerir_acesso && c.convidado_em">
-                  <Button
-                    v-if="c.suspenso_em"
-                    link
-                    xs
-                    :label="t('RAMON.PORTAL_CLIENTES.REACTIVATE')"
-                    @click="reativar(c)"
-                  />
-                  <Button
-                    v-else
-                    link
-                    xs
-                    ruby
-                    :label="t('RAMON.PORTAL_CLIENTES.SUSPEND')"
-                    @click="suspender(c)"
-                  />
-                </template>
-                <Button
-                  v-if="permissoes.excluir"
-                  link
-                  xs
-                  ruby
-                  :label="t('RAMON.PORTAL_CLIENTES.DELETE')"
-                  @click="excluir(c)"
-                />
+                <div
+                  v-if="temMenu(c)"
+                  v-on-click-outside="() => fecharMenu(c.id)"
+                  class="relative"
+                  @keydown="navegarMenu"
+                >
+                  <button
+                    :ref="el => (botoesMais[c.id] = el)"
+                    type="button"
+                    data-testid="portal-mais"
+                    aria-haspopup="menu"
+                    :aria-expanded="menuDe === c.id"
+                    :aria-label="
+                      t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
+                    "
+                    :title="
+                      t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
+                    "
+                    :class="ICONE_CABECALHO"
+                    @click="menuDe = menuDe === c.id ? null : c.id"
+                  >
+                    <span class="i-lucide-ellipsis size-4" />
+                  </button>
+                  <div
+                    v-if="menuDe === c.id"
+                    role="menu"
+                    data-testid="portal-menu"
+                    :aria-label="
+                      t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
+                    "
+                    class="absolute right-0 top-full mt-1 w-56"
+                    :class="MENU_FLUTUANTE"
+                  >
+                    <button
+                      v-if="gereAcessoAtivo(c)"
+                      type="button"
+                      role="menuitem"
+                      data-testid="portal-nova-senha"
+                      :class="ITEM_MENU"
+                      @click="escolherNoMenu(reenviar, c)"
+                    >
+                      {{ t('RAMON.PORTAL_CLIENTES.REINVITE') }}
+                    </button>
+                    <button
+                      v-if="podeReativar(c)"
+                      type="button"
+                      role="menuitem"
+                      data-testid="portal-reativar"
+                      :class="ITEM_MENU"
+                      @click="escolherNoMenu(reativar, c)"
+                    >
+                      {{ t('RAMON.PORTAL_CLIENTES.REACTIVATE') }}
+                    </button>
+                    <button
+                      v-if="gereAcessoAtivo(c)"
+                      type="button"
+                      role="menuitem"
+                      data-testid="portal-suspender"
+                      :class="ITEM_PERIGO"
+                      @click="escolherNoMenu(suspender, c)"
+                    >
+                      {{ t('RAMON.PORTAL_CLIENTES.SUSPEND') }}
+                    </button>
+                    <button
+                      v-if="permissoes.excluir"
+                      type="button"
+                      role="menuitem"
+                      data-testid="portal-excluir"
+                      :class="ITEM_PERIGO"
+                      @click="escolherNoMenu(excluir, c)"
+                    >
+                      {{ t('RAMON.PORTAL_CLIENTES.DELETE') }}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -750,6 +830,7 @@ onMounted(async () => {
       :message="confirmacao.message"
       :confirm-label="confirmacao.confirmLabel"
       :confirm-color="confirmacao.confirmColor"
+      :origem="confirmacao.origem"
       @confirm="confirmar"
       @cancel="confirmacao = null"
     />
