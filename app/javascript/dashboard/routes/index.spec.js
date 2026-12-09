@@ -43,6 +43,28 @@ describe('#validateAuthenticateRoutePermission', () => {
     });
   });
 
+  // Placar de TV pelo link só de leitura (RS-22): abre sem login e sem conta.
+  describe('when the route is public', () => {
+    it('lets it through without login, even with no account', () => {
+      store.getters.isLoggedIn = false;
+      const mockAssign = vi.fn();
+      delete window.location;
+      window.location = { assign: mockAssign };
+
+      validateAuthenticateRoutePermission(
+        {
+          name: 'ramon_tv_publica',
+          params: { token: 'x' },
+          meta: { publica: true },
+        },
+        next
+      );
+
+      expect(next).toHaveBeenCalledWith();
+      expect(mockAssign).not.toHaveBeenCalled();
+    });
+  });
+
   describe('when user is logged in', () => {
     beforeEach(() => {
       // Mock the store's getter for a logged-in user

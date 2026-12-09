@@ -27,6 +27,11 @@ class Ramon::ExtratoVariavel
     pares.map { |user, papel| linha(user, papel) }
   end
 
+  # Quem conta contrato apto no mês (Closer e híbrido), no mesmo recorte de pessoas do extrato: a corrida da TV.
+  def quem_conta_aptos
+    pares.reject { |_user, papel| papel == Ramon::Papeis::SDR }.map(&:first)
+  end
+
   private
 
   def pares
@@ -175,8 +180,8 @@ class Ramon::ExtratoVariavel
 
   def aptos(user, intervalo = periodo)
     @aptos ||= {}
-    @aptos[[user.id, intervalo]] ||= leads.includes(:thesis).where(closer_id: user.id, apto_em: intervalo)
-                                          .order(:apto_em).map { |lead| [lead, lead.apto_em] }
+    @aptos[[user.id, intervalo]] ||= Ramon::ContratoApto.aptos(account, intervalo).includes(:thesis).where(closer_id: user.id)
+                                                        .order(:apto_em).map { |lead| [lead, lead.apto_em] }
   end
 
   def unidade(lead, data, evento, valor)

@@ -736,7 +736,11 @@
         "CLOSED_RECENT": "Won/lost: 90 days",
         "CLOSED_ALL": "Won/lost: all",
         "CLEAR": "Clear",
-        "TOGGLE": "Filters"
+        "TOGGLE": "Filters",
+        "SEM_RESPOSTA": "No reply for 1h+",
+        "VOU_PENSAR_SEM_RETORNO": "\"Will think\" with no follow-up in 48h",
+        "SDR": "SDR",
+        "CLOSER": "Closer"
       },
       "VIEWS": {
         "SAVE": "Save view",
@@ -2583,16 +2587,20 @@
       "NOTE_STALLED": "{count} stalled +10d",
       "NOTE_STABLE": "steady",
       "FUNNEL_LINE": "{count} active leads in the funnel — {stages}",
-      "RACE": "Race of the month",
-      "RACE_EMPTY": "No wins this month yet.",
+      "RACE": "Race of the month · qualified contracts",
+      "RACE_EMPTY": "No qualified contract this month yet.",
       "PRESCRIBING": "Money prescribing",
       "PRESCRIBING_MONTH": "{value}/month",
       "PRESCRIBING_SUB": "across {count} leads — act today",
       "NEXT": "Next appointment",
       "NEXT_EMPTY": "Nothing scheduled.",
       "TICKER_NOW": "Now:",
-      "TICKER": "{closer} closed {lead} — {value} · {benefit}",
-      "STALE": "out of date for {min} min"
+      "TICKER": "{closer} closed {lead} · {benefit}",
+      "STALE": "out of date for {min} min",
+      "MONTH_APTOS": "Contracts this month",
+      "MONTH_WON_SUB": "{value} won this month",
+      "TODAY_APTOS": "contracts",
+      "REVOGADO": "TV link revoked — generate a new one in the hub"
     },
     "CABECALHO": {
       "ETAPA": {
@@ -2784,7 +2792,7 @@
         "nao_qualificada": "\"Not qualified\" meetings",
         "conversao": "Closing (qualified meeting → contract)",
         "assinado_na_reuniao": "Signed during the meeting",
-        "vou_pensar_48h": "\"Will think it over\" followed up in 48h",
+        "vou_pensar_48h": "\"Will think\" with no follow-up in 48h",
         "docs_7d": "Documents complete in 7 days",
         "cancelamento_7d": "Cancelled within 7 days",
         "painel": "Client portal delivered",
@@ -2831,7 +2839,13 @@
       "VAZIO": "Nobody in the {papel} team yet — the team comes from Settings → Teams.",
       "VAZIO_AGENTE": "You are not in the {papel} team.",
       "LOAD_ERROR": "Could not load the dashboard.",
-      "RETRY": "Try again"
+      "RETRY": "Try again",
+      "ABRIR_NO_FUNIL": "Open these leads in the Funnel",
+      "PERIODO_ROTULO": {
+        "hoje": "today",
+        "semana": "this week"
+      },
+      "TAXA_RETOMADA": "followed up {taxa} · {num} of {den}"
     },
     "EXTRATO": {
       "TITLE": "Variable pay statement",
@@ -2919,7 +2933,12 @@
         "da_ia": "From the AI: {realizadas} held and {faltas} no-shows (count in attendance)"
       },
       "PROXIMO_GAS": "{faltam} ready contracts left for the boost: {valor} more per contract",
-      "CONSTANCIA_TAXA": "{taxa}% sent back/cancelled (max {max}%)"
+      "CONSTANCIA_TAXA": "{taxa}% sent back/cancelled (max {max}%)",
+      "TOTAL_MES": "Month total · {mes}",
+      "DE_META": "{n} of {meta} · {oque}",
+      "CONTAGEM_N": "{n} · {oque}",
+      "CONTA_SOMA": "Sum of the units ({conta})",
+      "CONTA_SOMA_VAZIA": "Sum of the units"
     },
     "CONFERENCIA": {
       "TITLE": "Phase review",
@@ -3761,6 +3780,27 @@
         "SOBRESCREVER_MSG": "{n} future slot(s) with work (hand-edited, with script or recorded) will change or leave with the plan.",
         "SOBRESCREVER": "Overwrite"
       }
+    },
+    "TV_LINK": {
+      "TITULO": "Office TV",
+      "SUBTITULO": "Read-only link for the TV: it opens the scoreboard with no login and shows clients by initials only.",
+      "ABRIR_AQUI": "Open the scoreboard here",
+      "ERRO_CARGA": "Could not load the TV link.",
+      "ATIVO": "Link active since {data}.",
+      "SEM_LINK": "No TV link yet.",
+      "LINK": "TV link",
+      "COPIAR": "Copy",
+      "COPIADO": "Link copied",
+      "SO_AGORA": "Copy it now: the full link is shown only once. Lost it? Generate a new one.",
+      "AJUDA": "The link only opens the TV numbers, nothing else in the hub. Open it in the TV browser, without logging in.",
+      "GERAR": "Generate TV link",
+      "GERAR_NOVO": "Generate new link",
+      "REVOGAR": "Revoke link",
+      "REVOGADO": "Link revoked: the TV stops updating",
+      "ERRO": "Could not change the TV link",
+      "CONFIRMA_REVOGAR": "Revoke the TV link?",
+      "CONFIRMA_GERAR": "Generate a new TV link?",
+      "CONFIRMA_AVISO": "The current link stops working right away: the TV will show \"No connection\" until it opens the new link."
     }
   },
   "CAPTAIN_RAMON": {

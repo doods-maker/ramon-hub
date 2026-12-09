@@ -296,16 +296,17 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
     expect(response.parsed_body['tv']).to be_nil
   end
 
-  it 'tv: ganho do mês com o mês passado até o mesmo dia e hora' do
+  it 'tv: ganho e contratos aptos do mês com o mês passado até o mesmo dia e hora' do
     travel_to Time.utc(2026, 11, 18, 17, 0, 0) do # 14h em São Paulo
       won_stage = account.lead_stages.find_by(is_won: true)
       antes_do_corte = create(:lead, account: account, lead_stage: won_stage, value: 10_000)
-      antes_do_corte.update_column(:won_at, Time.utc(2026, 10, 10, 15, 0, 0)) # rubocop:disable Rails/SkipsModelValidations
+      antes_do_corte.update_columns(won_at: Time.utc(2026, 10, 10, 15, 0, 0), apto_em: Time.utc(2026, 10, 12, 15, 0, 0)) # rubocop:disable Rails/SkipsModelValidations
       depois_do_corte = create(:lead, account: account, lead_stage: won_stage, value: 5_000)
-      depois_do_corte.update_column(:won_at, Time.utc(2026, 10, 25, 15, 0, 0)) # rubocop:disable Rails/SkipsModelValidations
+      depois_do_corte.update_columns(won_at: Time.utc(2026, 10, 25, 15, 0, 0), apto_em: Time.utc(2026, 10, 27, 15, 0, 0)) # rubocop:disable Rails/SkipsModelValidations
       get url, headers: admin.create_new_auth_token, as: :json
       expect(response.parsed_body['tv']['month']['prev']).to eq(
-        'won_value' => 10_000.0, 'won_count' => 1, 'inicio' => '2026-10-01T00:00:00-03:00', 'fim' => '2026-10-18T14:00:00-03:00'
+        'aptos' => 1, 'won_value' => 10_000.0, 'won_count' => 1,
+        'inicio' => '2026-10-01T00:00:00-03:00', 'fim' => '2026-10-18T14:00:00-03:00'
       )
     end
   end
@@ -357,15 +358,70 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
       expect(sem_tese['leads_count']).to eq(1)
     end
 
-    it 'expõe corrida, prescrição total, próximo compromisso e último ganho' do
+    it 'expõe prescrição total, próximo compromisso e último ganho só com as iniciais do cliente (RS-22)', :aggregate_failures do
       tv = response.parsed_body['tv']
-      expect(tv['race'].first).to include('name' => closer.name, 'won_count' => 1, 'won_value' => 30_000.0)
       expect(tv['prescribing_total_monthly']).to eq(1412.0)
-      expect(tv['next_meeting']).to include('lead_name' => won.name, 'user_name' => closer.name)
+      expect(tv['next_meeting']).to include('lead_iniciais' => Ramon::TvMetrics.iniciais(won.name), 'user_name' => closer.name)
       expect(Time.zone.parse(tv['next_meeting']['at'])).to be_within(1.minute).of(meeting.due_at)
-      expect(tv['last_won']).to include('lead_name' => won.name, 'closer_name' => closer.name,
-                                        'value' => 30_000.0, 'benefit' => thesis.name)
+      expect(tv['last_won']).to include('lead_iniciais' => Ramon::TvMetrics.iniciais(won.name), 'closer_name' => closer.name,
+                                        'benefit' => thesis.name)
+      expect(tv['last_won']).not_to have_key('value') # letreiro sem valor
+      expect(tv.to_json).not_to include(won.name)
     end
+
+    it 'linha do funil com as etapas abertas' do
+      row = response.parsed_body['tv']['funnel'].find { |r| r['name'] == active_stage.name }
+      expect(row['count']).to eq(2)
+    end
+  end
+
+  # RS-23 (decisão 8a): a corrida conta contratos aptos por Closer, a mesma conta do Extrato, não R$ ganho.
+  describe 'corrida da TV' do
+    let(:time_closer) { create(:team, account: account, name: 'closer') }
+    let(:camila) { create(:user, account: account, role: :agent, name: 'Camila Teste') }
+    let(:bruno) { create(:user, account: account, role: :agent, name: 'Bruno Teste') }
+
+    before { [camila, bruno].each { |pessoa| create(:team_member, team: time_closer, user: pessoa) } }
+
+    def apto(closer, quando: Time.current, value: 1000)
+      create(:lead, account: account, lead_stage: active_stage, closer: closer, value: value).tap do |lead|
+        lead.update_columns(apto_em: quando) # rubocop:disable Rails/SkipsModelValidations
+      end
+    end
+
+    it 'ordena por aptos do mês, não pelo valor, e ignora apto de outro mês e quem está fora do Extrato', :aggregate_failures do
+      apto(camila, value: 90_000)
+      2.times { apto(bruno) }
+      apto(camila, quando: 2.months.ago)
+      3.times { apto(create(:user, account: account, role: :agent, name: 'Fora do Time')) }
+      get url, headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body['tv']['race']).to eq([{ 'name' => 'Bruno Teste', 'aptos' => 2 }, { 'name' => 'Camila Teste', 'aptos' => 1 }])
+    end
+
+    it 'o número grande é contratos do mês (aptos) e o de hoje também; o R$ fica de apoio', :aggregate_failures do
+      apto(camila)
+      apto(bruno, quando: 2.months.ago)
+      get url, headers: admin.create_new_auth_token, as: :json
+      month = response.parsed_body['tv']['month']
+      expect(month['aptos']).to eq(1)
+      expect(month['today']['aptos']).to eq(1)
+      expect(month).to have_key('won_value')
+      expect(month['prev']).to have_key('aptos')
+    end
+
+    it 'bate com a contagem do Extrato da mesma pessoa' do
+      2.times { apto(bruno) }
+      get url, headers: admin.create_new_auth_token, as: :json
+      mes = Time.current.in_time_zone('America/Sao_Paulo').to_date.beginning_of_month
+      extrato = Ramon::ExtratoVariavel.new(account: account, mes: mes).pessoas.find { |p| p[:user][:id] == bruno.id }
+      expect(response.parsed_body['tv']['race'].first['aptos']).to eq(extrato[:contagem])
+    end
+  end
+
+  it 'iniciais do cliente: primeira letra do primeiro e do último nome', :aggregate_failures do
+    expect(Ramon::TvMetrics.iniciais('joão da silva')).to eq('J. S.')
+    expect(Ramon::TvMetrics.iniciais('Zilda')).to eq('Z.')
+    expect(Ramon::TvMetrics.iniciais(' ')).to be_nil
   end
 
   describe 'seção tv sem fechamento no mês' do

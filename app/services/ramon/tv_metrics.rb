@@ -1,5 +1,7 @@
 # Agregados do Placar de TV (/tv): mês (meta/hoje), quebra por tese, corrida
 # do mês, dinheiro prescrevendo, próximo compromisso e último ganho do dia.
+# A TV fica à vista (RS-22, decisão 2b): cliente só por iniciais ("J. S."); nada de nome, telefone ou CPF no hash.
+# Quem abre: o admin logado (ramon_dashboard) ou o link só de leitura (Public::RamonTvController).
 # Herda do CockpitMetrics pra reusar leads_funil/today_range e o MESMO critério
 # de SLA/ganho — classe separada só pelo limite de tamanho do rubocop.
 class Ramon::TvMetrics < Ramon::CockpitMetrics
@@ -10,8 +12,17 @@ class Ramon::TvMetrics < Ramon::CockpitMetrics
       race: tv_race,
       prescribing_total_monthly: open_prescribing.sum { |lead| lead.benefit_monthly_value.to_f },
       next_meeting: tv_next_meeting,
-      last_won: tv_last_won
+      last_won: tv_last_won,
+      funnel: tv_funnel
     }
+  end
+
+  # "J. S.": 1ª letra do primeiro e do último nome.
+  def self.iniciais(nome)
+    partes = nome.to_s.split
+    return if partes.empty?
+
+    [partes.first, (partes.last if partes.size > 1)].compact.map { |parte| "#{parte[0].upcase}." }.join(' ')
   end
 
   private
@@ -24,8 +35,10 @@ class Ramon::TvMetrics < Ramon::CockpitMetrics
     leads_funil.where(won_at: month_range).reorder(nil)
   end
 
+  # RS-23: o número grande é "Contratos do mês" (aptos, a fonte do Extrato); o R$ ganho fica de apoio.
   def tv_month
     {
+      aptos: Ramon::ContratoApto.aptos(@account, month_range).count,
       won_value: month_wins.sum(:value).to_f,
       won_count: month_wins.count,
       goal: ENV.fetch('RAMON_MONTHLY_GOAL_BRL', '0').to_f,
@@ -40,7 +53,8 @@ class Ramon::TvMetrics < Ramon::CockpitMetrics
     agora = Time.current.in_time_zone(TIME_ZONE)
     range = (agora.beginning_of_month - 1.month)...(agora - 1.month)
     wins = leads_funil.where(won_at: range).reorder(nil)
-    { won_value: wins.sum(:value).to_f, won_count: wins.count, inicio: range.begin.iso8601, fim: range.end.iso8601 }
+    { aptos: Ramon::ContratoApto.aptos(@account, range).count, won_value: wins.sum(:value).to_f, won_count: wins.count,
+      inicio: range.begin.iso8601, fim: range.end.iso8601 }
   end
 
   # Dias úteis seg–sex restantes no mês (hoje inclusive), no fuso do escritório.
@@ -52,6 +66,7 @@ class Ramon::TvMetrics < Ramon::CockpitMetrics
   def tv_today
     replied = sla_conversations.where.not(first_reply_created_at: nil)
     {
+      aptos: Ramon::ContratoApto.aptos(@account, today_range).count,
       won_count: leads_funil.where(won_at: today_range).count,
       new_count: leads_funil.where(created_at: today_range).count,
       avg_first_response_minutes: sla_average_minutes(replied)
@@ -119,19 +134,19 @@ class Ramon::TvMetrics < Ramon::CockpitMetrics
     }
   end
 
-  # Ganhos do mês por closer (fallback SDR), top 5 — mesmo critério do team_week.
+  # Corrida = contratos aptos do mês por Closer (decisão 8a), top 5: a mesma conta (Ramon::ContratoApto.aptos) e o mesmo
+  # recorte de pessoas do Extrato (quem não está no time nem tem meta não entra).
   def tv_race
-    wins = month_wins.pluck(:closer_id, :sdr_id, :value).each_with_object({}) do |(closer_id, sdr_id, value), acc|
-      user_id = closer_id || sdr_id
-      next if user_id.nil?
+    pessoas = Ramon::ExtratoVariavel.new(account: @account, mes: month_range.begin.to_date).quem_conta_aptos.index_by(&:id)
+    aptos = Ramon::ContratoApto.aptos(@account, month_range).where(closer_id: pessoas.keys).group(:closer_id).count
+    aptos.map { |user_id, quantos| { name: pessoas[user_id].name, aptos: quantos } }
+         .sort_by { |row| [-row[:aptos], row[:name].to_s] }.first(5)
+  end
 
-      win = (acc[user_id] ||= { won_count: 0, won_value: 0.0 })
-      win[:won_count] += 1
-      win[:won_value] += value.to_f
-    end
-    names = User.where(id: wins.keys).pluck(:id, :name).to_h
-    wins.map { |user_id, win| { name: names[user_id] }.merge(win) }
-        .sort_by { |row| -row[:won_value] }.first(5)
+  # Funil ativo numa linha ("Novo 12 · Contato 8"): só etapas abertas.
+  def tv_funnel
+    counts = leads_funil.reorder(nil).group(:lead_stage_id).count
+    @account.lead_stages.where(is_won: false, is_lost: false).map { |stage| { name: stage.name, count: counts[stage.id].to_i } }
   end
 
   def tv_next_meeting
@@ -139,15 +154,16 @@ class Ramon::TvMetrics < Ramon::CockpitMetrics
                    .includes(:user, :lead).order(:due_at).first
     return nil if task.nil?
 
-    { at: task.due_at, lead_name: task.lead&.name, user_name: task.user&.name }
+    { at: task.due_at, lead_iniciais: self.class.iniciais(task.lead&.name), user_name: task.user&.name }
   end
 
-  # Último ganho de hoje — alimenta o ticker "Agora: <closer> fechou <lead>".
+  # Último ganho de hoje — alimenta o ticker "Agora: <closer> fechou <iniciais> · <tese>". Sem valor: na TV, do
+  # cliente só as iniciais (decisão do Eduardo); o R$ fica nos totais.
   def tv_last_won
     lead = leads_funil.where(won_at: today_range).reorder(won_at: :desc).includes(:closer, :sdr, :thesis).first
     return nil if lead.nil?
 
-    { lead_name: lead.name, closer_name: (lead.closer || lead.sdr)&.name,
-      value: lead.value.to_f, benefit: lead.thesis&.name, at: lead.won_at }
+    { lead_iniciais: self.class.iniciais(lead.name), closer_name: (lead.closer || lead.sdr)&.name, benefit: lead.thesis&.name,
+      at: lead.won_at }
   end
 end

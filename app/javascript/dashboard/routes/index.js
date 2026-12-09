@@ -13,6 +13,9 @@ const routes = [...dashboard.routes];
 export const router = createRouter({ history: createWebHistory(), routes });
 
 export const validateAuthenticateRoutePermission = async (to, next) => {
+  // Rota pública (placar da TV pelo link só de leitura): o token da URL é a credencial; não pede login nem conta.
+  if (to.meta?.publica) return next();
+
   const { isLoggedIn, getCurrentUser: user } = store.getters;
 
   if (!isLoggedIn) {

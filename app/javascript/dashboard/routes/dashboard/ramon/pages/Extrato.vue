@@ -11,7 +11,16 @@ import { useAlert } from 'dashboard/composables';
 import RamonExtratoAPI from 'dashboard/api/ramonExtrato';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
-import { CAMPO, CARTAO, CHIP, ROTULO, SECAO, TITULO, TOM } from '../helpers/ui';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
+import {
+  CAMPO,
+  CARTAO,
+  CHIP,
+  ROTULO,
+  TEXTO_DESTAQUE,
+  TITULO,
+  TOM,
+} from '../helpers/ui';
 
 defineOptions({ name: 'RamonExtrato' });
 
@@ -50,11 +59,16 @@ const ddmm = iso =>
     month: '2-digit',
   });
 
+// RS-33: a resposta de um mês que já saiu da tela é descartada; a recarga
+// (ex.: depois de "Salvar meta") mantém os cartões, esmaecidos.
+const pedido = useUltimoPedido();
 const carregar = async () => {
+  const atual = pedido.novo();
   loading.value = true;
   error.value = false;
   try {
     const { data } = await RamonExtratoAPI.get(mes.value);
+    if (!atual()) return;
     pessoas.value = data.pessoas;
     edicao.value = Object.fromEntries(
       data.pessoas.map(p => [
@@ -68,10 +82,74 @@ const carregar = async () => {
       ])
     );
   } catch {
-    error.value = true;
+    if (atual()) error.value = true;
   } finally {
-    loading.value = false;
+    if (atual()) loading.value = false;
   }
+};
+
+// RS-30: "Total do mês · dezembro", "12 de 50" com barra e a conta na ordem de leitura.
+const mesNome = computed(() => {
+  const [ano, m] = mes.value.split('-').map(Number);
+  return new Date(ano, m - 1, 15).toLocaleDateString('pt-BR', {
+    month: 'long',
+  });
+});
+const pctMeta = p =>
+  Math.min(100, Math.round(((p.contagem || 0) / p.meta) * 100));
+const fatorBr = fator => Number(fator ?? 1).toLocaleString('pt-BR');
+// "12 × R$ 30,00" ou, com dois valores (até a meta e acima), "10 × R$ 8,00 + 2 × R$ 12,00"
+const somaMontada = unidades => {
+  const porValor = new Map();
+  unidades.forEach(u => {
+    const valor = Number(u.valor) || 0;
+    porValor.set(valor, (porValor.get(valor) || 0) + 1);
+  });
+  return [...porValor].map(([valor, n]) => `${n} × ${brl(valor)}`).join(' + ');
+};
+const conta = p => {
+  const soma = p.unidades.reduce((acc, u) => acc + (Number(u.valor) || 0), 0);
+  const bonus = bonusDe(p).length
+    ? bonusDe(p).map(b => ({
+        rotulo: t(`RAMON.EXTRATO.BONUS_TIPO.${b.tipo}`),
+        valor: b.valor,
+      }))
+    : [{ rotulo: t('RAMON.EXTRATO.BONUS'), valor: 0 }];
+  return [
+    {
+      chave: 'soma',
+      op: '',
+      rotulo: p.unidades.length
+        ? t('RAMON.EXTRATO.CONTA_SOMA', { conta: somaMontada(p.unidades) })
+        : t('RAMON.EXTRATO.CONTA_SOMA_VAZIA'),
+      valor: brl(soma),
+    },
+    {
+      chave: 'fator',
+      op: '×',
+      rotulo: t('RAMON.EXTRATO.FATOR'),
+      valor: `× ${fatorBr(p.fator)}`,
+    },
+    {
+      chave: 'variavel',
+      op: '=',
+      rotulo: t('RAMON.EXTRATO.VARIAVEL'),
+      valor: brl(p.variavel ?? p.subtotal),
+    },
+    {
+      chave: 'dsr',
+      op: '+',
+      rotulo: t('RAMON.EXTRATO.DSR'),
+      valor: brl(p.dsr),
+    },
+    ...bonus.map(b => ({ chave: 'bonus', op: '+', ...b, valor: brl(b.valor) })),
+    {
+      chave: 'total',
+      op: '=',
+      rotulo: t('RAMON.EXTRATO.TOTAL'),
+      valor: brl(p.total),
+    },
+  ];
 };
 
 const salvarMeta = async pessoa => {
@@ -284,7 +362,10 @@ onMounted(() => {
         </span>
       </div>
 
-      <div v-if="loading" class="h-32 animate-pulse rounded-xl bg-n-alpha-2" />
+      <div
+        v-if="loading && !pessoas.length"
+        class="h-32 animate-pulse rounded-xl bg-n-alpha-2"
+      />
       <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
         <p class="m-0 text-n-ruby-11">{{ t('RAMON.EXTRATO.LOAD_ERROR') }}</p>
         <Button link xs :label="t('RAMON.EXTRATO.RETRY')" @click="carregar" />
@@ -296,7 +377,13 @@ onMounted(() => {
       >
         {{ t(isAdmin ? 'RAMON.EXTRATO.VAZIO_GESTOR' : 'RAMON.EXTRATO.VAZIO') }}
       </p>
-      <div v-else class="grid gap-4 xl:grid-cols-2">
+      <div
+        v-else
+        data-testid="extrato-lista"
+        :aria-busy="String(loading)"
+        class="grid gap-4 transition-opacity xl:grid-cols-2"
+        :class="{ 'opacity-60': loading }"
+      >
         <section
           v-for="p in pessoas"
           :key="`${p.user.id}-${p.papel}`"
@@ -313,13 +400,64 @@ onMounted(() => {
                 {{ t(`RAMON.EXTRATO.PAPEL.${p.papel}`) }}
               </span>
             </h3>
-            <span
+          </header>
+
+          <div>
+            <p
+              data-testid="extrato-total-rotulo"
+              class="m-0 text-xs text-n-slate-11"
+            >
+              {{ t('RAMON.EXTRATO.TOTAL_MES', { mes: mesNome }) }}
+            </p>
+            <p
               data-testid="extrato-total"
-              class="font-mono text-lg font-medium tabular-nums text-n-slate-12"
+              class="m-0 font-mono tabular-nums text-n-slate-12"
+              :class="TEXTO_DESTAQUE"
             >
               {{ brl(p.total) }}
+            </p>
+          </div>
+
+          <div data-testid="extrato-progresso" class="flex flex-col gap-1.5">
+            <p
+              class="m-0 flex flex-wrap items-baseline justify-between gap-2 text-xs text-n-slate-11"
+            >
+              <span>
+                {{
+                  p.meta
+                    ? t('RAMON.EXTRATO.DE_META', {
+                        n: p.contagem,
+                        meta: p.meta,
+                        oque: t(`RAMON.EXTRATO.CONTAGEM.${p.papel}`),
+                      })
+                    : t('RAMON.EXTRATO.CONTAGEM_N', {
+                        n: p.contagem,
+                        oque: t(`RAMON.EXTRATO.CONTAGEM.${p.papel}`),
+                      })
+                }}
+              </span>
+              <span v-if="p.faltam_meta > 0" data-testid="extrato-faltam">
+                {{ t('RAMON.EXTRATO.FALTAM_META', { count: p.faltam_meta }) }}
+              </span>
+              <span
+                v-else-if="p.faltam_meta === 0"
+                data-testid="extrato-faltam"
+                class="text-n-teal-11"
+              >
+                {{ t('RAMON.EXTRATO.META_BATIDA') }}
+              </span>
+            </p>
+            <span
+              v-if="p.meta"
+              class="block h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
+            >
+              <span
+                data-testid="extrato-barra"
+                class="block h-full rounded-full bg-n-blue-9"
+                :style="{ width: `${pctMeta(p)}%` }"
+              />
             </span>
-          </header>
+          </div>
 
           <div class="flex flex-wrap items-end gap-3 text-sm">
             <template v-if="podeEditar">
@@ -383,12 +521,6 @@ onMounted(() => {
 
           <!-- A cenoura: quanto falta, a conta do fator, reuniões da IA, constância -->
           <ul class="m-0 flex flex-col gap-1 p-0 text-xs text-n-slate-11">
-            <li v-if="p.faltam_meta > 0" data-testid="extrato-faltam">
-              {{ t('RAMON.EXTRATO.FALTAM_META', { count: p.faltam_meta }) }}
-            </li>
-            <li v-else-if="p.faltam_meta === 0" data-testid="extrato-faltam">
-              {{ t('RAMON.EXTRATO.META_BATIDA') }}
-            </li>
             <li v-if="p.fator_base?.tipo" data-testid="extrato-fator-base">
               {{
                 t(`RAMON.EXTRATO.FATOR_BASE.${p.fator_base.tipo}`, {
@@ -424,6 +556,13 @@ onMounted(() => {
                 })
               }}
             </li>
+            <li
+              v-if="p.sem_valor"
+              data-testid="extrato-sem-valor"
+              class="text-n-amber-11"
+            >
+              {{ t('RAMON.EXTRATO.SEM_VALOR', { count: p.sem_valor }) }}
+            </li>
             <li v-if="p.reunioes_ia" data-testid="extrato-reunioes-ia">
               {{ t('RAMON.EXTRATO.REUNIOES_IA', { count: p.reunioes_ia }) }}
             </li>
@@ -448,6 +587,11 @@ onMounted(() => {
                 data-testid="extrato-constancia-mes"
                 :class="[CHIP, m.ok ? TOM.teal : TOM.amber]"
               >
+                <span
+                  :class="m.ok ? 'i-lucide-check' : 'i-lucide-triangle-alert'"
+                  class="size-3"
+                  aria-hidden="true"
+                />
                 {{ m.mes }} · {{ m.contagem }}
               </span>
               <span
@@ -471,67 +615,6 @@ onMounted(() => {
               </span>
             </li>
           </ul>
-
-          <dl
-            class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4"
-            :class="SECAO"
-          >
-            <div class="flex flex-col justify-between">
-              <dt :class="TITULO">
-                {{ t(`RAMON.EXTRATO.CONTAGEM.${p.papel}`) }}
-              </dt>
-              <dd class="m-0 mt-1 font-mono tabular-nums text-n-slate-12">
-                {{ p.contagem }}
-              </dd>
-            </div>
-            <div class="flex flex-col justify-between">
-              <dt :class="TITULO">
-                {{ t('RAMON.EXTRATO.VARIAVEL') }}
-              </dt>
-              <dd class="m-0 mt-1 font-mono tabular-nums text-n-slate-12">
-                {{ brl(p.variavel ?? p.subtotal) }}
-              </dd>
-            </div>
-            <div class="flex flex-col justify-between">
-              <dt :class="TITULO">
-                {{ t('RAMON.EXTRATO.DSR') }}
-              </dt>
-              <dd
-                data-testid="extrato-dsr"
-                class="m-0 mt-1 font-mono tabular-nums text-n-slate-12"
-              >
-                {{ brl(p.dsr) }}
-              </dd>
-            </div>
-            <div class="flex flex-col justify-between">
-              <dt :class="TITULO">
-                {{ t('RAMON.EXTRATO.BONUS') }}
-              </dt>
-              <dd class="m-0 mt-1 text-xs text-n-slate-11">
-                <span
-                  v-for="b in bonusDe(p)"
-                  :key="b.tipo"
-                  data-testid="extrato-bonus"
-                  class="block"
-                >
-                  {{ t(`RAMON.EXTRATO.BONUS_TIPO.${b.tipo}`) }}
-                  <span class="whitespace-nowrap font-mono tabular-nums">
-                    {{ brl(b.valor) }}
-                  </span>
-                </span>
-                <span
-                  v-if="p.sem_valor"
-                  data-testid="extrato-sem-valor"
-                  class="block text-n-amber-11"
-                >
-                  {{ t('RAMON.EXTRATO.SEM_VALOR', { count: p.sem_valor }) }}
-                </span>
-                <template v-if="!bonusDe(p).length && !p.sem_valor">
-                  {{ t('RAMON.EXTRATO.NENHUM') }}
-                </template>
-              </dd>
-            </div>
-          </dl>
 
           <table v-if="p.unidades.length" class="w-full text-sm">
             <thead>
@@ -578,6 +661,33 @@ onMounted(() => {
           <p v-else class="m-0 text-sm text-n-slate-10">
             {{ t('RAMON.EXTRATO.SEM_UNIDADES') }}
           </p>
+
+          <!-- A conta que a pessoa confere, na ordem de leitura -->
+          <table data-testid="extrato-conta" class="w-full text-[13px]">
+            <tbody>
+              <tr
+                v-for="(linha, i) in conta(p)"
+                :key="`${linha.chave}-${i}`"
+                data-testid="extrato-conta-linha"
+                :data-chave="linha.chave"
+                :class="
+                  linha.chave === 'total'
+                    ? 'border-t border-n-strong font-semibold text-n-slate-12'
+                    : 'border-t border-dashed border-n-weak text-n-slate-11'
+                "
+              >
+                <td class="w-6 py-1.5 font-mono text-n-slate-10">
+                  {{ linha.op }}
+                </td>
+                <td class="py-1.5">{{ linha.rotulo }}</td>
+                <td
+                  class="whitespace-nowrap py-1.5 text-right font-mono tabular-nums text-n-slate-12"
+                >
+                  {{ linha.valor }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </section>
       </div>
 

@@ -116,8 +116,8 @@ const SECOES = [
           aba('ramon_extrato', 'EXTRATO'),
           aba('ramon_relatorios', 'RELATORIOS', { adminOnly: true }),
           aba('ramon_bi_escritorio', 'BI_ESCRITORIO', { adminOnly: true }),
-          // Placar é standalone (fora do layout): a aba só navega até ele.
-          aba('ramon_tv', 'TV', { adminOnly: true }),
+          // Aba = link só de leitura da TV (RS-22); o placar standalone abre de lá.
+          aba('ramon_tv_link', 'TV', { adminOnly: true }),
         ],
       },
       {

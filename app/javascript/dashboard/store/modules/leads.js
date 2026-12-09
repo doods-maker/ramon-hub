@@ -27,6 +27,11 @@ export const toParams = (filters = {}) => {
     task_due_today: filters.taskDueToday || undefined,
     won_since: filters.wonSince,
     new_from_lp: filters.newFromLp || undefined,
+    // atalhos dos KPIs do Painel do time (RS-29): quem o cartão soma, pelo papel em foco
+    sdr_ids: filters.sdrIds,
+    closer_ids: filters.closerIds,
+    sem_resposta: filters.semResposta || undefined,
+    vou_pensar_sem_retorno: filters.vouPensarSemRetorno,
     // ganhos/perdidos de todas as datas (padrão do server: últimos 90 dias)
     closed_all: filters.closedAll || undefined,
   };
@@ -54,6 +59,10 @@ export const EMPTY_FILTERS = {
   taskDueToday: false,
   wonSince: null,
   newFromLp: false,
+  sdrIds: '',
+  closerIds: '',
+  semResposta: false,
+  vouPensarSemRetorno: null,
   closedAll: false,
 };
 

@@ -4,22 +4,29 @@
 // pessoa; SDR/Closer veem só os próprios números (o backend filtra).
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import RamonPainelTimeAPI from 'dashboard/api/ramonPainelTime';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import Variacao from '../components/Variacao.vue';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   AVISO,
   CARTAO,
   CARTAO_STATUS,
   CHIP,
   FILETE,
+  FOCO_ANEL,
+  TEXTO_DESTAQUE,
   TITULO,
   TOM,
 } from '../helpers/ui';
 import { COR_STATUS, formatarKpi, statusKpi } from '../helpers/painelTime';
 import { hojeBr } from '../helpers/dataLocal';
+import { montarPeriodo } from '../helpers/periodoFiltro';
 
 defineOptions({ name: 'RamonPainelTime' });
 
@@ -66,6 +73,8 @@ const COR_TEXTO = {
 
 const { t } = useI18n();
 const store = useStore();
+const router = useRouter();
+const { accountScopedRoute } = useAccount();
 const isAdmin = computed(
   () => store.getters.getCurrentRole === 'administrator'
 );
@@ -90,8 +99,11 @@ const linha = computed(() => {
 const vazio = computed(() => !pessoas.value.length);
 
 // Agente abre no SDR; se não está no time SDR, vai uma vez pro Closer.
+// RS-33: trocar SDR → Closer rápido descarta a resposta do papel/período que saiu da tela.
 let foiProCloser = false;
+const pedido = useUltimoPedido();
 const carregar = async () => {
+  const atual = pedido.novo();
   loading.value = true;
   error.value = false;
   try {
@@ -99,17 +111,61 @@ const carregar = async () => {
       papel: papel.value,
       periodo: periodo.value,
     });
+    if (!atual()) return;
     dados.value = data;
     if (!isAdmin.value && !data.pessoas.length && !foiProCloser) {
       foiProCloser = true;
       if (papel.value === 'sdr') papel.value = 'closer';
     }
   } catch {
-    error.value = true;
+    if (atual()) error.value = true;
   } finally {
-    loading.value = false;
+    if (atual()) loading.value = false;
   }
 };
+
+// RS-29: o número leva à lista. KPI acionável → Funil com a MESMA regra e as
+// MESMAS pessoas da contagem (backend: Ramon::LeadRadar.painel_filters): o time
+// inteiro ou a pessoa em foco, só pelo papel do cartão (SDR ou Closer).
+// '0' = ninguém (lista vazia), nunca o funil inteiro.
+const idsEmFoco = () => {
+  const grupo =
+    dados.value?.time && linha.value === dados.value.time
+      ? pessoas.value
+      : [linha.value];
+  return (
+    grupo
+      .map(p => p?.user?.id)
+      .filter(Boolean)
+      .join(',') || '0'
+  );
+};
+const FILTRO_KPI = {
+  sem_resposta: () => ({ sdrIds: idsEmFoco(), semResposta: true }),
+  vou_pensar_48h: () => ({
+    closerIds: idsEmFoco(),
+    vouPensarSemRetorno: montarPeriodo(dados.value.inicio, dados.value.fim),
+  }),
+};
+const abrirFunil = chave => {
+  router.push(accountScopedRoute('ramon_funil'));
+  store.dispatch('leads/setFilters', {
+    ...EMPTY_FILTERS,
+    ...FILTRO_KPI[chave](),
+  });
+};
+
+// Tema 7.10: todo número diz de quando ("hoje", "esta semana", "dezembro").
+// O "sem resposta" é contado agora e já diz isso no rótulo.
+const rotuloPeriodo = computed(() => {
+  if (['hoje', 'semana'].includes(periodo.value))
+    return t(`RAMON.PAINEL_TIME.PERIODO_ROTULO.${periodo.value}`);
+  if (!dados.value?.inicio) return '';
+  return new Date(dados.value.inicio).toLocaleDateString('pt-BR', {
+    month: 'long',
+    timeZone: 'America/Sao_Paulo',
+  });
+});
 
 const trocarPapel = valor => {
   papel.value = valor;
@@ -141,16 +197,34 @@ const cartoes = computed(() =>
     titulo: bloco.titulo,
     itens: bloco.kpis.map(chave => {
       const kpi = linha.value?.kpis?.[chave];
+      const anterior = linha.value?.anterior?.kpis?.[chave];
       const status = statusDe(chave, kpi);
-      return {
+      const item = {
         chave,
         valor: valorDe(chave, kpi),
         atual: kpi?.valor ?? null,
-        anterior: linha.value?.anterior?.kpis?.[chave]?.valor ?? null,
+        anterior: anterior?.valor ?? null,
         meta: metas.value[chave] ?? {},
         alvo: alvoTexto(chave),
         detalhe: detalhe(kpi),
+        periodo: chave === 'sem_resposta' ? '' : rotuloPeriodo.value,
         status,
+      };
+      // "Vou pensar": o número é a contagem da lista do Funil; a taxa vai de apoio.
+      if (chave !== 'vou_pensar_48h' || kpi?.sem_retorno == null) return item;
+      return {
+        ...item,
+        valor: formatarKpi(kpi.sem_retorno, 'n'),
+        atual: kpi.sem_retorno,
+        anterior: anterior?.sem_retorno ?? null,
+        meta: { unidade: 'n', sentido: 'max' },
+        detalhe: kpi.den
+          ? t('RAMON.PAINEL_TIME.TAXA_RETOMADA', {
+              taxa: formatarKpi(kpi.valor, '%'),
+              num: kpi.num,
+              den: kpi.den,
+            })
+          : '',
       };
     }),
   }))
@@ -333,10 +407,11 @@ onMounted(carregar);
               {{ t(`RAMON.PAINEL_TIME.META.${papel}`) }}
             </p>
             <p
-              class="m-0 mt-0.5 font-mono text-[26px] font-medium tabular-nums text-n-slate-12"
+              class="m-0 mt-0.5 font-mono tabular-nums text-n-slate-12"
+              :class="TEXTO_DESTAQUE"
             >
               {{ metaMes.realizado }}
-              <span v-if="metaMes.meta" class="text-[15px] text-n-slate-10">
+              <span v-if="metaMes.meta" class="text-base text-n-slate-10">
                 {{ `/ ${metaMes.meta}` }}
               </span>
             </p>
@@ -376,25 +451,48 @@ onMounted(carregar);
           <div
             class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(210px,1fr))]"
           >
-            <div
+            <component
+              :is="FILTRO_KPI[item.chave] ? 'button' : 'div'"
               v-for="item in bloco.itens"
               :key="item.chave"
+              :type="FILTRO_KPI[item.chave] ? 'button' : undefined"
               :data-testid="`painel-kpi-${item.chave}`"
               :data-status="item.status || 'sem_dado'"
               :class="[
                 item.status ? CARTAO_STATUS : CARTAO,
                 filete(item.status),
+                FILTRO_KPI[item.chave]
+                  ? `relative w-full text-left hover:border-n-strong ${FOCO_ANEL}`
+                  : '',
               ]"
-              class="!px-3.5"
+              class="!px-3"
+              @click="FILTRO_KPI[item.chave] && abrirFunil(item.chave)"
             >
-              <p class="m-0 text-xs text-n-slate-11">
+              <span
+                v-if="FILTRO_KPI[item.chave]"
+                class="i-lucide-arrow-up-right absolute right-2.5 top-2.5 size-3.5 text-n-slate-10"
+                aria-hidden="true"
+              />
+              <span v-if="FILTRO_KPI[item.chave]" class="sr-only">
+                {{ t('RAMON.PAINEL_TIME.ABRIR_NO_FUNIL') }}
+              </span>
+              <span class="block pe-4 text-xs text-n-slate-11">
                 {{ t(`RAMON.PAINEL_TIME.KPI.${item.chave}`) }}
-              </p>
-              <p
-                class="m-0 mt-0.5 font-mono text-[26px] font-medium tabular-nums text-n-slate-12"
+                <span
+                  v-if="item.periodo"
+                  data-testid="painel-kpi-periodo"
+                  class="text-n-slate-10"
+                >
+                  {{ `· ${item.periodo}` }}
+                </span>
+              </span>
+              <span
+                data-testid="painel-kpi-valor"
+                class="mt-0.5 block font-mono tabular-nums text-n-slate-12"
+                :class="TEXTO_DESTAQUE"
               >
                 {{ item.valor }}
-              </p>
+              </span>
               <Variacao
                 :atual="item.atual"
                 :anterior="item.anterior"
@@ -402,8 +500,8 @@ onMounted(carregar);
                 :sentido="item.meta.sentido"
                 :periodo="dados?.anterior"
               />
-              <p
-                class="m-0 flex flex-wrap items-center gap-1.5 text-[11.5px] text-n-slate-10"
+              <span
+                class="flex flex-wrap items-center gap-1.5 text-xs text-n-slate-10"
               >
                 <span>{{ item.alvo }}</span>
                 <span v-if="item.detalhe" class="font-mono tabular-nums">
@@ -421,8 +519,8 @@ onMounted(carregar);
                       : t('RAMON.PAINEL_TIME.STATUS.SEM_DADO')
                   }}
                 </span>
-              </p>
-            </div>
+              </span>
+            </component>
           </div>
         </section>
 

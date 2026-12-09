@@ -199,6 +199,8 @@ class Rack::Attack
   ## Ramon — Prevent bombing of the public lead capture endpoint (landing pages) ###
   # Revisão pública (/r/:token): leitura 30 por 5 min e comentário 10 por minuto, por IP.
   throttle('public/revisao', limit: 30, period: 5.minutes) { |req| req.ip if req.ramon_path.start_with?('/r/') }
+  # Dados da TV pelo link só de leitura (a TV pede 1 por minuto): 30 por 5 min, por IP.
+  throttle('public/ramon_tv', limit: 30, period: 5.minutes) { |req| req.ip if req.ramon_path == '/ramon_tv' }
   throttle('public/revisao_comentar', limit: 10, period: 1.minute) do |req|
     req.ip if req.post? && req.ramon_path.match?(%r{\A/r/[^/]+/comentar\z})
   end

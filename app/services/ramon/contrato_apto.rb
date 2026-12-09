@@ -22,6 +22,10 @@ module Ramon::ContratoApto
 
   module_function
 
+  # Fonte única de "contratos aptos" no intervalo: o Extrato (que paga) e a corrida da TV contam daqui.
+  # O dono do apto é o Closer que ESTÁ no lead (closer_id); caso de cálculo (fora do funil) não entra.
+  def aptos(account, intervalo) = account.leads.funil.reorder(nil).where(apto_em: intervalo)
+
   def validadores(lead)
     return [lead.validador_id] if lead.validador_id.present?
 
@@ -29,9 +33,7 @@ module Ramon::ContratoApto
     da_tese.presence || Ramon::Papeis.gestor_ids(lead.account)
   end
 
-  def pode_validar?(lead, user)
-    user.present? && (admin?(lead, user) || validadores(lead).include?(user.id))
-  end
+  def pode_validar?(lead, user) = user.present? && (admin?(lead, user) || validadores(lead).include?(user.id))
 
   # Lista "Aguardando validação": aguardando ou devolvidos que a pessoa pode validar (o admin vê todos).
   # ponytail: filtra em Ruby; SQL se a fila passar de algumas dezenas.

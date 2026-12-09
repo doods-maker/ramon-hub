@@ -94,11 +94,9 @@ describe('Extrato.vue (duas grades)', () => {
     await flushPromises();
 
     const cartoes = wrapper.findAll('[data-testid="extrato-pessoa"]');
-    expect(cartoes[0].find('[data-testid="extrato-dsr"]').text()).toContain(
-      '3,90'
-    );
+    expect(cartoes[0].find('[data-chave="dsr"]').text()).toContain('3,90');
     expect(
-      cartoes[1].findAll('[data-testid="extrato-bonus"]').map(b => b.text())
+      cartoes[1].findAll('[data-chave="bonus"]').map(b => b.text())
     ).toEqual([
       expect.stringContaining('RAMON.EXTRATO.BONUS_TIPO.faixa'),
       expect.stringContaining('RAMON.EXTRATO.BONUS_TIPO.gas'),
@@ -191,6 +189,108 @@ describe('Extrato.vue (duas grades)', () => {
     expect(api.salvarMeta).toHaveBeenCalledWith(
       expect.objectContaining({ user_id: 1, fator: null })
     );
+  });
+
+  // RS-30: "Total do mês" grande com rótulo, "N de meta" com barra e a conta montada na ordem de leitura.
+  it('total do mês em 24 com rótulo, contagem contra a meta com barra e a conta em ordem', async () => {
+    const wrapper = montar();
+    await flushPromises();
+    const [cartaoSdr, cartaoHibrido] = wrapper.findAll(
+      '[data-testid="extrato-pessoa"]'
+    );
+
+    expect(
+      cartaoSdr.find('[data-testid="extrato-total-rotulo"]').text()
+    ).toContain('RAMON.EXTRATO.TOTAL_MES');
+    const total = cartaoSdr.find('[data-testid="extrato-total"]');
+    expect(total.text()).toContain('16,70');
+    expect(total.classes()).toEqual(
+      expect.arrayContaining(['text-2xl', 'font-mono', 'tabular-nums'])
+    );
+
+    const progresso = cartaoSdr.find('[data-testid="extrato-progresso"]');
+    expect(progresso.text()).toContain('"n":2');
+    expect(progresso.text()).toContain('"meta":50');
+    expect(
+      progresso.find('[data-testid="extrato-barra"]').attributes('style')
+    ).toContain('width: 4%');
+    // sem meta (híbrido): a contagem aparece, sem barra
+    expect(cartaoHibrido.find('[data-testid="extrato-barra"]').exists()).toBe(
+      false
+    );
+
+    const linhas = cartaoSdr.findAll('[data-testid="extrato-conta-linha"]');
+    expect(linhas.map(l => l.attributes('data-chave'))).toEqual([
+      'soma',
+      'fator',
+      'variavel',
+      'dsr',
+      'bonus',
+      'total',
+    ]);
+    expect(linhas[0].text()).toContain('8,00'); // soma das unidades
+    expect(linhas[0].text()).toContain('1 × R$'); // a soma montada, como no mockup
+    expect(linhas[1].text()).toContain('0,8');
+    expect(linhas[2].text()).toContain('12,80');
+    expect(linhas[5].text()).toContain('16,70');
+    // cada bônus do Programa numa linha, antes do total
+    expect(
+      cartaoHibrido
+        .findAll('[data-testid="extrato-conta-linha"]')
+        .map(l => l.attributes('data-chave'))
+    ).toEqual(['soma', 'fator', 'variavel', 'dsr', 'bonus', 'bonus', 'total']);
+  });
+
+  // RS-33: salvar a meta recarrega sem trocar os cartões por um bloco (a tela não pula para o topo).
+  it('salvar meta recarrega com os cartões na tela, esmaecidos', async () => {
+    const wrapper = montar();
+    await flushPromises();
+    let resolver;
+    api.get.mockImplementationOnce(
+      () =>
+        new Promise(r => {
+          resolver = r;
+        })
+    );
+    await wrapper
+      .findAll('[data-testid="extrato-pessoa"]')[0]
+      .find('[data-testid="extrato-salvar-meta"]')
+      .trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="extrato-pessoa"]')).toHaveLength(2);
+    expect(
+      wrapper.find('[data-testid="extrato-lista"]').attributes('aria-busy')
+    ).toBe('true');
+    resolver({ data: { pessoas: [sdr, hibrido] } });
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="extrato-lista"]').attributes('aria-busy')
+    ).toBe('false');
+  });
+
+  it('troca rápida de mês: a resposta do mês velho não sobrescreve a do novo', async () => {
+    const wrapper = montar();
+    await flushPromises();
+    const pendentes = {};
+    api.get.mockImplementation(
+      mes =>
+        new Promise(r => {
+          pendentes[mes] = r;
+        })
+    );
+    await wrapper.find('[data-testid="extrato-mes"]').setValue('2026-10');
+    await wrapper.find('[data-testid="extrato-mes"]').setValue('2026-09');
+    pendentes['2026-09']({ data: { pessoas: [hibrido] } });
+    await flushPromises();
+    pendentes['2026-10']({ data: { pessoas: [sdr, hibrido] } });
+    await flushPromises();
+
+    const nomes = wrapper
+      .findAll('[data-testid="extrato-pessoa"]')
+      .map(c => c.text());
+    expect(nomes).toHaveLength(1);
+    expect(nomes[0]).toContain('Caio');
   });
 
   it('agente não vê o Programa nem os campos de meta', async () => {

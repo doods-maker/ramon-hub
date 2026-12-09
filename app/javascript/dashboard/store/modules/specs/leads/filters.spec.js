@@ -82,6 +82,26 @@ describe('leads filters', () => {
     });
   });
 
+  it('get envia os atalhos do Painel do time (RS-29)', async () => {
+    axios.get.mockResolvedValue({ data: { payload: [] } });
+    const state = {
+      filters: {
+        ...EMPTY_FILTERS,
+        sdrIds: '11,12',
+        semResposta: true,
+        vouPensarSemRetorno: '2026-12-01..2027-01-01',
+      },
+    };
+    await actions.get({ commit, state });
+    expect(axios.get).toHaveBeenLastCalledWith(expect.any(String), {
+      params: {
+        sdr_ids: '11,12',
+        sem_resposta: true,
+        vou_pensar_sem_retorno: '2026-12-01..2027-01-01',
+      },
+    });
+  });
+
   it('get pede ganhos/perdidos de todas as datas só com closedAll', async () => {
     axios.get.mockResolvedValue({ data: { payload: [] } });
     await actions.get({ commit, state: { filters: { ...EMPTY_FILTERS } } });

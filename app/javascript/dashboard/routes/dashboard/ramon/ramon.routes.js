@@ -199,6 +199,13 @@ export const routes = [
     meta: { permissions: ['administrator'], world: 'intranet' },
   },
   {
+    // Link só de leitura da TV (RS-22): o admin gera ou revoga; o placar mesmo é /tv (standalone).
+    path: frontendURL('accounts/:accountId/ramon/tv'),
+    name: 'ramon_tv_link',
+    component: () => import('./pages/TvLink.vue'),
+    meta: { permissions: ['administrator'], world: 'intranet' },
+  },
+  {
     path: frontendURL('accounts/:accountId/ramon/bi-escritorio'),
     name: 'ramon_bi_escritorio',
     component: () => import('./pages/BiEscritorio.vue'),

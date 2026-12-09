@@ -3,15 +3,23 @@
 // (classe `dark` na raiz: tokens do tema preto mesmo com o hub no claro):
 // base fixa 1280×720 escalada por transform pra caber em qualquer 16:9.
 // Kit visual do hub em tamanho de TV (lê de longe); números em font-mono.
+// Duas portas, a mesma tela (composables/useDadosTv): o admin logado (/accounts/:id/tv) ou o
+// link só de leitura (/app/tv#t=<token>, RS-22), que lê só GET /ramon_tv, sem sessão nem cookie.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { useStore, useStoreGetters } from 'dashboard/composables/store';
+import { useDadosTv } from '../composables/useDadosTv';
+import { pegarTokenTv } from '../helpers/linkTv';
 import { brlCompact } from '../helpers/currency';
 import { CARTAO } from '../helpers/ui';
 import Variacao from '../components/Variacao.vue';
+
+const props = defineProps({
+  // link só de leitura (/app/tv#t=<token>); falso = admin logado
+  publica: { type: Boolean, default: false },
+});
 
 // Kit em tamanho de TV: rótulo/sub/número maiores que os do hub.
 const ROTULO_TV =
@@ -24,11 +32,11 @@ const CARTAO_TV = `${CARTAO} !px-5 !py-4`;
 const { t } = useI18n();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
-const store = useStore();
-const getters = useStoreGetters();
-
-const data = computed(() => getters['ramonDashboard/getData'].value);
-const flags = computed(() => getters['ramonDashboard/getUIFlags'].value);
+// O "#t=" sai da barra ao abrir e o token fica no localStorage (F5 e TV religada).
+const { data, hasError, revogado } = useDadosTv({
+  publica: props.publica,
+  token: props.publica ? pegarTokenTv() : '',
+});
 const tv = computed(() => data.value?.tv || null);
 const month = computed(() => tv.value?.month || null);
 const today = computed(() => month.value?.today || {});
@@ -63,7 +71,7 @@ const atualizadoEm = ref(null);
 // Só um dado novo apaga o aviso: a nova tentativa em andamento não pisca "ao vivo".
 const falhou = ref(false);
 watch(
-  () => flags.value?.hasError,
+  hasError,
   erro => {
     if (erro) falhou.value = true;
   },
@@ -88,41 +96,25 @@ const minutosSemAtualizar = computed(() =>
 const desatualizado = computed(
   () => minutosSemAtualizar.value >= DESATUALIZADO_MIN
 );
-const alerta = computed(() => desatualizado.value || semConexao.value);
+const alerta = computed(
+  () => revogado.value || desatualizado.value || semConexao.value
+);
 
-const refetch = () => store.dispatch('ramonDashboard/fetch');
 let clockTimer;
-let fallbackTimer;
-let debounceTimer;
-let unsubscribe;
 onMounted(() => {
-  refetch();
   updateScale();
   window.addEventListener('resize', updateScale);
   clockTimer = setInterval(() => {
     now.value = new Date();
   }, 60 * 1000);
-  // Fallback caso o cable caia: re-fetch a cada 2min.
-  fallbackTimer = setInterval(refetch, 120 * 1000);
-  // Broadcast lead.created/updated vira leads/created e leads/upsert: qualquer
-  // mexida em lead agenda um re-fetch com debounce de 5s. Escuta a ação, não a
-  // mutação: o lead que não cabe no quadro filtrado não gera mutação.
-  unsubscribe = store.subscribeAction(action => {
-    // módulo leads é namespaced: o type chega prefixado
-    if (!['leads/upsert', 'leads/created'].includes(action.type)) return;
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(refetch, 5000);
-  });
 });
 onUnmounted(() => {
   window.removeEventListener('resize', updateScale);
   clearInterval(clockTimer);
-  clearInterval(fallbackTimer);
-  clearTimeout(debounceTimer);
-  if (unsubscribe) unsubscribe();
 });
-// ---- Controles (só admin abre o placar): aparecem ao mexer o mouse ------
-// "Voltar ao hub" e tela cheia; Esc fora da tela cheia também volta.
+// ---- Controles: aparecem ao mexer o mouse --------------------------------
+// Tela cheia; "Voltar ao hub" só para o admin logado. O Esc não navega (RS-22):
+// quem tem teclado na TV não cai no hub.
 const controles = ref(false);
 const telaCheia = ref(false);
 let controlesTimer;
@@ -141,16 +133,11 @@ const alternarTelaCheia = () =>
 const aoMudarTelaCheia = () => {
   telaCheia.value = !!document.fullscreenElement;
 };
-const aoTeclar = event => {
-  if (event.key === 'Escape' && !document.fullscreenElement) voltar();
-};
 onMounted(() => {
   document.addEventListener('fullscreenchange', aoMudarTelaCheia);
-  window.addEventListener('keydown', aoTeclar);
 });
 onUnmounted(() => {
   document.removeEventListener('fullscreenchange', aoMudarTelaCheia);
-  window.removeEventListener('keydown', aoTeclar);
   clearTimeout(controlesTimer);
   if (document.fullscreenElement) document.exitFullscreen();
 });
@@ -224,9 +211,8 @@ const thesisNote = row => {
 };
 
 // ---- Funil ativo em 1 linha ----------------------------------------------
-const openFunnel = computed(() =>
-  (data.value?.funnel || []).filter(row => !row.is_won && !row.is_lost)
-);
+// O backend manda só as etapas abertas (tv.funnel), nas duas portas.
+const openFunnel = computed(() => tv.value?.funnel || []);
 const funnelLine = computed(() => {
   if (!openFunnel.value.length) return '';
   const count = openFunnel.value.reduce((sum, row) => sum + row.count, 0);
@@ -260,6 +246,7 @@ const funnelLine = computed(() => {
         @click="alternarTelaCheia"
       />
       <Button
+        v-if="!publica"
         data-testid="tv-voltar"
         icon="i-lucide-x"
         :label="t('RAMON.TV.VOLTAR')"
@@ -290,7 +277,10 @@ const funnelLine = computed(() => {
             class="size-[7px] rounded-full"
             :class="alerta ? 'bg-n-amber-9' : 'bg-n-teal-9'"
           />
-          <template v-if="semConexao">{{ t('RAMON.TV.SEM_CONEXAO') }}</template>
+          <template v-if="revogado">{{ t('RAMON.TV.REVOGADO') }}</template>
+          <template v-else-if="semConexao">
+            {{ t('RAMON.TV.SEM_CONEXAO') }}
+          </template>
           <template v-else-if="desatualizado">
             {{ t('RAMON.TV.STALE', { min: minutosSemAtualizar }) }}
           </template>
@@ -301,24 +291,35 @@ const funnelLine = computed(() => {
       </div>
 
       <template v-if="month">
-        <!-- Hero: ganhos no mês + meta + hoje -->
+        <!-- Hero (RS-23): contratos aptos do mês, a conta do Extrato; R$ ganho de apoio -->
         <div class="mt-5 flex items-end gap-12">
           <div>
-            <p :class="ROTULO_TV">{{ t('RAMON.TV.MONTH_WON') }}</p>
+            <p :class="ROTULO_TV">{{ t('RAMON.TV.MONTH_APTOS') }}</p>
             <p
               data-testid="tv-hero-value"
               class="m-0 mt-1 font-mono text-[80px] font-medium leading-none tracking-tight tabular-nums text-n-slate-12"
             >
-              {{ brlCompact(month.won_value) }}
+              {{ month.aptos ?? 0 }}
             </p>
             <!-- TV: letra grande, lida de longe -->
             <Variacao
-              :atual="month.prev ? Number(month.won_value) || 0 : null"
-              :anterior="month.prev ? Number(month.prev.won_value) || 0 : null"
+              :atual="month.prev ? Number(month.aptos) || 0 : null"
+              :anterior="month.prev ? Number(month.prev.aptos) || 0 : null"
               :periodo="month.prev"
+              unidade="n"
               data-testid="tv-hero-variacao"
               class="mt-2 !text-xl"
             />
+            <p
+              data-testid="tv-hero-reais"
+              class="mb-0 mt-1.5 text-sm text-n-slate-11"
+            >
+              {{
+                t('RAMON.TV.MONTH_WON_SUB', {
+                  value: brlCompact(month.won_value),
+                })
+              }}
+            </p>
           </div>
           <div
             v-if="goalValue > 0"
@@ -352,9 +353,9 @@ const funnelLine = computed(() => {
             <div data-testid="tv-today" class="mt-1 flex gap-[26px]">
               <div>
                 <p :class="NUMERO_TV" class="!text-n-teal-11">
-                  {{ today.won_count }}
+                  {{ today.aptos ?? 0 }}
                 </p>
-                <p :class="SUB_TV">{{ t('RAMON.TV.TODAY_WON') }}</p>
+                <p :class="SUB_TV">{{ t('RAMON.TV.TODAY_APTOS') }}</p>
               </div>
               <div>
                 <p :class="NUMERO_TV">{{ today.new_count }}</p>
@@ -460,7 +461,7 @@ const funnelLine = computed(() => {
                   <span
                     class="ml-auto font-mono text-[15px] font-medium tabular-nums text-n-teal-11"
                   >
-                    {{ brlCompact(runner.won_value) }}
+                    {{ runner.aptos }}
                   </span>
                 </li>
               </ol>
@@ -505,7 +506,7 @@ const funnelLine = computed(() => {
                   <b class="font-mono font-medium text-n-blue-11">
                     {{ hourLabel(nextMeeting.at) }}
                   </b>
-                  {{ `· ${nextMeeting.lead_name}` }}
+                  {{ `· ${nextMeeting.lead_iniciais || ''}` }}
                 </p>
                 <p
                   v-if="nextMeeting.user_name"
@@ -533,8 +534,7 @@ const funnelLine = computed(() => {
             {{
               t('RAMON.TV.TICKER', {
                 closer: lastWon.closer_name || '—',
-                lead: lastWon.lead_name,
-                value: brlFull(lastWon.value),
+                lead: lastWon.lead_iniciais || '',
                 benefit: lastWon.benefit || '—',
               })
             }}

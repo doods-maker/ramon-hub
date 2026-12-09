@@ -24,6 +24,13 @@ class Ramon::PainelTimeCloser < Ramon::PainelTimeBase
   SQL
   ASSINADO_EM_SQL = "leads.custom_attributes->'zapsign'->>'assinado_em'".freeze
 
+  # Regra única do "vou pensar sem retorno": marca do período, com mais de 48h, que ninguém retomou (o denominador
+  # do KPI vou_pensar_48h menos as retomadas). O Funil filtra daqui (vou_pensar_sem_retorno=AAAA-MM-DD..AAAA-MM-DD, RS-29).
+  def self.vou_pensar_sem_retorno(account, periodo)
+    LeadActivity.unscoped.where(account_id: account.id, kind: 'vou_pensar', created_at: periodo)
+                .where(created_at: ...48.hours.ago).where.not(RETOMADA_SQL)
+  end
+
   def kpis
     {
       conversao: conversao, assinado_na_reuniao: assinado_na_reuniao, docs_7d: docs_7d, cancelamento_7d: cancelamento_7d,
@@ -109,11 +116,13 @@ class Ramon::PainelTimeCloser < Ramon::PainelTimeBase
     taxa(ganhos.where(PAINEL_SQL).count, ganhos.count)
   end
 
-  # Cada marca "vou pensar" do período, retomada em até 48h (RETOMADA_SQL).
+  # Cada marca "vou pensar" do período, retomada em até 48h (RETOMADA_SQL). sem_retorno = leads da lista do Funil
+  # (o número grande do cartão; a taxa vai de apoio).
   def vou_pensar_48h
     marcas = atividades('vou_pensar').where(created_at: periodo, lead_id: dos_closers.select(:id))
     retomadas = marcas.where(RETOMADA_SQL)
-    taxa(retomadas.count, marcas.where(created_at: ...48.hours.ago).or(retomadas).count)
+    sem_retorno = self.class.vou_pensar_sem_retorno(account, periodo).where(lead_id: dos_closers.select(:id)).distinct.count(:lead_id)
+    taxa(retomadas.count, marcas.where(created_at: ...48.hours.ago).or(retomadas).count).merge(sem_retorno: sem_retorno)
   end
 
   def dia(momento)

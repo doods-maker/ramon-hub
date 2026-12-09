@@ -143,20 +143,25 @@ const EXTRAS = [
 const COM_EXTRAS = { payload: [...PECAS, ...EXTRAS], token_ig: true };
 
 const TV = {
-  funnel: [
-    { stage_id: 1, name: 'Novo', count: 12, is_won: false, is_lost: false },
-    { stage_id: 2, name: 'Qualificação', count: 8, is_won: false },
-    { stage_id: 3, name: 'Reunião', count: 5, is_won: false },
-    { stage_id: 4, name: 'Assinatura', count: 2, is_won: false },
-    { stage_id: 5, name: 'Ganho', count: 3, is_won: true },
-  ],
   tv: {
+    funnel: [
+      { name: 'Novo', count: 12 },
+      { name: 'Qualificação', count: 8 },
+      { name: 'Reunião', count: 5 },
+      { name: 'Assinatura', count: 2 },
+    ],
     month: {
+      aptos: 8,
       won_value: 312000,
       won_count: 8,
       goal: 400000,
       business_days_left: 6,
-      today: { won_count: 2, new_count: 9, avg_first_response_minutes: 18.4 },
+      today: {
+        aptos: 2,
+        won_count: 2,
+        new_count: 9,
+        avg_first_response_minutes: 18.4,
+      },
     },
     by_thesis: [
       {
@@ -216,20 +221,19 @@ const TV = {
       },
     ],
     race: [
-      { name: 'Camila', won_count: 4, won_value: 168000 },
-      { name: 'Eduardo', won_count: 3, won_value: 120000 },
-      { name: 'Gabriela', won_count: 1, won_value: 24000 },
+      { name: 'Camila', aptos: 4 },
+      { name: 'Eduardo', aptos: 3 },
+      { name: 'Gabriela', aptos: 1 },
     ],
     prescribing_total_monthly: 11240,
     next_meeting: {
       at: daquiA(0, 16),
-      lead_name: 'Antônio Carlos Nunes',
+      lead_iniciais: 'A. N.',
       user_name: 'Camila',
     },
     last_won: {
-      lead_name: 'Zilda Pereira Lima',
+      lead_iniciais: 'Z. L.',
       closer_name: 'Camila',
-      value: 39800,
       benefit: 'Aposentadoria por invalidez',
     },
   },

@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
 import { CHIP_NEUTRO, FOCO_ANEL } from '../../helpers/ui';
 import { chavePrioridade } from '../../helpers/prioridade';
+import { lerPeriodo } from '../../helpers/periodoFiltro';
 
 const props = defineProps({
   filters: { type: Object, required: true },
@@ -78,6 +79,25 @@ const chips = computed(() => {
     push('wonSince', rot('WON_SINCE'), dateBr(f.wonSince), { wonSince: null });
   if (f.newFromLp)
     push('newFromLp', rot('NEW_FROM_LP'), '', { newFromLp: false });
+  // atalhos do Painel do time (RS-29): pessoas pelo papel e o período (fim exclusivo)
+  const nomes = ids =>
+    String(ids)
+      .split(',')
+      .map(id => nameOf(agents.value, id))
+      .join(', ');
+  if (f.sdrIds) push('sdrIds', rot('SDR'), nomes(f.sdrIds), { sdrIds: '' });
+  if (f.closerIds)
+    push('closerIds', rot('CLOSER'), nomes(f.closerIds), { closerIds: '' });
+  if (f.semResposta)
+    push('semResposta', rot('SEM_RESPOSTA'), '', { semResposta: false });
+  const vouPensar = lerPeriodo(f.vouPensarSemRetorno);
+  if (vouPensar)
+    push(
+      'vouPensarSemRetorno',
+      rot('VOU_PENSAR_SEM_RETORNO'),
+      `${dateBr(vouPensar.de)}–${dateBr(vouPensar.ultimo)}`,
+      { vouPensarSemRetorno: null }
+    );
   if (f.closedAll)
     push('closedAll', rot('CLOSED_ALL'), '', { closedAll: false });
   // a busca fecha a fila

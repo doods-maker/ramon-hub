@@ -53,6 +53,17 @@ export default {
       component: () => import('./ramon/pages/TvBoard.vue'),
     },
     {
+      // Mesmo placar pelo link só de leitura (RS-22): sem login nem sessão de admin na TV.
+      // O token vem no fragmento (/app/tv#t=…), que não vai ao servidor nem ao log; a página o
+      // guarda e limpa a barra (helpers/linkTv). Só abre os dados da TV (Public::RamonTvController);
+      // o admin gera/revoga em Resultados → TV.
+      path: frontendURL('tv'),
+      name: 'ramon_tv_publica',
+      meta: { publica: true },
+      props: { publica: true },
+      component: () => import('./ramon/pages/TvBoard.vue'),
+    },
+    {
       path: frontendURL('accounts/:accountId/suspended'),
       name: 'account_suspended',
       meta: {
