@@ -36,12 +36,10 @@ describe('PilulaStatus', () => {
     expect(w.text()).toBe('Pendente');
   });
 
-  it('Aberta com circle-dot azul (text-n-blue-11); Resolvida com circle-check no verde de sucesso', () => {
-    const a = montar({ status: 'open' });
-    expect(a.text()).toBe('Aberta');
-    expect(icone(a).classes()).toEqual(
-      expect.arrayContaining(['i-lucide-circle-dot', 'text-n-blue-11'])
-    );
+  it('Aberta não tem pílula (o botão ao lado e a lista já dizem); Resolvida com circle-check no verde de sucesso (CV-13)', () => {
+    expect(
+      montar({ status: 'open' }).find('[data-testid="pilula-status"]').exists()
+    ).toBe(false);
     const r = montar({ status: 'resolved' });
     expect(r.text()).toBe('Resolvida');
     expect(icone(r).classes()).toContain('i-lucide-circle-check');

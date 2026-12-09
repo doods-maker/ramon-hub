@@ -1,6 +1,7 @@
 import wootConstants from 'dashboard/constants/globals';
 import { dia } from './equipe';
 import { estadoQuemAtende } from '../composables/useQuemAtende';
+import { semAcento } from './texto';
 
 const HORA = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
@@ -120,7 +121,12 @@ export const estadoDaLista = ({ carregando, falhou, total }) => {
 };
 
 // "Pendentes · Minhas. As pendentes do Comercial estão com a IA."
-export const fraseDoVazio = ({ status, segmento, avancado, caixaComIa }, t) => {
+export const fraseDoVazio = (
+  { status, segmento, avancado, caixaComIa, busca },
+  t
+) => {
+  if (busca?.trim())
+    return t('RAMON.LISTA.VAZIO.BUSCA', { texto: busca.trim() });
   if (avancado) return t('RAMON.LISTA.VAZIO.AVANCADO');
   const nomeStatus = t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${status}.TEXT`);
   const frase = segmento
@@ -140,3 +146,23 @@ export const podeLimparFiltros = ({ pasta, equipe, avancado, segmento }) =>
   !pasta &&
   !equipe &&
   (avancado || segmento !== wootConstants.ASSIGNEE_TYPE.ALL);
+
+// Busca da lista (CV-16): filtra só as conversas já carregadas, por nome (sem acento) ou telefone (só dígitos).
+// Enter continua indo à busca completa. Texto vazio devolve a mesma lista.
+const SO_TELEFONE = /^[\d\s()+-]+$/;
+export const filtrarConversas = (lista, texto) => {
+  const q = (texto || '').trim();
+  if (!q) return lista;
+  const nome = semAcento(q);
+  const digitos = SO_TELEFONE.test(q) ? q.replace(/\D/g, '') : '';
+  return lista.filter(({ meta }) => {
+    const contato = meta?.sender || {};
+    if (semAcento(contato.name).includes(nome)) return true;
+    return (
+      !!digitos &&
+      String(contato.phone_number || '')
+        .replace(/\D/g, '')
+        .includes(digitos)
+    );
+  });
+};

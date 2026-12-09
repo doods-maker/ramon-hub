@@ -16,6 +16,27 @@ RSpec.describe 'Lead Notes API', type: :request do
     expect(payload.last['author_name']).to eq(admin.name)
   end
 
+  context 'when the lead has a conversation (CV-10)' do
+    let(:conversation) { create(:conversation, account: account) }
+    let(:lead) { create(:lead, account: account, conversation: conversation) }
+
+    it 'lists lead notes and the conversation private notes in one timeline, each with its origin', :aggregate_failures do
+      lead.lead_notes.create!(account: account, body: 'nota do lead', created_at: 3.hours.ago)
+      create(:message, account: account, conversation: conversation, inbox: conversation.inbox, message_type: :outgoing,
+                       private: true, sender: admin, content: 'nota da conversa', created_at: 2.hours.ago)
+      create(:message, account: account, conversation: conversation, inbox: conversation.inbox, message_type: :outgoing,
+                       content: 'mensagem ao cliente', created_at: 1.hour.ago)
+      lead.lead_notes.create!(account: account, body: 'outra do lead', created_at: 30.minutes.ago)
+
+      get "/api/v1/accounts/#{account.id}/leads/#{lead.id}/notes", headers: admin.create_new_auth_token, as: :json
+
+      payload = response.parsed_body['payload']
+      expect(payload.map { |n| [n['body'], n['origem']] })
+        .to eq([['nota do lead', 'lead'], ['nota da conversa', 'conversa'], ['outra do lead', 'lead']])
+      expect(payload.second['author_name']).to eq(admin.name)
+    end
+  end
+
   it 'creates a note authored by the current user' do
     expect do
       post "/api/v1/accounts/#{account.id}/leads/#{lead.id}/notes",
@@ -23,5 +44,6 @@ RSpec.describe 'Lead Notes API', type: :request do
     end.to change(lead.lead_notes, :count).by(1)
     expect(response).to have_http_status(:success)
     expect(response.parsed_body['author_name']).to eq(admin.name)
+    expect(response.parsed_body['origem']).to eq('lead')
   end
 end

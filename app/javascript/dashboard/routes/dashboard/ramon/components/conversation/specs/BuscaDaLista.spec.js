@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import BuscaDaLista from '../BuscaDaLista.vue';
+import { useBuscaDaLista } from '../../../composables/useBuscaDaLista';
 
 const push = vi.fn();
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
@@ -34,6 +35,13 @@ describe('BuscaDaLista', () => {
       name: 'search',
       query: { q: 'maria' },
     });
+  });
+
+  it('digitar filtra a lista já carregada (texto compartilhado com a lista), sem sair da caixa (CV-16)', async () => {
+    await w.find('[data-testid="lista-busca"]').setValue('maria');
+    expect(useBuscaDaLista().texto.value).toBe('maria');
+    expect(push).not.toHaveBeenCalled();
+    await w.find('[data-testid="lista-busca"]').setValue('');
   });
 
   it('Enter vazio abre a busca', async () => {

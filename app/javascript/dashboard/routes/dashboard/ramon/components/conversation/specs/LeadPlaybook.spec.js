@@ -1,6 +1,10 @@
 import { shallowMount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import LeadPlaybook from '../LeadPlaybook.vue';
+
+vi.mock('shared/helpers/mitt', () => ({ emitter: { emit: vi.fn() } }));
 
 const thesisWithItems = {
   id: 1,
@@ -56,10 +60,11 @@ const mountPlaybook = (
   lead,
   theses = [thesisWithItems],
   showSpy = vi.fn(),
-  stages = []
+  stages = [],
+  inConversation = false
 ) =>
   shallowMount(LeadPlaybook, {
-    props: { lead },
+    props: { lead, inConversation },
     global: {
       plugins: [build(theses, showSpy, stages)],
       mocks: { $t: k => k },
@@ -177,5 +182,46 @@ describe('LeadPlaybook.vue', () => {
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
       'Olá Maria, tudo bem?'
     );
+  });
+
+  describe('Usar no editor (CV-08)', () => {
+    const comNome = {
+      ...thesisWithItems,
+      items: [
+        {
+          id: 7,
+          section: 'qualificacao',
+          title: 'Abrir',
+          content: 'Olá {{nome}}, tudo bem?',
+        },
+      ],
+    };
+    const lead = { id: 1, thesis_id: 1, contact_name: 'Maria Souza' };
+    beforeEach(() => emitter.emit.mockClear());
+
+    it('a tela mostra o texto já com o primeiro nome, sem {{nome}}', () => {
+      const item = mountPlaybook(lead, [comNome]).find(
+        '[data-testid="playbook-item"]'
+      );
+      expect(item.text()).toContain('Olá Maria, tudo bem?');
+      expect(item.text()).not.toContain('{{nome}}');
+    });
+
+    it('na conversa: "Usar no editor" põe o texto preenchido no editor, sem enviar', async () => {
+      const w = mountPlaybook(lead, [comNome], vi.fn(), [], true);
+      await w.find('[data-testid="playbook-usar-editor"]').trigger('click');
+      expect(emitter.emit).toHaveBeenCalledWith(
+        BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+        'Olá Maria, tudo bem?'
+      );
+      expect(w.find('[data-testid="playbook-copy"]').exists()).toBe(true);
+    });
+
+    it('fora da conversa (gaveta do Funil): só Copiar', () => {
+      const w = mountPlaybook(lead, [comNome]);
+      expect(w.find('[data-testid="playbook-usar-editor"]').exists()).toBe(
+        false
+      );
+    });
   });
 });

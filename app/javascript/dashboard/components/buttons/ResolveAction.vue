@@ -249,8 +249,20 @@ useEmitter(CMD_MUDAR_STATUS, ({ status, snoozedUntil }) =>
         type="button"
         aria-haspopup="menu"
         :aria-expanded="menuAberto"
-        :aria-label="t('RAMON.CABECALHO.RESOLVER.MENU_ARIA')"
-        :title="t('RAMON.CABECALHO.RESOLVER.MENU_TITLE')"
+        :aria-label="
+          t(
+            escritorio
+              ? 'RAMON.CABECALHO.RESOLVER.MENU_ARIA'
+              : 'RAMON.CABECALHO.RESOLVER.MENU_ARIA_COMERCIAL'
+          )
+        "
+        :title="
+          t(
+            escritorio
+              ? 'RAMON.CABECALHO.RESOLVER.MENU_TITLE'
+              : 'RAMON.CABECALHO.RESOLVER.MENU_TITLE_COMERCIAL'
+          )
+        "
         :disabled="isLoading"
         class="w-[30px] justify-center border-l border-solid border-n-weak text-n-slate-11"
         :class="[SEGMENTO_DIVIDIDO, menuAberto && ABERTO_SEGMENTO]"

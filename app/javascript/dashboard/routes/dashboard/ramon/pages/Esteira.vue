@@ -504,7 +504,7 @@ useKeyboardEvents({
             data-testid="esteira-script-item"
           >
             <p class="text-[13px] leading-relaxed text-n-slate-11">
-              {{ item.content }}
+              {{ preencherScript(item.content, current) }}
             </p>
             <Button
               :data-testid="`esteira-script-copy-${item.id}`"
@@ -535,7 +535,7 @@ useKeyboardEvents({
             <div v-if="objecoesOpen" data-testid="esteira-script-objections">
               <div v-for="item in objecaoItems" :key="item.id" class="mt-2">
                 <p class="text-[13px] leading-relaxed text-n-slate-11">
-                  {{ item.content }}
+                  {{ preencherScript(item.content, current) }}
                 </p>
                 <Button
                   link

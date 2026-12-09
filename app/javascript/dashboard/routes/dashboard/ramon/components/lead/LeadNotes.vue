@@ -7,10 +7,18 @@ import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import LeadsAPI from 'dashboard/api/leads';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { SELECT, TEXTAREA } from '../../helpers/ui';
+import {
+  CHIP_NEUTRO,
+  SELECT,
+  TEXTAREA,
+  TEXTO_META,
+  TEXTO_UI,
+} from '../../helpers/ui';
 
 // Item "Notas" do painel: editor no topo, lista inteira embaixo. A lista vem
 // do painel (ele carrega uma vez e usa também no Resumo e no contador).
+// Linha do tempo única (CV-10): notas do lead e notas privadas da conversa,
+// cada uma com a origem; as da conversa só se leem aqui.
 const props = defineProps({
   leadId: { type: Number, required: true },
   notes: { type: Array, default: () => [] },
@@ -32,6 +40,7 @@ watch(
 
 // mais recente no topo, logo abaixo do editor
 const ordered = computed(() => [...props.notes].reverse());
+const origemDe = note => (note.origem === 'conversa' ? 'CONVERSA' : 'LEAD');
 
 // Templates de nota rápida: chaves fixas, texto no i18n.
 const NOTE_TEMPLATE_KEYS = [
@@ -118,16 +127,25 @@ const noteTime = createdAt =>
     </div>
     <div
       v-for="note in ordered"
-      :key="note.id"
+      :key="`${origemDe(note)}-${note.id}`"
       data-testid="lead-note"
       class="pl-2.5 mt-1 border-l-2 border-n-blue-9/40"
     >
-      <p class="text-[10.5px] text-n-slate-10">
-        {{ note.author_name || $t('RAMON.LEAD_PANEL.NOTES.SYSTEM') }} ·
-        {{ noteTime(note.created_at) }}
+      <p class="flex items-center gap-1.5 text-n-slate-10" :class="TEXTO_META">
+        <span class="truncate">
+          {{ note.author_name || $t('RAMON.LEAD_PANEL.NOTES.SYSTEM') }} ·
+          {{ noteTime(note.created_at) }}
+        </span>
+        <span
+          data-testid="lead-note-origem"
+          class="shrink-0"
+          :class="CHIP_NEUTRO"
+          >{{ $t(`RAMON.LEAD_PANEL.NOTES.ORIGEM.${origemDe(note)}`) }}</span
+        >
       </p>
       <p
-        class="mt-0.5 text-[12.5px] leading-relaxed text-n-slate-11 whitespace-pre-wrap break-words"
+        class="mt-0.5 text-n-slate-11 whitespace-pre-wrap break-words"
+        :class="TEXTO_UI"
       >
         {{ note.body }}
       </p>

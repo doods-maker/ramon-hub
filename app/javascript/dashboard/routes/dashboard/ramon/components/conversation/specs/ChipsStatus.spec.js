@@ -86,4 +86,16 @@ describe('ChipsStatus', () => {
     await chip(w, 'pending').trigger('click');
     expect(w.emitted('trocar')).toHaveLength(1);
   });
+
+  it('caixa do escritório: Pendentes vira "Conferir andamento" (nome e title); fora dela, o nome de sempre (CV-14)', () => {
+    const escritorio = chip(montar({ escritorio: true }), 'pending');
+    expect(escritorio.text()).toContain('RAMON.LISTA.CONFERIR_ANDAMENTO');
+    expect(escritorio.attributes('title')).toBe(
+      'RAMON.LISTA.CONFERIR_ANDAMENTO'
+    );
+    expect(chip(montar(), 'pending').text()).toContain(NOME('pending'));
+    expect(
+      chip(montar({ escritorio: true, ativo: 'open' }), 'open').text()
+    ).toContain(NOME('open'));
+  });
 });

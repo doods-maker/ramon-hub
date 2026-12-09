@@ -99,14 +99,12 @@ describe('ResolveAction.vue', () => {
 
     afterEach(() => vi.useRealTimers());
 
-    it('aberta: botão dividido "Resolver | ⌄"; o ⌄ abre o menu de 232 com Resolver, "Adiar até…" e "Marcar como pendente"', async () => {
+    it('aberta (comercial): botão dividido "Resolver | ⌄"; o ⌄ abre o menu de 232 com Resolver, "Adiar até…" e "Devolver à IA"', async () => {
       const { wrapper } = montar(aberta);
       expect(rotulos(wrapper)[0]).toBe('CONVERSATION.HEADER.RESOLVE_ACTION');
       const seta = wrapper.find('[aria-haspopup="menu"]');
-      expect(seta.attributes('aria-label')).toBe(
-        'Adiar ou marcar como pendente'
-      );
-      expect(seta.attributes('title')).toBe('Adiar · Marcar como pendente');
+      expect(seta.attributes('aria-label')).toBe('Adiar ou devolver à IA');
+      expect(seta.attributes('title')).toBe('Adiar · Devolver à IA');
       expect(seta.attributes('aria-expanded')).toBe('false');
       expect(wrapper.find('[role="menu"]').exists()).toBe(false);
 
@@ -117,8 +115,20 @@ describe('ResolveAction.vue', () => {
       expect(menu.findAll('[role="menuitem"]').map(i => i.text())).toEqual([
         'CONVERSATION.HEADER.RESOLVE_ACTION',
         'Adiar até…',
-        'Marcar como pendente',
+        'Devolver à IA',
       ]);
+    });
+
+    it('escritório: o ⌄ segue com "Marcar como pendente"', async () => {
+      const { wrapper } = montar(aberta, { portaria_enabled: true });
+      const seta = wrapper.find('[aria-haspopup="menu"]');
+      expect(seta.attributes('aria-label')).toBe(
+        'Adiar ou marcar como pendente'
+      );
+      await abrirMenu(wrapper);
+      expect(wrapper.find('[data-testid="resolver-pendente"]').text()).toBe(
+        'Marcar como pendente'
+      );
     });
 
     it('"Adiar até…" abre o submenu com "Daqui a 1 hora 15:06", "Amanhã de manhã seg, 09:00", "Próxima semana seg, 14/12" e "Escolher data e hora…"', async () => {
@@ -160,7 +170,7 @@ describe('ResolveAction.vue', () => {
       });
     });
 
-    it('"Marcar como pendente" grava pending', async () => {
+    it('"Devolver à IA" (comercial) grava pending', async () => {
       const { wrapper, toggleStatus } = montar(aberta);
       await abrirMenu(wrapper);
       await wrapper.find('[data-testid="resolver-pendente"]').trigger('click');

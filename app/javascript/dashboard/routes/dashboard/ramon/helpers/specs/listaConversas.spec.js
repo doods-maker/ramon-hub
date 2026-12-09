@@ -9,6 +9,7 @@ import {
   fraseDoVazio,
   horaDaCarga,
   podeLimparFiltros,
+  filtrarConversas,
 } from '../listaConversas';
 
 const AGORA = Date.UTC(2026, 11, 7, 17, 10); // 14:10 SP
@@ -306,6 +307,7 @@ describe('fraseDoVazio', () => {
     'RAMON.LISTA.VAZIO.FILTROS_SEGMENTO': '{status} · {segmento}.',
     'RAMON.LISTA.VAZIO.IA': '{frase} As pendentes do {caixa} estão com a IA.',
     'RAMON.LISTA.VAZIO.AVANCADO': 'Filtro avançado ativo.',
+    'RAMON.LISTA.VAZIO.BUSCA': 'Nada com “{texto}” na lista.',
   };
   const t = (k, p = {}) => PT[k].replace(/\{(\w+)\}/g, (_, n) => p[n]);
   const base = { avancado: false, caixaComIa: null };
@@ -338,6 +340,40 @@ describe('fraseDoVazio', () => {
         t
       )
     ).toBe('Filtro avançado ativo.'));
+  it('busca na lista sem resultado fala da busca (CV-16)', () =>
+    expect(
+      fraseDoVazio(
+        { ...base, status: 'open', segmento: 'all', busca: ' maria ' },
+        t
+      )
+    ).toBe('Nada com “maria” na lista.'));
+});
+
+describe('filtrarConversas (busca na lista carregada, CV-16)', () => {
+  const conversa = (id, name, phone) => ({
+    id,
+    meta: { sender: { name, phone_number: phone } },
+  });
+  const lista = [
+    conversa(1, 'Maria José', '+55 48 99999-0001'),
+    conversa(2, 'João Silva', '+5548988880002'),
+    conversa(3, 'Márcia Souza', null),
+  ];
+  const ids = texto => filtrarConversas(lista, texto).map(c => c.id);
+
+  it('sem texto devolve a mesma lista', () => {
+    expect(filtrarConversas(lista, '')).toBe(lista);
+    expect(filtrarConversas(lista, '   ')).toBe(lista);
+  });
+  it('nome sem acento e sem caixa', () => {
+    expect(ids('maria')).toEqual([1]);
+    expect(ids('MARCIA')).toEqual([3]);
+    expect(ids('jo')).toEqual([1, 2]);
+  });
+  it('telefone só pelos dígitos, com ou sem máscara', () => {
+    expect(ids('8888')).toEqual([2]);
+    expect(ids('99999-0001')).toEqual([1]);
+  });
 });
 
 describe('podeLimparFiltros', () => {

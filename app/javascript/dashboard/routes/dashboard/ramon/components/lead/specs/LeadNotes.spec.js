@@ -116,4 +116,22 @@ describe('LeadNotes', () => {
       ).toBe(false);
     });
   });
+
+  it('linha do tempo única: cada nota diz a origem, e o mesmo id em origens diferentes não colide (CV-10)', () => {
+    const wrapper = mountNotes({
+      notes: [
+        { ...note(5, 'Anotei no lead'), origem: 'lead' },
+        { ...note(5, 'Anotei na conversa'), origem: 'conversa' },
+      ],
+    });
+    const notas = wrapper.findAll('[data-testid="lead-note"]');
+    expect(notas).toHaveLength(2);
+    expect(notas[0].text()).toContain('Anotei na conversa');
+    expect(notas[0].find('[data-testid="lead-note-origem"]').text()).toBe(
+      'RAMON.LEAD_PANEL.NOTES.ORIGEM.CONVERSA'
+    );
+    expect(notas[1].find('[data-testid="lead-note-origem"]').text()).toBe(
+      'RAMON.LEAD_PANEL.NOTES.ORIGEM.LEAD'
+    );
+  });
 });

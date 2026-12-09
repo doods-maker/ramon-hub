@@ -6,6 +6,8 @@ const props = defineProps({
   ativo: { type: String, default: 'open' },
   // { open, pending, snoozed, resolved } | null (filtro avançado: sem número)
   contagens: { type: Object, default: null },
+  // caixa do escritório: Pendente = "Conferir andamento" (decisão 01/12, CV-14)
+  escritorio: { type: Boolean, default: false },
 });
 const emit = defineEmits(['trocar']);
 
@@ -21,6 +23,10 @@ const CHIPS = [
 const trocar = status => {
   if (status !== props.ativo) emit('trocar', status);
 };
+const nome = status =>
+  props.escritorio && status === 'pending'
+    ? 'RAMON.LISTA.CONFERIR_ANDAMENTO'
+    : `CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${status}.TEXT`;
 const numero = status =>
   props.contagens ? formatNumber(props.contagens[status] || 0) : null;
 </script>
@@ -33,7 +39,7 @@ const numero = status =>
       type="button"
       :data-testid="`lista-chip-${chip.status}`"
       :aria-pressed="chip.status === ativo"
-      :title="$t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${chip.status}.TEXT`)"
+      :title="$t(nome(chip.status))"
       class="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-lg text-xs leading-4 font-medium"
       :class="
         chip.status === ativo
@@ -44,7 +50,7 @@ const numero = status =>
     >
       <span :class="chip.icone" class="size-3.5 shrink-0" />
       <span v-if="chip.status === ativo" class="truncate">
-        {{ $t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${chip.status}.TEXT`) }}
+        {{ $t(nome(chip.status)) }}
       </span>
       <span
         v-if="numero(chip.status) !== null"

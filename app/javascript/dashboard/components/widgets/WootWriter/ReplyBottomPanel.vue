@@ -23,6 +23,7 @@ import {
   TEXTO_META,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import BotaoSugerirHorarios from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoSugerirHorarios.vue';
+import BotaoSugerirResposta from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoSugerirResposta.vue';
 import BotaoAndamento from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoAndamento.vue';
 import { useAcaoDaCaixa } from 'dashboard/routes/dashboard/ramon/composables/useAcaoDaCaixa';
 
@@ -56,6 +57,7 @@ export default {
     FileUpload,
     VideoCallButton,
     BotaoSugerirHorarios,
+    BotaoSugerirResposta,
     BotaoAndamento,
   },
   directives: {
@@ -554,6 +556,7 @@ export default {
         aria-hidden="true"
         class="mx-1 h-4 w-px bg-n-weak"
       />
+      <BotaoSugerirResposta v-if="!isNote && !isEditorDisabled && !equipe" />
       <BotaoSugerirHorarios
         v-if="!isNote && !isEditorDisabled && !equipe"
         :com-rotulo="!!degraus.rotuloAcao"

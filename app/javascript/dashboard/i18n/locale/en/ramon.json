@@ -233,6 +233,7 @@
       "RECOLHER_DICA": "Collapse/open the menu"
     },
     "LISTA": {
+      "CONFERIR_ANDAMENTO": "Check progress",
       "RESPONSAVEL": "Assignee",
       "SEGMENTO": {
         "me": "Mine",
@@ -274,6 +275,7 @@
         "FILTROS_SEGMENTO": "{status} · {segmento}.",
         "IA": "{frase} Pending conversations in {caixa} are with the AI.",
         "AVANCADO": "Advanced filter on.",
+        "BUSCA": "Nothing with “{texto}” in the loaded conversations. Press Enter to search them all.",
         "LIMPAR": "Clear filters"
       },
       "ERRO": {
@@ -1675,7 +1677,11 @@
         "LAST": "Last note:",
         "SAVE_ERROR": "Could not save the note — try again",
         "SYSTEM": "System",
-        "USE_IN_EDITOR": "Use in editor"
+        "USE_IN_EDITOR": "Use in editor",
+        "ORIGEM": {
+          "LEAD": "on the lead",
+          "CONVERSA": "in the conversation"
+        }
       },
       "QUIZ": {
         "TITLE": "LP triage",
@@ -2439,16 +2445,12 @@
       "CARD_TITLE_NO_DATE": "{count} follow-up(s)"
     },
     "TERMOMETRO": {
-      "TITLE": "Temperature",
-      "QUENTE": "Hot",
-      "MORNA": "Warm",
-      "FRIA": "Cold",
-      "HESITANDO": "Hesitation signal in the latest messages."
+      "TITLE": "Temperature"
     },
     "RISCO": {
       "TITLE": "Risk of cooling off",
       "APOIO": "In this stage for {days}d · {count} follow-up(s) already done.",
-      "PREPARAR": "Prepare follow-up (W4) →",
+      "PREPARAR": "Prepare follow-up message →",
       "PREPARADO": "Follow-up being prepared — the draft appears in notes and the event in the conversation.",
       "RECUSA": {
         "NO_CONVERSATION": "This lead has no WhatsApp conversation — the follow-up needs one to be prepared.",
@@ -2650,7 +2652,9 @@
         "ESCOLHER": "Pick date and time…",
         "PENDENTE": "Mark as pending",
         "MENU_ARIA": "Snooze or mark as pending",
-        "MENU_TITLE": "Snooze · Mark as pending"
+        "MENU_TITLE": "Snooze · Mark as pending",
+        "MENU_ARIA_COMERCIAL": "Snooze or hand back to the AI",
+        "MENU_TITLE_COMERCIAL": "Snooze · Hand back to the AI"
       },
       "PAINEL": {
         "TITULO_LEAD": "Lead panel",
