@@ -421,6 +421,7 @@ describe('Casos de teste da IA', () => {
       ativo: true,
       mensagens: [{ role: 'user', content: 'Quero saber do auxílio' }],
       criterios: { rubrica: 'Seguir o que a equipe enviou' },
+      conversation_id: 900,
     };
     window.history.replaceState({ casoRascunho }, '');
     IaCasosAPI.criar.mockResolvedValue({ data: {} });
@@ -434,7 +435,11 @@ describe('Casos de teste da IA', () => {
     expect(window.history.state.casoRascunho).toBeUndefined();
     form.vm.$emit('salvar', { titulo: 'x' });
     await flushPromises();
-    expect(IaCasosAPI.criar).toHaveBeenCalledWith(1, { titulo: 'x' });
+    // LGPD: a conversa de origem vai junto (a eliminação do titular apaga o caso)
+    expect(IaCasosAPI.criar).toHaveBeenCalledWith(1, {
+      titulo: 'x',
+      conversation_id: 900,
+    });
     wrapper.unmount();
   });
 

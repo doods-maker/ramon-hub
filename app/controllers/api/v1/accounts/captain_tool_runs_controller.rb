@@ -3,13 +3,6 @@
 class Api::V1::Accounts::CaptainToolRunsController < Api::V1::Accounts::BaseController
   LIST_LIMIT = 100
   FILTROS = %i[tool_name status lead_id].freeze
-  # I-EX3: período da lista ("hoje" no fuso de Brasília — o servidor roda em UTC)
-  PERIODOS = {
-    'hoje' => -> { Time.find_zone!('America/Sao_Paulo').now.all_day },
-    '7d' => -> { 7.days.ago..Time.current },
-    '30d' => -> { 30.days.ago..Time.current },
-    'mes' => -> { Time.find_zone!('America/Sao_Paulo').now.beginning_of_month..Time.current } # Visão geral (IA-09)
-  }.freeze
 
   before_action :current_account
   before_action :check_authorization
@@ -45,7 +38,11 @@ class Api::V1::Accounts::CaptainToolRunsController < Api::V1::Accounts::BaseCont
     runs.where(lead_id: policy_scope(Current.account.leads).select(:id)).or(runs.where(conversation_id: conversas.select(:id)))
   end
 
-  def periodo(runs) = PERIODOS.key?(params[:periodo]) ? runs.where(created_at: PERIODOS[params[:periodo]].call) : runs
+  # I-EX3/IA-09: a mesma janela da Visão geral (Ramon::Periodo: hoje|7d|30d|mes no fuso de Brasília); sem período, tudo.
+  def periodo(runs)
+    faixa = Ramon::Periodo.faixa(params[:periodo])
+    faixa ? runs.where(created_at: faixa) : runs
+  end
 
   def pagina(runs) = params[:antes_de].present? ? runs.where(id: ...params[:antes_de].to_i) : runs
 

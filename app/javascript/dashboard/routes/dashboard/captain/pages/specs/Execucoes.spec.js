@@ -145,6 +145,29 @@ describe('Execuções — tabela densa e números do período (IA-13, IA-09)', (
     );
   });
 
+  // Astryx "Números": o cartão leva à lista filtrada; a Visão geral chega com ?periodo e ?status.
+  it('chega da Visão geral já filtrada; o cartão Erros filtra e o Execuções tira o filtro', async () => {
+    query = { periodo: 'mes', status: 'erro' };
+    const wrapper = await montar();
+    expect(CaptainToolRunsAPI.list).toHaveBeenLastCalledWith({
+      status: 'erro',
+      periodo: 'mes',
+    });
+    await wrapper
+      .get('[data-testid="execucoes-cartao-total"]')
+      .trigger('click');
+    expect(CaptainToolRunsAPI.list).toHaveBeenLastCalledWith({
+      periodo: 'mes',
+    });
+    const erros = wrapper.get('[data-testid="execucoes-cartao-erros"]');
+    await erros.trigger('click');
+    expect(CaptainToolRunsAPI.list).toHaveBeenLastCalledWith({
+      status: 'erro',
+      periodo: 'mes',
+    });
+    expect(erros.attributes('aria-pressed')).toBe('true');
+  });
+
   it('os números de cima são os do período escolhido', async () => {
     const wrapper = await montar();
     expect(wrapper.get('[data-testid="execucoes-total"]').text()).toBe('2');

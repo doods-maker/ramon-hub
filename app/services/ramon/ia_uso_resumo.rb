@@ -3,17 +3,16 @@
 # custo nominal = "equivalente") e os fluxos de IA de hoje (contador do Redis); e o
 # provedor/modelo em vigor por função com as chaves do servidor (sim/não, nunca o valor).
 class Ramon::IaUsoResumo
-  ZONA = Ramon::CockpitMetrics::TIME_ZONE
-  DIAS = { 'hoje' => 0, '7d' => 6, '30d' => 29 }.freeze # 'mes' = do dia 1 até hoje
+  ZONA = Ramon::Expediente::TIME_ZONE
+  PERIODOS = %w[hoje 7d 30d mes].freeze # janelas e anterior: Ramon::Periodo (as mesmas da Visão geral)
   DIA_SQL = Arel.sql("DATE(created_at AT TIME ZONE 'UTC' AT TIME ZONE '#{ZONA}')")
   METRICAS = ['COUNT(*)', 'COALESCE(SUM(input_tokens), 0)', 'COALESCE(SUM(output_tokens), 0)', 'SUM(custo_usd)',
               "COUNT(*) FILTER (WHERE status = 'erro')"].map { |sql| Arel.sql(sql) }.freeze
   FUNCOES_ESCOLHA = %w[atendimento copiloto documentos agente].freeze
-  PASSO = { 'hoje' => 1.day, '7d' => 7.days, '30d' => 30.days, 'mes' => 1.month }.freeze
 
   def initialize(account, periodo)
     @account = account
-    @periodo = DIAS.key?(periodo) || periodo == 'mes' ? periodo : '7d'
+    @periodo = PERIODOS.include?(periodo) ? periodo : '7d'
   end
 
   def perform
@@ -31,12 +30,11 @@ class Ramon::IaUsoResumo
 
   def hoje = agora.to_date
 
-  def inicio = @periodo == 'mes' ? agora.beginning_of_month : (agora - DIAS.fetch(@periodo).days).beginning_of_day
+  def inicio = Ramon::Periodo.intervalo(@periodo, agora).begin
 
   # O mesmo período um passo atrás, cortado no mesmo momento: variação justa do custo.
   def anterior
-    passo = PASSO.fetch(@periodo)
-    faixa = (inicio - passo)...(agora - passo)
+    faixa = Ramon::Periodo.anterior(@periodo, agora)
     chamadas, custo = LlmChamada.where(account_id: @account.id, created_at: faixa).pick(*METRICAS.values_at(0, 3))
     { inicio: faixa.begin.iso8601, fim: faixa.end.iso8601, custo_usd: custo&.to_f, chamadas: chamadas.to_i }
   end

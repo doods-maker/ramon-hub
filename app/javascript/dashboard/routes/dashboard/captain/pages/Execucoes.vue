@@ -29,6 +29,7 @@ import {
 import { ferramentaInfo } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
 import { LINK, STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
 import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
+import { useListaFiltrada } from 'dashboard/routes/dashboard/ramon/composables/useListaFiltrada';
 import ExecucoesAgente from './ExecucoesAgente.vue';
 
 defineOptions({ name: 'CaptainExecucoes' });
@@ -45,61 +46,42 @@ const rotuloAba = item =>
     ? t('INTEL.EXECUCOES.ABA_AGENTE')
     : t('INTEL.EXECUCOES.ABA_FERRAMENTAS');
 
-const data = ref(null);
-const loading = ref(false);
-const error = ref(false);
-const filtroTool = ref('');
-const filtroStatus = ref('');
 const aberto = ref(null);
-const periodo = ref('');
-const linhas = ref([]);
-const carregandoMais = ref(false);
 const PERIODOS = [
   { valor: '', rotulo: 'INTEL.EXECUCOES.PERIODO.TUDO' },
   { valor: 'hoje', rotulo: 'INTEL.EXECUCOES.PERIODO.HOJE' },
   { valor: '7d', rotulo: 'INTEL.EXECUCOES.PERIODO.D7' },
   { valor: '30d', rotulo: 'INTEL.EXECUCOES.PERIODO.D30' },
+  { valor: 'mes', rotulo: 'IA_USO.PERIODO.mes' },
 ];
+// Números que levam à lista (Astryx "Números"): a Visão geral chega com ?periodo e ?status.
+const daUrl = (chave, validos) =>
+  validos.includes(route?.query?.[chave]) ? route.query[chave] : '';
+const filtroTool = ref('');
+const filtroStatus = ref(daUrl('status', ['ok', 'erro']));
+const periodo = ref(
+  daUrl(
+    'periodo',
+    PERIODOS.map(item => item.valor)
+  )
+);
 
-const montarParams = antesDe => {
-  const params = {};
-  if (filtroTool.value) params.tool_name = filtroTool.value;
-  if (filtroStatus.value) params.status = filtroStatus.value;
-  if (periodo.value) params.periodo = periodo.value;
-  if (antesDe) params.antes_de = antesDe;
-  return params;
-};
-
-const fetchData = async () => {
-  loading.value = true;
-  error.value = false;
-  try {
-    const response = await CaptainToolRunsAPI.list(montarParams());
-    data.value = response.data;
-    linhas.value = response.data.items;
-  } catch (e) {
-    error.value = true;
-  } finally {
-    loading.value = false;
-  }
-};
+const {
+  dados: data,
+  linhas,
+  carregando: loading,
+  carregandoMais,
+  carregado,
+  erro: error,
+  temFiltro,
+  carregar: fetchData,
+  carregarMais,
+  limparFiltros,
+} = useListaFiltrada({
+  filtros: { tool_name: filtroTool, status: filtroStatus, periodo },
+  buscar: params => CaptainToolRunsAPI.list(params),
+});
 onMounted(fetchData);
-
-// I-EX3: mais 100, a partir da última linha, com os mesmos filtros.
-const carregarMais = async () => {
-  carregandoMais.value = true;
-  try {
-    const { data: pagina } = await CaptainToolRunsAPI.list(
-      montarParams(linhas.value[linhas.value.length - 1].id)
-    );
-    linhas.value = [...linhas.value, ...pagina.items];
-    data.value = { ...data.value, mais: pagina.mais };
-  } catch (e) {
-    error.value = true;
-  } finally {
-    carregandoMais.value = false;
-  }
-};
 
 // I-EX5: atalho "só erros de hoje".
 const soErrosDeHoje = () => {
@@ -107,14 +89,9 @@ const soErrosDeHoje = () => {
   periodo.value = 'hoje';
   fetchData();
 };
-
-const temFiltro = computed(
-  () => !!(filtroTool.value || filtroStatus.value || periodo.value)
-);
-const limparFiltros = () => {
-  filtroTool.value = '';
-  filtroStatus.value = '';
-  periodo.value = '';
+// Cartão "Execuções" tira o filtro de status; "Erros" filtra só os erros (no mesmo período).
+const filtrarStatus = valor => {
+  filtroStatus.value = valor;
   fetchData();
 };
 
@@ -140,9 +117,10 @@ const toggle = id => {
   aberto.value = aberto.value === id ? null : id;
 };
 
+// [rótulo, campo do resumo, status que o cartão aplica]
 const NUMEROS = [
-  ['INTEL.EXECUCOES.TOTAL', 'total'],
-  ['INTEL.EXECUCOES.ERROS', 'erros'],
+  ['INTEL.EXECUCOES.TOTAL', 'total', ''],
+  ['INTEL.EXECUCOES.ERROS', 'erros', 'erro'],
 ];
 const COLUNAS = 7;
 </script>
@@ -181,11 +159,20 @@ const COLUNAS = 7;
         />
 
         <div class="grid grid-cols-3 gap-3 mt-5">
-          <div v-for="[rotulo, campo] in NUMEROS" :key="campo" :class="CARTAO">
-            <p :class="TITULO">{{ t(rotulo) }}</p>
-            <p
+          <button
+            v-for="[rotulo, campo, status] in NUMEROS"
+            :key="campo"
+            type="button"
+            :data-testid="`execucoes-cartao-${campo}`"
+            :aria-pressed="filtroStatus === status"
+            class="text-left hover:border-n-strong hover:bg-n-alpha-1"
+            :class="[CARTAO, FOCO_ANEL]"
+            @click="filtrarStatus(status)"
+          >
+            <span class="block" :class="TITULO">{{ t(rotulo) }}</span>
+            <span
               :data-testid="`execucoes-${campo}`"
-              class="mt-1 font-mono text-2xl font-semibold tabular-nums"
+              class="block mt-1 font-mono text-2xl font-semibold tabular-nums"
               :class="
                 campo === 'erros' && resumo.erros
                   ? 'text-n-ruby-11'
@@ -193,8 +180,8 @@ const COLUNAS = 7;
               "
             >
               {{ resumo[campo] ?? 0 }}
-            </p>
-          </div>
+            </span>
+          </button>
           <div :class="CARTAO">
             <p :class="TITULO">
               {{ t('CAPTAIN_RAMON.EXECUCOES.TOOLS_USADAS') }}
@@ -266,7 +253,7 @@ const COLUNAS = 7;
         </div>
 
         <div
-          v-if="loading && !linhas.length"
+          v-if="!carregado && !error"
           aria-busy="true"
           class="flex flex-col gap-2 mt-4"
         >

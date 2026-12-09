@@ -3,8 +3,6 @@
 # Leitura pura; o custo (nominal, da assinatura) fica na tela Uso e custo, só admin.
 class Api::V1::Accounts::RamonAgenteExecucoesController < Api::V1::Accounts::BaseController
   LIMITE = 100
-  # Os mesmos períodos da aba Ferramentas (CaptainToolRunsController).
-  PERIODOS = Api::V1::Accounts::CaptainToolRunsController::PERIODOS
 
   before_action :current_account
   before_action :check_authorization
@@ -34,7 +32,8 @@ class Api::V1::Accounts::RamonAgenteExecucoesController < Api::V1::Accounts::Bas
   def filtrar(execucoes)
     execucoes = execucoes.where(lead_id: params[:lead_id]) if params[:lead_id].present?
     execucoes = filtrar_status(execucoes)
-    execucoes = execucoes.where(created_at: PERIODOS[params[:periodo]].call) if PERIODOS.key?(params[:periodo])
+    faixa = Ramon::Periodo.faixa(params[:periodo]) # a mesma janela da aba Ferramentas e da Visão geral
+    execucoes = execucoes.where(created_at: faixa) if faixa
     params[:antes_de].present? ? execucoes.where(id: ...params[:antes_de].to_i) : execucoes
   end
 

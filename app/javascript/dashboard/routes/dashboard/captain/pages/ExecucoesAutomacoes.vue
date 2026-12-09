@@ -23,6 +23,7 @@ import {
   TABELA_TH,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import { useListaFiltrada } from 'dashboard/routes/dashboard/ramon/composables/useListaFiltrada';
 import { fmtHora } from './execucoes';
 
 defineOptions({ name: 'CaptainExecucoesAutomacoes' });
@@ -50,54 +51,23 @@ const periodo = ref(daUrl('periodo', PERIODOS));
 const fluxoId = ref(route.query?.fluxo_id ? String(route.query.fluxo_id) : '');
 const busca = ref('');
 
-const linhas = ref([]);
-const fluxos = ref([]);
-const mais = ref(false);
-const carregado = ref(false);
-const carregando = ref(false);
-const carregandoMais = ref(false);
-const erro = ref(false);
-
-const montarParams = antesDe => {
-  const params = {};
-  if (status.value) params.status = status.value;
-  if (fluxoId.value) params.fluxo_id = fluxoId.value;
-  if (periodo.value) params.periodo = periodo.value;
-  if (antesDe) params.antes_de = antesDe;
-  return params;
-};
-
-const carregar = async () => {
-  carregando.value = true;
-  erro.value = false;
-  try {
-    const { data } = await RamonAutomacoesExecucoesAPI.list(montarParams());
-    linhas.value = data.payload;
-    fluxos.value = data.fluxos;
-    mais.value = data.mais;
-    carregado.value = true;
-  } catch (e) {
-    erro.value = true;
-  } finally {
-    carregando.value = false;
-  }
-};
+const lista = useListaFiltrada({
+  filtros: { status, fluxo_id: fluxoId, periodo },
+  buscar: params => RamonAutomacoesExecucoesAPI.list(params),
+  itensDe: data => data.payload,
+});
+const {
+  linhas,
+  mais,
+  carregado,
+  carregando,
+  carregandoMais,
+  erro,
+  carregar,
+  carregarMais,
+} = lista;
+const fluxos = computed(() => lista.dados.value?.fluxos ?? []);
 onMounted(carregar);
-
-const carregarMais = async () => {
-  carregandoMais.value = true;
-  try {
-    const { data } = await RamonAutomacoesExecucoesAPI.list(
-      montarParams(linhas.value[linhas.value.length - 1].id)
-    );
-    linhas.value = [...linhas.value, ...data.payload];
-    mais.value = data.mais;
-  } catch (e) {
-    erro.value = true;
-  } finally {
-    carregandoMais.value = false;
-  }
-};
 
 // busca pelo caso no que já veio (sem acento nem caixa, como a Lista de automações)
 // ponytail: filtra só as linhas carregadas; busca no servidor se a lista do período passar de algumas centenas.
@@ -112,15 +82,11 @@ const visiveis = computed(() => {
   return linhas.value.filter(item => limpo(item.alvo_nome).includes(termo));
 });
 
-const temFiltro = computed(
-  () => !!(status.value || periodo.value || fluxoId.value || busca.value)
-);
+// a busca filtra só a tela; o resto vai no servidor
+const temFiltro = computed(() => lista.temFiltro.value || !!busca.value);
 const limparFiltros = () => {
-  status.value = '';
-  periodo.value = '';
-  fluxoId.value = '';
   busca.value = '';
-  carregar();
+  lista.limparFiltros();
 };
 
 const abrir = item =>

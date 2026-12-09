@@ -241,7 +241,9 @@
       "ERRO": "Couldn't load the drafts.",
       "CASO_TITULO": "Corrected draft from conversation #{id}",
       "CASO_GRUPO": "corrected-drafts",
-      "CASO_RUBRICA": "The reply should follow what the team sent: \"{enviada}\". The draft the team corrected said: \"{rascunho}\"."
+      "CASO_RUBRICA": "The reply should follow what the team sent: \"{enviada}\". The draft the team corrected said: \"{rascunho}\".",
+      "VER_INTEIRO": "Show all",
+      "RECOLHER": "Collapse"
     },
     "AUTOMACOES_HIST": {
       "TITULO": "Automation history",
@@ -277,6 +279,9 @@
         "EXECUCOES": "Runs",
         "ERROS": "Errors in 7 days"
       }
+    },
+    "CASOS": {
+      "AVISO_LGPD": "Do not paste personal data in the lines (CPF, phone, email, address, full name). Use a placeholder instead: \"[cpf]\", \"Maria\"."
     }
   }
 }

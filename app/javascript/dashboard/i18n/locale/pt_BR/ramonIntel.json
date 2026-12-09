@@ -241,7 +241,9 @@
       "ERRO": "Não foi possível carregar os rascunhos.",
       "CASO_TITULO": "Rascunho corrigido da conversa #{id}",
       "CASO_GRUPO": "rascunhos-corrigidos",
-      "CASO_RUBRICA": "A resposta deve seguir o que a equipe enviou: \"{enviada}\". O rascunho que a equipe corrigiu dizia: \"{rascunho}\"."
+      "CASO_RUBRICA": "A resposta deve seguir o que a equipe enviou: \"{enviada}\". O rascunho que a equipe corrigiu dizia: \"{rascunho}\".",
+      "VER_INTEIRO": "Ver inteiro",
+      "RECOLHER": "Recolher"
     },
     "AUTOMACOES_HIST": {
       "TITULO": "Histórico das automações",
@@ -277,6 +279,9 @@
         "EXECUCOES": "Execuções",
         "ERROS": "Erros em 7 dias"
       }
+    },
+    "CASOS": {
+      "AVISO_LGPD": "Não cole dado pessoal nas falas (CPF, telefone, e-mail, endereço, nome completo). Troque por um exemplo: \"[cpf]\", \"Maria\"."
     }
   }
 }

@@ -24,6 +24,7 @@ vi.mock('dashboard/api/ramonIaRascunhos', () => ({
 const ITEM = {
   nota_id: 10,
   desfecho: 'editado',
+  conversation_id: 900,
   criado_em: 1765296000,
   conversa_display_id: 482,
   contato_nome: 'Cliente Fictício',
@@ -62,6 +63,19 @@ describe('RascunhosIa (IA-08)', () => {
     expect(linha.text()).toContain('Pode mandar o laudo e a CTPS');
   });
 
+  it('clicar na linha mostra o texto inteiro; "Quando" alinha à direita no cabeçalho e na célula', async () => {
+    const wrapper = await montar();
+    const linha = wrapper.get('[data-testid="rascunho-linha"]');
+    expect(linha.find('.line-clamp-3').exists()).toBe(true);
+    await linha.trigger('click');
+    expect(linha.find('.line-clamp-3').exists()).toBe(false);
+    expect(
+      linha.get('[data-testid="rascunho-expandir"]').attributes('aria-expanded')
+    ).toBe('true');
+    expect(wrapper.get('th').classes()).toContain('text-right');
+    expect(linha.get('td').classes()).toContain('text-right');
+  });
+
   it('"Virar caso de teste" abre os Casos do assistente com o caso preenchido', async () => {
     const wrapper = await montar();
     await wrapper.get('[data-testid="rascunho-virar-caso"]').trigger('click');
@@ -72,6 +86,7 @@ describe('RascunhosIa (IA-08)', () => {
         state: {
           casoRascunho: expect.objectContaining({
             mensagens: [{ role: 'user', content: 'Quero saber do auxílio' }],
+            conversation_id: 900,
           }),
         },
       })

@@ -35,6 +35,13 @@ const { isAdmin } = useAdmin();
 const { abrirNaCaixa } = useAbrirNoFunil();
 
 const items = ref(null);
+// linha aberta mostra o texto inteiro (fechada, 3 linhas)
+const aberto = ref(null);
+const alternar = id => {
+  aberto.value = aberto.value === id ? null : id;
+};
+const texto = id =>
+  aberto.value === id ? 'whitespace-pre-line' : 'line-clamp-3';
 const carregando = ref(false);
 const erro = ref(false);
 
@@ -97,7 +104,9 @@ const virarCaso = item =>
       <table :class="TABELA">
         <thead>
           <tr>
-            <th :class="TABELA_TH">{{ t('INTEL.RASCUNHOS.QUANDO') }}</th>
+            <th :class="[TABELA_TH, TABELA_NUMERO]">
+              {{ t('INTEL.RASCUNHOS.QUANDO') }}
+            </th>
             <th :class="TABELA_TH">{{ t('INTEL.RASCUNHOS.CONTATO') }}</th>
             <th :class="TABELA_TH">{{ t('INTEL.RASCUNHOS.RASCUNHO') }}</th>
             <th :class="TABELA_TH">{{ t('INTEL.RASCUNHOS.ENVIADA') }}</th>
@@ -111,7 +120,8 @@ const virarCaso = item =>
             v-for="item in items"
             :key="item.nota_id"
             data-testid="rascunho-linha"
-            class="group align-top"
+            class="group align-top cursor-pointer hover:bg-n-alpha-1"
+            @click="alternar(item.nota_id)"
           >
             <td
               :class="[TABELA_TD, TABELA_NUMERO]"
@@ -123,15 +133,28 @@ const virarCaso = item =>
               {{ item.contato_nome || t('INTEL.RASCUNHOS.SEM_CONTATO') }}
             </td>
             <td :class="TABELA_TD" class="max-w-xs py-2">
-              <p class="line-clamp-3">{{ item.rascunho }}</p>
+              <p :class="texto(item.nota_id)">{{ item.rascunho }}</p>
             </td>
             <td :class="TABELA_TD" class="max-w-xs py-2 text-n-slate-12">
-              <p class="line-clamp-3">
+              <p :class="texto(item.nota_id)">
                 {{ item.enviada || t('INTEL.RASCUNHOS.NADA_ENVIADO') }}
               </p>
             </td>
-            <td :class="TABELA_TD" class="whitespace-nowrap py-2">
+            <td :class="TABELA_TD" class="whitespace-nowrap py-2" @click.stop>
               <div class="flex flex-col items-start gap-1">
+                <button
+                  type="button"
+                  data-testid="rascunho-expandir"
+                  :class="LINK"
+                  :aria-expanded="aberto === item.nota_id"
+                  @click="alternar(item.nota_id)"
+                >
+                  {{
+                    aberto === item.nota_id
+                      ? t('INTEL.RASCUNHOS.RECOLHER')
+                      : t('INTEL.RASCUNHOS.VER_INTEIRO')
+                  }}
+                </button>
                 <button
                   type="button"
                   data-testid="rascunho-abrir"

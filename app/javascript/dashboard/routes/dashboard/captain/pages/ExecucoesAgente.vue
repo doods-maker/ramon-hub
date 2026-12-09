@@ -23,20 +23,16 @@ import {
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { LINK, STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
 import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
+import { useListaFiltrada } from 'dashboard/routes/dashboard/ramon/composables/useListaFiltrada';
 
 defineOptions({ name: 'CaptainExecucoesAgente' });
 
 const { t } = useI18n();
 const { abrirLead, abrirNaCaixa } = useAbrirNoFunil();
 
-const data = ref(null);
-const linhas = ref([]);
-const loading = ref(true);
-const error = ref(false);
 const aberto = ref(null);
 const status = ref('');
 const periodo = ref('');
-const carregandoMais = ref(false);
 const STATUS = ['ok', 'erro', 'limite', 'cap', 'timeout'];
 const PERIODOS = [
   { valor: '', rotulo: 'INTEL.EXECUCOES.PERIODO.TUDO' },
@@ -45,50 +41,22 @@ const PERIODOS = [
   { valor: '30d', rotulo: 'INTEL.EXECUCOES.PERIODO.D30' },
 ];
 
-const montarParams = antesDe => {
-  const params = {};
-  if (status.value) params.status = status.value;
-  if (periodo.value) params.periodo = periodo.value;
-  if (antesDe) params.antes_de = antesDe;
-  return params;
-};
-
-const fetchData = async () => {
-  loading.value = true;
-  error.value = false;
-  try {
-    const response = await RamonAgenteExecucoesAPI.list(montarParams());
-    data.value = response.data;
-    linhas.value = response.data.items;
-  } catch (e) {
-    error.value = true;
-  } finally {
-    loading.value = false;
-  }
-};
+const {
+  dados: data,
+  linhas,
+  carregando: loading,
+  carregandoMais,
+  carregado,
+  erro: error,
+  temFiltro,
+  carregar: fetchData,
+  carregarMais,
+  limparFiltros,
+} = useListaFiltrada({
+  filtros: { status, periodo },
+  buscar: params => RamonAgenteExecucoesAPI.list(params),
+});
 onMounted(fetchData);
-
-const carregarMais = async () => {
-  carregandoMais.value = true;
-  try {
-    const { data: pagina } = await RamonAgenteExecucoesAPI.list(
-      montarParams(linhas.value[linhas.value.length - 1].id)
-    );
-    linhas.value = [...linhas.value, ...pagina.items];
-    data.value = { ...data.value, mais: pagina.mais };
-  } catch (e) {
-    error.value = true;
-  } finally {
-    carregandoMais.value = false;
-  }
-};
-
-const temFiltro = computed(() => !!(status.value || periodo.value));
-const limparFiltros = () => {
-  status.value = '';
-  periodo.value = '';
-  fetchData();
-};
 
 const resumo = computed(
   () => data.value?.resumo ?? { hoje: 0, teto: 0, problemas_hoje: 0 }
@@ -168,7 +136,7 @@ const COLUNAS = 6;
     </div>
 
     <div
-      v-if="loading && !linhas.length"
+      v-if="!carregado && !error"
       aria-busy="true"
       class="flex flex-col gap-2 mt-4"
     >

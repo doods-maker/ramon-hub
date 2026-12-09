@@ -13,8 +13,11 @@ class Api::V1::Accounts::Captain::IaCasosController < Api::V1::Accounts::BaseCon
     render json: { payload: casos, estimativa: Captain::IaRodada.estimativa(casos.count(&:ativo)) }
   end
 
+  # LGPD: o caso vindo de um rascunho (Visão geral, IA-08) guarda a conversa de origem, só se for da conta;
+  # a eliminação do titular (Ramon::RastrosDoTitular) apaga os casos dessa conversa.
   def create
-    render json: escopo.create!(caso_params.merge(origem: 'usuario'))
+    conversa = Current.account.conversations.find_by(id: params.dig(:caso, :conversation_id))
+    render json: escopo.create!(caso_params.merge(origem: 'usuario', conversation_id: conversa&.id))
   end
 
   def update

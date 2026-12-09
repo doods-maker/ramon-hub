@@ -63,7 +63,16 @@ const montar = async ({ tools = { data: TOOLS } } = {}) => {
   CaptainAssistantAPI.stats.mockResolvedValue({ data: { payload: [] } });
   if (tools instanceof Error) CaptainToolRunsAPI.list.mockRejectedValue(tools);
   else CaptainToolRunsAPI.list.mockResolvedValue(tools);
-  const wrapper = mount(VisaoGeral);
+  const wrapper = mount(VisaoGeral, {
+    global: {
+      stubs: {
+        RouterLink: {
+          props: ['to'],
+          template: '<a :data-to="JSON.stringify(to)"><slot /></a>',
+        },
+      },
+    },
+  });
   await flushPromises();
   return wrapper;
 };
@@ -94,6 +103,21 @@ describe('Visão geral da IA: período e aproveitamento (IA-09)', () => {
     });
     expect(CaptainToolRunsAPI.list).toHaveBeenLastCalledWith({ periodo: '7d' });
     expect(botao.attributes('aria-pressed')).toBe('true');
+  });
+
+  // Astryx "Números": os chips de Ações da IA levam às Execuções no mesmo período (e só os erros).
+  it('os chips Execuções e Erros levam à lista filtrada no mesmo período', async () => {
+    const wrapper = await montar();
+    const destino = id =>
+      JSON.parse(wrapper.get(`[data-testid="${id}"]`).attributes('data-to'));
+    expect(destino('vg-ferramentas-total')).toMatchObject({
+      name: 'captain_execucoes_index',
+      query: { periodo: '30d' },
+    });
+    expect(destino('vg-ferramentas-erros').query).toEqual({
+      periodo: '30d',
+      status: 'erro',
+    });
   });
 
   it('as ações da IA falharem não derrubam a tela inteira', async () => {

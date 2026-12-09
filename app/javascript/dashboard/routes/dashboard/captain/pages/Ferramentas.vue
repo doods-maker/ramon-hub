@@ -27,6 +27,7 @@ import {
   NIVEL_TOM,
   agruparPorSistema,
 } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
+import { fmtHora } from './execucoes';
 
 defineOptions({ name: 'CaptainFerramentas' });
 
@@ -53,14 +54,6 @@ const fetchData = async () => {
 onMounted(fetchData);
 
 const grupos = computed(() => agruparPorSistema(ferramentas.value));
-
-const fmtHora = value =>
-  new Date(value).toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 const abrirSkill = skill =>
   router.push(

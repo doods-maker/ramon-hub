@@ -244,7 +244,6 @@ const excluir = async () => {
     carregar();
   }
 };
-const TH = TABELA_TH;
 const TD =
   'h-14 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak px-3 group-last:border-b-0';
 // cor e tamanho do texto: uma de cada por célula (as que trazem a sua usam TD puro)
@@ -424,17 +423,17 @@ const NUMEROS = [
             </colgroup>
             <thead>
               <tr class="ramon-column">
-                <th :class="TH">
+                <th :class="TABELA_TH">
                   <span class="sr-only">{{ t(`${K}.TABELA.LIGADA`) }}</span>
                 </th>
-                <th :class="TH">{{ t(`${K}.TABELA.FLUXO`) }}</th>
-                <th :class="TH">{{ t(`${K}.TABELA.GATILHO`) }}</th>
-                <th :class="TH">{{ t(`${K}.TABELA.STATUS`) }}</th>
-                <th :class="TH">{{ t(`${K}.TABELA.ULTIMA`) }}</th>
-                <th :class="TH" class="text-right">
+                <th :class="TABELA_TH">{{ t(`${K}.TABELA.FLUXO`) }}</th>
+                <th :class="TABELA_TH">{{ t(`${K}.TABELA.GATILHO`) }}</th>
+                <th :class="TABELA_TH">{{ t(`${K}.TABELA.STATUS`) }}</th>
+                <th :class="TABELA_TH">{{ t(`${K}.TABELA.ULTIMA`) }}</th>
+                <th :class="TABELA_TH" class="text-right">
                   {{ t(`${K}.TABELA.HOJE`) }}
                 </th>
-                <th :class="TH">
+                <th :class="TABELA_TH">
                   <span class="sr-only">{{ t(`${K}.TABELA.ACOES`) }}</span>
                 </th>
               </tr>
@@ -564,10 +563,10 @@ const NUMEROS = [
             </colgroup>
             <thead>
               <tr class="ramon-column">
-                <th :class="TH">{{ t(`${K}.TABELA.FLUXO`) }}</th>
-                <th :class="TH">{{ t(`${K}.TABELA.GATILHO`) }}</th>
-                <th :class="TH">{{ t(`${K}.TABELA.HOJE_LIMITE`) }}</th>
-                <th :class="TH" />
+                <th :class="TABELA_TH">{{ t(`${K}.TABELA.FLUXO`) }}</th>
+                <th :class="TABELA_TH">{{ t(`${K}.TABELA.GATILHO`) }}</th>
+                <th :class="TABELA_TH">{{ t(`${K}.TABELA.HOJE_LIMITE`) }}</th>
+                <th :class="TABELA_TH" />
               </tr>
             </thead>
             <tbody

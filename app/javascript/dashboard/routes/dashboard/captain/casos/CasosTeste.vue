@@ -236,7 +236,12 @@ const salvar = async payload => {
     if (editando.value?.id) {
       await IaCasosAPI.atualizar(assistantId.value, editando.value.id, payload);
     } else {
-      await IaCasosAPI.criar(assistantId.value, payload);
+      // IA-08/LGPD: caso vindo de um rascunho guarda a conversa de origem
+      const origem = editando.value?.conversation_id;
+      await IaCasosAPI.criar(
+        assistantId.value,
+        origem ? { ...payload, conversation_id: origem } : payload
+      );
     }
     editando.value = null;
     await carregarCasos();

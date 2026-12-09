@@ -48,6 +48,23 @@ RSpec.describe 'views bi_ia' do # rubocop:disable RSpec/DescribeClass
     expect(linhas[sem_resposta.id]).to eq('pendente')
   end
 
+  # Casos extremos em que a v03 diverge da v02 (de propósito): o carimbo (Ramon::RascunhoCarimbo) só nasce numa
+  # mensagem da MESMA conversa, criada DEPOIS da nota. A v02 casava qualquer mensagem com o nota_id; a v03 ignora o
+  # carimbo de outra conversa ou anterior à nota, que não é resposta a esse rascunho. Sem resposta válida, pendente.
+  it 'bi_ia_rascunhos v03 ignora carimbo de outra conversa e carimbo anterior a nota', :aggregate_failures do
+    outra = create(:conversation, account: account, inbox: inbox)
+    terceira = create(:conversation, account: account, inbox: inbox)
+    carimbo = ->(nota) { { 'ramon_rascunho_ia' => { 'nota_id' => nota.id, 'desfecho' => 'igual' } } }
+    nota_a = do_assistente("RASCUNHO (revisar antes de enviar):\nOla", privada: true, created_at: 10.minutes.ago)
+    do_assistente('Ola', content_attributes: carimbo.call(nota_a), conversa: outra)
+    nota_b = do_assistente("RASCUNHO (revisar antes de enviar):\nBom dia", privada: true, conversa: terceira)
+    do_assistente('Bom dia', content_attributes: carimbo.call(nota_b), conversa: terceira, created_at: 1.hour.ago)
+
+    linhas = sql("SELECT nota_id, desfecho FROM bi_ia_rascunhos WHERE account_id = #{account.id}").to_h { |l| [l['nota_id'], l['desfecho']] }
+    expect(linhas[nota_a.id]).to eq('pendente')
+    expect(linhas[nota_b.id]).to eq('pendente')
+  end
+
   it 'bi_ia_conversas mede a primeira resposta e marca com_ia' do
     create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming, content: 'oi',
                      created_at: 10.minutes.ago)

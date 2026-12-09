@@ -1,6 +1,9 @@
 -- v03 (IA-24): a mensagem carimbada de cada nota e buscada na PROPRIA conversa (LATERAL pelo indice de
 -- conversation_id), em vez de varrer e ler o JSON de todas as mensagens do banco a cada consulta.
 -- Mesmas colunas e mesmo resultado da v02; o filtro de conta/data de quem consulta desce ate as notas.
+-- Diverge da v02 so em dois casos que o carimbo (Ramon::RascunhoCarimbo) nao produz: carimbo em OUTRA conversa ou
+-- ANTERIOR a nota. A v02 casava qualquer mensagem com o nota_id; a v03 nao conta isso como resposta (certo: o
+-- carimbo nasce sempre na mesma conversa, depois da nota). Spec: spec/db/bi_ia_views_spec.rb.
 -- Notas-rascunho do Assistente e o que o humano fez com elas (metrica D8 / decisao D7).
 WITH notas AS (
   SELECT m.id AS nota_id, m.account_id, m.conversation_id, m.inbox_id, m.created_at AS criado_em

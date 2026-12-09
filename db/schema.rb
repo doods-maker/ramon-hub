@@ -1738,8 +1738,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_600001) do
     t.string "origem", default: "usuario", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "conversation_id"
     t.index ["account_id", "assistant_id"], name: "index_ramon_ia_casos_on_account_id_and_assistant_id"
     t.index ["assistant_id", "codigo"], name: "index_ramon_ia_casos_on_assistant_id_and_codigo", unique: true, where: "(codigo IS NOT NULL)"
+    t.index ["conversation_id"], name: "index_ramon_ia_casos_on_conversation_id"
   end
 
   create_table "ramon_ia_rodadas", force: :cascade do |t|

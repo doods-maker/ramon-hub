@@ -33,7 +33,8 @@ import {
 import { ferramentaInfo } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
 import VigiaBloco from './VigiaBloco.vue';
 import RascunhosIa from './RascunhosIa.vue';
-import { aproveitamento } from './rascunhos';
+import { aproveitamento, avaliados as contarAvaliados } from './rascunhos';
+import { fmtHora } from './execucoes';
 import { usePainelAgentes } from 'dashboard/routes/dashboard/ramon/composables/usePainelAgentes';
 
 defineOptions({ name: 'CaptainVisaoGeral' });
@@ -112,12 +113,7 @@ const taxa = computed(() => aproveitamento(rascunhos.value));
 const taxaAnterior = computed(() =>
   anterior.value ? aproveitamento(anterior.value.rascunhos) : null
 );
-const avaliados = computed(() =>
-  CLICAVEIS.concat('igual').reduce(
-    (soma, chave) => soma + (rascunhos.value[chave] ?? 0),
-    0
-  )
-);
+const avaliados = computed(() => contarAvaliados(rascunhos.value));
 const resposta = computed(() => visao.value.primeira_resposta);
 const transferencias = computed(() => visao.value.transferencias);
 const aprovacoes = computed(() => visao.value.aprovacoes);
@@ -148,13 +144,12 @@ const topTools = computed(() =>
     }))
 );
 
-const fmtHora = value =>
-  new Date(value).toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const linkExecucoes = status =>
+  accountScopedRoute(
+    'captain_execucoes_index',
+    {},
+    status ? { periodo: periodo.value, status } : { periodo: periodo.value }
+  );
 
 const ir = (name, params = {}, query = {}) =>
   router.push(accountScopedRoute(name, params, query));
@@ -494,21 +489,36 @@ const ir = (name, params = {}, query = {}) =>
             :frase="t('INTEL.VISAO_GERAL.FALHA_BLOCO')"
             @tentar="fetchData"
           />
+          <!-- Astryx "Números": cada chip leva às Execuções no mesmo período (e só os erros) -->
           <div v-else class="flex flex-wrap gap-1.5 mt-2">
-            <span :class="[CHIP, TOM.slate]">
+            <router-link
+              data-testid="vg-ferramentas-total"
+              :to="linkExecucoes()"
+              class="hover:underline"
+              :class="[CHIP, TOM.slate, FOCO_ANEL]"
+            >
               {{
                 t('CAPTAIN_RAMON.VISAO_GERAL.FERRAMENTAS.EXECUCOES', {
                   n: resumoTools.total ?? 0,
                 })
               }}
-            </span>
-            <span :class="[CHIP, resumoTools.erros ? TOM.ruby : TOM.slate]">
+            </router-link>
+            <router-link
+              data-testid="vg-ferramentas-erros"
+              :to="linkExecucoes('erro')"
+              class="hover:underline"
+              :class="[
+                CHIP,
+                resumoTools.erros ? TOM.ruby : TOM.slate,
+                FOCO_ANEL,
+              ]"
+            >
               {{
                 t('CAPTAIN_RAMON.VISAO_GERAL.FERRAMENTAS.ERROS', {
                   n: resumoTools.erros ?? 0,
                 })
               }}
-            </span>
+            </router-link>
           </div>
           <ul v-if="topTools.length" class="flex flex-col gap-1 mt-2">
             <li

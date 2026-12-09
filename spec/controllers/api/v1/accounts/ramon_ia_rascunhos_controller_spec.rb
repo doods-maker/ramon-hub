@@ -9,10 +9,10 @@ RSpec.describe 'Ramon IA Rascunhos API', type: :request do
   let(:contato) { create(:contact, account: account, name: 'Cliente Ficticio') }
   let(:url) { "/api/v1/accounts/#{account.id}/ramon_ia_rascunhos" }
 
-  def rascunho_respondido(resposta, caixa: inbox)
+  def rascunho_respondido(resposta, caixa: inbox, fala: 'Quero saber do auxilio')
     conversa = create(:conversation, account: account, inbox: caixa, contact: contato)
     create(:message, conversation: conversa, account: account, inbox: caixa, message_type: :incoming,
-                     content: 'Quero saber do auxilio', created_at: 10.minutes.ago)
+                     content: fala, created_at: 10.minutes.ago)
     # rubocop:disable Rails/SkipsModelValidations
     Message.insert_all([{ account_id: account.id, inbox_id: caixa.id, conversation_id: conversa.id, message_type: 1,
                           private: true, sender_type: 'Captain::Assistant', sender_id: 7,
@@ -39,7 +39,7 @@ RSpec.describe 'Ramon IA Rascunhos API', type: :request do
     expect(response).to have_http_status(:success)
     expect(items.pluck('conversa_display_id')).to contain_exactly(editada.display_id, descartada.display_id)
     expect(items.find { |i| i['conversa_display_id'] == editada.display_id }).to include(
-      'desfecho' => 'editado', 'contato_nome' => 'Cliente Ficticio', 'assistant_id' => 7,
+      'desfecho' => 'editado', 'contato_nome' => 'Cliente Ficticio', 'assistant_id' => 7, 'conversation_id' => editada.id,
       'fala_cliente' => 'Quero saber do auxilio', 'rascunho' => 'Ola, tudo bem? Pode mandar o laudo',
       'enviada' => 'Ola, tudo bem? Pode mandar o laudo e a CTPS'
     )
@@ -62,6 +62,27 @@ RSpec.describe 'Ramon IA Rascunhos API', type: :request do
     visivel = rascunho_respondido('Boa tarde', caixa: minha)
 
     expect(lista(agente).pluck('conversa_display_id')).to eq([visivel.display_id])
+  end
+
+  # O chip conta só o que a pessoa vê; a lista também filtra antes do LIMITE (senão o agente via "nenhum" com o chip em 12).
+  it 'filtra quem ve antes do limite' do
+    stub_const('Api::V1::Accounts::RamonIaRascunhosController::LIMITE', 1)
+    agente = create(:user, account: account, role: :agent)
+    minha = create(:inbox, account: account)
+    create(:inbox_member, user: agente, inbox: minha)
+    visivel = travel_to(1.hour.ago) { rascunho_respondido('Boa tarde', caixa: minha) }
+    rascunho_respondido('Bom dia') # mais novo, de caixa que o agente não vê
+
+    expect(lista(agente).pluck('conversa_display_id')).to eq([visivel.display_id])
+  end
+
+  # LGPD: é o texto que vira caso de teste; CPF, telefone, e-mail e o nome do contato saem mascarados.
+  it 'mascara CPF, telefone, e-mail e o nome do contato', :aggregate_failures do
+    rascunho_respondido('Bom dia', fala: 'Sou Cliente Ficticio, CPF 529.982.247-25, fone (48) 99999-8888, joao@exemplo.com')
+
+    fala = lista.first['fala_cliente']
+    expect(fala).to include('[cpf]', '[telefone]', '[email]', '[nome]')
+    expect(fala).not_to include('529.982.247-25', '99999-8888', 'joao@exemplo.com', 'Ficticio')
   end
 
   it 'exige autenticacao' do

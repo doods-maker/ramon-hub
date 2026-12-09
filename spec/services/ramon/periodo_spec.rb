@@ -1,30 +1,37 @@
 require 'rails_helper'
 
-# Período das telas de número (IA-09): Hoje · 7 dias · 30 dias · Mês no fuso de Brasília, e o anterior
-# cortado no mesmo momento, para a variação ser justa.
+# Período das telas de número: as chaves da Inteligência (7d, 30d) entram no mesmo módulo dos painéis de
+# Resultados (hoje, semana, mês, mês passado), no fuso de Brasília, com o anterior cortado no mesmo momento.
 RSpec.describe Ramon::Periodo do
   let(:zona) { Time.find_zone!('America/Sao_Paulo') }
+  let(:agora) { zona.local(2026, 12, 9, 15, 30) }
 
-  around { |exemplo| travel_to(zona.local(2026, 12, 9, 15, 30)) { exemplo.run } }
+  it '7 dias vai do começo do dia de 6 dias atrás até o fim de hoje; o anterior é a semana antes, até a mesma hora',
+     :aggregate_failures do
+    atual = described_class.intervalo('7d', agora)
+    anterior = described_class.anterior('7d', agora)
 
-  it '7 dias vai do começo do dia de 6 dias atrás até agora; o anterior é a semana antes, até a mesma hora', :aggregate_failures do
-    periodo = described_class.new('7d')
-
-    expect(periodo.chave).to eq('7d')
-    expect(periodo.atual.begin).to eq(zona.local(2026, 12, 3))
-    expect(periodo.anterior.begin).to eq(zona.local(2026, 11, 26))
-    expect(periodo.anterior.end).to eq(zona.local(2026, 12, 2, 15, 30))
-    expect(periodo.anterior).to be_exclude_end
+    expect(atual.begin).to eq(zona.local(2026, 12, 3))
+    expect(atual.end).to eq(zona.local(2026, 12, 10))
+    expect(anterior.begin).to eq(zona.local(2026, 11, 26))
+    expect(anterior.end).to eq(zona.local(2026, 12, 2, 15, 30))
   end
 
-  it 'mês vai do dia 1; hoje vai da meia-noite de Brasília', :aggregate_failures do
-    expect(described_class.new('mes').atual.begin).to eq(zona.local(2026, 12, 1))
-    expect(described_class.new('mes').anterior.begin).to eq(zona.local(2026, 11, 1))
-    expect(described_class.new('hoje').atual.begin).to eq(zona.local(2026, 12, 9))
-    expect(described_class.new('hoje').anterior.end).to eq(zona.local(2026, 12, 8, 15, 30))
+  it '30 dias começa 29 dias atrás e anda 30 dias para o anterior', :aggregate_failures do
+    expect(described_class.intervalo('30d', agora).begin).to eq(zona.local(2026, 11, 10))
+    expect(described_class.anterior('30d', agora).begin).to eq(zona.local(2026, 10, 11))
   end
 
-  it 'chave desconhecida cai no padrão' do
-    expect(described_class.new('xyz', padrao: '30d').chave).to eq('30d')
+  it 'as chaves dos painéis seguem como antes (mês e hoje)', :aggregate_failures do
+    expect(described_class.intervalo('mes', agora).begin).to eq(zona.local(2026, 12, 1))
+    expect(described_class.anterior('mes', agora).end).to eq(zona.local(2026, 11, 9, 15, 30))
+    expect(described_class.intervalo('hoje', agora).begin).to eq(zona.local(2026, 12, 9))
+  end
+
+  it 'chave inválida cai no padrão; sem período, a faixa é nil (lista inteira)', :aggregate_failures do
+    expect(described_class.chave('xyz', padrao: '30d')).to eq('30d')
+    expect(described_class.chave('7d', padrao: '30d')).to eq('7d')
+    expect(described_class.faixa('')).to be_nil
+    travel_to(agora) { expect(described_class.faixa('7d').begin).to eq(zona.local(2026, 12, 3)) }
   end
 end
