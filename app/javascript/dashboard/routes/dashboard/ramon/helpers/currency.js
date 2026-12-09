@@ -15,15 +15,18 @@ export const brlCompact = value =>
     maximumFractionDigits: 1,
   }).format(Number(value) || 0);
 
-// pt-BR: com vírgula, pontos são milhar ("1.234,56" → 1234.56);
-// sem vírgula, trata como número JS padrão ("1234.56" → 1234.56).
+// pt-BR: com vírgula, pontos são milhar ("1.234,56" → 1234.56); sem vírgula,
+// pontos em grupos de 3 também são milhar ("1.500" → 1500, nunca R$ 1,50);
+// fora disso, número JS padrão ("1234.56" → 1234.56).
+const SO_MILHAR = /^\d{1,3}(\.\d{3})+$/;
 export const parseBrlInput = raw => {
   if (raw === null || raw === undefined) return null;
   const cleaned = String(raw).replace(/[R$\s ]/g, '');
   if (!cleaned) return null;
-  const normalized = cleaned.includes(',')
-    ? cleaned.replace(/\./g, '').replace(',', '.')
-    : cleaned;
+  let normalized = cleaned;
+  if (cleaned.includes(','))
+    normalized = cleaned.replace(/\./g, '').replace(',', '.');
+  else if (SO_MILHAR.test(cleaned)) normalized = cleaned.replace(/\./g, '');
   const number = Number(normalized);
   return Number.isNaN(number) ? null : number;
 };

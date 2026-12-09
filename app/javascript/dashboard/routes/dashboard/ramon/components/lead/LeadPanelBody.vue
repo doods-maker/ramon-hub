@@ -1238,6 +1238,7 @@ const discard = async () => {
                 data-testid="stage-won-value"
                 type="text"
                 inputmode="decimal"
+                :placeholder="$t('RAMON.VALOR_EXEMPLO')"
                 class="font-mono"
                 :class="CAMPO"
                 @keyup.enter="confirmWonStage"

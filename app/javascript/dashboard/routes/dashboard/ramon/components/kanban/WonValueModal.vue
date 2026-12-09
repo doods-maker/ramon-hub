@@ -73,6 +73,7 @@ onKeyStroke('Escape', cancel);
           data-testid="won-value-input"
           type="text"
           inputmode="decimal"
+          :placeholder="$t('RAMON.VALOR_EXEMPLO')"
           class="font-mono"
           :class="[CAMPO, { '!outline-n-ruby-8': isInvalid }]"
           @keyup.enter="save"

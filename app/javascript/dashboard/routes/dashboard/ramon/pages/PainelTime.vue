@@ -19,6 +19,7 @@ import {
   TOM,
 } from '../helpers/ui';
 import { COR_STATUS, formatarKpi, statusKpi } from '../helpers/painelTime';
+import { hojeBr } from '../helpers/planner';
 
 defineOptions({ name: 'RamonPainelTime' });
 
@@ -185,7 +186,7 @@ const alturaBarra = n =>
   `${Math.max(4, Math.round((n / maxSerie.value) * 100))}%`;
 // média por dia útil já corrido (SDR): só os dias seg–sex até hoje.
 const mediaDiaUtil = computed(() => {
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeBr();
   const dias = serie.value.filter(p => {
     const dia = new Date(`${p.inicio}T12:00:00`).getDay();
     return p.inicio <= hoje && dia !== 0 && dia !== 6;

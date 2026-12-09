@@ -1,5 +1,6 @@
 {
   "RAMON": {
+    "VALOR_EXEMPLO": "1.500,00",
     "NOTA_PRIVADA_ROTULO": "Private note",
     "CAIXA": {
       "TIPO": "Reply type",

@@ -24,6 +24,19 @@ describe('parseBrlInput', () => {
     expect(parseBrlInput('1234.56')).toBe(1234.56);
     expect(parseBrlInput('1500')).toBe(1500);
   });
+  // RS-16: ponto em grupos de 3, sem vírgula, é milhar ("1.500" não é R$ 1,50).
+  it.each([
+    ['1.500', 1500],
+    ['1.500,50', 1500.5],
+    ['1500', 1500],
+    ['1,5', 1.5],
+    ['1.234.567', 1234567],
+    ['R$ 1.500', 1500],
+    ['1.5', 1.5],
+    ['12.50', 12.5],
+  ])('lê "%s" como %s', (texto, numero) => {
+    expect(parseBrlInput(texto)).toBe(numero);
+  });
   it('returns null for empty or garbage', () => {
     expect(parseBrlInput('')).toBeNull();
     expect(parseBrlInput(null)).toBeNull();

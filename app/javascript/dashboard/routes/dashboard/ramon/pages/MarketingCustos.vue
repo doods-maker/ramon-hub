@@ -11,6 +11,7 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import MetasModelo from '../components/marketing/MetasModelo.vue';
 import { formatBrl, parseBrlInput } from '../helpers/currency';
+import { hojeBr } from '../helpers/planner';
 import {
   ARQUIVO,
   AVISO,
@@ -31,7 +32,7 @@ const erro = ref(false);
 const dados = ref(null);
 const salvando = ref(false);
 const novo = reactive({
-  data: new Date().toISOString().slice(0, 10),
+  data: hojeBr(),
   valor: '',
   categoria: '',
   thesis_id: '',
@@ -209,6 +210,7 @@ onMounted(carregar);
             <input
               v-model="novo.valor"
               inputmode="decimal"
+              :placeholder="t('RAMON.VALOR_EXEMPLO')"
               :class="CAMPO"
               required
             />
