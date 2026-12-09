@@ -20,6 +20,7 @@ import {
   tomMotivo,
 } from '../helpers/esteira';
 import AgendaToday from '../components/command/AgendaToday.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
 import AtendimentosHoje from '../components/equipe/AtendimentosHoje.vue';
 import MeuDiaAdvbox from '../components/command/MeuDiaAdvbox.vue';
 import NightCopilot from '../components/command/NightCopilot.vue';
@@ -37,6 +38,7 @@ import {
   CHIP,
   FILETE,
   LINHA,
+  RECARREGANDO,
   TITULO,
   TOM,
 } from '../helpers/ui';
@@ -66,8 +68,10 @@ const ehRecepcao = computed(() => meusTimes.value.includes('recepção'));
 // Hoje vira a agenda do ADVBOX. Admin no time vê a agenda e o painel comercial.
 const ehJuridico = computed(() => meusTimes.value.includes('advogados'));
 // Painel comercial (KPIs, fila de vendas, "Começar o dia", copiloto noturno): só o gestor e quem
-// vende. Advogada e recepção nem buscam (HJ-09, HJ-04). Até o time chegar, só o gestor carrega.
+// vende (HJ-09, HJ-04). Para advogada e recepção o servidor nem calcula: manda só a agenda do dia.
+// Sem saber o time (não chegou ou falhou), o agente fica no mais restrito: sem painel.
 const timesProntos = ref(false);
+const timesErro = ref(false);
 const painelComercial = computed(
   () =>
     isAdmin.value ||
@@ -233,22 +237,33 @@ const fetchQueue = async () => {
   }
 };
 
-// Voltar à aba depois de 2 min atualiza KPIs e fila (HJ-22).
+const fetchPainel = () => store.dispatch('ramonDashboard/fetch');
+// Voltar à aba depois de 2 min atualiza o painel (a agenda, na recepção) e a fila (HJ-22).
 const reload = useRecarregarAoVoltar(() => {
-  if (!painelComercial.value) return;
-  store.dispatch('ramonDashboard/fetch');
-  fetchQueue();
+  if (painelComercial.value || ehRecepcao.value) fetchPainel();
+  if (painelComercial.value) fetchQueue();
 });
-onMounted(async () => {
-  const gestor = isAdmin.value;
-  if (gestor) reload();
+const carregarTimes = async () => {
+  timesErro.value = false;
   try {
     await store.dispatch('teams/get');
+    timesProntos.value = true;
   } catch (e) {
-    // sem times: segue como comercial (o padrão de antes)
+    timesErro.value = true;
   }
-  timesProntos.value = true;
-  if (!gestor) reload();
+};
+// Tentar de novo: com o time, a fila (se a pessoa vende) vem logo atrás.
+const tentarTimes = async () => {
+  await carregarTimes();
+  if (painelComercial.value && !isAdmin.value) fetchQueue();
+};
+// Painel e times saem juntos; a fila do gestor também. A do vendedor espera o time (HJ-09).
+onMounted(async () => {
+  const times = carregarTimes();
+  fetchPainel();
+  if (isAdmin.value) fetchQueue();
+  await times;
+  if (painelComercial.value && !isAdmin.value) fetchQueue();
 });
 const nextItems = computed(() => queue.value.slice(1, 6));
 
@@ -428,7 +443,7 @@ useKeyboardEvents({
           @click="router.push(accountScopedRoute('ramon_tv'))"
         />
         <Button
-          v-if="painelComercial"
+          v-if="painelComercial || ehRecepcao"
           data-testid="reload"
           :title="t('RAMON.COMMAND.RELOAD')"
           icon="i-lucide-refresh-cw"
@@ -449,7 +464,27 @@ useKeyboardEvents({
     </header>
 
     <!-- Recepção: atendimentos de hoje com "Chegou" (opção A, 20/10) -->
+    <AvisoFalha
+      v-if="timesErro && !isAdmin"
+      data-testid="times-erro"
+      :frase="t('RAMON.COMMAND.TIMES_ERRO')"
+      @tentar="tentarTimes"
+    />
+
     <AtendimentosHoje v-if="ehRecepcao" />
+
+    <!-- Recepção: a agenda do dia, sem o painel comercial (HJ-09) -->
+    <section
+      v-if="ehRecepcao && !painelComercial"
+      class="flex flex-col gap-2.5"
+    >
+      <h2 :class="TITULO">{{ t('RAMON.COMMAND.AGENDA.TITLE') }}</h2>
+      <AgendaToday
+        :items="agendaToday"
+        @select="abrirLead"
+        @view-week="openAgenda"
+      />
+    </section>
 
     <!-- Tarefas do ADVBOX: agenda (jurídico) + peças da esteira para revisar.
          Só jurídico e admin: a tarefa da esteira vai para o Eduardo (09/11) e
@@ -538,8 +573,12 @@ useKeyboardEvents({
 
       <!-- Grid principal: fila (1.5fr) + coluna direita (1fr) -->
       <div class="grid items-start grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-5">
-        <!-- Sua fila agora (= fila da Esteira) -->
-        <div class="flex flex-col gap-2.5 min-w-0">
+        <!-- Sua fila agora (= fila da Esteira); recarregando, fica esmaecida -->
+        <div
+          data-testid="queue-coluna"
+          class="flex flex-col gap-2.5 min-w-0"
+          :class="isQueueLoading && current && RECARREGANDO"
+        >
           <div class="flex items-baseline justify-between">
             <h2 :class="TITULO">{{ t('RAMON.COMMAND.QUEUE.TITLE') }}</h2>
             <span class="text-[11px] text-n-slate-10">

@@ -6,7 +6,8 @@ import { onScopeDispose } from 'vue';
 // Escuta nativa, sem o vueuse: o @vueuse/core 12 traz outra cópia do vue, e com ela o
 // watch(useDocumentVisibility()) não dispara e a escuta não sai quando a tela desmonta.
 export function useRecarregarAoVoltar(buscar, minimoMs = 2 * 60 * 1000) {
-  let ultima = 0;
+  // A tela nasce carregando: abrir conta como a primeira carga.
+  let ultima = Date.now();
   const carregar = (...args) => {
     ultima = Date.now();
     return buscar(...args);

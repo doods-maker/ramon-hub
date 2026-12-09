@@ -14,6 +14,7 @@ const dispatchSpy = vi.fn();
 const tasksRef = ref([]);
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: dispatchSpy }),
+  useMapGetter: () => ref(null),
   useStoreGetters: () => ({
     getCurrentUserID: ref(1),
     getCurrentRole: ref('administrator'),
@@ -153,18 +154,37 @@ describe('Agenda.vue — ações no clique (HJ-10)', () => {
     );
   });
 
-  it('compromisso do Google não é botão: não finge ser clicável', async () => {
+  it('tarefa já feita não é botão: nunca abre uma janela vazia', async () => {
+    tasksRef.value = [{ ...reuniao(), completed_at: new Date().toISOString() }];
+    const wrapper = await mountAgenda();
+    const feita = wrapper.find('[data-testid="agenda-item"]');
+    expect(feita.element.tagName).toBe('DIV');
+    await feita.trigger('click');
+    expect(wrapper.find('[data-testid="agenda-compromisso"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="agenda-task"]').exists()).toBe(false);
+  });
+
+  it('compromisso do Google não é botão: só o link "Abrir no Google Agenda"', async () => {
     tasksRef.value = [];
     googleEventos.push({
       user_id: 1,
       inicio: hojeAs(10),
       fim: hojeAs(11),
-      titulo: 'Dentista',
+      titulo: 'Compromisso fictício',
+      link: 'https://calendar.example.com/e1',
     });
     const wrapper = await mountAgenda();
-    const google = wrapper.find('[data-testid="agenda-google"]');
-    expect(google.exists()).toBe(true);
+    const google = wrapper.find('[data-testid="agenda-item"]');
     expect(google.element.tagName).toBe('DIV');
+    expect(google.classes()).not.toContain('hover:bg-n-alpha-2');
+    const link = google.find('[data-testid="agenda-google-link"]');
+    expect(link.attributes()).toMatchObject({
+      href: 'https://calendar.example.com/e1',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    });
     expect(wrapper.find('[data-testid="agenda-task"]').exists()).toBe(false);
   });
 });

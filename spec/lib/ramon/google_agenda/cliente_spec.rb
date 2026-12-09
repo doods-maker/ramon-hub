@@ -17,7 +17,7 @@ RSpec.describe Ramon::GoogleAgenda::Cliente do
   describe '#eventos' do
     it 'mapeia campos, hub_task_id e dia inteiro' do
       itens = [
-        { id: 'a', status: 'confirmed', summary: 'Reunião', updated: '2026-10-16T12:00:00Z',
+        { id: 'a', status: 'confirmed', summary: 'Reunião', updated: '2026-10-16T12:00:00Z', htmlLink: 'https://calendar.example.com/a',
           start: { dateTime: '2026-10-20T10:00:00-03:00' }, end: { dateTime: '2026-10-20T10:30:00-03:00' },
           extendedProperties: { private: { hub_task_id: '42' } } },
         { id: 'b', status: 'cancelled', summary: 'Férias', updated: '2026-10-16T12:00:00Z',
@@ -27,7 +27,8 @@ RSpec.describe Ramon::GoogleAgenda::Cliente do
       stub_request(:get, url).with(query: hash_including('singleEvents' => 'true', 'orderBy' => 'startTime', 'showDeleted' => 'true'),
                                    headers: { 'Authorization' => 'Bearer tok' }).to_return(json(items: itens))
       a, b, c = cliente.eventos(de: inicio, ate: inicio + 1.day)
-      expect(a).to include(id: 'a', titulo: 'Reunião', cancelado: false, hub_task_id: 42, inicio: inicio, fim: fim)
+      expect(a).to include(id: 'a', titulo: 'Reunião', cancelado: false, hub_task_id: 42, inicio: inicio, fim: fim,
+                           link: 'https://calendar.example.com/a')
       expect(b).to include(cancelado: true, hub_task_id: nil, inicio: Time.zone.parse('2026-10-21T00:00:00-03:00'),
                            fim: Time.zone.parse('2026-10-22T00:00:00-03:00'))
       expect(c).to include(id: 'c', cancelado: true, inicio: nil, fim: nil, hub_task_id: nil)

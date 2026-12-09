@@ -400,7 +400,8 @@
         "FECHAR": "Close",
         "ABRIR_LEAD": "Open lead",
         "ABRIR_CONVERSA": "Open conversation",
-        "ENTRAR_MEET": "Join Meet"
+        "ENTRAR_MEET": "Join Meet",
+        "ABRIR_GOOGLE": "Open in Google Calendar"
       }
     },
     "AUDIO": {
@@ -429,6 +430,7 @@
     "COMMAND": {
       "TITLE": "Command Center",
       "RELOAD": "Reload",
+      "TIMES_ERRO": "Couldn't load your team.",
       "PLACAR": "TV scoreboard",
       "GREETING_MORNING": "Good morning, {name}",
       "GREETING_AFTERNOON": "Good afternoon, {name}",

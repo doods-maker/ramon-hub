@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import { useRoute, useRouter } from 'vue-router';
 import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
+import { useDockNaTela } from '../composables/useDockNaTela';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
@@ -22,6 +23,8 @@ import {
   CHIP,
   FOCO_ANEL,
   LINHA,
+  LINHA_FIXA,
+  LINK,
   RODAPE_JANELA,
   ROTULO,
   TEXTO_META,
@@ -239,6 +242,7 @@ const loadGoogle = async (ini, fim) => {
       title: `${t('RAMON.AGENDA.GOOGLE')} · ${e.titulo}`,
       due_at: e.inicio,
       fim_at: e.fim,
+      link: e.link,
     }));
   } catch (e) {
     if (!vale()) return;
@@ -333,9 +337,6 @@ const chipIcone = task => {
   return task.kind === 'meeting' ? 'i-lucide-calendar-clock' : 'i-lucide-bell';
 };
 
-// Linha do Google: o mesmo desenho da LINHA, sem hover nem cursor (não é clicável).
-const LINHA_FIXA = 'w-full rounded-lg px-2 py-1.5 text-left text-sm';
-
 // Reunião: chip da pessoa (cor estável) e formato (Meet com link × ligação).
 const pessoaDaReuniao = task =>
   task.kind === 'meeting' && task.agenda_user_id
@@ -392,7 +393,8 @@ const openDay = day => {
 // Clicar num compromisso do hub abre as ações dele ali mesmo (HJ-10): Concluir e Remarcar são os do
 // painel do lead (LeadNextAction com a tarefa clicada), mais Meet, conversa ao lado e "Abrir lead".
 // O do Google não tem lead nem ação: não é botão.
-const { abrirLead, abrirConversa } = useAbrirNoFunil({ dockAqui: true });
+const { abrirLead } = useAbrirNoFunil();
+const { abrirConversa } = useDockNaTela();
 const compromissoId = ref(null);
 const compromisso = computed(
   () =>
@@ -400,9 +402,22 @@ const compromisso = computed(
       task => task.id === compromissoId.value
     ) || null
 );
-const abrirCompromisso = task => {
-  compromissoId.value = task.id;
-};
+// Uma linha por compromisso, na visão dia e na semana: do hub e aberto = botão que abre as ações;
+// do Google ou já feito = linha fixa, sem hover (nada para fazer nela, nunca abre janela vazia).
+const linha = task =>
+  task.google || task.completed_at
+    ? { is: 'div', attrs: { class: LINHA_FIXA, 'data-testid': 'agenda-item' } }
+    : {
+        is: 'button',
+        attrs: {
+          type: 'button',
+          class: [LINHA, FOCO_ANEL],
+          'data-testid': 'agenda-task',
+          onClick: () => {
+            compromissoId.value = task.id;
+          },
+        },
+      };
 const fecharCompromisso = () => {
   compromissoId.value = null;
 };
@@ -624,20 +639,17 @@ watch(
           </div>
           <div class="flex flex-col p-2">
             <component
-              :is="task.google ? 'div' : 'button'"
+              :is="linha(task).is"
               v-for="(task, index) in tasksByDay[dayKey(anchor)] || []"
+              v-bind="linha(task).attrs"
               :key="task.id"
-              :type="task.google ? undefined : 'button'"
               :class="[
-                task.google ? LINHA_FIXA : [LINHA, FOCO_ANEL],
                 index > 0
                   ? 'border-t border-solid border-n-weak !rounded-none'
                   : '',
                 { 'opacity-60': task.completed_at },
               ]"
               class="flex items-start gap-3 !py-2.5"
-              :data-testid="task.google ? 'agenda-google' : 'agenda-task'"
-              v-on="task.google ? {} : { click: () => abrirCompromisso(task) }"
             >
               <span
                 :class="[CHIP, chipTom(task)]"
@@ -664,6 +676,17 @@ watch(
                 >
                   {{ task.lead_name }}
                 </span>
+                <a
+                  v-if="task.google && task.link"
+                  :href="task.link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="agenda-google-link"
+                  :class="LINK"
+                  class="self-start text-xs"
+                >
+                  {{ t('RAMON.AGENDA.COMPROMISSO.ABRIR_GOOGLE') }}
+                </a>
               </span>
               <span class="flex flex-wrap items-center flex-none gap-1 mt-0.5">
                 <span
@@ -738,22 +761,17 @@ watch(
             </div>
             <div class="flex flex-col p-1.5">
               <component
-                :is="task.google ? 'div' : 'button'"
+                :is="linha(task).is"
                 v-for="(task, index) in tasksByDay[dayKey(day)] || []"
+                v-bind="linha(task).attrs"
                 :key="task.id"
-                :type="task.google ? undefined : 'button'"
                 :class="[
-                  task.google ? LINHA_FIXA : [LINHA, FOCO_ANEL],
                   index > 0
                     ? 'border-t border-solid border-n-weak !rounded-none'
                     : '',
                   { 'opacity-60': task.completed_at },
                 ]"
                 class="flex flex-col items-start gap-1 !py-2"
-                :data-testid="task.google ? 'agenda-google' : 'agenda-task'"
-                v-on="
-                  task.google ? {} : { click: () => abrirCompromisso(task) }
-                "
               >
                 <span class="flex flex-wrap items-center gap-1">
                   <span
@@ -785,6 +803,17 @@ watch(
                 >
                   {{ task.lead_name }}
                 </span>
+                <a
+                  v-if="task.google && task.link"
+                  :href="task.link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="agenda-google-link"
+                  :class="LINK"
+                  class="text-[11px]"
+                >
+                  {{ t('RAMON.AGENDA.COMPROMISSO.ABRIR_GOOGLE') }}
+                </a>
                 <span class="flex flex-wrap items-center gap-1">
                   <span
                     v-if="pessoaDaReuniao(task)"

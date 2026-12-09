@@ -79,7 +79,7 @@ class Ramon::GoogleAgenda::Cliente
     cancelado = evento['status'] == 'cancelled'
     return nil unless cancelado || (inicio && fim)
 
-    { id: evento['id'], inicio: inicio, fim: fim, titulo: evento['summary'], cancelado: cancelado,
+    { id: evento['id'], inicio: inicio, fim: fim, titulo: evento['summary'], cancelado: cancelado, link: evento['htmlLink'],
       hub_task_id: evento.dig('extendedProperties', 'private', 'hub_task_id').presence&.to_i,
       atualizado_em: Time.zone.parse(evento['updated'].to_s) }
   end

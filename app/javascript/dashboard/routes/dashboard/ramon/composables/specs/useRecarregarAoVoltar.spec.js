@@ -49,6 +49,15 @@ describe('useRecarregarAoVoltar', () => {
     expect(buscar).toHaveBeenCalledTimes(1);
   });
 
+  it('a tela acabou de abrir: voltar à aba antes de 2 minutos não pede de novo', async () => {
+    const buscar = vi.fn();
+    escopo.run(() => useRecarregarAoVoltar(buscar));
+    vi.advanceTimersByTime(60 * 1000);
+    await mudarAba('hidden');
+    await mudarAba('visible');
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
   it('a tela saiu: a volta à aba não pede mais nada', async () => {
     const buscar = vi.fn();
     escopo.run(() => useRecarregarAoVoltar(buscar))();

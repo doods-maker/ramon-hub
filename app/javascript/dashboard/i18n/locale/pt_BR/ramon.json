@@ -400,7 +400,8 @@
         "FECHAR": "Fechar",
         "ABRIR_LEAD": "Abrir lead",
         "ABRIR_CONVERSA": "Abrir conversa",
-        "ENTRAR_MEET": "Entrar no Meet"
+        "ENTRAR_MEET": "Entrar no Meet",
+        "ABRIR_GOOGLE": "Abrir no Google Agenda"
       }
     },
     "AUDIO": {
@@ -429,6 +430,7 @@
     "COMMAND": {
       "TITLE": "Centro de Comando",
       "RELOAD": "Recarregar",
+      "TIMES_ERRO": "Não consegui carregar seu time.",
       "PLACAR": "Placar da TV",
       "GREETING_MORNING": "Bom dia, {name}",
       "GREETING_AFTERNOON": "Boa tarde, {name}",

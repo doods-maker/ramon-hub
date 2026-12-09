@@ -34,9 +34,10 @@ const build = ({ startWithChat = true, lead = null } = {}) => {
   });
   return { store, getConversation, setActiveChat, closeDock };
 };
-const mountDock = ctx => {
+const mountDock = (ctx, props = {}) => {
   const { store, ...spies } = build(ctx);
   const wrapper = mount(ConversationDock, {
+    props,
     global: {
       plugins: [store],
       mocks: { $t: k => k },
@@ -76,12 +77,16 @@ describe('ConversationDock', () => {
     expect(closeDock).toHaveBeenCalled();
   });
 
-  it('shifts left when the lead drawer is open', async () => {
-    const { wrapper } = mountDock({ lead: { id: 1 } });
+  it('anda para o lado quando quem monta diz que a ficha está aberta (comFicha)', async () => {
+    const dock = w =>
+      w.find('[data-testid="conversation-dock"]').classes().join(' ');
+    const { wrapper: comFicha } = mountDock({}, { comFicha: true });
     await flushPromises();
-    expect(
-      wrapper.find('[data-testid="conversation-dock"]').classes().join(' ')
-    ).toContain('right-[25rem]');
+    expect(dock(comFicha)).toContain('right-[25rem]');
+    // lead selecionado no store não basta: fora do Funil não há ficha
+    const { wrapper: semFicha } = mountDock({ lead: { id: 1 } });
+    await flushPromises();
+    expect(dock(semFicha)).not.toContain('right-[25rem]');
   });
 
   it('shows a loading placeholder and no ConversationBox until the chat is active', async () => {

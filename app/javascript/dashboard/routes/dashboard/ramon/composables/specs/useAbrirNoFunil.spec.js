@@ -1,4 +1,3 @@
-import { effectScope } from 'vue';
 import { useAbrirNoFunil } from '../useAbrirNoFunil';
 
 const push = vi.fn();
@@ -38,24 +37,6 @@ describe('useAbrirNoFunil', () => {
     abrirLead(null);
     expect(push).not.toHaveBeenCalled();
     expect(dispatch).not.toHaveBeenCalled();
-  });
-
-  it('dockAqui: a conversa abre no dock da própria tela, sem ir ao Funil, e fecha ao sair (HJ-11)', () => {
-    const escopo = effectScope();
-    const { abrir } = escopo.run(() => useAbrirNoFunil({ dockAqui: true }));
-    abrir({ conversation_id: 9, lead_id: 4 });
-    expect(push).not.toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith('leads/openDock', 9);
-    escopo.stop();
-    expect(dispatch).toHaveBeenLastCalledWith('leads/closeDock');
-  });
-
-  it('dockAqui: sem conversa, a ficha do lead continua no Funil', () => {
-    const escopo = effectScope();
-    escopo.run(() => useAbrirNoFunil({ dockAqui: true })).abrir({ lead_id: 4 });
-    expect(push).toHaveBeenCalledWith({ name: 'ramon_funil', params: {} });
-    expect(dispatch).toHaveBeenCalledWith('leads/select', 4);
-    escopo.stop();
   });
 
   it('abrirNaCaixa: só com o número da conversa, abre em Conversas', () => {

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
+import { useDockNaTela } from '../composables/useDockNaTela';
 import { useRecarregarAoVoltar } from '../composables/useRecarregarAoVoltar';
 import { useAlert } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -31,6 +32,7 @@ import {
   FILETE,
   FOCO_ANEL,
   LINHA,
+  RECARREGANDO,
   SECAO,
   SEGMENTADO,
   SEGMENTADO_ATIVO,
@@ -225,14 +227,14 @@ const markDone = async () => {
 // Reunião não se adia (perderia lembretes e o horário no Google): o item
 // mostra "Remarcar", que abre o lead no Funil — o painel tem o Remarcar.
 const isMeetingItem = computed(() => current.value?.task_kind === 'meeting');
+const { abrirLead } = useAbrirNoFunil();
 // A conversa abre ao lado, no dock da própria Esteira (HJ-11): a fila e a ordem dos "Pular" ficam.
-const { abrir, abrirLead } = useAbrirNoFunil({ dockAqui: true });
-const dockId = useMapGetter('leads/getDockConversationId');
+const { conversaAberta, abrirConversa, fecharConversa } = useDockNaTela();
 // Trocou o lead da frente (Feito, Adiar, Pular, clique na lista): a conversa do anterior fecha.
 watch(
   () => current.value?.lead_id,
   () => {
-    if (dockId.value) store.dispatch('leads/closeDock');
+    if (conversaAberta.value) fecharConversa();
   }
 );
 const openLeadToReschedule = () => abrirLead(current.value.lead_id);
@@ -271,48 +273,50 @@ const snooze = async () => {
   }
 };
 
-// Abrir conversa (padrão do fork: funil + dock); sem conversa → Linha da Vida.
+// Abrir conversa: ao lado, na Esteira; sem conversa → Linha da Vida; sem contato → ficha no Funil.
 const openConversation = () => {
   const item = current.value;
   if (!item) return;
-  if (!item.conversation_id && item.contact_id) {
+  if (item.conversation_id) abrirConversa(item.conversation_id);
+  else if (item.contact_id) {
     router.push(
       accountScopedRoute('ramon_linha_da_vida', { contactId: item.contact_id })
     );
-  } else {
-    abrir(item);
-  }
+  } else abrirLead(item.lead_id);
 };
 
 const openFunnel = () => router.push(accountScopedRoute('ramon_funil'));
 const exitFocus = () => router.push(accountScopedRoute('ramon_index'));
 
-// Atalhos do Modo Foco (mudos em campo focado — o composable cuida disso;
-// a página não tem modais). isActing segue guardando o duplo-acionamento.
-// Dentro da conversa ao lado (rolar com Espaço, clicar numa mensagem) os atalhos não agem.
-const naConversa = e => !!e?.target?.closest?.('[data-conversation-dock]');
-const canAct = e =>
-  !isLoading.value && !hasError.value && !!current.value && !naConversa(e);
+// Atalhos do Modo Foco (mudos em campo focado — o composable cuida disso).
+// Com a conversa aberta ao lado, nenhum age, seja qual for o foco: clicar numa
+// mensagem deixa o foco no body, e o Espaço pularia o lead por trás da conversa.
+// Esc fecha a conversa; depois os atalhos voltam. isActing guarda o duplo-acionamento.
+const canAct = () =>
+  !isLoading.value &&
+  !hasError.value &&
+  !!current.value &&
+  !conversaAberta.value;
 
 useKeyboardEvents({
   KeyC: {
-    action: e => {
-      if (canAct(e)) openConversation();
+    action: () => {
+      if (canAct()) openConversation();
     },
   },
   KeyF: {
-    action: e => {
-      if (canAct(e)) markDone();
+    action: () => {
+      if (canAct()) markDone();
     },
   },
   KeyA: {
-    action: e => {
-      if (canAct(e)) snooze();
+    action: () => {
+      if (canAct()) snooze();
     },
   },
   Space: {
     action: e => {
-      if (!canAct(e)) return;
+      if (!canAct()) return;
       e.preventDefault();
       skip();
     },
@@ -320,7 +324,7 @@ useKeyboardEvents({
   // Com a conversa aberta, o Esc é dela (o dock fecha); sem ela, sai do Modo Foco.
   Escape: {
     action: () => {
-      if (!dockId.value) exitFocus();
+      if (!conversaAberta.value) exitFocus();
     },
   },
 });
@@ -459,7 +463,13 @@ useKeyboardEvents({
       />
     </div>
 
-    <div v-else class="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5">
+    <!-- Recarregando (botão, volta à aba): a fila fica na tela, esmaecida -->
+    <div
+      v-else
+      data-testid="esteira-grade"
+      class="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5"
+      :class="isLoading && RECARREGANDO"
+    >
       <!-- Card hero: o item atual -->
       <div
         data-testid="esteira-current"

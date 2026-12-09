@@ -21,6 +21,25 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
     expect(response.parsed_body['funnel'].find { |r| r['stage_id'] == active_stage.id }['count']).to eq(1)
   end
 
+  it 'advogada e recepção recebem só a agenda do dia, sem calcular o painel comercial (HJ-09)', :aggregate_failures do
+    lead = create(:lead, account: account, lead_stage: active_stage)
+    create(:lead_task, account: account, lead: lead, kind: 'meeting', title: 'Reunião', due_at: Time.current)
+    %w[advogados recepção].each do |time|
+      pessoa = create(:user, account: account, role: :agent)
+      create(:team_member, team: account.teams.find_by(name: time) || create(:team, account: account, name: time), user: pessoa)
+      get url, headers: pessoa.create_new_auth_token, as: :json
+      expect(response.parsed_body.keys).to contain_exactly('painel', 'agenda_today')
+      expect(response.parsed_body['painel']).to eq('enxuto')
+    end
+    expect(response.parsed_body['agenda_today'].pluck('title')).to eq(['Reunião'])
+  end
+
+  it 'gestor no time advogados continua com o painel comercial inteiro' do
+    create(:team_member, team: create(:team, account: account, name: 'advogados'), user: admin)
+    get url, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body).to include('today', 'funnel', 'agenda_today')
+  end
+
   it 'lists overdue tasks under today with lead name' do
     lead = create(:lead, account: account, lead_stage: active_stage)
     create(:lead_task, account: account, lead: lead, title: 'Atrasada', due_at: 2.days.ago)

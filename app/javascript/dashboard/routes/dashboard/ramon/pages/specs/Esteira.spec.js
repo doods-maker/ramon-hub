@@ -280,9 +280,10 @@ describe('Esteira.vue', () => {
     expect(store.state.leads.dockConversationId).toBeNull();
   });
 
-  it('com a conversa aberta, Esc fecha só a conversa e os atalhos não agem dentro dela (HJ-11)', async () => {
+  it('com a conversa aberta, Esc fecha só ela e F/A/Espaço não agem, mesmo com o foco no body (HJ-11)', async () => {
     comDockReal();
     RamonEsteiraAPI.done.mockResolvedValue({});
+    RamonEsteiraAPI.snooze.mockResolvedValue({});
     const wrapper = await mountEsteira();
     await wrapper
       .find('[data-testid="esteira-open-conversation"]')
@@ -290,19 +291,34 @@ describe('Esteira.vue', () => {
     keyHandlers.Escape.action();
     expect(routerPush).not.toHaveBeenCalled();
 
-    const dentroDoDock = document.createElement('div');
-    dentroDoDock.setAttribute('data-conversation-dock', '');
-    const alvo = document.createElement('p');
-    dentroDoDock.appendChild(alvo);
+    // clicou numa mensagem: o foco fica no body, fora de qualquer campo
     const preventDefault = vi.fn();
-    keyHandlers.Space.action({ target: alvo, preventDefault });
-    keyHandlers.KeyF.action({ target: alvo });
+    keyHandlers.Space.action({ target: document.body, preventDefault });
+    keyHandlers.KeyF.action({ target: document.body });
+    keyHandlers.KeyA.action({ target: document.body });
     await flushPromises();
     expect(preventDefault).not.toHaveBeenCalled();
     expect(RamonEsteiraAPI.done).not.toHaveBeenCalled();
+    expect(RamonEsteiraAPI.snooze).not.toHaveBeenCalled();
     expect(wrapper.find('[data-testid="esteira-current"]').text()).toContain(
       'Maria'
     );
+  });
+
+  it('recarregando, a fila fica na tela esmaecida', async () => {
+    const wrapper = await mountEsteira();
+    let responder;
+    RamonEsteiraAPI.get.mockReturnValue(
+      new Promise(r => {
+        responder = r;
+      })
+    );
+    await wrapper.find('[data-testid="esteira-reload"]').trigger('click');
+    const grade = wrapper.find('[data-testid="esteira-grade"]');
+    expect(grade.classes()).toContain('opacity-50');
+    responder({ data: structuredClone(payload) });
+    await flushPromises();
+    expect(grade.classes()).not.toContain('opacity-50');
   });
 
   it('2º "Abrir conversa" no mesmo lead mantém o dock aberto (HJ-02)', async () => {
