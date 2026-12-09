@@ -22,10 +22,14 @@ const reasonId = ref(null);
 const detail = ref('');
 
 const isOutro = computed(() => reasonId.value === OUTRO);
+// O "Outro" do catálogo (seed) já é o "Outro" da janela, com detalhe: não aparece duas vezes.
+const motivos = computed(() =>
+  props.lostReasons.filter(r => r.name !== t('RAMON.FUNIL.LOST.OTHER'))
+);
 const reasonName = computed(() =>
   isOutro.value
     ? t('RAMON.FUNIL.LOST.OTHER')
-    : props.lostReasons.find(r => r.id === reasonId.value)?.name
+    : motivos.value.find(r => r.id === reasonId.value)?.name
 );
 // Sem motivo, não confirma (regra 06/10: perdido sempre com motivo).
 const canConfirm = computed(
@@ -51,13 +55,13 @@ const aoEsc = () => {
 
 <template>
   <Janela :titulo="$t('RAMON.FUNIL.LOST.TITLE')" @cancel="aoEsc">
-    <!-- sem motivos cadastrados: aponta pra Config; o "Outro" segue valendo -->
-    <div v-if="!lostReasons.length" class="mb-3">
+    <!-- sem motivos cadastrados: aponta pra tela de Motivos; o "Outro" segue valendo -->
+    <div v-if="!motivos.length" class="mb-3">
       <p data-testid="lost-no-reasons" class="mb-1 text-sm text-n-slate-11">
         {{ $t('RAMON.FUNIL.LOST.NO_REASONS') }}
       </p>
       <router-link
-        :to="{ name: 'ramon_funil_config' }"
+        :to="{ name: 'ramon_motivos_perda' }"
         class="text-sm font-medium text-n-blue-11 hover:underline"
       >
         {{ $t('RAMON.FUNIL.LOST.CONFIG_LINK') }}
@@ -72,7 +76,7 @@ const aoEsc = () => {
         <option :value="null" disabled>
           {{ $t('RAMON.FUNIL.LOST.PICK') }}
         </option>
-        <option v-for="r in lostReasons" :key="r.id" :value="r.id">
+        <option v-for="r in motivos" :key="r.id" :value="r.id">
           {{ r.name }}
         </option>
         <option :value="OUTRO">{{ $t('RAMON.FUNIL.LOST.OTHER') }}</option>

@@ -106,7 +106,7 @@ class Ramon::DailyDigestService
   end
 
   def lost_stats
-    reasons = leads_funil.where(lost_at: yesterday_range).reorder(nil).group(:lost_reason).count
+    reasons = leads_funil.where(lost_at: yesterday_range).reorder(nil).group(LostReason::MOTIVO_SQL).count
     top = reasons.max_by { |reason, count| [count, reason.to_s] }
     { count: reasons.values.sum, reason: top&.first.presence }
   end

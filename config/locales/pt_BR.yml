@@ -21,6 +21,11 @@ pt_BR:
   activerecord:
     errors:
       models:
+        lost_reason:
+          attributes:
+            name:
+              separador: 'não pode ter " — " (é o separador do detalhe da perda)'
+              do_sistema: 'é gravado pelas automações e não pode ser renomeado'
         peticao:
           attributes:
             base:

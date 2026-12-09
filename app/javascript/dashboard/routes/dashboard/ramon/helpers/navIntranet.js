@@ -209,6 +209,7 @@ const SECOES = [
             acende: NATIVAS_CONFIG,
           }),
           aba('ramon_funil_config', 'FUNIL_CONFIG', { adminOnly: true }),
+          aba('ramon_motivos_perda', 'MOTIVOS_PERDA', { adminOnly: true }),
           aba('ramon_registro_acoes', 'REGISTRO_ACOES', { adminOnly: true }),
           aba('ramon_quem_ve', 'QUEM_VE', { adminOnly: true }),
         ],

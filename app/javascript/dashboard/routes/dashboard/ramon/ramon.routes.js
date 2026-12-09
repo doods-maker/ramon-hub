@@ -52,6 +52,15 @@ export const routes = [
     meta: { permissions: ['administrator'], world: 'intranet' },
   },
   {
+    // Motivos de perda (FU-11): só o gestor — o backend também barra.
+    path: frontendURL(
+      'accounts/:accountId/ramon/configuracoes/motivos-de-perda'
+    ),
+    name: 'ramon_motivos_perda',
+    component: () => import('./pages/MotivosPerda.vue'),
+    meta: { permissions: ['administrator'], world: 'intranet' },
+  },
+  {
     // Quem vê o quê: só leitura, só o gestor — o backend também barra.
     path: frontendURL('accounts/:accountId/ramon/configuracoes/quem-ve'),
     name: 'ramon_quem_ve',

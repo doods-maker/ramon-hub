@@ -280,6 +280,18 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
     expect(sem_tese['total']).to eq(1)
   end
 
+  it 'agrupa as perdas pelo motivo, sem o detalhe livre (FU-11)', :aggregate_failures do
+    lost_stage = account.lead_stages.find_by(is_lost: true)
+    thesis = account.theses.first || create(:thesis, account: account)
+    create(:lead, account: account, lead_stage: lost_stage, thesis: thesis, lost_reason: 'Honorário')
+    create(:lead, account: account, lead_stage: lost_stage, thesis: thesis, lost_reason: 'Honorário — achou caro')
+    create(:lead, account: account, lead_stage: lost_stage, thesis: thesis, lost_reason: 'Outro — mudou de cidade')
+    get url, headers: agent.create_new_auth_token, as: :json
+    row = response.parsed_body['losses_by_thesis']['theses'].find { |t| t['thesis_id'] == thesis.id }
+    expect(row['reasons']).to eq([{ 'reason' => 'Honorário', 'count' => 2 }, { 'reason' => 'Outro', 'count' => 1 }])
+    expect(response.parsed_body['week']['lost_reasons_30d'].first).to eq('reason' => 'Honorário', 'count' => 2)
+  end
+
   it 'mede o SLA de 1ª resposta de hoje nas inboxes de lead' do
     travel_to Time.utc(2026, 7, 22, 15, 0, 0) do # 12h em São Paulo — longe da virada do dia
       inbox = create(:inbox, account: account, auto_create_lead: true)

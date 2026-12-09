@@ -1,10 +1,9 @@
 import { mount } from '@vue/test-utils';
 import LostReasonModal from '../LostReasonModal.vue';
 
+const traduz = key => (key === 'RAMON.FUNIL.LOST.OTHER' ? 'Outro' : key);
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    t: key => (key === 'RAMON.FUNIL.LOST.OTHER' ? 'Outro' : key),
-  }),
+  useI18n: () => ({ t: traduz }),
 }));
 
 const REASONS = [
@@ -15,7 +14,7 @@ const REASONS = [
 const mountModal = (lostReasons = REASONS) =>
   mount(LostReasonModal, {
     props: { lostReasons },
-    global: { mocks: { $t: k => k }, stubs: { RouterLink: true } },
+    global: { mocks: { $t: traduz }, stubs: { RouterLink: true } },
   });
 
 const confirmBtn = wrapper =>
@@ -39,6 +38,32 @@ describe('LostReasonModal.vue', () => {
       [{ lostReason: 'Honorário' }],
       [{ lostReason: 'Honorário — caro' }],
     ]);
+  });
+
+  it('o "Outro" do catálogo não aparece duas vezes: o da janela, com detalhe, vale por ele', () => {
+    const wrapper = mountModal([...REASONS, { id: 3, name: 'Outro' }]);
+    const opcoes = wrapper
+      .findAll('[data-testid="lost-reason-select"] option')
+      .map(o => o.text());
+    expect(opcoes.filter(o => o === 'Outro')).toHaveLength(1);
+  });
+
+  it('sem motivos, o link leva à tela de Motivos de perda', () => {
+    const wrapper = mount(LostReasonModal, {
+      props: { lostReasons: [] },
+      global: {
+        mocks: { $t: k => k },
+        stubs: {
+          RouterLink: {
+            props: ['to'],
+            template: '<a data-testid="link" :data-to="to.name"><slot /></a>',
+          },
+        },
+      },
+    });
+    expect(wrapper.find('[data-testid="link"]').attributes('data-to')).toBe(
+      'ramon_motivos_perda'
+    );
   });
 
   it('"Outro" exige o texto livre', async () => {
