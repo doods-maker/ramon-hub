@@ -3736,6 +3736,7 @@
       "ERRO_SALVAR": "Não consegui salvar o caso.",
       "ERRO_REMOVER": "Não consegui excluir o caso. Tente de novo.",
       "SEM_CONTATO": "Perdi o contato com o hub. Tentando de novo…",
+      "RODADA_PERDIDA": "Não consegui acompanhar a rodada.",
       "DETALHE": {
         "MOTIVOS": "Por que falhou",
         "RESPOSTA": "Resposta",
@@ -4580,6 +4581,7 @@
         "ABRIR": "Abrir",
         "VER_CONVERSA": "Ver na conversa",
         "CANCELADO": "Cancelado",
+        "DEMOROU": "A execução passou da hora e ainda não andou. Pode ser a fila do servidor.",
         "ESPERANDO_ATE": "Esperando até {quando}",
         "ERRO": "Erro: {erro}",
         "PERIODO": "{inicio} → {fim}",

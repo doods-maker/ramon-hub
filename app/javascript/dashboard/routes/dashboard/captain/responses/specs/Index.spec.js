@@ -27,6 +27,8 @@ vi.mock('dashboard/composables/useAdmin', () => ({
 vi.mock('dashboard/components-next/captain/PageLayout.vue', () => ({
   default: {
     props: ['isEmpty'],
+    // o real declara `click` (botão "Nova FAQ"); sem isso o clique de dentro subiria como o do botão
+    emits: ['click'],
     template:
       '<div><slot name="search" /><div v-if="isEmpty" data-testid="vazio-da-base"><slot name="emptyState" /></div><slot v-else name="body" /></div>',
   },

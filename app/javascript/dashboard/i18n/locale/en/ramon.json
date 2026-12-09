@@ -3746,6 +3746,7 @@
       "ERRO_SALVAR": "Could not save the case.",
       "ERRO_REMOVER": "Could not delete the case. Try again.",
       "SEM_CONTATO": "Lost contact with the hub. Trying again…",
+      "RODADA_PERDIDA": "Could not follow the run.",
       "DETALHE": {
         "MOTIVOS": "Why it failed",
         "RESPOSTA": "Answer",
@@ -4590,6 +4591,7 @@
         "ABRIR": "Open",
         "VER_CONVERSA": "See in conversation",
         "CANCELADO": "Cancelled",
+        "DEMOROU": "The run is past due and still has not moved. The server queue may be busy.",
         "ESPERANDO_ATE": "Waiting until {quando}",
         "ERRO": "Error: {erro}",
         "PERIODO": "{inicio} → {fim}",

@@ -57,6 +57,8 @@ const teses = ref([]);
 const opcoesTese = atual =>
   atual && !teses.value.includes(atual) ? [...teses.value, atual] : teses.value;
 const novo = ref({ texto: '', tese: '', status: 'aguardando-fato' });
+// Tema antigo sem tese chega com null: vira '' para o select mostrar "Sem tese".
+const daFila = f => ({ ...f, tese: f.tese || '' });
 
 // 'AAAA-MM-DD' -> dd/mm/aaaa sem passar por Date (sem deslocar o dia pelo fuso).
 const dataBr = d => (d ? d.split('-').reverse().join('/') : '');
@@ -78,7 +80,7 @@ const carregar = async () => {
     const { data } = await RamonTemasAPI.lista(pedido);
     if (pedido !== dias.value) return;
     entregues.value = data.entregues;
-    fila.value = data.fila.map(f => ({ ...f }));
+    fila.value = data.fila.map(daFila);
     salvos.value = new Map(data.fila.map(f => [f.id, f]));
     podeEditar.value = !!data.pode_editar;
     carregado.value = true;
@@ -97,7 +99,7 @@ const recarregarFila = async idNovo => {
   const locais = new Map(fila.value.map(f => [f.id, f]));
   salvos.value = new Map(data.fila.map(f => [f.id, f]));
   fila.value = data.fila.map(f =>
-    f.id !== idNovo && locais.has(f.id) ? locais.get(f.id) : { ...f }
+    f.id !== idNovo && locais.has(f.id) ? locais.get(f.id) : daFila(f)
   );
 };
 const rodar = async (acao, depois, idNovo) => {

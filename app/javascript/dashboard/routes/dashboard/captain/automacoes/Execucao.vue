@@ -10,6 +10,7 @@ import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
+import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import {
   AVISO,
   CHIP_20,
@@ -75,16 +76,23 @@ const atual = computed(() =>
 
 // IA-22: o "Rodar" manual vai para a fila (nasce 'esperando', vencida). Enquanto anda ou vence em
 // até 1 min, recarrega a cada 3 s (o jeito dos Casos de teste); para ao concluir, falhar ou esperar longe.
+// Vencida há mais de 1 min e ninguém pegou: para e avisa (demorou), com "Tentar de novo".
 const POLL_MS = 3000;
 const PERTO_MS = 60 * 1000;
-const aindaAnda = e =>
-  e.status === 'rodando' ||
-  (e.status === 'esperando' &&
-    (!e.retomar_em || new Date(e.retomar_em) - Date.now() <= PERTO_MS));
+const ritmo = e => {
+  if (e.status === 'rodando') return 'anda';
+  if (e.status !== 'esperando' || !e.retomar_em) return 'parou';
+  const falta = new Date(e.retomar_em) - Date.now();
+  if (falta > PERTO_MS) return 'parou';
+  return falta < -PERTO_MS ? 'demorou' : 'anda';
+};
+const demorou = ref(false);
 let timer = null;
 let montado = true;
 
 const carregar = async () => {
+  clearTimeout(timer);
+  demorou.value = false;
   try {
     const [f, e] = await Promise.all([
       RamonFluxosAPI.show(fluxoId.value),
@@ -104,8 +112,9 @@ const carregar = async () => {
     // recarga que falha mantém a execução na tela e tenta na próxima volta
     if (!exec.value) erro.value = true;
   }
-  if (montado && exec.value && aindaAnda(exec.value))
-    timer = setTimeout(carregar, POLL_MS);
+  const passo = exec.value ? ritmo(exec.value) : 'parou';
+  demorou.value = passo === 'demorou';
+  if (montado && passo === 'anda') timer = setTimeout(carregar, POLL_MS);
 };
 onMounted(carregar);
 onBeforeUnmount(() => {
@@ -238,6 +247,12 @@ const verConversa = () =>
       />
     </div>
 
+    <AvisoFalha
+      v-if="demorou"
+      class="mx-4 mt-3"
+      :frase="t(`${K}.EXECUCAO.DEMOROU`)"
+      @tentar="carregar"
+    />
     <p v-if="erro" class="p-6 text-sm text-n-ruby-11">
       {{ t(`${K}.EXECUCAO.NAO_ACHEI`) }}
     </p>

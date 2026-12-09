@@ -265,4 +265,12 @@ describe('Temas', () => {
     await flushPromises();
     expect(w.find('[data-testid="fila-nao-salvo"]').exists()).toBe(false);
   });
+
+  it('tema antigo sem tese mostra "Sem tese" e não nasce "não salvo"', async () => {
+    const w = await montar({ fila: [fila({ tese: null })] });
+    const select = w.find('[data-testid="fila-tese"]');
+    expect(select.element.value).toBe('');
+    expect(select.element.selectedOptions[0].text).toBe('RAMON.TEMAS.SEM_TESE');
+    expect(w.find('[data-testid="fila-nao-salvo"]').exists()).toBe(false);
+  });
 });
