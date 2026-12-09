@@ -506,16 +506,30 @@ describe('Como a IA atende', () => {
       data: { ...dados(), assistente_id: 7 },
     });
     useRouter().push.mockResolvedValueOnce({ type: 4 }); // NavigationFailure (aborted)
-    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmar = vi.spyOn(window, 'confirm');
     const wrapper = await montar();
     const guard = onBeforeRouteLeave.mock.lastCall[0];
     await clicar(wrapper, 'perfil-cautelosa');
     await clicar(wrapper, 'testar-perfil');
     await flushPromises();
 
-    expect(guard()).toBe(false);
-    expect(confirmar).toHaveBeenCalled();
+    // pergunta na janela do kit, não na caixa cinza do navegador
+    const ficar = guard();
+    await flushPromises();
+    expect(achar(wrapper, 'sair-sem-salvar').exists()).toBe(true);
+    await clicar(wrapper, 'confirm-modal-cancel');
+    await expect(ficar).resolves.toBe(false);
+    expect(achar(wrapper, 'sair-sem-salvar').exists()).toBe(false);
+    expect(confirmar).not.toHaveBeenCalled();
     expect(retomarTela()).toBeNull();
+
+    // segunda navegação com a janela aberta: a primeira fica (false)
+    const primeira = guard();
+    const sair = guard();
+    await expect(primeira).resolves.toBe(false);
+    await flushPromises();
+    await clicar(wrapper, 'confirm-modal-confirm');
+    await expect(sair).resolves.toBe(true);
     confirmar.mockRestore();
   });
 });

@@ -79,8 +79,12 @@ const reprocessar = async () => {
 
 const confirmarApagar = async () => {
   showDeleteConfirm.value = false;
-  await ReunioesAPI.delete(props.reuniaoId);
-  emit('deleted');
+  try {
+    await ReunioesAPI.delete(props.reuniaoId);
+    emit('deleted');
+  } catch {
+    useAlert(t('RAMON.REUNIOES.DELETE_ERROR'));
+  }
 };
 
 onMounted(carregar);

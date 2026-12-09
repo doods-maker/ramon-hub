@@ -35,6 +35,7 @@ const salvar = async () => {
     :title="t('RAMON.PLANNER.IDEIA.TITULO')"
     :confirm-label="t('RAMON.PLANNER.IDEIA.SALVAR')"
     confirm-color="blue"
+    foco-no-confirmar
     :confirm-disabled="!texto.trim() || salvando"
     @confirm="salvar"
     @cancel="emit('close')"

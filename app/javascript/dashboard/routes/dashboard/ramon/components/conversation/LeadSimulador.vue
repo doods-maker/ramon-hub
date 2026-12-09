@@ -5,6 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import LeadsAPI from 'dashboard/api/leads';
 import ThesesAPI from 'dashboard/api/theses';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ConfirmModal from '../ConfirmModal.vue';
 import {
   ABA,
   ABA_ATIVA,
@@ -254,7 +255,10 @@ const toggleAjustes = async () => {
   }
 };
 
+// Tirar o CNIS apaga os ajustes e o PDF não fica guardado (LGPD): confirma.
+const pedirRemoverCnis = ref(false);
 const removeCnis = async () => {
+  pedirRemoverCnis.value = false;
   errorMessage.value = '';
   try {
     await LeadsAPI.deleteCnis(props.lead.id);
@@ -571,7 +575,15 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
           ruby
           xs
           :label="$t('RAMON.SIMULADOR.CNIS_REMOVE')"
-          @click="removeCnis"
+          @click="pedirRemoverCnis = true"
+        />
+        <ConfirmModal
+          v-if="pedirRemoverCnis"
+          :title="$t('RAMON.SIMULADOR.CNIS_REMOVE_TITLE')"
+          :message="$t('RAMON.SIMULADOR.CNIS_REMOVE_CONFIRM')"
+          :confirm-label="$t('RAMON.SIMULADOR.CNIS_REMOVE_ACTION')"
+          @confirm="removeCnis"
+          @cancel="pedirRemoverCnis = false"
         />
       </div>
       <span class="text-xs text-n-slate-10">

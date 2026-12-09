@@ -438,10 +438,34 @@ describe('LeadSimulador.vue', () => {
     );
   });
 
-  it('remove o CNIS e volta pros campos manuais', async () => {
+  it('remove o CNIS só depois de confirmar na janela e volta pros campos manuais', async () => {
     LeadsAPI.deleteCnis.mockResolvedValue({});
-    const wrapper = mountSim({ lead: { ...lead, cnis_resumo: cnisResumo } });
+    const wrapper = shallowMount(LeadSimulador, {
+      props: { lead: { ...lead, cnis_resumo: cnisResumo } },
+      global: {
+        mocks: { $t: k => k },
+        stubs: {
+          Button: false,
+          Checkbox: false,
+          ConfirmModal: false,
+          Janela: false,
+        },
+      },
+    });
     await wrapper.find('[data-testid="sim-cnis-remove"]').trigger('click');
+    await flushPromises();
+    expect(LeadsAPI.deleteCnis).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="sim-cnis-chip"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="confirm-modal-cancel"]').trigger('click');
+    expect(wrapper.find('[data-testid="confirm-modal-confirm"]').exists()).toBe(
+      false
+    );
+
+    await wrapper.find('[data-testid="sim-cnis-remove"]').trigger('click');
+    await wrapper
+      .find('[data-testid="confirm-modal-confirm"]')
+      .trigger('click');
     await flushPromises();
     expect(LeadsAPI.deleteCnis).toHaveBeenCalledWith(7);
     expect(wrapper.find('[data-testid="sim-cnis-chip"]').exists()).toBe(false);
