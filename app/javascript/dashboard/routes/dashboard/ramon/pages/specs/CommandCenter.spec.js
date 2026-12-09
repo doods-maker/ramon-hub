@@ -282,6 +282,20 @@ describe('CommandCenter.vue', () => {
     expect(adminAdvogado.find('[data-testid="kpi-strip"]').exists()).toBe(true);
   });
 
+  it('"Enquanto você dormia" some para o jurídico e a recepção; o gestor continua vendo (HJ-04)', async () => {
+    const copiloto = w => w.find('night-copilot-stub').exists();
+    roleRef.value = 'agent';
+    teamsRef.value = [{ id: 3, name: 'advogados', is_member: true }];
+    expect(copiloto(await mountPage())).toBe(false);
+    teamsRef.value = [{ id: 2, name: 'recepção', is_member: true }];
+    expect(copiloto(await mountPage())).toBe(false);
+    teamsRef.value = [{ id: 4, name: 'sdr', is_member: true }];
+    expect(copiloto(await mountPage())).toBe(true);
+    roleRef.value = 'administrator';
+    teamsRef.value = [{ id: 2, name: 'recepção', is_member: true }];
+    expect(copiloto(await mountPage())).toBe(true);
+  });
+
   it('renders the greeting, daily goal and start-day CTA', async () => {
     const wrapper = await mountPage();
     expect(wrapper.find('h1').text()).toContain('RAMON.COMMAND.GREETING');

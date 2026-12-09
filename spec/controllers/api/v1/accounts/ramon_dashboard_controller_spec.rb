@@ -135,12 +135,29 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
 
   it 'conta na meta do dia só as atividades esteira_done de hoje' do
     lead = create(:lead, account: account, lead_stage: active_stage)
-    lead.lead_activities.create!(account: account, kind: 'esteira_done')
-    lead.lead_activities.create!(account: account, kind: 'esteira_done', created_at: 2.days.ago)
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done')
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done', created_at: 2.days.ago)
     get url, headers: agent.create_new_auth_token, as: :json
     goal = response.parsed_body['goal']
     expect(goal['target']).to eq(12)
     expect(goal['done']).to eq(1)
+  end
+
+  it 'a meta do dia é de cada pessoa, com o alvo do papel dela (HJ-05)', :aggregate_failures do
+    sdr = create(:user, account: account, role: :agent)
+    create(:team_member, team: create(:team, account: account, name: 'sdr'), user: sdr)
+    lead = create(:lead, account: account, lead_stage: active_stage)
+    lead.lead_activities.create!(account: account, user: sdr, kind: 'esteira_done')
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done')
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done')
+
+    with_modified_env RAMON_DAILY_GOAL_SDR: '20' do
+      get url, headers: sdr.create_new_auth_token, as: :json
+    end
+    expect(response.parsed_body['goal']).to include('done' => 1, 'target' => 20, 'papel' => 'sdr')
+
+    get url, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['goal']).to include('done' => 2, 'target' => 12, 'papel' => nil)
   end
 
   it 'soma a previsão ponderada só das etapas abertas' do

@@ -9,7 +9,7 @@ class Api::V1::Accounts::RamonDashboardController < Api::V1::Accounts::BaseContr
     @funnel = funnel_section
     @week = week_section
     @history = history_section
-    @goal = cockpit.goal
+    @goal = cockpit.goal(user: Current.user)
     @forecast_total = forecast_total
     @conversion = cockpit.conversion
     @team_week = cockpit.team_week

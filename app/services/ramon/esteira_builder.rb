@@ -28,13 +28,21 @@ class Ramon::EsteiraBuilder
 
   PRESCRIPTION_SOON_MONTHS = 6
   DONE_KIND = 'esteira_done'.freeze
+  # "Adiar": to_value = a data (YYYY-MM-DD, fuso SP) em que o lead volta à fila de quem adiou.
+  SNOOZE_KIND = 'esteira_adiado'.freeze
+  FILAS = %w[minha time].freeze
   # "Hoje" no fuso do escritório — o mesmo dia da meta (Ramon::CockpitMetrics).
   TIME_ZONE = 'America/Sao_Paulo'.freeze
 
   # leads: os que quem pede vê (LeadPolicy::Scope) — a fila só mostra esses.
-  def initialize(account:, leads: account.leads)
+  # user: de quem é a fila. O Feito e o Adiar dele só tiram o item da fila DELE; sem user, valem os de todos.
+  # fila: 'minha' (leads em que ele é SDR/Closer ou tem a tarefa) ou 'time' (tudo o que ele vê, inclusive o lead
+  # sem dono — decisão 4a de 09/12). Sem fila: 'minha' para o vendedor (SDR/Closer) e 'time' para o gestor e os demais.
+  def initialize(account:, leads: account.leads, user: nil, fila: nil)
     @account = account
     @leads = leads
+    @user = user
+    @fila = FILAS.include?(fila) ? fila : fila_padrao
     @entries = {} # lead_id => { lead:, reasons: [{key:, params:}], task_id: }
   end
 
@@ -128,7 +136,7 @@ class Ramon::EsteiraBuilder
   end
 
   def build_items
-    entries = @entries.slice(*@leads.where(id: @entries.keys).pluck(:id)).except(*done_today_lead_ids).values
+    entries = @entries.slice(*leads_da_fila.where(id: @entries.keys).pluck(:id)).except(*done_today_lead_ids, *adiados_ids).values
     messages = last_messages_for(entries)
     entries.map { |entry| item_for(entry, messages) }
            .sort_by { |item| [-item[:score], -item[:value].to_f] }
@@ -184,11 +192,34 @@ class Ramon::EsteiraBuilder
     { content: message.content.to_s.truncate(200), at: message.created_at.to_i, incoming: message.incoming? }
   end
 
-  # "Feito" tira o lead da fila do dia inteiro, independente da fonte.
+  # ---- De quem é a fila ----------------------------------------------------
+
+  def fila_padrao
+    vendedor = @user && Ramon::Papeis.papel_de(@account, @user) && !@account.account_users.find_by(user: @user)&.administrator?
+    vendedor ? 'minha' : 'time'
+  end
+
+  def leads_da_fila
+    return @leads if @fila == 'time' || @user.nil?
+
+    tarefas = @account.lead_tasks.open_tasks.where('lead_tasks.user_id = :id OR lead_tasks.agenda_user_id = :id', id: @user.id)
+    @leads.where('leads.sdr_id = :id OR leads.closer_id = :id', id: @user.id).or(@leads.where(id: tarefas.select(:lead_id)))
+  end
+
+  # Atividades de quem pede a fila (sem user, de todos).
+  def minhas_atividades(kind)
+    @account.lead_activities.where({ kind: kind, user_id: @user&.id }.compact)
+  end
+
+  # "Feito" tira o lead da fila do dia, independente da fonte.
   def done_today_lead_ids
-    @done_today_lead_ids ||= @account.lead_activities
-                                     .where(kind: DONE_KIND, created_at: today_range)
-                                     .reorder(nil).distinct.pluck(:lead_id)
+    @done_today_lead_ids ||= minhas_atividades(DONE_KIND).where(created_at: today_range).reorder(nil).distinct.pluck(:lead_id)
+  end
+
+  # "Adiar" tira o lead da fila até a data escolhida (ISO compara como texto).
+  def adiados_ids
+    hoje = Time.current.in_time_zone(TIME_ZONE).to_date.iso8601
+    minhas_atividades(SNOOZE_KIND).where('to_value > ?', hoje).reorder(nil).distinct.pluck(:lead_id)
   end
 
   def today_range
@@ -205,7 +236,8 @@ class Ramon::EsteiraBuilder
     {
       total: items.size,
       value_sum: items.sum { |item| item[:value].to_f },
-      done_today: @account.lead_activities.where(kind: DONE_KIND, created_at: today_range).count
+      done_today: minhas_atividades(DONE_KIND).where(created_at: today_range).count,
+      fila: @fila
     }
   end
 end

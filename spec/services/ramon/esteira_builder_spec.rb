@@ -135,6 +135,69 @@ RSpec.describe Ramon::EsteiraBuilder do
     expect(result[:board][:done_today]).to eq(1)
   end
 
+  describe 'fila por pessoa (HJ-05)' do
+    let(:sdr) { create(:user, account: account, role: :agent) }
+    let(:closer) { create(:user, account: account, role: :agent) }
+
+    before do
+      create(:team_member, team: create(:team, account: account, name: 'sdr'), user: sdr)
+      create(:team_member, team: create(:team, account: account, name: 'closer'), user: closer)
+    end
+
+    def lead_lp(name, **attrs)
+      create(:lead, account: account, lead_stage: active_stage, source: 'lp-x', name: name, **attrs)
+    end
+
+    it 'SDR abre na Minha fila: os leads dele e os da tarefa dele; o lead sem dono fica na Fila do time', :aggregate_failures do
+      lead_lp('Meu', sdr: sdr)
+      lead_lp('Do Closer', sdr: closer, closer: closer)
+      sem_dono = lead_lp('Sem dono')
+      sem_dono.update_column(:sdr_id, nil) # rubocop:disable Rails/SkipsModelValidations
+      com_tarefa = lead_lp('Tarefa minha', sdr: closer)
+      create(:lead_task, account: account, lead: com_tarefa, user: sdr, due_at: 1.hour.ago)
+
+      minha = described_class.new(account: account, user: sdr).perform
+      expect(minha[:items].pluck(:name)).to contain_exactly('Meu', 'Tarefa minha')
+      expect(minha[:board][:fila]).to eq('minha')
+
+      time = described_class.new(account: account, user: sdr, fila: 'time').perform
+      expect(time[:items].pluck(:name)).to include('Sem dono', 'Do Closer')
+      expect(time[:board][:fila]).to eq('time')
+    end
+
+    it 'o gestor abre na Fila do time' do
+      admin = create(:user, account: account, role: :administrator)
+      expect(described_class.new(account: account, user: admin).perform[:board][:fila]).to eq('time')
+    end
+
+    it 'o Feito de um não tira o item da fila do outro, e o placar conta só o próprio', :aggregate_failures do
+      lead = lead_lp('Dos dois', sdr: sdr, closer: closer)
+      lead.lead_activities.create!(account: account, user: sdr, kind: described_class::DONE_KIND)
+
+      do_sdr = described_class.new(account: account, user: sdr).perform
+      do_closer = described_class.new(account: account, user: closer).perform
+      expect(do_sdr[:items]).to be_empty
+      expect(do_sdr[:board][:done_today]).to eq(1)
+      expect(do_closer[:items].pluck(:lead_id)).to eq([lead.id])
+      expect(do_closer[:board][:done_today]).to eq(0)
+    end
+  end
+
+  describe 'adiar (HJ-01)' do
+    let(:agent) { create(:user, account: account, role: :agent) }
+
+    it 'o lead adiado não volta à fila até a data escolhida, e volta nela', :aggregate_failures do
+      lead = create(:lead, account: account, lead_stage: active_stage, source: 'lp-x')
+      lead.lead_activities.create!(account: account, user: agent, kind: described_class::SNOOZE_KIND, to_value: '2026-12-11')
+      travel_to(Time.utc(2026, 12, 10, 13, 0, 0)) do # 10h de 10/12 em São Paulo
+        expect(described_class.new(account: account, user: agent).perform[:items]).to be_empty
+      end
+      travel_to(Time.utc(2026, 12, 11, 13, 0, 0)) do
+        expect(described_class.new(account: account, user: agent).perform[:items].pluck(:lead_id)).to eq([lead.id])
+      end
+    end
+  end
+
   it 'counts the day in São Paulo, like the daily goal (22h SP is still today)' do
     travel_to Time.utc(2026, 10, 6, 1, 0, 0) do # 22h de 05/10 em São Paulo; em UTC já é 06/10
       done_lead = create(:lead, account: account, lead_stage: active_stage, source: 'lp-x')

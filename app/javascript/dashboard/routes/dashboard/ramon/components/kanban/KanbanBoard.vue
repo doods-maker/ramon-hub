@@ -8,8 +8,7 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
 import { hojeBr } from '../../helpers/planner';
-import LeadsAPI from 'dashboard/api/leads';
-import { EMPTY_FILTERS, toParams } from 'dashboard/store/modules/leads';
+import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import {
@@ -26,7 +25,6 @@ import {
   SOMBRA_XS,
   TEXTO_TITULO,
   TEXTO_UI,
-  TOM,
 } from '../../helpers/ui';
 import { brlInteiro } from '../../helpers/currency';
 import {
@@ -47,7 +45,6 @@ import FunilSemResultado from './FunilSemResultado.vue';
 import SavedViews from './SavedViews.vue';
 import SwimlaneBoard from './SwimlaneBoard.vue';
 import LeadListView from './LeadListView.vue';
-import LeadCard from './LeadCard.vue';
 import BulkActionsBar from './BulkActionsBar.vue';
 import LeadDrawer from './LeadDrawer.vue';
 import ConversationDock from './ConversationDock.vue';
@@ -178,7 +175,7 @@ const movimento = ref({ id: null, leadStageId: null, position: undefined });
 // Caminho de hoje para troca direta: `leads/move`, desfazer só ao trocar de coluna.
 const salvarDireto = async () => {
   const { id, leadStageId, position } = movimento.value;
-  // Lead da Fila do dia pode não estar no store do quadro: usa o do pedido.
+  // Lead fora do store do quadro: usa o do pedido.
   const lead = findLead(id) ?? movimento.value.lead;
   // Guarda a origem ANTES de persistir, para o desfazer do toast.
   const previous = {
@@ -209,7 +206,6 @@ const salvarDireto = async () => {
         }),
     });
   }
-  if (filaAberta.value) loadFila(); // eslint-disable-line no-use-before-define
   return true;
 };
 
@@ -235,7 +231,6 @@ const salvar = async ({ ids, destino, extra }) => {
     useAlert(erroAoSalvarLead(e, t));
     return false;
   }
-  if (filaAberta.value) loadFila(); // eslint-disable-line no-use-before-define
   return true;
 };
 
@@ -314,26 +309,9 @@ watch([viewMode, groupBy], ([view, group]) => {
   }
 });
 
-// Fila do dia: lista ordenada pelo back (?ordem=fila), fora do store do board — busca a cada vez que liga.
-const filaAberta = ref(false);
-const filaLeads = ref([]);
-const loadFila = async () => {
-  try {
-    const params = { ...toParams(filters.value), ordem: 'fila' };
-    filaLeads.value = (await LeadsAPI.get(params)).data.payload;
-  } catch (e) {
-    filaAberta.value = false;
-    useAlert(t('RAMON.FUNIL.LOAD_ERROR'));
-  }
-};
-const toggleFila = () => {
-  filaAberta.value = !filaAberta.value;
-  if (filaAberta.value) loadFila();
-};
-// A fila respeita busca/filtros do quadro: mudou o filtro, busca de novo.
-watch(filters, () => {
-  if (filaAberta.value) loadFila();
-});
+// Fila do dia: uma só, a da Esteira (decisão 3a de 09/12); o Funil não monta outra.
+// Rota por nome herda o accountId da atual (como o dossiê acima).
+const abrirFilaDoDia = () => router.push({ name: 'ramon_esteira' });
 
 // Aplicar um quadro remonta as colunas (:key) para relerem o colapso salvo.
 const columnsKey = ref(0);
@@ -698,7 +676,7 @@ const exportCsv = () => {
         @click="emit('newLead', null)"
       />
     </header>
-    <!-- faixa de quadros: abas + "Agrupar por" (só nas Raias) + Fila do dia -->
+    <!-- faixa de quadros: abas + "Agrupar por" (só nas Raias) + atalho para a Fila do dia (Esteira) -->
     <div class="flex items-center gap-1 h-11 px-4 shrink-0">
       <SavedViews
         v-model:quadro="quadro"
@@ -728,17 +706,15 @@ const exportCsv = () => {
         </button>
       </div>
       <div class="flex-1" />
-      <button
-        type="button"
-        data-testid="fila-toggle"
-        class="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[13px] font-medium whitespace-nowrap aria-pressed:font-semibold"
-        :class="[TOM.blue, FOCO_ANEL]"
-        :aria-pressed="filaAberta"
-        @click="toggleFila"
-      >
-        <span class="i-lucide-list-todo size-3.5" />
-        {{ $t('RAMON.FUNIL_AUTO.FILA_DO_DIA') }}
-      </button>
+      <Button
+        data-testid="fila-do-dia"
+        sm
+        ghost
+        slate
+        icon="i-lucide-list-todo"
+        :label="$t('RAMON.FUNIL_AUTO.FILA_DO_DIA')"
+        @click="abrirFilaDoDia"
+      />
     </div>
     <!-- v-show (não v-if): o board reage ao evento update do KanbanFilters
          mesmo com o painel fechado, e abrir/fechar não perde o estado da busca -->
@@ -781,21 +757,6 @@ const exportCsv = () => {
         :indice="indice"
         carregando
         :modo-soma="modoSoma"
-      />
-    </div>
-    <div
-      v-else-if="filaAberta"
-      data-testid="fila-lista"
-      class="flex flex-col flex-1 min-h-0 gap-2 px-4 pb-4 overflow-y-auto"
-    >
-      <LeadCard
-        v-for="lead in filaLeads"
-        :key="lead.id"
-        :lead="lead"
-        @open-conversation="onOpenConversation"
-        @open-lead="onOpenLead"
-        @open-dossie="onOpenDossie"
-        @move="onMove"
       />
     </div>
     <!-- min-h-0 permite a faixa encolher dentro do flex pai; sem isso a coluna

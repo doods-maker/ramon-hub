@@ -19,6 +19,11 @@ module Ramon::Papeis
     user.present? && membro_ids(account, papel).include?(user.id)
   end
 
+  # O papel de vendedor da pessoa (SDR ou Closer), nil se não é vendedor. Fila e meta do dia saem daqui.
+  def papel_de(account, user)
+    COLUNA.keys.find { |papel| membro?(account, user, papel) }
+  end
+
   def gestor_ids(account)
     account.account_users.administrator.pluck(:user_id)
   end

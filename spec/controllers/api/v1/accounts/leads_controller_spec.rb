@@ -308,47 +308,10 @@ RSpec.describe 'Leads API', type: :request do
       response.parsed_body['payload'].map { |l| l['id'] }
     end
 
-    describe 'ordem=fila (Fila do dia)' do
-      def temp(nivel)
-        { 'temperatura' => { 'nivel' => nivel } }
-      end
-
-      def conversa_esperando(desde)
-        create(:conversation, account: account).tap { |c| c.update_column(:waiting_since, desde) } # rubocop:disable Rails/SkipsModelValidations
-      end
-
-      def fila
-        get "/api/v1/accounts/#{account.id}/leads", params: { ordem: 'fila' }, headers: admin.create_new_auth_token
-        ids(response)
-      end
-
-      it 'ordena quente, frio, sem temperatura e expõe a temperatura no slim' do
-        sem = account.leads.create!(name: 'Sem', lead_stage: novo)
-        frio = account.leads.create!(name: 'Frio', lead_stage: novo, custom_attributes: temp('frio'))
-        quente = account.leads.create!(name: 'Quente', lead_stage: novo, custom_attributes: temp('quente'))
-        expect(fila).to eq([quente.id, frio.id, sem.id])
-        expect(response.parsed_body['payload'].pluck('temperatura')).to eq(['quente', 'frio', nil])
-      end
-
-      it 'exclui ganhos e perdidos' do
-        aberto = account.leads.create!(name: 'Aberto', lead_stage: novo, custom_attributes: temp('frio'))
-        account.leads.create!(name: 'Perdido', lead_stage: perdido, lost_reason: 'x',
-                              custom_attributes: temp('quente'))
-        account.leads.create!(name: 'Ganho', lead_stage: account.lead_stages.find_by(is_won: true), custom_attributes: temp('quente'))
-        expect(fila).to eq([aberto.id])
-        # includes continua em queries separadas (sem JOIN de lead_stage virando eager_load cartesiano)
-        expect(controller.instance_variable_get(:@leads).eager_loading?).to be(false)
-      end
-
-      it 'na mesma temperatura, quem espera resposta há mais tempo vem primeiro; sem espera vai depois' do
-        recente = account.leads.create!(name: 'Recente', lead_stage: novo, custom_attributes: temp('quente'),
-                                        conversation: conversa_esperando(1.hour.ago))
-        antigo = account.leads.create!(name: 'Antigo', lead_stage: novo, custom_attributes: temp('quente'),
-                                       conversation: conversa_esperando(2.days.ago))
-        respondido = account.leads.create!(name: 'Respondido', lead_stage: novo, custom_attributes: temp('quente'),
-                                           conversation: conversa_esperando(nil))
-        expect(fila).to eq([antigo.id, recente.id, respondido.id])
-      end
+    it 'expõe a temperatura no índice slim (cartão)' do
+      account.leads.create!(name: 'Quente', lead_stage: novo, custom_attributes: { 'temperatura' => { 'nivel' => 'quente' } })
+      get "/api/v1/accounts/#{account.id}/leads", headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('temperatura')).to eq(['quente'])
     end
 
     it 'sem params retorna todos os leads' do

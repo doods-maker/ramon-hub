@@ -43,12 +43,11 @@ const toggleExpanded = () => {
   }
 };
 
-// "Aprovar todas" cobre só draft/alert — move_stage e acao são cartão a
-// cartão, porque tocam funil e sistema externo (ZapSign/AdvBox/Esteira).
+// O lote só salva rascunhos como nota (nada vai ao cliente) e só com o bloco
+// aberto, lendo a lista (HJ-04). Alerta pede decisão (subir ou marcar visto),
+// move_stage e acao tocam funil e sistema externo: todos cartão a cartão.
 const bulkCount = computed(
-  () =>
-    suggestions.value.filter(s => s.kind === 'draft' || s.kind === 'alert')
-      .length
+  () => suggestions.value.filter(s => s.kind === 'draft').length
 );
 
 // Tipo = a ação em sistema ou o kind (igual ao contador da Visão geral).
@@ -238,7 +237,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
       </div>
       <div class="flex items-center flex-none gap-1.5 ml-auto">
         <Button
-          v-if="bulkCount && !tipoFiltro"
+          v-if="expanded && bulkCount && !tipoFiltro"
           data-testid="night-copilot-apply-all"
           sm
           :label="t('RAMON.NIGHT_COPILOT.APPROVE_ALL', { count: bulkCount })"

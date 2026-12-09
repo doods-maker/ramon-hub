@@ -19,9 +19,14 @@ import {
   CARTAO_STATUS,
   CHIP,
   FILETE,
+  FOCO_ANEL,
   LINHA,
   SECAO,
+  SEGMENTADO,
+  SEGMENTADO_ATIVO,
+  SEGMENTADO_BOTAO,
   SOBRESCRITO,
+  SOMBRA_XS,
   TITULO,
   TOM,
 } from '../helpers/ui';
@@ -37,14 +42,19 @@ const items = ref([]);
 const doneCount = ref(0);
 const isLoading = ref(true);
 const hasError = ref(false);
+// De quem é a fila (HJ-05): 'minha' ou 'time'. Começa na que o servidor escolhe pelo papel.
+const FILAS = ['minha', 'time'];
+const fila = ref(null);
+const filaEscolhida = ref(undefined);
 
 const fetchEsteira = async () => {
   isLoading.value = true;
   hasError.value = false;
   try {
-    const { data } = await RamonEsteiraAPI.get();
+    const { data } = await RamonEsteiraAPI.get(filaEscolhida.value);
     items.value = data.items || [];
     doneCount.value = data.board?.done_today || 0;
+    fila.value = data.board?.fila || null;
   } catch (e) {
     // Erro de API não pode virar "esteira zerada" comemorativa.
     hasError.value = true;
@@ -53,6 +63,12 @@ const fetchEsteira = async () => {
   }
 };
 onMounted(fetchEsteira);
+
+const trocarFila = nova => {
+  if (nova === fila.value) return;
+  filaEscolhida.value = nova;
+  fetchEsteira();
+};
 
 const money = value =>
   new Intl.NumberFormat('pt-BR', {
@@ -272,6 +288,35 @@ useKeyboardEvents({
       <h1 class="text-[22px] font-semibold leading-none text-n-slate-12">
         {{ t('RAMON.ESTEIRA.FOCUS_TITLE') }}
       </h1>
+      <div
+        v-if="fila"
+        data-testid="esteira-fila"
+        role="group"
+        :class="SEGMENTADO"
+        :aria-label="t('RAMON.ESTEIRA.FILA.LABEL')"
+      >
+        <button
+          v-for="opcao in FILAS"
+          :key="opcao"
+          type="button"
+          :data-testid="`esteira-fila-${opcao}`"
+          class="px-3"
+          :class="[
+            SEGMENTADO_BOTAO,
+            FOCO_ANEL,
+            fila === opcao && [SEGMENTADO_ATIVO, SOMBRA_XS],
+          ]"
+          :aria-pressed="fila === opcao"
+          :disabled="isLoading"
+          @click="trocarFila(opcao)"
+        >
+          {{
+            opcao === 'minha'
+              ? t('RAMON.ESTEIRA.FILA.MINHA')
+              : t('RAMON.ESTEIRA.FILA.TIME')
+          }}
+        </button>
+      </div>
       <div
         class="flex items-center flex-1 min-w-[160px] gap-2.5"
         data-testid="esteira-progress"

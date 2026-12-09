@@ -13,9 +13,13 @@ class Ramon::CockpitMetrics
 
   # ---- Meta do dia --------------------------------------------------------
 
-  def goal
-    done = @account.lead_activities.where(kind: Ramon::EsteiraBuilder::DONE_KIND, created_at: today_range).count
-    { target: ENV.fetch('RAMON_DAILY_GOAL', '12').to_i, done: done }
+  # Com user: os "Feito" dele hoje, contra a meta do papel dele (RAMON_DAILY_GOAL_SDR / _CLOSER; sem a do papel,
+  # RAMON_DAILY_GOAL). Sem user (agente do hub): o escritório inteiro contra RAMON_DAILY_GOAL.
+  def goal(user: nil)
+    feitos = @account.lead_activities.where(kind: Ramon::EsteiraBuilder::DONE_KIND, created_at: today_range)
+    feitos = feitos.where(user_id: user.id) if user
+    papel = user && Ramon::Papeis.papel_de(@account, user)
+    { target: meta_do_papel(papel), done: feitos.count, papel: papel }
   end
 
   # ---- Conversão etapa→etapa (90d) ----------------------------------------
@@ -89,6 +93,11 @@ class Ramon::CockpitMetrics
   end
 
   private
+
+  def meta_do_papel(papel)
+    padrao = ENV.fetch('RAMON_DAILY_GOAL', '12')
+    (papel ? ENV.fetch("RAMON_DAILY_GOAL_#{papel.upcase}", padrao) : padrao).to_i
+  end
 
   # Placar comercial não conta caso de cálculo (tela Cálculos ← AdvBox).
   def leads_funil

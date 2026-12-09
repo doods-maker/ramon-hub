@@ -306,4 +306,27 @@ describe('Esteira.vue', () => {
     await flushPromises();
     expect(RamonEsteiraAPI.snooze).not.toHaveBeenCalled();
   });
+
+  it('Minha fila × Fila do time: abre na que o servidor escolheu e troca pela outra (HJ-05)', async () => {
+    const wrapper = await mountEsteira({
+      ...payload,
+      board: { ...payload.board, fila: 'minha' },
+    });
+    const minha = wrapper.find('[data-testid="esteira-fila-minha"]');
+    const time = wrapper.find('[data-testid="esteira-fila-time"]');
+    expect(minha.attributes('aria-pressed')).toBe('true');
+    expect(time.attributes('aria-pressed')).toBe('false');
+    expect(RamonEsteiraAPI.get).toHaveBeenLastCalledWith(undefined);
+
+    RamonEsteiraAPI.get.mockResolvedValue({
+      data: {
+        ...structuredClone(payload),
+        board: { ...payload.board, fila: 'time' },
+      },
+    });
+    await time.trigger('click');
+    await flushPromises();
+    expect(RamonEsteiraAPI.get).toHaveBeenLastCalledWith('time');
+    expect(time.attributes('aria-pressed')).toBe('true');
+  });
 });

@@ -56,6 +56,10 @@ const ehRecepcao = computed(() => meusTimes.value.includes('recepção'));
 // Hoje vira a agenda do ADVBOX. Admin no time vê a agenda e o painel comercial.
 const ehJuridico = computed(() => meusTimes.value.includes('advogados'));
 const soJuridico = computed(() => ehJuridico.value && !isAdmin.value);
+// O copiloto noturno é do comercial: some para o jurídico e a recepção (HJ-04).
+const veCopiloto = computed(
+  () => isAdmin.value || !(ehJuridico.value || ehRecepcao.value)
+);
 
 const money = value =>
   new Intl.NumberFormat('pt-BR', {
@@ -418,7 +422,7 @@ useKeyboardEvents({
     <MeuDiaAdvbox v-if="ehJuridico || isAdmin" :com-agenda="ehJuridico" />
 
     <!-- Enquanto você dormia (copiloto noturno) — some quando 0 pendentes -->
-    <NightCopilot :foco="focoSugestoes" />
+    <NightCopilot v-if="veCopiloto" :foco="focoSugestoes" />
 
     <!-- Painel comercial: fora do jurídico -->
     <div
