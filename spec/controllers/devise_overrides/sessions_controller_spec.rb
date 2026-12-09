@@ -3,6 +3,11 @@ require 'rails_helper'
 RSpec.describe DeviseOverrides::SessionsController, type: :controller do
   include Devise::Test::ControllerHelpers
 
+  # ramon: o controller sai do nome a cada exemplo. O described_class é capturado na carga do arquivo; se o Zeitwerk
+  # recarregar no meio da partição (request com travel_to no passado engana o FileUpdateChecker), o stub_const do
+  # MAX_SESSIONS cai na classe nova e o controller do teste seria o da classe velha (limite 25 → 200 no lugar de 409).
+  def self.controller_class = described_class.name.constantize
+
   # knapsack pode co-locar poluidor de travel_to (licao 20/07) — garante relogio real
   before do
     travel_back
