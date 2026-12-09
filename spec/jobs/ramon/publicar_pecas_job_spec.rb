@@ -66,6 +66,32 @@ RSpec.describe Ramon::PublicarPecasJob do
     expect(no_ar.reload).to have_attributes(status: 'publicado', ig_media_id: 'm5')
   end
 
+  describe 'Facebook depois do Instagram' do
+    before { allow(Ramon::FacebookPublisher).to receive(:conectado?).and_return(true) }
+
+    it 'publicou no IG com caixinha e Página conectada: enfileira o Facebook' do
+      peca
+      expect { described_class.perform_now }.to have_enqueued_job(Ramon::PublicarFacebookJob).with(peca.id)
+    end
+
+    it 'caixinha desmarcada: não enfileira' do
+      peca.update!(tambem_facebook: false)
+      expect { described_class.perform_now }.not_to have_enqueued_job(Ramon::PublicarFacebookJob)
+    end
+
+    it 'Página não conectada: não enfileira' do
+      allow(Ramon::FacebookPublisher).to receive(:conectado?).and_return(false)
+      peca
+      expect { described_class.perform_now }.not_to have_enqueued_job(Ramon::PublicarFacebookJob)
+    end
+
+    it 'story segue a caixinha da mãe' do
+      mae = create(:peca, status: 'publicado', tambem_facebook: false)
+      create(:peca, :story, mae: mae, status: 'agendado', agendado_para: 1.minute.ago)
+      expect { described_class.perform_now }.not_to have_enqueued_job(Ramon::PublicarFacebookJob)
+    end
+  end
+
   describe 'story de chamada' do
     let(:mae) { create(:peca, status: 'publicado') }
     let(:story) { create(:peca, :story, mae: mae, status: 'agendado', agendado_para: 1.minute.ago) }

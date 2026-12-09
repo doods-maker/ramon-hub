@@ -50,6 +50,7 @@ class Ramon::PublicarPecasJob < ApplicationJob
   end
 
   def pos_publicacao(peca)
+    Ramon::PublicarFacebookJob.perform_later(peca.id) if (peca.mae || peca).tambem_facebook && Ramon::FacebookPublisher.conectado?
     return if peca.story? # story: sem Drive, sem fluxo, sem aviso
 
     Ramon::ConteudoDriveJob.perform_later(peca.id)
