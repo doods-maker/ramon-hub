@@ -2,7 +2,8 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { ref } from 'vue';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
-import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
+import { createStore } from 'vuex';
+import leadsModule, { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import CommandCenter from '../CommandCenter.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
@@ -203,6 +204,19 @@ const payload = () => ({
 });
 
 // NightCopilot tem store/specs próprios — aqui entra como stub.
+// Store real dos leads por trás do spy: o teste vê o dock de verdade (HJ-02).
+const comDockReal = () => {
+  const store = createStore({
+    modules: {
+      leads: { ...leadsModule, state: () => ({ ...leadsModule.state }) },
+    },
+  });
+  dispatchSpy.mockImplementation((action, dados) =>
+    action.startsWith('leads/') ? store.dispatch(action, dados) : undefined
+  );
+  return store;
+};
+
 const mountPage = async (data = payload(), queue = esteira()) => {
   dataRef.value = data;
   RamonEsteiraAPI.get.mockResolvedValue({ data: queue });
@@ -369,6 +383,21 @@ describe('CommandCenter.vue', () => {
       .find('[data-testid="queue-open-conversation"]')
       .trigger('click');
     expect(dispatchSpy).toHaveBeenCalledWith('leads/openDock', 9);
+  });
+
+  it('2º "Abrir conversa" e o Rascunho da IA mantêm o dock aberto (HJ-02)', async () => {
+    RamonCopilotAPI.generate.mockResolvedValue({ data: { content: 'Oi' } });
+    const store = comDockReal();
+    const wrapper = await mountPage();
+    keyHandlers.Space.action({ preventDefault: vi.fn() });
+    await flushPromises();
+    const abrir = wrapper.find('[data-testid="queue-open-conversation"]');
+    await abrir.trigger('click');
+    await abrir.trigger('click');
+    expect(store.state.leads.dockConversationId).toBe(9);
+    await wrapper.find('[data-testid="queue-ai-draft"]').trigger('click');
+    await flushPromises();
+    expect(store.state.leads.dockConversationId).toBe(9);
   });
 
   it('opens the lead panel when the item has no conversation', async () => {

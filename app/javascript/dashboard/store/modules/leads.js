@@ -3,6 +3,7 @@ import types from '../mutation-types';
 import LeadsAPI from '../../api/leads';
 import ContactAPI from '../../api/contacts';
 import BulkActionsAPI from '../../api/bulkActions';
+import { someNaJanela } from '../../routes/dashboard/ramon/helpers/stage';
 
 const FILTERS_KEY = 'ramon_lead_filters';
 // ensureForConversation em curso, por conversa (ver a action).
@@ -62,13 +63,49 @@ export const temFiltro = filters =>
 
 const noQuadro = (moduleState, id) =>
   moduleState.records.some(record => record.id === id);
+const foraDe = moduleState => moduleState.foraDoQuadro || [];
+const achaFora = (moduleState, id) =>
+  foraDe(moduleState).find(lead => lead.id === id);
+
+// Único dono da regra "o lead cabe no quadro?". Quem já está nele fica (o
+// server o pôs ali). Lead de fora só entra sem filtro (quem filtra é o server)
+// e, se não for criado agora, só se não for ganho/perdido: sem filtro, o
+// índice ainda esconde os fechados há mais de 90 dias.
+const cabeNoQuadro = (
+  { state: moduleState, rootGetters },
+  lead,
+  { criado = false } = {}
+) => {
+  if (noQuadro(moduleState, lead.id)) return true;
+  if (temFiltro(moduleState.filters)) return false;
+  if (criado) return true;
+  const etapas = rootGetters?.['leadConfig/getStages'] || [];
+  return !someNaJanela(etapas.find(e => e.id === lead.lead_stage_id));
+};
+
+// Guarda no quadro quem cabe; o resto fica à parte (gaveta e conversa acham).
+const guardar = (ctx, lead, opcoes) =>
+  ctx.commit(
+    cabeNoQuadro(ctx, lead, opcoes) ? types.MERGE_LEAD : types.MERGE_LEAD_FORA,
+    lead
+  );
+
+// Ao vivo: lead desconhecido que não cabe no quadro é ignorado.
+const aoVivo = (ctx, lead, opcoes) => {
+  // Caso de cálculo (tela Cálculos ← AdvBox) não entra no board: o index já
+  // filtra no server, mas o broadcast re-injetaria o card aqui.
+  if (lead.source === 'calculo-advbox') return;
+  if (!cabeNoQuadro(ctx, lead, opcoes) && !achaFora(ctx.state, lead.id)) return;
+  guardar(ctx, lead, opcoes);
+};
 
 export const state = {
   records: [],
   selectedId: null,
-  // Lead aberto na gaveta que não está no quadro carregado (ganho antigo,
-  // perdido do Radar, fora do filtro salvo): fica à parte, fora de `records`.
-  selectedAvulso: null,
+  // Leads conhecidos que não cabem no quadro (ganho antigo, perdido do Radar,
+  // fora do filtro salvo): a gaveta e o painel da conversa os acham aqui, sem
+  // sujar o quadro, os totais e o CSV.
+  foraDoQuadro: [],
   // Seleção em lote (checkboxes dos cards / linhas da lista).
   selectedIds: [],
   dockConversationId: null,
@@ -96,17 +133,19 @@ export const getters = {
     return _state.uiFlags;
   },
   getSelectedLead(_state) {
-    const avulso = _state.selectedAvulso;
     return (
       _state.records.find(lead => lead.id === _state.selectedId) ||
-      (avulso?.id === _state.selectedId ? avulso : null)
+      achaFora(_state, _state.selectedId) ||
+      null
     );
   },
   getSelectedId(_state) {
     return _state.selectedId;
   },
   getLeadByConversationId: _state => conversationId =>
-    _state.records.find(lead => lead.conversation_id === conversationId),
+    [..._state.records, ...foraDe(_state)].find(
+      lead => lead.conversation_id === conversationId
+    ),
   getDockConversationId(_state) {
     return _state.dockConversationId;
   },
@@ -222,31 +261,11 @@ export const actions = {
     commit(types.EDIT_LEAD, response.data);
     return response.data;
   },
-  upsert: ({ commit, state: moduleState }, lead) => {
-    // Caso de cálculo (tela Cálculos ← AdvBox) não entra no board: o index já
-    // filtra no server, mas o broadcast re-injetaria o card aqui.
-    if (lead.source === 'calculo-advbox') return;
-    const avulso = moduleState.selectedAvulso;
-    if (avulso?.id === lead.id && !noQuadro(moduleState, lead.id)) {
-      commit(types.SET_LEAD_AVULSO, { ...avulso, ...lead });
-      return;
-    }
-    // Ao vivo só mexe em quem já está na lista; lead novo só entra sem filtro
-    // (o server é quem sabe se ele bate com o filtro: os números do topo
-    // ficariam errados até recarregar).
-    if (!noQuadro(moduleState, lead.id) && temFiltro(moduleState.filters)) {
-      return;
-    }
-    commit(types.MERGE_LEAD, lead);
-  },
-  // Lead completo buscado pela gaveta: funde no quadro se estiver nele; senão
-  // guarda à parte, sem sujar o quadro filtrado.
-  hydrateSelected: ({ commit, state: moduleState }, lead) => {
-    commit(
-      noQuadro(moduleState, lead.id) ? types.MERGE_LEAD : types.SET_LEAD_AVULSO,
-      lead
-    );
-  },
+  // Broadcast lead.updated / lead.created (actionCable).
+  upsert: (ctx, lead) => aoVivo(ctx, lead),
+  created: (ctx, lead) => aoVivo(ctx, lead, { criado: true }),
+  // Lead completo buscado pela gaveta (pode não estar no quadro: FU-01).
+  hydrateSelected: (ctx, lead) => guardar(ctx, lead),
   select: ({ commit }, id) => {
     commit(types.SET_SELECTED_LEAD, id);
   },
@@ -298,7 +317,7 @@ export const actions = {
     await LeadsAPI.delete(id);
     commit(types.DELETE_LEAD, id);
   },
-  ensureForConversation: ({ commit }, { conversationId }) => {
+  ensureForConversation: (ctx, { conversationId }) => {
     // Uma promessa por conversa em curso: o índice leads.conversation_id não é
     // único e o painel e o cabeçalho pedem o lead juntos (2 POSTs = 2 leads).
     const chave = Number(conversationId);
@@ -307,7 +326,7 @@ export const actions = {
       const response = await LeadsAPI.forConversation(conversationId);
       // 204 = caixa com Portaria: a conversa não está no funil, nada a mesclar
       const lead = response.status === 204 ? null : response.data;
-      if (lead?.id) commit(types.MERGE_LEAD, lead);
+      if (lead?.id) guardar(ctx, lead);
       // Não seleciona: selectedId é da gaveta do Kanban — o painel da conversa
       // lê por getLeadByConversationId. Selecionar aqui fazia a gaveta abrir
       // sozinha ao entrar no Funil com o último lead visto na conversa.
@@ -317,18 +336,18 @@ export const actions = {
     return promessa;
   },
   // Portaria: Recepção manda a conversa pro comercial (time + lead no funil).
-  encaminharComercial: async ({ commit }, { conversationId }) => {
+  encaminharComercial: async (ctx, { conversationId }) => {
     const response = await LeadsAPI.encaminharComercial(conversationId);
-    commit(types.MERGE_LEAD, response.data);
+    guardar(ctx, response.data);
     return response.data;
   },
   // Só consulta (banner): nunca cria lead nem mexe na seleção.
-  peekForConversation: async ({ commit }, { conversationId }) => {
+  peekForConversation: async (ctx, { conversationId }) => {
     const response = await LeadsAPI.forConversation(conversationId, {
       readonly: true,
     });
     const lead = response.status === 204 ? null : response.data;
-    if (lead?.id) commit(types.MERGE_LEAD, lead);
+    if (lead?.id) guardar(ctx, lead);
     return lead;
   },
   fetchActivities: async (_ctx, leadId) => {
@@ -344,10 +363,9 @@ export const actions = {
     { leadId, contactId, payload }
   ) {
     await ContactAPI.update(contactId, payload);
-    const avulso = moduleState.selectedAvulso;
     const lead =
       moduleState.records.find(r => r.id === leadId) ||
-      (avulso?.id === leadId ? avulso : null);
+      achaFora(moduleState, leadId);
     if (!lead) return;
     commit(types.EDIT_LEAD, {
       ...lead,
@@ -373,11 +391,17 @@ export const mutations = {
   // O índice vem slim (sem custom_attributes) — um refetch do board não pode
   // descartar o jsonb já hidratado por show/broadcast (checklists da gaveta).
   [types.SET_LEADS](_state, records) {
+    const conhecidos = [..._state.records, ...foraDe(_state)];
     const prev = new Map(
-      [..._state.records, _state.selectedAvulso]
-        .filter(r => r && r.custom_attributes !== undefined)
+      conhecidos
+        .filter(r => r.custom_attributes !== undefined)
         .map(r => [r.id, r.custom_attributes])
     );
+    // Quem sai do quadro na recarga continua conhecido, à parte: a gaveta
+    // aberta e o painel da conversa seguem achando o lead. Quem entra no
+    // quadro sai daqui (sem cópia velha).
+    const novos = new Set(records.map(r => r.id));
+    _state.foraDoQuadro = conhecidos.filter(r => !novos.has(r.id));
     _state.records = records.map(r =>
       r.custom_attributes === undefined && prev.has(r.id)
         ? { ...r, custom_attributes: prev.get(r.id) }
@@ -386,10 +410,10 @@ export const mutations = {
   },
   [types.ADD_LEAD]: MutationHelpers.create,
   [types.EDIT_LEAD](_state, data) {
-    // Lead avulso editado na gaveta: atualiza a ficha, não entra no quadro.
-    const avulso = _state.selectedAvulso;
-    if (avulso?.id === data.id && !noQuadro(_state, data.id)) {
-      _state.selectedAvulso = data;
+    // Lead de fora editado na gaveta: atualiza a ficha, não entra no quadro.
+    const fora = foraDe(_state).findIndex(lead => lead.id === data.id);
+    if (fora > -1 && !noQuadro(_state, data.id)) {
+      _state.foraDoQuadro[fora] = data;
       return;
     }
     MutationHelpers.setSingleRecord(_state, data);
@@ -398,22 +422,28 @@ export const mutations = {
     MutationHelpers.destroy(_state, id);
     // lead removido não pode sobrar na seleção em lote
     _state.selectedIds = _state.selectedIds.filter(item => item !== id);
-    if (_state.selectedAvulso?.id === id) _state.selectedAvulso = null;
+    _state.foraDoQuadro = foraDe(_state).filter(lead => lead.id !== id);
   },
   [types.MERGE_LEAD](_state, data) {
     const index = _state.records.findIndex(record => record.id === data.id);
     if (index > -1) {
       _state.records[index] = { ..._state.records[index], ...data };
     } else {
-      _state.records.push(data);
+      // Entrou no quadro: a cópia de fora sai, sem voltar dado velho depois.
+      _state.records.push({ ...achaFora(_state, data.id), ...data });
+      _state.foraDoQuadro = foraDe(_state).filter(lead => lead.id !== data.id);
+    }
+  },
+  [types.MERGE_LEAD_FORA](_state, data) {
+    const index = _state.foraDoQuadro.findIndex(lead => lead.id === data.id);
+    if (index > -1) {
+      _state.foraDoQuadro[index] = { ..._state.foraDoQuadro[index], ...data };
+    } else {
+      _state.foraDoQuadro.push(data);
     }
   },
   [types.SET_SELECTED_LEAD](_state, id) {
     _state.selectedId = id;
-    if (_state.selectedAvulso?.id !== id) _state.selectedAvulso = null;
-  },
-  [types.SET_LEAD_AVULSO](_state, lead) {
-    _state.selectedAvulso = lead;
   },
   [types.SET_LEAD_SELECTION](_state, ids) {
     _state.selectedIds = ids;

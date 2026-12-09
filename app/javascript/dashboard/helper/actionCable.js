@@ -56,7 +56,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'voice_call.outbound_connected': this.onVoiceCallOutboundConnected,
       'voice_call.outbound_accepted': this.onVoiceCallOutboundAccepted,
       'voice_call.ended': this.onVoiceCallEnded,
-      'lead.created': this.onLeadUpsert,
+      'lead.created': this.onLeadCreated,
       'lead.updated': this.onLeadUpsert,
       'ramon.chegada.created': this.onChegadaUpsert,
       'ramon.chegada.updated': this.onChegadaUpsert,
@@ -71,6 +71,11 @@ class ActionCableConnector extends BaseActionCableConnector {
 
   onLeadUpsert = data => {
     this.app.$store.dispatch('leads/upsert', data);
+  };
+
+  // Criado agora: pode entrar no quadro sem filtro mesmo se já nasce ganho.
+  onLeadCreated = data => {
+    this.app.$store.dispatch('leads/created', data);
   };
 
   // eslint-disable-next-line class-methods-use-this

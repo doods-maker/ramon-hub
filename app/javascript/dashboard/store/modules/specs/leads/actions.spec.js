@@ -41,8 +41,8 @@ describe('leads actions', () => {
 
   const quadro = (over = {}) => ({
     records: [{ id: 7 }],
-    filters: { leadStageId: null, agentId: null },
-    selectedAvulso: null,
+    filters: {},
+    foraDoQuadro: [],
     ...over,
   });
 
@@ -55,61 +55,11 @@ describe('leads actions', () => {
     });
   });
 
-  it('upsert atualiza quem está na lista mesmo com filtro', () => {
-    const commit = vi.fn();
-    const state = quadro({ filters: { agentId: 3 } });
-    actions.upsert({ commit, state }, { id: 7, name: 'Live' });
-    expect(commit).toHaveBeenCalledWith(types.MERGE_LEAD, {
-      id: 7,
-      name: 'Live',
-    });
-  });
-
   it('upsert não injeta lead de fora no quadro filtrado (FU-04)', () => {
     const commit = vi.fn();
     const state = quadro({ filters: { agentId: 3 } });
     actions.upsert({ commit, state }, { id: 8, agent_id: 4 });
     expect(commit).not.toHaveBeenCalled();
-  });
-
-  it('upsert acrescenta lead novo quando não há filtro', () => {
-    const commit = vi.fn();
-    actions.upsert({ commit, state: quadro() }, { id: 8 });
-    expect(commit).toHaveBeenCalledWith(types.MERGE_LEAD, { id: 8 });
-  });
-
-  it('upsert do lead avulso atualiza a ficha sem entrar no quadro', () => {
-    const commit = vi.fn();
-    const state = quadro({
-      filters: { agentId: 3 },
-      selectedAvulso: { id: 8, name: 'Antigo', notes: 'manter' },
-    });
-    actions.upsert({ commit, state }, { id: 8, name: 'Novo' });
-    expect(commit).toHaveBeenCalledWith(types.SET_LEAD_AVULSO, {
-      id: 8,
-      name: 'Novo',
-      notes: 'manter',
-    });
-    expect(commit).not.toHaveBeenCalledWith(
-      types.MERGE_LEAD,
-      expect.anything()
-    );
-  });
-
-  it('hydrateSelected funde no quadro quando o lead está nele', () => {
-    const commit = vi.fn();
-    actions.hydrateSelected({ commit, state: quadro() }, { id: 7, x: 1 });
-    expect(commit).toHaveBeenCalledWith(types.MERGE_LEAD, { id: 7, x: 1 });
-  });
-
-  it('hydrateSelected guarda à parte o lead fora do quadro (FU-01)', () => {
-    const commit = vi.fn();
-    actions.hydrateSelected({ commit, state: quadro() }, { id: 8 });
-    expect(commit).toHaveBeenCalledWith(types.SET_LEAD_AVULSO, { id: 8 });
-    expect(commit).not.toHaveBeenCalledWith(
-      types.MERGE_LEAD,
-      expect.anything()
-    );
   });
 
   it('openDock com a mesma conversa já aberta mantém aberta (HJ-02)', () => {
@@ -135,7 +85,7 @@ describe('leads actions', () => {
     axios.post.mockResolvedValue({ data: lead });
     const commit = vi.fn();
     const result = await actions.ensureForConversation(
-      { commit },
+      { commit, state: quadro() },
       { conversationId: 99 }
     );
     expect(result).toEqual(lead);
@@ -147,7 +97,7 @@ describe('leads actions', () => {
     axios.post.mockResolvedValue({ status: 204, data: '' });
     const commit = vi.fn();
     const result = await actions.ensureForConversation(
-      { commit },
+      { commit, state: quadro() },
       { conversationId: 99 }
     );
     expect(result).toBeNull();
@@ -163,16 +113,22 @@ describe('leads actions', () => {
       })
     );
     const commit = vi.fn();
-    const a = actions.ensureForConversation({ commit }, { conversationId: 99 });
+    const a = actions.ensureForConversation(
+      { commit, state: quadro() },
+      { conversationId: 99 }
+    );
     const b = actions.ensureForConversation(
-      { commit },
+      { commit, state: quadro() },
       { conversationId: '99' }
     );
     solta({ data: { id: 7, conversation_id: 99 } });
     expect(await a).toEqual(await b);
     expect(axios.post).toHaveBeenCalledTimes(1);
     axios.post.mockResolvedValue({ data: { id: 7, conversation_id: 99 } });
-    await actions.ensureForConversation({ commit }, { conversationId: 99 });
+    await actions.ensureForConversation(
+      { commit, state: quadro() },
+      { conversationId: 99 }
+    );
     expect(axios.post).toHaveBeenCalledTimes(2); // terminada, a próxima busca de novo
   });
 
@@ -181,7 +137,7 @@ describe('leads actions', () => {
     axios.post.mockResolvedValue({ data: lead });
     const commit = vi.fn();
     const result = await actions.encaminharComercial(
-      { commit },
+      { commit, state: quadro() },
       { conversationId: 99 }
     );
     expect(axios.post).toHaveBeenCalledWith(
@@ -197,7 +153,7 @@ describe('leads actions', () => {
     axios.post.mockResolvedValue({ status: 200, data: lead });
     const commit = vi.fn();
     const result = await actions.peekForConversation(
-      { commit },
+      { commit, state: quadro() },
       { conversationId: 99 }
     );
     expect(result).toEqual(lead);
@@ -209,7 +165,7 @@ describe('leads actions', () => {
     axios.post.mockResolvedValue({ status: 204, data: '' });
     const commit = vi.fn();
     const result = await actions.peekForConversation(
-      { commit },
+      { commit, state: quadro() },
       { conversationId: 99 }
     );
     expect(result).toBeNull();

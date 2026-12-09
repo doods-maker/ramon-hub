@@ -18,7 +18,7 @@ const flagsRef = ref({ isFetching: false, hasError: false });
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({
     dispatch: dispatchSpy,
-    subscribe: handler => {
+    subscribeAction: handler => {
       subscribers.push(handler);
       return unsubscribeSpy;
     },
@@ -227,23 +227,24 @@ describe('TvBoard.vue', () => {
     expect(wrapper.find('[data-testid="tv-ticker"]').exists()).toBe(false);
   });
 
-  it('re-fetches with a 5s debounce when a lead broadcast lands in the store', async () => {
+  it('re-fetches with a 5s debounce on every live lead event, even off the board', async () => {
     vi.useFakeTimers();
     const wrapper = await mountPage();
     dispatchSpy.mockClear();
 
-    subscribers.forEach(fn => fn({ type: 'leads/MERGE_LEAD' }));
-    subscribers.forEach(fn => fn({ type: 'leads/MERGE_LEAD' }));
+    // o evento chega mesmo quando o lead não entra no quadro (filtro no estado)
+    subscribers.forEach(fn => fn({ type: 'leads/upsert' }));
+    subscribers.forEach(fn => fn({ type: 'leads/created' }));
     vi.advanceTimersByTime(4999);
     expect(dispatchSpy).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(dispatchSpy).toHaveBeenCalledTimes(1);
     expect(dispatchSpy).toHaveBeenCalledWith('ramonDashboard/fetch');
 
-    // mutação de outro módulo (ou type sem namespace) não agenda nada
+    // outra ação (ou type sem namespace) não agenda nada
     dispatchSpy.mockClear();
-    subscribers.forEach(fn => fn({ type: 'leads/SET_LEAD_SELECTION' }));
-    subscribers.forEach(fn => fn({ type: 'MERGE_LEAD' }));
+    subscribers.forEach(fn => fn({ type: 'leads/select' }));
+    subscribers.forEach(fn => fn({ type: 'upsert' }));
     vi.advanceTimersByTime(5000);
     expect(dispatchSpy).not.toHaveBeenCalled();
 

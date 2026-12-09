@@ -25,6 +25,14 @@ export const entraNoGanho = (destino, origem) =>
 export const DOCUMENTOS = 'fase-documentos';
 // label da etapa Assinatura, igual a `Ramon::EtapaAssinatura::LABEL`
 export const ASSINATURA = 'fase-assinatura';
+// label da etapa Jurídico, igual a `Ramon::EtapaDeGanho::JURIDICO`
+export const JURIDICO = 'fase-juridico';
+// Ganho/perdido que some do Funil depois de 90 dias, como no
+// `Ramon::LeadRadar#closed_window`: Documentos e Jurídico são trabalho em
+// andamento e ficam.
+export const someNaJanela = etapa =>
+  Boolean(etapa?.is_won || etapa?.is_lost) &&
+  ![DOCUMENTOS, JURIDICO].includes(etapa.label);
 export const pulaDocumentos = (destino, origem, lead, etapas, ligada) =>
   Boolean(ligada) &&
   entraNoGanho(destino, origem) &&
