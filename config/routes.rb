@@ -355,6 +355,8 @@ Rails.application.routes.draw do
               post :publicar_agora
               post :cancelar_agendamento
               post :tentar_de_novo
+              patch :facebook
+              post :facebook_tentar
               post :voltar_prontas
               post :marcar_publicada
               post :pedir_blog

@@ -120,6 +120,27 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     render json: { error: 'Esta peça já foi ao ar — confira no Instagram.' }, status: :conflict
   end
 
+  # Caixinha "Publicar também no Facebook": só muda enquanto o post não saiu nem está saindo.
+  def facebook
+    destino = @peca.facebook
+    if destino&.status == 'publicado' || (destino&.status == 'publicando' && !destino.parado?)
+      return render json: { error: 'Já foi ao Facebook — não dá mais para desmarcar.' }, status: :conflict
+    end
+
+    @peca.update!(tambem_facebook: ActiveModel::Type::Boolean.new.cast(params.require(:ativo)))
+    render json: detalhe(@peca)
+  end
+
+  def facebook_tentar
+    destino = @peca.facebook
+    unless destino&.status == 'falhou' || destino&.parado?
+      return render json: { error: 'Nada para tentar de novo no Facebook.' }, status: :unprocessable_entity
+    end
+
+    Ramon::PublicarFacebookJob.perform_later(@peca.id, tentar: true)
+    render json: detalhe(@peca)
+  end
+
   # Falha ambígua (pode ter ido ao ar): só segue com o "conferi no Instagram" marcado.
   def exigir_conferencia
     return unless @peca.publicacao_ambigua? && !ActiveModel::Type::Boolean.new.cast(params[:conferido])
@@ -175,11 +196,18 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     linha(peca).merge(conteudo: peca.conteudo, legenda: peca.legenda, imagens: peca.imagens,
                       nota_reprovacao: peca.nota_reprovacao, colaboradores: Ramon::InstagramPublisher.colaboradores(peca.legenda),
                       story: story_json(peca.story), opcoes: opcoes_json(peca), **blog_json(peca),
+                      facebook: facebook_json(peca),
                       sugestao_horario: peca.status == 'montado' ? Ramon::GradeConteudo.sugestao(peca)&.iso8601 : nil)
   end
 
   def blog_json(peca)
     { pode_blog: peca.pode_virar_blog?, blog_pedido_em: peca.blog_pedido_em&.iso8601, blog_url: peca.blog_url }
+  end
+
+  def facebook_json(peca)
+    destino = peca.facebook
+    { ativo: peca.tambem_facebook, conectado: Ramon::FacebookPublisher.conectado?,
+      status: destino&.status, permalink: destino&.permalink, erro: destino&.erro }
   end
 
   def story_json(story)
