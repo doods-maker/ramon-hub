@@ -1,20 +1,31 @@
 // Onde está o painel dos agentes para esta pessoa (ADR 0013). Menu, abas e tela
-// dividem o mesmo pedido; `url` vazio = sem acesso.
+// dividem o mesmo pedido; `url` vazio = sem acesso. Falha de rede não é "sem
+// acesso": marca `erro` e zera o pedido, para o próximo a montar perguntar de novo.
 import { ref } from 'vue';
 import RamonPainelAgentesAPI from 'dashboard/api/ramonPainelAgentes';
 
 const url = ref('');
 const carregado = ref(false);
+const erro = ref(false);
 let pedido = null;
 
-export const usePainelAgentes = () => {
-  pedido ??= RamonPainelAgentesAPI.get()
+const tentar = () => {
+  carregado.value = false;
+  erro.value = false;
+  pedido = RamonPainelAgentesAPI.get()
     .then(({ data }) => {
       url.value = data.url || '';
     })
-    .catch(() => {})
+    .catch(() => {
+      erro.value = true;
+      pedido = null;
+    })
     .finally(() => {
       carregado.value = true;
     });
-  return { url, carregado };
+};
+
+export const usePainelAgentes = () => {
+  if (!pedido) tentar();
+  return { url, carregado, erro, tentar };
 };

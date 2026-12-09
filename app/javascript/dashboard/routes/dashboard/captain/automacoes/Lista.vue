@@ -13,6 +13,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
+import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import {
   ABA_PAGINA,
@@ -22,6 +23,7 @@ import {
   CAMPO,
   CHIP_20,
   CHIP_NEUTRO,
+  ESQUELETO,
   FOCO_ANEL,
   ITEM_MENU,
   ITEM_PERIGO,
@@ -49,6 +51,8 @@ const { accountScopedRoute } = useAccount();
 const fluxos = ref([]);
 const resumo = ref({});
 const erro = ref(false);
+// "nenhum fluxo" e os números só depois da 1ª resposta; recarregar (após ligar) não apaga a lista.
+const carregado = ref(false);
 const novo = ref(false);
 const criando = ref(false);
 // ?aba=sistema: o "Voltar" do desenho do sistema cai de novo nesta aba
@@ -90,6 +94,7 @@ const carregar = async () => {
     const { data } = await RamonFluxosAPI.get();
     fluxos.value = data.payload;
     resumo.value = data.resumo;
+    carregado.value = true;
   } catch (e) {
     erro.value = true;
   }
@@ -305,23 +310,23 @@ const NUMEROS = [
         @click="trocarAba(chave)"
       >
         {{ t(`${K}.${rotulo}`) }}
-        <span class="font-mono text-xs tabular-nums text-n-slate-10">
+        <span
+          v-if="carregado"
+          class="font-mono text-xs tabular-nums text-n-slate-10"
+        >
           {{ chave === 'meus' ? meus.length : doSistema.length }}
         </span>
       </button>
     </div>
 
     <div class="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-      <div v-if="erro" class="text-sm text-n-ruby-11">
-        {{ t('CAPTAIN_RAMON.LOAD_ERROR') }}
-        <button
-          type="button"
-          class="ml-1 text-n-blue-11 hover:underline"
-          @click="carregar"
-        >
-          {{ t('CAPTAIN_RAMON.RETRY') }}
-        </button>
-      </div>
+      <AvisoFalha
+        v-if="erro"
+        :frase="t('CAPTAIN_RAMON.LOAD_ERROR')"
+        @tentar="carregar"
+      />
+
+      <template v-if="erro && !carregado" />
 
       <template v-else-if="aba === 'meus'">
         <div data-testid="fluxos-resumo" class="grid grid-cols-4 gap-3">
@@ -335,6 +340,13 @@ const NUMEROS = [
               {{ t(`${K}.RESUMO.${rotulo}`) }}
             </span>
             <span
+              v-if="!carregado"
+              data-testid="fluxos-numero-carregando"
+              class="mt-1 h-7 w-10"
+              :class="ESQUELETO"
+            />
+            <span
+              v-else
               class="mt-1 block font-mono text-xl font-medium leading-7 tabular-nums"
               :class="
                 campo === 'falharam_24h' && resumo[campo]
@@ -353,7 +365,29 @@ const NUMEROS = [
           </div>
         </div>
 
-        <p v-if="!meus.length" :class="TEXTO_UI" class="text-n-slate-10">
+        <div
+          v-if="!carregado"
+          data-testid="fluxos-carregando"
+          aria-busy="true"
+          class="overflow-hidden rounded-xl border border-n-weak bg-n-solid-1"
+        >
+          <div
+            v-for="n in 3"
+            :key="n"
+            class="flex h-14 items-center gap-3 border-b border-n-weak px-4 last:border-b-0"
+          >
+            <span class="h-4 w-8 shrink-0" :class="ESQUELETO" />
+            <span class="h-3 w-1/3" :class="ESQUELETO" />
+            <span class="ml-auto h-3 w-16" :class="ESQUELETO" />
+          </div>
+        </div>
+
+        <p
+          v-else-if="!meus.length"
+          data-testid="fluxos-vazio"
+          :class="TEXTO_UI"
+          class="text-n-slate-10"
+        >
           {{ t(`${K}.VAZIO`) }}
         </p>
 

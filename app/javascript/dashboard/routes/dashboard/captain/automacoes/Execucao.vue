@@ -2,7 +2,7 @@
 // Execução / ensaio (B2, mockup tela 3): o desenho EM QUE a execução rodou,
 // só leitura, caminho aceso (teal), passo onde espera em âmbar, erro em ruby;
 // à direita o alvo e a trilha com horários.
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -73,7 +73,18 @@ const atual = computed(() =>
   exec.value?.status === 'esperando' ? exec.value.no_atual : null
 );
 
-onMounted(async () => {
+// IA-22: o "Rodar" manual vai para a fila (nasce 'esperando', vencida). Enquanto anda ou vence em
+// até 1 min, recarrega a cada 3 s (o jeito dos Casos de teste); para ao concluir, falhar ou esperar longe.
+const POLL_MS = 3000;
+const PERTO_MS = 60 * 1000;
+const aindaAnda = e =>
+  e.status === 'rodando' ||
+  (e.status === 'esperando' &&
+    (!e.retomar_em || new Date(e.retomar_em) - Date.now() <= PERTO_MS));
+let timer = null;
+let montado = true;
+
+const carregar = async () => {
   try {
     const [f, e] = await Promise.all([
       RamonFluxosAPI.show(fluxoId.value),
@@ -90,8 +101,16 @@ onMounted(async () => {
         : { ...ed, data: { ...ed.data, apagado: true } }
     );
   } catch (err) {
-    erro.value = true;
+    // recarga que falha mantém a execução na tela e tenta na próxima volta
+    if (!exec.value) erro.value = true;
   }
+  if (montado && exec.value && aindaAnda(exec.value))
+    timer = setTimeout(carregar, POLL_MS);
+};
+onMounted(carregar);
+onBeforeUnmount(() => {
+  montado = false;
+  clearTimeout(timer);
 });
 
 const COR_STATUS = {

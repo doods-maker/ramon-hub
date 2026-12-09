@@ -220,6 +220,25 @@ describe('TvBoard.vue', () => {
     vi.useRealTimers();
   });
 
+  it('1ª carga falhou: o selo diz "Sem conexão com o hub" em âmbar, não "ao vivo" (RS-21)', async () => {
+    flagsRef.value = { isFetching: false, hasError: true };
+    const wrapper = await mountPage(null);
+    const selo = wrapper.find('[data-testid="tv-live"]');
+    expect(selo.text()).toContain('RAMON.TV.SEM_CONEXAO');
+    expect(selo.text()).not.toContain('RAMON.TV.LIVE');
+    expect(selo.classes()).toContain('text-n-amber-11');
+
+    // nova tentativa em andamento não pisca "ao vivo"
+    flagsRef.value = { isFetching: true, hasError: false };
+    await flushPromises();
+    expect(selo.text()).toContain('RAMON.TV.SEM_CONEXAO');
+
+    dataRef.value = payload();
+    await flushPromises();
+    expect(selo.text()).toContain('RAMON.TV.LIVE');
+    flagsRef.value = { isFetching: false, hasError: false };
+  });
+
   it('hides the ticker when there is no win today', async () => {
     const data = payload();
     data.tv.last_won = null;

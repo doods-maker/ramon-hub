@@ -83,4 +83,37 @@ describe('BiEscritorio', () => {
     expect(RamonBiAPI.enviar).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain('RAMON.BI_ESCRITORIO.ERRO_TIPO');
   });
+
+  it('enquanto busca: esqueleto do tamanho do BI, sem "nenhuma versão" (RS-20)', async () => {
+    let soltar;
+    RamonBiAPI.get.mockReturnValue(
+      new Promise(r => {
+        soltar = () => r(enviado(HTML_A));
+      })
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="bi-carregando"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('RAMON.BI_ESCRITORIO.VAZIO');
+    soltar();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="bi-carregando"]').exists()).toBe(false);
+    expect(wrapper.find('iframe').exists()).toBe(true);
+  });
+
+  it('falha ao abrir não parece "BI apagado": aviso próprio + Tentar de novo (RS-20)', async () => {
+    RamonBiAPI.get.mockRejectedValueOnce(new Error('rede'));
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('RAMON.BI_ESCRITORIO.VAZIO');
+    expect(wrapper.text()).not.toContain('RAMON.BI_ESCRITORIO.ERRO_ENVIO');
+    expect(wrapper.find('[data-testid="aviso-falha"]').text()).toContain(
+      'RAMON.BI_CARGA.ERRO'
+    );
+    RamonBiAPI.get.mockResolvedValue(enviado(HTML_A));
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(false);
+    expect(wrapper.find('iframe').attributes('srcdoc')).toBe(HTML_A);
+  });
 });

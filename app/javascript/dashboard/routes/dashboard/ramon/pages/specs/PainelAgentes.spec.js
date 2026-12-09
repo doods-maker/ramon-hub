@@ -9,10 +9,19 @@ vi.mock('../../composables/usePonteAprovacoes', () => ({
 }));
 
 // O pedido é único por carga da página: cada caso precisa de um módulo novo.
-const montar = async url => {
+let soltar;
+const montar = async (url, { falha = false, pendente = false } = {}) => {
   vi.resetModules();
   const { default: API } = await import('dashboard/api/ramonPainelAgentes');
+  API.get.mockReset();
+  if (falha) API.get.mockRejectedValueOnce(new Error('rede'));
   API.get.mockResolvedValue({ data: { url } });
+  if (pendente)
+    API.get.mockReturnValueOnce(
+      new Promise(r => {
+        soltar = () => r({ data: { url } });
+      })
+    );
   const { usePonteAprovacoes } = await import(
     '../../composables/usePonteAprovacoes'
   );
@@ -21,7 +30,7 @@ const montar = async url => {
     global: { stubs: { RamonPageHeader: true } },
   });
   await flushPromises();
-  return { tela, ponte: usePonteAprovacoes.mock.calls[0] };
+  return { tela, API, ponte: usePonteAprovacoes.mock.calls[0] };
 };
 
 describe('PainelAgentes', () => {
@@ -43,5 +52,48 @@ describe('PainelAgentes', () => {
     const { tela } = await montar(null);
     expect(tela.find('iframe').exists()).toBe(false);
     expect(tela.text()).toContain('RAMON.AGENTES.SEM_ACESSO');
+  });
+
+  it('enquanto pergunta ao hub: esqueleto do tamanho do painel, sem "sem acesso" (HJ-07)', async () => {
+    const { tela } = await montar('https://painel.example.com/', {
+      pendente: true,
+    });
+    expect(tela.find('[data-testid="agentes-carregando"]').exists()).toBe(true);
+    expect(tela.text()).not.toContain('RAMON.AGENTES.SEM_ACESSO');
+    soltar();
+    await flushPromises();
+    expect(tela.find('[data-testid="agentes-carregando"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('falha de rede não vira "sem acesso": avisa e "Tentar de novo" abre o painel (HJ-07)', async () => {
+    const { tela, API } = await montar('https://painel.example.com/', {
+      falha: true,
+    });
+    expect(tela.text()).not.toContain('RAMON.AGENTES.SEM_ACESSO');
+    expect(tela.find('iframe').exists()).toBe(false);
+    const aviso = tela.find('[data-testid="aviso-falha"]');
+    expect(aviso.text()).toContain('RAMON.AGENTES.ERRO_CARGA');
+
+    await tela.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(API.get).toHaveBeenCalledTimes(2);
+    expect(tela.find('iframe').attributes('src')).toBe(
+      'https://painel.example.com/'
+    );
+  });
+
+  it('depois de uma falha, o próximo a montar (menu, abas) pergunta de novo', async () => {
+    const { API } = await montar('https://painel.example.com/', {
+      falha: true,
+    });
+    const { usePainelAgentes } = await import(
+      '../../composables/usePainelAgentes'
+    );
+    const { url } = usePainelAgentes();
+    await flushPromises();
+    expect(API.get).toHaveBeenCalledTimes(2);
+    expect(url.value).toBe('https://painel.example.com/');
   });
 });

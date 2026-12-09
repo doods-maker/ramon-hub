@@ -1,7 +1,9 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import IaCasosAPI from 'dashboard/api/captain/iaCasos';
 import CaptainFerramentasAPI from 'dashboard/api/captain/ferramentas';
+import { useAlert } from 'dashboard/composables';
 import CasosTeste from '../CasosTeste.vue';
+import CasoForm from '../CasoForm.vue';
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { accountId: '1', assistantId: '1' } }),
@@ -12,6 +14,7 @@ vi.mock('dashboard/components-next/captain/PageLayout.vue', () => ({
       '<div><slot name="search" /><slot name="subHeader" /><slot name="body" /></div>',
   },
 }));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('../AbasTestar.vue', () => ({ default: { template: '<nav />' } }));
 vi.mock('dashboard/api/captain/ferramentas', () => ({
   default: { get: vi.fn() },
@@ -203,6 +206,57 @@ describe('Casos de teste da IA', () => {
     await flushPromises();
     expect(IaCasosAPI.rodada).toHaveBeenCalledWith(1, 10);
     wrapper.unmount();
+  });
+
+  it('rede cai no meio da rodada: avisa que perdeu o contato e segue tentando (IA-18)', async () => {
+    vi.useFakeTimers();
+    const rodando = {
+      ...RODADA,
+      id: 10,
+      status: 'rodando',
+      resultados: RODADA.resultados.slice(0, 1),
+      comparacao: null,
+    };
+    IaCasosAPI.rodar.mockResolvedValue({
+      data: { ...rodando, resultados: undefined },
+    });
+    const wrapper = await montar();
+    IaCasosAPI.rodada.mockResolvedValue({ data: rodando });
+    await wrapper.find('[data-testid="casos-rodar"]').trigger('click');
+    await wrapper
+      .find('[data-testid="casos-confirmar-rodar"]')
+      .trigger('click');
+    await flushPromises();
+
+    IaCasosAPI.rodada.mockRejectedValueOnce(new Error('rede'));
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="casos-sem-contato"]').exists()).toBe(
+      true
+    );
+
+    IaCasosAPI.rodada.mockClear();
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+    expect(IaCasosAPI.rodada).toHaveBeenCalledWith(1, 10);
+    expect(wrapper.find('[data-testid="casos-sem-contato"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="casos-progresso"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('excluir um caso que falha avisa e mantém o formulário aberto (IA-18)', async () => {
+    IaCasosAPI.remover.mockRejectedValue(new Error('rede'));
+    const wrapper = await montar();
+    await wrapper
+      .findAll('[data-testid="caso-linha"] button')[0]
+      .trigger('click');
+    await wrapper.find('[data-testid="caso-editar"]').trigger('click');
+    wrapper.findComponent(CasoForm).vm.$emit('remover');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalled();
+    expect(wrapper.findComponent(CasoForm).exists()).toBe(true);
   });
 
   it('segunda rodada do mesmo assistente: avisa e não quebra', async () => {

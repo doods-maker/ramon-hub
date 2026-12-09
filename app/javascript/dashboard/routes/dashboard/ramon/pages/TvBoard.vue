@@ -28,6 +28,7 @@ const store = useStore();
 const getters = useStoreGetters();
 
 const data = computed(() => getters['ramonDashboard/getData'].value);
+const flags = computed(() => getters['ramonDashboard/getUIFlags'].value);
 const tv = computed(() => data.value?.tv || null);
 const month = computed(() => tv.value?.month || null);
 const today = computed(() => month.value?.today || {});
@@ -58,13 +59,27 @@ const monthName = computed(() =>
 // passar de 3 min sem troca (cable e fallback falhando), o selo avisa.
 const DESATUALIZADO_MIN = 3;
 const atualizadoEm = ref(null);
+// RS-21: sem nenhum dado e a carga falhou = "Sem conexão com o hub" (não "ao vivo" com a tela vazia).
+// Só um dado novo apaga o aviso: a nova tentativa em andamento não pisca "ao vivo".
+const falhou = ref(false);
 watch(
-  data,
-  valor => {
-    if (valor) atualizadoEm.value = Date.now();
+  () => flags.value?.hasError,
+  erro => {
+    if (erro) falhou.value = true;
   },
   { immediate: true }
 );
+watch(
+  data,
+  valor => {
+    if (valor) {
+      atualizadoEm.value = Date.now();
+      falhou.value = false;
+    }
+  },
+  { immediate: true }
+);
+const semConexao = computed(() => !month.value && falhou.value);
 const minutosSemAtualizar = computed(() =>
   atualizadoEm.value
     ? Math.floor((now.value.getTime() - atualizadoEm.value) / 60000)
@@ -73,6 +88,7 @@ const minutosSemAtualizar = computed(() =>
 const desatualizado = computed(
   () => minutosSemAtualizar.value >= DESATUALIZADO_MIN
 );
+const alerta = computed(() => desatualizado.value || semConexao.value);
 
 const refetch = () => store.dispatch('ramonDashboard/fetch');
 let clockTimer;
@@ -267,13 +283,14 @@ const funnelLine = computed(() => {
         <span
           data-testid="tv-live"
           class="ml-auto inline-flex items-center gap-1.5 text-xs"
-          :class="desatualizado ? 'text-n-amber-11' : 'text-n-slate-11'"
+          :class="alerta ? 'text-n-amber-11' : 'text-n-slate-11'"
         >
           <span
             class="size-[7px] rounded-full"
-            :class="desatualizado ? 'bg-n-amber-9' : 'bg-n-teal-9'"
+            :class="alerta ? 'bg-n-amber-9' : 'bg-n-teal-9'"
           />
-          <template v-if="desatualizado">
+          <template v-if="semConexao">{{ t('RAMON.TV.SEM_CONEXAO') }}</template>
+          <template v-else-if="desatualizado">
             {{ t('RAMON.TV.STALE', { min: minutosSemAtualizar }) }}
           </template>
           <template v-else>{{ t('RAMON.TV.LIVE') }}</template>

@@ -102,6 +102,58 @@ describe('Execução de fluxo', () => {
     });
   });
 
+  it('execução andando (na fila ou rodando) se atualiza a cada 3 s e para ao concluir (IA-22)', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-06T12:00:00Z'));
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: {
+        ...base,
+        status: 'esperando',
+        no_atual: 'n1',
+        retomar_em: '2026-10-06T12:00:00Z',
+      },
+    });
+    const wrapper = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    RamonFluxosAPI.execucao.mockClear();
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: { ...base, status: 'concluida' },
+    });
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+    expect(RamonFluxosAPI.execucao).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).not.toContain('Waiting until');
+
+    vi.advanceTimersByTime(9000);
+    await flushPromises();
+    expect(RamonFluxosAPI.execucao).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it('esperando por um prazo longo (dias) não fica recarregando', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-06T12:00:00Z'));
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: {
+        ...base,
+        status: 'esperando',
+        no_atual: 'n2',
+        retomar_em: '2026-10-09T12:00:00Z',
+      },
+    });
+    const wrapper = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    RamonFluxosAPI.execucao.mockClear();
+    vi.advanceTimersByTime(9000);
+    await flushPromises();
+    expect(RamonFluxosAPI.execucao).not.toHaveBeenCalled();
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
   it('esperando mostra "Esperando até" e falhou mostra o erro', async () => {
     const base = (await RamonFluxosAPI.execucao()).data;
     RamonFluxosAPI.execucao.mockResolvedValue({

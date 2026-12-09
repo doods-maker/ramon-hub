@@ -9,7 +9,7 @@ class Ramon::NtfyPushJob < ApplicationJob
   # Como um lead aparece no push: pela tese (o nome fica no sino do hub).
   def self.rotulo(lead) = lead&.thesis&.name.presence || 'Lead'
 
-  def perform(lead_id = nil, title: nil, body: nil)
+  def perform(lead_id = nil, title: nil, body: nil, click: nil)
     topic = ENV.fetch('NTFY_TOPIC', nil)
     return if topic.blank?           # feature desligada até o Eduardo setar o tópico
 
@@ -21,8 +21,8 @@ class Ramon::NtfyPushJob < ApplicationJob
       return # push sem lead (ex.: resumo diário) exige título e corpo prontos
     end
 
-    server = ENV.fetch('NTFY_SERVER', 'https://ntfy.sh')
-    post_ntfy(server, topic, lead, custom_title: title, custom_body: body)
+    uri = URI.join("#{ENV.fetch('NTFY_SERVER', 'https://ntfy.sh')}/", topic)
+    post_ntfy(uri, lead, custom_title: title, custom_body: body, click: click)
   rescue StandardError => e
     # push é best-effort: nunca deixar um hiccup do ntfy quebrar o job/fila
     Rails.logger.warn("NtfyPushJob falhou p/ lead #{lead_id}: #{e.class} #{e.message}")
@@ -30,8 +30,7 @@ class Ramon::NtfyPushJob < ApplicationJob
 
   private
 
-  def post_ntfy(server, topic, lead, custom_title: nil, custom_body: nil)
-    uri = URI.join("#{server}/", topic)
+  def post_ntfy(uri, lead, custom_title: nil, custom_body: nil, click: nil)
     http = Net::HTTP.new(uri.host, uri.port)
     http.use_ssl = uri.scheme == 'https'
     http.open_timeout = 5
@@ -40,6 +39,7 @@ class Ramon::NtfyPushJob < ApplicationJob
     req = Net::HTTP::Post.new(uri)
     req['Title'] = ascii_title(sem_nome(custom_title, lead).presence || 'Novo lead')
     req['Tags'] = 'bell'
+    req['Click'] = click if click.present?
     req.body = sem_nome(custom_body, lead).presence || body_for(lead)
     http.request(req)
   end

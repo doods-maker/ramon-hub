@@ -126,6 +126,46 @@ describe('Lista de automações', () => {
     expect(wrapper.find('[data-testid="sistema-linha"]').exists()).toBe(false);
   });
 
+  it('carregando: esqueleto no lugar dos números e da tabela; "nenhum fluxo" só depois da resposta (IA-04)', async () => {
+    let soltar;
+    const resposta = await RamonFluxosAPI.get();
+    RamonFluxosAPI.get.mockReturnValueOnce(
+      new Promise(r => {
+        soltar = () => r(resposta);
+      })
+    );
+    const wrapper = mount(Lista);
+    await flushPromises();
+    expect(
+      wrapper.findAll('[data-testid="fluxos-numero-carregando"]')
+    ).toHaveLength(4);
+    expect(wrapper.find('[data-testid="fluxos-carregando"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.find('[data-testid="fluxos-vazio"]').exists()).toBe(false);
+    soltar();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="fluxos-carregando"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.findAll('[data-testid="fluxo-linha"]')).toHaveLength(2);
+  });
+
+  it('recarregar que falha mantém a lista e avisa com "Tentar de novo"', async () => {
+    const wrapper = mount(Lista);
+    await flushPromises();
+    RamonFluxosAPI.get.mockRejectedValueOnce(new Error('rede'));
+    await wrapper
+      .find('[data-testid="fluxo-linha"] [role="switch"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid="fluxo-linha"]')).toHaveLength(2);
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(false);
+  });
+
   it('sem limite: Hoje mostra só o número, sem title', async () => {
     RamonFluxosAPI.get.mockResolvedValue({
       data: {

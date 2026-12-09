@@ -10,8 +10,20 @@ import LeadsAPI from 'dashboard/api/leads';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import PortalClienteDetalhe from '../components/portal/PortalClienteDetalhe.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { AVISO, CAMPO, CARTAO, CHIP, SECAO, TITULO, TOM } from '../helpers/ui';
+import {
+  AVISO,
+  CAMPO,
+  CARTAO,
+  CHIP,
+  ESQUELETO,
+  RECARREGANDO,
+  SECAO,
+  TITULO,
+  TOM,
+} from '../helpers/ui';
 import { FILTROS, filtrarClientes } from '../helpers/portalClientes';
 
 defineOptions({ name: 'RamonPortalClientes' });
@@ -24,6 +36,10 @@ const isLoading = ref(false);
 const hasError = ref(false);
 const busca = ref('');
 const resultados = ref([]);
+// CL-07: cada busca gasta 1 das 500 consultas/dia do ADVBOX. Um pedido por vez; "ninguém" só depois da resposta.
+const buscando = ref(false);
+const buscou = ref(''); // termo da última resposta do ADVBOX ('' = nada a mostrar)
+const buscaCurta = ref(false);
 const candidato = ref(null); // cliente do ADVBOX escolhido pra convidar
 const emailConvite = ref('');
 // Resposta de convite/senha nova: { nome, senha_provisoria, email: { status, para },
@@ -63,16 +79,29 @@ const carregar = async () => {
 };
 
 const buscar = async () => {
-  if (busca.value.trim().length < 3) return;
+  const termo = busca.value.trim();
+  buscaCurta.value = termo.length < 3;
+  if (buscaCurta.value || buscando.value) return;
+  buscando.value = true;
+  buscou.value = '';
   try {
-    const { data } = await RamonCalculosAPI.advboxCustomers(busca.value.trim());
+    const { data } = await RamonCalculosAPI.advboxCustomers(termo);
     resultados.value = data.payload;
+    buscou.value = termo;
   } catch (e) {
     useAlert(
       e?.response?.data?.error || t('RAMON.PORTAL_CLIENTES.ACTION_ERROR')
     );
+  } finally {
+    buscando.value = false;
   }
 };
+const semNinguem = computed(
+  () =>
+    !!buscou.value &&
+    buscou.value === busca.value.trim() &&
+    !resultados.value.length
+);
 
 const escolher = c => {
   candidato.value = c;
@@ -92,6 +121,7 @@ const convidar = async () => {
     senhaGerada.value = data;
     candidato.value = null;
     resultados.value = [];
+    buscou.value = '';
     busca.value = '';
     await carregar();
   } catch (e) {
@@ -102,24 +132,35 @@ const convidar = async () => {
 };
 
 // Senha nova derruba a do cliente: sempre passa pela janela de confirmação.
+// CL-08: quem nunca foi convidado não tem senha a perder; a janela fala de gerar o acesso.
+const JANELA_SENHA = {
+  titulo: 'RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD_TITLE',
+  texto: 'RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD',
+  textoEmail: 'RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD_EMAIL',
+  botao: 'RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD_BTN',
+};
+const JANELA_1O_CONVITE = {
+  titulo: 'RAMON.PORTAL_CLIENTES.CONFIRM_FIRST_INVITE_TITLE',
+  texto: 'RAMON.PORTAL_CLIENTES.CONFIRM_FIRST_INVITE',
+  textoEmail: 'RAMON.PORTAL_CLIENTES.CONFIRM_FIRST_INVITE_EMAIL',
+  botao: 'RAMON.PORTAL_CLIENTES.CONFIRM_FIRST_INVITE_BTN',
+};
 const reenviar = c => {
+  const j = c.convidado_em ? JANELA_SENHA : JANELA_1O_CONVITE;
   confirmacao.value = {
-    title: t('RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD_TITLE', {
-      nome: c.nome,
-    }),
+    title: t(j.titulo, { nome: c.nome }),
     message:
       c.email && emailConfigurado.value
-        ? t('RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD_EMAIL', {
-            email: c.email,
-          })
-        : t('RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD'),
-    confirmLabel: t('RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD_BTN'),
+        ? t(j.textoEmail, { email: c.email })
+        : t(j.texto),
+    confirmLabel: t(j.botao),
     confirmColor: 'blue',
     acao: async () => {
       try {
         const { data } = await PortalClientesAPI.convidar(c.id);
         senhaGerada.value = data;
         resultados.value = [];
+        buscou.value = '';
         await carregar();
       } catch (e) {
         erro(e);
@@ -300,12 +341,31 @@ onMounted(async () => {
             @keyup.enter="buscar"
           />
           <Button
+            data-testid="portal-buscar"
             sm
             icon="i-lucide-search"
             :label="t('RAMON.PORTAL_CLIENTES.SEARCH_BTN')"
+            :is-loading="buscando"
+            :disabled="buscando"
             @click="buscar"
           />
         </div>
+        <p
+          v-if="buscaCurta && busca.trim().length < 3"
+          data-testid="portal-busca-dica"
+          class="mt-2 text-xs text-n-slate-11"
+        >
+          {{ t('RAMON.PORTAL_CLIENTES.BUSCA_CURTA') }}
+        </p>
+        <EstadoVazio
+          v-if="semNinguem"
+          data-testid="portal-busca-vazia"
+          class="mt-3 border-t border-n-weak"
+          icone="i-lucide-search"
+          :titulo="t('RAMON.PORTAL_CLIENTES.BUSCA_VAZIA')"
+          :texto="t('RAMON.PORTAL_CLIENTES.BUSCA_VAZIA_TEXTO')"
+          largo
+        />
         <ul
           v-if="resultados.length"
           class="m-0 mt-3 flex list-none flex-col divide-y divide-n-weak border-t border-n-weak p-0"
@@ -479,13 +539,18 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div
-        v-if="isLoading"
-        class="h-32 animate-pulse rounded-xl bg-n-alpha-2"
+      <AvisoFalha
+        v-if="hasError"
+        :frase="t('RAMON.PORTAL_CLIENTES.LOAD_ERROR')"
+        @tentar="carregar"
       />
-      <p v-else-if="hasError" class="text-sm text-n-ruby-11">
-        {{ t('RAMON.PORTAL_CLIENTES.LOAD_ERROR') }}
-      </p>
+      <div
+        v-if="isLoading && !clientes.length"
+        aria-busy="true"
+        class="h-32 !rounded-xl"
+        :class="ESQUELETO"
+      />
+      <template v-else-if="hasError && !clientes.length" />
       <p
         v-else-if="!clientes.length"
         :class="CARTAO"
@@ -533,7 +598,8 @@ onMounted(async () => {
         <ul
           v-else
           class="m-0 flex list-none flex-col divide-y divide-n-weak !p-0"
-          :class="CARTAO"
+          :class="[CARTAO, isLoading && RECARREGANDO]"
+          :aria-busy="isLoading"
         >
           <li v-for="c in visiveis" :key="c.id" class="px-4 py-3 text-sm">
             <div class="flex items-center gap-4">
@@ -611,9 +677,14 @@ onMounted(async () => {
                     !c.suspenso_em &&
                     (!c.convidado_em || permissoes.gerir_acesso)
                   "
+                  data-testid="portal-convidar-linha"
                   link
                   xs
-                  :label="t('RAMON.PORTAL_CLIENTES.REINVITE')"
+                  :label="
+                    c.convidado_em
+                      ? t('RAMON.PORTAL_CLIENTES.REINVITE')
+                      : t('RAMON.PORTAL_CLIENTES.INVITE')
+                  "
                   @click="reenviar(c)"
                 />
                 <template v-if="permissoes.gerir_acesso && c.convidado_em">

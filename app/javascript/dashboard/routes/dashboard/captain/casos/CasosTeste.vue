@@ -5,6 +5,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
@@ -65,7 +66,10 @@ const editando = ref(null);
 const salvando = ref(false);
 const confirmando = ref(false);
 const disparando = ref(false);
+// IA-18: o polling da rodada perdeu a rede; segue tentando a cada POLL_MS até voltar.
+const semContato = ref(false);
 let timer = null;
+let montado = true;
 
 const pararPolling = () => {
   clearTimeout(timer);
@@ -102,7 +106,17 @@ const abrirRodada = async id => {
   const { data } = await IaCasosAPI.rodada(assistantId.value, id);
   rodada.value = data;
   if (rodadaAtiva(data)) {
-    timer = setTimeout(() => abrirRodada(id), POLL_MS);
+    // Volta do relógio: erro de rede não para o acompanhamento (a rodada segue no servidor).
+    const seguir = () =>
+      abrirRodada(id)
+        .then(() => {
+          semContato.value = false;
+        })
+        .catch(() => {
+          semContato.value = true;
+          if (montado) timer = setTimeout(seguir, POLL_MS);
+        });
+    timer = setTimeout(seguir, POLL_MS);
   } else if (rodadaAtiva(rodadas.value.find(item => item.id === id))) {
     // acabou agora: atualiza o placar do histórico
     carregarRodadas();
@@ -135,7 +149,10 @@ const carregarFerramentas = async () => {
   }
 };
 carregarFerramentas();
-onBeforeUnmount(pararPolling);
+onBeforeUnmount(() => {
+  montado = false;
+  pararPolling();
+});
 
 const grupos = computed(() => gruposDe(casos.value));
 const resultados = computed(() => resultadoPorCaso(rodada.value));
@@ -196,9 +213,13 @@ const salvar = async payload => {
 };
 
 const remover = async () => {
-  await IaCasosAPI.remover(assistantId.value, editando.value.id);
-  editando.value = null;
-  await carregarCasos();
+  try {
+    await IaCasosAPI.remover(assistantId.value, editando.value.id);
+    editando.value = null;
+    await carregarCasos();
+  } catch (e) {
+    useAlert(t('CAPTAIN_RAMON.CASOS.ERRO_REMOVER'));
+  }
 };
 
 const toggle = id => {
@@ -320,6 +341,14 @@ const tomStatus = status =>
           </div>
         </div>
 
+        <p
+          v-if="semContato"
+          role="status"
+          :class="[AVISO, TOM.amber]"
+          data-testid="casos-sem-contato"
+        >
+          {{ t('CAPTAIN_RAMON.CASOS.SEM_CONTATO') }}
+        </p>
         <p v-if="aviso" :class="[AVISO, TOM.amber]" data-testid="casos-aviso">
           {{ aviso }}
         </p>

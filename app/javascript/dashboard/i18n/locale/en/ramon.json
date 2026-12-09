@@ -1053,6 +1053,8 @@
       "ENTREGUES": "Already delivered",
       "VAZIO_FILA": "No suggestions in the queue.",
       "VAZIO_ENTREGUES": "Nothing delivered in this period.",
+      "SEM_TESE": "No thesis",
+      "NAO_SALVO": "not saved",
       "BUSCA": "Search by text or thesis",
       "PERIODO": "Period",
       "DIAS": "last {n} days",
@@ -1265,6 +1267,9 @@
       "SUBTITLE": "Clients invited to cliente.ramonantonio.adv.br",
       "SEARCH": "Search ADVBOX client (name or CPF)",
       "SEARCH_BTN": "Search",
+      "BUSCA_CURTA": "Type at least 3 letters of the name, or the CPF.",
+      "BUSCA_VAZIA": "No one in ADVBOX with that name or CPF",
+      "BUSCA_VAZIA_TEXTO": "Check the spelling or search by CPF.",
       "INVITE": "Invite",
       "REINVITE": "New temporary password",
       "EMAIL": "E-mail (optional)",
@@ -1302,6 +1307,10 @@
       "CONFIRM_NEW_PASSWORD": "The client loses the current password, is signed out and gets a new password.",
       "CONFIRM_NEW_PASSWORD_EMAIL": "The client loses the current password, is signed out and gets a new password by e-mail at {email}.",
       "CONFIRM_NEW_PASSWORD_BTN": "Generate new password",
+      "CONFIRM_FIRST_INVITE_TITLE": "Create access for {nome}?",
+      "CONFIRM_FIRST_INVITE": "The hub creates a temporary password for you to hand to the client.",
+      "CONFIRM_FIRST_INVITE_EMAIL": "The hub creates a temporary password and e-mails the access to {email}.",
+      "CONFIRM_FIRST_INVITE_BTN": "Create access",
       "EMAIL_SENT": "E-mail with the password sent to {email}.",
       "EMAIL_NOT_SENT_NO_EMAIL": "E-mail NOT sent: the client has no e-mail on file. Hand over the password by WhatsApp or in person.",
       "EMAIL_NOT_SENT_NO_SERVER": "E-mail NOT sent to {email}: the server has no e-mail configured. Hand over the password by WhatsApp or in person.",
@@ -2507,6 +2516,7 @@
       "SAIR_TELA_CHEIA": "Exit full screen",
       "VOLTAR": "Back to hub",
       "LIVE": "live",
+      "SEM_CONEXAO": "No connection to the hub",
       "MONTH_WON": "Won this month",
       "GOAL": "Goal {value}",
       "DAYS_LEFT": "{count} business days left",
@@ -3264,10 +3274,16 @@
         }
       }
     },
+    "BI_CARGA": {
+      "ERRO": "Could not open the BI.",
+      "CARREGANDO": "Opening the BI"
+    },
     "AGENTES": {
       "TITLE": "Agents panel",
       "SUBTITLE": "What the petition pipeline is doing right now.",
       "SEM_ACESSO": "This panel is restricted.",
+      "ERRO_CARGA": "Could not load the agents panel.",
+      "CARREGANDO": "Loading the agents panel",
       "APROVACOES": {
         "CASO": "case #{numero}",
         "ACOES": {
@@ -3728,6 +3744,8 @@
       "CONFIRMAR_SEGURO": "Test mode: only lookups run. Notes, tasks, suggestions, AdvBox and HTTP tools are not executed.",
       "ERRO_RODAR": "Could not start the run.",
       "ERRO_SALVAR": "Could not save the case.",
+      "ERRO_REMOVER": "Could not delete the case. Try again.",
+      "SEM_CONTATO": "Lost contact with the hub. Trying again…",
       "DETALHE": {
         "MOTIVOS": "Why it failed",
         "RESPOSTA": "Answer",

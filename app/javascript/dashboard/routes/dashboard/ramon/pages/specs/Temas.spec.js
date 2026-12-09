@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Temas from '../Temas.vue';
 import ConfirmModal from '../../components/ConfirmModal.vue';
 import RamonTemasAPI from 'dashboard/api/ramonTemas';
+import RamonConteudoTesesAPI from 'dashboard/api/ramonConteudoTeses';
 
 vi.mock('dashboard/api/ramonTemas', () => ({
   default: {
@@ -14,9 +15,7 @@ vi.mock('dashboard/api/ramonTemas', () => ({
 }));
 vi.mock('dashboard/api/ramonConteudoTeses', () => ({
   default: {
-    lista: vi
-      .fn()
-      .mockResolvedValue({ data: { payload: [], pode_editar: false } }),
+    lista: vi.fn(),
   },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -66,7 +65,18 @@ const montar = async extra => {
 };
 
 describe('Temas', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    RamonConteudoTesesAPI.lista.mockResolvedValue({
+      data: {
+        payload: [
+          { id: 1, nome: 'BPC', ativa: true },
+          { id: 2, nome: 'Auxílio-acidente', ativa: true },
+        ],
+        pode_editar: false,
+      },
+    });
+  });
 
   it('lista as duas colunas e formata a data sem fuso', async () => {
     const w = await montar();
@@ -98,12 +108,12 @@ describe('Temas', () => {
     const w = await montar();
     RamonTemasAPI.criar.mockResolvedValue({ data: fila({ id: 6 }) });
     await w.find('[data-testid="novo-texto"]').setValue('Ideia nova');
-    await w.find('[data-testid="novo-tese"]').setValue('bpc');
+    await w.find('[data-testid="novo-tese"]').setValue('BPC');
     await w.find('[data-testid="adicionar"]').trigger('click');
     await flushPromises();
     expect(RamonTemasAPI.criar).toHaveBeenCalledWith({
       texto: 'Ideia nova',
-      tese: 'bpc',
+      tese: 'BPC',
       status: 'aguardando-fato',
     });
     expect(RamonTemasAPI.lista).toHaveBeenCalledTimes(2);
@@ -165,5 +175,94 @@ describe('Temas', () => {
     expect(w.find('[data-testid="salvar-item"]').exists()).toBe(false);
     expect(w.find('[data-testid="remover-item"]').exists()).toBe(false);
     expect(w.find('[data-testid="fila-texto"]').exists()).toBe(false);
+  });
+
+  it('carregando: esqueleto, sem "nenhuma sugestão" nem "nada entregue" (CL-14)', async () => {
+    let soltar;
+    RamonTemasAPI.lista.mockReturnValue(
+      new Promise(r => {
+        soltar = () => r(resposta());
+      })
+    );
+    const w = mount(Temas, { global: { stubs: { RamonPageHeader: true } } });
+    await flushPromises();
+    expect(w.findAll('[data-testid="temas-carregando"]')).toHaveLength(2);
+    expect(w.text()).not.toContain('RAMON.TEMAS.VAZIO_FILA');
+    expect(w.text()).not.toContain('RAMON.TEMAS.VAZIO_ENTREGUES');
+    soltar();
+    await flushPromises();
+    expect(w.find('[data-testid="temas-carregando"]').exists()).toBe(false);
+    expect(w.findAll('[data-testid="entregue"]')).toHaveLength(2);
+  });
+
+  it('falha: aviso com Tentar de novo e nada de vazio (CL-14)', async () => {
+    RamonTemasAPI.lista.mockRejectedValueOnce(new Error('rede'));
+    const w = mount(Temas, { global: { stubs: { RamonPageHeader: true } } });
+    await flushPromises();
+    expect(w.find('[data-testid="aviso-falha"]').text()).toContain(
+      'RAMON.TEMAS.LOAD_ERROR'
+    );
+    expect(w.text()).not.toContain('RAMON.TEMAS.VAZIO_FILA');
+    expect(w.text()).not.toContain('RAMON.TEMAS.VAZIO_ENTREGUES');
+    RamonTemasAPI.lista.mockResolvedValue(resposta());
+    await w.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="aviso-falha"]').exists()).toBe(false);
+    expect(w.findAll('[data-testid="fila-item"]')).toHaveLength(1);
+  });
+
+  it('trocar o período mantém os entregues na tela, esmaecidos, até a resposta', async () => {
+    const w = await montar();
+    let soltar;
+    RamonTemasAPI.lista.mockReturnValue(
+      new Promise(r => {
+        soltar = () => r(resposta());
+      })
+    );
+    await w.find('[data-testid="periodo"]').setValue('365');
+    expect(w.findAll('[data-testid="entregue"]')).toHaveLength(2);
+    expect(
+      w.find('[data-testid="entregues-lista"]').attributes('aria-busy')
+    ).toBe('true');
+    soltar();
+    await flushPromises();
+    expect(
+      w.find('[data-testid="entregues-lista"]').attributes('aria-busy')
+    ).toBe('false');
+  });
+
+  it('a tese é escolhida da lista das teses do conteúdo; a antiga digitada fica como opção', async () => {
+    const w = await montar();
+    const opcoes = sel =>
+      w
+        .find(sel)
+        .findAll('option')
+        .map(o => o.element.value);
+    expect(opcoes('[data-testid="novo-tese"]')).toEqual([
+      '',
+      'BPC',
+      'Auxílio-acidente',
+    ]);
+    expect(opcoes('[data-testid="fila-tese"]')).toEqual([
+      '',
+      'BPC',
+      'Auxílio-acidente',
+      'auxilio',
+    ]);
+    expect(w.find('[data-testid="fila-tese"]').element.value).toBe('auxilio');
+  });
+
+  it('linha editada e não salva ganha o selo "não salvo"; salvar tira', async () => {
+    const w = await montar();
+    expect(w.find('[data-testid="fila-nao-salvo"]').exists()).toBe(false);
+    await w.find('[data-testid="fila-texto"]').setValue('Sugestão B');
+    expect(w.find('[data-testid="fila-nao-salvo"]').exists()).toBe(true);
+    RamonTemasAPI.atualizar.mockResolvedValue({ data: fila() });
+    RamonTemasAPI.lista.mockResolvedValue(
+      resposta({ fila: [fila({ texto: 'Sugestão B' })] })
+    );
+    await w.find('[data-testid="salvar-item"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="fila-nao-salvo"]').exists()).toBe(false);
   });
 });

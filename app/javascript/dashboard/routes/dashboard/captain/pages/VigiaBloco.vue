@@ -8,9 +8,11 @@ import { useI18n } from 'vue-i18n';
 import { useAbrir } from './execucoes';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonWatchdogAPI from 'dashboard/api/ramonWatchdog';
+import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import {
   CARTAO,
   CHIP,
+  ESQUELETO,
   LINHA,
   TITULO,
   TOM,
@@ -64,20 +66,29 @@ const tomRegua = tentativas => (tentativas >= REGUA ? TOM.ruby : TOM.amber);
       {{ t('CAPTAIN_RAMON.WATCHDOG.SUBTITLE') }}
     </p>
 
-    <p
+    <AvisoFalha
       v-if="error"
       data-testid="watchdog-error"
-      class="mt-3 text-sm text-n-ruby-11"
+      class="mt-3"
+      :frase="t('CAPTAIN_RAMON.LOAD_ERROR')"
+      @tentar="fetchData"
+    />
+
+    <!-- Carregando: a forma dos chips, da régua e de 2 linhas; nada de "0 parados" antes da resposta. -->
+    <div
+      v-else-if="loading"
+      data-testid="vigia-carregando"
+      aria-busy="true"
+      class="mt-3 flex flex-col gap-2"
     >
-      {{ t('CAPTAIN_RAMON.LOAD_ERROR') }}
-      <button
-        type="button"
-        class="ml-1 text-xs text-n-blue-11 hover:underline"
-        @click="fetchData"
-      >
-        {{ t('CAPTAIN_RAMON.RETRY') }}
-      </button>
-    </p>
+      <span class="flex gap-1.5">
+        <span class="h-5 w-28 !rounded-full" :class="ESQUELETO" />
+        <span class="h-5 w-32 !rounded-full" :class="ESQUELETO" />
+      </span>
+      <span class="h-3 w-3/4" :class="ESQUELETO" />
+      <span class="mt-1 h-10 w-full" :class="ESQUELETO" />
+      <span class="h-10 w-full" :class="ESQUELETO" />
+    </div>
 
     <template v-else>
       <div class="flex flex-wrap gap-1.5 mt-3">
@@ -96,7 +107,7 @@ const tomRegua = tentativas => (tentativas >= REGUA ? TOM.ruby : TOM.amber);
           }}
         </span>
       </div>
-      <p v-if="!loading" class="mt-2 text-xs text-n-slate-10">
+      <p class="mt-2 text-xs text-n-slate-10">
         {{
           t(
             thresholds.teto_diario == null
@@ -112,11 +123,8 @@ const tomRegua = tentativas => (tentativas >= REGUA ? TOM.ruby : TOM.amber);
         }}
       </p>
 
-      <p v-if="loading" class="mt-3 text-sm text-n-slate-10">
-        {{ t('CAPTAIN_RAMON.LOADING') }}
-      </p>
       <p
-        v-else-if="!items.length"
+        v-if="!items.length"
         data-testid="watchdog-vazio"
         class="mt-3 text-sm text-n-slate-10"
       >
