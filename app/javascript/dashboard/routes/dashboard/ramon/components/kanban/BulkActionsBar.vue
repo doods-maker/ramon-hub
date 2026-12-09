@@ -46,6 +46,8 @@ const isAdmin = computed(
   () => getters.getCurrentRole?.value === 'administrator'
 );
 const dockOpen = computed(() => !!getters['leads/getDockConversationId'].value);
+// Ficha de um lead aberta por cima do lote: o Esc é dela (fecha a ficha).
+const drawerOpen = computed(() => !!getters['leads/getSelectedLead']?.value);
 
 // Um menu por vez: 'stage' | 'sdr' | 'closer' | 'task' | null. v-show mantém o estado.
 const openMenu = ref(null);
@@ -142,13 +144,15 @@ const confirmFollowUp = () => {
 const clearSelection = () => store.dispatch('leads/clearSelection');
 
 // Esc: fecha menu aberto → senão limpa a seleção. Mudo com modal (do board ou
-// o de perda daqui) e com o dock de conversa aberto (o Esc é dele).
+// o de perda daqui), com o dock de conversa e com a ficha do lead abertos (o
+// Esc é deles).
 onKeyStroke('Escape', () => {
   if (
     props.suspendEsc ||
     pendingLostStage.value ||
     pendingWonStage.value ||
-    dockOpen.value
+    dockOpen.value ||
+    drawerOpen.value
   )
     return;
   if (openMenu.value) {

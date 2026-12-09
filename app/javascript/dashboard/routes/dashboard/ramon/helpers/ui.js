@@ -91,8 +91,10 @@ export const ATALHO =
 export const MENU =
   'rounded-xl border border-n-weak bg-n-solid-2 p-1.5 shadow-lg';
 
-// Janela (modal): casca única. FUNDO escurece a tela (clique nele = cancelar);
-// JANELA é a caixa, largura-base w-80 (form maior: !w-96).
+// Janela (modal): casca única. JANELA é a caixa, largura-base w-80 (form
+// maior: !w-96). Janela nova = componente `components/Janela.vue` (<dialog>
+// nativo: Esc só na camada de cima, clicar fora não fecha) ou `ConfirmModal`.
+// FUNDO_JANELA (div escura, clique = cancelar) fica só nas janelas antigas.
 export const FUNDO_JANELA =
   'fixed inset-0 z-50 flex items-center justify-center bg-modal-backdrop-light dark:bg-modal-backdrop-dark';
 export const JANELA =

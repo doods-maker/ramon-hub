@@ -60,6 +60,17 @@ const mountBar = () =>
 describe('BulkActionsBar', () => {
   beforeEach(() => dispatch.mockClear());
 
+  // Primeiro de propósito: o onKeyStroke dos testes anteriores não sai no
+  // unmount aqui no jsdom e responderia o Esc por cima.
+  it('Esc com a ficha de um lead aberta fecha a ficha e não perde o lote', () => {
+    stubStore.getters['leads/getSelectedLead'] = { id: 10 };
+    const wrapper = mountBar();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(dispatch).not.toHaveBeenCalledWith('leads/clearSelection');
+    wrapper.unmount();
+    delete stubStore.getters['leads/getSelectedLead'];
+  });
+
   it('mostra a contagem de selecionados', () => {
     const wrapper = mountBar();
     expect(wrapper.find('[data-testid="bulk-count"]').text()).toContain(

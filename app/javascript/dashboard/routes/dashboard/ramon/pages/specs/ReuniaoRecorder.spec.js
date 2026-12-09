@@ -46,17 +46,60 @@ describe('ReuniaoRecorder', () => {
     });
   });
 
-  it('registers a leave guard that only blocks navigation while recording', async () => {
+  it('sair da tela gravando pergunta na janela do kit (sem window.confirm)', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm');
     const wrapper = mount(ReuniaoRecorder);
     const guard = onBeforeRouteLeave.mock.calls[0][0];
 
     expect(guard()).toBe(true); // estado 'parado' — nada pra perder
 
     await wrapper.find('[data-testid="recorder-start"]').trigger('click');
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    expect(guard()).toBe(false);
-    expect(confirmSpy).toHaveBeenCalledWith('RAMON.REUNIOES.LEAVE_WARNING');
+    const ficar = guard();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="recorder-sair"]').exists()).toBe(true);
+    await wrapper.find('[data-testid="confirm-modal-cancel"]').trigger('click');
+    await expect(ficar).resolves.toBe(false);
+    expect(wrapper.find('[data-testid="recorder-sair"]').exists()).toBe(false);
+
+    const sair = guard();
+    await wrapper.vm.$nextTick();
+    await wrapper
+      .find('[data-testid="confirm-modal-confirm"]')
+      .trigger('click');
+    await expect(sair).resolves.toBe(true);
+    expect(confirmSpy).not.toHaveBeenCalled();
     confirmSpy.mockRestore();
+  });
+
+  it('"Descartar" pergunta antes; "Manter gravação" segue gravando', async () => {
+    const wrapper = mount(ReuniaoRecorder);
+    await wrapper.find('[data-testid="recorder-start"]').trigger('click');
+    await wrapper.find('[data-testid="recorder-discard"]').trigger('click');
+
+    const janela = wrapper.find('[data-testid="recorder-descartar"]');
+    expect(janela.text()).toContain('RAMON.REUNIOES.DISCARD_CONFIRM');
+    await wrapper.find('[data-testid="confirm-modal-cancel"]').trigger('click');
+    expect(wrapper.find('[data-testid="recorder-timer"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="recorder-stop"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="recorder-discard"]').trigger('click');
+    await wrapper
+      .find('[data-testid="confirm-modal-confirm"]')
+      .trigger('click');
+    expect(wrapper.find('[data-testid="recorder-start"]').exists()).toBe(true);
+  });
+
+  it('envio falhou: descartar avisa que o áudio só existe neste navegador', async () => {
+    ReunioesAPI.criar.mockRejectedValueOnce(new Error('network'));
+    const wrapper = mount(ReuniaoRecorder);
+    await wrapper.find('[data-testid="recorder-start"]').trigger('click');
+    await wrapper.find('[data-testid="recorder-stop"]').trigger('click');
+    await flushPromises();
+
+    await wrapper.find('[data-testid="recorder-discard"]').trigger('click');
+    const janela = wrapper.find('[data-testid="recorder-descartar"]');
+    expect(janela.text()).toContain('RAMON.REUNIOES.DISCARD_FAILED');
+    expect(wrapper.find('[data-testid="recorder-retry"]').exists()).toBe(true);
   });
 
   it('records, uploads and emits created', async () => {

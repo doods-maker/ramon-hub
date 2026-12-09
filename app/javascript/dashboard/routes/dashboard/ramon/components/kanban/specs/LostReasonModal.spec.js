@@ -65,9 +65,54 @@ describe('LostReasonModal.vue', () => {
     ]);
   });
 
+  it('Esc com texto digitado não fecha nem perde o texto; a ficha não recebe o Esc', async () => {
+    const fichaFechou = vi.fn();
+    window.addEventListener('keydown', fichaFechou);
+    const wrapper = mount(LostReasonModal, {
+      props: { lostReasons: REASONS },
+      global: { mocks: { $t: k => k }, stubs: { RouterLink: true } },
+      attachTo: document.body,
+    });
+    const detalhe = wrapper.find('[data-testid="lost-reason-detail"]');
+    await detalhe.setValue('cliente achou caro');
+    detalhe.element.focus();
+    detalhe.element.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    const evento = new Event('cancel', { cancelable: true });
+    wrapper.find('dialog').element.dispatchEvent(evento);
+
+    expect(fichaFechou).not.toHaveBeenCalled();
+    expect(evento.defaultPrevented).toBe(true);
+    expect(wrapper.emitted('cancelMove')).toBeFalsy();
+    expect(detalhe.element.value).toBe('cliente achou caro');
+    window.removeEventListener('keydown', fichaFechou);
+    wrapper.unmount();
+  });
+
+  it('Esc repetido que o navegador não deixa segurar: com texto, a janela reabre', async () => {
+    const wrapper = mountModal();
+    await wrapper.find('[data-testid="lost-reason-detail"]').setValue('caro');
+    const dialogo = wrapper.find('dialog').element;
+    dialogo.dispatchEvent(new Event('cancel', { cancelable: false }));
+    dialogo.close();
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.emitted('cancelMove')).toBeFalsy();
+    expect(dialogo.hasAttribute('open')).toBe(true);
+  });
+
+  it('Esc sem texto fecha só a janela (cancelMove)', async () => {
+    const wrapper = mountModal();
+    wrapper
+      .find('dialog')
+      .element.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(wrapper.emitted('cancelMove')).toBeTruthy();
+  });
+
   it('Cancelar emite cancelMove', async () => {
     const wrapper = mountModal();
-    await wrapper.find('button').trigger('click');
+    await wrapper.find('[data-testid="lost-reason-cancel"]').trigger('click');
     expect(wrapper.emitted('cancelMove')).toBeTruthy();
   });
 });

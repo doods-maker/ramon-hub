@@ -5,6 +5,7 @@ import { onBeforeRouteLeave } from 'vue-router';
 import ReunioesAPI from 'dashboard/api/reunioes';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ConfirmModal from '../ConfirmModal.vue';
 import { CAMPO_GRANDE, CARTAO } from '../../helpers/ui';
 
 const props = defineProps({
@@ -115,15 +116,28 @@ const encerrar = () => {
   recorder.stop();
 };
 
-const descartar = () => limpar();
+// Descartar apaga o áudio sem volta: sempre pergunta. Com o envio falho, o
+// áudio só existe neste navegador, e a janela diz isso.
+const pedirDescarte = ref(false);
+const descartar = () => {
+  pedirDescarte.value = false;
+  limpar();
+};
 
 onBeforeUnmount(limpar);
 
-// ponytail: window.confirm aqui de propósito — guard de rota precisa de
-// resposta síncrona; ConfirmModal não segura a navegação.
+// Sair da tela com gravação: o guard espera a resposta da janela do kit
+// (o vue-router aceita Promise).
+const respostaSaida = ref(null);
+const responderSaida = sair => {
+  respostaSaida.value?.(sair);
+  respostaSaida.value = null;
+};
 onBeforeRouteLeave(() => {
   if (estado.value === 'parado') return true;
-  return window.confirm(t('RAMON.REUNIOES.LEAVE_WARNING'));
+  return new Promise(resolve => {
+    respostaSaida.value = resolve;
+  });
 });
 </script>
 
@@ -186,8 +200,9 @@ onBeforeRouteLeave(() => {
           sm
           ghost
           slate
+          data-testid="recorder-discard"
           :label="t('RAMON.REUNIOES.CANCEL')"
-          @click="descartar"
+          @click="pedirDescarte = true"
         />
       </template>
       <template v-else-if="estado === 'falha'">
@@ -202,13 +217,43 @@ onBeforeRouteLeave(() => {
           sm
           ghost
           slate
+          data-testid="recorder-discard"
           :label="t('RAMON.REUNIOES.CANCEL')"
-          @click="descartar"
+          @click="pedirDescarte = true"
         />
       </template>
       <span v-else class="text-sm text-n-slate-11">
         {{ t('RAMON.REUNIOES.UPLOADING', { progress: progresso }) }}
       </span>
     </div>
+    <ConfirmModal
+      v-if="pedirDescarte"
+      data-testid="recorder-descartar"
+      :title="t('RAMON.REUNIOES.DISCARD_TITLE')"
+      :message="
+        t(
+          estado === 'falha'
+            ? 'RAMON.REUNIOES.DISCARD_FAILED'
+            : 'RAMON.REUNIOES.DISCARD_CONFIRM',
+          { tempo: formatoTempo(segundos) }
+        )
+      "
+      :confirm-label="t('RAMON.REUNIOES.DISCARD_ACTION')"
+      :cancel-label="t('RAMON.REUNIOES.DISCARD_KEEP')"
+      @confirm="descartar"
+      @cancel="pedirDescarte = false"
+    />
+    <ConfirmModal
+      v-if="respostaSaida"
+      data-testid="recorder-sair"
+      :title="t('RAMON.REUNIOES.LEAVE_TITLE')"
+      :message="
+        t('RAMON.REUNIOES.LEAVE_CONFIRM', { tempo: formatoTempo(segundos) })
+      "
+      :confirm-label="t('RAMON.REUNIOES.LEAVE_ACTION')"
+      :cancel-label="t('RAMON.REUNIOES.LEAVE_STAY')"
+      @confirm="responderSaida(true)"
+      @cancel="responderSaida(false)"
+    />
   </div>
 </template>

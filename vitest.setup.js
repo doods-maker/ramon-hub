@@ -3,6 +3,20 @@ import { createI18n } from 'vue-i18n';
 import i18nMessages from 'dashboard/i18n';
 import FloatingVue from 'floating-vue';
 
+// jsdom tem HTMLDialogElement sem showModal/close: o mínimo para a Janela do
+// kit. O Esc nativo não existe aqui; o teste dispara o evento `cancel`.
+const dialogo = window.HTMLDialogElement?.prototype;
+if (dialogo && !dialogo.showModal) {
+  dialogo.showModal = function showModal() {
+    this.setAttribute('open', '');
+  };
+  dialogo.close = function close() {
+    if (!this.hasAttribute('open')) return;
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+}
+
 const i18n = createI18n({
   legacy: false,
   locale: 'en',

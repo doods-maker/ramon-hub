@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ReuniaoDetalhe from '../../components/reunioes/ReuniaoDetalhe.vue';
 import ReunioesAPI from 'dashboard/api/reunioes';
+import { useAlert } from 'dashboard/composables';
 
 vi.mock('dashboard/api/reunioes', () => ({
   default: {
@@ -108,6 +109,22 @@ describe('ReuniaoDetalhe', () => {
 
     expect(ReunioesAPI.delete).toHaveBeenCalledWith(1);
     expect(wrapper.emitted('deleted')).toBeTruthy();
+  });
+
+  it('exclusão que falha avisa e a reunião continua na tela', async () => {
+    ReunioesAPI.show.mockResolvedValue({ data: detalhe() });
+    ReunioesAPI.delete.mockRejectedValue(new Error('500'));
+    const wrapper = mount(ReuniaoDetalhe, { props: { reuniaoId: 1 } });
+    await flushPromises();
+
+    await wrapper.find('[data-testid="reuniao-delete"]').trigger('click');
+    await wrapper
+      .find('[data-testid="confirm-modal-confirm"]')
+      .trigger('click');
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith('RAMON.REUNIOES.DELETE_ERROR');
+    expect(wrapper.emitted('deleted')).toBeFalsy();
   });
 
   it('apagar só aparece pro autor ou pro admin', async () => {

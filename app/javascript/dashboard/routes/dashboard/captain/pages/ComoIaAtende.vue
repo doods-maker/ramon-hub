@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
 import {
   AVISO,
@@ -327,11 +328,20 @@ onMounted(() => {
   carregar();
 });
 onBeforeUnmount(() => window.removeEventListener('beforeunload', avisarSaida));
-// ponytail: window.confirm de propósito — o guard de rota precisa de resposta síncrona.
-// Indo ao Testar o não salvo fica guardado (guardarTela): sem pergunta.
-onBeforeRouteLeave(
-  () => indoTestar || !nMudancas.value || window.confirm(t(`${K}.SAIR`))
-);
+// Sair com alteração não salva: o guard espera a resposta da janela do kit
+// (o vue-router aceita Promise). Indo ao Testar o não salvo fica guardado
+// (guardarTela): sem pergunta.
+const respostaSaida = ref(null);
+const responderSaida = sair => {
+  respostaSaida.value?.(sair);
+  respostaSaida.value = null;
+};
+onBeforeRouteLeave(() => {
+  if (indoTestar || !nMudancas.value) return true;
+  return new Promise(resolve => {
+    respostaSaida.value = resolve;
+  });
+});
 </script>
 
 <template>
@@ -637,5 +647,15 @@ onBeforeRouteLeave(
         </div>
       </main>
     </div>
+    <ConfirmModal
+      v-if="respostaSaida"
+      data-testid="sair-sem-salvar"
+      :title="t(`${K}.SAIR_TITULO`)"
+      :message="t(`${K}.SAIR`)"
+      :confirm-label="t(`${K}.SAIR_ACAO`)"
+      :cancel-label="t(`${K}.SAIR_FICAR`)"
+      @confirm="responderSaida(true)"
+      @cancel="responderSaida(false)"
+    />
   </section>
 </template>
