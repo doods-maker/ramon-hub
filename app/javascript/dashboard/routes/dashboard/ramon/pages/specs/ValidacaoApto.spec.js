@@ -5,7 +5,8 @@ import ValidacaoApto from '../ValidacaoApto.vue';
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k) }),
 }));
-vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const alerta = vi.hoisted(() => vi.fn());
+vi.mock('dashboard/composables', () => ({ useAlert: alerta }));
 
 const aptos = vi.hoisted(() => ({
   get: vi.fn(),
@@ -169,5 +170,111 @@ describe('ValidacaoApto.vue', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="validacao-vazia"]').exists()).toBe(true);
+  });
+
+  // Decisão 1b (09/12/2026): sem assinatura conferida não entra no lote.
+  describe('assinatura não conferida (CL-10, decisão 1b)', () => {
+    const comSemAssinatura = () =>
+      aptos.get.mockResolvedValue({
+        data: [
+          { ...fila[0], assinatura_conferida: false },
+          { ...fila[0], id: 3, name: 'Ana', assinatura_conferida: true },
+        ],
+      });
+
+    it('a caixa fica desabilitada, com a dica do motivo', async () => {
+      comSemAssinatura();
+      const wrapper = montar();
+      await flushPromises();
+
+      const [semAssinatura, assinado] = wrapper.findAll(
+        '[data-testid="validacao-marcar"]'
+      );
+      expect(semAssinatura.attributes()).toHaveProperty('disabled');
+      expect(semAssinatura.attributes('title')).toBe(
+        'RAMON.VALIDACAO_APTO.SEM_ASSINATURA_CAIXA'
+      );
+      expect(assinado.attributes()).not.toHaveProperty('disabled');
+    });
+
+    it('"Marcar todos" pula o sem assinatura e diz quantos pulou', async () => {
+      comSemAssinatura();
+      const wrapper = montar();
+      await flushPromises();
+
+      await wrapper
+        .find('[data-testid="validacao-marcar-todos"]')
+        .trigger('click');
+      expect(
+        wrapper.find('[data-testid="validacao-pulados"]').text()
+      ).toContain('"count":1');
+      await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+      await flushPromises();
+      expect(aptos.validarLote).toHaveBeenCalledWith([3]);
+    });
+
+    it('o que o servidor recusou aparece no aviso', async () => {
+      aptos.validarLote.mockResolvedValueOnce({
+        data: { validados: [1], recusados: [3] },
+      });
+      alerta.mockClear();
+      const wrapper = montar();
+      await flushPromises();
+      await wrapper.find('[data-testid="validacao-marcar"]').setValue(true);
+      await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+      await flushPromises();
+
+      expect(alerta).toHaveBeenCalledWith(
+        expect.stringContaining('RAMON.VALIDACAO_APTO.RECUSADOS')
+      );
+    });
+  });
+
+  // CL-10: o contrato à vista na linha.
+  it('mostra a assinatura do contrato e o link da pasta no Drive', async () => {
+    aptos.get.mockResolvedValue({
+      data: [
+        {
+          ...fila[0],
+          zapsign_status: 'signed',
+          zapsign_assinado_em: '2026-11-11',
+          drive_url: 'https://drive.google.com/drive/folders/pasta-ficticia',
+        },
+      ],
+    });
+    const wrapper = montar();
+    await flushPromises();
+
+    const pasta = wrapper.find('[data-testid="validacao-pasta"]');
+    expect(pasta.attributes('href')).toBe(
+      'https://drive.google.com/drive/folders/pasta-ficticia'
+    );
+    expect(wrapper.find('[data-testid="validacao-contrato"]').text()).toContain(
+      'RAMON.FICHA.PASSAGEM.CONTRACT_SIGNED'
+    );
+  });
+
+  it('devolver tem Cancelar e o motivo não passa de uma linha para outra', async () => {
+    aptos.get.mockResolvedValue({
+      data: [fila[0], { ...fila[0], id: 3, name: 'Ana' }],
+    });
+    const wrapper = montar();
+    await flushPromises();
+    const [primeira, segunda] = wrapper.findAll(
+      '[data-testid="validacao-linha"]'
+    );
+
+    await primeira.find('[data-testid="validacao-devolver"]').trigger('click');
+    await primeira.find('[data-testid="validacao-motivo"]').setValue('Sem CAT');
+    await primeira
+      .find('[data-testid="validacao-devolver-cancelar"]')
+      .trigger('click');
+    expect(primeira.find('[data-testid="validacao-motivo"]').exists()).toBe(
+      false
+    );
+    await segunda.find('[data-testid="validacao-devolver"]').trigger('click');
+    expect(segunda.find('[data-testid="validacao-motivo"]').element.value).toBe(
+      ''
+    );
   });
 });

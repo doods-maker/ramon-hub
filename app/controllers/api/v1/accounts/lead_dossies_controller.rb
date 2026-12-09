@@ -3,7 +3,7 @@ class Api::V1::Accounts::LeadDossiesController < Api::V1::Accounts::BaseControll
 
   def show
     authorize(@lead, :show?)
-    render json: Ramon::DossieService.new(lead: @lead).perform
+    render json: Ramon::DossieService.new(lead: @lead, user: Current.user).perform
   end
 
   # "Dossiê entregue" ao jurídico (Painel do time): idempotente — a 1ª marca vale.
@@ -13,7 +13,7 @@ class Api::V1::Accounts::LeadDossiesController < Api::V1::Accounts::BaseControll
       marca.account = @lead.account
       marca.user = Current.user
     end
-    render json: Ramon::DossieService.new(lead: @lead).perform
+    render json: Ramon::DossieService.new(lead: @lead, user: Current.user).perform
   end
 
   private

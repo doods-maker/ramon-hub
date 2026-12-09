@@ -183,13 +183,23 @@ RSpec.describe Ramon::ContratoApto do
       expect(avisos_de(closer).count).to eq(1)
     end
 
-    it 'sem assinatura conferida o advogado ainda valida na mão (contrato em papel)', :aggregate_failures do
+    it 'sem assinatura conferida o advogado ainda valida na mão, um a um (contrato em papel)' do
       lead = aguardando(assinado: false)
 
       described_class.validar!(lead, rafaela)
 
       expect(described_class.situacao(lead.reload)).to eq('apto')
-      expect(described_class.validar_lote!(account, rafaela, [aguardando(assinado: false).id])[:recusados]).to be_empty
+    end
+
+    # Decisão 1b do Eduardo (09/12/2026): "marcar tudo e validar" não leva contrato sem assinatura conferida.
+    it 'o lote recusa o contrato sem assinatura conferida e valida o assinado', :aggregate_failures do
+      sem_assinatura = aguardando(assinado: false)
+      assinado = aguardando
+
+      resultado = described_class.validar_lote!(account, rafaela, [sem_assinatura.id, assinado.id])
+
+      expect(resultado).to eq(validados: [assinado.id], recusados: [sem_assinatura.id])
+      expect(described_class.situacao(sem_assinatura.reload)).to eq('aguardando')
     end
 
     it 'quem não é da tese nem admin não valida' do

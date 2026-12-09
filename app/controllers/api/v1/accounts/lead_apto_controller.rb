@@ -44,7 +44,13 @@ class Api::V1::Accounts::LeadAptoController < Api::V1::Accounts::BaseController
   def item(lead)
     { id: lead.id, name: lead.name, tese: lead.thesis&.name, closer: lead.closer&.name, contrato_limpo_em: lead.contrato_limpo_em&.iso8601,
       validador_id: lead.validador_id, sem_validador: lead.validador_id.nil? && lead.thesis&.validador_ids.blank?,
-      dias_restantes: dias_restantes(lead) }.merge(Ramon::ContratoApto.dados(lead))
+      dias_restantes: dias_restantes(lead) }.merge(Ramon::ContratoApto.dados(lead)).merge(contrato(lead))
+  end
+
+  # O contrato à vista na linha: a pasta do Drive (onde fica o assinado) e o selo do ZapSign.
+  def contrato(lead)
+    { drive_url: Ramon::DossiePassagem.drive_url(lead), zapsign_status: lead.custom_attributes&.dig('zapsign', 'status'),
+      zapsign_assinado_em: lead.custom_attributes&.dig('zapsign', 'assinado_em') }
   end
 
   # dias úteis que faltam até o prazo (0 = vence hoje); nil fora da fila

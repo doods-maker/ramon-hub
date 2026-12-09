@@ -2,6 +2,9 @@
 // Aguardando validação (Ramon::ContratoApto): os contratos limpos que o advogado
 // da tese (ou o admin) precisa validar. Valida em lote os marcados; devolve um a
 // um, com motivo. Sem resposta em 5 dias úteis o backend dá o apto sozinho.
+// Sem assinatura conferida no ZapSign não entra no lote (decisão 1b, 09/12/2026):
+// a caixa fica desabilitada e o servidor recusa; o contrato em papel se valida
+// um a um, no Dossiê ou no painel do lead.
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -10,7 +13,17 @@ import LeadAptosAPI from 'dashboard/api/leadAptos';
 import LeadsAPI from 'dashboard/api/leads';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
-import { CAMPO, CARTAO, CHIP, ROTULO, TEXTAREA, TOM } from '../helpers/ui';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import {
+  CAMPO,
+  CARTAO,
+  CHIP,
+  ESQUELETO,
+  LINK,
+  ROTULO,
+  TEXTAREA,
+  TOM,
+} from '../helpers/ui';
 
 defineOptions({ name: 'RamonValidacaoApto' });
 
@@ -29,6 +42,32 @@ const devolvendo = ref(null);
 const motivo = ref('');
 
 const dataBr = iso => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '');
+// data pura do ZapSign (2026-11-11) ao meio-dia: sem escorregar de dia no fuso
+const diaBr = valor =>
+  new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(valor) ? `${valor}T12:00:00` : valor
+  ).toLocaleDateString('pt-BR');
+
+const aguardando = caso => caso.apto_situacao === 'aguardando';
+const semAssinatura = caso =>
+  aguardando(caso) && caso.assinatura_conferida === false;
+// "Marcar todos": só quem pode ir no lote; o sem assinatura fica de fora e a tela diz quantos.
+const pulados = ref(0);
+const marcarTodos = () => {
+  marcados.value = fila.value
+    .filter(caso => aguardando(caso) && !semAssinatura(caso))
+    .map(caso => caso.id);
+  pulados.value = fila.value.filter(semAssinatura).length;
+};
+
+const abrirDevolver = id => {
+  devolvendo.value = id;
+  motivo.value = '';
+};
+const cancelarDevolver = () => {
+  devolvendo.value = null;
+  motivo.value = '';
+};
 
 const carregar = async () => {
   loading.value = true;
@@ -37,6 +76,7 @@ const carregar = async () => {
     const { data } = await LeadAptosAPI.get();
     fila.value = data;
     marcados.value = [];
+    pulados.value = 0;
   } catch {
     error.value = true;
   } finally {
@@ -48,8 +88,13 @@ const validarLote = async () => {
   salvando.value = true;
   try {
     const { data } = await LeadAptosAPI.validarLote(marcados.value);
+    const validados = t('RAMON.VALIDACAO_APTO.VALIDADOS', {
+      count: data.validados.length,
+    });
     useAlert(
-      t('RAMON.VALIDACAO_APTO.VALIDADOS', { count: data.validados.length })
+      data.recusados?.length
+        ? `${validados}. ${t('RAMON.VALIDACAO_APTO.RECUSADOS', { count: data.recusados.length })}`
+        : validados
     );
     await carregar();
   } catch {
@@ -99,16 +144,13 @@ onMounted(() => {
         :subtitle="t('RAMON.VALIDACAO_APTO.SUBTITLE')"
         compact
       />
-      <div v-if="loading" class="h-32 animate-pulse rounded-xl bg-n-alpha-2" />
-      <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
-        <p class="m-0 text-n-ruby-11">{{ t('RAMON.VALIDACAO_APTO.ERRO') }}</p>
-        <Button
-          link
-          xs
-          :label="t('RAMON.VALIDACAO_APTO.RETRY')"
-          @click="carregar"
-        />
-      </div>
+      <div v-if="loading" class="h-32 !rounded-xl" :class="ESQUELETO" />
+      <AvisoFalha
+        v-else-if="error"
+        data-testid="validacao-erro"
+        :frase="t('RAMON.VALIDACAO_APTO.ERRO')"
+        @tentar="carregar"
+      />
       <p
         v-else-if="!fila.length"
         data-testid="validacao-vazia"
@@ -117,7 +159,16 @@ onMounted(() => {
         {{ t('RAMON.VALIDACAO_APTO.VAZIA') }}
       </p>
       <template v-else>
-        <div>
+        <div class="flex flex-wrap items-center gap-3">
+          <Button
+            data-testid="validacao-marcar-todos"
+            sm
+            faded
+            slate
+            icon="i-lucide-list-checks"
+            :label="t('RAMON.VALIDACAO_APTO.MARCAR_TODOS')"
+            @click="marcarTodos"
+          />
           <Button
             data-testid="validacao-lote"
             sm
@@ -127,6 +178,13 @@ onMounted(() => {
             "
             @click="validarLote"
           />
+          <p
+            v-if="pulados"
+            data-testid="validacao-pulados"
+            class="m-0 text-xs text-n-amber-11"
+          >
+            {{ t('RAMON.VALIDACAO_APTO.PULADOS', { count: pulados }) }}
+          </p>
         </div>
         <ul class="m-0 flex flex-col gap-2 p-0">
           <li
@@ -138,12 +196,22 @@ onMounted(() => {
           >
             <div class="flex flex-wrap items-center gap-4">
               <input
-                v-if="caso.apto_situacao === 'aguardando'"
+                v-if="aguardando(caso)"
                 v-model="marcados"
                 type="checkbox"
                 :value="caso.id"
                 data-testid="validacao-marcar"
+                class="disabled:cursor-not-allowed"
                 :aria-label="caso.name"
+                :disabled="semAssinatura(caso)"
+                :title="
+                  semAssinatura(caso)
+                    ? t('RAMON.VALIDACAO_APTO.SEM_ASSINATURA_CAIXA')
+                    : undefined
+                "
+                :aria-describedby="
+                  semAssinatura(caso) ? `sem-assinatura-${caso.id}` : undefined
+                "
               />
               <router-link
                 class="text-sm font-medium text-n-blue-11 underline"
@@ -154,7 +222,9 @@ onMounted(() => {
               <span :class="[CHIP, TOM.slate]">{{ caso.tese }}</span>
               <span class="text-xs text-n-slate-11">
                 {{
-                  t('RAMON.VALIDACAO_APTO.CLOSER', { nome: caso.closer || '—' })
+                  t('RAMON.VALIDACAO_APTO.CLOSER', {
+                    nome: caso.closer || t('RAMON.VALIDACAO_APTO.SEM_CLOSER'),
+                  })
                 }}
               </span>
               <span
@@ -178,15 +248,45 @@ onMounted(() => {
                 </template>
               </span>
             </div>
+            <!-- o contrato à vista: assinatura do ZapSign e a pasta no Drive -->
+            <div
+              v-if="caso.zapsign_status === 'signed' || caso.drive_url"
+              class="flex flex-wrap items-center gap-4 text-xs"
+            >
+              <span
+                v-if="caso.zapsign_status === 'signed'"
+                data-testid="validacao-contrato"
+                class="text-n-teal-11"
+              >
+                {{
+                  caso.zapsign_assinado_em
+                    ? t('RAMON.FICHA.PASSAGEM.CONTRACT_SIGNED', {
+                        date: diaBr(caso.zapsign_assinado_em),
+                      })
+                    : t('RAMON.FICHA.PASSAGEM.CONTRACT_SIGNED_NO_DATE')
+                }}
+              </span>
+              <a
+                v-if="caso.drive_url"
+                data-testid="validacao-pasta"
+                :href="caso.drive_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1"
+                :class="LINK"
+              >
+                <span class="i-lucide-folder-open size-3.5" />
+                {{ t('RAMON.VALIDACAO_APTO.ABRIR_PASTA') }}
+              </a>
+            </div>
             <p
-              v-if="
-                caso.apto_situacao === 'aguardando' &&
-                caso.assinatura_conferida === false
-              "
+              v-if="semAssinatura(caso)"
+              :id="`sem-assinatura-${caso.id}`"
               data-testid="validacao-sem-assinatura"
               class="m-0 text-xs text-n-amber-11"
             >
               {{ t('RAMON.APTO.SEM_ASSINATURA') }}
+              {{ t('RAMON.VALIDACAO_APTO.SEM_ASSINATURA_UM_A_UM') }}
             </p>
             <p
               v-if="caso.sem_validador"
@@ -224,7 +324,7 @@ onMounted(() => {
                 faded
                 slate
                 :label="t('RAMON.APTO.DEVOLVER')"
-                @click="devolvendo = caso.id"
+                @click="abrirDevolver(caso.id)"
               />
               <div v-else class="flex flex-col gap-2">
                 <label :class="ROTULO">
@@ -236,7 +336,15 @@ onMounted(() => {
                     :class="TEXTAREA"
                   />
                 </label>
-                <div>
+                <div class="flex items-center gap-2">
+                  <Button
+                    data-testid="validacao-devolver-cancelar"
+                    xs
+                    faded
+                    slate
+                    :label="t('RAMON.VALIDACAO_APTO.CANCELAR')"
+                    @click="cancelarDevolver"
+                  />
                   <Button
                     data-testid="validacao-devolver-confirmar"
                     xs

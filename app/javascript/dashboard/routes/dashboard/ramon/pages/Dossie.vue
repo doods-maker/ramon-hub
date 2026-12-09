@@ -25,6 +25,9 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import EsteiraEtapas from '../components/ficha/EsteiraEtapas.vue';
 import ListaAtividades from '../components/conversation/ListaAtividades.vue';
 import PassagemJuridico from '../components/ficha/PassagemJuridico.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import LeadApto from '../components/lead/LeadApto.vue';
+import { calculoTipoKey } from '../helpers/calculos';
 
 defineOptions({ name: 'RamonDossie' });
 
@@ -118,16 +121,12 @@ const atividades = computed(() =>
   )
 );
 
-const CALCULO_TIPO_LABEL = {
-  painel: 'RAMON.SIMULADOR.ABA_POSSIBILIDADES',
-  honorario: 'RAMON.SIMULADOR.ABA_HONORARIO',
-  elegibilidade: 'RAMON.SIMULADOR.ABA_ELEGIBILIDADE',
-  pensao: 'RAMON.SIMULADOR.ABA_PENSAO',
-  maternidade: 'RAMON.SIMULADOR.ABA_MATERNIDADE',
-  planejamento: 'RAMON.SIMULADOR.ABA_PLANEJAMENTO',
+const calculoTipoLabel = tipo => t(calculoTipoKey(tipo));
+
+// Contrato apto (CL-10): validou ou devolveu aqui, a ficha fica com a situação nova.
+const aoAtualizarApto = lead => {
+  data.value = { ...data.value, apto: lead };
 };
-const calculoTipoLabel = tipo =>
-  t(CALCULO_TIPO_LABEL[tipo] || 'RAMON.CALCULOS.TITLE');
 
 const REUNIAO_STATUS_LABEL = {
   transcrevendo: 'RAMON.REUNIOES.STATUS_TRANSCREVENDO',
@@ -190,7 +189,7 @@ const { abrirLead } = useAbrirNoFunil();
   <div class="flex-1 w-full h-full p-4 sm:p-8 overflow-y-auto bg-n-background">
     <div
       v-if="loading"
-      class="flex flex-col max-w-5xl gap-5 mx-auto animate-pulse"
+      class="flex flex-col max-w-5xl gap-5 mx-auto animate-pulse motion-reduce:animate-none"
       data-testid="dossie-skeleton"
     >
       <div class="h-40 rounded-xl bg-n-alpha-2" />
@@ -199,17 +198,13 @@ const { abrirLead } = useAbrirNoFunil();
         <div class="h-64 rounded-xl bg-n-alpha-2" />
       </div>
     </div>
-    <div v-else-if="error" class="text-sm" data-testid="dossie-error">
-      <p class="text-n-ruby-11">{{ $t('RAMON.DOSSIE.ERROR') }}</p>
-      <Button
-        data-testid="dossie-retry"
-        link
-        xs
-        class="mt-2"
-        :label="$t('RAMON.LEAD_PANEL.RETRY')"
-        @click="fetchData"
-      />
-    </div>
+    <AvisoFalha
+      v-else-if="error"
+      data-testid="dossie-error"
+      class="max-w-5xl mx-auto"
+      :frase="$t('RAMON.DOSSIE.ERROR')"
+      @tentar="fetchData"
+    />
 
     <div v-else-if="data" class="flex flex-col max-w-5xl gap-5 mx-auto">
       <!-- Cabeçalho da ficha: quem é, quanto vale, a esteira -->
@@ -363,7 +358,13 @@ const { abrirLead } = useAbrirNoFunil();
         :passagem="data.passagem"
         :entregando="entregando"
         @entregar="entregarDossie"
-      />
+      >
+        <LeadApto
+          v-if="data.apto"
+          :lead="data.apto"
+          @atualizado="aoAtualizarApto"
+        />
+      </PassagemJuridico>
 
       <div class="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
         <!-- Coluna principal: o que fazer agora -->

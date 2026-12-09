@@ -7,8 +7,16 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { accountId: '1', leadId: '5' } }),
   useRouter: () => ({ push: vi.fn() }),
 }));
+const dispatch = vi.hoisted(() => vi.fn());
 vi.mock('dashboard/composables/store', () => ({
-  useStore: () => ({ dispatch: vi.fn() }),
+  useStore: () => ({
+    dispatch,
+    getters: {
+      getCurrentRole: 'agent',
+      getCurrentUserID: 1,
+      'agents/getAgents': [],
+    },
+  }),
   useMapGetter: () => ({ value: () => ({}) }),
 }));
 vi.mock('vue-i18n', () => ({
@@ -258,5 +266,49 @@ describe('Dossie.vue', () => {
       name: 'ramon_calculos_lead',
       params: { leadId: 5 },
     });
+  });
+
+  // CL-10: a advogada confere o contrato e valida o apto no próprio Dossiê.
+  it('valida o contrato apto dentro da passagem ao jurídico', async () => {
+    const apto = {
+      id: 5,
+      apto_situacao: 'aguardando',
+      apto_pode_validar: true,
+      assinatura_conferida: true,
+    };
+    dispatch.mockResolvedValueOnce({ ...apto, apto_situacao: 'apto' });
+    const wrapper = await mountDossie({ apto });
+
+    const bloco = wrapper.find('[data-testid="ficha-passagem"]');
+    await bloco.find('[data-testid="apto-validar"]').trigger('click');
+    await flushPromises();
+
+    expect(dispatch).toHaveBeenCalledWith('leads/apto', {
+      id: 5,
+      acao: 'validar',
+    });
+    expect(bloco.text()).toContain('RAMON.APTO.SITUACAO.apto');
+  });
+
+  it('sem contrato no jurídico não mostra o bloco do apto', async () => {
+    const wrapper = await mountDossie({ apto: { id: 5, apto_situacao: null } });
+    expect(wrapper.find('[data-testid="lead-apto"]').exists()).toBe(false);
+  });
+
+  // CL-15: erro é aviso do kit (com tentar de novo) dentro da coluna da ficha.
+  it('falha ao carregar mostra o aviso com tentar de novo', async () => {
+    LeadsAPI.getDossie.mockRejectedValueOnce(new Error('rede'));
+    const wrapper = mount(Dossie, {
+      global: { mocks: { $t: key => key }, stubs: { RouterLink: true } },
+    });
+    await flushPromises();
+
+    const aviso = wrapper.find('[data-testid="dossie-error"]');
+    expect(aviso.attributes('role')).toBe('alert');
+    expect(aviso.classes()).toContain('max-w-5xl');
+    LeadsAPI.getDossie.mockResolvedValueOnce({ data: payload });
+    await aviso.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="ficha-header"]').exists()).toBe(true);
   });
 });

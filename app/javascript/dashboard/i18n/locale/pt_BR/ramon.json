@@ -1034,7 +1034,9 @@
       "SEARCH_PLACEHOLDER": "Nome, telefone ou e-mail…",
       "SEARCHING": "Buscando…",
       "SEARCH_EMPTY": "Ninguém encontrado com esse termo.",
-      "SEARCH_ERROR": "Não foi possível buscar — tente de novo."
+      "SEARCH_ERROR": "Não foi possível buscar — tente de novo.",
+      "EDITAR_CONTATO": "Editar contato",
+      "CALCULOS": "Cálculos"
     },
     "CALCULOS": {
       "TITLE": "Cálculos",
@@ -1059,7 +1061,6 @@
       "LOADING_LEADS": "Buscando os casos da pessoa…",
       "ERROR": "Não foi possível carregar esse cálculo",
       "EMPTY_NO_LEAD": "{name} ainda não tem um caso pra pendurar o cálculo.",
-      "NOVO_CALCULO": "Novo cálculo",
       "ADVBOX_SEARCH": "Buscar no AdvBox",
       "ADVBOX_TITLE": "No AdvBox",
       "ADVBOX_EMPTY": "Nenhum cadastro no AdvBox com esse termo.",
@@ -1081,7 +1082,13 @@
       "HIST_POR": "por {nome}",
       "APAGAR_TITULO": "Apagar o cálculo de {nome}?",
       "APAGAR_MENSAGEM": "Ele sai do histórico de todo mundo — não dá para desfazer.",
-      "APAGAR_ERRO": "Não foi possível apagar o cálculo."
+      "APAGAR_ERRO": "Não foi possível apagar o cálculo.",
+      "DO_CLIENTE_TITULO": "Cálculos deste cliente",
+      "DO_CLIENTE_ERRO": "Não foi possível carregar os cálculos deste cliente.",
+      "DO_CLIENTE_VAZIO": "Nenhum cálculo anterior deste cliente. O que você calcular abaixo fica guardado aqui.",
+      "DO_CLIENTE_TODOS": "Ver todos ({count})",
+      "VOLTAR_LEAD": "Voltar ao lead",
+      "CALCULO_RAPIDO_SEM_CLIENTE": "Cálculo rápido (sem cliente)"
     },
     "TEMAS": {
       "TITLE": "Temas",
@@ -1471,7 +1478,7 @@
       "OPEN_FULL": "Abrir ficha completa",
       "PASSAGEM": {
         "TITLE": "Passagem ao jurídico",
-        "ENTREGAR": "Dossiê entregue",
+        "ENTREGAR": "Marcar como entregue ao jurídico",
         "ENTREGUE_EM": "Dossiê entregue em {data}",
         "ENTREGAR_ERRO": "Não foi possível marcar a entrega — tente de novo",
         "CPF": "CPF",
@@ -3628,9 +3635,16 @@
       "VALIDADOS": "{count} contrato validado | {count} contrato validado | {count} contratos validados",
       "CLOSER": "Closer: {nome}",
       "ERRO": "Não foi possível carregar ou salvar a validação.",
-      "RETRY": "Tentar novamente",
       "DIAS_RESTANTES": "vence hoje | falta {count} dia útil | faltam {count} dias úteis",
-      "SEM_VALIDADOR": "Tese sem advogado fixo e sem responsável no ADVBOX: designe quem valida."
+      "SEM_VALIDADOR": "Tese sem advogado fixo e sem responsável no ADVBOX: designe quem valida.",
+      "MARCAR_TODOS": "Marcar todos",
+      "PULADOS": "{count} sem assinatura conferida ficou de fora | {count} sem assinatura conferida ficou de fora | {count} sem assinatura conferida ficaram de fora",
+      "RECUSADOS": "{count} não foi validado (sem assinatura conferida ou fora da fila) | {count} não foi validado (sem assinatura conferida ou fora da fila) | {count} não foram validados (sem assinatura conferida ou fora da fila)",
+      "SEM_ASSINATURA_CAIXA": "Assinatura não conferida no ZapSign: valide este contrato pelo Dossiê, um a um.",
+      "SEM_ASSINATURA_UM_A_UM": "Para validar, abra o Dossiê e confira o contrato.",
+      "ABRIR_PASTA": "Abrir pasta do contrato",
+      "CANCELAR": "Cancelar",
+      "SEM_CLOSER": "sem Closer"
     },
     "PLANNER": {
       "TITLE": "Planner",

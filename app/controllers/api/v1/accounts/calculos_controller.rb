@@ -12,8 +12,7 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
     # só cálculos de leads que a pessoa vê (LeadPolicy::Scope; rascunhos e casos de cálculo entram)
     calculos = Current.account.calculos.where(lead_id: policy_scope(Current.account.leads).select(:id))
                       .recentes.includes(:user, :lead).limit(LIMIT)
-    calculos = calculos.do_cliente(params[:q].to_s.strip) if params[:q].present?
-    render json: { payload: calculos.map { |calculo| linha(calculo) } }
+    render json: { payload: filtrar(calculos).map { |calculo| linha(calculo) } }
   end
 
   def destroy
@@ -51,6 +50,13 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  # q = nome ou CPF do segurado; lead_id = "Cálculos deste cliente" (tela do lead).
+  def filtrar(calculos)
+    calculos = calculos.do_cliente(params[:q].to_s.strip) if params[:q].present?
+    calculos = calculos.where(lead_id: params[:lead_id]) if params[:lead_id].present?
+    calculos
+  end
 
   def fetch_calculo
     @calculo = Current.account.calculos.find(params[:id])

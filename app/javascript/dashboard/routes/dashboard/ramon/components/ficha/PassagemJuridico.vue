@@ -310,5 +310,7 @@ const reuniao = computed(() => p.value.reuniao);
         </dd>
       </div>
     </dl>
+    <!-- o Dossiê põe aqui o Contrato apto (validar/devolver), junto do contrato e da pasta -->
+    <slot />
   </section>
 </template>

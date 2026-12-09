@@ -11,6 +11,9 @@ import LeadSimulador from '../components/conversation/LeadSimulador.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import VincularCalculo from '../components/VincularCalculo.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
+import CalculosDoCliente from '../components/CalculosDoCliente.vue';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
+import { calculoTipoKey } from '../helpers/calculos';
 import { useBuscaPessoa } from '../composables/useBuscaPessoa';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -190,19 +193,18 @@ const brl = new Intl.NumberFormat('pt-BR', {
 });
 const valorDe = item => `~${brl.format(Number(item.valor))}`;
 
-const TIPO_LABEL = {
-  painel: 'RAMON.SIMULADOR.ABA_POSSIBILIDADES',
-  honorario: 'RAMON.SIMULADOR.ABA_HONORARIO',
-  elegibilidade: 'RAMON.SIMULADOR.ABA_ELEGIBILIDADE',
-  pensao: 'RAMON.SIMULADOR.ABA_PENSAO',
-  maternidade: 'RAMON.SIMULADOR.ABA_MATERNIDADE',
-  planejamento: 'RAMON.SIMULADOR.ABA_PLANEJAMENTO',
-};
-
 const fmtDateTime = iso =>
   new Date(iso).toLocaleString('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
+  });
+
+// "Voltar ao lead" (CL-04): a conversa do lead no Funil; sem conversa, o painel dele.
+const { abrir: abrirNoFunil } = useAbrirNoFunil();
+const voltarAoLead = () =>
+  abrirNoFunil({
+    lead_id: lead.value.id,
+    conversation_id: lead.value.conversation_id,
   });
 
 const fetchLead = async () => {
@@ -354,7 +356,7 @@ const fmtDate = value => {
 const metaDe = item => {
   const base = {
     quando: fmtDateTime(item.created_at),
-    tipo: t(TIPO_LABEL[item.tipo] || 'RAMON.CALCULOS.TITLE'),
+    tipo: t(calculoTipoKey(item.tipo)),
   };
   const linha = item.der
     ? t('RAMON.CALCULOS.HIST_LINHA_DER', { ...base, der: fmtDate(item.der) })
@@ -371,7 +373,7 @@ const metaDe = item => {
     <template v-if="route.params.leadId">
       <div
         v-if="loadingLead"
-        class="flex flex-col w-full max-w-4xl gap-4 mx-auto animate-pulse"
+        class="flex flex-col w-full max-w-4xl gap-4 mx-auto animate-pulse motion-reduce:animate-none"
         data-testid="calculos-skeleton"
       >
         <div class="w-1/3 h-8 rounded-lg bg-n-alpha-2" />
@@ -391,16 +393,60 @@ const metaDe = item => {
         >
           <template #actions>
             <Button
+              data-testid="calculos-voltar-lead"
+              sm
+              icon="i-lucide-arrow-left"
+              :label="$t('RAMON.CALCULOS.VOLTAR_LEAD')"
+              @click="voltarAoLead"
+            />
+            <Button
               data-testid="calculos-novo-calculo"
               sm
               faded
               slate
-              icon="i-lucide-plus"
-              :label="$t('RAMON.CALCULOS.NOVO_CALCULO')"
+              icon="i-lucide-calculator"
+              :label="$t('RAMON.CALCULOS.CALCULO_RAPIDO_SEM_CLIENTE')"
               @click="router.push({ name: 'ramon_calculos' })"
             />
           </template>
         </RamonPageHeader>
+        <!-- CL-12: as telas da pessoa apontam umas para as outras -->
+        <div class="-mt-2 mb-4 flex flex-wrap items-center gap-4">
+          <Button
+            data-testid="calculos-dossie"
+            link
+            xs
+            slate
+            icon="i-lucide-file-text"
+            :label="$t('RAMON.DOSSIE.OPEN')"
+            @click="
+              router.push({
+                name: 'ramon_lead_dossie',
+                params: { leadId: lead.id },
+              })
+            "
+          />
+          <Button
+            v-if="lead.contact_id"
+            data-testid="calculos-linha-da-vida"
+            link
+            xs
+            slate
+            icon="i-lucide-history"
+            :label="$t('RAMON.LINHA_DA_VIDA.OPEN')"
+            @click="
+              router.push({
+                name: 'ramon_linha_da_vida',
+                params: { contactId: lead.contact_id },
+              })
+            "
+          />
+        </div>
+        <CalculosDoCliente
+          :key="lead.id"
+          :lead-id="route.params.leadId"
+          @reabrir="reabrirCalculo"
+        />
         <LeadSimulador
           :key="`${lead.id}-${simuladorKey}`"
           :lead="lead"
@@ -540,7 +586,7 @@ const metaDe = item => {
       <template v-if="modo === 'calculadora'">
         <div
           v-if="rascunhoLoading"
-          class="flex flex-col gap-4 animate-pulse"
+          class="flex flex-col gap-4 animate-pulse motion-reduce:animate-none"
           data-testid="calculos-rascunho-skeleton"
         >
           <div class="w-1/3 h-8 rounded-lg bg-n-alpha-2" />

@@ -6,8 +6,11 @@ class CalculosAPI extends ApiClient {
     super('calculos', { accountScoped: true });
   }
 
-  historico(q) {
-    return axios.get(this.url, { params: q ? { q } : {} });
+  // leadId: só os cálculos daquele caso ("Cálculos deste cliente").
+  historico(q, leadId) {
+    return axios.get(this.url, {
+      params: { ...(q ? { q } : {}), ...(leadId ? { lead_id: leadId } : {}) },
+    });
   }
 
   // destino: 'rascunho' copia pro rascunho de quem abre (lead intacto).

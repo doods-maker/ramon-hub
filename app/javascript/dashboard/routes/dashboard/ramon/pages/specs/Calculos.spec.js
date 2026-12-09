@@ -47,6 +47,10 @@ vi.mock('dashboard/api/calculos', () => ({
     vincular: vi.fn(),
   },
 }));
+const abrirNoFunil = vi.fn();
+vi.mock('../../composables/useAbrirNoFunil', () => ({
+  useAbrirNoFunil: () => ({ abrir: abrirNoFunil }),
+}));
 // LeadSimulador tem specs próprios — aqui só confirmamos que recebeu o lead certo.
 vi.mock('../../components/conversation/LeadSimulador.vue', () => ({
   default: {
@@ -86,7 +90,8 @@ enableAutoUnmount(afterEach);
 beforeEach(() => {
   Object.keys(routeParams).forEach(key => delete routeParams[key]);
   Object.keys(routeQuery).forEach(key => delete routeQuery[key]);
-  push.mockClear();
+  push.mockReset();
+  push.mockImplementation(navegar);
   replace.mockClear();
   ContactAPI.search.mockReset();
   LeadsAPI.get.mockReset();
@@ -993,5 +998,132 @@ describe('Calculos.vue', () => {
       .trigger('click');
     await flushPromises();
     expect(wrapper.findAll('[data-testid="pessoa-result"]')).toHaveLength(1);
+  });
+
+  // CL-02: pelo lead, os cálculos anteriores dele na própria tela.
+  describe('Cálculos deste cliente (CL-02)', () => {
+    const item = {
+      id: 5,
+      tipo: 'elegibilidade',
+      lead_id: 42,
+      created_at: '2026-12-02T13:00:00.000Z',
+      user_name: 'Fulana',
+      valor: '1500',
+    };
+    const abrirLead = async () => {
+      LeadsAPI.show.mockResolvedValue({
+        data: { id: 42, name: 'Lead 42', conversation_id: 900, contact_id: 7 },
+      });
+      routeParams.leadId = '42';
+      const wrapper = mount(Calculos, mountOptions);
+      await flushPromises();
+      return wrapper;
+    };
+
+    it('lista os cálculos do lead e reabre um em 1 clique', async () => {
+      CalculosAPI.historico.mockResolvedValue({ data: { payload: [item] } });
+      CalculosAPI.reabrir.mockResolvedValue({
+        data: { lead_id: 42, tipo: 'elegibilidade', params: {}, cnis: null },
+      });
+      const wrapper = await abrirLead();
+
+      expect(CalculosAPI.historico).toHaveBeenCalledWith('', '42');
+      const linhas = wrapper.findAll(
+        '[data-testid="calculos-do-cliente-item"]'
+      );
+      expect(linhas).toHaveLength(1);
+      expect(linhas[0].text()).toContain('RAMON.SIMULADOR.ABA_ELEGIBILIDADE');
+      expect(linhas[0].text()).toContain('Fulana');
+
+      await linhas[0].trigger('click');
+      await flushPromises();
+      expect(CalculosAPI.reabrir).toHaveBeenCalledWith(5, undefined, false);
+      expect(
+        wrapper.findComponent({ name: 'LeadSimulador' }).props('inicial').tipo
+      ).toBe('elegibilidade');
+    });
+
+    it('sem cálculo anterior diz isso, só depois da resposta', async () => {
+      const wrapper = await abrirLead();
+      expect(
+        wrapper.find('[data-testid="calculos-do-cliente-vazio"]').exists()
+      ).toBe(true);
+    });
+
+    it('falha ao carregar não vira vazio e tem tentar de novo', async () => {
+      CalculosAPI.historico.mockRejectedValueOnce(new Error('rede'));
+      const wrapper = await abrirLead();
+
+      expect(
+        wrapper.find('[data-testid="calculos-do-cliente-vazio"]').exists()
+      ).toBe(false);
+      CalculosAPI.historico.mockResolvedValueOnce({
+        data: { payload: [item] },
+      });
+      await wrapper
+        .find(
+          '[data-testid="calculos-do-cliente"] [data-testid="aviso-falha-tentar"]'
+        )
+        .trigger('click');
+      await flushPromises();
+      expect(
+        wrapper.findAll('[data-testid="calculos-do-cliente-item"]')
+      ).toHaveLength(1);
+    });
+  });
+
+  // CL-04 + CL-12: de Cálculos volta à conversa do lead, ao Dossiê e à Linha da Vida.
+  describe('caminhos a partir do lead (CL-04, CL-12)', () => {
+    const abrirLead = async data => {
+      LeadsAPI.show.mockResolvedValue({ data });
+      routeParams.leadId = String(data.id);
+      const wrapper = mount(Calculos, mountOptions);
+      await flushPromises();
+      return wrapper;
+    };
+
+    it('"Voltar ao lead" abre a conversa do lead', async () => {
+      abrirNoFunil.mockClear();
+      const wrapper = await abrirLead({
+        id: 42,
+        name: 'L',
+        conversation_id: 900,
+      });
+      await wrapper
+        .find('[data-testid="calculos-voltar-lead"]')
+        .trigger('click');
+      expect(abrirNoFunil).toHaveBeenCalledWith({
+        lead_id: 42,
+        conversation_id: 900,
+      });
+    });
+
+    it('tem Dossiê e Linha da Vida, e o cálculo rápido diz que larga o cliente', async () => {
+      const wrapper = await abrirLead({ id: 42, name: 'L', contact_id: 7 });
+      // só confere o destino: a tela continua montada para o segundo clique
+      push.mockImplementation(() => {});
+      await wrapper.find('[data-testid="calculos-dossie"]').trigger('click');
+      expect(push).toHaveBeenCalledWith({
+        name: 'ramon_lead_dossie',
+        params: { leadId: 42 },
+      });
+      await wrapper
+        .find('[data-testid="calculos-linha-da-vida"]')
+        .trigger('click');
+      expect(push).toHaveBeenCalledWith({
+        name: 'ramon_linha_da_vida',
+        params: { contactId: 7 },
+      });
+      expect(
+        wrapper.find('[data-testid="calculos-novo-calculo"]').text()
+      ).toContain('RAMON.CALCULOS.CALCULO_RAPIDO_SEM_CLIENTE');
+    });
+
+    it('sem contato, não mostra a Linha da Vida', async () => {
+      const wrapper = await abrirLead({ id: 42, name: 'L' });
+      expect(
+        wrapper.find('[data-testid="calculos-linha-da-vida"]').exists()
+      ).toBe(false);
+    });
   });
 });

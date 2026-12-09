@@ -54,6 +54,15 @@ RSpec.describe 'Calculos API', type: :request do
       get url, params: { q: '529.982.247-25' }, headers: agent.create_new_auth_token, as: :json
       expect(response.parsed_body['payload'].length).to eq(2)
     end
+
+    # "Cálculos deste cliente" na tela do lead (CL-02): só os cálculos daquele caso.
+    it 'filtra pelo lead' do
+      deste = cria_calculo
+      Calculo.create!(account: account, lead: create(:lead, account: account), user: agent, tipo: 'painel', snapshot: {})
+
+      get url, params: { lead_id: lead.id }, headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload'].map { |c| c['id'] }).to eq([deste.id])
+    end
   end
 
   describe 'POST /calculos/:id/reabrir' do

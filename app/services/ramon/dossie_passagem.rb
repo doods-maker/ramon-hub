@@ -11,6 +11,12 @@ class Ramon::DossiePassagem
     "#{ENV.fetch('FRONTEND_URL', '')}/app/accounts/#{lead.account_id}/ramon/lead/#{lead.id}/dossie"
   end
 
+  # Pasta do cliente no Drive (onde fica o contrato assinado); também na lista da Validação de apto.
+  def self.drive_url(lead)
+    pasta = lead.custom_attributes&.dig('drive', 'pasta_id')
+    "https://drive.google.com/drive/folders/#{pasta}" if pasta.present?
+  end
+
   # Ata é markdown do LLM (## Participantes / ## Resumo / ...): fica o parágrafo
   # do Resumo, sem marcação; ata fora do formato vira o começo do texto todo.
   def self.ata_resumo(ata)
@@ -73,10 +79,7 @@ class Ramon::DossiePassagem
     (@attrs[chave] || {}).slice(*campos).compact.presence
   end
 
-  def drive_url
-    pasta = @attrs.dig('drive', 'pasta_id')
-    "https://drive.google.com/drive/folders/#{pasta}" if pasta.present?
-  end
+  def drive_url = self.class.drive_url(@lead)
 
   def cnis
     resumo = @lead.cnis_resumo

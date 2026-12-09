@@ -4,8 +4,10 @@
 # sabe do lead — pessoa, atribuição, triagem, tese/honorário/objeções, timeline
 # e pendências — pro closer ler antes/durante a reunião de fechamento.
 class Ramon::DossieService
-  def initialize(lead:)
+  # user = quem pede (só decide se ele pode validar o apto); sem ele, ninguém valida.
+  def initialize(lead:, user: nil)
     @lead = lead
+    @user = user
     @contact = lead.contact
     @thesis = lead.thesis
   end
@@ -23,6 +25,7 @@ class Ramon::DossieService
       docs: docs_block,
       calculos: calculos_block,
       reunioes: reunioes_block,
+      apto: apto_block,
       timeline: timeline_block,
       pendencias: { tasks: open_tasks, docs_missing: docs_missing }
     }
@@ -141,6 +144,12 @@ class Ramon::DossieService
     @lead.calculos.reorder(created_at: :desc).limit(5).map do |c|
       { id: c.id, tipo: c.tipo, segurado_nome: c.segurado_nome, created_at: c.created_at }
     end
+  end
+
+  # Contrato apto (CL-10): o Dossiê valida e devolve com a mesma peça do painel do lead (LeadApto.vue).
+  def apto_block
+    Ramon::ContratoApto.dados(@lead).merge(id: @lead.id, closer_id: @lead.closer_id,
+                                           apto_pode_validar: Ramon::ContratoApto.pode_validar?(@lead, @user))
   end
 
   def reunioes_block

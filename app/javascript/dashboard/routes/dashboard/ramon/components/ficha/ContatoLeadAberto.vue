@@ -1,6 +1,6 @@
 <script setup>
 // Topo da ficha do contato (FORK ramon): os leads abertos da pessoa, com
-// "Etapa · Tese · Responsável" e os atalhos para a conversa e o dossiê.
+// "Etapa · Tese · Responsável" e os atalhos para a conversa, o dossiê e a Linha da Vida.
 // Dados do /linha_da_vida; sem lead aberto (ou se falhar), o bloco não aparece.
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -89,5 +89,22 @@ const conversaUrl = lead =>
         </router-link>
       </div>
     </div>
+    <!-- CL-12: a Linha da Vida da pessoa (todos os casos e os marcos) -->
+    <router-link
+      v-slot="{ navigate }"
+      custom
+      :to="{ name: 'ramon_linha_da_vida', params: { contactId } }"
+    >
+      <Button
+        data-testid="contato-linha-da-vida"
+        class="self-start"
+        link
+        xs
+        slate
+        icon="i-lucide-history"
+        :label="$t('RAMON.LINHA_DA_VIDA.OPEN')"
+        @click="navigate"
+      />
+    </router-link>
   </section>
 </template>

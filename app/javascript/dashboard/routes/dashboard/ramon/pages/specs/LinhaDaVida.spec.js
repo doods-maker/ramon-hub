@@ -99,4 +99,55 @@ describe('LinhaDaVida.vue', () => {
         .text()
     ).toBe('RAMON.KANBAN.CARD.PRESCRIPTION_LOST');
   });
+
+  // CL-12: as telas da pessoa apontam umas para as outras.
+  describe('caminhos da pessoa (CL-12)', () => {
+    const montarComLinks = async () => {
+      route.params = { accountId: '1', contactId: '9' };
+      LinhaDaVidaAPI.show.mockResolvedValue({
+        data: {
+          contact: { id: 9, name: 'João' },
+          marcos: [],
+          leads: [
+            { id: 5, name: 'João — aberto', is_won: false, is_lost: false },
+          ],
+        },
+      });
+      const wrapper = mount(LinhaDaVida, {
+        global: {
+          mocks: { $t: key => key },
+          stubs: {
+            RouterLink: {
+              props: ['to'],
+              template:
+                '<span :data-to="JSON.stringify(to)"><slot :navigate="() => {}" /></span>',
+            },
+          },
+        },
+      });
+      await flushPromises();
+      return wrapper;
+    };
+    const destino = (wrapper, testid) =>
+      JSON.parse(
+        wrapper.find(`[data-testid="${testid}"]`).element.parentElement.dataset
+          .to
+      );
+
+    it('sem nascimento, o aviso leva a editar o contato', async () => {
+      const wrapper = await montarComLinks();
+      expect(destino(wrapper, 'lifeline-editar-contato')).toEqual({
+        name: 'contacts_edit',
+        params: { contactId: 9 },
+      });
+    });
+
+    it('cada caso aberto leva aos Cálculos dele', async () => {
+      const wrapper = await montarComLinks();
+      expect(destino(wrapper, 'lifeline-calculos-link')).toEqual({
+        name: 'ramon_calculos_lead',
+        params: { leadId: 5 },
+      });
+    });
+  });
 });

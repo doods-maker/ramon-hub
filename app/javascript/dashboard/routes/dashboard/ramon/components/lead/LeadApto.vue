@@ -5,7 +5,9 @@
 // ZapSign; sem ela o caso espera o advogado e a tela avisa). O Closer do lead reenvia o devolvido;
 // o admin designa o advogado do lead (tese sem advogado fixo, ex.: IR). Quem
 // pode cada ação o backend confere (apto_pode_validar vem do servidor).
-import { computed, ref } from 'vue';
+// Também no Dossiê (CL-10): `atualizado` devolve o lead com a situação nova,
+// para quem não lê o lead da store (o painel lê e ignora).
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
@@ -13,6 +15,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import { CAMPO, ROTULO, SECAO, TEXTAREA } from '../../helpers/ui';
 
 const props = defineProps({ lead: { type: Object, required: true } });
+const emit = defineEmits(['atualizado']);
 
 const store = useStore();
 const { t } = useI18n();
@@ -37,7 +40,12 @@ const prazo = computed(() =>
 const agir = async (acao, extra = {}) => {
   saving.value = true;
   try {
-    await store.dispatch('leads/apto', { id: props.lead.id, acao, ...extra });
+    const lead = await store.dispatch('leads/apto', {
+      id: props.lead.id,
+      acao,
+      ...extra,
+    });
+    emit('atualizado', lead);
     devolvendo.value = false;
     motivo.value = '';
   } catch (e) {
@@ -46,6 +54,11 @@ const agir = async (acao, extra = {}) => {
     saving.value = false;
   }
 };
+
+// o select de designar precisa da equipe (o Dossiê não carrega antes)
+onMounted(() => {
+  if (admin.value && !agentes.value.length) store.dispatch('agents/get');
+});
 
 // vazio = volta para os advogados da tese
 const designar = event => {
