@@ -1,14 +1,14 @@
 <script setup>
-// "Vincular a cliente" (histórico da tela Cálculos): acha a pessoa (mesma
-// busca de contato da tela), escolhe o caso dela e leva o CNIS do cálculo pra
-// lá. Caso que já tem OUTRO CNIS só é sobrescrito depois de confirmar.
+// "Vincular a cliente" (histórico da tela Cálculos): acha a pessoa (busca
+// compartilhada, useBuscaPessoa), escolhe o caso dela e leva o CNIS do
+// cálculo pra lá. Caso que já tem OUTRO CNIS só é sobrescrito depois de confirmar.
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onKeyStroke } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
-import ContactAPI from 'dashboard/api/contacts';
 import LeadsAPI from 'dashboard/api/leads';
 import CalculosAPI from 'dashboard/api/calculos';
+import { useBuscaPessoa } from '../composables/useBuscaPessoa';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
   CAMPO,
@@ -27,36 +27,23 @@ const emit = defineEmits(['cancel', 'vinculado']);
 
 const { t } = useI18n();
 
-const termo = ref('');
-const pessoas = ref([]);
+const {
+  query: termo,
+  results: pessoas,
+  searching,
+  searchError,
+  retrySearch,
+} = useBuscaPessoa();
 const pessoa = ref(null);
 const casos = ref([]);
 const ocupado = ref(false);
 // caso escolhido que já tem outro CNIS: espera o "Substituir".
 const conflito = ref(null);
-let timer = null;
 
-watch(termo, valor => {
-  clearTimeout(timer);
+// Nova busca larga a pessoa escolhida antes.
+watch(termo, () => {
   pessoa.value = null;
   casos.value = [];
-  if (valor.trim().length < 2) {
-    pessoas.value = [];
-    return;
-  }
-  timer = setTimeout(async () => {
-    try {
-      const { data } = await ContactAPI.search(
-        encodeURIComponent(valor.trim()),
-        1,
-        'name',
-        ''
-      );
-      pessoas.value = data.payload || [];
-    } catch {
-      pessoas.value = [];
-    }
-  }, 300);
 });
 
 const escolherPessoa = async contato => {
@@ -137,8 +124,27 @@ onKeyStroke('Escape', () => emit('cancel'));
           :class="CAMPO"
           :placeholder="$t('RAMON.CALCULOS.SEARCH_PLACEHOLDER')"
         />
+        <p v-if="searching" class="mt-2 mb-0 text-sm text-n-slate-10">
+          {{ $t('RAMON.CALCULOS.SEARCHING') }}
+        </p>
+        <div
+          v-else-if="searchError"
+          class="flex items-center gap-2 mt-2"
+          data-testid="pessoa-search-error"
+        >
+          <p class="mb-0 text-sm text-n-ruby-11">
+            {{ $t('RAMON.CALCULOS.SEARCH_ERROR') }}
+          </p>
+          <Button
+            data-testid="pessoa-search-retry"
+            link
+            xs
+            :label="$t('RAMON.LEAD_PANEL.RETRY')"
+            @click="retrySearch"
+          />
+        </div>
         <ul
-          v-if="!pessoa && pessoas.length"
+          v-else-if="!pessoa && pessoas.length"
           class="flex flex-col mt-2 list-none reset-base ms-0"
         >
           <li v-for="c in pessoas" :key="c.id">

@@ -610,6 +610,7 @@ const abrirNoFunil = () => {
                   :to="{
                     name: 'ramon_calculos_lead',
                     params: { leadId: pessoa.lead_id },
+                    query: { calculo: calculo.id },
                   }"
                 >
                   <button

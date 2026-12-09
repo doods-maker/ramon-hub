@@ -25,10 +25,13 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
   # hora de recalcular, então restaurar só no browser não bastaria. Cálculo
   # rápido volta SEMPRE no rascunho de quem está abrindo (o rascunho de origem
   # pode ser de outra pessoa). De lead real, destino=rascunho copia pro meu
-  # rascunho e deixa o lead intacto; sem destino, restaura no próprio lead (a
-  # tela pergunta antes quando isso troca um CNIS diferente).
+  # rascunho e deixa o lead intacto; sem destino, restaura no próprio lead. Se
+  # isso grava um CNIS que o lead não tem hoje (diferente ou nenhum), só com
+  # substituir=true (409 = a tela pergunta).
   def reabrir
     authorize(@calculo.lead, :update?) # o CNIS do lead volta pra tela (ou é sobrescrito nele)
+    return render json: conflito_reabrir_json, status: :conflict if conflito_no_reabrir?
+
     destino = abrir_no_rascunho? ? rascunho_com_tese : @calculo.lead
     destino.update!(cnis: @calculo.cnis_snapshot) if @calculo.cnis_snapshot.present?
     render json: reaberto(destino)
@@ -75,8 +78,25 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
     @calculo.update!(lead: alvo, segurado_nome: @calculo.segurado_nome.presence || alvo.contact&.name)
   end
 
+  def conflito_no_reabrir?
+    return false if abrir_no_rascunho? || substituir?
+
+    @calculo.cnis_snapshot.present? && @calculo.lead.cnis != @calculo.cnis_snapshot
+  end
+
+  # lead_tem_cnis escolhe a pergunta da tela: "Substituir o CNIS atual…" ou
+  # "Colocar neste lead o CNIS…".
+  def conflito_reabrir_json
+    tem = @calculo.lead.cnis.present?
+    { error: tem ? 'LEAD_TEM_CNIS' : 'LEAD_SEM_CNIS', lead_tem_cnis: tem, created_at: @calculo.created_at.iso8601 }
+  end
+
   def conflito?(alvo)
-    !ActiveModel::Type::Boolean.new.cast(params[:substituir]) && cnis_diferente?(alvo, @calculo)
+    !substituir? && cnis_diferente?(alvo, @calculo)
+  end
+
+  def substituir?
+    ActiveModel::Type::Boolean.new.cast(params[:substituir])
   end
 
   def cnis_diferente?(lead, calculo)
