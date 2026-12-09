@@ -18,7 +18,13 @@ const montar = () =>
   mount(WorldRail, {
     global: {
       stubs: {
-        SidebarProfileMenu: { template: '<div data-testid="perfil" />' },
+        // o stub emite como o menu de verdade: um stub mudo escondia que o
+        // trilho não escutava "Atalhos de teclado" (GL-01)
+        SidebarProfileMenu: {
+          emits: ['openKeyShortcutModal'],
+          template:
+            '<button data-testid="perfil" @click="$emit(`openKeyShortcutModal`)" />',
+        },
         SinoNotificacoes: { template: '<button data-testid="sino" />' },
         'router-link': {
           props: ['to'],
@@ -37,6 +43,12 @@ describe('WorldRail.vue', () => {
     expect(html.indexOf('data-testid="sino"')).toBeLessThan(
       html.indexOf('data-testid="perfil"')
     );
+  });
+
+  it('"Atalhos de teclado" do avatar sobe para quem abre a lista de atalhos', async () => {
+    const wrapper = montar();
+    await wrapper.find('[data-testid="perfil"]').trigger('click');
+    expect(wrapper.emitted('openKeyShortcutModal')).toHaveLength(1);
   });
 
   it('mundo ativo: fundo selecionado e ícone forte, sem iris, com aria-current', () => {

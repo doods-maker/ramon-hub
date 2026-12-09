@@ -11,6 +11,7 @@ import { useGoToCommandHotKeys } from 'dashboard/composables/commands/useGoToCom
 import { useBulkActionsHotKeys } from 'dashboard/composables/commands/useBulkActionsHotKeys';
 import { useConversationHotKeys } from 'dashboard/composables/commands/useConversationHotKeys';
 import { useRamonLeadHotKeys } from 'dashboard/composables/commands/useRamonLeadHotKeys';
+import { useIntranetHotKeys } from 'dashboard/composables/commands/useIntranetHotKeys';
 import wootConstants from 'dashboard/constants/globals';
 import {
   GENERAL_EVENTS,
@@ -41,7 +42,9 @@ const { inboxHotKeys } = useInboxHotKeys();
 const { goToCommandHotKeys } = useGoToCommandHotKeys();
 const { bulkActionsHotKeys } = useBulkActionsHotKeys();
 const { conversationHotKeys } = useConversationHotKeys();
-const { ramonLeadHotKeys, ensureLeadsLoaded } = useRamonLeadHotKeys();
+const { ramonLeadHotKeys, ensureLeadsLoaded, buscarLeads } =
+  useRamonLeadHotKeys();
+const { intranetHotKeys } = useIntranetHotKeys();
 
 const SNOOZE_PARENT_IDS = [
   'snooze_conversation',
@@ -67,6 +70,7 @@ const hotKeys = computed(() => {
   const allActions = [
     ...dynamicSnoozeActions.value,
     ...inboxHotKeys.value,
+    ...intranetHotKeys.value,
     ...goToCommandHotKeys.value,
     ...goToAppearanceHotKeys.value,
     ...bulkActionsHotKeys.value,
@@ -132,6 +136,7 @@ const buildDynamicSnoozeActions = (search, parentId) => {
 const resetSnoozeState = () => {
   currentCommandRoot.value = null;
   dynamicSnoozeActions.value = [];
+  buscarLeads('');
 };
 
 const patchNinjaKeysOpenClose = el => {
@@ -188,6 +193,10 @@ const onCommandBarChange = item => {
     }
   }
 
+  // FU-07: busca de lead no servidor só na raiz (dentro das ações de um lead,
+  // trocar a lista tiraria o próprio lead do palette).
+  if (!currentCommandRoot.value) buscarLeads(normalizedSearch);
+
   if (
     !normalizedSearch ||
     !SNOOZE_PARENT_IDS.includes(currentCommandRoot.value || '')
@@ -235,25 +244,30 @@ onMounted(() => {
 </template>
 
 <style lang="scss">
-// FORK-PONTO: paleta branco e preto + azul no command bar (redesign 03/10/2026)
+// FORK-PONTO: paleta nos tokens do hub (GL-04 / Astryx 7.7): Geist, janela um
+// degrau acima do fundo (#fff / #222), selecionado = fundo neutro sem filete
+// azul; os tokens já trocam com o tema, então não há bloco claro/escuro.
 ninja-keys {
-  --ninja-accent-color: #2563eb;
-  --ninja-font-family: 'Inter';
+  --ninja-font-family: 'Geist', sans-serif;
+  --ninja-accent-color: rgb(var(--blue-9));
+  --ninja-modal-background: rgb(var(--solid-2));
+  --ninja-footer-background: rgb(var(--solid-2));
+  --ninja-secondary-background-color: rgb(var(--border-weak));
+  --ninja-selected-background: rgba(var(--alpha-2));
+  --ninja-text-color: rgb(var(--slate-12));
+  --ninja-selected-text-color: rgb(var(--slate-12));
+  --ninja-secondary-text-color: rgb(var(--slate-11));
+  --ninja-group-text-color: rgb(var(--slate-11));
+  --ninja-icon-color: rgb(var(--slate-11));
+  --ninja-placeholder-color: rgb(var(--slate-11));
   z-index: 9999;
 }
 
-// Wrapped with body.dark to avoid overriding the default theme
-// If OS is in dark theme and app is in light mode, It will prevent showing dark theme in command bar
-body.dark {
-  ninja-keys {
-    --ninja-overflow-background: rgba(0, 0, 0, 0.6);
-    --ninja-modal-background: #0e0e0e;
-    --ninja-secondary-background-color: #161616;
-    --ninja-selected-background: #1c1c1c;
-    --ninja-footer-background: #0a0a0a;
-    --ninja-text-color: #ededed;
-    --ninja-icon-color: #60a5fa;
-    --ninja-secondary-text-color: #a1a1a1;
-  }
+ninja-keys::part(ninja-selected) {
+  border-left-color: transparent;
+}
+
+body.dark ninja-keys {
+  --ninja-overflow-background: rgba(0, 0, 0, 0.6);
 }
 </style>

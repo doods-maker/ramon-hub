@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RamonRelatoriosAPI from 'dashboard/api/ramonRelatorios';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -58,6 +58,12 @@ const onIframeErro = () => {
 };
 
 onMounted(fetchEmbed);
+// RS-19: Tráfego e Relatórios usam esta tela; indo direto de uma para a outra
+// (Ctrl+K, URL, voltar) o Vue a reaproveita e o onMounted não roda de novo.
+watch(
+  () => props.painel,
+  () => fetchEmbed()
+);
 onUnmounted(() => clearTimeout(renovacao));
 </script>
 

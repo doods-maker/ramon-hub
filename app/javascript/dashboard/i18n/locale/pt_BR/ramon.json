@@ -399,6 +399,7 @@
     },
     "CMDK": {
       "SECTION": "Leads",
+      "TELAS": "Telas da Intranet",
       "MOVE": "Mover para etapa… (M)",
       "MOVE_ERROR": "Não foi possível mover o lead — tente de novo",
       "TASK": "Criar tarefa de follow-up… (T)",
@@ -514,6 +515,15 @@
       "APPLY_ERROR": "Não foi possível aplicar a sugestão — tente de novo",
       "LOAD_ERROR": "Não foi possível carregar as sugestões do copiloto",
       "RETRY": "Tentar de novo"
+    },
+    "BI_ESCRITORIO": {
+      "TITULO": "BI do escritório",
+      "ENVIAR": "Enviar versão nova",
+      "ENVIANDO": "Enviando...",
+      "VAZIO": "Nenhuma versão enviada ainda. Envie o arquivo HTML do BI.",
+      "ENVIADO_EM": "Atualizado em {data} por {nome}",
+      "ERRO_TIPO": "Envie um arquivo .html.",
+      "ERRO_ENVIO": "Não foi possível enviar o arquivo. Tente de novo."
     },
     "RELATORIOS": {
       "TITLE": "Relatórios",
@@ -3364,6 +3374,7 @@
       "POS_VENDA": "Pós-venda",
       "TV": "Placar da TV",
       "RELATORIOS": "Relatórios",
+      "BI_ESCRITORIO": "BI do escritório",
       "EXTRATO": "Extrato da variável",
       "PAINEL_TIME": "Painel do time",
       "REGISTRO_ACOES": "Registro de ações",

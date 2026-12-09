@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { brlCompact } from 'dashboard/routes/dashboard/ramon/helpers/currency';
+import LeadsAPI from 'dashboard/api/leads';
 
 vi.mock('dashboard/composables/store');
+vi.mock('dashboard/api/leads', () => ({ default: { get: vi.fn() } }));
 vi.mock('vue-i18n');
 vi.mock('vue-router');
 vi.mock('dashboard/composables');
@@ -112,6 +114,78 @@ describe('useRamonLeadHotKeys', () => {
     });
     expect(store.dispatch).toHaveBeenCalledWith('leads/select', 10);
     expect(result).toEqual({ keepOpen: true });
+  });
+
+  describe('busca no servidor (FU-07)', () => {
+    const DO_SERVIDOR = [
+      { id: 90, name: 'Zélia Fictícia', stage_name: 'Ganhamos', value: 10 },
+    ];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      LeadsAPI.get.mockResolvedValue({ data: { payload: DO_SERVIDOR } });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('com menos de 3 letras não chama o servidor', async () => {
+      const { buscarLeads } = setup();
+      buscarLeads('ze');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(LeadsAPI.get).not.toHaveBeenCalled();
+    });
+
+    it('espera a digitação parar e busca em todos os leads, inclusive fechados', async () => {
+      const { buscarLeads, ramonLeadHotKeys } = setup();
+      buscarLeads('zé');
+      buscarLeads('zél');
+      buscarLeads('zéli');
+      await vi.advanceTimersByTimeAsync(299);
+      expect(LeadsAPI.get).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(LeadsAPI.get).toHaveBeenCalledTimes(1);
+      expect(LeadsAPI.get).toHaveBeenCalledWith(
+        { q: 'zéli', closed_all: true },
+        { signal: expect.any(AbortSignal) }
+      );
+      const ids = rootItems(ramonLeadHotKeys.value).map(a => a.id);
+      expect(ids).toEqual(['ramon_lead_90']);
+      // o ninja-keys filtra pelo título/keywords: o termo vai junto para o
+      // lead achado pelo telefone ou pelo nome do contato não sumir
+      expect(ramonLeadHotKeys.value[0].keywords).toContain('zéli');
+    });
+
+    it('cancela a busca anterior quando chega uma nova', async () => {
+      const { buscarLeads } = setup();
+      LeadsAPI.get.mockReturnValueOnce(new Promise(() => {}));
+      buscarLeads('ana');
+      await vi.advanceTimersByTimeAsync(300);
+      const [, { signal }] = LeadsAPI.get.mock.calls[0];
+      buscarLeads('anas');
+      await vi.advanceTimersByTimeAsync(300);
+      expect(signal.aborted).toBe(true);
+      expect(LeadsAPI.get).toHaveBeenCalledTimes(2);
+    });
+
+    it('apagar a busca volta para a lista inicial', async () => {
+      const { buscarLeads, ramonLeadHotKeys } = setup();
+      buscarLeads('zéli');
+      await vi.advanceTimersByTimeAsync(300);
+      buscarLeads('');
+      const ids = rootItems(ramonLeadHotKeys.value).map(a => a.id);
+      expect(ids).toEqual(['ramon_lead_12', 'ramon_lead_11', 'ramon_lead_10']);
+    });
+
+    it('abrir um lead achado no servidor passa pela regra do quadro antes de selecionar', async () => {
+      const { buscarLeads, ramonLeadHotKeys } = setup();
+      buscarLeads('zéli');
+      await vi.advanceTimersByTimeAsync(300);
+      ramonLeadHotKeys.value[0].handler();
+      expect(store.dispatch).toHaveBeenCalledWith(
+        'leads/hydrateSelected',
+        expect.objectContaining({ id: 90 })
+      );
+      expect(store.dispatch).toHaveBeenCalledWith('leads/select', 90);
+    });
   });
 
   it('exposes move/task/dossie/simulate as children of the lead', () => {
