@@ -1,9 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
-import { useAccount } from 'dashboard/composables/useAccount';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import RamonPosVendaAPI from 'dashboard/api/ramonPosVenda';
@@ -26,8 +25,6 @@ defineOptions({ name: 'RamonPosVenda' });
 
 const { t } = useI18n();
 const store = useStore();
-const router = useRouter();
-const { accountScopedRoute } = useAccount();
 
 const data = ref(null);
 const loading = ref(false);
@@ -60,18 +57,9 @@ const concluidosTotal = computed(
 // Mesma frase de prescrição do painel do lead (helpers/prescription).
 const prescricao = item => prescriptionChip(t, prescriptionInfo(item));
 
-// Padrão das outras páginas: abre o Funil e seleciona o lead (drawer).
-const openLead = id => {
-  router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/select', id);
-};
-
-// Abrir conversa (padrão do fork: funil + dock). Só abre, nunca alterna: o
-// dock pode ter ficado aberto nesta conversa (HJ-02).
-const openConversation = conversationId => {
-  router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/openDock', conversationId);
-};
+// Padrão das outras páginas: abre o Funil com a ficha do lead ou a conversa no dock.
+const { abrirLead: openLead, abrirConversa: openConversation } =
+  useAbrirNoFunil();
 
 // "Cobrar pendentes" — o mesmo do painel do lead (DocChecklist): monta o
 // rascunho e marca os pendentes como solicitados. Com conversa, o texto cai no

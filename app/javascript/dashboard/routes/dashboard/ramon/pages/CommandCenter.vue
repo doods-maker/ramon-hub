@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -243,10 +244,7 @@ const jumpTo = index => {
 
 // ---- Ações ----------------------------------------------------------------
 // Clique num lead → abre o Funil e seleciona o lead (drawer).
-const openLead = id => {
-  router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/select', id);
-};
+const { abrirLead: openLead, abrirConversa } = useAbrirNoFunil();
 
 // Clique numa etapa do funil → Funil só com essa etapa: zera o filtro salvo,
 // como o KPI (o setFilters já busca).
@@ -271,9 +269,7 @@ const openAgenda = () => router.push(accountScopedRoute('ramon_agenda'));
 const openConversation = item => {
   if (!item) return;
   if (item.conversation_id) {
-    router.push(accountScopedRoute('ramon_funil'));
-    // Só abre: o dock pode ter ficado aberto nesta conversa (HJ-02).
-    store.dispatch('leads/openDock', item.conversation_id);
+    abrirConversa(item.conversation_id);
   } else {
     openLead(item.lead_id);
   }
