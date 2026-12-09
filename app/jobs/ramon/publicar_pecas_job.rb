@@ -50,12 +50,21 @@ class Ramon::PublicarPecasJob < ApplicationJob
   end
 
   def pos_publicacao(peca)
-    Ramon::PublicarFacebookJob.perform_later(peca.id) if (peca.mae || peca).tambem_facebook && Ramon::FacebookPublisher.conectado?
+    disparar_facebook(peca)
     return if peca.story? # story: sem Drive, sem fluxo, sem aviso
 
     Ramon::ConteudoDriveJob.perform_later(peca.id)
     Ramon::Fluxos::Disparo.externo('peca_publicada', peca) # N1 = B: só os fluxos comuns
     avisar("Publicado no Instagram: #{peca.gancho}", peca.permalink || 'link indisponível — ver no app')
+  end
+
+  # Facebook nunca atrapalha o pós-publicação do Instagram.
+  def disparar_facebook(peca)
+    return unless (peca.mae || peca).tambem_facebook && Ramon::FacebookPublisher.conectado?
+
+    Ramon::PublicarFacebookJob.perform_later(peca.id)
+  rescue StandardError => e
+    Rails.logger.warn("PublicarPecasJob: Facebook não enfileirou para peça #{peca.id}: #{e.message}")
   end
 
   # Algo falhou DEPOIS do id gravado (permalink, callback, fila): update_columns pula callbacks.

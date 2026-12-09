@@ -85,6 +85,13 @@ RSpec.describe Ramon::PublicarPecasJob do
       expect { described_class.perform_now }.not_to have_enqueued_job(Ramon::PublicarFacebookJob)
     end
 
+    it 'Facebook levantando erro não trava o pós-publicação do Instagram' do
+      allow(Ramon::FacebookPublisher).to receive(:conectado?).and_raise(StandardError, 'x')
+      peca
+      expect { described_class.perform_now }.to have_enqueued_job(Ramon::ConteudoDriveJob).with(peca.id)
+      expect(peca.reload.status).to eq 'publicado'
+    end
+
     it 'story segue a caixinha da mãe' do
       mae = create(:peca, status: 'publicado', tambem_facebook: false)
       create(:peca, :story, mae: mae, status: 'agendado', agendado_para: 1.minute.ago)
