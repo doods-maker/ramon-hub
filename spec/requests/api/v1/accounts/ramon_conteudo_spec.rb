@@ -345,6 +345,7 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
     let(:h) { admin.create_new_auth_token }
 
     it 'detalhe traz facebook ativo, desconectado e sem status', :aggregate_failures do
+      allow(Ramon::FacebookPublisher).to receive(:conectado?).and_return(false)
       get "#{base}/#{peca.id}", headers: h
       expect(response.parsed_body['facebook']).to include('ativo' => true, 'conectado' => false, 'status' => nil)
     end

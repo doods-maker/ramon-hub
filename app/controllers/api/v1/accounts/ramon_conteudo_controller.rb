@@ -111,15 +111,6 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
     end
   end
 
-  private
-
-  # última barreira contra post duplicado: se a Meta já devolveu id, nunca republicar
-  def recusar_se_no_ar
-    return if @peca.ig_media_id.blank?
-
-    render json: { error: 'Esta peça já foi ao ar — confira no Instagram.' }, status: :conflict
-  end
-
   # Caixinha "Publicar também no Facebook": só muda enquanto o post não saiu nem está saindo.
   def facebook
     destino = @peca.facebook
@@ -139,6 +130,15 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
 
     Ramon::PublicarFacebookJob.perform_later(@peca.id, tentar: true)
     render json: detalhe(@peca)
+  end
+
+  private
+
+  # última barreira contra post duplicado: se a Meta já devolveu id, nunca republicar
+  def recusar_se_no_ar
+    return if @peca.ig_media_id.blank?
+
+    render json: { error: 'Esta peça já foi ao ar — confira no Instagram.' }, status: :conflict
   end
 
   # Falha ambígua (pode ter ido ao ar): só segue com o "conferi no Instagram" marcado.
