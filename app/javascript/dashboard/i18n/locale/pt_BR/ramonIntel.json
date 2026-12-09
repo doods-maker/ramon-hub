@@ -13,6 +13,9 @@
       "LINK_AVISO": "Vai ler esta página e as páginas ligadas a ela no mesmo site — o link da página inicial pode trazer o site inteiro. Para um texto só, use Colar texto."
     },
     "FAQ": {
+      "BUSCA_VAZIA": "Nenhuma FAQ para essa busca",
+      "BUSCA_VAZIA_TEXTO": "Nenhuma FAQ aprovada bate com a busca ou a tese escolhida.",
+      "LIMPAR_FILTROS": "Limpar filtros",
       "TESE_LABEL": "Tese",
       "TODAS_TESES": "Todas as teses",
       "SEM_TESE": "Sem tese",

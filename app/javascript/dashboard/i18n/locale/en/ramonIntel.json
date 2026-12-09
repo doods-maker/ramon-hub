@@ -13,6 +13,9 @@
       "LINK_AVISO": "It reads this page and the pages linked from it on the same site — a home page link can pull the whole site. For a single text, use Paste text."
     },
     "FAQ": {
+      "BUSCA_VAZIA": "No FAQ for this search",
+      "BUSCA_VAZIA_TEXTO": "No approved FAQ matches the search or the chosen thesis.",
+      "LIMPAR_FILTROS": "Clear filters",
       "TESE_LABEL": "Thesis",
       "TODAS_TESES": "All theses",
       "SEM_TESE": "No thesis",

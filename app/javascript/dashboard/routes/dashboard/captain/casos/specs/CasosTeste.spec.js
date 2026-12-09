@@ -1,17 +1,24 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import IaCasosAPI from 'dashboard/api/captain/iaCasos';
 import CaptainFerramentasAPI from 'dashboard/api/captain/ferramentas';
+import { useAlert } from 'dashboard/composables';
 import CasosTeste from '../CasosTeste.vue';
+import CasoForm from '../CasoForm.vue';
 
-vi.mock('vue-router', () => ({
-  useRoute: () => ({ params: { accountId: '1', assistantId: '1' } }),
-}));
+// rota reativa: dá para trocar de assistente no meio do teste
+const rota = vi.hoisted(() => ({ atual: null }));
+vi.mock('vue-router', async () => {
+  const { reactive } = await import('vue');
+  rota.atual = reactive({ params: { accountId: '1', assistantId: '1' } });
+  return { useRoute: () => rota.atual };
+});
 vi.mock('dashboard/components-next/captain/PageLayout.vue', () => ({
   default: {
     template:
       '<div><slot name="search" /><slot name="subHeader" /><slot name="body" /></div>',
   },
 }));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('../AbasTestar.vue', () => ({ default: { template: '<nav />' } }));
 vi.mock('dashboard/api/captain/ferramentas', () => ({
   default: { get: vi.fn() },
@@ -94,6 +101,10 @@ const montar = async () => {
 };
 
 describe('Casos de teste da IA', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    rota.atual.params.assistantId = '1';
+  });
   beforeEach(() => {
     vi.useRealTimers();
     CaptainFerramentasAPI.get.mockResolvedValue({
@@ -203,6 +214,139 @@ describe('Casos de teste da IA', () => {
     await flushPromises();
     expect(IaCasosAPI.rodada).toHaveBeenCalledWith(1, 10);
     wrapper.unmount();
+  });
+
+  it('rede cai no meio da rodada: avisa que perdeu o contato e segue tentando (IA-18)', async () => {
+    vi.useFakeTimers();
+    const rodando = {
+      ...RODADA,
+      id: 10,
+      status: 'rodando',
+      resultados: RODADA.resultados.slice(0, 1),
+      comparacao: null,
+    };
+    IaCasosAPI.rodar.mockResolvedValue({
+      data: { ...rodando, resultados: undefined },
+    });
+    const wrapper = await montar();
+    IaCasosAPI.rodada.mockResolvedValue({ data: rodando });
+    await wrapper.find('[data-testid="casos-rodar"]').trigger('click');
+    await wrapper
+      .find('[data-testid="casos-confirmar-rodar"]')
+      .trigger('click');
+    await flushPromises();
+
+    IaCasosAPI.rodada.mockRejectedValueOnce(new Error('rede'));
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="casos-sem-contato"]').exists()).toBe(
+      true
+    );
+
+    IaCasosAPI.rodada.mockClear();
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+    expect(IaCasosAPI.rodada).toHaveBeenCalledWith(1, 10);
+    expect(wrapper.find('[data-testid="casos-sem-contato"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="casos-progresso"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  const RODANDO = {
+    ...RODADA,
+    id: 10,
+    status: 'rodando',
+    resultados: RODADA.resultados.slice(0, 1),
+    comparacao: null,
+  };
+  // monta já acompanhando a rodada 10 (polling a cada 3 s)
+  const montarRodando = async () => {
+    vi.useFakeTimers();
+    IaCasosAPI.rodadas.mockResolvedValue({
+      data: { payload: [{ ...RODANDO, resultados: undefined }] },
+    });
+    IaCasosAPI.rodada.mockResolvedValue({ data: RODANDO });
+    const wrapper = await montar();
+    IaCasosAPI.rodada.mockClear();
+    return wrapper;
+  };
+  const passar = async (ms = 3000) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await flushPromises();
+  };
+  const semContato = w => w.find('[data-testid="casos-sem-contato"]').exists();
+  const perdida = w => w.find('[data-testid="casos-rodada-perdida"]');
+
+  it('4xx no acompanhamento (rodada apagada): para e mostra o erro com Tentar de novo', async () => {
+    const wrapper = await montarRodando();
+    IaCasosAPI.rodada.mockRejectedValueOnce({ response: { status: 404 } });
+    await passar();
+    expect(IaCasosAPI.rodada).toHaveBeenCalledTimes(1);
+    expect(semContato(wrapper)).toBe(false);
+    expect(perdida(wrapper).exists()).toBe(true);
+    await passar(9000);
+    expect(IaCasosAPI.rodada).toHaveBeenCalledTimes(1);
+
+    await perdida(wrapper)
+      .find('[data-testid="aviso-falha-tentar"]')
+      .trigger('click');
+    await flushPromises();
+    expect(IaCasosAPI.rodada).toHaveBeenCalledTimes(2);
+    expect(perdida(wrapper).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('rede fora por ~1 min: para depois de 20 tentativas e mostra o aviso com Tentar de novo', async () => {
+    const wrapper = await montarRodando();
+    IaCasosAPI.rodada.mockRejectedValue(new Error('rede'));
+    await passar(3000 * 25);
+    expect(IaCasosAPI.rodada).toHaveBeenCalledTimes(20);
+    expect(semContato(wrapper)).toBe(false);
+    expect(perdida(wrapper).exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('trocar de assistente limpa o aviso e descarta a resposta em voo do anterior', async () => {
+    const wrapper = await montarRodando();
+    IaCasosAPI.rodada.mockRejectedValueOnce(new Error('rede'));
+    await passar();
+    expect(semContato(wrapper)).toBe(true);
+
+    let soltar;
+    IaCasosAPI.rodada.mockReturnValueOnce(
+      new Promise(r => {
+        soltar = () => r({ data: RODANDO });
+      })
+    );
+    vi.advanceTimersByTime(3000); // pedido do assistente 1 em voo
+    IaCasosAPI.rodadas.mockResolvedValue({ data: { payload: [] } });
+    rota.atual.params.assistantId = '2';
+    await flushPromises();
+    expect(semContato(wrapper)).toBe(false);
+    soltar();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="casos-progresso"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="casos-sem-rodada"]').exists()).toBe(
+      true
+    );
+    wrapper.unmount();
+  });
+
+  it('excluir um caso que falha avisa e mantém o formulário aberto (IA-18)', async () => {
+    IaCasosAPI.remover.mockRejectedValue(new Error('rede'));
+    const wrapper = await montar();
+    await wrapper
+      .findAll('[data-testid="caso-linha"] button')[0]
+      .trigger('click');
+    await wrapper.find('[data-testid="caso-editar"]').trigger('click');
+    wrapper.findComponent(CasoForm).vm.$emit('remover');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalled();
+    expect(wrapper.findComponent(CasoForm).exists()).toBe(true);
   });
 
   it('segunda rodada do mesmo assistente: avisa e não quebra', async () => {

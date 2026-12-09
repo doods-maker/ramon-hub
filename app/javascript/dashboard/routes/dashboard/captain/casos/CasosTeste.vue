@@ -5,7 +5,9 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
+import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import IaCasosAPI from 'dashboard/api/captain/iaCasos';
@@ -43,6 +45,8 @@ import {
 defineOptions({ name: 'CaptainCasosTeste' });
 
 const POLL_MS = 3000;
+// IA-18: falha passageira (rede, 5xx) no acompanhamento tenta de novo até ~1 min; depois para e avisa.
+const POLL_TENTATIVAS = 20;
 
 const { t } = useI18n();
 const route = useRoute();
@@ -65,11 +69,17 @@ const editando = ref(null);
 const salvando = ref(false);
 const confirmando = ref(false);
 const disparando = ref(false);
+// IA-18: o acompanhamento perdeu a rede e segue tentando (semContato); ou desistiu (rodadaPerdida = id).
+const semContato = ref(false);
+const rodadaPerdida = ref(null);
 let timer = null;
+let montado = true;
 
 const pararPolling = () => {
   clearTimeout(timer);
   timer = null;
+  semContato.value = false;
+  rodadaPerdida.value = null;
 };
 
 const carregarCasos = async () => {
@@ -97,17 +107,41 @@ const alternarNoturno = async ligado => {
   }
 };
 
-const abrirRodada = async id => {
-  pararPolling();
-  const { data } = await IaCasosAPI.rodada(assistantId.value, id);
-  rodada.value = data;
-  if (rodadaAtiva(data)) {
-    timer = setTimeout(() => abrirRodada(id), POLL_MS);
-  } else if (rodadaAtiva(rodadas.value.find(item => item.id === id))) {
-    // acabou agora: atualiza o placar do histórico
-    carregarRodadas();
+// `falhas` = null: chamada direta (carregar, rodar), o erro sobe para quem chamou. Número: volta do
+// relógio, que trata o erro aqui. Resposta de um assistente que já saiu da tela é descartada.
+const abrirRodada = async (id, falhas = null) => {
+  clearTimeout(timer);
+  const assistente = assistantId.value;
+  const seguir = n => {
+    if (montado) timer = setTimeout(() => abrirRodada(id, n), POLL_MS);
+  };
+  try {
+    const { data } = await IaCasosAPI.rodada(assistente, id);
+    if (assistente !== assistantId.value) return;
+    semContato.value = false;
+    rodadaPerdida.value = null;
+    rodada.value = data;
+    if (rodadaAtiva(data)) seguir(0);
+    else if (rodadaAtiva(rodadas.value.find(item => item.id === id))) {
+      // acabou agora: atualiza o placar do histórico
+      carregarRodadas();
+    }
+  } catch (e) {
+    if (falhas === null) throw e;
+    if (assistente !== assistantId.value) return;
+    const status = e?.response?.status;
+    const passageira = !status || status >= 500;
+    if (passageira && falhas + 1 < POLL_TENTATIVAS) {
+      semContato.value = true;
+      seguir(falhas + 1);
+      return;
+    }
+    // 4xx (ex.: rodada apagada) ou ~1 min sem rede: para e deixa a pessoa tentar
+    semContato.value = false;
+    rodadaPerdida.value = id;
   }
 };
+const tentarRodada = () => abrirRodada(rodadaPerdida.value, 0);
 
 const carregar = async () => {
   pararPolling();
@@ -135,7 +169,10 @@ const carregarFerramentas = async () => {
   }
 };
 carregarFerramentas();
-onBeforeUnmount(pararPolling);
+onBeforeUnmount(() => {
+  montado = false;
+  pararPolling();
+});
 
 const grupos = computed(() => gruposDe(casos.value));
 const resultados = computed(() => resultadoPorCaso(rodada.value));
@@ -196,9 +233,13 @@ const salvar = async payload => {
 };
 
 const remover = async () => {
-  await IaCasosAPI.remover(assistantId.value, editando.value.id);
-  editando.value = null;
-  await carregarCasos();
+  try {
+    await IaCasosAPI.remover(assistantId.value, editando.value.id);
+    editando.value = null;
+    await carregarCasos();
+  } catch (e) {
+    useAlert(t('CAPTAIN_RAMON.CASOS.ERRO_REMOVER'));
+  }
 };
 
 const toggle = id => {
@@ -320,6 +361,20 @@ const tomStatus = status =>
           </div>
         </div>
 
+        <p
+          v-if="semContato"
+          role="status"
+          :class="[AVISO, TOM.amber]"
+          data-testid="casos-sem-contato"
+        >
+          {{ t('CAPTAIN_RAMON.CASOS.SEM_CONTATO') }}
+        </p>
+        <AvisoFalha
+          v-if="rodadaPerdida"
+          data-testid="casos-rodada-perdida"
+          :frase="t('CAPTAIN_RAMON.CASOS.RODADA_PERDIDA')"
+          @tentar="tentarRodada"
+        />
         <p v-if="aviso" :class="[AVISO, TOM.amber]" data-testid="casos-aviso">
           {{ aviso }}
         </p>

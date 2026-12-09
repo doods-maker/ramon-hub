@@ -1054,6 +1054,8 @@
       "ENTREGUES": "Já entregue",
       "VAZIO_FILA": "Nenhuma sugestão na fila.",
       "VAZIO_ENTREGUES": "Nada entregue neste período.",
+      "SEM_TESE": "Sem tese",
+      "NAO_SALVO": "não salvo",
       "BUSCA": "Buscar por texto ou tese",
       "PERIODO": "Período",
       "DIAS": "últimos {n} dias",
@@ -1266,6 +1268,9 @@
       "SUBTITLE": "Clientes convidados pra cliente.ramonantonio.adv.br",
       "SEARCH": "Buscar cliente no ADVBOX (nome ou CPF)",
       "SEARCH_BTN": "Buscar",
+      "BUSCA_CURTA": "Digite pelo menos 3 letras do nome ou o CPF.",
+      "BUSCA_VAZIA": "Ninguém no ADVBOX com esse nome ou CPF",
+      "BUSCA_VAZIA_TEXTO": "Confira a grafia ou busque pelo CPF.",
       "INVITE": "Convidar",
       "REINVITE": "Nova senha provisória",
       "EMAIL": "E-mail (opcional)",
@@ -1303,6 +1308,10 @@
       "CONFIRM_NEW_PASSWORD": "O cliente perde a senha atual, é desconectado e recebe uma senha nova.",
       "CONFIRM_NEW_PASSWORD_EMAIL": "O cliente perde a senha atual, é desconectado e recebe uma senha nova por e-mail em {email}.",
       "CONFIRM_NEW_PASSWORD_BTN": "Gerar senha nova",
+      "CONFIRM_FIRST_INVITE_TITLE": "Gerar o acesso de {nome}?",
+      "CONFIRM_FIRST_INVITE": "O hub gera uma senha provisória para você entregar ao cliente.",
+      "CONFIRM_FIRST_INVITE_EMAIL": "O hub gera uma senha provisória e manda o acesso por e-mail para {email}.",
+      "CONFIRM_FIRST_INVITE_BTN": "Gerar acesso",
       "EMAIL_SENT": "E-mail com a senha enviado para {email}.",
       "EMAIL_NOT_SENT_NO_EMAIL": "E-mail NÃO enviado: cliente sem e-mail cadastrado. Repasse a senha pelo WhatsApp ou em mãos.",
       "EMAIL_NOT_SENT_NO_SERVER": "E-mail NÃO enviado para {email}: o servidor está sem e-mail configurado. Repasse a senha pelo WhatsApp ou em mãos.",
@@ -2503,6 +2512,7 @@
       "SAIR_TELA_CHEIA": "Sair da tela cheia",
       "VOLTAR": "Voltar ao hub",
       "LIVE": "ao vivo",
+      "SEM_CONEXAO": "Sem conexão com o hub",
       "MONTH_WON": "Ganhos no mês",
       "GOAL": "Meta {value}",
       "DAYS_LEFT": "faltam {count} dias úteis",
@@ -3262,10 +3272,16 @@
         }
       }
     },
+    "BI_CARGA": {
+      "ERRO": "Não deu para abrir o BI.",
+      "CARREGANDO": "Abrindo o BI"
+    },
     "AGENTES": {
       "TITLE": "Painel dos agentes",
       "SUBTITLE": "O que a esteira de petições está fazendo agora.",
       "SEM_ACESSO": "Este painel é restrito.",
+      "ERRO_CARGA": "Não consegui carregar o painel dos agentes.",
+      "CARREGANDO": "Carregando o painel dos agentes",
       "APROVACOES": {
         "CASO": "caso #{numero}",
         "ACOES": {
@@ -3729,6 +3745,9 @@
       "CONFIRMAR_SEGURO": "Modo teste: só as consultas rodam. Nota, tarefa, sugestão, AdvBox e ferramentas HTTP não são executadas.",
       "ERRO_RODAR": "Não consegui iniciar a rodada.",
       "ERRO_SALVAR": "Não consegui salvar o caso.",
+      "ERRO_REMOVER": "Não consegui excluir o caso. Tente de novo.",
+      "SEM_CONTATO": "Perdi o contato com o hub. Tentando de novo…",
+      "RODADA_PERDIDA": "Não consegui acompanhar a rodada.",
       "DETALHE": {
         "MOTIVOS": "Por que falhou",
         "RESPOSTA": "Resposta",
@@ -4573,6 +4592,7 @@
         "ABRIR": "Abrir",
         "VER_CONVERSA": "Ver na conversa",
         "CANCELADO": "Cancelado",
+        "DEMOROU": "A execução passou da hora e ainda não andou. Pode ser a fila do servidor.",
         "ESPERANDO_ATE": "Esperando até {quando}",
         "ERRO": "Erro: {erro}",
         "PERIODO": "{inicio} → {fim}",

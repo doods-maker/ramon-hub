@@ -38,6 +38,7 @@ const GRAFO = {
 };
 
 describe('Execução de fluxo', () => {
+  afterEach(() => vi.useRealTimers());
   beforeEach(() => {
     RamonFluxosAPI.show.mockResolvedValue({
       data: { id: 1, nome: 'Pós-contrato' },
@@ -100,6 +101,95 @@ describe('Execução de fluxo', () => {
       name: 'captain_automacoes_editor',
       params: { fluxoId: 1 },
     });
+  });
+
+  it('execução andando (na fila ou rodando) se atualiza a cada 3 s e para ao concluir (IA-22)', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-06T12:00:00Z'));
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: {
+        ...base,
+        status: 'esperando',
+        no_atual: 'n1',
+        retomar_em: '2026-10-06T12:00:00Z',
+      },
+    });
+    const wrapper = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    RamonFluxosAPI.execucao.mockClear();
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: { ...base, status: 'concluida' },
+    });
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+    expect(RamonFluxosAPI.execucao).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).not.toContain('Waiting until');
+
+    vi.advanceTimersByTime(9000);
+    await flushPromises();
+    expect(RamonFluxosAPI.execucao).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it('esperando já vencida há mais de 1 min: para de recarregar e avisa com Tentar de novo', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-06T12:00:00Z'));
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: {
+        ...base,
+        status: 'esperando',
+        no_atual: 'n1',
+        retomar_em: '2026-10-06T12:00:00Z',
+      },
+    });
+    const wrapper = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(false);
+    RamonFluxosAPI.execucao.mockClear();
+    await vi.advanceTimersByTimeAsync(3000 * 30);
+    await flushPromises();
+    const chamadas = RamonFluxosAPI.execucao.mock.calls.length;
+    expect(chamadas).toBeGreaterThan(15);
+    expect(chamadas).toBeLessThanOrEqual(21);
+    expect(wrapper.find('[data-testid="aviso-falha"]').text()).toContain(
+      'still'
+    );
+
+    RamonFluxosAPI.execucao.mockClear();
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: { ...base, status: 'concluida' },
+    });
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(RamonFluxosAPI.execucao).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(false);
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it('esperando por um prazo longo (dias) não fica recarregando', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-06T12:00:00Z'));
+    const base = (await RamonFluxosAPI.execucao()).data;
+    RamonFluxosAPI.execucao.mockResolvedValue({
+      data: {
+        ...base,
+        status: 'esperando',
+        no_atual: 'n2',
+        retomar_em: '2026-10-09T12:00:00Z',
+      },
+    });
+    const wrapper = mount(Execucao, { global: { stubs: { Quadro: true } } });
+    await flushPromises();
+    RamonFluxosAPI.execucao.mockClear();
+    vi.advanceTimersByTime(9000);
+    await flushPromises();
+    expect(RamonFluxosAPI.execucao).not.toHaveBeenCalled();
+    wrapper.unmount();
+    vi.useRealTimers();
   });
 
   it('esperando mostra "Esperando até" e falhou mostra o erro', async () => {

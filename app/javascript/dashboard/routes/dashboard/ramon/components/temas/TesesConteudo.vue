@@ -10,8 +10,9 @@ import ConfirmModal from '../ConfirmModal.vue';
 import { AVISO, CAMPO, CARTAO, ROTULO, TOM } from '../../helpers/ui';
 import { mensagemErro } from '../../helpers/erro';
 
+// A lista oficial também serve de opções para a tese da fila de temas (Temas.vue).
+const emit = defineEmits(['carregou']);
 defineOptions({ name: 'RamonTesesConteudo' });
-
 const { t } = useI18n();
 const teses = ref([]);
 const podeEditar = ref(false);
@@ -29,6 +30,10 @@ const carregar = async () => {
   const { data } = await RamonConteudoTesesAPI.lista();
   teses.value = data.payload.map(tese => ({ ...tese }));
   podeEditar.value = !!data.pode_editar;
+  emit(
+    'carregou',
+    teses.value.map(tese => tese.nome)
+  );
 };
 const rodar = async acao => {
   try {

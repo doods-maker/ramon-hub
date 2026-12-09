@@ -30,10 +30,13 @@ RSpec.describe 'Hook da esteira: aprovações', type: :request do
     expect(response.parsed_body).to eq('status' => 'negada', 'motivo' => nil)
   end
 
-  it 'avisa pelo push sem caso, ferramenta nem dado de cliente' do
-    expect do
-      post url, params: { caso: '123', ferramenta: 'advbox_criar_tarefa', entrada: { descricao: 'Fulano' } }, headers: headers, as: :json
-    end.to have_enqueued_job(Ramon::NtfyPushJob).with(title: 'Esteira pede aprovacao', body: 'Abra Agentes no hub para responder.')
+  it 'avisa pelo push sem caso, ferramenta nem dado de cliente; o toque abre a tela dos agentes' do
+    with_modified_env(FRONTEND_URL: 'https://hub.example.com', RAMON_PETICOES_ACCOUNT_ID: '7') do
+      expect do
+        post url, params: { caso: '123', ferramenta: 'advbox_criar_tarefa', entrada: { descricao: 'Fulano' } }, headers: headers, as: :json
+      end.to have_enqueued_job(Ramon::NtfyPushJob).with(title: 'Esteira pede aprovacao', body: 'Toque para abrir Agentes no hub e responder.',
+                                                        click: 'https://hub.example.com/app/accounts/7/ramon/agentes')
+    end
   end
 
   it 'entrada grande guarda o começo de cada campo, dentro do teto, para quem decide ler' do

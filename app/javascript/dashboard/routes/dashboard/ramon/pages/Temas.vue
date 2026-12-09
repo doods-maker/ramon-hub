@@ -9,7 +9,17 @@ import RamonTemasAPI from 'dashboard/api/ramonTemas';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import TesesConteudo from '../components/temas/TesesConteudo.vue';
-import { AVISO, CAMPO, CARTAO, CHIP, ROTULO, SELECT, TOM } from '../helpers/ui';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import {
+  CAMPO,
+  CARTAO,
+  CHIP,
+  ESQUELETO,
+  RECARREGANDO,
+  ROTULO,
+  SELECT,
+  TOM,
+} from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 
 defineOptions({ name: 'RamonTemas' });
@@ -27,7 +37,28 @@ const entregues = ref([]);
 const fila = ref([]);
 const podeEditar = ref(false);
 const hasError = ref(false);
+// CL-14: "nenhum" só depois da 1ª resposta; trocar o período mantém a lista, esmaecida.
+const carregado = ref(false);
+const carregando = ref(false);
+// Último estado salvo de cada linha da fila (id -> linha do servidor): o que difere está "não salvo".
+const salvos = ref(new Map());
+const naoSalvo = f => {
+  const s = salvos.value.get(f.id);
+  return (
+    !!s &&
+    (f.texto !== s.texto ||
+      (f.tese || '') !== (s.tese || '') ||
+      f.status !== s.status)
+  );
+};
+// Tese = uma das teses do conteúdo (digitada à mão saía "aux. acidente" × "Auxílio-acidente" e a memória
+// não batia); a antiga digitada continua como opção da própria linha até alguém trocar.
+const teses = ref([]);
+const opcoesTese = atual =>
+  atual && !teses.value.includes(atual) ? [...teses.value, atual] : teses.value;
 const novo = ref({ texto: '', tese: '', status: 'aguardando-fato' });
+// Tema antigo sem tese chega com null: vira '' para o select mostrar "Sem tese".
+const daFila = f => ({ ...f, tese: f.tese || '' });
 
 // 'AAAA-MM-DD' -> dd/mm/aaaa sem passar por Date (sem deslocar o dia pelo fuso).
 const dataBr = d => (d ? d.split('-').reverse().join('/') : '');
@@ -44,15 +75,20 @@ const filtrados = computed(() => {
 const carregar = async () => {
   const pedido = dias.value;
   hasError.value = false;
+  carregando.value = true;
   try {
     const { data } = await RamonTemasAPI.lista(pedido);
     if (pedido !== dias.value) return;
     entregues.value = data.entregues;
-    fila.value = data.fila.map(f => ({ ...f }));
+    fila.value = data.fila.map(daFila);
+    salvos.value = new Map(data.fila.map(f => [f.id, f]));
     podeEditar.value = !!data.pode_editar;
+    carregado.value = true;
   } catch {
     if (pedido !== dias.value) return;
     hasError.value = true;
+  } finally {
+    if (pedido === dias.value) carregando.value = false;
   }
 };
 
@@ -61,8 +97,9 @@ const carregar = async () => {
 const recarregarFila = async idNovo => {
   const { data } = await RamonTemasAPI.lista(dias.value);
   const locais = new Map(fila.value.map(f => [f.id, f]));
+  salvos.value = new Map(data.fila.map(f => [f.id, f]));
   fila.value = data.fila.map(f =>
-    f.id !== idNovo && locais.has(f.id) ? locais.get(f.id) : { ...f }
+    f.id !== idNovo && locais.has(f.id) ? locais.get(f.id) : daFila(f)
   );
 };
 const rodar = async (acao, depois, idNovo) => {
@@ -108,11 +145,14 @@ onMounted(carregar);
     class="flex h-full w-full flex-col gap-4 overflow-y-auto bg-n-background p-4 sm:p-8"
   >
     <RamonPageHeader class="!mb-0" :title="t('RAMON.TEMAS.TITLE')" />
-    <p v-if="hasError" :class="[AVISO, TOM.ruby]" class="self-start">
-      {{ t('RAMON.TEMAS.LOAD_ERROR') }}
-    </p>
+    <AvisoFalha
+      v-if="hasError"
+      class="self-start"
+      :frase="t('RAMON.TEMAS.LOAD_ERROR')"
+      @tentar="carregar"
+    />
 
-    <TesesConteudo />
+    <TesesConteudo @carregou="nomes => (teses = nomes)" />
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section :class="CARTAO" class="flex flex-col gap-3">
@@ -132,11 +172,16 @@ onMounted(carregar);
           <div class="flex flex-wrap items-end gap-2">
             <label :class="ROTULO" class="flex-1">
               {{ t('RAMON.TEMAS.TESE') }}
-              <input
+              <select
                 v-model="novo.tese"
                 data-testid="novo-tese"
-                :class="CAMPO"
-              />
+                :class="SELECT"
+              >
+                <option value="">{{ t('RAMON.TEMAS.SEM_TESE') }}</option>
+                <option v-for="nome in teses" :key="nome" :value="nome">
+                  {{ nome }}
+                </option>
+              </select>
             </label>
             <label :class="ROTULO">
               {{ t('RAMON.TEMAS.STATUS') }}
@@ -160,7 +205,16 @@ onMounted(carregar);
           </div>
         </div>
 
-        <p v-if="!fila.length" class="text-sm text-n-slate-10">
+        <template v-if="!carregado">
+          <span
+            v-if="!hasError"
+            data-testid="temas-carregando"
+            aria-busy="true"
+            class="h-24"
+            :class="ESQUELETO"
+          />
+        </template>
+        <p v-else-if="!fila.length" class="text-sm text-n-slate-10">
           {{ t('RAMON.TEMAS.VAZIO_FILA') }}
         </p>
         <div
@@ -169,16 +223,24 @@ onMounted(carregar);
           data-testid="fila-item"
           class="flex flex-col gap-2 rounded-md border border-n-weak p-3"
         >
-          <span
-            data-testid="status-chip"
-            :class="[CHIP, STATUS[f.status]?.tom || TOM.slate]"
-            class="self-start"
-          >
-            {{
-              STATUS[f.status]
-                ? t(`RAMON.TEMAS.STATUS_ROTULO.${STATUS[f.status].rotulo}`)
-                : f.status
-            }}
+          <span class="flex items-center gap-2">
+            <span
+              data-testid="status-chip"
+              :class="[CHIP, STATUS[f.status]?.tom || TOM.slate]"
+            >
+              {{
+                STATUS[f.status]
+                  ? t(`RAMON.TEMAS.STATUS_ROTULO.${STATUS[f.status].rotulo}`)
+                  : f.status
+              }}
+            </span>
+            <span
+              v-if="podeEditar && naoSalvo(f)"
+              data-testid="fila-nao-salvo"
+              :class="[CHIP, TOM.amber]"
+            >
+              {{ t('RAMON.TEMAS.NAO_SALVO') }}
+            </span>
           </span>
           <template v-if="podeEditar">
             <input
@@ -188,13 +250,22 @@ onMounted(carregar);
               :class="CAMPO"
             />
             <div class="flex flex-wrap items-center gap-2">
-              <input
+              <select
                 v-model="f.tese"
                 data-testid="fila-tese"
                 :aria-label="t('RAMON.TEMAS.TESE')"
-                :class="CAMPO"
+                :class="SELECT"
                 class="flex-1"
-              />
+              >
+                <option value="">{{ t('RAMON.TEMAS.SEM_TESE') }}</option>
+                <option
+                  v-for="nome in opcoesTese(f.tese)"
+                  :key="nome"
+                  :value="nome"
+                >
+                  {{ nome }}
+                </option>
+              </select>
               <select
                 v-model="f.status"
                 data-testid="fila-status"
@@ -250,21 +321,38 @@ onMounted(carregar);
             </select>
           </label>
         </div>
-        <p v-if="!filtrados.length" class="text-sm text-n-slate-10">
+        <template v-if="!carregado">
+          <span
+            v-if="!hasError"
+            data-testid="temas-carregando"
+            aria-busy="true"
+            class="h-24"
+            :class="ESQUELETO"
+          />
+        </template>
+        <p v-else-if="!filtrados.length" class="text-sm text-n-slate-10">
           {{ t('RAMON.TEMAS.VAZIO_ENTREGUES') }}
         </p>
         <div
-          v-for="e in filtrados"
-          :key="e.id"
-          data-testid="entregue"
-          class="flex flex-col gap-1 rounded-md border border-n-weak p-3 text-sm"
+          v-else
+          data-testid="entregues-lista"
+          class="flex flex-col gap-3"
+          :class="carregando && RECARREGANDO"
+          :aria-busy="carregando"
         >
-          <span class="text-xs text-n-slate-10">
-            <span class="font-mono tabular-nums">{{ dataBr(e.data) }}</span>
-            <template v-if="e.formato"> · {{ e.formato }}</template>
-            <template v-if="e.tese"> · {{ e.tese }}</template>
-          </span>
-          <span class="text-n-slate-12">{{ e.texto }}</span>
+          <div
+            v-for="e in filtrados"
+            :key="e.id"
+            data-testid="entregue"
+            class="flex flex-col gap-1 rounded-md border border-n-weak p-3 text-sm"
+          >
+            <span class="text-xs text-n-slate-10">
+              <span class="font-mono tabular-nums">{{ dataBr(e.data) }}</span>
+              <template v-if="e.formato"> · {{ e.formato }}</template>
+              <template v-if="e.tese"> · {{ e.tese }}</template>
+            </span>
+            <span class="text-n-slate-12">{{ e.texto }}</span>
+          </div>
         </div>
       </section>
     </div>

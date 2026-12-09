@@ -14,12 +14,17 @@ class Public::Api::V1::EsteiraAprovacoesController < PublicController
 
     aprovacao = RamonAprovacaoAgente.abrir!(caso: params[:caso], ferramenta: params.require(:ferramenta),
                                             entrada: entrada&.to_unsafe_h || {})
-    # O ntfy é público: o push não leva caso, ferramenta nem dado de cliente.
-    Ramon::NtfyPushJob.perform_later(title: 'Esteira pede aprovacao', body: 'Abra Agentes no hub para responder.')
+    # O ntfy é público: o push não leva caso, ferramenta nem dado de cliente. O toque abre a tela dos agentes (só a tela).
+    Ramon::NtfyPushJob.perform_later(title: 'Esteira pede aprovacao', body: 'Toque para abrir Agentes no hub e responder.', click: tela_agentes)
     render json: { id: aprovacao.id }, status: :created
   end
 
   private
+
+  # Mesma conta da esteira de petições (Ramon::PastasProntasJob).
+  def tela_agentes
+    "#{ENV.fetch('FRONTEND_URL', '')}/app/accounts/#{ENV.fetch('RAMON_PETICOES_ACCOUNT_ID', 2)}/ramon/agentes"
+  end
 
   def verify_token
     esperado = ENV.fetch('RAMON_ESTEIRA_APROVACOES_TOKEN', '')

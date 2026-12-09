@@ -16,6 +16,7 @@ import CaptainPaywall from 'dashboard/components-next/captain/pageComponents/Pay
 import ResponseCard from 'dashboard/components-next/captain/assistant/ResponseCard.vue';
 import CreateResponseDialog from 'dashboard/components-next/captain/pageComponents/response/CreateResponseDialog.vue';
 import ResponsePageEmptyState from 'dashboard/components-next/captain/pageComponents/emptyStates/ResponsePageEmptyState.vue';
+import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
 import { SELECT } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { GERAL, SEM_TESE, rotulosDaFaq } from './teses';
 import TestarPergunta from './TestarPergunta.vue';
@@ -176,6 +177,14 @@ const onBulkDeleteSuccess = () => {
   fetchResponseAfterBulkAction();
 };
 
+// Busca ou tese sem resultado não é "base vazia": o corpo fica (com o aviso de pendentes) e mostra a lupa.
+const temFiltro = computed(() => !!(searchQuery.value || teseFiltro.value));
+const limparFiltros = () => {
+  searchQuery.value = '';
+  teseFiltro.value = '';
+  fetchResponses(1);
+};
+
 const debouncedSearch = debounce(async () => {
   fetchResponses(1);
 }, 500);
@@ -220,7 +229,7 @@ onMounted(() => {
     :header-title="$t('CAPTAIN.RESPONSES.HEADER')"
     :button-label="$t('CAPTAIN.RESPONSES.ADD_NEW')"
     :is-fetching="isFetching"
-    :is-empty="!responses.length"
+    :is-empty="!responses.length && !temFiltro"
     :show-pagination-footer="!isFetching && !!responses.length"
     :feature-flag="FEATURE_FLAGS.CAPTAIN"
     @update:current-page="onPageChange"
@@ -325,6 +334,25 @@ onMounted(() => {
         {{ $t('CAPTAIN.RESPONSES.PENDING_BANNER.TITLE') }}
       </Banner>
 
+      <EstadoVazio
+        v-if="!responses.length"
+        data-testid="faq-busca-vazia"
+        icone="i-lucide-search"
+        :titulo="$t('INTEL.FAQ.BUSCA_VAZIA')"
+        :texto="$t('INTEL.FAQ.BUSCA_VAZIA_TEXTO')"
+        largo
+      >
+        <Button
+          data-testid="faq-limpar-filtros"
+          size="sm"
+          variant="outline"
+          color="slate"
+          class="mt-4"
+          icon="i-lucide-filter-x"
+          :label="$t('INTEL.FAQ.LIMPAR_FILTROS')"
+          @click="limparFiltros"
+        />
+      </EstadoVazio>
       <div class="flex flex-col gap-4">
         <ResponseCard
           v-for="response in responses"

@@ -393,3 +393,5 @@ export const ABA_QUADRO_ATIVA = 'bg-n-alpha-2 font-semibold text-n-slate-12';
 // ESQUELETO do P09 (conflito de linha idêntica); pulso 1 -> .55 em 1,4 s.
 export const ESQUELETO =
   'block rounded bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';
+// Lista que recarrega fica na tela, esmaecida (Padrões Astryx "Carregando, vazio e erro"; mockup 7.2).
+export const RECARREGANDO = 'opacity-50';

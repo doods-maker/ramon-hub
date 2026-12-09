@@ -137,6 +137,7 @@ const destino = grupo => {
             isActive(grupo) ? ITEM_LATERAL_ATIVO : ITEM_LATERAL_INATIVO,
           ]"
           :aria-current="isActive(grupo) ? 'page' : undefined"
+          @click="emit('closeMobileSidebar')"
         >
           <span :class="[grupo.icon, ICONE_LATERAL]" />
           <span class="truncate">{{ t(grupo.label) }}</span>

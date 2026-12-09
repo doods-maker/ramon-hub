@@ -85,3 +85,48 @@ describe('Vigia: conversa e gravidade (I-WD3, I-WD4)', () => {
     );
   });
 });
+
+describe('Vigia: carregando e erro (IA-04)', () => {
+  it('enquanto carrega, esqueleto no lugar dos números; nada de "0 parados"', async () => {
+    let soltar;
+    RamonWatchdogAPI.get.mockReturnValueOnce(
+      new Promise(r => {
+        soltar = () =>
+          r({
+            data: {
+              thresholds: { ...BASE, teto_diario: 15 },
+              counters: { parados_agora: 4, retomadas_24h: 1 },
+              items: [],
+            },
+          });
+      })
+    );
+    const wrapper = mount(VigiaBloco);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="vigia-carregando"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.text()).not.toContain('Stalled now');
+    expect(wrapper.find('[data-testid="watchdog-vazio"]').exists()).toBe(false);
+    soltar();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="vigia-carregando"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.text()).toContain('Stalled now: 4');
+  });
+
+  it('falha: aviso com "Tentar de novo", que pergunta de novo', async () => {
+    RamonWatchdogAPI.get.mockRejectedValueOnce(new Error('rede'));
+    const wrapper = mount(VigiaBloco);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="watchdog-vazio"]').exists()).toBe(false);
+    RamonWatchdogAPI.get.mockResolvedValue({
+      data: { thresholds: BASE, counters: {}, items: [] },
+    });
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="watchdog-vazio"]').exists()).toBe(true);
+  });
+});

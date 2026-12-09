@@ -87,6 +87,12 @@ describe('IntranetSidebar.vue', () => {
     ).toBe('true');
   });
 
+  it('celular: tocar num item do menu fecha a gaveta (GL-02)', async () => {
+    const wrapper = montar();
+    await link(wrapper, 'RAMON.NAV.HOJE').trigger('click');
+    expect(wrapper.emitted('closeMobileSidebar')).toHaveLength(1);
+  });
+
   it('celular: atalho de Notificações abre a Caixa', () => {
     const atalho = montar().find('a[data-to="inbox_view"]');
     expect(atalho.text()).toContain('RAMON.SINO.TITULO');
