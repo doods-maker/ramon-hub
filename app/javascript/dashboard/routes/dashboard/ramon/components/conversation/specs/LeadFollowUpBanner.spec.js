@@ -21,10 +21,19 @@ const baseLead = {
   stage_entered_at: '2026-07-10T12:00:00Z',
 };
 
-const mountBanner = ({ lead, chatId = 42, props = {} } = {}) => {
+const mountBanner = ({
+  lead,
+  chatId = 42,
+  chat = { id: chatId },
+  inbox = {},
+  props = {},
+} = {}) => {
   const ensure = vi.fn().mockResolvedValue(lead);
   const store = createStore({
-    getters: { getSelectedChat: () => ({ id: chatId }) },
+    getters: {
+      getSelectedChat: () => chat,
+      'inboxes/getInbox': () => () => inbox,
+    },
     modules: {
       leads: {
         namespaced: true,
@@ -69,13 +78,9 @@ describe('LeadFollowUpBanner.vue', () => {
     expect(pill.text()).not.toContain('RAMON.FOLLOW_UP.BANNER_STALLED');
   });
 
-  it('compacto: só o ícone, com o rótulo no aria-label e no title (e o chip de SLA só com o ícone)', async () => {
+  it('compacto: só o ícone, com o rótulo no aria-label e no title', async () => {
     const { wrapper } = mountBanner({
-      lead: structuredClone({
-        ...baseLead,
-        stalled: true,
-        sla: { due_at: '2099-01-01T00:00:00Z', replied_at: null, minutes: 15 },
-      }),
+      lead: structuredClone({ ...baseLead, stalled: true }),
       props: { compacto: true },
     });
     await flushPromises();
@@ -87,9 +92,6 @@ describe('LeadFollowUpBanner.vue', () => {
     expect(botao.attributes('title')).toContain(
       'RAMON.FOLLOW_UP.BANNER_STALLED'
     );
-    const chip = wrapper.find('[data-testid="lead-sla-chip"]');
-    expect(chip.text()).toBe('');
-    expect(chip.attributes('title')).toContain('RAMON.SLA.CHIP_PENDING');
   });
 
   it('renders nothing when the lead is neither stalled nor followed up', async () => {
@@ -162,7 +164,10 @@ describe('LeadFollowUpBanner.vue', () => {
     });
     const ensure = vi.fn().mockResolvedValue(fallbackLead);
     const store = createStore({
-      getters: { getSelectedChat: () => ({ id: 42 }) },
+      getters: {
+        getSelectedChat: () => ({ id: 42 }),
+        'inboxes/getInbox': () => () => ({}),
+      },
       modules: {
         leads: {
           namespaced: true,
@@ -188,51 +193,78 @@ describe('LeadFollowUpBanner.vue', () => {
     expect(ensure).not.toHaveBeenCalled();
   });
 
-  describe('chip de SLA', () => {
-    const mountWithSla = async sla => {
+  // CV-04: a mesma regra e o mesmo relógio do selo da lista (só aberta, até 24 h, o tempo anda).
+  describe('prazo da 1ª resposta (igual à lista)', () => {
+    const AGORA = new Date('2026-12-09T13:00:00Z').getTime();
+    const comercial = { auto_create_lead: true, first_response_sla_minutes: 5 };
+    const conversa = (extra = {}) => ({
+      id: 42,
+      status: 'open',
+      created_at: AGORA / 1000 - 120, // chegou há 2 min
+      ...extra,
+    });
+    const mountComPrazo = async (chat, inbox = comercial) => {
       const { wrapper } = mountBanner({
-        lead: structuredClone({ ...baseLead, sla }),
+        lead: structuredClone(baseLead),
+        chat,
+        inbox,
       });
       await flushPromises();
       return wrapper;
     };
 
-    it('respondido dentro do prazo → chip ok com minutos gastos', async () => {
-      const due = new Date('2026-08-15T12:15:00Z');
-      const wrapper = await mountWithSla({
-        due_at: due.toISOString(),
-        replied_at: '2026-08-15T12:05:00Z',
-        minutes: 15,
-      });
-      const chip = wrapper.find('[data-testid="lead-sla-chip"]');
-      expect(chip.exists()).toBe(true);
-      expect(chip.classes().join(' ')).toContain('n-teal');
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(AGORA);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('aberta sem resposta: o selo conta e anda a cada segundo', async () => {
+      const wrapper = await mountComPrazo(conversa());
+      const selo = () => wrapper.find('[data-testid="selo-prazo"]');
+      expect(selo().text()).toBe('3:00');
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(selo().text()).toBe('2:59');
     });
 
-    it('pendente e dentro do prazo → chip âmbar', async () => {
-      const wrapper = await mountWithSla({
-        due_at: '2099-01-01T00:00:00Z',
-        replied_at: null,
-        minutes: 15,
-      });
-      expect(
-        wrapper.find('[data-testid="lead-sla-chip"]').classes().join(' ')
-      ).toContain('n-amber');
+    it.each([
+      ['pendente (fila da IA)', conversa({ status: 'pending' })],
+      ['já respondida', conversa({ first_reply_created_at: AGORA / 1000 })],
+      ['chegou há 3 semanas', conversa({ created_at: AGORA / 1000 - 1814400 })],
+    ])('%s: sem selo', async (_, chat) => {
+      const wrapper = await mountComPrazo(chat);
+      expect(wrapper.find('[data-testid="selo-prazo"]').exists()).toBe(false);
     });
 
-    it('pendente e vencido → chip estourado', async () => {
-      const wrapper = await mountWithSla({
-        due_at: '2020-01-01T00:00:00Z',
-        replied_at: null,
-        minutes: 15,
-      });
-      expect(
-        wrapper.find('[data-testid="lead-sla-chip"]').classes().join(' ')
-      ).toContain('n-ruby');
+    it('o corte de 24 h anda com o relógio: o selo sai quando passa de 24 h', async () => {
+      // prazo (5 min) venceu há 24 h menos 1 s
+      const wrapper = await mountComPrazo(
+        conversa({ created_at: AGORA / 1000 - 300 - 86400 + 1 })
+      );
+      expect(wrapper.find('[data-testid="selo-prazo"]').exists()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(wrapper.find('[data-testid="selo-prazo"]').exists()).toBe(false);
     });
 
-    it('sem sla no payload → sem chip', async () => {
-      const wrapper = await mountWithSla(null);
+    it('caixa sem funil de leads: sem selo', async () => {
+      const wrapper = await mountComPrazo(conversa(), {});
+      expect(wrapper.find('[data-testid="selo-prazo"]').exists()).toBe(false);
+    });
+
+    it('não mostra mais o chip verde "SLA 1º contato" do lead', async () => {
+      const { wrapper } = mountBanner({
+        lead: structuredClone({
+          ...baseLead,
+          sla: {
+            due_at: '2026-08-15T12:15:00Z',
+            replied_at: '2026-08-15T12:05:00Z',
+            minutes: 15,
+          },
+        }),
+      });
+      await flushPromises();
       expect(wrapper.find('[data-testid="lead-sla-chip"]').exists()).toBe(
         false
       );

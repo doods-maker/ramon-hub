@@ -2366,11 +2366,6 @@
       "CARD_TITLE": "{count} follow-up(s) · last {date}",
       "CARD_TITLE_NO_DATE": "{count} follow-up(s)"
     },
-    "SLA": {
-      "CHIP_OK": "First-response SLA · {minutes} min",
-      "CHIP_PENDING": "SLA · reply within {minutes} min",
-      "CHIP_BREACHED": "SLA breached"
-    },
     "TERMOMETRO": {
       "TITLE": "Temperature",
       "QUENTE": "Hot",
@@ -2634,6 +2629,7 @@
       "COPIAR": "Copy",
       "COPIADO": "Text copied.",
       "ENVIADO": "Sent ✓",
+      "RESPONDIDO": "Replied",
       "FALHOU": "Couldn't send — try again."
     },
     "COPILOTO": {

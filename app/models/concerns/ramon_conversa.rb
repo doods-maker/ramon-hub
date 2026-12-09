@@ -24,7 +24,9 @@ module RamonConversa
       id: lead.id,
       stage_name: lead.lead_stage&.name, stage_color: lead.lead_stage&.color,
       thesis_name: lead.thesis&.name,
-      sdr_name: lead.sdr&.name, closer_name: lead.closer&.name
+      sdr_name: lead.sdr&.name, closer_name: lead.closer&.name,
+      # o SDR do lead não conta como pessoa atendendo na conversa pendente (Ramon::IaFreio); a tela lê pelo id
+      sdr_id: lead.sdr_id
     }
   end
 end

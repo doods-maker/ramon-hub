@@ -238,6 +238,26 @@ describe('IaDaConversa.vue', () => {
     });
   });
 
+  it('Só rascunho numa conversa aberta com o SDR do lead devolve à IA (pendente), sem tirar o SDR', async () => {
+    const { wrapper, toggleStatus, assignAgent } = montar({
+      chat: {
+        id: 42,
+        status: 'open',
+        meta: { assignee: { id: 9, name: 'Sdr Fictício' } },
+        ramon_lead: { sdr_id: 9 },
+        custom_attributes: { ia_pausa: 'pausada' },
+      },
+    });
+    await abrir(wrapper);
+    await clicar(wrapper, 'rascunho');
+
+    expect(assignAgent).not.toHaveBeenCalled();
+    expect(toggleStatus).toHaveBeenCalledWith(expect.anything(), {
+      conversationId: 42,
+      status: 'pending',
+    });
+  });
+
   it('Perfil da IA vai para a tela com ?alvo=', async () => {
     const { wrapper } = montar();
     await abrir(wrapper);
@@ -477,6 +497,46 @@ describe('IaDaConversa.vue', () => {
     expect(b.updateCustomAttributes).toHaveBeenCalledWith(expect.anything(), {
       conversationId: 42,
       customAttributes: {},
+    });
+  });
+
+  it('pendente atribuída ao SDR do lead: chip "IA atendendo", sem Devolver', async () => {
+    const { wrapper } = montar({
+      chat: {
+        id: 42,
+        status: 'pending',
+        meta: { assignee: { id: 9, name: 'Sdr Fictício' } },
+        ramon_lead: { sdr_id: 9 },
+        custom_attributes: {},
+      },
+    });
+    await abrir(wrapper);
+
+    const btn = wrapper.find('[data-testid="ia-conversa-btn"]');
+    expect(btn.attributes('data-estado')).toBe('ia');
+    expect(btn.text()).toBe('IA atendendo');
+    expect(wrapper.find('[data-testid="ia-conversa-devolver"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('SDR do lead atendendo (aberta): Devolver à IA volta a pendente sem tirar o SDR', async () => {
+    const { wrapper, assignAgent, toggleStatus } = montar({
+      chat: {
+        id: 42,
+        status: 'open',
+        meta: { assignee: { id: 9, name: 'Sdr Fictício' } },
+        ramon_lead: { sdr_id: 9 },
+        custom_attributes: {},
+      },
+    });
+    await abrir(wrapper);
+    await clicar(wrapper, 'devolver');
+
+    expect(assignAgent).not.toHaveBeenCalled();
+    expect(toggleStatus).toHaveBeenCalledWith(expect.anything(), {
+      conversationId: 42,
+      status: 'pending',
     });
   });
 

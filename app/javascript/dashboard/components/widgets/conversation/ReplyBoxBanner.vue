@@ -5,6 +5,9 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import wootConstants from 'dashboard/constants/globals';
+// FORK(ramon): a IA do hub e a triagem do escritório têm controle próprio
+import { estadoQuemAtende } from 'dashboard/routes/dashboard/ramon/composables/useQuemAtende';
+import { naTriagem } from 'dashboard/routes/dashboard/ramon/helpers/clienteAdvbox';
 
 import Banner from 'dashboard/components/ui/Banner.vue';
 
@@ -24,6 +27,7 @@ const { t } = useI18n();
 
 const currentChat = useMapGetter('getSelectedChat');
 const currentUser = useMapGetter('getCurrentUser');
+const inboxGetter = useMapGetter('inboxes/getInbox');
 
 const assignedAgent = computed({
   get() {
@@ -42,8 +46,22 @@ const assignedAgent = computed({
   },
 });
 
+// FORK(ramon): sem aviso quando a IA do hub atende (o chip da IA e a chave "Manter a IA" já controlam) e na triagem
+// da caixa do escritório (atribuir a si tira a conversa da triagem e some o "Encaminhar ao comercial").
+const iaDoHub = computed(() =>
+  ['ia', 'rascunho'].includes(estadoQuemAtende(currentChat.value))
+);
+const triagemEscritorio = computed(
+  () =>
+    !!inboxGetter.value(currentChat.value?.inbox_id)?.portaria_enabled &&
+    naTriagem(currentChat.value?.meta)
+);
 const isUserTyping = computed(
-  () => props.message !== '' && !props.isOnPrivateNote
+  () =>
+    props.message !== '' &&
+    !props.isOnPrivateNote &&
+    !iaDoHub.value &&
+    !triagemEscritorio.value
 );
 const isUnassigned = computed(() => !assignedAgent.value);
 const isAssignedToOtherAgent = computed(

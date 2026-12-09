@@ -20,7 +20,7 @@ import {
   TEXTO_META,
 } from '../../helpers/ui';
 import { navegarMenu } from '../../helpers/navegarMenu';
-import { useQuemAtende } from '../../composables/useQuemAtende';
+import { useQuemAtende, ehSdrDoLead } from '../../composables/useQuemAtende';
 
 const props = defineProps({
   // degraus 900/960: só ícone + bolinha
@@ -151,12 +151,12 @@ const escolher = async (valor, { assumir = false } = {}) => {
     const gravou = await gravar(valor);
     // Pausada deixa a conversa pendente parada com o robô: abre pra cair na fila humana.
     // Só rascunho / Voltar devolvem à IA a conversa aberta sem responsável (a IA só atende pendente).
-    // ponytail: com responsável fica aberta — a IA não responde conversa atribuída a uma pessoa (IaFreio).
+    // ponytail: com responsável fica aberta — a IA não responde conversa atribuída a uma pessoa (IaFreio), salvo o SDR do lead.
     const status = currentChat.value?.status;
     const voltaPraIa =
       valor !== 'pausada' &&
       status === 'open' &&
-      !currentChat.value?.meta?.assignee;
+      (!currentChat.value?.meta?.assignee || ehSdrDoLead(currentChat.value));
     if (
       gravou &&
       ((valor === 'pausada' && status === 'pending') || voltaPraIa)

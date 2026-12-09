@@ -29,4 +29,36 @@ describe('estadoQuemAtende', () => {
       'pausada'
     );
   });
+
+  describe('SDR do lead (a mesma regra do Ramon::IaFreio)', () => {
+    const doSdr = (status, extra = {}) => ({
+      status,
+      meta: { assignee: { id: 9, name: 'Sdr Fictício' } },
+      ramon_lead: { sdr_id: 9 },
+      ...extra,
+    });
+
+    it('pendente atribuída ao SDR do lead = ia (a IA atende na frente dele)', () =>
+      expect(estadoQuemAtende(doSdr('pending'))).toBe('ia'));
+    it('pendente com o SDR e Só rascunho = rascunho', () =>
+      expect(
+        estadoQuemAtende(
+          doSdr('pending', { custom_attributes: { ia_pausa: 'rascunho' } })
+        )
+      ).toBe('rascunho'));
+    it('aberta com o SDR (ele respondeu e assumiu) = pessoa', () =>
+      expect(estadoQuemAtende(doSdr('open'))).toBe('pessoa'));
+    it('pendente com outra pessoa que não é o SDR = pessoa', () =>
+      expect(
+        estadoQuemAtende(doSdr('pending', { ramon_lead: { sdr_id: 3 } }))
+      ).toBe('pessoa'));
+    it('lead sem SDR e responsável sem id não viram ia por engano', () =>
+      expect(
+        estadoQuemAtende({
+          status: 'pending',
+          meta: { assignee: { name: 'A' } },
+          ramon_lead: {},
+        })
+      ).toBe('pessoa'));
+  });
 });

@@ -54,6 +54,19 @@ describe('ChaveManterIa.vue', () => {
     );
   });
 
+  it('pendente atribuída ao SDR do lead: aparece e já vem ligada (a IA atende na frente dele)', () => {
+    const wrapper = montar({
+      id: 1,
+      status: 'pending',
+      meta: { assignee: { id: 9, name: 'Sdr Fictício' } },
+      ramon_lead: { sdr_id: 9 },
+      custom_attributes: {},
+    });
+
+    expect(wrapper.find('[data-testid="chave-manter-ia"]').exists()).toBe(true);
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([true]);
+  });
+
   it('caixa do escritório: chave Manter IA não aparece e fica desmarcada', () => {
     const wrapper = montar(
       { id: 1, inbox_id: 7, status: 'pending', custom_attributes: {} },
