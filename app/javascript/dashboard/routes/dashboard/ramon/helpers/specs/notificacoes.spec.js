@@ -44,6 +44,7 @@ describe('visualDaNotificacao', () => {
     ['ramon_meeting_cancelled', 'i-lucide-calendar-x', 'neutro'],
     ['ramon_fluxo_aviso', 'i-lucide-hourglass', 'alerta'],
     ['ramon_sla_breach', 'i-lucide-hourglass', 'alerta'],
+    ['ramon_sla_proxima', 'i-lucide-hourglass', 'alerta'],
     ['sla_missed_first_response', 'i-lucide-hourglass', 'alerta'],
     ['sla_missed_next_response', 'i-lucide-hourglass', 'alerta'],
     ['sla_missed_resolution', 'i-lucide-hourglass', 'alerta'],

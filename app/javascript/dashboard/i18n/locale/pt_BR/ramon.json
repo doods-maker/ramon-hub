@@ -2784,12 +2784,6 @@
         "sdr": "SDR",
         "closer": "Closer"
       },
-      "PERIODO": {
-        "hoje": "Hoje",
-        "semana": "Semana",
-        "mes": "Este mês",
-        "mes_passado": "Mês passado"
-      },
       "TIME_TODO": "Time todo",
       "BLOCO": {
         "META": "Meta do mês",
@@ -3499,6 +3493,7 @@
       "BI_ESCRITORIO": "BI do escritório",
       "EXTRATO": "Extrato da variável",
       "PAINEL_TIME": "Painel do time",
+      "SLA": "SLA",
       "REGISTRO_ACOES": "Registro de ações",
       "MARKETING": "Marketing",
       "TRAFEGO": "Tráfego",
@@ -3524,7 +3519,6 @@
       "REL_AO_VIVO": "Ao vivo",
       "REL_CONVERSAS": "Conversas",
       "REL_CSAT": "Satisfação (CSAT)",
-      "REL_SLA": "SLA",
       "REL_BOT": "IA (bot)",
       "ATENDIMENTO": "Atendimento",
       "REL_ATENDENTES": "Atendentes",
@@ -3572,6 +3566,56 @@
         "PAUSED": "Pausado",
         "DISABLED": "Desativado"
       }
+    },
+    "PERIODO": {
+      "hoje": "Hoje",
+      "semana": "Semana",
+      "mes": "Este mês",
+      "mes_passado": "Mês passado"
+    },
+    "SLA": {
+      "TITLE": "SLA",
+      "SUBTITLE": "1º contato e próxima resposta no prazo, por caixa",
+      "CARTAO": {
+        "primeiro": "1º contato no prazo",
+        "proxima": "Próxima resposta no prazo"
+      },
+      "TIPO": {
+        "primeiro": "1º contato",
+        "proxima": "Próxima resposta"
+      },
+      "DE": "{num} de {den}",
+      "SEM_DADO": "Sem dado",
+      "ERRO": "Não deu para carregar o relatório de SLA.",
+      "ESTOURADOS": "Estourados no período",
+      "LIMPAR_FILTRO": "Limpar filtro",
+      "VAZIO": "Nenhuma conversa estourou o prazo",
+      "VAZIO_FILTRO": "Nenhum estouro de {tipo} no período",
+      "VAZIO_TEXTO": "Todo lead foi respondido dentro dos minutos da caixa neste período.",
+      "COLUNA": {
+        "LEAD": "Lead",
+        "TIPO": "Tipo",
+        "CAIXA": "Caixa",
+        "QUEM": "Quem atendia",
+        "PASSOU": "Passou"
+      },
+      "SEM_NOME": "Sem nome",
+      "SEM_ATENDENTE": "Sem atendente",
+      "ESPERANDO": "Ainda esperando",
+      "MIN": "{n} min",
+      "MINUTOS": "Minutos por caixa",
+      "MINUTOS_AJUDA": "Campo vazio usa o padrão: {primeiro} min no 1º contato e {proxima} min na próxima resposta. Só contam os minutos do expediente (segunda a sexta, das 7h às 21h).",
+      "SEM_CAIXA": "Nenhuma caixa de lead",
+      "SEM_CAIXA_TEXTO": "Ligue \"Criar lead\" numa caixa para medir o SLA dela.",
+      "CAMPO": "Minutos de {tipo}, {caixa}",
+      "MINUTOS_INVALIDOS": "Use minutos inteiros de 1 a {teto}, ou deixe vazio para o padrão.",
+      "SALVAR": "Salvar minutos",
+      "SALVO": "Minutos salvos",
+      "ERRO_SALVAR": "Não salvou os minutos de: {caixas}. Os valores voltaram ao que estava salvo.",
+      "VAZIO_FILTRO_TEXTO": "Os estouros do outro tipo aparecem sem o filtro.",
+      "LIGAR_CRIAR_LEAD": "Ligar \"Criar lead\" nas caixas",
+      "VER_MES_PASSADO": "Ver o mês passado",
+      "MOSTRANDO": "Mostrando {n} de {total}"
     },
     "VARIACAO": {
       "PONTOS": "{n} p.p.",
@@ -3984,8 +4028,8 @@
           "FRASE": "Nome da conta, idioma e dados gerais."
         },
         "SLA": {
-          "TITULO": "SLA (plano pago)",
-          "FRASE": "Prazos de resposta nativos do Chatwoot. Fica até o SLA do hub sair."
+          "TITULO": "SLA",
+          "FRASE": "1º contato e próxima resposta no prazo, os estourados e os minutos de cada caixa."
         }
       }
     },
@@ -4581,6 +4625,7 @@
         "QUALQUER_EVENTO": "qualquer evento",
         "ANTES_DA_REUNIAO": "{tempo} antes da reunião",
         "DESDE_CONVERSA": "{tempo} depois da criação da conversa",
+        "NO_EXPEDIENTE": "conta só minutos do expediente (seg–sex, 7h–21h)",
         "A_CADA": "a cada {n} min",
         "PARAR": "Encerra a execução aqui.",
         "PARAR_OUTRO": "Nenhum caso bateu.",
@@ -4643,6 +4688,8 @@
         "ESPERAR_REUNIAO_AJUDA": "Conta para trás a partir do horário da reunião. Se esse momento já passou, não espera e marca Momento da espera já passou = sim.",
         "ESPERAR_CONVERSA": "Um tempo depois da criação da conversa",
         "ESPERAR_SLA": "O SLA da caixa (prazo da 1ª resposta)",
+        "ESPERAR_ESCALADA": "A escalada da caixa (60 min, ou o SLA + 15)",
+        "ESPERA_EXPEDIENTE": "Conta só os minutos do expediente do hub (segunda a sexta, das 7h às 21h): sábado passa para segunda às 7h.",
         "ESPERAR_CONVERSA_AJUDA": "Conta a partir da criação da conversa. Se esse momento já passou, não espera e marca Momento da espera já passou = sim.",
         "PARA_PESSOAS": "As pessoas marcadas abaixo (ninguém = responsável do lead)",
         "PARA_CLOSER_SDR": "Closer e SDR do lead (sem nenhum dos dois: os administradores)",
@@ -4653,6 +4700,8 @@
         "JANELA_INICIO": "Das",
         "JANELA_FIM": "Até",
         "JANELA_AJUDA": "Horário de São Paulo. Sem mudar nada vale o padrão: segunda a sexta, das 8h às 18h.",
+        "JANELA_EXPEDIENTE": "Segue o expediente do hub (seg–sex, 7h–21h)",
+        "USAR_HORARIO_PROPRIO": "Usar horário próprio",
         "HORA_N": "{h}h",
         "DIA_0": "Dom",
         "DIA_1": "Seg",

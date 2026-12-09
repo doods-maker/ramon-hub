@@ -54,8 +54,6 @@ export const NATIVAS_CONFIG = [
   'settings_teams_edit',
   'settings_teams_edit_members',
   'settings_teams_edit_finish',
-  'sla_wrapper',
-  'sla_list',
   'conversation_workflow_index',
 ];
 
@@ -151,6 +149,8 @@ const SECOES = [
         abas: [
           aba('ramon_painel_time', 'PAINEL_TIME'),
           aba('ramon_extrato', 'EXTRATO'),
+          // Nosso SLA (GL-17): substitui o SLA nativo do plano pago; o cartão "SLA" de Configurações aponta para cá.
+          aba('ramon_sla', 'SLA', { adminOnly: true }),
           aba('ramon_relatorios', 'RELATORIOS', { adminOnly: true }),
           aba('ramon_bi_escritorio', 'BI_ESCRITORIO', { adminOnly: true }),
           // Aba = link só de leitura da TV (RS-22); o placar standalone abre de lá.
@@ -183,8 +183,7 @@ const SECOES = [
             acende: ['team_reports', 'team_reports_show'],
           }),
           aba('csat_reports', 'REL_CSAT', { adminOnly: true }),
-          // SLA nativo fica até o nosso SLA sair (decisão 12, parte B do pacote Configurações).
-          aba('sla_reports', 'REL_SLA', { adminOnly: true }),
+          // SLA nativo (plano pago) saiu: o nosso é Resultados → SLA (decisão 12, parte B).
           aba('bot_reports', 'REL_BOT', { adminOnly: true }),
         ],
       },

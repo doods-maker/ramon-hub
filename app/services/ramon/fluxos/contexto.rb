@@ -10,12 +10,12 @@ class Ramon::Fluxos::Contexto
   # chaves que o próprio hub monta em `dados`: preencher_campo recusa (o campo nunca apareceria)
   RESERVADAS = (DO_GATILHO + %w[nome nome_completo telefone responsavel responsavel_id etapa etapa_id tese tese_id origem canal
                                 valor prioridade caixa caixa_id status etiquetas documentos_completos documentos_faltantes
-                                resposta_ia reuniao_de_pe horario_passou primeira_resposta sla_minutos tentativa dias_parado]).freeze
+                                resposta_ia reuniao_de_pe horario_passou primeira_resposta sla_minutos escalada_minutos tentativa dias_parado]).freeze
 
   # O que pode sair no push (ntfy.sh é público): lista fechada, sem dado pessoal. Fora dela — {texto} (mensagem do
   # cliente), {resposta_ia}, {responsavel}, {titulo}, campos livres — sai o marcador; nome vira a tese; telefone some.
   # tese, etapa, origem e caixa são texto de cadastro da conta (não do lead).
-  NO_PUSH = %w[tese etapa prioridade origem canal caixa status quando hoje regra evento sla_minutos tentativa dias_parado
+  NO_PUSH = %w[tese etapa prioridade origem canal caixa status quando hoje regra evento sla_minutos escalada_minutos tentativa dias_parado
                documentos_completos reuniao_de_pe horario_passou primeira_resposta].freeze
   # {texto} depende do gatilho: no evento do ADVBOX é o nome da etapa/tarefa de lá ("SENTENCA PROFERIDA"), que o código
   # também manda (Ramon::AdvboxEventRegras#marco); nos demais é a mensagem do cliente.
@@ -107,11 +107,14 @@ class Ramon::Fluxos::Contexto
   end
 
   # B4.2: SLA da 1ª resposta — as mesmas regras do código (Ramon::FirstResponseSlaJob, Ramon::Cadencia.sla_minutes).
+  # GL-17: {escalada_minutos} = max(60, SLA + 15), a espera de prazo 'escalada_caixa'.
   def dados_sla
     c = conversa
-    return { 'primeira_resposta' => nil, 'sla_minutos' => nil } if c&.inbox.nil?
+    return { 'primeira_resposta' => nil, 'sla_minutos' => nil, 'escalada_minutos' => nil } if c&.inbox.nil?
 
-    { 'primeira_resposta' => c.first_reply_created_at.present? ? 'sim' : 'nao', 'sla_minutos' => Ramon::Cadencia.sla_minutes(c.inbox) }
+    sla = Ramon::Cadencia.sla_minutes(c.inbox)
+    { 'primeira_resposta' => c.first_reply_created_at.present? ? 'sim' : 'nao', 'sla_minutos' => sla,
+      'escalada_minutos' => Ramon::Cadencia.escalada_minutes(sla) }
   end
 
   # B4.3: {tentativa} = a próxima retomada do lead (as contadas + 1; o passo Registrar a retomada devolve, em vars, o nº que

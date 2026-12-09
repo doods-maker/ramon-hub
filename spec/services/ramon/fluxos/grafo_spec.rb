@@ -122,6 +122,7 @@ RSpec.describe Ramon::Fluxos::Grafo do
     sem_desde = grafo(grafo_linear({ 'tipo' => 'manual' }, ['esperar', { 'prazo' => 'sla_caixa' }])).erros
     expect(sem_desde.join).to include('falta o tempo de espera')
     expect(grafo(grafo_linear({ 'tipo' => 'manual' }, ['esperar', { 'desde' => 'conversa', 'prazo' => 'sla_caixa' }])).erros).to eq([])
+    expect(grafo(grafo_linear({ 'tipo' => 'manual' }, ['esperar', { 'desde' => 'conversa', 'prazo' => 'escalada_caixa' }])).erros).to eq([])
   end
 
   it 'rotina pronta precisa dizer qual rotina (B4.4)' do

@@ -80,7 +80,9 @@ const modoEspera = computed(() => {
   const c = config.value;
   if (c.ate === 'horario_comercial') return 'horario';
   if (c.desde === 'conversa')
-    return c.prazo === 'sla_caixa' ? 'sla' : 'conversa';
+    return (
+      { sla_caixa: 'sla', escalada_caixa: 'escalada' }[c.prazo] || 'conversa'
+    );
   return c.antes_de === 'reuniao' ? 'reuniao' : 'tempo';
 });
 const OPCOES_ESPERA = [
@@ -97,6 +99,11 @@ const OPCOES_ESPERA = [
     ajuda: 'ESPERAR_CONVERSA_AJUDA',
   },
   { modo: 'sla', rotulo: 'ESPERAR_SLA', ajuda: 'ESPERAR_CONVERSA_AJUDA' },
+  {
+    modo: 'escalada',
+    rotulo: 'ESPERAR_ESCALADA',
+    ajuda: 'ESPERAR_CONVERSA_AJUDA',
+  },
 ];
 const CONFIG_ESPERA = {
   tempo: { quantidade: 1, unidade: 'dias' },
@@ -104,12 +111,13 @@ const CONFIG_ESPERA = {
   reuniao: { antes_de: 'reuniao', quantidade: 1, unidade: 'horas' },
   conversa: { desde: 'conversa', quantidade: 60, unidade: 'minutos' },
   sla: { desde: 'conversa', prazo: 'sla_caixa' },
+  escalada: { desde: 'conversa', prazo: 'escalada_caixa' },
 };
 const ajudaEspera = computed(
   () => OPCOES_ESPERA.find(o => o.modo === modoEspera.value).ajuda
 );
 const pedeTempo = computed(
-  () => !['horario', 'sla'].includes(modoEspera.value)
+  () => !['horario', 'sla', 'escalada'].includes(modoEspera.value)
 );
 // sino: pessoas marcadas (padrão), Closer e SDR do lead, a conta toda (B4.1), SDR ou gestores, gestores (B4.2)
 const PARA_SINO = [
@@ -123,11 +131,13 @@ const PARA_SINO = [
 const muda = (chave, valor) =>
   emit('update:config', { ...config.value, [chave]: valor });
 const numeroOuNada = v => (v === '' ? null : Number(v));
-const trocaEspera = modo =>
-  emit('update:config', {
-    rotulo: config.value.rotulo,
-    ...CONFIG_ESPERA[modo],
-  });
+// GL-17: entre as esperas desde a conversa, o calendário do expediente acompanha a troca.
+const trocaEspera = modo => {
+  const novo = { rotulo: config.value.rotulo, ...CONFIG_ESPERA[modo] };
+  if (novo.desde === 'conversa' && config.value.calendario)
+    novo.calendario = config.value.calendario;
+  emit('update:config', novo);
+};
 // opção liga/desliga: desligada some do JSON
 const marca = (chave, ligada, valor = true) =>
   muda(chave, ligada ? valor : undefined);
@@ -722,6 +732,15 @@ const escolheMotivo = valor => {
             </select>
           </label>
         </div>
+        <p
+          v-if="
+            config.desde === 'conversa' && config.calendario === 'expediente'
+          "
+          data-testid="espera-expediente"
+          class="text-xs text-n-slate-11"
+        >
+          {{ t(`${K}.PAINEL.ESPERA_EXPEDIENTE`) }}
+        </p>
         <JanelaHorario
           v-if="modoEspera === 'horario'"
           :config="config"

@@ -2784,12 +2784,6 @@
         "sdr": "SDR",
         "closer": "Closer"
       },
-      "PERIODO": {
-        "hoje": "Today",
-        "semana": "Week",
-        "mes": "This month",
-        "mes_passado": "Last month"
-      },
       "TIME_TODO": "Whole team",
       "BLOCO": {
         "META": "Monthly target",
@@ -3499,6 +3493,7 @@
       "BI_ESCRITORIO": "Office BI",
       "EXTRATO": "Variable pay statement",
       "PAINEL_TIME": "Team dashboard",
+      "SLA": "SLA",
       "REGISTRO_ACOES": "Action log",
       "MARKETING": "Marketing",
       "TRAFEGO": "Traffic",
@@ -3524,7 +3519,6 @@
       "REL_AO_VIVO": "Live",
       "REL_CONVERSAS": "Conversations",
       "REL_CSAT": "Satisfaction (CSAT)",
-      "REL_SLA": "SLA",
       "REL_BOT": "AI (bot)",
       "ATENDIMENTO": "Service",
       "REL_ATENDENTES": "Agents",
@@ -3572,6 +3566,56 @@
         "PAUSED": "Paused",
         "DISABLED": "Disabled"
       }
+    },
+    "PERIODO": {
+      "hoje": "Today",
+      "semana": "Week",
+      "mes": "This month",
+      "mes_passado": "Last month"
+    },
+    "SLA": {
+      "TITLE": "SLA",
+      "SUBTITLE": "First contact and next reply on time, per inbox",
+      "CARTAO": {
+        "primeiro": "First contact on time",
+        "proxima": "Next reply on time"
+      },
+      "TIPO": {
+        "primeiro": "First contact",
+        "proxima": "Next reply"
+      },
+      "DE": "{num} of {den}",
+      "SEM_DADO": "No data",
+      "ERRO": "Couldn't load the SLA report.",
+      "ESTOURADOS": "Over the SLA in the period",
+      "LIMPAR_FILTRO": "Clear filter",
+      "VAZIO": "No conversation over the SLA",
+      "VAZIO_FILTRO": "Nothing over the SLA for {tipo} in the period",
+      "VAZIO_TEXTO": "Every lead was answered within its inbox's minutes in this period.",
+      "COLUNA": {
+        "LEAD": "Lead",
+        "TIPO": "Type",
+        "CAIXA": "Inbox",
+        "QUEM": "Handled by",
+        "PASSOU": "Over by"
+      },
+      "SEM_NOME": "No name",
+      "SEM_ATENDENTE": "No agent",
+      "ESPERANDO": "Still waiting",
+      "MIN": "{n} min",
+      "MINUTOS": "Minutes per inbox",
+      "MINUTOS_AJUDA": "Empty field uses the default: {primeiro} min for the first contact and {proxima} min for the next reply. Only business hours count (Monday to Friday, 7am to 9pm).",
+      "SEM_CAIXA": "No lead inbox",
+      "SEM_CAIXA_TEXTO": "Turn on \"Create lead\" in an inbox to measure its SLA.",
+      "CAMPO": "{tipo} minutes, {caixa}",
+      "MINUTOS_INVALIDOS": "Use whole minutes from 1 to {teto}, or leave it empty for the default.",
+      "SALVAR": "Save minutes",
+      "SALVO": "Minutes saved",
+      "ERRO_SALVAR": "Couldn't save the minutes of: {caixas}. They went back to the saved value.",
+      "VAZIO_FILTRO_TEXTO": "The other type's overruns show up without the filter.",
+      "LIGAR_CRIAR_LEAD": "Turn on \"Create lead\" in the inboxes",
+      "VER_MES_PASSADO": "See last month",
+      "MOSTRANDO": "Showing {n} of {total}"
     },
     "VARIACAO": {
       "PONTOS": "{n} pp",
@@ -3984,8 +4028,8 @@
           "FRASE": "Account name, language and general details."
         },
         "SLA": {
-          "TITULO": "SLA (paid plan)",
-          "FRASE": "Native Chatwoot response targets. Stays until the hub SLA ships."
+          "TITULO": "SLA",
+          "FRASE": "First contact and next reply on time, the overruns and each inbox's minutes."
         }
       }
     },
@@ -4581,6 +4625,7 @@
         "QUALQUER_EVENTO": "any event",
         "ANTES_DA_REUNIAO": "{tempo} before the meeting",
         "DESDE_CONVERSA": "{tempo} after the conversation was created",
+        "NO_EXPEDIENTE": "counts business-hour minutes only (Mon–Fri, 7am–9pm)",
         "A_CADA": "every {n} min",
         "PARAR": "Ends the run here.",
         "PARAR_OUTRO": "No case matched.",
@@ -4643,6 +4688,8 @@
         "ESPERAR_REUNIAO_AJUDA": "Counts back from the meeting time. If that moment has already passed, it does not wait and sets Wait time already passed = yes.",
         "ESPERAR_CONVERSA": "An amount of time after the conversation was created",
         "ESPERAR_SLA": "The inbox SLA (first reply deadline)",
+        "ESPERAR_ESCALADA": "The inbox escalation (60 min, or SLA + 15)",
+        "ESPERA_EXPEDIENTE": "Counts only the hub business-hour minutes (Monday to Friday, 7am to 9pm): Saturday rolls to Monday 7am.",
         "ESPERAR_CONVERSA_AJUDA": "Counts from when the conversation was created. If that moment has already passed, it does not wait and sets Wait time already passed = yes.",
         "PARA_PESSOAS": "People checked below (none = lead owner)",
         "PARA_CLOSER_SDR": "Lead Closer and SDR (neither: the administrators)",
@@ -4653,6 +4700,8 @@
         "JANELA_INICIO": "From",
         "JANELA_FIM": "Until",
         "JANELA_AJUDA": "São Paulo time. Unchanged, the default applies: Monday to Friday, 8am to 6pm.",
+        "JANELA_EXPEDIENTE": "Follows the hub business hours (Mon–Fri, 7am–9pm)",
+        "USAR_HORARIO_PROPRIO": "Use own schedule",
         "HORA_N": "{h}h",
         "DIA_0": "Sun",
         "DIA_1": "Mon",

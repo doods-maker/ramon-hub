@@ -700,6 +700,30 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(response).to have_http_status(:success)
         expect(inbox.reload.first_response_sla_minutes).to eq(60)
       end
+
+      it 'sets the next-response SLA minutes on the inbox' do
+        patch "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}",
+              headers: admin.create_new_auth_token,
+              params: { next_response_sla_minutes: 45 },
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(inbox.reload.next_response_sla_minutes).to eq(45)
+      end
+
+      it 'only the administrator edits the SLA minutes; 0 and above 240 are refused', :aggregate_failures do
+        agent = create(:user, account: account, role: :agent)
+        create(:inbox_member, inbox: inbox, user: agent)
+        url = "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}"
+        patch url, headers: agent.create_new_auth_token, params: { next_response_sla_minutes: 45 }, as: :json
+        expect(response).to have_http_status(:unauthorized)
+
+        [0, 241].each do |minutos|
+          patch url, headers: admin.create_new_auth_token, params: { next_response_sla_minutes: minutos }, as: :json
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
+        expect(inbox.reload.next_response_sla_minutes).to be_nil
+      end
     end
 
     context 'when an authenticated user updates email inbox' do

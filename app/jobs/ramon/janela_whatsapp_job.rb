@@ -2,14 +2,14 @@
 # avisa o SDR do lead (sem SDR: os gestores) quando faltam até 4h para fechar a janela de texto livre do WhatsApp. Depois
 # dela, falar com o cliente só por modelo. Ela fecha 24h depois da última mensagem do cliente — inclusive em lead de anúncio:
 # as 72h do anúncio (free entry point da Meta) são só de PREÇO, não estendem o texto livre. 1 aviso por prazo.
-# Avisa no horário do SLA (Ramon::FirstResponseSlaJob::EXPEDIENTE); na última rodada, avisa também o prazo que vence de
+# Avisa no horário do SLA (Ramon::Expediente); na última rodada, avisa também o prazo que vence de
 # madrugada.
 class Ramon::JanelaWhatsappJob < ApplicationJob
   queue_as :scheduled_jobs
 
   ANTES = 4.hours
-  TIME_ZONE = Ramon::FirstResponseSlaJob::TIME_ZONE
-  EXPEDIENTE = Ramon::FirstResponseSlaJob::EXPEDIENTE
+  TIME_ZONE = Ramon::Expediente::TIME_ZONE
+  EXPEDIENTE = Ramon::Expediente::HORAS
 
   def perform
     agora = Time.current.in_time_zone(TIME_ZONE)

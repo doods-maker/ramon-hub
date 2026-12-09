@@ -12,15 +12,17 @@ class RamonLeadListener < BaseListener
     return unless Ramon::LeadDaConversa.cabe?(conversation)
 
     Ramon::LeadDaConversa.criar_ou_ligar(conversation)
-    # SLA da 1ª resposta (mapa comercial): o vigia dispara N min depois (SLA da caixa, senão o env) e só apita se a conversa
+    # SLA da 1ª resposta (mapa comercial): o vigia dispara N min de expediente depois (SLA da caixa, senão o env; calendário
+    # em Ramon::Expediente: seg–sex 07h–21h) e só apita se a conversa
     # seguir aberta e sem resposta. B4.2: com o fluxo "SLA da 1ª resposta" no comando e vigiando a conversa, o job não é agendado.
     Ramon::Fluxos::Migracao.decidir('sla', 'conversa_criada', conversation, 'caixa_id' => conversation.inbox_id) do
-      Ramon::FirstResponseSlaJob.set(wait: Ramon::Cadencia.sla_minutes(conversation.inbox).minutes).perform_later(conversation.id)
+      prazo = Ramon::Expediente.prazo_no_expediente(conversation.created_at, Ramon::Cadencia.sla_minutes(conversation.inbox))
+      Ramon::FirstResponseSlaJob.set(wait_until: prazo).perform_later(conversation.id)
     end
   end
 
   # Mensagem do cliente numa conversa com lead: origem → sugestão de documento (anexo) → coach de objeção (texto com 20+
-  # caracteres). Colheita NÃO é automática (decisão 20/07).
+  # caracteres) → vigia da próxima resposta. Colheita NÃO é automática (decisão 20/07).
   def message_created(event)
     message = event.data[:message]
     agendar_observador(message)
@@ -32,8 +34,19 @@ class RamonLeadListener < BaseListener
     return if lead.blank?
 
     Ramon::LeadDaConversa.origem(lead, message)
+    agendar_vigias(message)
+  end
+
+  def agendar_vigias(message)
     Ramon::DocMatchJob.perform_later(message.id) if message.attachments.any? { |a| TIPOS_ANEXO.include?(a.file_type) }
     Ramon::CoachObjecaoJob.perform_later(message.id) if message.content.to_s.strip.length >= Ramon::CoachObjecaoService::MIN_CHARS
+    agendar_sla_proxima(message)
+  end
+
+  # SLA da próxima resposta (GL-17): só a mensagem que abre a espera agenda o vigia (N min de expediente depois dela);
+  # as seguintes da mesma espera já estão cobertas por ele — um job por espera, não um por mensagem.
+  def agendar_sla_proxima(message)
+    Ramon::NextResponseSlaJob.agendar(message.conversation, message.created_at) if Ramon::Cadencia.abre_vigia?(message)
   end
 
   # Conversa aberta pelo celular da equipe (Ramon::LeadDaConversa.cabe?) não criou lead; ele nasce na 1ª resposta do cliente.
@@ -70,8 +83,12 @@ class RamonLeadListener < BaseListener
   end
 
   # Etapa Documentos: a IA passou a conversa → vai para quem conduz (Ramon::Documentos::Handoff decide se é com ele).
+  # SLA da próxima resposta: com o cliente falando por último, a espera pela equipe conta do handoff (com ou sem 1ª
+  # resposta humana antes: é o caso mais comum, o lead que só a IA atendeu).
   def conversation_bot_handoff(event)
-    Ramon::Documentos::Handoff.call(event.data[:conversation])
+    conversation = event.data[:conversation]
+    Ramon::Documentos::Handoff.call(conversation)
+    Ramon::NextResponseSlaJob.agendar(conversation, event.timestamp) if Ramon::Cadencia.vigia_no_handoff?(conversation)
   end
 
   def lead_created(event)

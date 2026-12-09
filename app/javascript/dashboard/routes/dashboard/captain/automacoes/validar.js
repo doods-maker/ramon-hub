@@ -75,6 +75,7 @@ const RESERVADAS = [
   'dias_parado',
   'primeira_resposta',
   'sla_minutos',
+  'escalada_minutos',
 ];
 
 const erro = (no, codigo, params = {}) => ({ no, codigo, params });
@@ -179,9 +180,11 @@ const errosEscolha = (id, config) => {
   return erros;
 };
 
+// = Ramon::Fluxos::Grafo::PRAZOS_DA_CAIXA: o SLA da caixa ou a escalada max(60, SLA + 15)
+const PRAZOS_DA_CAIXA = ['sla_caixa', 'escalada_caixa'];
 const esperaValida = c =>
   c.ate === 'horario_comercial' ||
-  (c.desde === 'conversa' && c.prazo === 'sla_caixa') ||
+  (c.desde === 'conversa' && PRAZOS_DA_CAIXA.includes(c.prazo)) ||
   (Number.parseInt(c.quantidade, 10) > 0 && UNIDADES.includes(c.unidade));
 
 // Ramon::Fluxos::Horario.janela_valida? — sem as chaves vale o padrão

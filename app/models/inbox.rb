@@ -52,8 +52,10 @@ class Inbox < ApplicationRecord
   validates :timezone, inclusion: { in: TZInfo::Timezone.all_identifiers }
   validates :out_of_office_message, length: { maximum: Limits::OUT_OF_OFFICE_MESSAGE_MAX_LENGTH }
   validates :greeting_message, length: { maximum: Limits::GREETING_MESSAGE_MAX_LENGTH }
-  # SLA de 1ª resposta por inbox (fork): nil = usa o padrão do env
-  validates :first_response_sla_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  # SLA de 1ª resposta e da próxima resposta por inbox (fork; GL-17): nil = usa o padrão do env (Ramon::Cadencia).
+  # Teto de 240 min: acima disso o SLA não protege ninguém e a escalada da próxima resposta ficaria longe demais.
+  validates :first_response_sla_minutes, :next_response_sla_minutes,
+            numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: Ramon::Cadencia::SLA_TETO_MINUTOS }, allow_nil: true
   validate :ensure_valid_max_assignment_limit
 
   belongs_to :account

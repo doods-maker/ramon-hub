@@ -279,6 +279,7 @@ export const VARIAVEIS = [
   'primeiro_nome',
   'hoje',
   'sla_minutos',
+  'escalada_minutos',
   'tentativa',
   'dias_parado',
 ];
@@ -368,6 +369,8 @@ export const PASSOS_CONTA = [
 export const UNIDADES = ['minutos', 'horas', 'dias'];
 // Ramon::Fluxos::Horario (B4.2): janela padrão quando o passo não tem a sua (0 = domingo)
 export const JANELA_PADRAO = { dias: [1, 2, 3, 4, 5], inicio: 8, fim: 18 };
+// = Ramon::Expediente (seg–sex, 07h–21h): o calendário único dos avisos de SLA ('calendario' => 'expediente').
+export const JANELA_EXPEDIENTE = { dias: [1, 2, 3, 4, 5], inicio: 7, fim: 21 };
 
 const copia = obj => JSON.parse(JSON.stringify(obj));
 

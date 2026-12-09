@@ -12,12 +12,9 @@ const topoCom = nome => settings.routes.find(r => nomes([r]).includes(nome));
 
 describe('telas de configuração no mundo Intranet', () => {
   it('o topo das rotas desses módulos abre na Intranet', () => {
-    [
-      'settings_inbox_list',
-      'settings_teams_list',
-      'agent_list',
-      'sla_list',
-    ].forEach(nome => expect(topoCom(nome).meta.world).toBe('intranet'));
+    ['settings_inbox_list', 'settings_teams_list', 'agent_list'].forEach(nome =>
+      expect(topoCom(nome).meta.world).toBe('intranet')
+    );
   });
 
   it('Respostas prontas, Macros e Perfil seguem nas Conversas', () => {

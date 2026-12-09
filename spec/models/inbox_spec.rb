@@ -8,6 +8,18 @@ RSpec.describe Inbox do
   describe 'validations' do
     it { is_expected.to validate_presence_of(:account_id) }
     it { is_expected.to validate_presence_of(:name) }
+
+    # FORK(ramon): minutos de SLA por caixa (1º contato e próxima resposta): inteiros de 1 a 240; vazio = padrão do env.
+    it 'aceita minutos de SLA de 1 a 240 ou vazio, e recusa 0, negativo, fração e acima do teto', :aggregate_failures do
+      inbox = create(:inbox)
+      validos = [nil, 1, 240]
+      invalidos = [0, -5, 2.5, 241]
+      %i[first_response_sla_minutes next_response_sla_minutes].each do |campo|
+        validos.each { |minutos| expect(inbox.tap { |i| i[campo] = minutos }).to be_valid }
+        invalidos.each { |minutos| expect(inbox.tap { |i| i[campo] = minutos }).not_to be_valid }
+        inbox[campo] = nil
+      end
+    end
   end
 
   describe 'associations' do

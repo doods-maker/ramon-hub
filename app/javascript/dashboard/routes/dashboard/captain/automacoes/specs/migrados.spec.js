@@ -132,13 +132,12 @@ describe('fluxo migrado: SLA da 1ª resposta (B4.2)', () => {
     { campo: 'status', operador: 'igual', valor: 'open' },
     { campo: 'etapa', operador: 'existe', valor: '' },
   ];
+  // GL-17: o horário é o expediente do hub (Ramon::Expediente, seg–sex 7h–21h), não uma janela própria
   const HORARIO = {
     campo: 'status',
     operador: 'em_horario_comercial',
     valor: '',
-    dias: [0, 1, 2, 3, 4, 5, 6],
-    inicio: 7,
-    fim: 21,
+    calendario: 'expediente',
   };
 
   it('publica, nasce da conversa nova e não cancela por etapa', () => {
@@ -149,19 +148,27 @@ describe('fluxo migrado: SLA da 1ª resposta (B4.2)', () => {
     });
   });
 
-  it('espera o SLA da caixa; depois até 60 min da criação da conversa', () => {
+  it('espera o SLA da caixa; depois a escalada (60 min ou SLA + 15), os dois em minutos de expediente', () => {
     expect(doTipo(sla, 'esperar').map(n => n.config)).toEqual([
-      { rotulo: 'SLA da caixa', desde: 'conversa', prazo: 'sla_caixa' },
       {
-        rotulo: 'Até 60 min da criação da conversa',
+        rotulo: 'SLA da caixa (minutos do expediente)',
         desde: 'conversa',
-        quantidade: 60,
-        unidade: 'minutos',
+        prazo: 'sla_caixa',
+        calendario: 'expediente',
+      },
+      {
+        rotulo: 'Escalada: 60 min ou o SLA da caixa + 15 (expediente)',
+        desde: 'conversa',
+        prazo: 'escalada_caixa',
+        calendario: 'expediente',
       },
     ]);
+    expect(doTipo(sla, 'avisar_sino')[1].config.texto).toBe(
+      'Lead aguardando 1ª resposta há {escalada_minutos} min: {nome_completo}'
+    );
   });
 
-  it('as guardas do código, a escalada só se ainda vale, e a janela 7h–21h todo dia', () => {
+  it('as guardas do código, a escalada só se ainda vale, e o expediente do hub', () => {
     const [primeiro, horario1, segundo, horario2] = doTipo(sla, 'se').map(
       n => n.config.condicoes
     );

@@ -250,6 +250,7 @@ pt_BR:
       ramon_meeting_reminder: 'Reunião com %{name} em %{label} (%{quando}) — hora de confirmar com o cliente'
       ramon_meeting_cancelled: 'Reunião com %{name} cancelada (%{quando})'
       ramon_sla_breach: 'Lead sem 1ª resposta há %{minutos} min: %{name}'
+      ramon_sla_proxima: 'Lead esperando resposta há %{minutos} min: %{name}'
       ramon_contract_status: 'Contrato de %{name} %{label} no ZapSign'
       ramon_fluxo_aviso: 'Automação: %{label} (%{name})'
       ramon_fluxo_falhou: 'Automação "%{label}" falhou para %{name}'

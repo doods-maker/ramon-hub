@@ -338,9 +338,36 @@ RSpec.describe 'Ramon::Fluxos::Passos' do
       end
     end
 
-    it 'variáveis {primeira_resposta} e {sla_minutos} (o SLA da caixa, como o código)' do
+    it 'calendario expediente: os minutos só correm seg–sex, 07h–21h (Ramon::Expediente) — sábado → segunda 07h', :aggregate_failures do
+      conversa.inbox.update!(first_response_sla_minutes: 5)
+      sabado = Time.zone.parse('2026-12-12 15:00:00 UTC') # 12h em São Paulo
+      conversa.update_columns(created_at: sabado) # rubocop:disable Rails/SkipsModelValidations
+      c = ctx(alvo: conversa.reload)
+      travel_to(sabado + 1.minute) do
+        sla = Ramon::Fluxos::Passos::Logica.esperar({ 'desde' => 'conversa', 'prazo' => 'sla_caixa', 'calendario' => 'expediente' }, c)
+        expect(sla).to include(esperar_ate: Time.zone.parse('2026-12-14 10:05:00 UTC'), vars: { 'horario_passou' => 'nao' })
+        escalada = Ramon::Fluxos::Passos::Logica.esperar(
+          { 'desde' => 'conversa', 'quantidade' => 60, 'unidade' => 'minutos', 'calendario' => 'expediente' }, c
+        )
+        expect(escalada).to include(esperar_ate: Time.zone.parse('2026-12-14 11:00:00 UTC'))
+      end
+    end
+
+    it 'prazo escalada_caixa: max(60, SLA da caixa + 15), como a escalada do código', :aggregate_failures do
+      criada = Time.zone.parse('2026-12-07 13:00:00 UTC') # segunda, 10h em São Paulo
+      longa = create(:conversation, account: account, inbox: create(:inbox, account: account, first_response_sla_minutes: 90))
+      [conversa, longa].each { |c| c.update_columns(created_at: criada) } # rubocop:disable Rails/SkipsModelValidations
+      config = { 'desde' => 'conversa', 'prazo' => 'escalada_caixa', 'calendario' => 'expediente' }
+      travel_to(criada + 1.minute) do # uma execução por alvo (índice único): uma conversa por caixa
+        expect(Ramon::Fluxos::Passos::Logica.esperar(config, ctx(alvo: conversa.reload))).to include(esperar_ate: criada + 60.minutes)
+        expect(Ramon::Fluxos::Passos::Logica.esperar(config, ctx(alvo: longa.reload))).to include(esperar_ate: criada + 105.minutes)
+      end
+    end
+
+    it 'variáveis {primeira_resposta}, {sla_minutos} e {escalada_minutos} (o SLA da caixa, como o código)' do
       conversa.inbox.update!(first_response_sla_minutes: 15)
-      expect(ctx(alvo: conversa).dados.slice('primeira_resposta', 'sla_minutos')).to eq('primeira_resposta' => 'nao', 'sla_minutos' => 15)
+      expect(ctx(alvo: conversa).dados.slice('primeira_resposta', 'sla_minutos', 'escalada_minutos'))
+        .to eq('primeira_resposta' => 'nao', 'sla_minutos' => 15, 'escalada_minutos' => 60)
       conversa.update!(first_reply_created_at: Time.current)
       expect(ctx(alvo: conversa, ensaio: true).dados['primeira_resposta']).to eq('sim')
     end

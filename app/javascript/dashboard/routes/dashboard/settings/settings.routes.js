@@ -29,7 +29,8 @@ import captain from './captain/captain.routes';
 
 // FORK(ramon): GL-17 — as telas que os cartões de Intranet → Configurações abrem ficam no mundo
 // Intranet (o item Configurações acende pelas abas de navIntranet.js, NATIVAS_CONFIG). Respostas
-// prontas e Macros ficam nas Conversas porque o agente também usa; Perfil é pessoal.
+// prontas e Macros ficam nas Conversas porque o agente também usa; Perfil é pessoal. O SLA nativo
+// (plano pago) saiu: o nosso é Resultados → SLA (rota ramon_sla); a rota nativa segue registrada.
 export const CONFIG_NA_INTRANET = [
   account,
   agent,
@@ -38,7 +39,6 @@ export const CONFIG_NA_INTRANET = [
   inbox,
   integrations,
   labels,
-  sla,
   teams,
   conversationWorkflow,
 ];

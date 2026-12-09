@@ -4,7 +4,7 @@
 # devolve o guardado. No expediente, ficha com até FRESCO não chama de novo. Feriado conta como dia útil.
 # ponytail: sem pausa depois de falha (o AdvboxCache de ca84cb7 pausava 10 min); somar se o ADVBOX lento travar o painel
 module Ramon::ClienteDaConversa
-  # 7...20 (exclusivo) = até 19h59. Difere de Ramon::FirstResponseSlaJob::EXPEDIENTE (7..20, inclui as 20h, serve ao SLA):
+  # 7...20 (exclusivo) = até 19h59. Difere de Ramon::Expediente::HORAS (7..20, inclui as 20h, serve ao SLA):
   # aqui às 20h o painel já deve cair no guardado.
   EXPEDIENTE = (7...20)
   FRESCO = 15.minutes

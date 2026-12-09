@@ -19,6 +19,8 @@ class Ramon::Fluxos::Grafo
     'perguntar_ia' => %w[pergunta], 'rascunho_ia' => %w[instrucao], 'rodar_skill' => %w[assistente_id skill_id],
     'registrar_atividade' => %w[texto], 'trocar_responsavel' => %w[papel], 'rotina' => %w[rotina]
   }.freeze
+  # Esperar desde a conversa com prazo da caixa: o SLA dela (B4.2) ou a escalada max(60, SLA + 15) (GL-17).
+  PRAZOS_DA_CAIXA = %w[sla_caixa escalada_caixa].freeze
   # tipo → método com as regras próprias do passo (além dos obrigatórios)
   ESPECIFICOS = {
     'se' => :erros_se, 'perguntar_ia' => :erros_saida, 'escolha' => :erros_escolha, 'esperar' => :erros_esperar,
@@ -191,7 +193,7 @@ class Ramon::Fluxos::Grafo
   end
 
   def espera_valida?(config)
-    config['ate'] == 'horario_comercial' || (config['desde'] == 'conversa' && config['prazo'] == 'sla_caixa') ||
+    config['ate'] == 'horario_comercial' || (config['desde'] == 'conversa' && PRAZOS_DA_CAIXA.include?(config['prazo'])) ||
       (config['quantidade'].to_i.positive? && %w[minutos horas dias].include?(config['unidade']))
   end
 

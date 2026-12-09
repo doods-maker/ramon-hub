@@ -80,13 +80,13 @@ describe('Configuracoes.vue', () => {
     );
   });
 
-  it('Papéis e Auditoria nativa (pagos, já com versão nossa) não têm cartão; SLA fica até o nosso sair', () => {
+  it('Papéis, Auditoria e SLA nativos (pagos) não têm cartão; o cartão SLA abre o nosso', () => {
     const wrapper = montar();
     const nomes = destinos(wrapper).map(d => d['data-to']);
-    ['custom_roles_list', 'auditlogs_list'].forEach(nome =>
+    ['custom_roles_list', 'auditlogs_list', 'sla_list'].forEach(nome =>
       expect(nomes).not.toContain(nome)
     );
-    expect(wrapper.find('[data-to="sla_list"]').text()).toContain(
+    expect(wrapper.find('[data-to="ramon_sla"]').text()).toContain(
       'RAMON.CONFIGURACOES.CARTAO.SLA.TITULO'
     );
   });

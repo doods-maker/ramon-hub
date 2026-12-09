@@ -74,6 +74,19 @@ describe('NoPasso — esperar', () => {
       '60 minutes after the conversation was created'
     );
   });
+
+  it('escalada da caixa no expediente diz que conta minutos de expediente (GL-17)', () => {
+    const w = montar({
+      tipo: 'esperar',
+      config: {
+        desde: 'conversa',
+        prazo: 'escalada_caixa',
+        calendario: 'expediente',
+      },
+    });
+    expect(w.text()).toContain(F.PAINEL.ESPERAR_ESCALADA);
+    expect(w.text()).toContain(F.NO.NO_EXPEDIENTE);
+  });
 });
 
 describe('NoPasso — rotina', () => {

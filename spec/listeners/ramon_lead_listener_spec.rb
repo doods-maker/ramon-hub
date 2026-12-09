@@ -461,20 +461,34 @@ RSpec.describe RamonLeadListener do
         expect(FluxoExecucao.where(fluxo: fluxo).pluck(:status)).to eq(['concluida'])
       end
 
-      it 'aviso só no horário do passo (7h–21h, todo dia); a escalada é esperada mesmo fora dele' do
-        cedo = Time.zone.parse('2026-10-05 09:30:00 UTC') # 6h30 em São Paulo
+      # GL-17: o fluxo conta no calendário único (Ramon::Expediente, seg–sex 7h–21h), como o código
+      it 'os minutos só correm no expediente: nascida às 6h30, aviso às 7h05 e escalada às 8h' do
+        cedo = Time.zone.parse('2026-10-05 09:30:00 UTC') # segunda, 6h30 em São Paulo
         nascer(cedo)
-        travel_to(cedo + 5.minutes + 30.seconds) { relogio }  # 6h35: fora → sem aviso, segue para a escalada
-        travel_to(cedo + 60.minutes + 30.seconds) { relogio } # 7h30: dentro → gestores
-        expect(avisos).to eq([[gestor.id, 'Lead aguardando 1ª resposta há 60 min: Maria']])
+        travel_to(cedo + 30.minutes) { relogio }               # 7h00: ainda nada
+        expect(avisos).to be_empty
+        travel_to(cedo + 35.minutes + 30.seconds) { relogio }  # 7h05: aviso
+        travel_to(cedo + 90.minutes + 30.seconds) { relogio }  # 8h00: escalada
+        expect(avisos).to eq([[gestor.id, 'Lead aguardando 1ª resposta há 5 min: Maria'],
+                              [gestor.id, 'Lead aguardando 1ª resposta há 60 min: Maria']])
       end
 
-      it 'caixa com SLA de 60 min: aviso aos 60 e sem escalada (como o código)' do
+      it 'conversa de sábado: nada no fim de semana; o aviso sai na segunda às 7h05' do
+        sabado = Time.zone.parse('2026-10-10 15:00:00 UTC') # sábado, 12h em São Paulo
+        nascer(sabado)
+        travel_to(sabado + 1.day) { relogio }
+        expect(avisos).to be_empty
+        travel_to(Time.zone.parse('2026-10-12 10:05:30 UTC')) { relogio } # segunda, 7h05
+        expect(avisos).to eq([[gestor.id, 'Lead aguardando 1ª resposta há 5 min: Maria']])
+      end
+
+      it 'caixa com SLA de 60 min: aviso aos 60 e escalada aos 75, nunca pulada (como o código)' do
         inbox.update!(first_response_sla_minutes: 60)
         nascer
         travel_to(dez + 60.minutes + 30.seconds) { relogio }
-        expect(trilha.grep(/\Asino:/)).to eq(['sino: Lead aguardando 1ª resposta há 60 min: Maria'])
-        expect(trilha).to include(a_string_ending_with('já passou: segue sem esperar'))
+        travel_to(dez + 75.minutes + 30.seconds) { relogio }
+        expect(trilha.grep(/\Asino:/)).to eq(['sino: Lead aguardando 1ª resposta há 60 min: Maria',
+                                              'sino: Lead aguardando 1ª resposta há 75 min: Maria'])
         expect(FluxoExecucao.where(fluxo: fluxo).pluck(:status)).to eq(['concluida'])
       end
 
@@ -584,6 +598,80 @@ RSpec.describe RamonLeadListener do
       msg = create(:message, account: account, conversation: conversation, message_type: :incoming, content: 'oi')
       listener.message_created(Events::Base.new('message.created', Time.zone.now, message: msg))
       expect(lead.reload.thesis).to eq(tese)
+    end
+  end
+
+  describe 'SLA da próxima resposta' do
+    let(:dez) { Time.zone.parse('2026-12-07 13:00:00 UTC') } # segunda, 10h em São Paulo
+
+    before { create(:lead, account: account, conversation: conversation, contact: contact) }
+
+    def mensagem(tipo = :incoming, quando = dez, **attrs)
+      travel_to(quando) { create(:message, account: account, conversation: conversation, message_type: tipo, content: 'e aí?', **attrs) }
+    end
+
+    def evento(msg) = Events::Base.new('message.created', Time.zone.now, message: msg)
+
+    describe '#message_created' do
+      before { conversation.update_columns(first_reply_created_at: dez - 1.hour) } # rubocop:disable Rails/SkipsModelValidations
+
+      it 'mensagem que abre a espera agenda o vigia N min de expediente depois dela (padrão 30)' do
+        msg = mensagem
+        expect { listener.message_created(evento(msg)) }
+          .to have_enqueued_job(Ramon::NextResponseSlaJob).with(conversation.id, msg.created_at).at(dez + 30.minutes)
+      end
+
+      it 'as mensagens seguintes da mesma espera não enfileiram outro job' do
+        mensagem
+        segunda = mensagem(:incoming, dez + 1.minute)
+        expect { listener.message_created(evento(segunda)) }.not_to have_enqueued_job(Ramon::NextResponseSlaJob)
+      end
+
+      it 'com a IA atendendo (pendente) não agenda' do
+        conversation.update_columns(status: Conversation.statuses[:pending]) # rubocop:disable Rails/SkipsModelValidations
+        expect { listener.message_created(evento(mensagem)) }.not_to have_enqueued_job(Ramon::NextResponseSlaJob)
+      end
+
+      it 'antes da 1ª resposta é o SLA do 1º contato que cuida' do
+        conversation.update_columns(first_reply_created_at: nil) # rubocop:disable Rails/SkipsModelValidations
+        expect { listener.message_created(evento(mensagem)) }.not_to have_enqueued_job(Ramon::NextResponseSlaJob)
+      end
+
+      it 'mensagem de sábado só começa a contar na segunda às 07h' do
+        sabado = Time.zone.parse('2026-12-12 15:00:00 UTC')
+        msg = mensagem(:incoming, sabado)
+        expect { listener.message_created(evento(msg)) }
+          .to have_enqueued_job(Ramon::NextResponseSlaJob).at(Time.zone.parse('2026-12-14 10:30:00 UTC'))
+      end
+    end
+
+    describe '#conversation_bot_handoff' do
+      before { allow(Ramon::Documentos::Handoff).to receive(:call) }
+
+      def handoff = Events::Base.new('conversation.bot_handoff', dez, conversation: conversation)
+
+      it 'a IA passou a conversa com o cliente falando por último: a espera conta do handoff, mesmo sem 1ª resposta humana' do
+        mensagem(:outgoing, dez - 10.minutes, sender: create(:agent_bot))
+        mensagem(:incoming, dez - 2.minutes)
+        expect { listener.conversation_bot_handoff(handoff) }
+          .to have_enqueued_job(Ramon::NextResponseSlaJob).with(conversation.id, dez).at(dez + 30.minutes)
+      end
+
+      it 'com a IA falando por último não há ninguém esperando' do
+        mensagem(:incoming, dez - 10.minutes)
+        mensagem(:outgoing, dez - 2.minutes, sender: create(:agent_bot))
+        expect { listener.conversation_bot_handoff(handoff) }.not_to have_enqueued_job(Ramon::NextResponseSlaJob)
+      end
+    end
+  end
+
+  describe 'SLA da 1ª resposta no expediente (seg–sex, 07h–21h)' do
+    it 'conversa nova de sábado: o vigia dispara na segunda às 07h + N' do
+      travel_to(Time.zone.parse('2026-12-12 15:00:00 UTC')) do
+        conversation
+        expect { listener.conversation_created(event) }
+          .to have_enqueued_job(Ramon::FirstResponseSlaJob).with(conversation.id).at(Time.zone.parse('2026-12-14 10:05:00 UTC'))
+      end
     end
   end
 end
