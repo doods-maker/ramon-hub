@@ -5,6 +5,8 @@ require 'csv'
 # ponytail: linha a linha (sem bulk); ~10k linhas ok em job :low — activerecord-import se doer.
 class Ramon::LeadsCsvImport
   CASE_COLUMNS = %w[tese etapa valor ganho_em].freeze
+  # A tela (Config do Funil) consulta o andamento: o total entra no começo e o processado a cada lote (FU-22).
+  LOTE = 50
 
   def initialize(data_import)
     @data_import = data_import
@@ -15,11 +17,15 @@ class Ramon::LeadsCsvImport
   end
 
   def perform
-    @data_import.update!(status: :processing)
+    rows = csv_rows
+    @data_import.update!(status: :processing, total_records: rows.size, processed_records: 0)
     # Sem eventos por linha (broadcast + EventDispatcherJob por lead/contato);
     # o board recarrega no F5 — import é ação de admin, não fluxo ao vivo.
     Current.suppress_import_events = true
-    csv_rows.each { |row| import_row(row) }
+    rows.each_slice(LOTE) do |lote|
+      lote.each { |row| import_row(row) }
+      @data_import.update!(processed_records: @processed)
+    end
     finish!
   rescue CSV::MalformedCSVError => e
     @data_import.update!(status: :failed, processing_errors: e.message)

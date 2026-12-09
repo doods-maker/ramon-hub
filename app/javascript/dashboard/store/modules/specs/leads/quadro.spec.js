@@ -8,7 +8,7 @@ vi.mock('dashboard/api/leads', () => ({
   default: { get: vi.fn() },
 }));
 
-const montar = (records = []) =>
+const montar = (records = [], etapas = []) =>
   createStore({
     modules: {
       leads: {
@@ -19,7 +19,7 @@ const montar = (records = []) =>
           filters: { ...EMPTY_FILTERS },
         },
       },
-      leadConfig: { namespaced: true, getters: { getStages: () => [] } },
+      leadConfig: { namespaced: true, getters: { getStages: () => etapas } },
     },
   });
 
@@ -107,5 +107,17 @@ describe('leads: quadro do Funil', () => {
     ]);
     const ids = store.getters['leads/getLeadsByStage'](3).map(l => l.id);
     expect(ids).toEqual([3, 1, 2]);
+  });
+
+  it('na coluna de ganho, quem acabou de fechar vem primeiro', () => {
+    const store = montar(
+      [
+        { id: 1, lead_stage_id: 7, stage_entered_at: '2026-11-01T10:00:00Z' },
+        { id: 2, lead_stage_id: 7, stage_entered_at: '2026-12-01T10:00:00Z' },
+      ],
+      [{ id: 7, is_won: true }]
+    );
+    const ids = store.getters['leads/getLeadsByStage'](7).map(l => l.id);
+    expect(ids).toEqual([2, 1]);
   });
 });

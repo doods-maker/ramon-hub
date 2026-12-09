@@ -103,6 +103,34 @@ describe('SwimlaneBoard', () => {
     expect(cells[1].text()).toContain('Bia');
   });
 
+  // FU-02: a mesma ordem das colunas (ordemNaColuna), não a posição antiga
+  it('na célula, há mais tempo na etapa primeiro; no ganho, quem acabou de fechar', () => {
+    const lead = (id, etapa, quando, position) => ({
+      id,
+      name: `L${id}`,
+      lead_stage_id: etapa,
+      stage_entered_at: quando,
+      position,
+      thesis_id: 5,
+      thesis_name: 'B31',
+    });
+    const wrapper = mountBoard({
+      stages: [
+        { id: 1, name: 'Novo' },
+        { id: 7, name: 'Fechado', is_won: true },
+      ],
+      leads: [
+        lead(1, 1, '2026-12-08T10:00:00Z', 0),
+        lead(2, 1, '2026-11-01T10:00:00Z', 5),
+        lead(3, 7, '2026-11-01T10:00:00Z', 0),
+        lead(4, 7, '2026-12-08T10:00:00Z', 5),
+      ],
+    });
+    const [novo, fechado] = wrapper.findAllComponents(SwimlaneCell);
+    expect(novo.props('leads').map(l => l.id)).toEqual([2, 1]);
+    expect(fechado.props('leads').map(l => l.id)).toEqual([4, 3]);
+  });
+
   it('agrupar por Closer refaz as raias (sem Closer = Sem grupo, por último)', () => {
     const wrapper = mountBoard({ groupBy: 'closer' });
     const names = wrapper
@@ -123,17 +151,16 @@ describe('SwimlaneBoard', () => {
     const wrapper = mountBoard();
     wrapper
       .findComponent(SwimlaneCell)
-      .vm.$emit('move', { id: 10, leadStageId: 2, newIndex: 0 });
+      .vm.$emit('move', { id: 10, leadStageId: 2 });
     expect(wrapper.emitted().move[0][0]).toEqual({
       id: 10,
       leadStageId: 2,
-      newIndex: 0,
     });
   });
 
   it('o move do cartão na raia chega ao board', () => {
     const wrapper = mountBoard();
-    const payload = { id: 10, leadStageId: 2, newIndex: 0, lead: leads[0] };
+    const payload = { id: 10, leadStageId: 2, lead: leads[0] };
     wrapper.findComponent(LeadCard).vm.$emit('move', payload);
     expect(wrapper.emitted().move.at(-1)[0]).toEqual(payload);
   });
@@ -171,6 +198,8 @@ describe('SwimlaneBoard', () => {
         dragClass: 'ramon-drag-lift',
         ghostClass: 'ramon-drag-vaga',
         draggable: '.ramon-drag-item',
+        // FU-02: sem reordenar dentro da célula
+        sort: false,
       });
     });
 

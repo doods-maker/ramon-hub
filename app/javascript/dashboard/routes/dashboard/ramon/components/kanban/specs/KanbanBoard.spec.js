@@ -1101,7 +1101,7 @@ describe('KanbanBoard.vue', () => {
       });
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 2, newIndex: 3 });
+        .vm.$emit('move', { id: 10, leadStageId: 2 });
       await flushPromises();
       expect(useAlert).toHaveBeenCalledWith('RAMON.FUNIL.OUTRO_VENDEDOR');
     });
@@ -1111,7 +1111,7 @@ describe('KanbanBoard.vue', () => {
       dispatch.mockRejectedValueOnce(new Error('rede'));
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 2, newIndex: 3 });
+        .vm.$emit('move', { id: 10, leadStageId: 2 });
       await flushPromises();
       expect(useAlert).toHaveBeenCalledWith('RAMON.FUNIL.SAVE_ERROR');
     });
@@ -1120,25 +1120,24 @@ describe('KanbanBoard.vue', () => {
       const wrapper = mountBoard();
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 2, newIndex: 3 });
+        .vm.$emit('move', { id: 10, leadStageId: 2 });
       await wrapper.vm.$nextTick();
       await wrapper.vm.$nextTick();
 
       expect(dispatch).toHaveBeenCalledWith('leads/move', {
         id: 10,
         leadStageId: 2,
-        position: 3,
       });
       expect(useAlert).toHaveBeenCalled();
       const [, action] = useAlert.mock.calls.at(-1);
       expect(action.type).toBe('button');
     });
 
-    it('o onClick do toast reverte para a etapa e posição originais', async () => {
+    it('o onClick do toast reverte para a etapa original', async () => {
       const wrapper = mountBoard();
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 2, newIndex: 3 });
+        .vm.$emit('move', { id: 10, leadStageId: 2 });
       await wrapper.vm.$nextTick();
       await wrapper.vm.$nextTick();
 
@@ -1149,7 +1148,6 @@ describe('KanbanBoard.vue', () => {
       expect(dispatch).toHaveBeenCalledWith('leads/move', {
         id: 10,
         leadStageId: 1,
-        position: 0,
       });
     });
 
@@ -1161,7 +1159,7 @@ describe('KanbanBoard.vue', () => {
       });
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 1, newIndex: 0 });
+        .vm.$emit('move', { id: 10, leadStageId: 1 });
       await flushPromises();
 
       const [, action] = useAlert.mock.calls.at(-1);
@@ -1170,7 +1168,6 @@ describe('KanbanBoard.vue', () => {
       expect(dispatch).toHaveBeenCalledWith('leads/move', {
         id: 10,
         leadStageId: 9,
-        position: 2,
         lostReason: 'Preço',
       });
     });
@@ -1182,14 +1179,13 @@ describe('KanbanBoard.vue', () => {
       });
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 8, newIndex: 0 });
+        .vm.$emit('move', { id: 10, leadStageId: 8 });
       await flushPromises();
 
       expect(wrapper.findComponent(WonValueModal).exists()).toBe(false);
       expect(dispatch).toHaveBeenCalledWith('leads/move', {
         id: 10,
         leadStageId: 8,
-        position: 0,
       });
     });
 
@@ -1197,7 +1193,7 @@ describe('KanbanBoard.vue', () => {
       const wrapper = mountBoard({ stages: COM_GANHOS });
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 8, newIndex: 0 });
+        .vm.$emit('move', { id: 10, leadStageId: 8 });
       await flushPromises();
 
       expect(wrapper.findComponent(WonValueModal).exists()).toBe(true);
@@ -1227,7 +1223,7 @@ describe('KanbanBoard.vue', () => {
       });
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 7, newIndex: 0 });
+        .vm.$emit('move', { id: 10, leadStageId: 7 });
       await flushPromises();
       const modal = wrapper.findComponent(WonValueModal);
       expect(modal.props('pedeMotivo')).toBe(true);
@@ -1265,7 +1261,7 @@ describe('KanbanBoard.vue', () => {
       });
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 7, newIndex: 0 });
+        .vm.$emit('move', { id: 10, leadStageId: 7 });
       await flushPromises();
       wrapper
         .findComponent(WonValueModal)
@@ -1283,7 +1279,7 @@ describe('KanbanBoard.vue', () => {
       const wrapper = mountBoard({ stages: COM_GANHOS });
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 7, newIndex: 0 });
+        .vm.$emit('move', { id: 10, leadStageId: 7 });
       await flushPromises();
       const modal = wrapper.findComponent(WonValueModal);
       expect(modal.props('pedeMotivo')).toBe(false);
@@ -1296,7 +1292,7 @@ describe('KanbanBoard.vue', () => {
       const wrapper = mountBoard();
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 9, newIndex: 0 });
+        .vm.$emit('move', { id: 10, leadStageId: 9 });
       await wrapper.vm.$nextTick();
       await wrapper.vm.$nextTick();
 
@@ -1308,7 +1304,7 @@ describe('KanbanBoard.vue', () => {
     const arrastarParaPerdido = async wrapper => {
       wrapper
         .findComponent(KanbanColumn)
-        .vm.$emit('move', { id: 10, leadStageId: 9, newIndex: 0 });
+        .vm.$emit('move', { id: 10, leadStageId: 9 });
       await flushPromises();
     };
 
@@ -1334,7 +1330,6 @@ describe('KanbanBoard.vue', () => {
       expect(dispatch).toHaveBeenCalledWith('leads/update', {
         id: 10,
         lead_stage_id: 9,
-        position: 0,
         lost_reason: 'Preço',
       });
       expect(wrapper.findComponent(LostReasonModal).exists()).toBe(false);

@@ -3,7 +3,10 @@ import types from '../mutation-types';
 import LeadsAPI from '../../api/leads';
 import ContactAPI from '../../api/contacts';
 import BulkActionsAPI from '../../api/bulkActions';
-import { someNaJanela } from '../../routes/dashboard/ramon/helpers/stage';
+import {
+  ordemNaColuna,
+  someNaJanela,
+} from '../../routes/dashboard/ramon/helpers/stage';
 import { useUltimoPedido } from '../../routes/dashboard/ramon/composables/useUltimoPedido';
 
 const FILTERS_KEY = 'ramon_lead_filters';
@@ -11,12 +14,6 @@ const FILTERS_KEY = 'ramon_lead_filters';
 const ensureEmCurso = new Map();
 // Busca e filtros seguidos: só a resposta do último pedido do quadro vale (FU-17).
 const pedidosDoQuadro = useUltimoPedido();
-
-// Coluna ordenada sozinha (FU-02, decisão 6a): quem está há mais tempo na etapa
-// vem primeiro; sem data de entrada, no fim. A ordem manual saiu.
-const entrouEm = lead =>
-  lead.stage_entered_at ? Date.parse(lead.stage_entered_at) : Infinity;
-const porTempoNaEtapa = (a, b) => entrouEm(a) - entrouEm(b) || a.id - b.id;
 
 export const toParams = (filters = {}) => {
   const map = {
@@ -145,10 +142,13 @@ export const getters = {
   getLeads(_state) {
     return _state.records;
   },
-  getLeadsByStage: _state => stageId =>
-    _state.records
+  // Coluna ordenada sozinha (FU-02, decisão 6a): a regra mora em ordemNaColuna.
+  getLeadsByStage: (_state, _getters, _rootState, rootGetters) => stageId => {
+    const etapas = rootGetters?.['leadConfig/getStages'] || [];
+    return _state.records
       .filter(lead => lead.lead_stage_id === stageId)
-      .sort(porTempoNaEtapa),
+      .sort(ordemNaColuna(etapas.find(e => e.id === stageId)));
+  },
   getUIFlags(_state) {
     return _state.uiFlags;
   },
@@ -173,7 +173,7 @@ export const getters = {
     return _state.filters;
   },
   getTotalQuadro(_state) {
-    return _state.totalQuadro ?? null;
+    return _state.totalQuadro;
   },
   getSelectedIds(_state) {
     return _state.selectedIds;
@@ -276,10 +276,9 @@ export const actions = {
     await dispatch('leadTasks/fetchForLead', id, { root: true });
     return response.data;
   },
-  move: async ({ commit }, { id, leadStageId, position, lostReason }) => {
+  move: async ({ commit }, { id, leadStageId, lostReason }) => {
     const response = await LeadsAPI.update(id, {
       lead_stage_id: leadStageId,
-      position,
       ...(lostReason ? { lost_reason: lostReason } : {}),
     });
     commit(types.EDIT_LEAD, response.data);

@@ -15,7 +15,7 @@ import {
   CARTAO_STATUS,
   CHIP,
   FILETE,
-  TEXTO_DESTAQUE,
+  NUMERO_DESTAQUE,
   TEXTO_UI,
   TOM,
 } from '../helpers/ui';
@@ -145,8 +145,8 @@ const goToCampaigns = async () => {
         <div data-testid="radar-stat-bleeding" :class="CARTAO">
           <p
             data-testid="radar-stat-valor"
-            class="m-0 font-mono tabular-nums text-n-ruby-11"
-            :class="TEXTO_DESTAQUE"
+            class="m-0 text-n-ruby-11"
+            :class="NUMERO_DESTAQUE"
           >
             {{ brlCompact(summary.bleeding_monthly)
             }}<span class="text-sm font-medium">{{
@@ -164,8 +164,8 @@ const goToCampaigns = async () => {
         <div data-testid="radar-stat-risk" :class="CARTAO">
           <p
             data-testid="radar-stat-valor"
-            class="m-0 font-mono tabular-nums text-n-amber-11"
-            :class="TEXTO_DESTAQUE"
+            class="m-0 text-n-amber-11"
+            :class="NUMERO_DESTAQUE"
           >
             {{ brlCompact(summary.at_risk_90d_monthly)
             }}<span class="text-sm font-medium">{{

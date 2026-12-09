@@ -964,7 +964,8 @@
         "PENDING": "Importação na fila. Acompanhe aqui.",
         "PROCESSING": "Importando: {n} de {total} linhas.",
         "COMPLETED": "{n} de {total} importados.",
-        "FAILED": "A importação falhou. Confira o arquivo e tente de novo."
+        "FAILED": "A importação falhou. Confira o arquivo e tente de novo.",
+        "DEMORANDO": "A importação está demorando. Confira mais tarde."
       },
       "ERROR": "Falha no import — confira o arquivo e tente de novo."
     },

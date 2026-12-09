@@ -36,6 +36,31 @@ RSpec.describe Ramon::LeadsCsvImport do
     expect(Current.suppress_import_events).to be_nil
   end
 
+  # FU-22: a tela mostra "X de Y" enquanto o import roda
+  it 'grava o total no começo e o processado a cada lote', :aggregate_failures do
+    stub_const("#{described_class}::LOTE", 2)
+    import = account.data_imports.new(data_type: 'leads')
+    csv = <<~CSV
+      nome,telefone,email,cpf,data_nascimento,sexo,tese,etapa,valor,ganho_em,canal,origem
+      Ana,4899990001,,,,,,,,,,
+      Bia,4899990002,,,,,,,,,,
+      Caio,4899990003,,,,,,,,,,
+    CSV
+    import.import_file.attach(io: StringIO.new(csv), filename: 'leads.csv', content_type: 'text/csv')
+    import.save!(validate: false)
+    andamentos = []
+    allow(import).to receive(:update!).and_wrap_original do |original, attrs|
+      andamentos << attrs.slice(:status, :total_records, :processed_records)
+      original.call(attrs)
+    end
+
+    described_class.new(import).perform
+
+    expect(andamentos.first).to eq(status: :processing, total_records: 3, processed_records: 0)
+    expect(andamentos).to include({ processed_records: 2 })
+    expect(import.reload).to have_attributes(status: 'completed', total_records: 3, processed_records: 3)
+  end
+
   it 'faz match por cpf e só preenche campos vazios do contato' do
     existente = create(:contact, account: account, name: 'Maria', cpf: '52998224725')
     run_import(<<~CSV)

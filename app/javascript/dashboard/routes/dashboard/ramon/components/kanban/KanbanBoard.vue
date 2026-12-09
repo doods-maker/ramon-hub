@@ -171,23 +171,23 @@ const filtersOpen = ref(false);
 const activeFilterCount = computed(() => contaFiltros(filters.value));
 const periodo = computed(() => periodoDoFiltro(filters.value));
 
-// Movimento em curso (id, coluna de destino, posição): o `salvar` precisa dele
-// tanto no arrastar quanto no Ctrl K. A regra de perda/ganho vive no useTrocaEtapa.
-const movimento = ref({ id: null, leadStageId: null, position: undefined });
+// Movimento em curso (id, coluna de destino): o `salvar` precisa dele tanto no
+// arrastar quanto no Ctrl K. A regra de perda/ganho vive no useTrocaEtapa. Sem
+// posição: a coluna se ordena sozinha (FU-02).
+const movimento = ref({ id: null, leadStageId: null });
 
 // Caminho de hoje para troca direta: `leads/move`, desfazer só ao trocar de coluna.
 const salvarDireto = async () => {
-  const { id, leadStageId, position } = movimento.value;
+  const { id, leadStageId } = movimento.value;
   // Lead fora do store do quadro: usa o do pedido.
   const lead = findLead(id) ?? movimento.value.lead;
   // Guarda a origem ANTES de persistir, para o desfazer do toast.
   const previous = {
     leadStageId: lead?.lead_stage_id,
-    position: lead?.position,
     lostReason: lead?.lost_reason,
   };
   try {
-    await store.dispatch('leads/move', { id, leadStageId, position });
+    await store.dispatch('leads/move', { id, leadStageId });
   } catch (e) {
     useAlert(erroAoSalvarLead(e, t));
     boardVersion.value += 1; // devolve o card à origem
@@ -204,7 +204,6 @@ const salvarDireto = async () => {
         store.dispatch('leads/move', {
           id,
           leadStageId: previous.leadStageId,
-          position: previous.position ?? 0,
           ...(previous.lostReason ? { lostReason: previous.lostReason } : {}),
         }),
     });
@@ -212,20 +211,15 @@ const salvarDireto = async () => {
   return true;
 };
 
-// Perda e ganho: a posição do arrasto não vem no `lote` do useTrocaEtapa; este
-// adaptador a lê de `movimento` por closure. Um update só (move + motivo/valor); erro mantém a janela aberta.
+// Perda e ganho: um update só (move + motivo/valor); erro mantém a janela aberta.
 const salvar = async ({ ids, destino, extra }) => {
-  const m = movimento.value;
-  const alvo = ids ?? [m.id];
+  const alvo = ids ?? [movimento.value.id];
   try {
     await Promise.all(
       alvo.map(id =>
         store.dispatch('leads/update', {
           id,
           lead_stage_id: destino.id,
-          ...(destino.id === m.leadStageId && m.position != null
-            ? { position: m.position }
-            : {}),
           ...extra,
         })
       )
@@ -239,8 +233,8 @@ const salvar = async ({ ids, destino, extra }) => {
 
 const troca = useTrocaEtapa({ salvar, salvarDireto });
 
-const onMove = ({ id, leadStageId, newIndex, lead }) => {
-  movimento.value = { id, leadStageId, position: newIndex, lead };
+const onMove = ({ id, leadStageId, lead }) => {
+  movimento.value = { id, leadStageId, lead };
   return troca.trocar([findLead(id) ?? lead ?? { id }], findStage(leadStageId));
 };
 
@@ -257,7 +251,6 @@ watch(
     movimento.value = {
       id: request.id,
       leadStageId: request.leadStageId,
-      position: request.position,
     };
     troca.trocar(
       [request.lead ?? findLead(request.id) ?? { id: request.id }],
@@ -343,9 +336,7 @@ const flatLeads = () => allLeads.value;
 // contado pelo servidor a cada carga, mesmo com a página aberta já filtrada
 // (FU-03); nunca o funnel do dashboard (que conta todos os perdidos da história).
 const quadro = ref(null);
-const totalSemFiltro = computed(
-  () => getters['leads/getTotalQuadro']?.value ?? null
-);
+const totalSemFiltro = computed(() => getters['leads/getTotalQuadro']?.value);
 const filtrado = computed(() => temFiltro(filters.value) || !!quadro.value);
 // "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
 // SavedViews já zera os filtros — emitir EMPTY_FILTERS também carregaria duas vezes).
@@ -726,7 +717,7 @@ const exportCsv = () => {
     <div
       v-if="mostrarFiltrosAtivos"
       data-testid="filtros-ativos"
-      class="flex items-center gap-1.5 px-4 pb-2 shrink-0"
+      class="flex items-center gap-2 px-4 pb-2 shrink-0"
     >
       <FilterChips
         :filters="filters"
@@ -737,7 +728,7 @@ const exportCsv = () => {
       <button
         type="button"
         data-testid="filtros-ativos-limpar"
-        class="ms-1 text-xs font-medium"
+        class="text-xs font-medium"
         :class="LINK"
         @click="limparFiltros"
       >

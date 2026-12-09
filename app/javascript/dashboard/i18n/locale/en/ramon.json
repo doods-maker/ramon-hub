@@ -964,7 +964,8 @@
         "PENDING": "Import queued. Follow it here.",
         "PROCESSING": "Importing: {n} of {total} rows.",
         "COMPLETED": "{n} of {total} imported.",
-        "FAILED": "The import failed. Check the file and try again."
+        "FAILED": "The import failed. Check the file and try again.",
+        "DEMORANDO": "The import is taking a while. Check back later."
       },
       "ERROR": "Import failed — check the file and try again."
     },

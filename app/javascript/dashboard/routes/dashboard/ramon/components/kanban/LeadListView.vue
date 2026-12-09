@@ -4,7 +4,7 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { brlInteiro } from '../../helpers/currency';
-import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
+import { DEFAULT_STAGE_COLOR, ordemNaColuna } from '../../helpers/stage';
 import { proximoPasso } from '../../helpers/nextAction';
 import {
   diasNaEtapa,
@@ -89,11 +89,8 @@ const sorted = computed(() =>
   [...props.leads].sort((a, b) => {
     const principal = comparar(sortValue(a), sortValue(b)) * sortDir.value;
     if (principal) return principal;
-    // desempate: posição no quadro e nome (sempre ↑)
-    return (
-      (a.position ?? 0) - (b.position ?? 0) ||
-      String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR')
-    );
+    // desempate: a ordem da coluna do quadro (sempre ↑, FU-02)
+    return ordemNaColuna(stageById.value.get(a.lead_stage_id))(a, b);
   })
 );
 

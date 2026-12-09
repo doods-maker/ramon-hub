@@ -48,8 +48,34 @@ describe('KanbanColumn.vue', () => {
     expect(wrapper.emitted('move')[0][0]).toEqual({
       id: 10,
       leadStageId: 5,
-      newIndex: 2,
     });
+  });
+
+  // Solto noutra coluna, o cartão já entra onde o servidor vai pô-lo (acabou de
+  // entrar na etapa), sem pular quando a resposta chega.
+  it.each([
+    ['aberta: no fim da fila', stage, [10, 20]],
+    ['de ganho: no topo', { ...stage, is_won: true }, [20, 10]],
+  ])('cartão solto em etapa %s', async (_, etapa, ordem) => {
+    const w = mountFull({
+      stage: etapa,
+      leads: [
+        { id: 10, name: 'João', stage_entered_at: '2026-12-01T10:00:00Z' },
+      ],
+    });
+    const chegou = {
+      id: 20,
+      name: 'Ana',
+      stage_entered_at: '2026-01-01T10:00:00Z',
+    };
+    const arrasto = w.findComponent(Draggable);
+    await arrasto.vm.$emit('update:modelValue', [chegou, ...w.props('leads')]);
+    await arrasto.vm.$emit('change', {
+      added: { element: chegou, newIndex: 0 },
+    });
+    expect(w.findAllComponents(LeadCard).map(c => c.props('lead').id)).toEqual(
+      ordem
+    );
   });
 
   // FU-02 (decisão 6a): a coluna se ordena sozinha; arrastar só troca de etapa.
@@ -194,6 +220,8 @@ describe('KanbanColumn.vue', () => {
       const vazio = find(w, 'column-empty');
       expect(vazio.text()).toContain('Nenhum lead desta etapa no filtro');
       expect(vazio.text()).not.toContain('Arraste');
+      // Astryx: filtro sem resultado = lupa + Limpar filtros
+      expect(vazio.find('.i-lucide-search-x').exists()).toBe(true);
       await find(w, 'column-empty-limpar').trigger('click');
       expect(w.emitted('limparFiltros')).toHaveLength(1);
     });
@@ -339,7 +367,7 @@ describe('KanbanColumn.vue', () => {
 
   it('repassa o move vindo do cartão para o board', () => {
     const w = mountFull();
-    const payload = { id: 10, leadStageId: 2, newIndex: 0, lead: { id: 10 } };
+    const payload = { id: 10, leadStageId: 2, lead: { id: 10 } };
     w.findComponent(LeadCard).vm.$emit('move', payload);
     expect(w.emitted('move').at(-1)[0]).toEqual(payload);
   });

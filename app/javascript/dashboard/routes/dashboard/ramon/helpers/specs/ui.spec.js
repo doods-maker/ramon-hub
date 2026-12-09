@@ -1,4 +1,5 @@
 import {
+  NUMERO_DESTAQUE,
   opcoesDeArrasto,
   semSelecaoNoArrasto,
   FILETE_CELULA,
@@ -16,9 +17,9 @@ describe('opcoesDeArrasto', () => {
       dragClass: 'ramon-drag-lift',
       ghostClass: 'ramon-drag-vaga',
       draggable: '.ramon-drag-item',
-      // FU-02: a ordem da coluna é automática; arrastar só troca de etapa
-      sort: false,
     });
+    // a ordem manual sai em quem chama (coluna e célula da raia), não no kit
+    expect(opcoesDeArrasto(false)).not.toHaveProperty('sort');
   });
 
   it('pegar o cartão desliga a seleção de texto do body; soltar religa', () => {
@@ -55,5 +56,13 @@ describe('FILETE_CELULA', () => {
       const cor = FILETE_CELULA[k].match(/--ramon-[a-z-]+/)[0];
       expect(FILETE_RISCO[k]).toContain(cor);
     });
+  });
+});
+
+describe('NUMERO_DESTAQUE', () => {
+  it('número do Stat: 24 e algarismos da mesma largura', () => {
+    expect(NUMERO_DESTAQUE.split(' ')).toEqual(
+      expect.arrayContaining(['text-2xl', 'font-mono', 'tabular-nums'])
+    );
   });
 });

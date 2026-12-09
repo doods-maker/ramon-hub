@@ -5,7 +5,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
-import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
+import { DEFAULT_STAGE_COLOR, ordemNaColuna } from '../../helpers/stage';
 import { brlCompact } from '../../helpers/currency';
 import { chavePrioridade } from '../../helpers/prioridade';
 import { prescriptionInfo } from '../../helpers/prescription';
@@ -73,8 +73,11 @@ const lanes = computed(() => {
       if (!byStage.has(lead.lead_stage_id)) byStage.set(lead.lead_stage_id, []);
       byStage.get(lead.lead_stage_id).push(lead);
     });
-    byStage.forEach(stageLeads =>
-      stageLeads.sort((a, b) => a.position - b.position)
+    // mesma ordem das colunas (FU-02, decisão 6a)
+    byStage.forEach((stageLeads, stageId) =>
+      stageLeads.sort(
+        ordemNaColuna(props.stages.find(stage => stage.id === stageId))
+      )
     );
     return { ...lane, byStage, total, stalledCount, prescribingMonthly };
   });
@@ -160,7 +163,7 @@ const gridStyle = computed(() => ({
             v-for="stage in stages"
             :key="stage.id"
             :leads="lane.byStage.get(stage.id) || []"
-            :stage-id="stage.id"
+            :stage="stage"
             :lane-key="lane.key"
             :selected-lead-ids="selectedLeadIds"
             :lote="lote"

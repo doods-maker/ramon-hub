@@ -227,6 +227,46 @@ describe('importar leads acompanha o andamento', () => {
     expect(RamonLeadImportsAPI.show).toHaveBeenCalledTimes(2);
   });
 
+  it('com teto: depois de 10 min rodando, avisa que está demorando e para', async () => {
+    RamonLeadImportsAPI.create.mockResolvedValue({
+      data: { id: 44, status: 'pending' },
+    });
+    RamonLeadImportsAPI.show.mockReset().mockResolvedValue({
+      data: { status: 'processing', total_records: 200, processed_records: 9 },
+    });
+    const wrapper = mountPage();
+    await enviar(wrapper);
+    await vi.advanceTimersByTimeAsync(200 * 3000);
+    expect(RamonLeadImportsAPI.show).toHaveBeenCalledTimes(200);
+    expect(aviso(wrapper).text()).toBe(
+      'The import is taking a while. Check back later.'
+    );
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(RamonLeadImportsAPI.show).toHaveBeenCalledTimes(200);
+  });
+
+  it('sair da tela para a consulta, mesmo com uma volta no ar', async () => {
+    RamonLeadImportsAPI.create.mockResolvedValue({
+      data: { id: 45, status: 'pending' },
+    });
+    let responder;
+    RamonLeadImportsAPI.show.mockReset().mockImplementation(
+      () =>
+        new Promise(r => {
+          responder = r;
+        })
+    );
+    const wrapper = mountPage();
+    await enviar(wrapper);
+    await vi.advanceTimersByTimeAsync(3000);
+    wrapper.unmount();
+    responder({
+      data: { status: 'processing', total_records: 200, processed_records: 9 },
+    });
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(RamonLeadImportsAPI.show).toHaveBeenCalledTimes(1);
+  });
+
   it('falhou: diz que falhou e para de consultar', async () => {
     RamonLeadImportsAPI.create.mockResolvedValue({
       data: { id: 43, status: 'pending' },

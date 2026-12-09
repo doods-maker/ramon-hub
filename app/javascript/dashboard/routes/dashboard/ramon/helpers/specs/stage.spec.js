@@ -3,6 +3,8 @@ import {
   DOCUMENTOS,
   entraNoGanho,
   entradaNoGanho,
+  entrarNaColuna,
+  ordemNaColuna,
   proximaEtapa,
   pulaDocumentos,
   segmentosDaEsteira,
@@ -278,5 +280,58 @@ describe('segmentosDaEsteira', () => {
       cor: '#737373',
     });
     expect(segmentosDaEsteira([], null).total).toBe(0);
+  });
+});
+
+// FU-02 (decisão 6a): a coluna se ordena sozinha, a mesma regra no quadro, nas Raias e na Lista.
+describe('ordemNaColuna', () => {
+  const lead = (id, quando) => ({
+    id,
+    stage_entered_at: quando,
+    position: 100 - id,
+  });
+  const leads = [
+    lead(1, '2026-12-08T10:00:00Z'),
+    lead(2, null),
+    lead(3, '2026-11-20T10:00:00Z'),
+    lead(4, '2026-11-20T10:00:00Z'),
+  ];
+  const ids = etapa => [...leads].sort(ordemNaColuna(etapa)).map(l => l.id);
+
+  it('etapa aberta: há mais tempo na etapa primeiro, sem data no fim, empate pelo id', () => {
+    expect(ids({ id: 1 })).toEqual([3, 4, 1, 2]);
+    expect(ids(undefined)).toEqual([3, 4, 1, 2]);
+  });
+
+  it('ganho e perda: quem acabou de fechar primeiro', () => {
+    expect(ids({ id: 7, is_won: true })).toEqual([1, 3, 4, 2]);
+    expect(ids({ id: 9, is_lost: true })).toEqual([1, 3, 4, 2]);
+  });
+});
+
+describe('entrarNaColuna', () => {
+  const agora = '2026-12-09T12:00:00Z';
+  const coluna = [
+    { id: 1, stage_entered_at: '2026-12-01T10:00:00Z' },
+    { id: 2, stage_entered_at: '2026-12-05T10:00:00Z' },
+  ];
+  const chegou = { id: 5, stage_entered_at: '2026-10-01T10:00:00Z' };
+
+  it('o cartão solto entra onde o servidor vai pô-lo: acabou de entrar na etapa', () => {
+    // aberta: fim da fila; fechada: topo
+    expect(
+      entrarNaColuna(coluna, chegou, { id: 1 }, agora).map(l => l.id)
+    ).toEqual([1, 2, 5]);
+    expect(
+      entrarNaColuna(coluna, chegou, { id: 7, is_won: true }, agora).map(
+        l => l.id
+      )
+    ).toEqual([5, 2, 1]);
+  });
+
+  it('não mexe no lead do store e não duplica quem já estava na cópia', () => {
+    const lista = entrarNaColuna([...coluna, chegou], chegou, { id: 1 }, agora);
+    expect(lista.map(l => l.id)).toEqual([1, 2, 5]);
+    expect(chegou.stage_entered_at).toBe('2026-10-01T10:00:00Z');
   });
 });

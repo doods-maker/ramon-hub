@@ -4,7 +4,11 @@ import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import Draggable from 'vuedraggable';
 import { useStore } from 'dashboard/composables/store';
-import { DEFAULT_STAGE_COLOR, slaApplies } from '../../helpers/stage';
+import {
+  DEFAULT_STAGE_COLOR,
+  entrarNaColuna,
+  slaApplies,
+} from '../../helpers/stage';
 import { formatBrl } from '../../helpers/currency';
 import {
   rotuloContagem,
@@ -79,17 +83,19 @@ watch(
   }
 );
 
-// added = card chegou de outra coluna (persiste etapa nova). Sem reordenar
-// dentro da coluna (sort: false, FU-02); removed = saiu p/ outra coluna:
-// ignorado, pois a coluna de DESTINO já persiste via added.
+// added = card chegou de outra coluna (persiste etapa nova) e já entra no
+// lugar da ordem (FU-02). Sem reordenar dentro da coluna (:sort="false");
+// removed = saiu p/ outra coluna: ignorado, a coluna de DESTINO persiste.
 const onChange = evt => {
   const change = evt.added;
   if (!change) return;
-  emit('move', {
-    id: change.element.id,
-    leadStageId: props.stage.id,
-    newIndex: change.newIndex,
-  });
+  localLeads.value = entrarNaColuna(
+    localLeads.value,
+    change.element,
+    props.stage,
+    Date.now()
+  );
+  emit('move', { id: change.element.id, leadStageId: props.stage.id });
 };
 
 const { t } = useI18n();
@@ -364,6 +370,7 @@ const toggleCollapsed = () => {
       group="leads"
       item-key="id"
       v-bind="OPCOES_ARRASTO"
+      :sort="false"
       class="flex flex-col gap-2 flex-1 min-h-[120px] overflow-y-auto overflow-x-hidden -mx-1 px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       @change="onChange"
     >
@@ -391,7 +398,7 @@ const toggleCollapsed = () => {
           :class="RAIO_MEDIO"
         >
           <template v-if="filtrado">
-            <span class="i-lucide-filter size-4 text-n-slate-11" />
+            <span class="i-lucide-search-x size-4 text-n-slate-11" />
             {{ $t('RAMON.KANBAN.COLUMN.VAZIA_FILTRO') }}
             <button
               type="button"

@@ -49,6 +49,35 @@ export const tipoDaTroca = (destino, origem) => {
   return 'direto';
 };
 
+// Ordem do cartão na coluna (FU-02, decisão 6a): sem ordem manual; vale no
+// quadro, nas Raias e no desempate da Lista. Etapa aberta: há mais tempo na
+// etapa primeiro. Ganho e perda: quem acabou de fechar primeiro. Sem data de
+// entrada, no fim; empate pelo id.
+const entrouEm = lead =>
+  lead.stage_entered_at ? Date.parse(lead.stage_entered_at) : null;
+export const ordemNaColuna = etapa => {
+  const fechada = Boolean(etapa?.is_won || etapa?.is_lost);
+  return (a, b) => {
+    const ta = entrouEm(a);
+    const tb = entrouEm(b);
+    if (ta !== tb) {
+      if (ta == null) return 1;
+      if (tb == null) return -1;
+      return fechada ? tb - ta : ta - tb;
+    }
+    return a.id - b.id;
+  };
+};
+
+// Cartão solto noutra coluna: entra já onde o servidor vai pô-lo (ele grava
+// stage_entered_at = agora), sem pular quando a resposta chega. Cópia, sem
+// tocar no lead do store.
+export const entrarNaColuna = (leads, lead, etapa, agora) =>
+  [
+    ...leads.filter(l => l.id !== lead.id),
+    { ...lead, stage_entered_at: new Date(agora).toISOString() },
+  ].sort(ordemNaColuna(etapa));
+
 export const ULTIMA_CHANCE = 'fase-ultima-chance';
 const FECHADO = 'fase-fechado';
 

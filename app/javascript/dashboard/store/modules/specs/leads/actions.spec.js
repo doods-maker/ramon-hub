@@ -25,17 +25,16 @@ describe('leads actions', () => {
     const commit = vi.fn();
     await actions.move(
       { commit },
-      { id: 3, leadStageId: 9, position: 0, lostReason: 'Preço' }
+      { id: 3, leadStageId: 9, lostReason: 'Preço' }
     );
     expect(axios.patch).toHaveBeenLastCalledWith(expect.stringMatching(/3$/), {
       lead_stage_id: 9,
-      position: 0,
       lost_reason: 'Preço',
     });
-    await actions.move({ commit }, { id: 3, leadStageId: 2, position: 1 });
+    // sem ordem manual (FU-02): o move não manda posição
+    await actions.move({ commit }, { id: 3, leadStageId: 2 });
     expect(axios.patch).toHaveBeenLastCalledWith(expect.stringMatching(/3$/), {
       lead_stage_id: 2,
-      position: 1,
     });
   });
 

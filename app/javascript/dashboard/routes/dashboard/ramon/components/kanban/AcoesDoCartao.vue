@@ -157,7 +157,6 @@ const escolherEtapa = etapa => {
   emit('move', {
     id: props.lead.id,
     leadStageId: etapa.id,
-    newIndex: 0,
     lead: props.lead,
   });
   fechar(viaTeclado.value);

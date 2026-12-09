@@ -31,7 +31,7 @@ const props = defineProps({
   // Etapa de destino (o "+" da coluna); null = a 1ª etapa, como o botão do topo.
   stageId: { type: Number, default: null },
 });
-const emit = defineEmits(['close', 'created']);
+const emit = defineEmits(['close']);
 const store = useStore();
 const getters = useStoreGetters();
 const { t } = useI18n();
@@ -177,7 +177,6 @@ const submit = async () => {
         // então este clique é a confirmação explícita.
         force: existingLead.value ? true : undefined,
       });
-      emit('created', lead);
       // FU-15: abre a ficha do lead criado (o relato do telefonema vai na hora)
       if (lead?.id) store.dispatch('leads/select', lead.id);
       emit('close');

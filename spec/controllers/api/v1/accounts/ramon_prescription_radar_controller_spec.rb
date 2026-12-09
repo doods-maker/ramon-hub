@@ -138,6 +138,36 @@ RSpec.describe 'Ramon Prescription Radar API', type: :request do
       expect(body['pendentes']).to be_empty
     end
 
+    it 'item de documento novo na tese apaga o carimbo: o lead volta a pendente', :aggregate_failures do
+      thesis = create(:thesis, account: account)
+      doc_item = create(:thesis_item, thesis: thesis, section: 'documento')
+      lead = create(:lead, account: account, lead_stage: won_stage, thesis: thesis,
+                           custom_attributes: { 'doc_status' => { doc_item.id.to_s => 'recebido' } })
+      expect(lead.reload.docs_completos_em).to be_present
+
+      create(:thesis_item, thesis: thesis, section: 'documento')
+      get url, headers: agent.create_new_auth_token, as: :json
+
+      expect(lead.reload.docs_completos_em).to be_nil
+      expect(response.parsed_body['pendentes'].pluck('id')).to eq([lead.id])
+      expect(response.parsed_body['concluidos_total']).to eq(0)
+    end
+
+    it 'tese que perdeu todos os itens de documento não conta como concluído', :aggregate_failures do
+      thesis = create(:thesis, account: account)
+      doc_item = create(:thesis_item, thesis: thesis, section: 'documento')
+      create(:lead, account: account, lead_stage: won_stage, thesis: thesis,
+                    custom_attributes: { 'doc_status' => { doc_item.id.to_s => 'recebido' } })
+      doc_item.destroy!
+
+      get url, headers: agent.create_new_auth_token, as: :json
+
+      body = response.parsed_body
+      expect(body['concluidos']).to be_empty
+      expect(body['concluidos_total']).to eq(0)
+      expect(body['pendentes']).to be_empty
+    end
+
     it 'ordena os pendentes por urgência de prescrição: sangrando (maior valor) → prazo curto → sem DCB' do
       thesis = create(:thesis, account: account)
       create(:thesis_item, thesis: thesis, section: 'documento')

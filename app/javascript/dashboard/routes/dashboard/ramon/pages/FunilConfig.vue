@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -8,6 +8,7 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { DEFAULT_STAGE_COLOR } from '../helpers/stage';
 import { mensagemErro } from '../helpers/erro';
+import { useAcompanhamento } from '../composables/useAcompanhamento';
 import { CARTAO, TITULO, CAMPO, ARQUIVO, AVISO, TOM } from '../helpers/ui';
 
 const store = useStore();
@@ -61,28 +62,34 @@ const onImportFileChange = () => {
 };
 
 // Andamento do import (FU-22): consulta o `show` a cada 3 s até terminar e
-// mostra "180 de 200 importados". Sair da tela para a consulta.
+// mostra "180 de 200 importados". Teto de 10 min (200 voltas) ou 5 falhas de
+// rede seguidas: depois, "está demorando". Sair da tela para a consulta.
 const importStatus = ref(null);
 const CONSULTA_MS = 3000;
-let consulta = null;
-const pararConsulta = () => clearTimeout(consulta);
-onBeforeUnmount(pararConsulta);
-const acompanharImport = id => {
-  consulta = setTimeout(async () => {
-    try {
-      const { data } = await RamonLeadImportsAPI.show(id);
-      importStatus.value = data;
-    } catch {
-      // rede piscou: tenta de novo na próxima volta
-    }
-    if (!['completed', 'failed'].includes(importStatus.value?.status)) {
-      acompanharImport(id);
-    }
-  }, CONSULTA_MS);
+const VOLTAS_MAX = 200;
+const acompanhamento = useAcompanhamento({ intervalo: CONSULTA_MS, teto: 5 });
+let voltas = 0;
+const terminou = st => ['completed', 'failed'].includes(st?.status);
+const demorando = () => {
+  importStatus.value = { ...importStatus.value, status: 'demorando' };
+};
+const volta = id => async () => {
+  voltas += 1;
+  try {
+    const { data } = await RamonLeadImportsAPI.show(id);
+    importStatus.value = data;
+  } catch {
+    if (!acompanhamento.tentarDeNovo(volta(id))) demorando();
+    return;
+  }
+  if (terminou(importStatus.value)) return;
+  if (voltas >= VOLTAS_MAX) demorando();
+  else acompanhamento.seguir(volta(id));
 };
 const TOM_DO_IMPORT = {
   completed: TOM.teal,
   failed: TOM.ruby,
+  demorando: TOM.amber,
 };
 const textoDoImport = computed(() => {
   const st = importStatus.value;
@@ -98,13 +105,14 @@ const submitImport = async () => {
   const file = importFileInput.value?.files?.[0];
   if (!file) return;
   importing.value = true;
-  pararConsulta();
+  acompanhamento.parar();
+  voltas = 0;
   try {
     const { data } = await RamonLeadImportsAPI.create(file);
     importStatus.value = { status: 'pending' };
     importFileInput.value.value = '';
     hasImportFile.value = false;
-    acompanharImport(data.id);
+    acompanhamento.seguir(volta(data.id));
   } catch (e) {
     useAlert(t('RAMON.IMPORT.ERROR'));
   } finally {
