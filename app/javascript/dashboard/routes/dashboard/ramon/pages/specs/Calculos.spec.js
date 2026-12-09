@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils';
 import { reactive } from 'vue';
 import Calculos from '../Calculos.vue';
 import ContactAPI from 'dashboard/api/contacts';
@@ -9,9 +9,12 @@ import CalculosAPI from 'dashboard/api/calculos';
 // Rota simulada: reativa pra que router.push (mockado) dispare o watch do
 // componente, do mesmo jeito que a navegação real faria.
 const routeParams = reactive({});
-const push = vi.fn(({ params }) => {
+const routeQuery = reactive({});
+const push = vi.fn(({ params = {}, query = {} }) => {
   Object.keys(routeParams).forEach(key => delete routeParams[key]);
   Object.assign(routeParams, params);
+  Object.keys(routeQuery).forEach(key => delete routeQuery[key]);
+  Object.assign(routeQuery, query);
 });
 
 const alertSpy = vi.fn();
@@ -22,7 +25,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k) }),
 }));
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ params: routeParams }),
+  useRoute: () => ({ params: routeParams, query: routeQuery }),
   useRouter: () => ({ push }),
 }));
 vi.mock('dashboard/api/contacts', () => ({
@@ -75,8 +78,12 @@ const search = async (wrapper, term) => {
   await flushPromises();
 };
 
+// A rota simulada é compartilhada: tela de um teste não pode reagir no outro.
+enableAutoUnmount(afterEach);
+
 beforeEach(() => {
   Object.keys(routeParams).forEach(key => delete routeParams[key]);
+  Object.keys(routeQuery).forEach(key => delete routeQuery[key]);
   push.mockClear();
   ContactAPI.search.mockReset();
   LeadsAPI.get.mockReset();
@@ -176,7 +183,7 @@ describe('Calculos.vue', () => {
       .trigger('click');
     await flushPromises();
 
-    expect(CalculosAPI.reabrir).toHaveBeenCalledWith(5, undefined);
+    expect(CalculosAPI.reabrir).toHaveBeenCalledWith(5, undefined, false);
     // mesmo lead do rascunho: fica na tela, sem navegar
     expect(push).not.toHaveBeenCalled();
     const stub = wrapper.findComponent({ name: 'LeadSimulador' });
@@ -276,7 +283,7 @@ describe('Calculos.vue', () => {
       await wrapper.find('[data-testid="confirm-modal-alt"]').trigger('click');
       await flushPromises();
 
-      expect(CalculosAPI.reabrir).toHaveBeenCalledWith(9, 'rascunho');
+      expect(CalculosAPI.reabrir).toHaveBeenCalledWith(9, 'rascunho', false);
       expect(push).not.toHaveBeenCalled();
       expect(
         wrapper.find('[data-testid="calculos-segurado-nome"]').element.value
@@ -293,7 +300,7 @@ describe('Calculos.vue', () => {
         .trigger('click');
       await flushPromises();
 
-      expect(CalculosAPI.reabrir).toHaveBeenCalledWith(9, undefined);
+      expect(CalculosAPI.reabrir).toHaveBeenCalledWith(9, undefined, true);
       expect(push).toHaveBeenCalledWith({
         name: 'ramon_calculos_lead',
         params: { leadId: 40 },
@@ -668,5 +675,191 @@ describe('Calculos.vue', () => {
 
     expect(wrapper.find('[data-testid="advbox-error"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="advbox-empty"]').exists()).toBe(true);
+  });
+
+  // CL-01: o cálculo reaberto de uma pessoa não pode nascer no lead de outra.
+  describe('trocar de lead não leva o cálculo reaberto (CL-01)', () => {
+    const reabrirDoRascunho = async () => {
+      CalculosAPI.historico.mockResolvedValue({
+        data: {
+          payload: [
+            {
+              id: 5,
+              tipo: 'painel',
+              lead_id: 77,
+              segurado_nome: 'Fulana de Teste',
+              created_at: '2026-07-27T14:32:00.000Z',
+            },
+          ],
+        },
+      });
+      CalculosAPI.reabrir.mockResolvedValue({
+        data: {
+          lead_id: 77,
+          tipo: 'painel',
+          params: { nascimento: '1970-01-01' },
+          cnis: { filename: 'cnis-da-fulana.pdf' },
+        },
+      });
+      LeadsAPI.show.mockResolvedValue({
+        data: { id: 9, name: 'Lead do Beltrano', contact_name: 'Beltrano' },
+      });
+      const wrapper = mount(Calculos, mountOptions);
+      await flushPromises();
+      await wrapper
+        .find('[data-testid="calculos-historico-toggle"]')
+        .trigger('click');
+      await flushPromises();
+      await wrapper
+        .find('[data-testid="calculos-historico-item"]')
+        .trigger('click');
+      await flushPromises();
+      const stub = wrapper.findComponent({ name: 'LeadSimulador' });
+      expect(stub.props('inicial').cnis.filename).toBe('cnis-da-fulana.pdf');
+      return wrapper;
+    };
+
+    it('Histórico → "Calcular para um cliente" → outra pessoa: simulador limpo', async () => {
+      ContactAPI.search.mockResolvedValue({
+        data: { payload: [{ id: 1, name: 'Beltrano' }] },
+      });
+      LeadsAPI.get.mockResolvedValue({ data: { payload: [{ id: 9 }] } });
+      const wrapper = await reabrirDoRascunho();
+
+      await wrapper
+        .find('[data-testid="calculos-modo-busca"]')
+        .trigger('click');
+      await search(wrapper, 'Beltrano');
+      await wrapper.find('[data-testid="pessoa-result"]').trigger('click');
+      await flushPromises();
+
+      const stub = wrapper.findComponent({ name: 'LeadSimulador' });
+      expect(stub.props('lead').id).toBe(9);
+      expect(stub.props('inicial')).toBeNull();
+    });
+
+    it('cálculo na tela → Ctrl+K em outro lead: simulador limpo', async () => {
+      const wrapper = await reabrirDoRascunho();
+
+      // o atalho (useRamonLeadHotKeys) faz push pra ramon_calculos_lead
+      push({ name: 'ramon_calculos_lead', params: { leadId: '9' } });
+      await flushPromises();
+
+      const stub = wrapper.findComponent({ name: 'LeadSimulador' });
+      expect(stub.props('lead').id).toBe(9);
+      expect(stub.props('inicial')).toBeNull();
+    });
+
+    it('reabrir no próprio lead continua abrindo o cálculo dele', async () => {
+      CalculosAPI.historico.mockResolvedValue({
+        data: {
+          payload: [
+            {
+              id: 9,
+              tipo: 'painel',
+              lead_id: 40,
+              created_at: '2026-09-28T14:32:00.000Z',
+            },
+          ],
+        },
+      });
+      CalculosAPI.reabrir.mockResolvedValue({
+        data: { lead_id: 40, tipo: 'painel', params: {}, cnis: null },
+      });
+      LeadsAPI.show.mockResolvedValue({ data: { id: 40, name: 'Lead 40' } });
+      const wrapper = mount(Calculos, mountOptions);
+      await flushPromises();
+      await wrapper
+        .find('[data-testid="calculos-historico-toggle"]')
+        .trigger('click');
+      await flushPromises();
+      await wrapper
+        .find('[data-testid="calculos-historico-item"]')
+        .trigger('click');
+      await flushPromises();
+
+      const stub = wrapper.findComponent({ name: 'LeadSimulador' });
+      expect(stub.props('lead').id).toBe(40);
+      expect(stub.props('inicial').lead_id).toBe(40);
+    });
+  });
+
+  // CL-03: a linha do Dossiê chega com ?calculo=<id> e abre aquele cálculo.
+  describe('abrir um cálculo pelo Dossiê (CL-03)', () => {
+    const abrirPeloDossie = async () => {
+      alertSpy.mockClear();
+      LeadsAPI.show.mockResolvedValue({ data: { id: 40, name: 'Lead 40' } });
+      routeParams.leadId = '40';
+      routeQuery.calculo = '9';
+      const wrapper = mount(Calculos, mountOptions);
+      await flushPromises();
+      return wrapper;
+    };
+
+    it('reabre o cálculo da linha no simulador do lead', async () => {
+      CalculosAPI.reabrir.mockResolvedValue({
+        data: { lead_id: 40, tipo: 'elegibilidade', params: {}, cnis: null },
+      });
+      const wrapper = await abrirPeloDossie();
+
+      expect(CalculosAPI.reabrir).toHaveBeenCalledWith('9', undefined, false);
+      const stub = wrapper.findComponent({ name: 'LeadSimulador' });
+      expect(stub.props('inicial').tipo).toBe('elegibilidade');
+    });
+
+    it('lead com outro CNIS: pergunta antes de substituir', async () => {
+      CalculosAPI.reabrir
+        .mockRejectedValueOnce({
+          response: {
+            status: 409,
+            data: { created_at: '2026-12-02T10:00:00.000Z' },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: { lead_id: 40, tipo: 'elegibilidade', params: {}, cnis: null },
+        });
+      const wrapper = await abrirPeloDossie();
+
+      expect(alertSpy).not.toHaveBeenCalled();
+      expect(
+        wrapper.findComponent({ name: 'LeadSimulador' }).props('inicial')
+      ).toBeNull();
+      // sem rascunho carregado, não há "Abrir no meu rascunho"
+      expect(wrapper.find('[data-testid="confirm-modal-alt"]').exists()).toBe(
+        false
+      );
+      await wrapper
+        .find('[data-testid="confirm-modal-confirm"]')
+        .trigger('click');
+      await flushPromises();
+
+      expect(CalculosAPI.reabrir).toHaveBeenLastCalledWith(
+        '9',
+        undefined,
+        true
+      );
+      expect(
+        wrapper.findComponent({ name: 'LeadSimulador' }).props('inicial').tipo
+      ).toBe('elegibilidade');
+    });
+  });
+
+  // CL-06: rede ruim não pode virar "Ninguém encontrado".
+  it('busca de pessoa com erro mostra o erro com tentar de novo (CL-06)', async () => {
+    ContactAPI.search.mockRejectedValueOnce(new Error('rede'));
+    const wrapper = await mountBusca();
+    await search(wrapper, 'Beltrano');
+
+    expect(wrapper.find('[data-testid="pessoa-search-error"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.text()).not.toContain('RAMON.CALCULOS.SEARCH_EMPTY');
+
+    ContactAPI.search.mockResolvedValueOnce({
+      data: { payload: [{ id: 1, name: 'Beltrano' }] },
+    });
+    await wrapper.find('[data-testid="pessoa-search-retry"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="pessoa-result"]')).toHaveLength(1);
   });
 });

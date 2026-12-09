@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import LinhaDaVidaAPI from 'dashboard/api/linhaDaVida';
-import ContactAPI from 'dashboard/api/contacts';
+import { useBuscaPessoa } from '../composables/useBuscaPessoa';
 import { formatCpf } from '../helpers/cpf';
 import { formatBrl } from '../helpers/currency';
 import { prescriptionText } from '../helpers/prescription';
@@ -50,55 +50,8 @@ const fetchData = async () => {
 watch(() => route.params.contactId, fetchData, { immediate: true });
 
 // ---- modo busca (rota sem contactId): achar a pessoa pela busca de contatos
-const query = ref('');
-const results = ref([]);
-const searching = ref(false);
-// Falha de rede/servidor ≠ "ninguém encontrado": mostra erro com tentar de novo.
-const searchError = ref(false);
-let searchTimer = null;
-let searchAbort = null;
-
-const buscar = async term => {
-  // Aborta a request anterior: resposta velha não sobrescreve a atual.
-  searchAbort?.abort();
-  const controller = new AbortController();
-  searchAbort = controller;
-  searching.value = true;
-  searchError.value = false;
-  try {
-    // encodeURIComponent: telefone com "+" (e termos com &/#) chegam
-    // intactos na query — o endpoint recebe o termo cru interpolado.
-    const { data: resp } = await ContactAPI.search(
-      encodeURIComponent(term),
-      1,
-      'name',
-      '',
-      { signal: controller.signal }
-    );
-    results.value = resp.payload || [];
-  } catch (e) {
-    if (!controller.signal.aborted) {
-      results.value = [];
-      searchError.value = true;
-    }
-  } finally {
-    if (searchAbort === controller) searching.value = false;
-  }
-};
-const retrySearch = () => buscar(query.value.trim());
-
-watch(query, value => {
-  clearTimeout(searchTimer);
-  const term = value.trim();
-  searchError.value = false;
-  if (term.length < 2) {
-    searchAbort?.abort();
-    results.value = [];
-    searching.value = false;
-    return;
-  }
-  searchTimer = setTimeout(() => buscar(term), 300);
-});
+const { query, results, searching, searchError, retrySearch } =
+  useBuscaPessoa();
 
 const openPessoa = contact =>
   router.push({

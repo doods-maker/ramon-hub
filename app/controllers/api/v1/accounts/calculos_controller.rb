@@ -25,10 +25,12 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
   # hora de recalcular, então restaurar só no browser não bastaria. Cálculo
   # rápido volta SEMPRE no rascunho de quem está abrindo (o rascunho de origem
   # pode ser de outra pessoa). De lead real, destino=rascunho copia pro meu
-  # rascunho e deixa o lead intacto; sem destino, restaura no próprio lead (a
-  # tela pergunta antes quando isso troca um CNIS diferente).
+  # rascunho e deixa o lead intacto; sem destino, restaura no próprio lead. Se
+  # isso troca um CNIS diferente, só com substituir=true (409 = a tela pergunta).
   def reabrir
     authorize(@calculo.lead, :update?) # o CNIS do lead volta pra tela (ou é sobrescrito nele)
+    return render json: { error: 'LEAD_TEM_CNIS', created_at: @calculo.created_at.iso8601 }, status: :conflict if conflito_no_reabrir?
+
     destino = abrir_no_rascunho? ? rascunho_com_tese : @calculo.lead
     destino.update!(cnis: @calculo.cnis_snapshot) if @calculo.cnis_snapshot.present?
     render json: reaberto(destino)
@@ -73,6 +75,10 @@ class Api::V1::Accounts::CalculosController < Api::V1::Accounts::BaseController
   # Cálculo rápido vinculado sai do rascunho e passa a constar no cliente.
   def adotar_rascunho(alvo)
     @calculo.update!(lead: alvo, segurado_nome: @calculo.segurado_nome.presence || alvo.contact&.name)
+  end
+
+  def conflito_no_reabrir?
+    !abrir_no_rascunho? && conflito?(@calculo.lead)
   end
 
   def conflito?(alvo)

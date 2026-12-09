@@ -78,4 +78,27 @@ describe('VincularCalculo.vue', () => {
     await flushPromises();
     expect(alertSpy).toHaveBeenCalledWith('RAMON.CALCULOS.VINCULAR_ERRO');
   });
+
+  it('busca com erro mostra o erro com tentar de novo (CL-06)', async () => {
+    ContactAPI.search.mockRejectedValueOnce(new Error('rede'));
+    const wrapper = mount(VincularCalculo, {
+      props: { calculo },
+      global: { mocks: { $t: k => k } },
+    });
+    await wrapper.find('[data-testid="vincular-busca"]').setValue('Beltrano');
+    await new Promise(resolve => {
+      setTimeout(resolve, 320); // debounce
+    });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="pessoa-search-error"]').exists()).toBe(
+      true
+    );
+    ContactAPI.search.mockResolvedValueOnce({
+      data: { payload: [{ id: 5, name: 'Beltrano' }] },
+    });
+    await wrapper.find('[data-testid="pessoa-search-retry"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="vincular-pessoa"]')).toHaveLength(1);
+  });
 });

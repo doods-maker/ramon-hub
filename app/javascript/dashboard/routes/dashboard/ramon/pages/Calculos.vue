@@ -3,7 +3,6 @@ import { ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import ContactAPI from 'dashboard/api/contacts';
 import LeadsAPI from 'dashboard/api/leads';
 import RamonCalculosAPI from 'dashboard/api/ramonCalculos';
 import CalculosAPI from 'dashboard/api/calculos';
@@ -11,6 +10,7 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import LeadSimulador from '../components/conversation/LeadSimulador.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import VincularCalculo from '../components/VincularCalculo.vue';
+import { useBuscaPessoa } from '../composables/useBuscaPessoa';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CAMPO, CAMPO_GRANDE, CARTAO, LINHA, TITULO } from '../helpers/ui';
 
@@ -115,15 +115,23 @@ const abrirReaberto = (data, nome) => {
   }
 };
 
-// destino 'rascunho' = copia pro meu rascunho e deixa o lead intacto. Erro
-// vira aviso e a lista fica onde está.
-const executarReabrir = async (item, destino) => {
+// destino 'rascunho' = copia pro meu rascunho e deixa o lead intacto. O
+// servidor só troca um CNIS diferente do lead com substituir=true: sem ele,
+// responde 409 e a tela pergunta. Outro erro vira aviso e a lista fica.
+const executarReabrir = async (item, destino, substituir = false) => {
   reabrirPendente.value = null;
   try {
-    const { data } = await CalculosAPI.reabrir(item.id, destino);
+    const { data } = await CalculosAPI.reabrir(item.id, destino, substituir);
     abrirReaberto(data, item.segurado_nome);
   } catch (e) {
-    useAlert(t('RAMON.CALCULOS.REABRIR_ERRO'));
+    if (e?.response?.status === 409) {
+      reabrirPendente.value = {
+        ...item,
+        created_at: item.created_at || e.response.data?.created_at,
+      };
+    } else {
+      useAlert(t('RAMON.CALCULOS.REABRIR_ERRO'));
+    }
   }
 };
 
@@ -192,6 +200,12 @@ const fetchLead = async () => {
     abrirCalculadora();
     return;
   }
+  // A tela é reaproveitada entre leads (sem :key no router-view): o cálculo
+  // reaberto só vale no lead dele. Trocar de lead (busca, Ctrl+K, painel)
+  // abre o simulador limpo, sem o CNIS e o nascimento da pessoa anterior.
+  if (restaurado.value?.lead_id !== Number(route.params.leadId)) {
+    restaurado.value = null;
+  }
   loadingLead.value = true;
   errorLead.value = false;
   try {
@@ -202,20 +216,21 @@ const fetchLead = async () => {
   } finally {
     loadingLead.value = false;
   }
+  // Linha do Dossiê (?calculo=<id>): abre aquele cálculo, como o Histórico.
+  if (lead.value && route.query?.calculo) {
+    executarReabrir({ id: route.query.calculo });
+  }
 };
 
 watch(() => route.params.leadId, fetchLead, { immediate: true });
 
 // ---- modo busca (rota sem leadId): achar a pessoa e depois o(s) lead(s) dela
-const query = ref('');
-const results = ref([]);
-const searching = ref(false);
+const { query, results, searching, searchError, retrySearch } =
+  useBuscaPessoa();
 const selectedContact = ref(null);
 const contactLeads = ref([]);
 const loadingLeads = ref(false);
 const leadsError = ref(false);
-let searchTimer = null;
-let searchAbort = null;
 
 // ---- AdvBox: busca sob demanda (teto de 500 chamadas/dia lá — nada por tecla)
 const advboxResults = ref([]);
@@ -225,8 +240,7 @@ const advboxSearched = ref(false);
 const creating = ref(false);
 const createError = ref(false);
 
-watch(query, value => {
-  clearTimeout(searchTimer);
+watch(query, () => {
   // Nova busca limpa a seleção anterior: sem duas pessoas na tela.
   selectedContact.value = null;
   contactLeads.value = [];
@@ -235,34 +249,6 @@ watch(query, value => {
   advboxError.value = false;
   advboxSearched.value = false;
   createError.value = false;
-  const term = value.trim();
-  if (term.length < 2) {
-    searchAbort?.abort();
-    results.value = [];
-    searching.value = false;
-    return;
-  }
-  searchTimer = setTimeout(async () => {
-    // Aborta a request anterior: resposta velha não sobrescreve a atual.
-    searchAbort?.abort();
-    const controller = new AbortController();
-    searchAbort = controller;
-    searching.value = true;
-    try {
-      const { data: resp } = await ContactAPI.search(
-        encodeURIComponent(term),
-        1,
-        'name',
-        '',
-        { signal: controller.signal }
-      );
-      results.value = resp.payload || [];
-    } catch (e) {
-      if (!controller.signal.aborted) results.value = [];
-    } finally {
-      if (searchAbort === controller) searching.value = false;
-    }
-  }, 300);
 });
 
 const openPessoa = async contact => {
@@ -594,6 +580,22 @@ const metaDe = item => {
         <p v-if="searching" class="mt-3 mb-0 text-sm text-n-slate-10">
           {{ $t('RAMON.CALCULOS.SEARCHING') }}
         </p>
+        <div
+          v-else-if="searchError"
+          class="flex items-center gap-2 mt-3"
+          data-testid="pessoa-search-error"
+        >
+          <p class="mb-0 text-sm text-n-ruby-11">
+            {{ $t('RAMON.CALCULOS.SEARCH_ERROR') }}
+          </p>
+          <Button
+            data-testid="pessoa-search-retry"
+            link
+            xs
+            :label="$t('RAMON.LEAD_PANEL.RETRY')"
+            @click="retrySearch"
+          />
+        </div>
         <ul
           v-else-if="results.length"
           class="flex flex-col mt-3 list-none reset-base ms-0 !p-1.5"
@@ -760,8 +762,10 @@ const metaDe = item => {
         })
       "
       :confirm-label="$t('RAMON.CALCULOS.REABRIR_SUBSTITUIR')"
-      :alt-label="$t('RAMON.CALCULOS.REABRIR_RASCUNHO')"
-      @confirm="executarReabrir(reabrirPendente)"
+      :alt-label="
+        route.params.leadId ? '' : $t('RAMON.CALCULOS.REABRIR_RASCUNHO')
+      "
+      @confirm="executarReabrir(reabrirPendente, undefined, true)"
       @alt="executarReabrir(reabrirPendente, 'rascunho')"
       @cancel="reabrirPendente = null"
     />

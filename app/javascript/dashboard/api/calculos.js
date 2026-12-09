@@ -11,8 +11,12 @@ class CalculosAPI extends ApiClient {
   }
 
   // destino: 'rascunho' copia pro rascunho de quem abre (lead intacto).
-  reabrir(id, destino) {
-    return axios.post(`${this.url}/${id}/reabrir`, destino ? { destino } : {});
+  // substituir: troca um CNIS diferente do lead (sem ele o servidor dá 409).
+  reabrir(id, destino, substituir = false) {
+    return axios.post(`${this.url}/${id}/reabrir`, {
+      ...(destino ? { destino } : {}),
+      ...(substituir ? { substituir } : {}),
+    });
   }
 
   vincular(id, leadId, substituir = false) {

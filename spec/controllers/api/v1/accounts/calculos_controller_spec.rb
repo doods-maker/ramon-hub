@@ -150,6 +150,20 @@ RSpec.describe 'Calculos API', type: :request do
       expect(meu.reload.cnis['filename']).to eq('cnis.pdf')
       expect(lead.reload.cnis['filename']).to eq('cnis-atual.pdf')
     end
+
+    it 'no próprio lead não troca outro CNIS sem substituir=true (linha do Dossiê)', :aggregate_failures do
+      lead.update!(cnis: { 'filename' => 'cnis-atual.pdf' })
+      calculo = cria_calculo(snapshot_cnis: cnis)
+
+      reabrir(calculo)
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body).to include('error' => 'LEAD_TEM_CNIS', 'created_at' => calculo.created_at.iso8601)
+      expect(lead.reload.cnis['filename']).to eq('cnis-atual.pdf')
+
+      reabrir(calculo, substituir: true)
+      expect(response).to have_http_status(:success)
+      expect(lead.reload.cnis['filename']).to eq('cnis.pdf')
+    end
   end
 
   describe 'GET /calculos — linha completa' do

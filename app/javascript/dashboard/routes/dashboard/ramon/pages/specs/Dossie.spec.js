@@ -191,4 +191,37 @@ describe('Dossie.vue', () => {
       false
     );
   });
+
+  it('a linha do cartão Cálculos abre aquele cálculo (CL-03)', async () => {
+    LeadsAPI.getDossie.mockResolvedValue({
+      data: {
+        ...payload,
+        calculos: [
+          { id: 31, tipo: 'elegibilidade', created_at: '2026-12-02T10:00:00Z' },
+        ],
+      },
+    });
+    const wrapper = mount(Dossie, {
+      global: {
+        mocks: { $t: key => key },
+        stubs: {
+          RouterLink: {
+            props: ['to'],
+            template:
+              '<div data-testid="link" :data-to="JSON.stringify(to)"><slot :navigate="() => {}" /></div>',
+          },
+        },
+      },
+    });
+    await flushPromises();
+
+    const link = wrapper
+      .find('[data-testid="dossie-calculo"]')
+      .element.closest('[data-testid="link"]');
+    expect(JSON.parse(link.dataset.to)).toEqual({
+      name: 'ramon_calculos_lead',
+      params: { leadId: 5 },
+      query: { calculo: 31 },
+    });
+  });
 });
