@@ -368,7 +368,7 @@ describe('CommandCenter.vue', () => {
     await wrapper
       .find('[data-testid="queue-open-conversation"]')
       .trigger('click');
-    expect(dispatchSpy).toHaveBeenCalledWith('leads/toggleDock', 9);
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/openDock', 9);
   });
 
   it('opens the lead panel when the item has no conversation', async () => {
@@ -400,9 +400,9 @@ describe('CommandCenter.vue', () => {
       message: 'Oi, Sebastião!',
     });
     expect(calls.indexOf('draftMessages/set')).toBeLessThan(
-      calls.indexOf('leads/toggleDock')
+      calls.indexOf('leads/openDock')
     );
-    expect(dispatchSpy).toHaveBeenCalledWith('leads/toggleDock', 9);
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/openDock', 9);
   });
 
   it('AI draft failure warns and does not open the conversation', async () => {
@@ -417,7 +417,7 @@ describe('CommandCenter.vue', () => {
       'draftMessages/set',
       expect.anything()
     );
-    expect(dispatchSpy).not.toHaveBeenCalledWith('leads/toggleDock', 9);
+    expect(dispatchSpy).not.toHaveBeenCalledWith('leads/openDock', 9);
   });
 
   it('KPI click opens the Funil with ONLY that filter on', async () => {
@@ -473,17 +473,20 @@ describe('CommandCenter.vue', () => {
     });
   });
 
-  it('opens the funnel filtered by stage from the conversion block', async () => {
+  it('opens the funnel with ONLY that stage on, fetching once', async () => {
     const wrapper = await mountPage();
     await wrapper.find('[data-testid="funnel-stage"]').trigger('click');
     expect(routerPush).toHaveBeenCalledWith({
       name: 'ramon_funil',
       params: undefined,
     });
+    // zera o filtro salvo (o "Vencidas" de ontem não soma com a etapa)
     expect(dispatchSpy).toHaveBeenCalledWith('leads/setFilters', {
+      ...EMPTY_FILTERS,
       leadStageId: '1',
     });
-    expect(dispatchSpy).toHaveBeenCalledWith('leads/get');
+    // o setFilters já busca: nada de um segundo leads/get
+    expect(dispatchSpy).not.toHaveBeenCalledWith('leads/get');
   });
 
   it('history shows weekly points back from the latest and the change', async () => {

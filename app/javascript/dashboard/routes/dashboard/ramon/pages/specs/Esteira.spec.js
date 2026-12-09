@@ -157,7 +157,7 @@ describe('Esteira.vue', () => {
       name: 'ramon_funil',
       params: undefined,
     });
-    expect(dispatchSpy).toHaveBeenCalledWith('leads/toggleDock', 9);
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/openDock', 9);
   });
 
   it('shows the empty state when the queue is clear', async () => {

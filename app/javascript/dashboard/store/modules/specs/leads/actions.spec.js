@@ -39,13 +39,83 @@ describe('leads actions', () => {
     });
   });
 
+  const quadro = (over = {}) => ({
+    records: [{ id: 7 }],
+    filters: { leadStageId: null, agentId: null },
+    selectedAvulso: null,
+    ...over,
+  });
+
   it('upsert faz commit de MERGE_LEAD', () => {
     const commit = vi.fn();
-    actions.upsert({ commit }, { id: 7, name: 'Live' });
+    actions.upsert({ commit, state: quadro() }, { id: 7, name: 'Live' });
     expect(commit).toHaveBeenCalledWith(types.MERGE_LEAD, {
       id: 7,
       name: 'Live',
     });
+  });
+
+  it('upsert atualiza quem está na lista mesmo com filtro', () => {
+    const commit = vi.fn();
+    const state = quadro({ filters: { agentId: 3 } });
+    actions.upsert({ commit, state }, { id: 7, name: 'Live' });
+    expect(commit).toHaveBeenCalledWith(types.MERGE_LEAD, {
+      id: 7,
+      name: 'Live',
+    });
+  });
+
+  it('upsert não injeta lead de fora no quadro filtrado (FU-04)', () => {
+    const commit = vi.fn();
+    const state = quadro({ filters: { agentId: 3 } });
+    actions.upsert({ commit, state }, { id: 8, agent_id: 4 });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('upsert acrescenta lead novo quando não há filtro', () => {
+    const commit = vi.fn();
+    actions.upsert({ commit, state: quadro() }, { id: 8 });
+    expect(commit).toHaveBeenCalledWith(types.MERGE_LEAD, { id: 8 });
+  });
+
+  it('upsert do lead avulso atualiza a ficha sem entrar no quadro', () => {
+    const commit = vi.fn();
+    const state = quadro({
+      filters: { agentId: 3 },
+      selectedAvulso: { id: 8, name: 'Antigo', notes: 'manter' },
+    });
+    actions.upsert({ commit, state }, { id: 8, name: 'Novo' });
+    expect(commit).toHaveBeenCalledWith(types.SET_LEAD_AVULSO, {
+      id: 8,
+      name: 'Novo',
+      notes: 'manter',
+    });
+    expect(commit).not.toHaveBeenCalledWith(
+      types.MERGE_LEAD,
+      expect.anything()
+    );
+  });
+
+  it('hydrateSelected funde no quadro quando o lead está nele', () => {
+    const commit = vi.fn();
+    actions.hydrateSelected({ commit, state: quadro() }, { id: 7, x: 1 });
+    expect(commit).toHaveBeenCalledWith(types.MERGE_LEAD, { id: 7, x: 1 });
+  });
+
+  it('hydrateSelected guarda à parte o lead fora do quadro (FU-01)', () => {
+    const commit = vi.fn();
+    actions.hydrateSelected({ commit, state: quadro() }, { id: 8 });
+    expect(commit).toHaveBeenCalledWith(types.SET_LEAD_AVULSO, { id: 8 });
+    expect(commit).not.toHaveBeenCalledWith(
+      types.MERGE_LEAD,
+      expect.anything()
+    );
+  });
+
+  it('openDock com a mesma conversa já aberta mantém aberta (HJ-02)', () => {
+    const commit = vi.fn();
+    actions.openDock({ commit, state: { dockConversationId: 42 } }, 42);
+    expect(commit).toHaveBeenCalledWith(types.SET_DOCK_CONVERSATION, 42);
   });
 
   it('upsert ignora caso de cálculo (broadcast não injeta o card no board)', () => {

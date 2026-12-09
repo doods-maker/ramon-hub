@@ -56,9 +56,19 @@ export const EMPTY_FILTERS = {
   closedAll: false,
 };
 
+// Há filtro ativo? Todas as chaves do EMPTY_FILTERS.
+export const temFiltro = filters =>
+  Object.keys(EMPTY_FILTERS).some(k => Boolean(filters?.[k]));
+
+const noQuadro = (moduleState, id) =>
+  moduleState.records.some(record => record.id === id);
+
 export const state = {
   records: [],
   selectedId: null,
+  // Lead aberto na gaveta que não está no quadro carregado (ganho antigo,
+  // perdido do Radar, fora do filtro salvo): fica à parte, fora de `records`.
+  selectedAvulso: null,
   // Seleção em lote (checkboxes dos cards / linhas da lista).
   selectedIds: [],
   dockConversationId: null,
@@ -86,7 +96,14 @@ export const getters = {
     return _state.uiFlags;
   },
   getSelectedLead(_state) {
-    return _state.records.find(lead => lead.id === _state.selectedId) || null;
+    const avulso = _state.selectedAvulso;
+    return (
+      _state.records.find(lead => lead.id === _state.selectedId) ||
+      (avulso?.id === _state.selectedId ? avulso : null)
+    );
+  },
+  getSelectedId(_state) {
+    return _state.selectedId;
   },
   getLeadByConversationId: _state => conversationId =>
     _state.records.find(lead => lead.conversation_id === conversationId),
@@ -205,11 +222,30 @@ export const actions = {
     commit(types.EDIT_LEAD, response.data);
     return response.data;
   },
-  upsert: ({ commit }, lead) => {
+  upsert: ({ commit, state: moduleState }, lead) => {
     // Caso de cálculo (tela Cálculos ← AdvBox) não entra no board: o index já
     // filtra no server, mas o broadcast re-injetaria o card aqui.
     if (lead.source === 'calculo-advbox') return;
+    const avulso = moduleState.selectedAvulso;
+    if (avulso?.id === lead.id && !noQuadro(moduleState, lead.id)) {
+      commit(types.SET_LEAD_AVULSO, { ...avulso, ...lead });
+      return;
+    }
+    // Ao vivo só mexe em quem já está na lista; lead novo só entra sem filtro
+    // (o server é quem sabe se ele bate com o filtro: os números do topo
+    // ficariam errados até recarregar).
+    if (!noQuadro(moduleState, lead.id) && temFiltro(moduleState.filters)) {
+      return;
+    }
     commit(types.MERGE_LEAD, lead);
+  },
+  // Lead completo buscado pela gaveta: funde no quadro se estiver nele; senão
+  // guarda à parte, sem sujar o quadro filtrado.
+  hydrateSelected: ({ commit, state: moduleState }, lead) => {
+    commit(
+      noQuadro(moduleState, lead.id) ? types.MERGE_LEAD : types.SET_LEAD_AVULSO,
+      lead
+    );
   },
   select: ({ commit }, id) => {
     commit(types.SET_SELECTED_LEAD, id);
@@ -308,7 +344,10 @@ export const actions = {
     { leadId, contactId, payload }
   ) {
     await ContactAPI.update(contactId, payload);
-    const lead = moduleState.records.find(r => r.id === leadId);
+    const avulso = moduleState.selectedAvulso;
+    const lead =
+      moduleState.records.find(r => r.id === leadId) ||
+      (avulso?.id === leadId ? avulso : null);
     if (!lead) return;
     commit(types.EDIT_LEAD, {
       ...lead,
@@ -335,8 +374,8 @@ export const mutations = {
   // descartar o jsonb já hidratado por show/broadcast (checklists da gaveta).
   [types.SET_LEADS](_state, records) {
     const prev = new Map(
-      _state.records
-        .filter(r => r.custom_attributes !== undefined)
+      [..._state.records, _state.selectedAvulso]
+        .filter(r => r && r.custom_attributes !== undefined)
         .map(r => [r.id, r.custom_attributes])
     );
     _state.records = records.map(r =>
@@ -346,11 +385,20 @@ export const mutations = {
     );
   },
   [types.ADD_LEAD]: MutationHelpers.create,
-  [types.EDIT_LEAD]: MutationHelpers.setSingleRecord,
+  [types.EDIT_LEAD](_state, data) {
+    // Lead avulso editado na gaveta: atualiza a ficha, não entra no quadro.
+    const avulso = _state.selectedAvulso;
+    if (avulso?.id === data.id && !noQuadro(_state, data.id)) {
+      _state.selectedAvulso = data;
+      return;
+    }
+    MutationHelpers.setSingleRecord(_state, data);
+  },
   [types.DELETE_LEAD](_state, id) {
     MutationHelpers.destroy(_state, id);
     // lead removido não pode sobrar na seleção em lote
     _state.selectedIds = _state.selectedIds.filter(item => item !== id);
+    if (_state.selectedAvulso?.id === id) _state.selectedAvulso = null;
   },
   [types.MERGE_LEAD](_state, data) {
     const index = _state.records.findIndex(record => record.id === data.id);
@@ -362,6 +410,10 @@ export const mutations = {
   },
   [types.SET_SELECTED_LEAD](_state, id) {
     _state.selectedId = id;
+    if (_state.selectedAvulso?.id !== id) _state.selectedAvulso = null;
+  },
+  [types.SET_LEAD_AVULSO](_state, lead) {
+    _state.selectedAvulso = lead;
   },
   [types.SET_LEAD_SELECTION](_state, ids) {
     _state.selectedIds = ids;

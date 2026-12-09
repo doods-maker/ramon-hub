@@ -82,7 +82,7 @@ describe('PosVenda.vue', () => {
     expect(draft.key).toBe('draft-501-REPLY');
     expect(draft.message).toContain('RAMON.DOCS.DRAFT.GREETING Lead 1');
     expect(draft.message).toContain('RAMON.DOCS.DRAFT.ITEM RG e CPF');
-    expect(dispatchSpy).toHaveBeenCalledWith('leads/toggleDock', 501);
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/openDock', 501);
     expect(LeadsAPI.update).toHaveBeenCalledWith(1, {
       custom_attributes: { doc_status: { 7: 'solicitado' } },
     });

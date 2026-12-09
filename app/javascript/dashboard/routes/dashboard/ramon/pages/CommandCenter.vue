@@ -242,11 +242,14 @@ const openLead = id => {
   store.dispatch('leads/select', id);
 };
 
-// Clique numa etapa do funil → abre o Funil filtrado por essa etapa.
+// Clique numa etapa do funil → Funil só com essa etapa: zera o filtro salvo,
+// como o KPI (o setFilters já busca).
 const openStage = stageId => {
   router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/setFilters', { leadStageId: String(stageId) });
-  store.dispatch('leads/get');
+  store.dispatch('leads/setFilters', {
+    ...EMPTY_FILTERS,
+    leadStageId: String(stageId),
+  });
 };
 
 // Clique num KPI → Funil só com aquele recorte: zera os filtros persistidos
@@ -263,7 +266,8 @@ const openConversation = item => {
   if (!item) return;
   if (item.conversation_id) {
     router.push(accountScopedRoute('ramon_funil'));
-    store.dispatch('leads/toggleDock', item.conversation_id);
+    // Só abre: o dock pode ter ficado aberto nesta conversa (HJ-02).
+    store.dispatch('leads/openDock', item.conversation_id);
   } else {
     openLead(item.lead_id);
   }
