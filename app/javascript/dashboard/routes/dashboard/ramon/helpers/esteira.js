@@ -43,3 +43,12 @@ export const dataDeVolta = (opcao, escolhida, hoje = new Date()) => {
   dia.setDate(dia.getDate() + dias);
   return isoLocal(dia);
 };
+
+// Recarregou a fila (voltou à aba, trocou de fila): o lead que estava na frente continua na frente,
+// se ainda está na fila. A pessoa não perde o lead em que estava (HJ-22, HJ-11).
+export const manterNaFrente = (itens, leadId) => {
+  const i = leadId ? itens.findIndex(item => item.lead_id === leadId) : -1;
+  return i > 0
+    ? [itens[i], ...itens.slice(0, i), ...itens.slice(i + 1)]
+    : itens;
+};

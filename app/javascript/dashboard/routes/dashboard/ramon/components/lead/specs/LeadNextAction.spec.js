@@ -45,9 +45,9 @@ const build = ({
     },
   });
 
-const mountCard = (storeOpts = {}) =>
+const mountCard = (storeOpts = {}, props = {}) =>
   mount(LeadNextAction, {
-    props: { leadId: 7 },
+    props: { leadId: 7, ...props },
     global: {
       plugins: [build(storeOpts)],
       mocks: { $t: k => k },
@@ -113,6 +113,37 @@ describe('LeadNextAction', () => {
     expect(wrapper.find('[data-testid="lead-next-action"]').exists()).toBe(
       false
     );
+  });
+
+  it('com taskId (Agenda): mostra e conclui aquela tarefa, não a 1ª do lead (HJ-10)', async () => {
+    const complete = vi.fn();
+    const reuniao = {
+      ...task,
+      id: 4,
+      kind: 'meeting',
+      title: 'Reunião de fechamento',
+      due_at: new Date(Date.now() + 86400000).toISOString(),
+    };
+    const wrapper = mountCard(
+      { tasks: [task, reuniao], complete },
+      { taskId: 4 }
+    );
+    expect(wrapper.text()).toContain('Reunião de fechamento');
+    expect(wrapper.text()).not.toContain('Ligar após perícia');
+    // já está na Agenda: sem o link "Ver na agenda"
+    expect(
+      wrapper.find('[data-testid="next-action-agenda-link"]').exists()
+    ).toBe(false);
+    await wrapper.find('[data-testid="next-action-done"]').trigger('click');
+    await wrapper
+      .find('[data-testid="resultado-nao-compareceu"]')
+      .trigger('click');
+    await flushPromises();
+    expect(complete).toHaveBeenCalledWith(expect.anything(), {
+      leadId: 7,
+      taskId: 4,
+      resultado: 'nao_compareceu',
+    });
   });
 
   it('Feito ✓ conclui a tarefa pela store', async () => {

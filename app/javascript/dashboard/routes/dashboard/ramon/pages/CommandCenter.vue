@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
+import { useRecarregarAoVoltar } from '../composables/useRecarregarAoVoltar';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -12,7 +13,12 @@ import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { brlCompact } from '../helpers/currency';
-import { reasonLabel, severityDotClass, tomMotivo } from '../helpers/esteira';
+import {
+  manterNaFrente,
+  reasonLabel,
+  severityDotClass,
+  tomMotivo,
+} from '../helpers/esteira';
 import AgendaToday from '../components/command/AgendaToday.vue';
 import AtendimentosHoje from '../components/equipe/AtendimentosHoje.vue';
 import MeuDiaAdvbox from '../components/command/MeuDiaAdvbox.vue';
@@ -48,8 +54,9 @@ const { isAdmin } = useAdmin();
 const data = computed(() => getters['ramonDashboard/getData'].value);
 const uiFlags = computed(() => getters['ramonDashboard/getUIFlags'].value);
 const isFetching = computed(() => uiFlags.value.isFetching);
-const isLoading = computed(() => isFetching.value && !data.value);
 const hasError = computed(() => uiFlags.value.hasError);
+// Sem dados ainda = carregando (o pedido pode esperar o time chegar, HJ-09).
+const isLoading = computed(() => !data.value && !hasError.value);
 // Recepção = time "recepção" (mesmo nome do Chegada::RECEPCAO no backend).
 const meusTimes = computed(() =>
   (getters['teams/getMyTeams']?.value || []).map(time => time.name)
@@ -58,10 +65,13 @@ const ehRecepcao = computed(() => meusTimes.value.includes('recepção'));
 // Jurídico = time `advogados` (Ramon::Papeis::JURIDICO), decisão de 09/11: o
 // Hoje vira a agenda do ADVBOX. Admin no time vê a agenda e o painel comercial.
 const ehJuridico = computed(() => meusTimes.value.includes('advogados'));
-const soJuridico = computed(() => ehJuridico.value && !isAdmin.value);
-// O copiloto noturno é do comercial: some para o jurídico e a recepção (HJ-04).
-const veCopiloto = computed(
-  () => isAdmin.value || !(ehJuridico.value || ehRecepcao.value)
+// Painel comercial (KPIs, fila de vendas, "Começar o dia", copiloto noturno): só o gestor e quem
+// vende. Advogada e recepção nem buscam (HJ-09, HJ-04). Até o time chegar, só o gestor carrega.
+const timesProntos = ref(false);
+const painelComercial = computed(
+  () =>
+    isAdmin.value ||
+    (timesProntos.value && !(ehJuridico.value || ehRecepcao.value))
 );
 
 const money = value =>
@@ -207,13 +217,14 @@ const slaAvgLabel = computed(() => {
 const queue = ref([]);
 const isQueueLoading = ref(true);
 const queueError = ref(false);
+const current = computed(() => queue.value[0] || null);
 
 const fetchQueue = async () => {
   isQueueLoading.value = true;
   queueError.value = false;
   try {
     const { data: esteira } = await RamonEsteiraAPI.get();
-    queue.value = esteira.items || [];
+    queue.value = manterNaFrente(esteira.items || [], current.value?.lead_id);
   } catch (e) {
     // Erro de API não pode virar "fila zerada" comemorativa.
     queueError.value = true;
@@ -222,16 +233,23 @@ const fetchQueue = async () => {
   }
 };
 
-const reload = () => {
+// Voltar à aba depois de 2 min atualiza KPIs e fila (HJ-22).
+const reload = useRecarregarAoVoltar(() => {
+  if (!painelComercial.value) return;
   store.dispatch('ramonDashboard/fetch');
   fetchQueue();
-};
-onMounted(() => {
-  reload();
-  store.dispatch('teams/get');
 });
-
-const current = computed(() => queue.value[0] || null);
+onMounted(async () => {
+  const gestor = isAdmin.value;
+  if (gestor) reload();
+  try {
+    await store.dispatch('teams/get');
+  } catch (e) {
+    // sem times: segue como comercial (o padrão de antes)
+  }
+  timesProntos.value = true;
+  if (!gestor) reload();
+});
 const nextItems = computed(() => queue.value.slice(1, 6));
 
 const skip = () => {
@@ -321,7 +339,7 @@ const markDone = async () => {
 // Atalhos reais da fila (mudos com campo focado — o composable cuida disso;
 // a página não tem modais próprios).
 const canAct = () =>
-  !soJuridico.value &&
+  painelComercial.value &&
   !isLoading.value &&
   !hasError.value &&
   !isQueueLoading.value &&
@@ -358,7 +376,7 @@ useKeyboardEvents({
         </h1>
       </div>
       <div class="flex flex-wrap items-center gap-4">
-        <div v-if="!soJuridico" data-testid="daily-goal" class="text-right">
+        <div v-if="painelComercial" data-testid="daily-goal" class="text-right">
           <p :class="TITULO">
             {{
               goalPessoal
@@ -410,6 +428,7 @@ useKeyboardEvents({
           @click="router.push(accountScopedRoute('ramon_tv'))"
         />
         <Button
+          v-if="painelComercial"
           data-testid="reload"
           :title="t('RAMON.COMMAND.RELOAD')"
           icon="i-lucide-refresh-cw"
@@ -420,7 +439,7 @@ useKeyboardEvents({
           @click="reload"
         />
         <Button
-          v-if="!soJuridico"
+          v-if="painelComercial"
           data-testid="start-day"
           icon="i-lucide-play"
           :label="t('RAMON.COMMAND.START_DAY')"
@@ -438,11 +457,11 @@ useKeyboardEvents({
     <MeuDiaAdvbox v-if="ehJuridico || isAdmin" :com-agenda="ehJuridico" />
 
     <!-- Enquanto você dormia (copiloto noturno) — some quando 0 pendentes -->
-    <NightCopilot v-if="veCopiloto" :foco="focoSugestoes" />
+    <NightCopilot v-if="painelComercial" :foco="focoSugestoes" />
 
-    <!-- Painel comercial: fora do jurídico -->
+    <!-- Painel comercial: gestor e quem vende (HJ-09) -->
     <div
-      v-if="!soJuridico && isLoading"
+      v-if="painelComercial && isLoading"
       class="flex flex-col gap-5 animate-pulse"
     >
       <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
@@ -458,7 +477,7 @@ useKeyboardEvents({
 
     <!-- Erro de carga: mostra retry em vez de fingir "tudo em dia" -->
     <div
-      v-else-if="!soJuridico && hasError"
+      v-else-if="painelComercial && hasError"
       data-testid="command-error"
       class="text-sm"
     >
@@ -473,7 +492,7 @@ useKeyboardEvents({
       />
     </div>
 
-    <div v-else-if="!soJuridico" class="flex flex-col gap-5">
+    <div v-else-if="painelComercial" class="flex flex-col gap-5">
       <!-- KPI strip -->
       <div>
         <div
@@ -529,7 +548,7 @@ useKeyboardEvents({
           </div>
 
           <div
-            v-if="isQueueLoading"
+            v-if="isQueueLoading && !current"
             class="h-40 rounded-xl bg-n-alpha-2 animate-pulse"
           />
 
@@ -655,7 +674,7 @@ useKeyboardEvents({
 
           <!-- Próximos da fila -->
           <div
-            v-if="!isQueueLoading && !queueError && nextItems.length"
+            v-if="!queueError && nextItems.length"
             data-testid="queue-next"
             :class="CARTAO"
             class="flex flex-col !p-1.5"

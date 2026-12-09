@@ -395,7 +395,13 @@
       "MORE": "+{count} mais",
       "PREV": "Anterior",
       "NEXT": "Próximo",
-      "LOAD_ERROR": "Não foi possível carregar a agenda"
+      "LOAD_ERROR": "Não foi possível carregar a agenda",
+      "COMPROMISSO": {
+        "FECHAR": "Fechar",
+        "ABRIR_LEAD": "Abrir lead",
+        "ABRIR_CONVERSA": "Abrir conversa",
+        "ENTRAR_MEET": "Entrar no Meet"
+      }
     },
     "AUDIO": {
       "TRANSCRIBED": "transcrito na hora"

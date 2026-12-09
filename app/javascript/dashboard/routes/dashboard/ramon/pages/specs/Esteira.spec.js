@@ -1,4 +1,5 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils';
+import { computed, shallowRef } from 'vue';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import { createStore } from 'vuex';
 import leadsModule from 'dashboard/store/modules/leads';
@@ -12,9 +13,15 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }));
 
 const dispatchSpy = vi.fn();
 const thesesRef = { value: [] };
+// O dock lido do store real dos leads (comDockReal); sem ele, fechado.
+const lojaDock = shallowRef(null);
+const dockRef = computed(
+  () => lojaDock.value?.state.leads.dockConversationId ?? null
+);
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: dispatchSpy }),
-  useMapGetter: () => thesesRef,
+  useMapGetter: nome =>
+    nome === 'leads/getDockConversationId' ? dockRef : thesesRef,
 }));
 
 // Captura o mapa de atalhos pra disparar as ações direto nos testes.
@@ -34,6 +41,11 @@ vi.mock('dashboard/composables/useAccount', () => ({
 const alertSpy = vi.fn();
 vi.mock('dashboard/composables', () => ({
   useAlert: (...a) => alertSpy(...a),
+}));
+
+// O dock real puxa a ConversationBox inteira; aqui basta saber que a Esteira o monta.
+vi.mock('../../components/kanban/ConversationDock.vue', () => ({
+  default: { name: 'ConversationDock', render: () => null },
 }));
 
 vi.mock('dashboard/api/ramonEsteira', () => ({
@@ -84,13 +96,16 @@ const comDockReal = () => {
   dispatchSpy.mockImplementation((action, dados) =>
     action.startsWith('leads/') ? store.dispatch(action, dados) : undefined
   );
+  lojaDock.value = store;
   return store;
 };
 
 const mountEsteira = async (data = payload) => {
   // O componente muta a fila (shift/push) — clona pra não vazar entre testes.
   RamonEsteiraAPI.get.mockResolvedValue({ data: structuredClone(data) });
-  const wrapper = mount(Esteira, { global: { mocks: { $t: k => k } } });
+  const wrapper = mount(Esteira, {
+    global: { mocks: { $t: k => k } },
+  });
   await flushPromises();
   return wrapper;
 };
@@ -121,8 +136,12 @@ const enrichedPayload = () => ({
 });
 
 describe('Esteira.vue', () => {
+  // Tela montada fica escutando a volta à aba: desmonta a de cada teste.
+  enableAutoUnmount(afterEach);
   beforeEach(() => {
     vi.clearAllMocks();
+    dispatchSpy.mockReset();
+    lojaDock.value = null;
     thesesRef.value = [];
     keyHandlers = {};
   });
@@ -229,16 +248,61 @@ describe('Esteira.vue', () => {
     );
   });
 
-  it('opens the conversation dock for the current item', async () => {
+  it('abre a conversa ao lado, na própria Esteira, sem ir ao Funil (HJ-11)', async () => {
+    const store = comDockReal();
+    const wrapper = await mountEsteira();
+    expect(wrapper.findComponent({ name: 'ConversationDock' }).exists()).toBe(
+      true
+    );
+    await wrapper
+      .find('[data-testid="esteira-open-conversation"]')
+      .trigger('click');
+    expect(routerPush).not.toHaveBeenCalled();
+    expect(store.state.leads.dockConversationId).toBe(9);
+  });
+
+  it('Feito e Pular fecham a conversa ao lado: o próximo lead entra sem a conversa do anterior (HJ-11)', async () => {
+    const store = comDockReal();
+    RamonEsteiraAPI.done.mockResolvedValue({});
+    const wrapper = await mountEsteira();
+    const abrir = wrapper.find('[data-testid="esteira-open-conversation"]');
+    await abrir.trigger('click');
+    await wrapper.find('[data-testid="esteira-done"]').trigger('click');
+    await flushPromises();
+    expect(store.state.leads.dockConversationId).toBeNull();
+
+    const outra = await mountEsteira();
+    await outra
+      .find('[data-testid="esteira-open-conversation"]')
+      .trigger('click');
+    await outra.find('[data-testid="esteira-skip"]').trigger('click');
+    await flushPromises();
+    expect(store.state.leads.dockConversationId).toBeNull();
+  });
+
+  it('com a conversa aberta, Esc fecha só a conversa e os atalhos não agem dentro dela (HJ-11)', async () => {
+    comDockReal();
+    RamonEsteiraAPI.done.mockResolvedValue({});
     const wrapper = await mountEsteira();
     await wrapper
       .find('[data-testid="esteira-open-conversation"]')
       .trigger('click');
-    expect(routerPush).toHaveBeenCalledWith({
-      name: 'ramon_funil',
-      params: undefined,
-    });
-    expect(dispatchSpy).toHaveBeenCalledWith('leads/openDock', 9);
+    keyHandlers.Escape.action();
+    expect(routerPush).not.toHaveBeenCalled();
+
+    const dentroDoDock = document.createElement('div');
+    dentroDoDock.setAttribute('data-conversation-dock', '');
+    const alvo = document.createElement('p');
+    dentroDoDock.appendChild(alvo);
+    const preventDefault = vi.fn();
+    keyHandlers.Space.action({ target: alvo, preventDefault });
+    keyHandlers.KeyF.action({ target: alvo });
+    await flushPromises();
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(RamonEsteiraAPI.done).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="esteira-current"]').text()).toContain(
+      'Maria'
+    );
   });
 
   it('2º "Abrir conversa" no mesmo lead mantém o dock aberto (HJ-02)', async () => {
@@ -249,6 +313,34 @@ describe('Esteira.vue', () => {
     // voltou à Esteira sem fechar o dock e apertou de novo
     await abrir.trigger('click');
     expect(store.state.leads.dockConversationId).toBe(9);
+  });
+
+  it('volta à aba depois de 2 minutos: atualiza a fila sem tirar da tela o lead em que estava (HJ-22)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let estado = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => estado,
+    });
+    const store = comDockReal();
+    const wrapper = await mountEsteira();
+    await wrapper.find('[data-testid="esteira-skip"]').trigger('click');
+    RamonEsteiraAPI.get.mockClear();
+    RamonEsteiraAPI.get.mockResolvedValue({ data: structuredClone(payload) });
+    store.dispatch('leads/openDock', 33);
+    estado = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(2 * 60 * 1000);
+    estado = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+    expect(RamonEsteiraAPI.get).toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="esteira-current"]').text()).toContain(
+      'João'
+    );
+    // o lead da frente não mudou: a conversa aberta ao lado continua
+    expect(store.state.leads.dockConversationId).toBe(33);
+    vi.useRealTimers();
   });
 
   it('shows the empty state when the queue is clear', async () => {
@@ -334,10 +426,8 @@ describe('Esteira.vue', () => {
       'João'
     );
     keyHandlers.KeyC.action();
-    expect(routerPush).toHaveBeenCalledWith({
-      name: 'ramon_funil',
-      params: undefined,
-    });
+    // João não tem conversa nem contato: a ficha dele abre no Funil
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/select', 2);
   });
 
   it('exits focus mode with Escape and with the exit button', async () => {

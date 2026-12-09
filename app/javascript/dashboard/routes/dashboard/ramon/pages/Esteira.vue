@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
+import { useRecarregarAoVoltar } from '../composables/useRecarregarAoVoltar';
 import { useAlert } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -12,10 +13,12 @@ import { dynamicTime } from 'shared/helpers/timeHelper';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
+import ConversationDock from '../components/kanban/ConversationDock.vue';
 import { brlCompact } from '../helpers/currency';
 import { preencherScript } from '../helpers/scripts';
 import {
   dataDeVolta,
+  manterNaFrente,
   reasonLabel,
   severityDotClass,
   tomMotivo,
@@ -56,12 +59,13 @@ const FILAS = ['minha', 'time'];
 const fila = ref(null);
 const filaEscolhida = ref(undefined);
 
-const fetchEsteira = async () => {
+// Recarregar mantém na frente o lead em que a pessoa estava (e a conversa dele ao lado).
+const fetchEsteira = useRecarregarAoVoltar(async () => {
   isLoading.value = true;
   hasError.value = false;
   try {
     const { data } = await RamonEsteiraAPI.get(filaEscolhida.value);
-    items.value = data.items || [];
+    items.value = manterNaFrente(data.items || [], items.value[0]?.lead_id);
     doneCount.value = data.board?.done_today || 0;
     fila.value = data.board?.fila || null;
   } catch (e) {
@@ -70,7 +74,7 @@ const fetchEsteira = async () => {
   } finally {
     isLoading.value = false;
   }
-};
+});
 onMounted(fetchEsteira);
 
 const trocarFila = nova => {
@@ -221,7 +225,16 @@ const markDone = async () => {
 // Reunião não se adia (perderia lembretes e o horário no Google): o item
 // mostra "Remarcar", que abre o lead no Funil — o painel tem o Remarcar.
 const isMeetingItem = computed(() => current.value?.task_kind === 'meeting');
-const { abrir, abrirLead } = useAbrirNoFunil();
+// A conversa abre ao lado, no dock da própria Esteira (HJ-11): a fila e a ordem dos "Pular" ficam.
+const { abrir, abrirLead } = useAbrirNoFunil({ dockAqui: true });
+const dockId = useMapGetter('leads/getDockConversationId');
+// Trocou o lead da frente (Feito, Adiar, Pular, clique na lista): a conversa do anterior fecha.
+watch(
+  () => current.value?.lead_id,
+  () => {
+    if (dockId.value) store.dispatch('leads/closeDock');
+  }
+);
 const openLeadToReschedule = () => abrirLead(current.value.lead_id);
 
 // Até quando adiar (HJ-01): amanhã, a segunda que vem ou uma data escolhida.
@@ -276,33 +289,39 @@ const exitFocus = () => router.push(accountScopedRoute('ramon_index'));
 
 // Atalhos do Modo Foco (mudos em campo focado — o composable cuida disso;
 // a página não tem modais). isActing segue guardando o duplo-acionamento.
-const canAct = () => !isLoading.value && !hasError.value && !!current.value;
+// Dentro da conversa ao lado (rolar com Espaço, clicar numa mensagem) os atalhos não agem.
+const naConversa = e => !!e?.target?.closest?.('[data-conversation-dock]');
+const canAct = e =>
+  !isLoading.value && !hasError.value && !!current.value && !naConversa(e);
 
 useKeyboardEvents({
   KeyC: {
-    action: () => {
-      if (canAct()) openConversation();
+    action: e => {
+      if (canAct(e)) openConversation();
     },
   },
   KeyF: {
-    action: () => {
-      if (canAct()) markDone();
+    action: e => {
+      if (canAct(e)) markDone();
     },
   },
   KeyA: {
-    action: () => {
-      if (canAct()) snooze();
+    action: e => {
+      if (canAct(e)) snooze();
     },
   },
   Space: {
     action: e => {
-      if (!canAct()) return;
+      if (!canAct(e)) return;
       e.preventDefault();
       skip();
     },
   },
+  // Com a conversa aberta, o Esc é dela (o dock fecha); sem ela, sai do Modo Foco.
   Escape: {
-    action: exitFocus,
+    action: () => {
+      if (!dockId.value) exitFocus();
+    },
   },
 });
 </script>
@@ -384,7 +403,7 @@ useKeyboardEvents({
       />
     </div>
 
-    <div v-if="isLoading" class="flex flex-col gap-5 animate-pulse">
+    <div v-if="isLoading && !current" class="flex flex-col gap-5 animate-pulse">
       <div class="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5">
         <div class="h-96 rounded-xl bg-n-alpha-2" />
         <div class="flex flex-col gap-3">
@@ -727,5 +746,6 @@ useKeyboardEvents({
         </div>
       </div>
     </div>
+    <ConversationDock :com-ficha="false" />
   </div>
 </template>

@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils';
 import { ref } from 'vue';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
@@ -236,6 +236,8 @@ const mountPage = async (data = payload(), queue = esteira()) => {
 };
 
 describe('CommandCenter.vue', () => {
+  // Tela montada fica escutando a volta à aba: desmonta a de cada teste.
+  enableAutoUnmount(afterEach);
   beforeEach(() => {
     routeQuery = {};
     vi.clearAllMocks();
@@ -285,6 +287,60 @@ describe('CommandCenter.vue', () => {
       adminAdvogado.findComponent({ name: 'MeuDiaAdvbox' }).props('comAgenda')
     ).toBe(true);
     expect(adminAdvogado.find('[data-testid="kpi-strip"]').exists()).toBe(true);
+  });
+
+  it.each(['advogados', 'recepção'])(
+    'time %s: o Hoje não busca nem mostra o painel comercial (HJ-09)',
+    async time => {
+      roleRef.value = 'agent';
+      teamsRef.value = [{ id: 3, name: time, is_member: true }];
+      const tela = await mountPage(null);
+      expect(dispatchSpy).not.toHaveBeenCalledWith('ramonDashboard/fetch');
+      expect(RamonEsteiraAPI.get).not.toHaveBeenCalled();
+      ['kpi-strip', 'daily-goal', 'start-day', 'queue-hero', 'reload'].forEach(
+        id => expect(tela.find(`[data-testid="${id}"]`).exists()).toBe(false)
+      );
+      expect(tela.find('.animate-pulse').exists()).toBe(false);
+    }
+  );
+
+  it('vendedor: espera saber o time e então busca o painel e a fila uma vez', async () => {
+    roleRef.value = 'agent';
+    teamsRef.value = [{ id: 4, name: 'sdr', is_member: true }];
+    const tela = await mountPage();
+    expect(
+      dispatchSpy.mock.calls.filter(([acao]) => acao === 'ramonDashboard/fetch')
+    ).toHaveLength(1);
+    expect(RamonEsteiraAPI.get).toHaveBeenCalledTimes(1);
+    expect(tela.find('[data-testid="start-day"]').exists()).toBe(true);
+  });
+
+  it('volta à aba depois de 2 minutos: atualiza painel e fila, mantendo o lead da frente (HJ-22)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let estado = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => estado,
+    });
+    const tela = await mountPage();
+    await tela.find('[data-testid="queue-next-item"]').trigger('click');
+    expect(tela.find('[data-testid="queue-hero"]').text()).toContain(
+      'Sebastião'
+    );
+    dispatchSpy.mockClear();
+    RamonEsteiraAPI.get.mockClear();
+    estado = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(2 * 60 * 1000);
+    estado = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+    expect(dispatchSpy).toHaveBeenCalledWith('ramonDashboard/fetch');
+    expect(RamonEsteiraAPI.get).toHaveBeenCalledTimes(1);
+    expect(tela.find('[data-testid="queue-hero"]').text()).toContain(
+      'Sebastião'
+    );
+    vi.useRealTimers();
   });
 
   it('"Enquanto você dormia" some para o jurídico e a recepção; o gestor continua vendo (HJ-04)', async () => {

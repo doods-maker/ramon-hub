@@ -395,7 +395,13 @@
       "MORE": "+{count} more",
       "PREV": "Previous",
       "NEXT": "Next",
-      "LOAD_ERROR": "Couldn't load the agenda"
+      "LOAD_ERROR": "Couldn't load the agenda",
+      "COMPROMISSO": {
+        "FECHAR": "Close",
+        "ABRIR_LEAD": "Open lead",
+        "ABRIR_CONVERSA": "Open conversation",
+        "ENTRAR_MEET": "Join Meet"
+      }
     },
     "AUDIO": {
       "TRANSCRIBED": "transcribed"

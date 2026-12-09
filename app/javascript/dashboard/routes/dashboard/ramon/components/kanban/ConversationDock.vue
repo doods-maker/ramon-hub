@@ -8,6 +8,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 const props = defineProps({
   // Board com modal aberto: Esc é do modal, não do dock.
   suspendEsc: { type: Boolean, default: false },
+  // Fora do Funil (Esteira, Agenda) não há ficha do lead à direita: o dock fica no canto.
+  comFicha: { type: Boolean, default: true },
 });
 
 defineOptions({ name: 'ConversationDock' });
@@ -20,7 +22,7 @@ const selectedLead = useMapGetter('leads/getSelectedLead');
 const activeChat = useMapGetter('getSelectedChat');
 
 const isOpen = computed(() => !!dockId.value);
-const drawerOpen = computed(() => !!selectedLead.value);
+const drawerOpen = computed(() => props.comFicha && !!selectedLead.value);
 // Só monta a ConversationBox nativa quando a conversa do dock já é a conversa
 // ATIVA no store. Montá-la antes (chat vazio) quebrava o render do dock inteiro
 // no caminho "conversa fria" (antes do setActiveChat async resolver).
@@ -71,6 +73,7 @@ onKeyStroke('Escape', () => {
     <div
       v-if="isOpen"
       data-testid="conversation-dock"
+      data-conversation-dock
       class="fixed z-50 inset-0 flex flex-col overflow-hidden bg-n-solid-1 border-n-weak shadow-lg md:inset-auto md:bottom-20 md:h-[560px] md:max-h-[calc(100vh-6rem)] md:w-[440px] md:rounded-xl md:border"
       :class="drawerOpen ? 'md:right-[25rem]' : 'md:right-4'"
     >

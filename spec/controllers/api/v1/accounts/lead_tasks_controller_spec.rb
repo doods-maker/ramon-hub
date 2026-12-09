@@ -108,6 +108,14 @@ RSpec.describe 'Lead Tasks API', type: :request do
     expect(row['closer_name']).to eq('Clara Closer')
   end
 
+  it 'traz a conversa do lead em cada tarefa (Abrir conversa na Agenda)' do
+    conversation = create(:conversation, account: account)
+    com_conversa = create(:lead, account: account, conversation: conversation)
+    create(:lead_task, account: account, lead: com_conversa, title: 'reunião', kind: 'meeting', due_at: 1.day.from_now)
+    get "/api/v1/accounts/#{account.id}/lead_tasks", headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload'].first['conversation_id']).to eq(conversation.id)
+  end
+
   it 'scope=agenda devolve o período (abertas + feitas hoje) e as vencidas abertas', :aggregate_failures do
     create(:lead_task, account: account, lead: lead, title: 'aberta', due_at: 2.days.from_now)
     create(:lead_task, account: account, lead: lead, title: 'feita hoje', due_at: 2.days.from_now, completed_at: Time.current)
