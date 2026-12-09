@@ -36,6 +36,11 @@ export const parseBrlInput = raw => {
 export const valorInvalido = raw =>
   String(raw ?? '').trim() !== '' && parseBrlInput(raw) === null;
 
+// Borda vermelha do campo de valor, pela mesma regra da frase do ErroValor (Liquidação, Pensão,
+// Planejamento, valor do ganho, lead novo): a regra fica num lugar só.
+export const bordaDoValor = raw =>
+  valorInvalido(raw) ? '!outline-n-ruby-8' : '';
+
 // Valor para o motor de cálculos, em texto ("1.500,00" → "1500"); vazio → ''.
 export const valorTexto = raw => {
   const number = parseBrlInput(raw);

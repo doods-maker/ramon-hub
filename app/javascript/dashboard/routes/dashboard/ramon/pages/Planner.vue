@@ -32,6 +32,7 @@ import {
   periodoDaVisao,
   visaoInicial,
 } from '../helpers/planner';
+import { hojeBr } from '../helpers/dataLocal';
 
 // `hojeFixo` só para a story/prints congelarem o dia.
 const props = defineProps({ hojeFixo: { type: String, default: '' } });
@@ -41,8 +42,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const TZ = 'America/Sao_Paulo';
-const hoje =
-  props.hojeFixo || new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const hoje = props.hojeFixo || hojeBr();
 
 const visaoDaUrl = visaoInicial(route.query.visao, window.innerWidth);
 const visao = ref(VISOES.includes(visaoDaUrl) ? visaoDaUrl : 'mes');

@@ -336,6 +336,41 @@ describe('Casos de teste da IA', () => {
     wrapper.unmount();
   });
 
+  it('abrir outra rodada no histórico descarta a volta do relógio que estava no ar', async () => {
+    vi.useFakeTimers();
+    IaCasosAPI.rodadas.mockResolvedValue({
+      data: {
+        payload: [
+          { ...RODANDO, resultados: undefined },
+          { ...RODADA, resultados: undefined },
+        ],
+      },
+    });
+    IaCasosAPI.rodada.mockResolvedValue({ data: RODANDO });
+    const wrapper = await montar();
+
+    let soltar;
+    IaCasosAPI.rodada.mockReturnValueOnce(
+      new Promise(r => {
+        soltar = () => r({ data: RODANDO });
+      })
+    );
+    vi.advanceTimersByTime(3000); // volta do relógio da rodada 10 em voo
+    IaCasosAPI.rodada.mockResolvedValueOnce({ data: RODADA });
+    await wrapper
+      .findAll('[data-testid="casos-historico"] button')[1]
+      .trigger('click');
+    await flushPromises();
+    soltar();
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="casos-progresso"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="casos-placar"]').text()).toBe('2/3');
+    wrapper.unmount();
+  });
+
   it('excluir um caso que falha avisa e mantém o formulário aberto (IA-18)', async () => {
     IaCasosAPI.remover.mockRejectedValue(new Error('rede'));
     const wrapper = await montar();

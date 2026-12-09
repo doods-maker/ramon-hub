@@ -428,10 +428,12 @@ describe('Calculos.vue', () => {
     await flushPromises();
 
     expect(
-      wrapper.find('[data-testid="calculos-rascunho-error"]').exists()
-    ).toBe(true);
+      wrapper.find('[data-testid="calculos-rascunho-error"]').attributes('role')
+    ).toBe('alert');
     await wrapper
-      .find('[data-testid="calculos-rascunho-retry"]')
+      .find(
+        '[data-testid="calculos-rascunho-error"] [data-testid="aviso-falha-tentar"]'
+      )
       .trigger('click');
     await flushPromises();
 
@@ -904,9 +906,9 @@ describe('Calculos.vue', () => {
       await flushPromises();
 
       expect(CalculosAPI.reabrir).not.toHaveBeenCalled();
-      expect(wrapper.find('[data-testid="calculos-retry"]').exists()).toBe(
-        true
-      );
+      expect(
+        wrapper.find('[data-testid="calculos-error"]').attributes('role')
+      ).toBe('alert');
     });
 
     it('trocou de lead antes do reabrir responder: a resposta é descartada', async () => {
@@ -976,15 +978,19 @@ describe('Calculos.vue', () => {
     const wrapper = await mountBusca();
     await search(wrapper, 'Beltrano');
 
-    expect(wrapper.find('[data-testid="pessoa-search-error"]').exists()).toBe(
-      true
-    );
+    expect(
+      wrapper.find('[data-testid="pessoa-search-error"]').attributes('role')
+    ).toBe('alert');
     expect(wrapper.text()).not.toContain('RAMON.CALCULOS.SEARCH_EMPTY');
 
     ContactAPI.search.mockResolvedValueOnce({
       data: { payload: [{ id: 1, name: 'Beltrano' }] },
     });
-    await wrapper.find('[data-testid="pessoa-search-retry"]').trigger('click');
+    await wrapper
+      .find(
+        '[data-testid="pessoa-search-error"] [data-testid="aviso-falha-tentar"]'
+      )
+      .trigger('click');
     await flushPromises();
     expect(wrapper.findAll('[data-testid="pessoa-result"]')).toHaveLength(1);
   });

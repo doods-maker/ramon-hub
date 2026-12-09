@@ -6,7 +6,12 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import LeadsAPI from 'dashboard/api/leads';
 import ContactAPI from 'dashboard/api/contacts';
-import { parseBrlInput } from '../../helpers/currency';
+import {
+  bordaDoValor,
+  parseBrlInput,
+  valorInvalido,
+} from '../../helpers/currency';
+import ErroValor from '../ErroValor.vue';
 import { PRIORIDADES, chavePrioridade } from '../../helpers/prioridade';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
@@ -136,9 +141,7 @@ const resolveContactId = async e164 => {
 };
 
 // Valor em formato BRL livre ("1.500,00"); texto inválido bloqueia o salvar.
-const isValueInvalid = computed(
-  () => value.value.trim() !== '' && parseBrlInput(value.value) === null
-);
+const isValueInvalid = computed(() => valorInvalido(value.value));
 
 // Guard contra duplo-clique: o segundo submit espera o primeiro terminar.
 const submitting = ref(false);
@@ -295,12 +298,14 @@ const submit = async () => {
                 inputmode="decimal"
                 :placeholder="$t('RAMON.VALOR_EXEMPLO')"
                 class="font-mono"
-                :class="[CAMPO, { '!outline-n-ruby-8': isValueInvalid }]"
+                :class="[CAMPO, bordaDoValor(value)]"
               />
             </label>
-            <p v-if="isValueInvalid" class="mt-1 mb-0 text-xs text-n-ruby-11">
-              {{ $t('RAMON.FUNIL.WON.INVALID') }}
-            </p>
+            <ErroValor
+              data-testid="new-lead-value-erro"
+              class="block mt-1"
+              :valor="value"
+            />
           </div>
           <label class="flex-1 min-w-0" :class="ROTULO">
             {{ $t('RAMON.FUNIL.PRIORITY') }}

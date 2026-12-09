@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import { useRoute, useRouter } from 'vue-router';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
-import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import ramonAgendaAPI from 'dashboard/api/ramonAgenda';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -27,7 +28,6 @@ const store = useStore();
 const getters = useStoreGetters();
 const router = useRouter();
 const route = useRoute();
-const { accountScopedRoute } = useAccount();
 
 // ---- estado da visão: dia | semana | mês, ancorado numa data de referência
 const VIEWS = ['day', 'week', 'month'];
@@ -207,17 +207,16 @@ const days = computed(() => {
 
 // Compromissos do Google do comercial (cinza, só leitura). Falha aqui não
 // derruba a agenda: some o Google e avisa; 403 = fora do comercial (sem Google).
-let googleSeq = 0;
+const pedidosGoogle = useUltimoPedido();
 const loadGoogle = async (ini, fim) => {
-  googleSeq += 1;
-  const seq = googleSeq;
+  const vale = pedidosGoogle.novo();
   try {
     const { data } = await ramonAgendaAPI.google({
       from: ini.toISOString(),
       to: fim.toISOString(),
       user_ids: pessoas.value,
     });
-    if (seq !== googleSeq) return;
+    if (!vale()) return;
     membros.value = data.membros || [];
     if (membros.value.length) {
       // ids que saíram do comercial somem da seleção (vazio = Todas)
@@ -236,7 +235,7 @@ const loadGoogle = async (ini, fim) => {
       fim_at: e.fim,
     }));
   } catch (e) {
-    if (seq !== googleSeq) return;
+    if (!vale()) return;
     googleItems.value = [];
     googleErro.value = e?.response?.status !== 403;
   }
@@ -381,12 +380,8 @@ const openDay = day => {
   view.value = 'day';
 };
 
-// Mesmo padrão do Centro de Comando: abre o Funil e seleciona o lead (drawer).
-const openLead = leadId => {
-  if (!leadId) return; // compromisso do Google não tem lead
-  router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/select', leadId);
-};
+// Abre o Funil com a ficha do lead; compromisso do Google não tem lead e fica na tela.
+const { abrirLead } = useAbrirNoFunil();
 
 const hasVisibleTasks = computed(() =>
   days.value.some(day => tasksByDay.value[dayKey(day)])
@@ -595,7 +590,7 @@ watch(
               ]"
               class="flex items-start gap-3 !py-2.5"
               data-testid="agenda-task"
-              @click="openLead(task.lead_id)"
+              @click="abrirLead(task.lead_id)"
             >
               <span
                 :class="[CHIP, chipTom(task)]"
@@ -708,7 +703,7 @@ watch(
                 ]"
                 class="flex flex-col items-start gap-1 !py-2"
                 data-testid="agenda-task"
-                @click="openLead(task.lead_id)"
+                @click="abrirLead(task.lead_id)"
               >
                 <span class="flex flex-wrap items-center gap-1">
                   <span

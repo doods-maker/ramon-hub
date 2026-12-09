@@ -34,8 +34,15 @@ const content = ref('');
 const conversationId = ref(19);
 const inboxId = ref(7);
 const createdAt = ref(1000);
+const id = ref(40);
 vi.mock('../provider.js', () => ({
-  useMessageContext: () => ({ content, conversationId, inboxId, createdAt }),
+  useMessageContext: () => ({
+    id,
+    content,
+    conversationId,
+    inboxId,
+    createdAt,
+  }),
 }));
 
 const NOTA =
@@ -305,6 +312,45 @@ describe('RascunhoAcoes.vue', () => {
 
         expect(mount(RascunhoAcoes).text()).toContain(
           'RAMON.RASCUNHO_ACOES.ENVIADO'
+        );
+      });
+    });
+
+    // CV-02: o servidor carimba a resposta (Ramon::RascunhoCarimbo: content_attributes.ramon_rascunho_ia
+    // com nota_id e desfecho). Com carimbo, ele decide; a comparação de texto fica de reserva.
+    describe('resposta com o carimbo do servidor', () => {
+      const carimbada = (carimbo, extra = {}) =>
+        FORMATOS['chegada pelo websocket']({
+          content_attributes: { ramon_rascunho_ia: carimbo },
+          ...extra,
+        });
+
+      it('carimbo "igual" desta nota: Enviado, mesmo com o texto diferente aqui', () => {
+        mensagens.value = [
+          carimbada(
+            { nota_id: 40, desfecho: 'igual' },
+            { content: 'Texto que o WhatsApp formatou diferente' }
+          ),
+        ];
+
+        expect(mount(RascunhoAcoes).text()).toContain(
+          'RAMON.RASCUNHO_ACOES.ENVIADO'
+        );
+      });
+
+      it('carimbo "editado" desta nota: Respondido, mesmo com o texto parecido aqui', () => {
+        mensagens.value = [carimbada({ nota_id: 40, desfecho: 'editado' })];
+        const wrapper = mount(RascunhoAcoes);
+
+        expect(wrapper.text()).toContain('RAMON.RASCUNHO_ACOES.RESPONDIDO');
+        expect(wrapper.text()).not.toContain('RAMON.RASCUNHO_ACOES.ENVIADO');
+      });
+
+      it('carimbo de outra nota: Respondido', () => {
+        mensagens.value = [carimbada({ nota_id: 99, desfecho: 'igual' })];
+
+        expect(mount(RascunhoAcoes).text()).toContain(
+          'RAMON.RASCUNHO_ACOES.RESPONDIDO'
         );
       });
     });

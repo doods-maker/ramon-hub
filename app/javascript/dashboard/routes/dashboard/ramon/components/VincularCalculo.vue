@@ -9,6 +9,7 @@ import { useAlert } from 'dashboard/composables';
 import LeadsAPI from 'dashboard/api/leads';
 import CalculosAPI from 'dashboard/api/calculos';
 import { useBuscaPessoa } from '../composables/useBuscaPessoa';
+import AvisoFalha from './AvisoFalha.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
   CAMPO,
@@ -127,22 +128,13 @@ onKeyStroke('Escape', () => emit('cancel'));
         <p v-if="searching" class="mt-2 mb-0 text-sm text-n-slate-10">
           {{ $t('RAMON.CALCULOS.SEARCHING') }}
         </p>
-        <div
+        <AvisoFalha
           v-else-if="searchError"
-          class="flex items-center gap-2 mt-2"
           data-testid="pessoa-search-error"
-        >
-          <p class="mb-0 text-sm text-n-ruby-11">
-            {{ $t('RAMON.CALCULOS.SEARCH_ERROR') }}
-          </p>
-          <Button
-            data-testid="pessoa-search-retry"
-            link
-            xs
-            :label="$t('RAMON.LEAD_PANEL.RETRY')"
-            @click="retrySearch"
-          />
-        </div>
+          class="mt-2"
+          :frase="$t('RAMON.CALCULOS.SEARCH_ERROR')"
+          @tentar="retrySearch"
+        />
         <ul
           v-else-if="!pessoa && pessoas.length"
           class="flex flex-col mt-2 list-none reset-base ms-0"

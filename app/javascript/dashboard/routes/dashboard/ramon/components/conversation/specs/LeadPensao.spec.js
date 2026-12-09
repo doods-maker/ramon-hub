@@ -14,7 +14,7 @@ const lead = { id: 9 };
 const mountPensao = (props = {}) =>
   shallowMount(LeadPensao, {
     props: { lead, ...props },
-    global: { mocks: { $t: tWithParams } },
+    global: { mocks: { $t: tWithParams }, stubs: { ErroValor: false } },
   });
 
 const resultadoComQuotas = {
@@ -183,8 +183,8 @@ describe('LeadPensao', () => {
       .find('[data-testid="pensao-valor-beneficio"]')
       .setValue('mil');
     expect(
-      wrapper.find('[data-testid="pensao-valor-beneficio-erro"]').exists()
-    ).toBe(true);
+      wrapper.find('[data-testid="pensao-valor-beneficio-erro"]').text()
+    ).toBe('RAMON.CAMPO_VALOR.INVALIDO');
     expect(
       wrapper.find('[data-testid="pensao-calcular"]').attributes('disabled')
     ).toBeDefined();

@@ -19,7 +19,7 @@ const props = defineProps({
 defineOptions({ name: 'RascunhoAcoes' });
 const { t } = useI18n();
 const store = useStore();
-const { content, conversationId, inboxId, createdAt } = useMessageContext();
+const { id, content, conversationId, inboxId, createdAt } = useMessageContext();
 // Caixa do escritório: a IA para de vez quando a equipe escreve, então não há "IA segue".
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const escritorio = computed(
@@ -45,6 +45,17 @@ const ehNotaRascunho = m =>
   m.private &&
   (m.content || '').startsWith('RASCUNHO (revisar antes de enviar)');
 const normal = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+// 1ª regra (CV-02): o carimbo que o servidor põe na resposta (content_attributes.ramon_rascunho_ia, chega cru
+// da store nos dois caminhos). Resposta sem carimbo (nota de automação, mensagem antiga): compara o texto.
+const desfechoDaResposta = m => {
+  const carimbo = m.content_attributes?.ramon_rascunho_ia;
+  if (carimbo?.nota_id) {
+    return carimbo.nota_id === id.value && carimbo.desfecho === 'igual'
+      ? 'enviado'
+      : 'respondido';
+  }
+  return normal(m.content) === normal(texto.value) ? 'enviado' : 'respondido';
+};
 const desfecho = computed(() => {
   if (enviado.value) return 'enviado';
   const primeira = (conversaGetter.value(conversationId.value)?.messages || [])
@@ -58,9 +69,7 @@ const desfecho = computed(() => {
     .sort((a, b) => a.created_at - b.created_at)[0];
   if (!primeira) return null;
   if (!ehHumanaPublica(primeira)) return 'vencido';
-  return normal(primeira.content) === normal(texto.value)
-    ? 'enviado'
-    : 'respondido';
+  return desfechoDaResposta(primeira);
 });
 const usado = computed(() => !!desfecho.value);
 

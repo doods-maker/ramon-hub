@@ -3,7 +3,7 @@
 // + "Tentar de novo". Vai acima do que já estava na tela (a lista fica); nunca no lugar do vazio.
 import { useI18n } from 'vue-i18n';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import { TOM } from '../helpers/ui';
+import { TEXTO_UI, TOM } from '../helpers/ui';
 
 defineProps({ frase: { type: String, required: true } });
 defineEmits(['tentar']);
@@ -15,8 +15,8 @@ const { t } = useI18n();
   <div
     data-testid="aviso-falha"
     role="alert"
-    class="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] leading-5"
-    :class="TOM.ruby"
+    class="flex items-center gap-2 rounded-lg px-3 py-2"
+    :class="[TEXTO_UI, TOM.ruby]"
   >
     <span class="i-lucide-triangle-alert size-4 shrink-0" />
     <span class="min-w-0 flex-1">{{ frase }}</span>

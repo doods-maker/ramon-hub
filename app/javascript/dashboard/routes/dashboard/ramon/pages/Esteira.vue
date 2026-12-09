@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import { useAlert } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -208,10 +209,8 @@ const markDone = async () => {
 // Reunião não se adia (perderia lembretes e o horário no Google): o item
 // mostra "Remarcar", que abre o lead no Funil — o painel tem o Remarcar.
 const isMeetingItem = computed(() => current.value?.task_kind === 'meeting');
-const openLeadToReschedule = () => {
-  router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/select', current.value.lead_id);
-};
+const { abrir, abrirLead } = useAbrirNoFunil();
+const openLeadToReschedule = () => abrirLead(current.value.lead_id);
 
 // Até quando adiar (HJ-01): amanhã, a segunda que vem ou uma data escolhida.
 const ADIAR_OPCOES = ['amanha', 'segunda', 'data'];
@@ -243,17 +242,12 @@ const snooze = async () => {
 const openConversation = () => {
   const item = current.value;
   if (!item) return;
-  if (item.conversation_id) {
-    router.push(accountScopedRoute('ramon_funil'));
-    // Só abre: o dock pode ter ficado aberto nesta conversa (HJ-02).
-    store.dispatch('leads/openDock', item.conversation_id);
-  } else if (item.contact_id) {
+  if (!item.conversation_id && item.contact_id) {
     router.push(
       accountScopedRoute('ramon_linha_da_vida', { contactId: item.contact_id })
     );
   } else {
-    router.push(accountScopedRoute('ramon_funil'));
-    store.dispatch('leads/select', item.lead_id);
+    abrir(item);
   }
 };
 

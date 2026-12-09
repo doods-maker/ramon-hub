@@ -1,9 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
-import { useAccount } from 'dashboard/composables/useAccount';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import RamonPosVendaAPI from 'dashboard/api/ramonPosVenda';
@@ -26,8 +25,6 @@ defineOptions({ name: 'RamonPosVenda' });
 
 const { t } = useI18n();
 const store = useStore();
-const router = useRouter();
-const { accountScopedRoute } = useAccount();
 
 const data = ref(null);
 const loading = ref(false);
@@ -60,18 +57,8 @@ const concluidosTotal = computed(
 // Mesma frase de prescrição do painel do lead (helpers/prescription).
 const prescricao = item => prescriptionChip(t, prescriptionInfo(item));
 
-// Padrão das outras páginas: abre o Funil e seleciona o lead (drawer).
-const openLead = id => {
-  router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/select', id);
-};
-
-// Abrir conversa (padrão do fork: funil + dock). Só abre, nunca alterna: o
-// dock pode ter ficado aberto nesta conversa (HJ-02).
-const openConversation = conversationId => {
-  router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/openDock', conversationId);
-};
+// Padrão das outras páginas: abre o Funil com a ficha do lead ou a conversa no dock.
+const { abrirLead, abrirConversa } = useAbrirNoFunil();
 
 // "Cobrar pendentes" — o mesmo do painel do lead (DocChecklist): monta o
 // rascunho e marca os pendentes como solicitados. Com conversa, o texto cai no
@@ -94,7 +81,7 @@ const cobrar = async item => {
         key: `draft-${item.conversation_id}-REPLY`,
         message: draft,
       });
-      openConversation(item.conversation_id);
+      abrirConversa(item.conversation_id);
       useAlert(t('RAMON.DOCS.DRAFT_READY'));
     } else {
       try {
@@ -182,7 +169,7 @@ const cobrar = async item => {
                 data-testid="pos-venda-sem-tese-row"
                 class="flex items-center justify-between gap-3"
                 :class="LINHA"
-                @click="openLead(item.id)"
+                @click="abrirLead(item.id)"
               >
                 <span class="truncate text-n-slate-12">{{ item.name }}</span>
                 <span class="shrink-0 text-xs text-n-slate-10">
@@ -213,7 +200,7 @@ const cobrar = async item => {
               CARTAO_STATUS,
               item.dias > 7 ? FILETE.amber : 'border-l-n-weak',
             ]"
-            @click="openLead(item.id)"
+            @click="abrirLead(item.id)"
           >
             <div class="min-w-0 flex-1">
               <p class="m-0 text-sm font-medium truncate text-n-slate-12">
@@ -275,7 +262,7 @@ const cobrar = async item => {
                 slate
                 icon="i-lucide-message-circle"
                 :label="t('RAMON.POS_VENDA.OPEN_CONVERSATION')"
-                @click.stop="openConversation(item.conversation_id)"
+                @click.stop="abrirConversa(item.conversation_id)"
               />
             </div>
           </div>
@@ -314,7 +301,7 @@ const cobrar = async item => {
               data-testid="pos-venda-row-concluido"
               class="flex items-center justify-between gap-3 cursor-pointer hover:bg-n-alpha-2"
               :class="CARTAO"
-              @click="openLead(item.id)"
+              @click="abrirLead(item.id)"
             >
               <div class="flex items-center gap-2 min-w-0">
                 <span

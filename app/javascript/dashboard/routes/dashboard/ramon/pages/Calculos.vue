@@ -10,7 +10,9 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import LeadSimulador from '../components/conversation/LeadSimulador.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import VincularCalculo from '../components/VincularCalculo.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
 import { useBuscaPessoa } from '../composables/useBuscaPessoa';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CAMPO, CAMPO_GRANDE, CARTAO, LINHA, TITULO } from '../helpers/ui';
 
@@ -22,9 +24,9 @@ const { t } = useI18n();
 const lead = ref(null);
 const loadingLead = ref(false);
 const errorLead = ref(false);
-// Número do pedido da troca de lead: resposta de um lead que já saiu da tela
+// Pedido da troca de lead: resposta de um lead que já saiu da tela
 // (lead lento, Ctrl+K no seguinte) é descartada, inclusive a do reabrir.
-let pedidoLead = 0;
+const pedidoLead = useUltimoPedido();
 
 // ---- calculadora sem cliente (padrão da tela, uso "hub = Previdenciarista"):
 // abre num caso de rascunho invisível no funil; a busca de pessoa fica a um
@@ -125,13 +127,13 @@ const abrirReaberto = (data, nome) => {
 // responde 409 e a tela pergunta. Outro erro vira aviso e a lista fica.
 const executarReabrir = async (item, destino, substituir = false) => {
   reabrirPendente.value = null;
-  const pedido = pedidoLead;
+  const vale = pedidoLead.vigente();
   try {
     const { data } = await CalculosAPI.reabrir(item.id, destino, substituir);
-    if (pedido !== pedidoLead) return;
+    if (!vale()) return;
     abrirReaberto(data, item.segurado_nome);
   } catch (e) {
-    if (pedido !== pedidoLead) return;
+    if (!vale()) return;
     if (e?.response?.status === 409) {
       reabrirPendente.value = {
         ...item,
@@ -204,8 +206,7 @@ const fmtDateTime = iso =>
   });
 
 const fetchLead = async () => {
-  pedidoLead += 1;
-  const pedido = pedidoLead;
+  const vale = pedidoLead.novo();
   // A pergunta "substituir o CNIS?" era do lead anterior: não fica por cima.
   reabrirPendente.value = null;
   if (!route.params.leadId) {
@@ -225,13 +226,13 @@ const fetchLead = async () => {
   try {
     ({ data } = await LeadsAPI.show(route.params.leadId));
   } catch (e) {
-    if (pedido === pedidoLead) {
+    if (vale()) {
       errorLead.value = true;
       loadingLead.value = false;
     }
     return;
   }
-  if (pedido !== pedidoLead) return;
+  if (!vale()) return;
   lead.value = data;
   loadingLead.value = false;
   // Linha do Dossiê (?calculo=<id>): abre aquele cálculo, como o Histórico.
@@ -376,21 +377,13 @@ const metaDe = item => {
         <div class="w-1/3 h-8 rounded-lg bg-n-alpha-2" />
         <div class="h-40 rounded-xl bg-n-alpha-2" />
       </div>
-      <div
+      <AvisoFalha
         v-else-if="errorLead"
-        class="flex items-center w-full max-w-4xl gap-3 mx-auto"
-      >
-        <p class="mb-0 text-sm text-n-ruby-11">
-          {{ $t('RAMON.CALCULOS.ERROR') }}
-        </p>
-        <Button
-          data-testid="calculos-retry"
-          link
-          xs
-          :label="$t('RAMON.LEAD_PANEL.RETRY')"
-          @click="fetchLead"
-        />
-      </div>
+        data-testid="calculos-error"
+        class="w-full max-w-4xl mx-auto"
+        :frase="$t('RAMON.CALCULOS.ERROR')"
+        @tentar="fetchLead"
+      />
       <div v-else-if="lead" class="w-full max-w-4xl mx-auto">
         <RamonPageHeader
           :title="lead.contact_name || lead.name"
@@ -553,21 +546,12 @@ const metaDe = item => {
           <div class="w-1/3 h-8 rounded-lg bg-n-alpha-2" />
           <div class="h-40 rounded-xl bg-n-alpha-2" />
         </div>
-        <div v-else-if="rascunhoError" class="flex items-center gap-3">
-          <p
-            class="mb-0 text-sm text-n-ruby-11"
-            data-testid="calculos-rascunho-error"
-          >
-            {{ $t('RAMON.CALCULOS.RASCUNHO_ERROR') }}
-          </p>
-          <Button
-            data-testid="calculos-rascunho-retry"
-            link
-            xs
-            :label="$t('RAMON.LEAD_PANEL.RETRY')"
-            @click="abrirCalculadora"
-          />
-        </div>
+        <AvisoFalha
+          v-else-if="rascunhoError"
+          data-testid="calculos-rascunho-error"
+          :frase="$t('RAMON.CALCULOS.RASCUNHO_ERROR')"
+          @tentar="abrirCalculadora"
+        />
         <template v-else-if="rascunho">
           <div class="px-1 mb-3">
             <input
@@ -596,22 +580,13 @@ const metaDe = item => {
         <p v-if="searching" class="mt-3 mb-0 text-sm text-n-slate-10">
           {{ $t('RAMON.CALCULOS.SEARCHING') }}
         </p>
-        <div
+        <AvisoFalha
           v-else-if="searchError"
-          class="flex items-center gap-2 mt-3"
           data-testid="pessoa-search-error"
-        >
-          <p class="mb-0 text-sm text-n-ruby-11">
-            {{ $t('RAMON.CALCULOS.SEARCH_ERROR') }}
-          </p>
-          <Button
-            data-testid="pessoa-search-retry"
-            link
-            xs
-            :label="$t('RAMON.LEAD_PANEL.RETRY')"
-            @click="retrySearch"
-          />
-        </div>
+          class="mt-3"
+          :frase="$t('RAMON.CALCULOS.SEARCH_ERROR')"
+          @tentar="retrySearch"
+        />
         <ul
           v-else-if="results.length"
           class="flex flex-col mt-3 list-none reset-base ms-0 !p-1.5"

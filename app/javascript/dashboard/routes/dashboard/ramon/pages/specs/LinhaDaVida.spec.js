@@ -37,17 +37,38 @@ describe('LinhaDaVida.vue', () => {
     vi.advanceTimersByTime(300);
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="pessoa-search-error"]').exists()).toBe(
-      true
-    );
+    expect(
+      wrapper.find('[data-testid="pessoa-search-error"]').attributes('role')
+    ).toBe('alert');
     expect(wrapper.text()).not.toContain('RAMON.LINHA_DA_VIDA.SEARCH_EMPTY');
 
     ContactAPI.search.mockResolvedValueOnce({
       data: { payload: [{ id: 9, name: 'João' }] },
     });
-    await wrapper.find('[data-testid="pessoa-search-retry"]').trigger('click');
+    await wrapper
+      .find(
+        '[data-testid="pessoa-search-error"] [data-testid="aviso-falha-tentar"]'
+      )
+      .trigger('click');
     await flushPromises();
     expect(wrapper.findAll('[data-testid="pessoa-result"]')).toHaveLength(1);
+  });
+
+  it('falha ao abrir a linha da vida: aviso do kit com tentar de novo', async () => {
+    route.params = { accountId: '1', contactId: '9' };
+    LinhaDaVidaAPI.show.mockRejectedValueOnce(new Error('rede'));
+    const wrapper = await montar();
+
+    const aviso = wrapper.find('[data-testid="lifeline-error"]');
+    expect(aviso.attributes('role')).toBe('alert');
+    expect(aviso.text()).toContain('RAMON.LINHA_DA_VIDA.ERROR');
+
+    LinhaDaVidaAPI.show.mockResolvedValueOnce({
+      data: { contact: { id: 9, name: 'João' }, marcos: [], leads: [] },
+    });
+    await aviso.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="lifeline-error"]').exists()).toBe(false);
   });
 
   it('caso fechado com prescrição correndo mostra o chip do painel', async () => {

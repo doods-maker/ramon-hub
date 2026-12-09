@@ -2,6 +2,7 @@
 // Passos de IA: perguntar (sim/não), rascunho escrito pela IA, rodar uma skill do Captain.
 // Assistentes e skills vêm das APIs do Captain (enterprise); sem elas, aviso e nada quebra.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { useUltimoPedido } from 'dashboard/routes/dashboard/ramon/composables/useUltimoPedido';
 import { useI18n } from 'vue-i18n';
 import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
 import CaptainScenariosAPI from 'dashboard/api/captain/scenarios';
@@ -30,19 +31,18 @@ const muda = (chave, valor) =>
 const numeroOuNada = v => (v === '' ? null : Number(v));
 
 // descarta resposta velha (troca rápida de assistente ou componente desmontado)
-let seq = 0;
+const pedidos = useUltimoPedido();
 const carregarSkills = async id => {
-  seq += 1;
-  const req = seq;
+  const vale = pedidos.novo();
   skills.value = [];
   if (!id) return;
   try {
     const { data } = await CaptainScenariosAPI.get({ assistantId: id });
-    if (req !== seq) return;
+    if (!vale()) return;
     // o index devolve ligadas e desligadas; skill desligada falha no fluxo
     skills.value = (data.payload || []).filter(s => s.enabled);
   } catch {
-    if (req === seq) semCaptain.value = true;
+    if (vale()) semCaptain.value = true;
   }
 };
 
@@ -62,8 +62,9 @@ onMounted(async () => {
   }
   carregarSkills(props.config.assistente_id);
 });
+// desmontou: a resposta que ainda chegar é velha
 onBeforeUnmount(() => {
-  seq += 1;
+  pedidos.descartar();
 });
 </script>
 

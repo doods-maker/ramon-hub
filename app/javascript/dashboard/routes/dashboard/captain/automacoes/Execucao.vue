@@ -2,15 +2,16 @@
 // Execução / ensaio (B2, mockup tela 3): o desenho EM QUE a execução rodou,
 // só leitura, caminho aceso (teal), passo onde espera em âmbar, erro em ruby;
 // à direita o alvo e a trilha com horários.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
 import { useAccount } from 'dashboard/composables/useAccount';
-import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
+import { useAcompanhamento } from 'dashboard/routes/dashboard/ramon/composables/useAcompanhamento';
 import {
   AVISO,
   CHIP_20,
@@ -37,7 +38,6 @@ const K = 'CAPTAIN_RAMON.FLUXOS';
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const store = useStore();
 const { accountScopedRoute } = useAccount();
 
 const fluxo = ref(null);
@@ -87,11 +87,10 @@ const ritmo = e => {
   return falta < -PERTO_MS ? 'demorou' : 'anda';
 };
 const demorou = ref(false);
-let timer = null;
-let montado = true;
+const acompanhamento = useAcompanhamento({ intervalo: POLL_MS });
 
 const carregar = async () => {
-  clearTimeout(timer);
+  acompanhamento.parar();
   demorou.value = false;
   try {
     const [f, e] = await Promise.all([
@@ -114,13 +113,9 @@ const carregar = async () => {
   }
   const passo = exec.value ? ritmo(exec.value) : 'parou';
   demorou.value = passo === 'demorou';
-  if (montado && passo === 'anda') timer = setTimeout(carregar, POLL_MS);
+  if (passo === 'anda') acompanhamento.seguir(carregar);
 };
 onMounted(carregar);
-onBeforeUnmount(() => {
-  montado = false;
-  clearTimeout(timer);
-});
 
 const COR_STATUS = {
   concluida: TOM.teal,
@@ -171,24 +166,12 @@ const voltarEditar = () =>
   router.push(
     accountScopedRoute('captain_automacoes_editor', { fluxoId: fluxoId.value })
   );
+const { abrirLead, abrirNaCaixa } = useAbrirNoFunil();
 const abrirAlvo = () => {
-  if (exec.value.lead_id) {
-    router.push(accountScopedRoute('ramon_funil'));
-    store.dispatch('leads/select', exec.value.lead_id);
-  } else {
-    router.push(
-      accountScopedRoute('inbox_conversation', {
-        conversation_id: exec.value.conversation_display_id,
-      })
-    );
-  }
+  if (exec.value.lead_id) abrirLead(exec.value.lead_id);
+  else abrirNaCaixa(exec.value.conversation_display_id);
 };
-const verConversa = () =>
-  router.push(
-    accountScopedRoute('inbox_conversation', {
-      conversation_id: exec.value.conversation_display_id,
-    })
-  );
+const verConversa = () => abrirNaCaixa(exec.value.conversation_display_id);
 </script>
 
 <template>

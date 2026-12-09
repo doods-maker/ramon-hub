@@ -290,7 +290,7 @@ export const actions = {
     { commit, state: moduleState },
     { fields, task, ids } = {}
   ) => {
-    // { aceitos, ignorados }: o servidor conta os leads de outro vendedor (FU-06).
+    // { aceitos, de_outro_vendedor, nao_encontrados }: o servidor conta quem ficou de fora (FU-06).
     const { data } = await BulkActionsAPI.create({
       type: 'Lead',
       ids: ids || moduleState.selectedIds,

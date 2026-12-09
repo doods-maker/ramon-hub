@@ -7,9 +7,9 @@ import {
   TOM_FORMATO,
   alvoDoSlot,
   ddmm,
-  diaSp,
   gradeInstagram,
 } from '../../helpers/planner';
+import { diaSp } from '../../helpers/dataLocal';
 import { rotuloFormato } from '../../helpers/calendario';
 import TituloSlot from './TituloSlot.vue';
 

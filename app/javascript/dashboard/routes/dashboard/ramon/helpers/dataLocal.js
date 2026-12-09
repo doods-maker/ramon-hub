@@ -22,3 +22,12 @@ export const dataCurta = valor => {
   );
   return `${p.day} ${p.month.replace('.', '')} ${p.year}`;
 };
+
+// 'AAAA-MM-DD' do dia em São Paulo de um horário (às 22h30 daqui o UTC já virou o dia).
+export const diaSp = valor =>
+  new Date(valor).toLocaleDateString('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+  });
+
+// 'AAAA-MM-DD' de hoje em São Paulo.
+export const hojeBr = () => diaSp(Date.now());

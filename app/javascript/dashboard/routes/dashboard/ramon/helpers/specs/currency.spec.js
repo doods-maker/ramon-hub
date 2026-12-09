@@ -4,6 +4,7 @@ import {
   brlInteiro,
   valorInvalido,
   valorTexto,
+  bordaDoValor,
 } from '../currency';
 
 describe('formatBrl', () => {
@@ -82,5 +83,13 @@ describe('valorTexto', () => {
     expect(valorTexto('1.518,50')).toBe('1518.5');
     expect(valorTexto('')).toBe('');
     expect(valorTexto('abc')).toBe('');
+  });
+});
+
+describe('bordaDoValor', () => {
+  it('borda vermelha só no campo preenchido que não é valor (a mesma regra da frase)', () => {
+    expect(bordaDoValor('mil')).toBe('!outline-n-ruby-8');
+    expect(bordaDoValor('1.500')).toBe('');
+    expect(bordaDoValor('')).toBe('');
   });
 });

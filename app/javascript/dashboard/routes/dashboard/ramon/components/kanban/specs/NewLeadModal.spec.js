@@ -153,3 +153,17 @@ describe('NewLeadModal — prioridade', () => {
     );
   });
 });
+
+describe('NewLeadModal — valor', () => {
+  it('valor que não é número: frase do campo de valor e Criar travado', async () => {
+    const { wrapper } = mountModal();
+    await wrapper.find('[data-testid="new-lead-name"]').setValue('Maria');
+    await wrapper.find('[data-testid="new-lead-value"]').setValue('mil');
+    expect(wrapper.find('[data-testid="new-lead-value-erro"]').text()).toBe(
+      'RAMON.CAMPO_VALOR.INVALIDO'
+    );
+    expect(
+      wrapper.find('[data-testid="new-lead-save"]').attributes('disabled')
+    ).toBeDefined();
+  });
+});

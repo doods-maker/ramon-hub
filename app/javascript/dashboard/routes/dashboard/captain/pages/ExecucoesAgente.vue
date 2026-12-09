@@ -11,12 +11,13 @@ import {
   TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import { LINK, STATUS_TOM, fmtHora, rotuloCaso, useAbrir } from './execucoes';
+import { LINK, STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
+import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
 
 defineOptions({ name: 'CaptainExecucoesAgente' });
 
 const { t } = useI18n();
-const { abrirCaso, abrirConversa } = useAbrir();
+const { abrirLead, abrirNaCaixa } = useAbrirNoFunil();
 
 const data = ref(null);
 const loading = ref(true);
@@ -128,7 +129,7 @@ const toggle = id => {
               type="button"
               data-testid="execucoes-caso"
               :class="LINK"
-              @click="abrirCaso(item.lead_id)"
+              @click="abrirLead(item.lead_id)"
             >
               {{ rotuloCaso(t, item) }}
             </button>
@@ -137,7 +138,7 @@ const toggle = id => {
               type="button"
               data-testid="execucoes-conversa"
               :class="LINK"
-              @click="abrirConversa(item.conversa_display_id)"
+              @click="abrirNaCaixa(item.conversa_display_id)"
             >
               {{
                 t('INTEL.EXECUCOES.CONVERSA', { id: item.conversa_display_id })

@@ -1,5 +1,6 @@
 // Regras puras do Planner. Datas ISO (YYYY-MM-DD) via Date.UTC, sem fuso nem lib.
 import { TOM } from './ui';
+import { diaSp, hojeBr } from './dataLocal';
 
 export const VISOES = ['mes', 'semana', 'lista', 'quadro', 'grid'];
 
@@ -192,9 +193,6 @@ export const slotsDoFiltro = (dia, filtro) =>
 export const mencaoAtual = (texto, cursor) =>
   /(?:^|\s)@(\S*)$/.exec(texto.slice(0, cursor))?.[1] ?? null;
 
-export const hojeBr = () =>
-  new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-
 // Prévia do grid do Instagram, data mais nova primeiro: publicadas + planejadas (o que vem: data de hoje em diante
 // e fora de rascunho/reprovada/falhou). Sem trial reel, que só não seguidores veem.
 // A data é a do agendamento (dia de São Paulo); sem ela, a do dia em que a peça está.
@@ -207,8 +205,6 @@ const SLOT_VAZIO = ['reprovado', 'falhou']; // peça que não vai ao ar: o horá
 // Mesmo post com link diferente (/p/ × /reel/, www, ?igsh=): compara pelo código do post.
 const codigoDoPost = link =>
   (link || '').match(/\/(?:p|reel|tv)\/([^/?#]+)/)?.[1] || link || '';
-export const diaSp = iso =>
-  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const meioDia = data => `${data}T12:00:00-03:00`; // data sem hora ordena como o horário da grade
 const vaiAoFeed = p =>
   !FORA_DO_FEED.includes(p.formato) && !(p.tipo === 'reel' && p.trial);

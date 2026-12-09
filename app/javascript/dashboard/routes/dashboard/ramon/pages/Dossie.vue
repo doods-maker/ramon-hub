@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { useStore } from 'dashboard/composables/store';
+import { useRoute } from 'vue-router';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -19,6 +19,7 @@ import {
   SECAO,
   TITULO,
   TOM,
+  LINK,
 } from '../helpers/ui';
 import Button from 'dashboard/components-next/button/Button.vue';
 import EsteiraEtapas from '../components/ficha/EsteiraEtapas.vue';
@@ -29,8 +30,6 @@ defineOptions({ name: 'RamonDossie' });
 
 const route = useRoute();
 const { t } = useI18n();
-const router = useRouter();
-const store = useStore();
 
 const data = ref(null);
 const loading = ref(false);
@@ -184,13 +183,7 @@ const historicoRestante = computed(
 );
 
 // Volta pro lead no funil (abre o painel dele), como o Centro de Comando faz.
-const abrirNoFunil = () => {
-  router.push({
-    name: 'ramon_funil',
-    params: { accountId: route.params.accountId },
-  });
-  store.dispatch('leads/select', pessoa.value.lead_id);
-};
+const { abrirLead } = useAbrirNoFunil();
 </script>
 
 <template>
@@ -277,7 +270,7 @@ const abrirNoFunil = () => {
                 slate
                 icon="i-lucide-kanban"
                 :label="$t('RAMON.FICHA.OPEN_FUNIL')"
-                @click="abrirNoFunil"
+                @click="abrirLead(pessoa.lead_id)"
               />
               <router-link
                 v-if="pessoa.contact_id"
@@ -597,6 +590,18 @@ const abrirNoFunil = () => {
             </h2>
             <p v-if="!calculos.length" class="text-sm text-n-slate-10">
               {{ $t('RAMON.FICHA.CALCULOS_EMPTY') }}
+              <router-link
+                v-if="pessoa.lead_id"
+                data-testid="dossie-calculos-abrir"
+                class="ms-1"
+                :class="LINK"
+                :to="{
+                  name: 'ramon_calculos_lead',
+                  params: { leadId: pessoa.lead_id },
+                }"
+              >
+                {{ $t('RAMON.FICHA.CALCULOS_ABRIR') }}
+              </router-link>
             </p>
             <ul v-else class="-mx-2 list-none">
               <li

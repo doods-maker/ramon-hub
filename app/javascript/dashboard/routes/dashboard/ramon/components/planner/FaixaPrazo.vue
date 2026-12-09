@@ -6,10 +6,10 @@ import { useI18n } from 'vue-i18n';
 import { AVISO, TOM } from '../../helpers/ui';
 import {
   diaSemanaBr,
-  diaSp,
   horaCurta,
   prazosParaAprovar,
 } from '../../helpers/planner';
+import { diaSp } from '../../helpers/dataLocal';
 
 const props = defineProps({
   dias: { type: Array, default: () => [] },

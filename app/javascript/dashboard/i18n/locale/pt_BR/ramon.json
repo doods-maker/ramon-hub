@@ -1,5 +1,8 @@
 {
   "RAMON": {
+    "CAMPO_VALOR": {
+      "INVALIDO": "Valor inválido — use números, ex.: 1.500,00"
+    },
     "VALOR_EXEMPLO": "1.500,00",
     "NOTA_PRIVADA_ROTULO": "Nota privada",
     "CAIXA": {
@@ -655,7 +658,6 @@
         "VALUE_LABEL": "Valor (R$)",
         "SAVE": "Salvar",
         "SKIP": "Pular",
-        "INVALID": "Valor inválido — use números, ex.: 1.500,00",
         "PERGUNTA_DOCUMENTOS": "Esse lead vai para Documentos?",
         "IR_PARA_DOCUMENTOS": "Ir para Documentos (o assistente de documentos junta o que falta)",
         "FICAR_SEM_DOCUMENTOS": "Ficar nesta etapa, sem passar por Documentos",
@@ -887,8 +889,12 @@
         "CLEAR": "Limpar",
         "ESC_HINT": "Esc cancela",
         "QUEUED": "Lote na fila — os cards atualizam em instantes",
-        "PARCIAL_MOVIDOS": "{aceitos} movidos · {ignorados} de outro vendedor",
-        "PARCIAL_ATUALIZADOS": "{aceitos} na fila · {ignorados} de outro vendedor",
+        "PARCIAL": {
+          "MOVIDOS": "{n} movidos",
+          "ATUALIZADOS": "{n} na fila",
+          "DE_OUTRO_VENDEDOR": "{n} de outro vendedor",
+          "NAO_ENCONTRADOS": "{n} não encontrados (apagados ou fora da sua visão)"
+        },
         "FOLLOW_UP_DATE": "Data do follow-up",
         "FOLLOW_UP_TITLE": "Título (opcional)",
         "ERROR": "Não foi possível executar o lote — tente de novo",
@@ -1438,6 +1444,7 @@
       "DOCS_TITLE": "Documentos",
       "CALCULOS_TITLE": "Cálculos",
       "CALCULOS_EMPTY": "Nenhum cálculo feito ainda.",
+      "CALCULOS_ABRIR": "Abrir cálculos",
       "REUNIOES_TITLE": "Reuniões",
       "REUNIOES_EMPTY": "Nenhuma reunião ainda. Ao gravar, a ata entra aqui.",
       "RECORD_MEETING": "Gravar reunião",
