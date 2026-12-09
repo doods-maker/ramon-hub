@@ -76,6 +76,15 @@ RSpec.describe Ramon::FacebookPublisher do
       expect(pub.publicar).to eq 'v2'
       expect(videos).to have_been_requested.once
     end
+
+    it 'erro em publishing_phase já completa não cai para vídeo comum' do
+      stub_request(:post, "#{g}/PG/video_reels").with(body: hash_including('upload_phase' => 'finish'))
+                                                .to_return(resposta(success: true))
+      stub_request(:get, "#{g}/v1").with(query: hash_including('fields' => 'status'))
+                                   .to_return(resposta(status: { publishing_phase: { status: 'complete', error: { message: 'x' } } }))
+      expect(pub.publicar).to eq 'v1'
+      expect(a_request(:post, "#{g}/PG/videos")).not_to have_been_made
+    end
   end
 
   it 'erro da Meta vira Erro com a mensagem' do

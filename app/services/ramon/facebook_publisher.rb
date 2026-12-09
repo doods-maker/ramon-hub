@@ -97,7 +97,9 @@ class Ramon::FacebookPublisher
   end
 
   def falhou?(status)
-    status['video_status'] == 'error' || status.values.any? { |fase| fase.is_a?(Hash) && fase['error'] }
+    # Só o processamento autoriza o fallback: erro em outra fase pode ser de vídeo já publicado (postaria em dobro).
+    processamento = status['processing_phase'] || {}
+    status['video_status'] == 'error' || processamento['error'].present? || processamento['status'] == 'error'
   end
 
   def post(caminho, params)
