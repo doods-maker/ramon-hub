@@ -12,7 +12,7 @@ const lead = { id: 7 };
 const mountLiq = (props = {}) =>
   shallowMount(LeadLiquidacao, {
     props: { lead, ...props },
-    global: { mocks: { $t: k => k } },
+    global: { mocks: { $t: k => k }, stubs: { ErroValor: false } },
   });
 
 describe('LeadLiquidacao', () => {
@@ -116,7 +116,9 @@ describe('LeadLiquidacao', () => {
     const wrapper = mountLiq();
     await wrapper.find('[data-testid="liq-rmi"]').setValue('mil');
     await wrapper.find('[data-testid="liq-dib"]').setValue('2022-03-10');
-    expect(wrapper.find('[data-testid="liq-rmi-erro"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="liq-rmi-erro"]').text()).toBe(
+      'RAMON.CAMPO_VALOR.INVALIDO'
+    );
     expect(
       wrapper.find('[data-testid="liq-run"]').attributes('disabled')
     ).toBeDefined();

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LeadsAPI from 'dashboard/api/leads';
 import { valorInvalido, valorTexto } from '../../helpers/currency';
+import ErroValor from '../ErroValor.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import {
@@ -177,13 +178,10 @@ const isCessaDict = v => v !== null && typeof v === 'object';
           class="font-mono"
           :class="[CAMPO, { '!outline-n-ruby-8': valorBeneficioInvalido }]"
         />
-        <span
-          v-if="valorBeneficioInvalido"
+        <ErroValor
           data-testid="pensao-valor-beneficio-erro"
-          class="text-xs text-n-ruby-11"
-        >
-          {{ $t('RAMON.FUNIL.WON.INVALID') }}
-        </span>
+          :valor="valorBeneficioObito"
+        />
       </label>
     </div>
 
