@@ -26,7 +26,8 @@ class Api::V1::Accounts::RamonDashboardController < Api::V1::Accounts::BaseContr
     authorize(:ramon_dashboard, :show?)
   end
 
-  # HJ-09: advogada e recepção (sem ser gestor) não veem o painel comercial; nem se calcula. A recepção usa a agenda do dia.
+  # HJ-09: advogada e recepção (sem ser gestor) não veem o painel comercial; nem se calcula. A recepção usa a agenda do dia;
+  # a conversion vai junto porque o Funil lê o % da coluna deste mesmo store e não busca de novo.
   def painel_enxuto?
     return false if Current.account_user.administrator?
 
@@ -34,7 +35,7 @@ class Api::V1::Accounts::RamonDashboardController < Api::V1::Accounts::BaseContr
   end
 
   def render_painel_enxuto
-    render json: { painel: 'enxuto', agenda_today: cockpit.agenda_today }
+    render json: { painel: 'enxuto', agenda_today: cockpit.agenda_today, conversion: cockpit.conversion }
   end
 
   # Meta do dia: o gestor vê a do escritório (os Feito de todos) e a dele embaixo; os demais, a própria (HJ-05).

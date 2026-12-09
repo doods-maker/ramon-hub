@@ -28,7 +28,8 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
       pessoa = create(:user, account: account, role: :agent)
       create(:team_member, team: account.teams.find_by(name: time) || create(:team, account: account, name: time), user: pessoa)
       get url, headers: pessoa.create_new_auth_token, as: :json
-      expect(response.parsed_body.keys).to contain_exactly('painel', 'agenda_today')
+      # conversion: o % da coluna do Funil sai deste mesmo payload
+      expect(response.parsed_body.keys).to contain_exactly('painel', 'agenda_today', 'conversion')
       expect(response.parsed_body['painel']).to eq('enxuto')
     end
     expect(response.parsed_body['agenda_today'].pluck('title')).to eq(['Reunião'])
