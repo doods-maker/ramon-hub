@@ -460,6 +460,8 @@ describe('PecaPainel Facebook', () => {
     status: null,
     permalink: null,
     erro: null,
+    travado: false,
+    pode_tentar: false,
     ...extra,
   });
   const comFb = extra => ({ ...montada, facebook: fb(extra) });
@@ -489,7 +491,11 @@ describe('PecaPainel Facebook', () => {
 
   it('publicado: link do post e caixinha travada', async () => {
     RamonConteudoAPI.show.mockResolvedValue({
-      data: comFb({ status: 'publicado', permalink: 'https://fb.com/p/1' }),
+      data: comFb({
+        status: 'publicado',
+        permalink: 'https://fb.com/p/1',
+        travado: true,
+      }),
     });
     const w = montar();
     await flushPromises();
@@ -503,7 +509,11 @@ describe('PecaPainel Facebook', () => {
 
   it('falhou: mostra o erro e tentar de novo passa pela confirmação', async () => {
     RamonConteudoAPI.show.mockResolvedValue({
-      data: comFb({ status: 'falhou', erro: 'token vencido' }),
+      data: comFb({
+        status: 'falhou',
+        erro: 'token vencido',
+        pode_tentar: true,
+      }),
     });
     RamonConteudoAPI.facebookTentar.mockResolvedValue({
       data: comFb({ status: 'publicando' }),
@@ -556,6 +566,59 @@ describe('PecaPainel Facebook', () => {
     await caixa.setValue(false);
     await flushPromises();
     expect(caixa.element.checked).toBe(true);
+  });
+
+  it('publicando parado: botão de tentar vem de pode_tentar', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: comFb({ status: 'publicando', pode_tentar: true }),
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="fb-tentar"]').exists()).toBe(true);
+  });
+
+  it('publicando recente: sem botão e caixinha travada pelo servidor', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: comFb({ status: 'publicando', travado: true }),
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="fb-tentar"]').exists()).toBe(false);
+    expect(
+      w.get('[data-testid="fb-caixinha"]').attributes('disabled')
+    ).toBeDefined();
+  });
+
+  it('story que falhou: linha própria e tentar de novo com o id da story', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: {
+        ...comFb({ status: 'publicado', travado: true }),
+        story: {
+          id: 9,
+          status: 'publicado',
+          facebook: fb({ status: 'falhou', erro: 'boom', pode_tentar: true }),
+        },
+      },
+    });
+    RamonConteudoAPI.facebookTentar.mockResolvedValue({
+      data: comFb({ status: 'publicado', travado: true }),
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.get('[data-testid="fb-story"]').text()).toContain('boom');
+    await w.get('[data-testid="fb-story-tentar"]').trigger('click');
+    await w.get('[data-testid="confirm-modal-confirm"]').trigger('click');
+    await flushPromises();
+    expect(RamonConteudoAPI.facebookTentar).toHaveBeenCalledWith(9);
+  });
+
+  it('já publicada no Instagram sem destino do Facebook: sem a seção', async () => {
+    RamonConteudoAPI.show.mockResolvedValue({
+      data: { ...comFb(), status: 'publicado' },
+    });
+    const w = montar();
+    await flushPromises();
+    expect(w.find('[data-testid="peca-facebook"]').exists()).toBe(false);
   });
 
   it('falhou sem erro: não escreve "null"', async () => {

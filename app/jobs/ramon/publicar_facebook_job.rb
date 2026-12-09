@@ -5,7 +5,7 @@ class Ramon::PublicarFacebookJob < ApplicationJob
   # tentar: só o botão "Tentar de novo" re-publica um destino falhou (timeout pode ter ido ao ar: automático nunca repete).
   def perform(peca_id, tentar: false)
     peca = Peca.find_by(id: peca_id)
-    return unless peca
+    return unless peca && (peca.mae || peca).tambem_facebook # desmarcada entre o enfileirar e o rodar: não vai
 
     destino = peca.destinos.create_or_find_by!(rede: 'facebook')
     publicar(peca, destino) if reservar(destino, tentar)
@@ -16,7 +16,7 @@ class Ramon::PublicarFacebookJob < ApplicationJob
   # Só um processo passa: publicado, publicando recente ou falhou (sem tentar) = sai sem mandar de novo.
   def reservar(destino, tentar)
     destino.with_lock do
-      next false unless destino.parado? || (tentar && destino.status == 'falhou')
+      next false unless destino.parado? || (tentar && destino.retentavel?)
 
       destino.update!(status: 'publicando', iniciado_em: Time.current, erro: nil)
     end

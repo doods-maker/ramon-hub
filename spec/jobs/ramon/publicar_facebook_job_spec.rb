@@ -67,6 +67,20 @@ RSpec.describe Ramon::PublicarFacebookJob do
     expect(destino).to have_attributes(status: 'publicado', post_id: 'PG_9')
   end
 
+  it 'caixinha desmarcada: não publica nem cria destino' do
+    peca.update!(tambem_facebook: false)
+    described_class.perform_now(peca.id)
+    expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
+    expect(peca.destinos.count).to eq 0
+  end
+
+  it 'story segue a caixinha da mãe' do
+    story = create(:peca, :story, mae: peca)
+    peca.update!(tambem_facebook: false)
+    described_class.perform_now(story.id)
+    expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
+  end
+
   it 'post_id gravado antes do erro do link = publicado' do
     stub_publicar
     stub_request(:get, "#{g}/PG_9").with(query: hash_including({})).to_raise(StandardError.new('rede caiu'))

@@ -380,6 +380,31 @@ RSpec.describe 'Ramon Conteudo API', type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
+    it 'facebook_tentar com caixinha desmarcada dá 422', :aggregate_failures do
+      peca.update!(tambem_facebook: false)
+      create(:peca_destino, peca: peca, status: 'falhou', erro: 'x')
+      expect { post "#{base}/#{peca.id}/facebook_tentar", headers: h }.not_to have_enqueued_job(Ramon::PublicarFacebookJob)
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'detalhe traz travado e pode_tentar', :aggregate_failures do
+      create(:peca_destino, peca: peca, status: 'publicando', iniciado_em: 31.minutes.ago)
+      get "#{base}/#{peca.id}", headers: h
+      expect(response.parsed_body['facebook']).to include('travado' => false, 'pode_tentar' => true)
+      peca.facebook.update!(status: 'publicado')
+      get "#{base}/#{peca.id}", headers: h
+      expect(response.parsed_body['facebook']).to include('travado' => true, 'pode_tentar' => false)
+    end
+
+    it 'story traz o facebook dela, com a caixinha da mãe', :aggregate_failures do
+      story = create(:peca, :story, mae: peca)
+      create(:peca_destino, peca: story, status: 'falhou', erro: 'x')
+      get "#{base}/#{peca.id}", headers: h
+      expect(response.parsed_body['story']['facebook']).to include('status' => 'falhou', 'erro' => 'x', 'pode_tentar' => true)
+      post "#{base}/#{story.id}/facebook_tentar", headers: h
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'facebook_tentar com publicando recente dá 422' do
       create(:peca_destino, peca: peca, status: 'publicando', iniciado_em: 1.minute.ago)
       post "#{base}/#{peca.id}/facebook_tentar", headers: h

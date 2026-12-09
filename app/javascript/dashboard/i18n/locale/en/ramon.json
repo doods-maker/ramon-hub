@@ -1185,6 +1185,7 @@
         "NO_AR": "Facebook: live",
         "VER_POST": "view post",
         "FALHOU": "Facebook failed: {erro}",
+        "STORY": "Story:",
         "TENTAR": "Retry on Facebook",
         "CONFIRMAR_TENTAR": "Retry on Facebook?",
         "CONFIRMAR_TENTAR_MSG": "Check the Page first to see whether the post is already there — if it is, it will be posted twice."

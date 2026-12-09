@@ -114,19 +114,14 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
   # Caixinha "Publicar também no Facebook": só muda enquanto o post não saiu nem está saindo.
   def facebook
     destino = @peca.facebook
-    if destino&.status == 'publicado' || (destino&.status == 'publicando' && !destino.parado?)
-      return render json: { error: 'Já foi ao Facebook — não dá mais para desmarcar.' }, status: :conflict
-    end
+    return render json: { error: 'Já foi ao Facebook — não dá mais para desmarcar.' }, status: :conflict if destino&.travado?
 
     @peca.update!(tambem_facebook: ActiveModel::Type::Boolean.new.cast(params.require(:ativo)))
     render json: detalhe(@peca)
   end
 
   def facebook_tentar
-    destino = @peca.facebook
-    unless destino&.status == 'falhou' || destino&.parado?
-      return render json: { error: 'Nada para tentar de novo no Facebook.' }, status: :unprocessable_entity
-    end
+    return render json: { error: 'Nada para tentar de novo no Facebook.' }, status: :unprocessable_entity unless facebook_json(@peca)[:pode_tentar]
 
     Ramon::PublicarFacebookJob.perform_later(@peca.id, tentar: true)
     render json: detalhe(@peca)
@@ -206,14 +201,15 @@ class Api::V1::Accounts::RamonConteudoController < Api::V1::Accounts::BaseContro
 
   def facebook_json(peca)
     destino = peca.facebook
-    { ativo: peca.tambem_facebook, conectado: Ramon::FacebookPublisher.conectado?,
-      status: destino&.status, permalink: destino&.permalink, erro: destino&.erro }
+    ativo = (peca.mae || peca).tambem_facebook # o story segue a caixinha da mãe
+    { ativo: ativo, conectado: Ramon::FacebookPublisher.conectado?, status: destino&.status, permalink: destino&.permalink,
+      erro: destino&.erro, travado: destino&.travado? || false, pode_tentar: (ativo && destino&.retentavel?) || false }
   end
 
   def story_json(story)
     return unless story
 
     { id: story.id, status: story.status, imagem: story.imagens.first,
-      agendado_para: story.agendado_para&.iso8601, permalink: story.permalink }
+      agendado_para: story.agendado_para&.iso8601, permalink: story.permalink, facebook: facebook_json(story) }
   end
 end

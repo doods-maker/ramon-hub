@@ -151,10 +151,15 @@ const tentarDeNovo = () =>
 
 const fb = computed(() => peca.value?.facebook);
 const fbTravado = computed(
+  () => !props.podeEditar || ocupado.value || !!fb.value?.travado
+);
+const fbStory = computed(() => peca.value?.story?.facebook);
+// Peça já no ar sem destino do Facebook (publicada fora do hub / antes da Página): nada a mostrar.
+const fbVisivel = computed(
   () =>
-    !props.podeEditar ||
-    ocupado.value ||
-    ['publicando', 'publicado'].includes(fb.value?.status)
+    fb.value &&
+    peca.value.status !== 'reprovado' &&
+    !(peca.value.status === 'publicado' && !fb.value.status)
 );
 // Se o servidor recusar, o `ativo` não muda e o Vue não repinta: força de volta.
 const fbAlternar = async e => {
@@ -162,14 +167,14 @@ const fbAlternar = async e => {
   await agir(() => RamonConteudoAPI.facebook(peca.value.id, caixa.checked));
   caixa.checked = !!peca.value.facebook?.ativo;
 };
-const fbTentar = () =>
+const fbTentar = (id = peca.value.id) =>
   pedirConfirmacao(
     {
       titulo: t('RAMON.CONTEUDO.FACEBOOK.CONFIRMAR_TENTAR'),
       mensagem: t('RAMON.CONTEUDO.FACEBOOK.CONFIRMAR_TENTAR_MSG'),
       rotulo: t('RAMON.CONTEUDO.FACEBOOK.TENTAR'),
     },
-    () => RamonConteudoAPI.facebookTentar(peca.value.id)
+    () => RamonConteudoAPI.facebookTentar(id)
   );
 
 // Miniatura do story: horário se agendado, senão o status (pra conferir o BD2).
@@ -621,7 +626,7 @@ watch(
       </a>
     </template>
     <div
-      v-if="fb && peca.status !== 'reprovado'"
+      v-if="fbVisivel"
       data-testid="peca-facebook"
       :class="SECAO"
       class="flex flex-col gap-2 text-sm text-n-slate-12"
@@ -674,15 +679,54 @@ watch(
         <p :class="[AVISO, TOM.ruby]">
           {{ t('RAMON.CONTEUDO.FACEBOOK.FALHOU', { erro: fb.erro || '' }) }}
         </p>
+      </div>
+      <Button
+        v-if="podeEditar && fb.pode_tentar"
+        data-testid="fb-tentar"
+        sm
+        slate
+        faded
+        :label="t('RAMON.CONTEUDO.FACEBOOK.TENTAR')"
+        :disabled="ocupado"
+        @click="fbTentar()"
+      />
+      <div
+        v-if="fbStory?.status"
+        data-testid="fb-story"
+        class="flex flex-col items-start gap-2"
+      >
+        <p class="flex items-center gap-2">
+          {{ t('RAMON.CONTEUDO.FACEBOOK.STORY') }}
+          <template v-if="fbStory.status === 'publicando'">
+            {{ t('RAMON.CONTEUDO.FACEBOOK.PUBLICANDO') }}
+          </template>
+          <template v-else-if="fbStory.status === 'publicado'">
+            {{ t('RAMON.CONTEUDO.FACEBOOK.NO_AR') }}
+            <a
+              v-if="fbStory.permalink"
+              :href="fbStory.permalink"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-n-blue-11 underline"
+            >
+              {{ t('RAMON.CONTEUDO.FACEBOOK.VER_POST') }}
+            </a>
+          </template>
+          <template v-else>
+            {{
+              t('RAMON.CONTEUDO.FACEBOOK.FALHOU', { erro: fbStory.erro || '' })
+            }}
+          </template>
+        </p>
         <Button
-          v-if="podeEditar"
-          data-testid="fb-tentar"
+          v-if="podeEditar && fbStory.pode_tentar"
+          data-testid="fb-story-tentar"
           sm
           slate
           faded
           :label="t('RAMON.CONTEUDO.FACEBOOK.TENTAR')"
           :disabled="ocupado"
-          @click="fbTentar"
+          @click="fbTentar(peca.story.id)"
         />
       </div>
     </div>
