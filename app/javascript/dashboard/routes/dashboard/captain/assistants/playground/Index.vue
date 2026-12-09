@@ -20,7 +20,6 @@ import {
   testarPerfil,
 } from 'dashboard/components-next/captain/assistant/testarConversas';
 import RoteiroDoLead from 'dashboard/routes/dashboard/ramon/components/lead/RoteiroDoLead.vue';
-import AbasTestar from '../../casos/AbasTestar.vue';
 import TestarComCaso from './TestarComCaso.vue';
 import { referenciaCaso, skillsDoPapel } from './testar';
 import {
@@ -86,9 +85,6 @@ const escolherSelecao = evento =>
     :show-pagination-footer="false"
     class="h-full"
   >
-    <template #subHeader>
-      <AbasTestar ativa="conversa" />
-    </template>
     <template #body>
       <div class="flex flex-col h-full gap-3">
         <div class="flex flex-wrap items-start gap-3">

@@ -7,7 +7,8 @@ class Api::V1::Accounts::CaptainToolRunsController < Api::V1::Accounts::BaseCont
   PERIODOS = {
     'hoje' => -> { Time.find_zone!('America/Sao_Paulo').now.all_day },
     '7d' => -> { 7.days.ago..Time.current },
-    '30d' => -> { 30.days.ago..Time.current }
+    '30d' => -> { 30.days.ago..Time.current },
+    'mes' => -> { Time.find_zone!('America/Sao_Paulo').now.beginning_of_month..Time.current } # Visão geral (IA-09)
   }.freeze
 
   before_action :current_account
@@ -64,12 +65,12 @@ class Api::V1::Accounts::CaptainToolRunsController < Api::V1::Accounts::BaseCont
     Captain::Assistant.for_account(Current.account.id).pluck(:id, :name).to_h
   end
 
+  # IA-09: os números seguem o período da lista (sem período = tudo); `tools` (o filtro) é sempre o histórico todo.
   def resumo
-    desde = 24.hours.ago
-    janela = Captain::ToolRun.fora_de_teste.where(account_id: Current.account.id, created_at: desde..)
+    janela = periodo(Captain::ToolRun.fora_de_teste.where(account_id: Current.account.id))
     {
-      total_24h: janela.count,
-      erros_24h: janela.where(status: 'erro').count,
+      total: janela.count,
+      erros: janela.where(status: 'erro').count,
       por_tool: janela.group(:tool_name).count,
       tools: Captain::ToolRun.fora_de_teste.where(account_id: Current.account.id).distinct.pluck(:tool_name).sort
     }

@@ -1,19 +1,15 @@
 <script setup>
-import { computed, h, ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { picoSearch } from '@scmmishra/pico-search';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
-import { useUISettings } from 'dashboard/composables/useUISettings';
-import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import { useAdmin } from 'dashboard/composables/useAdmin';
-import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
 import SettingsHeader from 'dashboard/components-next/captain/pageComponents/settings/SettingsHeader.vue';
-import SuggestedScenarios from 'dashboard/components-next/captain/assistant/SuggestedRules.vue';
 import ScenariosCard from 'dashboard/components-next/captain/assistant/ScenariosCard.vue';
 import BulkSelectBar from 'dashboard/components-next/captain/assistant/BulkSelectBar.vue';
 import AddNewScenariosDialog from 'dashboard/components-next/captain/assistant/AddNewScenariosDialog.vue';
@@ -25,46 +21,20 @@ import {
   ABA_INATIVA,
   CHIP,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import {
-  NIVEL_TOM,
-  ferramentaInfo,
-} from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
+import { NIVEL_TOM } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
-const { uiSettings, updateUISettings } = useUISettings();
-const { formatMessage } = useMessageFormatter();
 const assistantId = computed(() => Number(route.params.assistantId));
 const { isAdmin } = useAdmin();
 
 const uiFlags = useMapGetter('captainScenarios/getUIFlags');
 const isFetching = computed(() => uiFlags.value.fetchingList);
 const scenarios = useMapGetter('captainScenarios/getRecords');
-const catalogo = useMapGetter('captainTools/getRecords');
 
 const searchQuery = ref('');
-
-const LINK_INSTRUCTION_CLASS =
-  '[&_a[href^="tool://"]]:text-n-blue-11 [&_a:not([href^="tool://"])]:text-n-slate-12 [&_a]:pointer-events-none [&_a]:cursor-default';
-
-const renderInstruction = instruction => () =>
-  h('span', {
-    class: `text-sm text-n-slate-12 py-4 prose prose-sm min-w-0 break-words ${LINK_INSTRUCTION_CLASS}`,
-    innerHTML: instruction,
-  });
-
-// Skill de exemplo para adicionar rápido (texto vem do i18n)
-const scenariosExample = [
-  {
-    id: 1,
-    title: t('CAPTAIN.ASSISTANTS.SCENARIOS.EXAMPLE.TITLE'),
-    description: t('CAPTAIN.ASSISTANTS.SCENARIOS.EXAMPLE.DESCRIPTION'),
-    instruction: t('CAPTAIN.ASSISTANTS.SCENARIOS.EXAMPLE.INSTRUCTION'),
-    tools: ['playbook_da_tese'],
-  },
-];
 
 // I-SK4: a API devolve ligadas e desligadas; a tela separa em abas.
 const aba = ref('ligadas');
@@ -100,14 +70,6 @@ const filteredScenarios = computed(() => {
     'instruction',
   ]);
 });
-
-const shouldShowSuggestedRules = computed(() => {
-  return uiSettings.value?.show_scenarios_suggestions !== false;
-});
-
-const closeSuggestedRules = () => {
-  updateUISettings({ show_scenarios_suggestions: false });
-};
 
 // Bulk selection & hover state
 const bulkSelectedIds = ref(new Set());
@@ -262,23 +224,6 @@ const addScenario = async scenario => {
   }
 };
 
-const addAllExampleScenarios = async () => {
-  try {
-    scenariosExample.forEach(async scenario => {
-      await store.dispatch('captainScenarios/create', {
-        assistantId: assistantId.value,
-        ...scenario,
-      });
-    });
-    useAlert(t('CAPTAIN.ASSISTANTS.SCENARIOS.API.ADD.SUCCESS'));
-  } catch (error) {
-    const errorMessage =
-      error?.response?.message ||
-      t('CAPTAIN.ASSISTANTS.SCENARIOS.API.ADD.ERROR');
-    useAlert(errorMessage);
-  }
-};
-
 onMounted(() => {
   store.dispatch('captainScenarios/get', {
     assistantId: assistantId.value,
@@ -308,59 +253,6 @@ onMounted(() => {
         >
           {{ t(`CAPTAIN_RAMON.NIVEL.${nivel}`) }}
         </span>
-      </div>
-      <div v-if="shouldShowSuggestedRules" class="flex mt-7 flex-col gap-4">
-        <SuggestedScenarios
-          :title="$t('CAPTAIN.ASSISTANTS.SCENARIOS.ADD.SUGGESTED.TITLE')"
-          :items="scenariosExample"
-          @close="closeSuggestedRules"
-          @add="addAllExampleScenarios"
-        >
-          <template #default="{ item }">
-            <div class="flex items-center gap-3 justify-between">
-              <span class="text-sm text-n-slate-12">
-                {{ item.title }}
-              </span>
-              <Button
-                :label="
-                  $t('CAPTAIN.ASSISTANTS.SCENARIOS.ADD.SUGGESTED.ADD_SINGLE')
-                "
-                ghost
-                xs
-                slate
-                class="!text-sm !text-n-slate-11 flex-shrink-0"
-                @click="addScenario(item)"
-              />
-            </div>
-            <div class="flex flex-col">
-              <span class="text-sm text-n-slate-11 mt-2">
-                {{ item.description }}
-              </span>
-              <component
-                :is="renderInstruction(formatMessage(item.instruction, false))"
-              />
-              <div
-                v-if="item.tools?.length"
-                class="flex flex-wrap items-center gap-1.5 mb-1"
-              >
-                <span class="text-sm text-n-slate-11 font-medium">
-                  {{
-                    t('CAPTAIN.ASSISTANTS.SCENARIOS.ADD.SUGGESTED.TOOLS_USED')
-                  }}
-                </span>
-                <span
-                  v-for="f in item.tools.map(id =>
-                    ferramentaInfo(id, catalogo)
-                  )"
-                  :key="f.id"
-                  :class="[CHIP, f.tom]"
-                >
-                  {{ f.title }}
-                </span>
-              </div>
-            </div>
-          </template>
-        </SuggestedScenarios>
       </div>
       <div class="flex mt-7 flex-col gap-4">
         <nav

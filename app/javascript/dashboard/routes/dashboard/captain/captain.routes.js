@@ -141,6 +141,13 @@ const assistantRoutes = [
     name: 'captain_execucoes_index',
     meta,
   },
+  // IA-10: Histórico → Automações (execuções de todos os fluxos; só admin, como as automações)
+  {
+    path: frontendURL('accounts/:accountId/captain/execucoes/automacoes'),
+    component: () => import('./pages/ExecucoesAutomacoes.vue'),
+    name: 'captain_execucoes_automacoes',
+    meta: metaAdmin,
+  },
   {
     path: frontendURL('accounts/:accountId/captain/visao-geral'),
     component: () => import('./pages/VisaoGeral.vue'),

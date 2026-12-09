@@ -2477,16 +2477,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_600001) do
               m.created_at AS criado_em
              FROM messages m
             WHERE ((m.private = true) AND ((m.sender_type)::text = 'Captain::Assistant'::text) AND ((m.content)::text ~~ 'RASCUNHO (revisar antes de enviar):%'::text))
-          ), enviadas AS (
-           SELECT DISTINCT ON (nota_id) (((((m.content_attributes #>> '{}'::text[]))::jsonb -> 'ramon_rascunho_ia'::text) ->> 'nota_id'::text))::bigint AS nota_id,
-              m.id AS mensagem_id,
-              m.created_at AS enviada_em,
-              ((((m.content_attributes #>> '{}'::text[]))::jsonb -> 'ramon_rascunho_ia'::text) ->> 'desfecho'::text) AS desfecho
-             FROM messages m
-            WHERE (((m.content_attributes #>> '{}'::text[]))::jsonb ? 'ramon_rascunho_ia'::text)
-            ORDER BY nota_id, m.created_at
           )
-      SELECT n.nota_id,
+   SELECT n.nota_id,
       n.account_id,
       n.conversation_id,
       n.inbox_id,
@@ -2501,7 +2493,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_600001) do
       e.mensagem_id,
       round((EXTRACT(epoch FROM (e.enviada_em - n.criado_em)) / 60.0), 1) AS minutos_ate_envio
      FROM (notas n
-       LEFT JOIN enviadas e ON ((e.nota_id = n.nota_id)));
+       LEFT JOIN LATERAL ( SELECT m.id AS mensagem_id,
+              m.created_at AS enviada_em,
+              ((((m.content_attributes #>> '{}'::text[]))::jsonb -> 'ramon_rascunho_ia'::text) ->> 'desfecho'::text) AS desfecho
+             FROM messages m
+            WHERE ((m.conversation_id = n.conversation_id) AND (m.created_at >= n.criado_em) AND ((((((m.content_attributes #>> '{}'::text[]))::jsonb -> 'ramon_rascunho_ia'::text) ->> 'nota_id'::text))::bigint = n.nota_id))
+            ORDER BY m.created_at
+           LIMIT 1) e ON (true));
   SQL
   create_view "bi_ia_conversas", sql_definition: <<-SQL
       WITH base AS (

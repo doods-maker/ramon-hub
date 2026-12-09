@@ -42,6 +42,25 @@ RSpec.describe 'Ramon Inteligencia API', type: :request do
     expect(body['primeira_resposta']['com_ia']['mediana_min']).to be_between(9, 11)
   end
 
+  # IA-09: o período escolhido recorta os números, e o anterior (mesmo trecho, um passo atrás) vai junto.
+  it 'recorta pelo periodo e manda o anterior para a variacao', :aggregate_failures do
+    travel_to(10.days.ago) { rascunho_respondido('Ola, tudo bem?') }
+    rascunho_respondido('Bom dia')
+
+    get url, params: { periodo: '7d' }, headers: agent.create_new_auth_token
+    body = response.parsed_body
+
+    expect(body['periodo']).to eq('7d')
+    expect(body['rascunhos']).to eq('descartado' => 1)
+    expect(body['anterior']['rascunhos']).to eq('igual' => 1)
+    expect(body['anterior']['primeira_resposta']['com_ia']['conversas']).to eq(1)
+    expect(body['anterior']).to include('inicio', 'fim', 'transferencias' => 0)
+  end
+
+  it 'sem periodo fica nos 30 dias de sempre' do
+    expect(visao['periodo']).to eq('30d')
+  end
+
   it 'conta transferencias, sugestoes pendentes por tipo e o agente de hoje no fuso de Brasilia' do
     travel_to Time.find_zone('America/Sao_Paulo').local(2026, 10, 5, 22, 0) do
       conversa = rascunho_respondido('Bom dia')

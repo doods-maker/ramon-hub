@@ -470,6 +470,8 @@ Rails.application.routes.draw do
           end
           resources :captain_tool_runs, only: [:index]
           resources :ramon_agente_execucoes, only: [:index], controller: 'ramon_agente_execucoes'
+          resources :ramon_ia_rascunhos, only: [:index], controller: 'ramon_ia_rascunhos'
+          resources :ramon_automacoes_execucoes, only: [:index], controller: 'ramon_automacoes_execucoes'
           resource :ramon_ia_uso, only: [:show], controller: 'ramon_ia_uso'
           resource :ramon_ia_atendimento, only: [:show, :update], controller: 'ramon_ia_atendimento' do
             post :desfazer

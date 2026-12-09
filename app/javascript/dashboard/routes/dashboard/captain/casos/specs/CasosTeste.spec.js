@@ -27,7 +27,6 @@ vi.mock(
     oferecerDesfazer: vi.fn(),
   })
 );
-vi.mock('../AbasTestar.vue', () => ({ default: { template: '<nav />' } }));
 vi.mock('dashboard/api/captain/ferramentas', () => ({
   default: { get: vi.fn() },
 }));
@@ -412,6 +411,31 @@ describe('Casos de teste da IA', () => {
     await oferecerDesfazer.mock.calls[0][1]();
     expect(IaCasosAPI.restaurar).toHaveBeenCalledWith(1, id);
     expect(IaCasosAPI.casos).toHaveBeenCalled();
+  });
+
+  // IA-08: "Virar caso de teste" na Visão geral chega com o caso no estado da navegação.
+  it('rascunho que virou caso abre o formulário já preenchido e salva como caso novo', async () => {
+    const casoRascunho = {
+      titulo: 'Rascunho da conversa #482',
+      grupo: 'Rascunhos corrigidos',
+      ativo: true,
+      mensagens: [{ role: 'user', content: 'Quero saber do auxílio' }],
+      criterios: { rubrica: 'Seguir o que a equipe enviou' },
+    };
+    window.history.replaceState({ casoRascunho }, '');
+    IaCasosAPI.criar.mockResolvedValue({ data: {} });
+    const wrapper = await montar();
+
+    const form = wrapper.findComponent(CasoForm);
+    expect(form.exists()).toBe(true);
+    expect(wrapper.find('[data-testid="caso-titulo"]').element.value).toBe(
+      'Rascunho da conversa #482'
+    );
+    expect(window.history.state.casoRascunho).toBeUndefined();
+    form.vm.$emit('salvar', { titulo: 'x' });
+    await flushPromises();
+    expect(IaCasosAPI.criar).toHaveBeenCalledWith(1, { titulo: 'x' });
+    wrapper.unmount();
   });
 
   it('segunda rodada do mesmo assistente: avisa e não quebra', async () => {

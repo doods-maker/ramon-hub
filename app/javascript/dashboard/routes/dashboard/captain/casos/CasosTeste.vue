@@ -32,7 +32,6 @@ import {
   TITULO_JANELA,
   RODAPE_JANELA,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import AbasTestar from './AbasTestar.vue';
 import CasoForm from './CasoForm.vue';
 import {
   filtrarCasos,
@@ -68,7 +67,16 @@ const busca = ref('');
 const grupo = ref('');
 const filtroAtivo = ref('');
 const aberto = ref(null);
-const editando = ref(null);
+// IA-08: "Virar caso de teste" (Visão geral) chega com o caso no estado da navegação e abre o formulário
+// já preenchido; o estado é limpo para recarregar a página não abrir de novo.
+const casoDoRascunho = window.history.state?.casoRascunho;
+if (casoDoRascunho) {
+  window.history.replaceState(
+    { ...window.history.state, casoRascunho: undefined },
+    ''
+  );
+}
+const editando = ref(casoDoRascunho || null);
 const salvando = ref(false);
 const confirmando = ref(false);
 const disparando = ref(false);
@@ -324,9 +332,6 @@ const tomStatus = status =>
         data-testid="casos-rodar"
         @click="confirmando = true"
       />
-    </template>
-    <template #subHeader>
-      <AbasTestar ativa="casos" />
     </template>
 
     <template #body>
@@ -695,7 +700,7 @@ const tomStatus = status =>
 
   <CasoForm
     v-if="editando"
-    :caso="editando.id ? editando : null"
+    :caso="editando"
     :ferramentas="ferramentas"
     :salvando="salvando"
     @salvar="salvar"

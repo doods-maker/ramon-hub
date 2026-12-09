@@ -39,6 +39,13 @@ const bulkDeleteDialog = ref(null);
 const dialogType = ref('');
 const searchQuery = ref('');
 const teseFiltro = ref('');
+// IA-23: '' (mais novas) | usadas | nunca (só as que a IA nunca usou)
+const ORDENS = [
+  ['', 'NOVAS'],
+  ['usadas', 'USADAS'],
+  ['nunca', 'NUNCA'],
+];
+const ordem = ref('');
 const { t } = useI18n();
 
 const createDialog = ref(null);
@@ -91,6 +98,7 @@ const updateURLWithFilters = (page, search, tese) => {
   const query = { page: page || 1 };
   if (search) query.search = search;
   if (tese) query.tese = tese;
+  if (ordem.value) query.ordem = ordem.value;
   router.replace({ query });
 };
 
@@ -104,6 +112,7 @@ const fetchResponses = (page = 1) => {
     filterParams.search = searchQuery.value;
   }
   if (teseFiltro.value) filterParams.tese = teseFiltro.value;
+  if (ordem.value) filterParams.ordem = ordem.value;
 
   // Update URL with current filters
   updateURLWithFilters(page, searchQuery.value, teseFiltro.value);
@@ -178,10 +187,14 @@ const onBulkDeleteSuccess = () => {
 };
 
 // Busca ou tese sem resultado não é "base vazia": o corpo fica (com o aviso de pendentes) e mostra a lupa.
-const temFiltro = computed(() => !!(searchQuery.value || teseFiltro.value));
+// "Nunca usadas" também é recorte: sem resultado, lupa e Limpar filtros.
+const temFiltro = computed(
+  () => !!(searchQuery.value || teseFiltro.value || ordem.value === 'nunca')
+);
 const limparFiltros = () => {
   searchQuery.value = '';
   teseFiltro.value = '';
+  ordem.value = '';
   fetchResponses(1);
 };
 
@@ -194,6 +207,8 @@ const initializeFromURL = () => {
     searchQuery.value = route.query.search;
   }
   if (route.query.tese) teseFiltro.value = route.query.tese;
+  if (ORDENS.some(([valor]) => valor && valor === route.query.ordem))
+    ordem.value = route.query.ordem;
   const pageFromURL = parseInt(route.query.page, 10) || 1;
   fetchResponses(pageFromURL);
 };
@@ -267,6 +282,22 @@ onMounted(() => {
               {{ tese.name }}
             </option>
             <option :value="SEM_TESE">{{ $t('INTEL.FAQ.SEM_TESE') }}</option>
+          </select>
+          <select
+            v-model="ordem"
+            data-testid="faq-ordem"
+            class="!w-44"
+            :class="SELECT"
+            :aria-label="$t('INTEL.FAQ.ORDEM.ROTULO')"
+            @change="fetchResponses(1)"
+          >
+            <option
+              v-for="[valor, chave] in ORDENS"
+              :key="chave"
+              :value="valor"
+            >
+              {{ $t(`INTEL.FAQ.ORDEM.${chave}`) }}
+            </option>
           </select>
         </div>
       </div>

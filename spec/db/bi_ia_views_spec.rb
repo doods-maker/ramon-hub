@@ -13,9 +13,9 @@ RSpec.describe 'views bi_ia' do # rubocop:disable RSpec/DescribeClass
 
   def sql(query) = ActiveRecord::Base.connection.select_all(query).to_a
 
-  def do_assistente(content, privada: false, content_attributes: {}, created_at: Time.current)
+  def do_assistente(content, privada: false, content_attributes: {}, created_at: Time.current, conversa: conversation)
     # rubocop:disable Rails/SkipsModelValidations
-    id = Message.insert_all([{ account_id: account.id, inbox_id: inbox.id, conversation_id: conversation.id,
+    id = Message.insert_all([{ account_id: account.id, inbox_id: inbox.id, conversation_id: conversa.id,
                                message_type: 1, private: privada, sender_type: 'Captain::Assistant', sender_id: 1,
                                content: content, content_attributes: content_attributes,
                                created_at: created_at, updated_at: created_at }], returning: :id).first['id']
@@ -32,6 +32,20 @@ RSpec.describe 'views bi_ia' do # rubocop:disable RSpec/DescribeClass
     linha = sql("SELECT * FROM bi_ia_rascunhos WHERE nota_id = #{nota.id}").first
     expect(linha).to include('desfecho' => 'igual', 'conversation_id' => conversation.id)
     expect(linha['minutos_ate_envio']).to be_present
+  end
+
+  # IA-24 (v03): a mensagem carimbada é procurada na própria conversa; nota sem resposta segue pendente.
+  it 'bi_ia_rascunhos casa cada nota com a mensagem carimbada da propria conversa', :aggregate_failures do
+    outra = create(:conversation, account: account, inbox: inbox)
+    create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming, content: 'oi')
+    nota = do_assistente("RASCUNHO (revisar antes de enviar):\nOla, pode mandar o laudo?", privada: true)
+    sem_resposta = do_assistente("RASCUNHO (revisar antes de enviar):\nBom dia", privada: true, conversa: outra)
+    create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :outgoing, sender: agent,
+                     content: 'Bom dia, tudo certo por aqui')
+
+    linhas = sql("SELECT nota_id, desfecho FROM bi_ia_rascunhos WHERE account_id = #{account.id}").to_h { |l| [l['nota_id'], l['desfecho']] }
+    expect(linhas[nota.id]).to eq('descartado')
+    expect(linhas[sem_resposta.id]).to eq('pendente')
   end
 
   it 'bi_ia_conversas mede a primeira resposta e marca com_ia' do

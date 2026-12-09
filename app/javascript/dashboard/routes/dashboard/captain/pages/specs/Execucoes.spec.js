@@ -43,8 +43,8 @@ const montar = async (extra = {}) => {
   CaptainToolRunsAPI.list.mockResolvedValue({
     data: {
       resumo: {
-        total_24h: 2,
-        erros_24h: 0,
+        total: 2,
+        erros: 0,
         por_tool: { mover_etapa: 2 },
         tools: ['mover_etapa'],
       },
@@ -122,6 +122,40 @@ describe('Execucoes.vue', () => {
       .find('[data-testid="execucoes-aba-ferramentas"]')
       .trigger('click');
     expect(wrapper.findAll('[data-testid="execucoes-linha"]')).toHaveLength(2);
+  });
+});
+
+describe('Execuções — tabela densa e números do período (IA-13, IA-09)', () => {
+  beforeEach(() => {
+    query = {};
+  });
+
+  it('cada execução é uma linha de tabela; clicar abre o que voltou logo abaixo', async () => {
+    const wrapper = await montar();
+    const linha = wrapper.findAll('[data-testid="execucoes-linha"]')[0];
+    expect(linha.element.tagName).toBe('TR');
+    expect(wrapper.find('[data-testid="execucoes-detalhe"]').exists()).toBe(
+      false
+    );
+    const abrir = linha.get('[data-testid="execucoes-expandir"]');
+    await abrir.trigger('click');
+    expect(abrir.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.get('[data-testid="execucoes-detalhe"]').text()).toContain(
+      'movido'
+    );
+  });
+
+  it('os números de cima são os do período escolhido', async () => {
+    const wrapper = await montar();
+    expect(wrapper.get('[data-testid="execucoes-total"]').text()).toBe('2');
+  });
+
+  it('filtro sem resultado: lupa e "Limpar filtros" volta a lista inteira', async () => {
+    const wrapper = await montar({ items: [] });
+    await wrapper.find('[data-testid="execucoes-periodo"]').setValue('hoje');
+    await flushPromises();
+    await wrapper.get('[data-testid="execucoes-limpar"]').trigger('click');
+    expect(CaptainToolRunsAPI.list).toHaveBeenLastCalledWith({});
   });
 });
 

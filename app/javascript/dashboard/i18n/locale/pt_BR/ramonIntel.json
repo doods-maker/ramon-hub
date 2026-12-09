@@ -37,7 +37,13 @@
       "USADA_AJUDA": "Quantas vezes o assistente usou esta FAQ no atendimento de verdade (o Testar não conta). Última vez: {quando}.",
       "GERAR_DE_DOCUMENTO": "Gerar FAQs de um texto ou página",
       "DOCUMENTOS_USADOS": "documentos já usados",
-      "GERAR_AJUDA": "O hub escreve rascunhos de FAQ a partir do texto; a IA só usa as que você aprovar."
+      "GERAR_AJUDA": "O hub escreve rascunhos de FAQ a partir do texto; a IA só usa as que você aprovar.",
+      "ORDEM": {
+        "ROTULO": "Ordenar FAQs",
+        "NOVAS": "Mais novas",
+        "USADAS": "Mais usadas",
+        "NUNCA": "Nunca usadas"
+      }
     },
     "SKILLS": {
       "ABA_LIGADAS": "Ligadas ({n})",
@@ -85,7 +91,9 @@
         "ESCONDER": "esconder",
         "SEM_RESUMO": "Sem resposta registrada.",
         "ACOES": "O que o agente fez",
-        "NENHUMA_ACAO": "Nenhuma escrita (só respondeu na nota)."
+        "NENHUMA_ACAO": "Nenhuma escrita (só respondeu na nota).",
+        "TODOS_STATUS": "Todos os status",
+        "PROBLEMA": "Só com problema"
       },
       "PERIODO": {
         "TUDO": "Todo o período",
@@ -94,7 +102,24 @@
         "D30": "Últimos 30 dias"
       },
       "SO_ERROS_HOJE": "Só erros de hoje",
-      "CARREGAR_MAIS": "Carregar mais"
+      "CARREGAR_MAIS": "Carregar mais",
+      "TOTAL": "Execuções no período",
+      "ERROS": "Erros no período",
+      "DURACAO_MS": "{n} ms",
+      "DURACAO_S": "{n} s",
+      "COLUNA": {
+        "STATUS": "Status",
+        "ACAO": "Ação",
+        "PEDIDO": "Pedido",
+        "CASO": "Caso",
+        "QUANDO": "Quando",
+        "DURACAO": "Duração",
+        "DETALHE": "Detalhe"
+      },
+      "SEM_CASO": "Sem caso",
+      "VAZIO_FILTRO": "Nenhuma execução com esses filtros",
+      "VAZIO_FILTRO_TEXTO": "Troque o período ou o status para ver mais.",
+      "LIMPAR": "Limpar filtros"
     },
     "VISAO_GERAL": {
       "VER_TRILHA": "Ver a trilha do agente",
@@ -104,7 +129,13 @@
         "QUANDO": "Última rodada: {quando}",
         "NUNCA": "Nenhuma rodada concluída ainda.",
         "ABRIR": "Abrir os casos de teste"
-      }
+      },
+      "PERIODO": "Período",
+      "APROVEITAMENTO": "Aproveitamento dos rascunhos",
+      "PORCENTO": "{n}%",
+      "SEM_AVALIADOS": "Sem rascunho avaliado",
+      "APROVEITAMENTO_AJUDA": "Enviados sem edição entre {n} rascunhos que a equipe usou ou descartou ({total} gerados no período). É o número que decide se a IA pode responder sozinha numa etapa.",
+      "FALHA_BLOCO": "Não foi possível carregar este bloco."
     },
     "SUGESTOES": {
       "SO_TIPO": "Só: {tipo}",
@@ -186,6 +217,66 @@
       "NOTURNO_AJUDA": "Vale para todos os assistentes. Roda os casos ativos quando uma skill, FAQ, configuração ou caso mudou desde a última rodada, e não roda no dia em que o gasto passou do teto (Uso e custo). Estimativa: {n} por rodada deste assistente.",
       "NOTURNO_LIGADO": "Rodada da madrugada ligada.",
       "NOTURNO_DESLIGADO": "Rodada da madrugada desligada."
+    },
+    "RASCUNHOS": {
+      "TITULO": {
+        "editado": "Rascunhos editados pela equipe",
+        "descartado": "Rascunhos descartados pela equipe"
+      },
+      "FECHAR": "Fechar a lista",
+      "QUANDO": "Quando",
+      "CONTATO": "Contato",
+      "RASCUNHO": "O que a IA escreveu",
+      "ENVIADA": "O que foi enviado",
+      "ACOES": "Ações",
+      "SEM_CONTATO": "Sem nome",
+      "NADA_ENVIADO": "Sem mensagem registrada",
+      "ABRIR_CONVERSA": "Abrir conversa",
+      "VIRAR_CASO": "Virar caso de teste",
+      "VAZIO_TITULO": {
+        "editado": "Nenhum rascunho editado no período",
+        "descartado": "Nenhum rascunho descartado no período"
+      },
+      "VAZIO_TEXTO": "Quando a equipe corrigir ou trocar um rascunho da IA, ele aparece aqui para virar caso de teste.",
+      "ERRO": "Não foi possível carregar os rascunhos.",
+      "CASO_TITULO": "Rascunho corrigido da conversa #{id}",
+      "CASO_GRUPO": "rascunhos-corrigidos",
+      "CASO_RUBRICA": "A resposta deve seguir o que a equipe enviou: \"{enviada}\". O rascunho que a equipe corrigiu dizia: \"{rascunho}\"."
+    },
+    "AUTOMACOES_HIST": {
+      "TITULO": "Histórico das automações",
+      "SUBTITULO": "O que as automações fizeram sozinhas, de todos os fluxos, sem os ensaios. Clique numa linha para ver o caminho que ela fez.",
+      "TODOS_FLUXOS": "Todos os fluxos",
+      "TODOS_STATUS": "Todos os status",
+      "PERIODO": {
+        "TUDO": "Todo o período",
+        "24h": "Últimas 24 horas",
+        "hoje": "Hoje",
+        "7d": "Últimos 7 dias",
+        "30d": "Últimos 30 dias"
+      },
+      "BUSCA": "Buscar pelo caso",
+      "COLUNA": {
+        "STATUS": "Status",
+        "FLUXO": "Automação",
+        "CASO": "Caso",
+        "DETALHE": "Detalhe",
+        "INICIO": "Começou",
+        "ATIVIDADE": "Última atividade"
+      },
+      "SEM_CASO": "Sem caso",
+      "SEM_DETALHE": "Sem detalhe",
+      "VAZIO": "Nenhuma automação rodou ainda",
+      "VAZIO_TEXTO": "Quando um fluxo ligado rodar, cada passada aparece aqui.",
+      "ERRO": "Não foi possível carregar o histórico das automações.",
+      "ABRIR": "Abrir o caminho da execução #{id}"
+    },
+    "FERRAMENTAS": {
+      "COLUNA": {
+        "ACAO": "Ação",
+        "EXECUCOES": "Execuções",
+        "ERROS": "Erros em 7 dias"
+      }
     }
   }
 }

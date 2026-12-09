@@ -291,6 +291,18 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistantResponses', type: :request 
       expect(json_response[:payload].pluck(:question)).to eq(['Sem?'])
     end
 
+    # IA-23: mais usadas primeiro, ou só as que a IA nunca usou.
+    it 'ordena pelas mais usadas e filtra as nunca usadas', :aggregate_failures do
+      assistant.responses.find_by!(question: 'Geral?').update!(usos: 9)
+      assistant.responses.find_by!(question: 'Sem?').update!(usos: 2)
+
+      get url, params: { ordem: 'usadas' }, headers: agent.create_new_auth_token, as: :json
+      expect(json_response[:payload].pluck(:question)).to eq(['Geral?', 'Sem?', 'BPC?'])
+
+      get url, params: { ordem: 'nunca' }, headers: agent.create_new_auth_token, as: :json
+      expect(json_response[:payload].pluck(:question)).to eq(['BPC?'])
+    end
+
     it 'grava as teses escolhidas na tela; Geral solta as teses; nenhuma = sem tese' do
       faq = assistant.responses.find_by!(question: 'Sem?')
       patch "#{url}/#{faq.id}", params: { assistant_response: { thesis_ids: [bpc.id, trab.id] } },

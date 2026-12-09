@@ -11,6 +11,7 @@ class Api::V1::Accounts::Captain::AssistantResponsesController < Api::V1::Accoun
 
   def index
     filtered_query = Ramon::FaqTeses.filtrar(apply_filters(@responses), permitted_params[:tese]) # ramon: 'geral' | 'sem' | id
+    filtered_query = ordenar(filtered_query) # ramon (IA-23)
     @responses_count = filtered_query.count
     @responses = filtered_query.page(@current_page).per(RESULTS_PER_PAGE)
   end
@@ -57,6 +58,15 @@ class Api::V1::Accounts::Captain::AssistantResponsesController < Api::V1::Accoun
     base_query
   end
 
+  # ramon (IA-23): ?ordem=usadas (mais usadas pela IA primeiro) | nunca (as que a IA nunca usou); sem ordem, as mais novas.
+  def ordenar(query)
+    case permitted_params[:ordem]
+    when 'usadas' then query.reorder(usos: :desc, created_at: :desc)
+    when 'nunca' then query.where(usos: 0)
+    else query
+    end
+  end
+
   def set_assistant
     @assistant = Current.account.captain_assistants.find_by(id: params[:assistant_id])
   end
@@ -74,7 +84,7 @@ class Api::V1::Accounts::Captain::AssistantResponsesController < Api::V1::Accoun
   end
 
   def permitted_params
-    params.permit(:id, :assistant_id, :page, :document_id, :account_id, :status, :search, :tese)
+    params.permit(:id, :assistant_id, :page, :document_id, :account_id, :status, :search, :tese, :ordem)
   end
 
   def response_params

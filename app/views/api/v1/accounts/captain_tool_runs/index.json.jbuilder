@@ -1,8 +1,8 @@
 json.mais @mais
 
 json.resumo do
-  json.total_24h @resumo[:total_24h]
-  json.erros_24h @resumo[:erros_24h]
+  json.total @resumo[:total]
+  json.erros @resumo[:erros]
   json.por_tool @resumo[:por_tool]
   json.tools @resumo[:tools]
 end

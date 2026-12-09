@@ -12,7 +12,7 @@ vi.mock('vue-router', () => ({
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
-    accountScopedRoute: (name, params) => ({ name, params }),
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
   }),
 }));
 vi.mock('dashboard/api/ramonFluxos', () => ({
@@ -124,6 +124,28 @@ describe('Lista de automações', () => {
     expect(wrapper.get('[data-testid="fluxo-hoje"]').text()).toBe('3');
     expect(wrapper.get('[data-testid="fluxo-status"]').text()).toBe('On');
     expect(wrapper.find('[data-testid="sistema-linha"]').exists()).toBe(false);
+  });
+
+  it('"Falharam 24h" leva ao Histórico → Automações já filtrado (IA-10)', async () => {
+    const wrapper = mount(Lista, {
+      global: {
+        stubs: {
+          RouterLink: {
+            props: ['to'],
+            template: '<a :data-to="JSON.stringify(to)"><slot /></a>',
+          },
+        },
+      },
+    });
+    await flushPromises();
+    const card = wrapper.get('[data-testid="fluxos-numero-falharam_24h"]');
+    expect(JSON.parse(card.attributes('data-to'))).toMatchObject({
+      name: 'captain_execucoes_automacoes',
+      query: { status: 'falhou', periodo: '24h' },
+    });
+    expect(
+      wrapper.get('[data-testid="fluxos-numero-hoje"]').element.tagName
+    ).toBe('DIV');
   });
 
   it('carregando: esqueleto no lugar dos números e da tabela; "nenhum fluxo" só depois da resposta (IA-04)', async () => {

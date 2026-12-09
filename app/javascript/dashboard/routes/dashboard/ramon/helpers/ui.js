@@ -418,3 +418,11 @@ export const ESQUELETO =
   'block rounded bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';
 // Lista que recarrega fica na tela, esmaecida (Padrões Astryx "Carregando, vazio e erro"; mockup 7.2).
 export const RECARREGANDO = 'opacity-50';
+// Tabela densa (Padrões Astryx "Densidade": muitos itens do mesmo formato = tabela, não pilha de cartões).
+// Cabeçalho e célula vieram da Lista de Automações; número e hora à direita com font-mono tabular-nums.
+export const TABELA = 'w-full border-separate border-spacing-0';
+export const TABELA_TH =
+  'h-9 whitespace-nowrap border-b border-n-weak px-3 text-left text-xs font-medium text-n-slate-11';
+export const TABELA_TD =
+  'h-10 border-b border-n-weak px-3 text-[13px] text-n-slate-11 group-last:border-b-0';
+export const TABELA_NUMERO = 'text-right font-mono tabular-nums';

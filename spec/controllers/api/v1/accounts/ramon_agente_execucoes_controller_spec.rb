@@ -65,6 +65,35 @@ RSpec.describe 'Ramon Agente Execucoes API', type: :request do
     expect(response.parsed_body['items']).to be_empty
   end
 
+  # IA-19: os mesmos filtros da aba Ferramentas — status (ou "problema" = tudo que não foi ok), período e
+  # "carregar mais" a partir da última linha.
+  describe 'filtros (IA-19)' do
+    let(:admin) { create(:user, account: account, role: :administrator) }
+
+    def pedidos(**params)
+      get url, params: params, headers: admin.create_new_auth_token
+      response.parsed_body['items'].pluck('pedido')
+    end
+
+    it 'filtra por problema e por periodo', :aggregate_failures do
+      account.agente_execucoes.create!(pedido: 'antigo com erro', status: 'erro', created_at: 20.days.ago)
+      account.agente_execucoes.create!(pedido: 'tempo esgotado', status: 'timeout', created_at: 2.days.ago)
+      account.agente_execucoes.create!(pedido: 'deu certo', status: 'ok')
+
+      expect(pedidos(status: 'problema')).to eq(['tempo esgotado', 'antigo com erro'])
+      expect(pedidos(status: 'problema', periodo: '7d')).to eq(['tempo esgotado'])
+      expect(pedidos(status: 'ok')).to eq(['deu certo'])
+    end
+
+    it 'pagina com antes_de e avisa se tem mais', :aggregate_failures do
+      account.agente_execucoes.create!(pedido: 'primeiro', status: 'ok', created_at: 1.hour.ago)
+      segundo = account.agente_execucoes.create!(pedido: 'segundo', status: 'ok')
+
+      expect(pedidos(antes_de: segundo.id)).to eq(['primeiro'])
+      expect(response.parsed_body['mais']).to be(false)
+    end
+  end
+
   it 'exige autenticacao' do
     get url, as: :json
 

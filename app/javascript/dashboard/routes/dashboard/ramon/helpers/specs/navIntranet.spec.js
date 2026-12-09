@@ -25,7 +25,6 @@ const INTELIGENCIA_ADMIN = [
         'captain_assistants_settings_index',
         'captain_assistants_scenarios_index',
         'captain_ferramentas_index',
-        'captain_assistants_inboxes_index',
       ],
     ],
     ['ia_automacoes', ['captain_automacoes_index']],
@@ -40,6 +39,7 @@ const INTELIGENCIA_ADMIN = [
       'ia_historico',
       [
         'captain_execucoes_index',
+        'captain_execucoes_automacoes',
         'captain_ia_uso_index',
         'ramon_registro_acoes',
       ],
@@ -208,6 +208,8 @@ describe('Inteligência', () => {
     ['captain_tools_index', 'ia_assistentes'],
     ['captain_automacoes_editor', 'ia_automacoes'],
     ['captain_automacoes_execucao', 'ia_automacoes'],
+    // IA-20: a aba Caixas saiu do menu; a tela (aberta pelo cartão do assistente) acende Assistentes
+    ['captain_assistants_inboxes_index', 'ia_assistentes'],
   ])('%s acende %s', (rota, grupo) => {
     expect(grupoDaRota(rota, true).key).toBe(grupo);
   });

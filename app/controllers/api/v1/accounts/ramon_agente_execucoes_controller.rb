@@ -3,15 +3,15 @@
 # Leitura pura; o custo (nominal, da assinatura) fica na tela Uso e custo, só admin.
 class Api::V1::Accounts::RamonAgenteExecucoesController < Api::V1::Accounts::BaseController
   LIMITE = 100
+  # Os mesmos períodos da aba Ferramentas (CaptainToolRunsController).
+  PERIODOS = Api::V1::Accounts::CaptainToolRunsController::PERIODOS
 
   before_action :current_account
   before_action :check_authorization
 
   def index
-    execucoes = visiveis.includes(:lead, :conversation).order(created_at: :desc, id: :desc).limit(LIMITE)
-    # I-X8: "o que a IA fez neste caso" (painel do lead)
-    execucoes = execucoes.where(lead_id: params[:lead_id]) if params[:lead_id].present?
-    render json: { resumo: resumo, items: execucoes.map { |execucao| linha(execucao) } }
+    execucoes = filtrar(visiveis).includes(:lead, :conversation).order(created_at: :desc, id: :desc).limit(LIMITE).to_a
+    render json: { resumo: resumo, items: execucoes.map { |execucao| linha(execucao) }, mais: execucoes.size == LIMITE }
   end
 
   private
@@ -28,6 +28,20 @@ class Api::V1::Accounts::RamonAgenteExecucoesController < Api::V1::Accounts::Bas
     return todas if Current.account_user.administrator?
 
     todas.where(conversation_id: Current.account.conversations.where(inbox_id: Current.user.inboxes.select(:id)).select(:id))
+  end
+
+  # I-X8: caso (painel do lead). IA-19: status ("problema" = tudo que não foi ok), período e antes_de (carregar mais).
+  def filtrar(execucoes)
+    execucoes = execucoes.where(lead_id: params[:lead_id]) if params[:lead_id].present?
+    execucoes = filtrar_status(execucoes)
+    execucoes = execucoes.where(created_at: PERIODOS[params[:periodo]].call) if PERIODOS.key?(params[:periodo])
+    params[:antes_de].present? ? execucoes.where(id: ...params[:antes_de].to_i) : execucoes
+  end
+
+  def filtrar_status(execucoes)
+    return execucoes.where.not(status: 'ok') if params[:status] == 'problema'
+
+    AgenteExecucao::STATUS.include?(params[:status]) ? execucoes.where(status: params[:status]) : execucoes
   end
 
   def resumo

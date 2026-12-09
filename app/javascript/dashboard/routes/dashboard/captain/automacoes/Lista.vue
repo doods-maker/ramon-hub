@@ -30,6 +30,7 @@ import {
   MENU,
   SOBRESCRITO,
   SOMBRA_XS,
+  TABELA_TH,
   TEXTO_META,
   TEXTO_TITULO,
   TEXTO_UI,
@@ -243,8 +244,7 @@ const excluir = async () => {
     carregar();
   }
 };
-const TH =
-  'h-9 whitespace-nowrap border-b border-n-weak px-3 text-left text-xs font-medium text-n-slate-11';
+const TH = TABELA_TH;
 const TD =
   'h-14 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak px-3 group-last:border-b-0';
 // cor e tamanho do texto: uma de cada por célula (as que trazem a sua usam TD puro)
@@ -253,6 +253,13 @@ const ABAS = [
   ['meus', 'ABA_MEUS', 'aba-meus'],
   ['sistema', 'ABA_SISTEMA', 'aba-sistema'],
 ];
+const linkFalharam = computed(() =>
+  accountScopedRoute(
+    'captain_execucoes_automacoes',
+    {},
+    { status: 'falhou', periodo: '24h' }
+  )
+);
 const NUMEROS = [
   ['LIGADOS', 'ligados'],
   ['HOJE', 'hoje'],
@@ -330,11 +337,21 @@ const NUMEROS = [
 
       <template v-else-if="aba === 'meus'">
         <div data-testid="fluxos-resumo" class="grid grid-cols-4 gap-3">
-          <div
+          <!-- IA-10: "Falharam 24h" leva ao Histórico → Automações já filtrado (Astryx "Números") -->
+          <component
+            :is="campo === 'falharam_24h' ? 'router-link' : 'div'"
             v-for="[rotulo, campo] in NUMEROS"
             :key="campo"
-            :class="SOMBRA_XS"
-            class="rounded-xl border border-n-weak bg-n-solid-1 px-3.5 py-3"
+            v-bind="campo === 'falharam_24h' ? { to: linkFalharam } : {}"
+            :data-testid="`fluxos-numero-${campo}`"
+            :class="[
+              SOMBRA_XS,
+              campo === 'falharam_24h' && [
+                FOCO_ANEL,
+                'hover:border-n-strong hover:bg-n-alpha-1',
+              ],
+            ]"
+            class="block rounded-xl border border-n-weak bg-n-solid-1 px-3.5 py-3"
           >
             <span :class="TEXTO_META" class="block text-n-slate-10">
               {{ t(`${K}.RESUMO.${rotulo}`) }}
@@ -362,7 +379,7 @@ const NUMEROS = [
                 {{ t(`${K}.RESUMO.DE`, { total: totalMeus }) }}
               </small>
             </span>
-          </div>
+          </component>
         </div>
 
         <div
