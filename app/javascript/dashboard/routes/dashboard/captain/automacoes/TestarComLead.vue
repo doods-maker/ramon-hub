@@ -2,6 +2,7 @@
 // "Testar com um lead…": ensaio do rascunho num lead/conversa real (spec §6).
 // Fluxo de gatilho manual, publicado e ligado também pode "Rodar de verdade".
 import { computed, ref } from 'vue';
+import { useUltimoPedido } from 'dashboard/routes/dashboard/ramon/composables/useUltimoPedido';
 import { useI18n } from 'vue-i18n';
 import { onKeyStroke, useDebounceFn } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -38,19 +39,18 @@ const lead = ref(null);
 const conversa = ref('');
 
 // só a última busca vale: resposta atrasada de um termo velho é descartada
-let pedido = 0;
+const pedidos = useUltimoPedido();
 const buscar = useDebounceFn(async () => {
-  pedido += 1;
-  const meu = pedido;
+  const vale = pedidos.novo();
   if (busca.value.trim().length < 2) {
     leads.value = [];
     return;
   }
   try {
     const { data } = await LeadsAPI.get({ q: busca.value.trim() });
-    if (meu === pedido) leads.value = data.payload.slice(0, 8);
+    if (vale()) leads.value = data.payload.slice(0, 8);
   } catch (e) {
-    if (meu === pedido) leads.value = [];
+    if (vale()) leads.value = [];
   }
 }, 300);
 

@@ -2,6 +2,7 @@
 // Memória de temas: o que já foi entregue (para não repetir) e a fila de sugestões.
 // O editor mexe na fila; a advogada só lê.
 import { computed, onMounted, ref, watch } from 'vue';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -72,23 +73,24 @@ const filtrados = computed(() => {
 });
 
 // Trocar o período rápido: resposta de um período que já saiu da tela é descartada.
+const pedidos = useUltimoPedido();
 const carregar = async () => {
-  const pedido = dias.value;
+  const vale = pedidos.novo();
   hasError.value = false;
   carregando.value = true;
   try {
-    const { data } = await RamonTemasAPI.lista(pedido);
-    if (pedido !== dias.value) return;
+    const { data } = await RamonTemasAPI.lista(dias.value);
+    if (!vale()) return;
     entregues.value = data.entregues;
     fila.value = data.fila.map(daFila);
     salvos.value = new Map(data.fila.map(f => [f.id, f]));
     podeEditar.value = !!data.pode_editar;
     carregado.value = true;
   } catch {
-    if (pedido !== dias.value) return;
+    if (!vale()) return;
     hasError.value = true;
   } finally {
-    if (pedido === dias.value) carregando.value = false;
+    if (vale()) carregando.value = false;
   }
 };
 

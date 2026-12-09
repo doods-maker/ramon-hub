@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
@@ -207,17 +208,16 @@ const days = computed(() => {
 
 // Compromissos do Google do comercial (cinza, só leitura). Falha aqui não
 // derruba a agenda: some o Google e avisa; 403 = fora do comercial (sem Google).
-let googleSeq = 0;
+const pedidosGoogle = useUltimoPedido();
 const loadGoogle = async (ini, fim) => {
-  googleSeq += 1;
-  const seq = googleSeq;
+  const vale = pedidosGoogle.novo();
   try {
     const { data } = await ramonAgendaAPI.google({
       from: ini.toISOString(),
       to: fim.toISOString(),
       user_ids: pessoas.value,
     });
-    if (seq !== googleSeq) return;
+    if (!vale()) return;
     membros.value = data.membros || [];
     if (membros.value.length) {
       // ids que saíram do comercial somem da seleção (vazio = Todas)
@@ -236,7 +236,7 @@ const loadGoogle = async (ini, fim) => {
       fim_at: e.fim,
     }));
   } catch (e) {
-    if (seq !== googleSeq) return;
+    if (!vale()) return;
     googleItems.value = [];
     googleErro.value = e?.response?.status !== 403;
   }

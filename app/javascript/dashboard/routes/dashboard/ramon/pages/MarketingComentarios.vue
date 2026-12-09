@@ -2,6 +2,7 @@
 // Comentários do Instagram: responder em público, mandar no Direct, esconder, e as
 // regras de resposta automática no Direct (só disparam com a chave geral ligada).
 import { computed, onMounted, ref, watch } from 'vue';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -45,19 +46,20 @@ const quando = iso =>
 const texto = c => (textos.value[c.id] || '').trim();
 const livre = c => !!texto(c) && !enviando.value[c.id];
 
+const pedidos = useUltimoPedido();
 const carregar = async () => {
-  const pedido = filtro.value;
+  const vale = pedidos.novo();
   hasError.value = false;
   try {
-    const { data } = await RamonIgComentariosAPI.listar(pedido);
-    if (pedido !== filtro.value) return;
+    const { data } = await RamonIgComentariosAPI.listar(filtro.value);
+    if (!vale()) return;
     comentarios.value = data.comentarios;
     semResposta.value = data.sem_resposta;
     dmAuto.value = !!data.dm_auto;
     conectado.value = !!data.conectado;
     regras.value = data.regras;
   } catch {
-    if (pedido !== filtro.value) return;
+    if (!vale()) return;
     hasError.value = true;
   }
 };

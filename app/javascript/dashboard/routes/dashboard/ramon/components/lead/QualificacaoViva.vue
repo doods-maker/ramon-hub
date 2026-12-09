@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { useUltimoPedido } from '../../composables/useUltimoPedido';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
@@ -42,24 +43,23 @@ const criterios = computed(() =>
 // os passos comuns mostra os dois). Recarrega quando o broadcast do lead traz outra roteiro_versao — a chave em
 // texto evita recarregar a cada broadcast que não mexeu no roteiro.
 const roteiro = ref(null);
-let pedido = 0;
+const pedidos = useUltimoPedido();
 // painel reaberto: invalida carga em voo, que sobrescreveria o estado novo
 const reaberto = novo => {
-  pedido += 1;
+  pedidos.novo();
   roteiro.value = novo;
 };
 const carregarRoteiro = async () => {
-  pedido += 1;
-  const meu = pedido;
+  const vale = pedidos.novo();
   if (!props.lead?.id) {
     roteiro.value = null;
     return;
   }
   try {
     const { data } = await LeadsAPI.roteiro(props.lead.id);
-    if (meu === pedido) roteiro.value = data?.passos ? data : null;
+    if (vale()) roteiro.value = data?.passos ? data : null;
   } catch {
-    if (meu === pedido) roteiro.value = null;
+    if (vale()) roteiro.value = null;
   }
 };
 watch(

@@ -4,6 +4,7 @@
 // e o registro do protocolo feito à mão no tribunal. Acesso: admin ou time
 // `advogados` (o backend decide; 401 = sem acesso).
 import { computed, ref, watch } from 'vue';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -70,10 +71,9 @@ const falhaCarga = e => {
 };
 
 // Trocar de filtro com uma busca no ar: só a resposta do último pedido vale.
-let pedido = 0;
+const pedidos = useUltimoPedido();
 const carregarLista = async () => {
-  pedido += 1;
-  const meu = pedido;
+  const vale = pedidos.novo();
   const filtro = status.value;
   try {
     const { data } = await RamonPeticoesAPI.get({ status: filtro });
@@ -81,13 +81,13 @@ const carregarLista = async () => {
       pastaLiberada.value && filtro === 'conferencia'
         ? (await RamonPeticoesAPI.pastasProntas()).data.pastas
         : [];
-    if (meu !== pedido) return;
+    if (!vale()) return;
     lista.value = data.payload;
     tribunais.value = data.tribunais;
     tipos.value = data.tipos;
     pastas.value = prontas;
   } catch (e) {
-    if (meu === pedido) throw e;
+    if (vale()) throw e;
   }
 };
 
