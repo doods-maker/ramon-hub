@@ -158,7 +158,26 @@ describe('LeadLiquidacao', () => {
     wrapper.vm.preencher('3396.58');
     await wrapper.vm.$nextTick();
     expect(wrapper.find('[data-testid="liq-rmi"]').element.value).toBe(
-      '3396.58'
+      '3396,58'
+    );
+  });
+
+  it('preencher() com float de 3 casas mostra 2 casas pt-BR, nunca milhar', async () => {
+    LeadsAPI.liquidacao.mockResolvedValue({
+      data: { total_geral: '1.00', honorarios: {}, avisos: [] },
+    });
+    const wrapper = mountLiq();
+    wrapper.vm.preencher(812.345);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="liq-rmi"]').element.value).toBe(
+      '812,35'
+    );
+    await wrapper.find('[data-testid="liq-dib"]').setValue('2022-03-10');
+    await wrapper.find('[data-testid="liq-run"]').trigger('click');
+    await flushPromises();
+    expect(LeadsAPI.liquidacao).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ rmi: '812.35' })
     );
   });
 

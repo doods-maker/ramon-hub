@@ -187,6 +187,37 @@ describe('PainelTime.vue', () => {
     expect(texto).not.toContain('RAMON.PAINEL_TIME.VOLUME.MEDIA ');
   });
 
+  it('SDR no período "Hoje": sem linha de média, nem a de vazio', async () => {
+    const wrapper = await montar();
+    await wrapper.find('[data-testid="painel-periodo-hoje"]').trigger('click');
+    await flushPromises();
+    const texto = wrapper.find('[data-testid="painel-volume-total"]').text();
+    expect(texto).not.toContain('RAMON.PAINEL_TIME.VOLUME.MEDIA');
+    expect(texto).not.toContain('RAMON.PAINEL_TIME.VOLUME.SEM_MEDIA');
+  });
+
+  it('SDR em período já encerrado: todos os dias úteis entram na média', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T15:00:00Z'));
+    const time = linha(null, null, 71);
+    time.volume = {
+      total: 11,
+      serie: [
+        { inicio: '2026-11-27', n: 2 },
+        { inicio: '2026-11-28', n: 5 },
+        { inicio: '2026-11-30', n: 4 },
+      ],
+    };
+    const wrapper = await montar(resposta({ periodo: 'mes_passado', time }));
+    await wrapper
+      .find('[data-testid="painel-periodo-mes_passado"]')
+      .trigger('click');
+    await flushPromises();
+    vi.useRealTimers();
+    // sexta (2) + segunda (4); o sábado fica fora.
+    expect(wrapper.text()).toContain('RAMON.PAINEL_TIME.VOLUME.MEDIA 3');
+  });
+
   it('time vazio mostra o aviso', async () => {
     const wrapper = await montar(resposta({ pessoas: [] }));
     expect(wrapper.find('[data-testid="painel-vazio"]').exists()).toBe(true);

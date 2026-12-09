@@ -203,7 +203,8 @@ const volumeLinha = computed(() => {
   const total = t('RAMON.PAINEL_TIME.VOLUME.TOTAL', {
     n: linha.value?.volume?.total ?? 0,
   });
-  if (papel.value !== 'sdr') return total;
+  // "Hoje" é um dia só: média por dia útil não faz sentido.
+  if (papel.value !== 'sdr' || periodo.value === 'hoje') return total;
   const media = mediaDiaUtil.value
     ? t('RAMON.PAINEL_TIME.VOLUME.MEDIA', { media: mediaDiaUtil.value })
     : t('RAMON.PAINEL_TIME.VOLUME.SEM_MEDIA');

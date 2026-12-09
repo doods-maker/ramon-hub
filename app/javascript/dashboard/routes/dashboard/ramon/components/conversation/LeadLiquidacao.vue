@@ -75,7 +75,8 @@ const canCalcular = computed(
 
 // Pré-preenche a RMI a partir de um cartão do painel (Task 5).
 const preencher = rmi => {
-  form.value.rmi = String(rmi);
+  // 2 casas pt-BR: "812.345" cru seria lido como milhar (812345).
+  form.value.rmi = Number(rmi).toFixed(2).replace('.', ',');
 };
 defineExpose({ preencher });
 
