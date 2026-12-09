@@ -13,6 +13,7 @@ import {
   resolveLabels,
 } from 'dashboard/routes/dashboard/settings/macros/macroHelper';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import ConfirmModal from '../ConfirmModal.vue';
 import {
   BUSCA_MENU,
   ITEM_POP_ALTO,
@@ -70,7 +71,24 @@ const resumo = macro =>
     })
     .join(' + ');
 
+// O que a macro manda ao cliente (texto ou anexo): sai na confirmação.
+const SAI_PARA_O_CLIENTE = ['send_message', 'send_attachment'];
+const oQueSai = macro =>
+  macro.actions
+    .filter(a => SAI_PARA_O_CLIENTE.includes(a.action_name))
+    .map(a => {
+      if (a.action_name === 'send_message') return a.action_params?.[0] ?? '';
+      const arquivo = (macro.files || []).find(
+        f => f.blob_id === a.action_params?.[0]
+      );
+      return t('RAMON.CABECALHO.MACROS.ANEXO', {
+        nome: arquivo?.filename ?? t('MACROS.ACTIONS.SEND_ATTACHMENT'),
+      });
+    });
+
 const rodando = ref(false);
+// Macro que fala com o cliente esperando o "Enviar ao cliente".
+const aConfirmar = ref(null);
 const executar = async macro => {
   if (rodando.value) return;
   rodando.value = true;
@@ -81,12 +99,19 @@ const executar = async macro => {
     });
     useTrack(CONVERSATION_EVENTS.EXECUTED_A_MACRO);
     useAlert(t('MACROS.EXECUTE.EXECUTED_SUCCESSFULLY'));
+    aConfirmar.value = null;
     emit('feito');
   } catch (e) {
     useAlert(t('MACROS.ERROR'));
   } finally {
     rodando.value = false;
   }
+};
+
+// Sai para o cliente e não volta: confirma antes (Padrões Astryx). As outras rodam direto.
+const escolher = macro => {
+  if (oQueSai(macro).length) aConfirmar.value = macro;
+  else executar(macro);
 };
 
 onMounted(() => {
@@ -145,7 +170,7 @@ onMounted(() => {
         role="menuitem"
         data-testid="macro-linha"
         :class="ITEM_POP_ALTO"
-        @click="executar(m)"
+        @click="escolher(m)"
       >
         <span class="i-lucide-zap mt-0.5 size-4 shrink-0 text-n-slate-10" />
         <span class="min-w-0 flex-1">
@@ -183,5 +208,27 @@ onMounted(() => {
         </span>
       </router-link>
     </div>
+    <ConfirmModal
+      v-if="aConfirmar"
+      :title="
+        t('RAMON.CABECALHO.MACROS.CONFIRMAR_TITULO', { nome: aConfirmar.name })
+      "
+      :message="t('RAMON.CABECALHO.MACROS.CONFIRMAR_TEXTO')"
+      :confirm-label="t('RAMON.CABECALHO.MACROS.ENVIAR')"
+      confirm-color="blue"
+      :confirm-disabled="rodando"
+      @confirm="executar(aConfirmar)"
+      @cancel="aConfirmar = null"
+    >
+      <p
+        v-for="(texto, i) in oQueSai(aConfirmar)"
+        :key="i"
+        data-testid="macro-sai"
+        class="whitespace-pre-line border-s-2 border-n-weak ps-3 text-n-slate-12"
+        :class="TEXTO_UI"
+      >
+        {{ texto }}
+      </p>
+    </ConfirmModal>
   </div>
 </template>

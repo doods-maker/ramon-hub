@@ -31,19 +31,24 @@ const CLIENTE = {
   envios_count: 0,
 };
 
-const montar = async (clientes = []) => {
+const montar = async (
+  clientes = [],
+  permissoes = { gerir_acesso: true, excluir: false }
+) => {
   PortalClientesAPI.get.mockResolvedValue({
     data: {
       payload: clientes,
       metricas: null,
       email_configurado: true,
-      permissoes: { gerir_acesso: true, excluir: false },
+      permissoes,
     },
   });
   const w = mount(PortalClientes, {
     global: {
       stubs: { RamonPageHeader: true, PortalClienteDetalhe: true },
+      mocks: { $t: k => k },
     },
+    attachTo: document.body,
   });
   await flushPromises();
   return w;
@@ -121,13 +126,64 @@ describe('Painel do cliente: 1º convite (CL-08)', () => {
     );
   });
 
-  it('já convidado: segue "Nova senha provisória" com o aviso de desconexão', async () => {
+  it('já convidado: "Nova senha provisória" mora no ⋯, com o aviso de desconexão', async () => {
     const w = await montar([{ ...CLIENTE, convidado_em: '2026-11-01' }]);
-    const botao = w.find('[data-testid="portal-convidar-linha"]');
-    expect(botao.text()).toContain('RAMON.PORTAL_CLIENTES.REINVITE');
-    await botao.trigger('click');
+    expect(w.find('[data-testid="portal-convidar-linha"]').exists()).toBe(
+      false
+    );
+    await w.find('[data-testid="portal-mais"]').trigger('click');
+    const item = w.find('[data-testid="portal-nova-senha"]');
+    expect(item.text()).toContain('RAMON.PORTAL_CLIENTES.REINVITE');
+    await item.trigger('click');
     expect(w.findComponent(ConfirmModal).props('message')).toContain(
       'RAMON.PORTAL_CLIENTES.CONFIRM_NEW_PASSWORD_EMAIL'
     );
+    expect(w.find('[data-testid="portal-menu"]').exists()).toBe(false);
+  });
+});
+
+describe('Painel do cliente: ações perigosas no ⋯ (CL-17, CL-19)', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+  const CONVIDADO = { ...CLIENTE, convidado_em: '2026-11-01' };
+  const TODAS = { gerir_acesso: true, excluir: true };
+
+  it('suspender e excluir não ficam expostos na linha', async () => {
+    const w = await montar([CONVIDADO], TODAS);
+    expect(w.text()).not.toContain('RAMON.PORTAL_CLIENTES.SUSPEND');
+    expect(w.text()).not.toContain('RAMON.PORTAL_CLIENTES.DELETE');
+    const mais = w.find('[data-testid="portal-mais"]');
+    expect(mais.attributes('aria-haspopup')).toBe('menu');
+    expect(mais.attributes('aria-expanded')).toBe('false');
+    expect(mais.attributes('aria-label')).toContain(
+      'RAMON.PORTAL_CLIENTES.MORE_ACTIONS'
+    );
+  });
+
+  it('o ⋯ abre suspender e "Excluir acesso" em vermelho; excluir confirma com o foco no Cancelar', async () => {
+    const w = await montar([CONVIDADO], TODAS);
+    await w.find('[data-testid="portal-mais"]').trigger('click');
+    expect(
+      w.find('[data-testid="portal-mais"]').attributes('aria-expanded')
+    ).toBe('true');
+    expect(w.find('[data-testid="portal-suspender"]').exists()).toBe(true);
+    const excluir = w.find('[data-testid="portal-excluir"]');
+    expect(excluir.attributes('role')).toBe('menuitem');
+    expect(excluir.text()).toBe('RAMON.PORTAL_CLIENTES.DELETE');
+    await excluir.trigger('click');
+    const janela = w.findComponent(ConfirmModal);
+    expect(janela.props('confirmColor')).toBe('ruby');
+    expect(janela.props('confirmLabel')).toBe('RAMON.PORTAL_CLIENTES.DELETE');
+    expect(document.activeElement).toBe(
+      w.find('[data-testid="confirm-modal-cancel"]').element
+    );
+  });
+
+  it('sem nenhuma ação de acesso, a linha não tem ⋯', async () => {
+    const w = await montar([CLIENTE], { gerir_acesso: false, excluir: false });
+    expect(w.find('[data-testid="portal-mais"]').exists()).toBe(false);
+    expect(w.find('[data-testid="portal-convidar-linha"]').exists()).toBe(true);
   });
 });

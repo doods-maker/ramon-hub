@@ -98,12 +98,16 @@ const DADOS = {
 };
 
 const montar = async () => {
-  const wrapper = mount(UsoCusto);
+  const wrapper = mount(UsoCusto, { attachTo: document.body });
   await flushPromises();
   return wrapper;
 };
 
 describe('Uso e custo da IA', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.clearAllMocks();
+  });
   beforeEach(() => {
     RamonIaUsoAPI.get.mockResolvedValue({ data: DADOS });
     RamonIaUsoAPI.salvarTeto.mockResolvedValue({ data: {} });
@@ -163,9 +167,12 @@ describe('Uso e custo da IA', () => {
     );
   });
 
-  it('trocar provedor filtra os modelos e salvar manda o modelo da feature', async () => {
+  it('trocar o select não grava; "Trocar modelo" do atendimento confirma com o nome do modelo', async () => {
     const wrapper = await montar();
     const linha = wrapper.find('[data-testid="escolha-atendimento"]');
+    const trocar = () => linha.find('[data-testid="trocar-modelo"]');
+    expect(trocar().text()).toBe('Change model');
+    expect(trocar().attributes('disabled')).toBeDefined();
 
     await linha.find('[data-testid="select-provedor"]').setValue('anthropic');
     const modelo = linha.find('[data-testid="select-modelo"]');
@@ -175,11 +182,47 @@ describe('Uso e custo da IA', () => {
     ]);
     await modelo.setValue('claude-haiku-4-5');
     await flushPromises();
+    expect(CaptainPreferencesAPI.updatePreferences).not.toHaveBeenCalled();
 
+    await trocar().trigger('click');
+    expect(CaptainPreferencesAPI.updatePreferences).not.toHaveBeenCalled();
+    const janela = wrapper.find('dialog');
+    expect(janela.text()).toContain(
+      'The AI will answer leads with Claude Haiku 4.5.'
+    );
+    const confirmar = wrapper.find('[data-testid="confirm-modal-confirm"]');
+    expect(confirmar.text()).toBe('Change model');
+    await confirmar.trigger('click');
+    await flushPromises();
+
+    expect(CaptainPreferencesAPI.updatePreferences).toHaveBeenCalledTimes(1);
     expect(CaptainPreferencesAPI.updatePreferences).toHaveBeenCalledWith({
       captain_models: { assistant: 'claude-haiku-4-5' },
     });
     expect(RamonIaUsoAPI.get).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('dialog').exists()).toBe(false);
+  });
+
+  it('Cancelar na confirmação não troca o modelo do atendimento', async () => {
+    const wrapper = await montar();
+    const linha = wrapper.find('[data-testid="escolha-atendimento"]');
+    await linha.find('[data-testid="select-modelo"]').setValue('deepseek-chat');
+    await linha.find('[data-testid="trocar-modelo"]').trigger('click');
+    await wrapper.find('[data-testid="confirm-modal-cancel"]').trigger('click');
+    await flushPromises();
+    expect(CaptainPreferencesAPI.updatePreferences).not.toHaveBeenCalled();
+  });
+
+  it('as outras funções gravam no botão, sem janela', async () => {
+    const wrapper = await montar();
+    const linha = wrapper.find('[data-testid="escolha-copiloto"]');
+    await linha.find('[data-testid="select-modelo"]').setValue('');
+    await linha.find('[data-testid="trocar-modelo"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('dialog').exists()).toBe(false);
+    expect(CaptainPreferencesAPI.updatePreferences).toHaveBeenCalledWith({
+      captain_models: { copilot: '' },
+    });
   });
 
   it('salva o teto do alerta de gasto', async () => {

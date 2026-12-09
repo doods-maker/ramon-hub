@@ -1321,7 +1321,8 @@
       "SIGNATURES": "assinaturas pendentes",
       "RECADO": "Recado ao cliente",
       "RECADO_SAVE": "Salvar recado",
-      "DELETE": "Excluir",
+      "DELETE": "Excluir acesso",
+      "MORE_ACTIONS": "Mais ações de {nome}",
       "DELETE_CONFIRM": "Envios, assinaturas e recados somem junto (arquivo que ainda não foi pro Drive se perde). Os registros de acesso (data, hora e IP) ficam guardados por 6 meses, como pede o Marco Civil. O cadastro no ADVBOX fica. Para só tirar o acesso, use Suspender.",
       "EMAIL_EDIT": "E-mail",
       "EMAIL_SAVE": "Salvar e-mail",
@@ -1329,6 +1330,10 @@
       "SEND_SIGNATURE": "Enviar pra assinatura",
       "TEMPLATE": "Modelo do ZapSign",
       "DOC_NAME": "Nome do documento",
+      "TEMPLATE_PICK": "Escolha o modelo",
+      "SIGNATURE_TO": "Para",
+      "SIGNATURE_CONFIRM_TITLE": "Enviar o documento pra assinatura?",
+      "SIGNATURE_CONFIRM": "Ele aparece agora no painel do cliente para assinar. Depois de enviado, só dá para cancelar.",
       "SIGNATURES_LIST": "Assinaturas enviadas",
       "EMPTY": "Nenhum cliente convidado ainda.",
       "LOAD_ERROR": "Não deu pra carregar a lista.",
@@ -2603,7 +2608,11 @@
         "BOTAO": "Macros",
         "BUSCAR": "Buscar macro…",
         "GERENCIAR": "Gerenciar macros",
-        "VAZIO_BUSCA": "Nenhuma macro"
+        "VAZIO_BUSCA": "Nenhuma macro",
+        "CONFIRMAR_TITULO": "Rodar a macro “{nome}”?",
+        "CONFIRMAR_TEXTO": "Isto vai para o cliente agora, e não dá para desfazer:",
+        "ANEXO": "Anexo: {nome}",
+        "ENVIAR": "Enviar ao cliente"
       },
       "RESOLVER": {
         "ADIAR": "Adiar até…",
@@ -3115,7 +3124,8 @@
         "MARCADOR": "até onde vai sozinha: {de} → {para}",
         "PERMISSAO": "{acao}: {de} → {para}",
         "GATILHO": "chama a equipe em {etapa}: {de} → {para}",
-        "LIMITE": "{rotulo}: {de} → {para}"
+        "LIMITE": "{rotulo}: {de} → {para}",
+        "MODELO": "Modelo de {funcao}: {de} → {para}"
       },
       "CSV": {
         "QUANDO": "quando",
@@ -3467,9 +3477,14 @@
         "ESCONDIDO": "escondido",
         "RESPONDIDO": "respondido",
         "DIRECT_ENVIADO": "Direct enviado",
-        "TEXTO": "Texto",
-        "RESPONDER": "Responder",
-        "MANDAR_DIRECT": "Mandar no Direct",
+        "RESPOSTA_PUBLICA": "Resposta pública",
+        "MENSAGEM_DIRECT": "Mensagem no Direct",
+        "PUBLICAR": "Publicar resposta",
+        "ENVIAR_DIRECT": "Enviar no Direct",
+        "CONFIRMA_PUBLICA_TITULO": "Publicar a resposta no Instagram?",
+        "CONFIRMA_PUBLICA_TEXTO": "Fica visível para todo mundo no post, como resposta a {autor}:",
+        "CONFIRMA_DIRECT_TITULO": "Enviar no Direct?",
+        "CONFIRMA_DIRECT_TEXTO": "Vai só para {autor}, no Direct do Instagram:",
         "DICA_DIRECT": "uma mensagem só, até 7 dias depois do comentário",
         "ESCONDER": "Esconder",
         "MOSTRAR": "Mostrar",
@@ -3481,7 +3496,9 @@
           "TEXTO": "Mensagem",
           "ATIVA": "Ativa",
           "DICA_ATIVA": "Ligar a regra = aprovar este texto para ser enviado.",
-          "APAGAR": "Apagar",
+          "APAGAR": "Apagar regra",
+          "APAGAR_TITULO": "Apagar a regra “{palavra}”?",
+          "APAGAR_TEXTO": "O texto aprovado para o Direct some junto.",
           "ADICIONAR": "Adicionar regra",
           "ERRO": "Não foi possível salvar a regra."
         }

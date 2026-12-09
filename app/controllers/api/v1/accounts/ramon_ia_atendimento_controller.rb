@@ -1,6 +1,6 @@
 # Tela "Como a IA atende": Marcador, Permissões e Gatilhos do padrão, de cada tese e de cada caixa, mais os limites gerais
 # do escritório (Ramon::IaLimites). Só administrador. desfazer: { audit_id, alvo } regrava o valor de antes de uma linha
-# do Registro de ações (tipo ia) só naquele alvo ('padrao' | 'tese:<id>' | 'caixa:<id>' | 'limites').
+# do Registro de ações (tipo ia) só naquele alvo ('padrao' | 'tese:<id>' | 'caixa:<id>' | 'limites' | 'modelos').
 # A validação é do Ramon::PerfilIa.gravar! (a fronteira de confiança); aqui só se recorta o que entra.
 class Api::V1::Accounts::RamonIaAtendimentoController < Api::V1::Accounts::BaseController
   before_action :check_authorization

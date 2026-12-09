@@ -9,6 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import RamonIaUsoAPI from 'dashboard/api/ramonIaUso';
 import Variacao from 'dashboard/routes/dashboard/ramon/components/Variacao.vue';
 import CaptainPreferencesAPI from 'dashboard/api/captain/preferences';
+import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import {
   ABA,
   ABA_ATIVA,
@@ -51,6 +52,11 @@ const teto = ref('');
 const salvando = ref('');
 // provedor trocado na tela, antes de escolher o modelo (funcao → provedor)
 const provedorNaTela = ref({});
+// modelo escolhido no select, ainda não gravado (funcao → id; '' = padrão do servidor).
+// Mudar a IA só grava no botão "Trocar modelo" (Padrões Astryx).
+const modeloNaTela = ref({});
+// Atendimento esperando a confirmação ("A IA passa a responder os leads com X").
+const aConfirmar = ref(null);
 
 const fetchData = async () => {
   loading.value = true;
@@ -173,13 +179,30 @@ const emUso = escolha =>
     modelo: `${rotuloProvedor(escolha.provider)} · ${escolha.model}`,
   });
 
+const modeloDaTela = escolha =>
+  modeloNaTela.value[escolha.funcao] ?? modeloSelecionado(escolha);
+const mudouModelo = escolha =>
+  Object.hasOwn(modeloNaTela.value, escolha.funcao) &&
+  modeloNaTela.value[escolha.funcao] !== (escolha.salvo || '');
+const nomeDoModelo = (escolha, id) =>
+  id
+    ? (escolha.modelos.find(modelo => modelo.id === id)?.display_name ?? id)
+    : t('IA_USO.ESCOLHA.PADRAO');
+
 const trocarProvedor = (escolha, provedor) => {
   provedorNaTela.value = {
     ...provedorNaTela.value,
     [escolha.funcao]: provedor,
   };
+  const { [escolha.funcao]: _, ...resto } = modeloNaTela.value;
+  modeloNaTela.value = resto;
 };
-const salvarModelo = async (escolha, modelo) => {
+const escolherModelo = (escolha, modelo) => {
+  modeloNaTela.value = { ...modeloNaTela.value, [escolha.funcao]: modelo };
+};
+const salvarModelo = async escolha => {
+  const modelo = modeloNaTela.value[escolha.funcao];
+  aConfirmar.value = null;
   salvando.value = escolha.funcao;
   try {
     await CaptainPreferencesAPI.updatePreferences({
@@ -187,12 +210,19 @@ const salvarModelo = async (escolha, modelo) => {
     });
     useAlert(t('IA_USO.ESCOLHA.SALVO'));
     provedorNaTela.value = {};
+    modeloNaTela.value = {};
     await fetchData();
   } catch (e) {
     useAlert(t('IA_USO.ESCOLHA.ERRO_SALVAR'));
   } finally {
     salvando.value = '';
   }
+};
+
+// O atendimento fala com os leads: confirma antes. As outras funções gravam no botão.
+const pedirTroca = escolha => {
+  if (escolha.funcao === 'atendimento') aConfirmar.value = escolha;
+  else salvarModelo(escolha);
 };
 
 const salvarTeto = async () => {
@@ -505,7 +535,10 @@ const salvarTeto = async () => {
                   {{ t('IA_USO.ESCOLHA.FIXO') }}
                 </span>
               </div>
-              <div v-else class="grid grid-cols-2 gap-2 md:w-[26rem]">
+              <div
+                v-else
+                class="grid grid-cols-[1fr_1fr_auto] items-end gap-2 md:w-[34rem]"
+              >
                 <label :class="ROTULO">
                   {{ t('IA_USO.ESCOLHA.PROVEDOR') }}
                   <select
@@ -529,10 +562,10 @@ const salvarTeto = async () => {
                   {{ t('IA_USO.ESCOLHA.MODELO') }}
                   <select
                     :class="SELECT"
-                    :value="modeloSelecionado(escolha)"
+                    :value="modeloDaTela(escolha)"
                     :disabled="salvando === escolha.funcao"
                     data-testid="select-modelo"
-                    @change="salvarModelo(escolha, $event.target.value)"
+                    @change="escolherModelo(escolha, $event.target.value)"
                   >
                     <option value="">{{ t('IA_USO.ESCOLHA.PADRAO') }}</option>
                     <option
@@ -544,6 +577,14 @@ const salvarTeto = async () => {
                     </option>
                   </select>
                 </label>
+                <Button
+                  size="sm"
+                  data-testid="trocar-modelo"
+                  :label="t('IA_USO.ESCOLHA.TROCAR')"
+                  :is-loading="salvando === escolha.funcao"
+                  :disabled="!mudouModelo(escolha) || !!salvando"
+                  @click="pedirTroca(escolha)"
+                />
               </div>
             </li>
           </ul>
@@ -602,5 +643,18 @@ const salvarTeto = async () => {
         </div>
       </div>
     </div>
+    <ConfirmModal
+      v-if="aConfirmar"
+      :title="t('IA_USO.ESCOLHA.CONFIRMA_TITULO')"
+      :message="
+        t('IA_USO.ESCOLHA.CONFIRMA_TEXTO', {
+          modelo: nomeDoModelo(aConfirmar, modeloNaTela[aConfirmar.funcao]),
+        })
+      "
+      :confirm-label="t('IA_USO.ESCOLHA.TROCAR')"
+      confirm-color="blue"
+      @confirm="salvarModelo(aConfirmar)"
+      @cancel="aConfirmar = null"
+    />
   </section>
 </template>

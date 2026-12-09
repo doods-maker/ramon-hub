@@ -42,6 +42,16 @@ const aviso = ref('');
 const templateId = ref(null);
 const nomeDocumento = ref('Procuração');
 const enviandoAssinatura = ref(false);
+// Sai para o cliente: a janela mostra modelo, nome e destinatário antes do ZapSign.
+const confirmandoAssinatura = ref(false);
+const nomeDoModelo = computed(
+  () => props.templates.find(tpl => tpl.token === templateId.value)?.name ?? ''
+);
+const destinatario = computed(() =>
+  props.cliente.email
+    ? `${props.cliente.nome} · ${props.cliente.email}`
+    : props.cliente.nome
+);
 
 const erro = e =>
   useAlert(e?.response?.data?.error || t('RAMON.PORTAL_CLIENTES.ACTION_ERROR'));
@@ -54,6 +64,7 @@ const avisarSalvo = () => {
 };
 
 const enviarAssinatura = async () => {
+  confirmandoAssinatura.value = false;
   const hoje = new Date().toLocaleDateString('pt-BR', {
     day: 'numeric',
     month: 'long',
@@ -268,27 +279,47 @@ const dataHora = iso =>
 
     <div class="flex flex-col gap-2" :class="SECAO">
       <div class="flex flex-wrap items-center gap-2">
-        <select v-model="templateId" :class="SELECT" class="!w-auto">
-          <option :value="null">
-            {{ t('RAMON.PORTAL_CLIENTES.TEMPLATE') }}
-          </option>
-          <option v-for="tpl in templates" :key="tpl.token" :value="tpl.token">
-            {{ tpl.name }}
-          </option>
-        </select>
-        <input
-          v-model="nomeDocumento"
-          type="text"
-          :class="CAMPO"
-          class="!w-56"
-          :placeholder="t('RAMON.PORTAL_CLIENTES.DOC_NAME')"
-        />
+        <label :class="ROTULO">
+          {{ t('RAMON.PORTAL_CLIENTES.TEMPLATE') }}
+          <select
+            v-model="templateId"
+            data-testid="assinatura-modelo"
+            :class="SELECT"
+            class="!w-auto"
+          >
+            <option :value="null">
+              {{ t('RAMON.PORTAL_CLIENTES.TEMPLATE_PICK') }}
+            </option>
+            <option
+              v-for="tpl in templates"
+              :key="tpl.token"
+              :value="tpl.token"
+            >
+              {{ tpl.name }}
+            </option>
+          </select>
+        </label>
+        <label :class="ROTULO">
+          {{ t('RAMON.PORTAL_CLIENTES.DOC_NAME') }}
+          <input
+            v-model="nomeDocumento"
+            data-testid="assinatura-nome"
+            type="text"
+            :class="CAMPO"
+            class="!w-56"
+          />
+        </label>
         <Button
+          data-testid="assinatura-enviar"
           sm
+          faded
+          slate
+          class="self-end"
           icon="i-lucide-signature"
           :label="t('RAMON.PORTAL_CLIENTES.SEND_SIGNATURE')"
+          :is-loading="enviandoAssinatura"
           :disabled="!templateId || enviandoAssinatura"
-          @click="enviarAssinatura"
+          @click="confirmandoAssinatura = true"
         />
       </div>
       <template v-if="cliente.assinaturas && cliente.assinaturas.length">
@@ -385,5 +416,32 @@ const dataHora = iso =>
       @confirm="cancelarAssinatura"
       @cancel="cancelando = null"
     />
+    <ConfirmModal
+      v-if="confirmandoAssinatura"
+      :title="t('RAMON.PORTAL_CLIENTES.SIGNATURE_CONFIRM_TITLE')"
+      :message="t('RAMON.PORTAL_CLIENTES.SIGNATURE_CONFIRM')"
+      :confirm-label="t('RAMON.PORTAL_CLIENTES.SEND_SIGNATURE')"
+      confirm-color="blue"
+      @confirm="enviarAssinatura"
+      @cancel="confirmandoAssinatura = false"
+    >
+      <dl
+        data-testid="assinatura-resumo"
+        class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm"
+      >
+        <dt class="text-n-slate-11">
+          {{ t('RAMON.PORTAL_CLIENTES.TEMPLATE') }}
+        </dt>
+        <dd class="m-0 text-n-slate-12">{{ nomeDoModelo }}</dd>
+        <dt class="text-n-slate-11">
+          {{ t('RAMON.PORTAL_CLIENTES.DOC_NAME') }}
+        </dt>
+        <dd class="m-0 text-n-slate-12">{{ nomeDocumento }}</dd>
+        <dt class="text-n-slate-11">
+          {{ t('RAMON.PORTAL_CLIENTES.SIGNATURE_TO') }}
+        </dt>
+        <dd class="m-0 text-n-slate-12">{{ destinatario }}</dd>
+      </dl>
+    </ConfirmModal>
   </div>
 </template>

@@ -8,6 +8,7 @@ import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonIgComentariosAPI from 'dashboard/api/ramonIgComentarios';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
+import ConfirmModal from '../components/ConfirmModal.vue';
 import {
   AVISO,
   CAMPO,
@@ -30,7 +31,10 @@ const dmAuto = ref(false);
 const conectado = ref(true);
 const regras = ref([]);
 const hasError = ref(false);
-const textos = ref({}); // id do comentário -> texto digitado
+// Caixa fechada até escolher o destino: id do comentário -> 'publica' | 'direct'.
+const modo = ref({});
+// Texto por comentário E destino: o que foi escrito para o Direct não vira resposta pública.
+const textos = ref({}); // "id:destino" -> texto digitado
 const enviando = ref({}); // id -> true enquanto uma ação roda
 const novaRegra = ref({ palavra: '', texto: '' });
 
@@ -43,7 +47,14 @@ const quando = iso =>
         timeStyle: 'short',
       })
     : '';
-const texto = c => (textos.value[c.id] || '').trim();
+const chave = c => `${c.id}:${modo.value[c.id]}`;
+const texto = c => (textos.value[chave(c)] || '').trim();
+const abrirCaixa = (c, destino) => {
+  modo.value = { ...modo.value, [c.id]: destino };
+};
+const fecharCaixa = c => {
+  modo.value = { ...modo.value, [c.id]: null };
+};
 const livre = c => !!texto(c) && !enviando.value[c.id];
 
 const pedidos = useUltimoPedido();
@@ -80,7 +91,10 @@ const agir = async (c, acao, limpar) => {
   try {
     const { data } = await acao();
     comentarios.value = comentarios.value.map(x => (x.id === c.id ? data : x));
-    if (limpar) textos.value = { ...textos.value, [c.id]: '' };
+    if (limpar) {
+      textos.value = { ...textos.value, [limpar]: '' };
+      fecharCaixa(c);
+    }
     atualizarContador();
   } catch (e) {
     useAlert(mensagemErro(e, t('RAMON.MARKETING.COMENTARIOS.ERRO_ACAO')));
@@ -88,10 +102,22 @@ const agir = async (c, acao, limpar) => {
     enviando.value = { ...enviando.value, [c.id]: false };
   }
 };
-const responder = c =>
-  agir(c, () => RamonIgComentariosAPI.responder(c.id, texto(c)), true);
-const direct = c =>
-  agir(c, () => RamonIgComentariosAPI.direct(c.id, texto(c)), true);
+// Sai para o público ou para a pessoa: confirma mostrando o texto e o destino.
+const aConfirmar = ref(null); // { c, destino, texto }
+const pedirEnvio = c => {
+  aConfirmar.value = { c, destino: modo.value[c.id], texto: texto(c) };
+};
+// Método da API por destino (chamado nela: usa this.url).
+const ENVIO = { publica: 'responder', direct: 'direct' };
+const enviar = () => {
+  const { c, destino, texto: conteudo } = aConfirmar.value;
+  aConfirmar.value = null;
+  agir(
+    c,
+    () => RamonIgComentariosAPI[ENVIO[destino]](c.id, conteudo),
+    `${c.id}:${destino}`
+  );
+};
 const esconder = c =>
   agir(c, () => RamonIgComentariosAPI.esconder(c.id, !c.escondido));
 
@@ -111,18 +137,28 @@ const adicionarRegra = () =>
     regras.value = [...regras.value, data];
     novaRegra.value = { palavra: '', texto: '' };
   });
-const alternarRegra = r =>
-  rodarRegra(async () => {
+// Recusou: a caixinha volta ao que o servidor tem (o :checked não repinta sozinho).
+const alternarRegra = async (r, evento) => {
+  try {
     const { data } = await RamonIgComentariosAPI.atualizarRegra(r.id, {
       ativa: !r.ativa,
     });
     regras.value = regras.value.map(x => (x.id === r.id ? data : x));
-  });
-const apagarRegra = r =>
+  } catch (e) {
+    evento.target.checked = r.ativa;
+    useAlert(mensagemErro(e, t('RAMON.MARKETING.COMENTARIOS.REGRAS.ERRO')));
+  }
+};
+// Apagar leva junto o texto aprovado da DM: confirma antes.
+const apagando = ref(null);
+const apagarRegra = () => {
+  const r = apagando.value;
+  apagando.value = null;
   rodarRegra(async () => {
     await RamonIgComentariosAPI.apagarRegra(r.id);
     regras.value = regras.value.filter(x => x.id !== r.id);
   });
+};
 const regraValida = computed(
   () => !!novaRegra.value.palavra.trim() && !!novaRegra.value.texto.trim()
 );
@@ -231,32 +267,30 @@ onMounted(carregar);
         >
           {{ c.dm_texto }}
         </p>
-        <textarea
-          v-model="textos[c.id]"
-          data-testid="texto"
-          rows="2"
-          :aria-label="t('RAMON.MARKETING.COMENTARIOS.TEXTO')"
-          :class="TEXTAREA"
-        />
-        <div class="flex flex-wrap items-center gap-2">
+        <div
+          v-if="!modo[c.id]"
+          class="flex flex-wrap items-center gap-2"
+          data-testid="acoes"
+        >
           <Button
             v-if="!c.resposta"
-            data-testid="responder"
-            blue
+            data-testid="abrir-publica"
+            faded
+            slate
             sm
-            :disabled="!livre(c)"
-            :label="t('RAMON.MARKETING.COMENTARIOS.RESPONDER')"
-            @click="responder(c)"
+            icon="i-lucide-globe"
+            :label="t('RAMON.MARKETING.COMENTARIOS.RESPOSTA_PUBLICA')"
+            @click="abrirCaixa(c, 'publica')"
           />
           <Button
             v-if="c.pode_dm"
-            data-testid="direct"
+            data-testid="abrir-direct"
+            faded
             slate
             sm
-            :disabled="!livre(c)"
-            :title="t('RAMON.MARKETING.COMENTARIOS.DICA_DIRECT')"
-            :label="t('RAMON.MARKETING.COMENTARIOS.MANDAR_DIRECT')"
-            @click="direct(c)"
+            icon="i-lucide-send"
+            :label="t('RAMON.MARKETING.COMENTARIOS.MENSAGEM_DIRECT')"
+            @click="abrirCaixa(c, 'direct')"
           />
           <Button
             data-testid="esconder"
@@ -271,9 +305,48 @@ onMounted(carregar);
             "
             @click="esconder(c)"
           />
-          <span v-if="c.pode_dm" class="text-xs text-n-slate-10">
+        </div>
+        <div v-else class="flex flex-col gap-2" data-testid="caixa">
+          <label :class="ROTULO" data-testid="rotulo-texto">
+            {{
+              modo[c.id] === 'publica'
+                ? t('RAMON.MARKETING.COMENTARIOS.RESPOSTA_PUBLICA')
+                : t('RAMON.MARKETING.COMENTARIOS.MENSAGEM_DIRECT')
+            }}
+            <textarea
+              v-model="textos[chave(c)]"
+              data-testid="texto"
+              rows="2"
+              :class="TEXTAREA"
+            />
+          </label>
+          <p v-if="modo[c.id] === 'direct'" class="text-xs text-n-slate-10">
             {{ t('RAMON.MARKETING.COMENTARIOS.DICA_DIRECT') }}
-          </span>
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <Button
+              data-testid="enviar"
+              blue
+              sm
+              :disabled="!livre(c)"
+              :is-loading="!!enviando[c.id]"
+              :label="
+                modo[c.id] === 'publica'
+                  ? t('RAMON.MARKETING.COMENTARIOS.PUBLICAR')
+                  : t('RAMON.MARKETING.COMENTARIOS.ENVIAR_DIRECT')
+              "
+              @click="pedirEnvio(c)"
+            />
+            <Button
+              data-testid="fechar-caixa"
+              ghost
+              slate
+              sm
+              :disabled="!!enviando[c.id]"
+              :label="t('RAMON.MODAL.CANCEL')"
+              @click="fecharCaixa(c)"
+            />
+          </div>
         </div>
       </div>
     </article>
@@ -304,7 +377,7 @@ onMounted(carregar);
             type="checkbox"
             data-testid="regra-ativa"
             :checked="r.ativa"
-            @change="alternarRegra(r)"
+            @change="alternarRegra(r, $event)"
           />
           {{ t('RAMON.MARKETING.COMENTARIOS.REGRAS.ATIVA') }}
         </label>
@@ -314,7 +387,7 @@ onMounted(carregar);
           ruby
           sm
           :label="t('RAMON.MARKETING.COMENTARIOS.REGRAS.APAGAR')"
-          @click="apagarRegra(r)"
+          @click="apagando = r"
         />
       </div>
       <div class="flex flex-col gap-2">
@@ -346,5 +419,50 @@ onMounted(carregar);
         />
       </div>
     </section>
+
+    <ConfirmModal
+      v-if="aConfirmar"
+      :title="
+        aConfirmar.destino === 'publica'
+          ? t('RAMON.MARKETING.COMENTARIOS.CONFIRMA_PUBLICA_TITULO')
+          : t('RAMON.MARKETING.COMENTARIOS.CONFIRMA_DIRECT_TITULO')
+      "
+      :message="
+        aConfirmar.destino === 'publica'
+          ? t('RAMON.MARKETING.COMENTARIOS.CONFIRMA_PUBLICA_TEXTO', {
+              autor: arroba(aConfirmar.c),
+            })
+          : t('RAMON.MARKETING.COMENTARIOS.CONFIRMA_DIRECT_TEXTO', {
+              autor: arroba(aConfirmar.c),
+            })
+      "
+      :confirm-label="
+        aConfirmar.destino === 'publica'
+          ? t('RAMON.MARKETING.COMENTARIOS.PUBLICAR')
+          : t('RAMON.MARKETING.COMENTARIOS.ENVIAR_DIRECT')
+      "
+      confirm-color="blue"
+      @confirm="enviar"
+      @cancel="aConfirmar = null"
+    >
+      <p
+        data-testid="confirma-texto"
+        class="whitespace-pre-line border-s-2 border-n-weak ps-3 text-sm text-n-slate-12"
+      >
+        {{ aConfirmar.texto }}
+      </p>
+    </ConfirmModal>
+    <ConfirmModal
+      v-if="apagando"
+      :title="
+        t('RAMON.MARKETING.COMENTARIOS.REGRAS.APAGAR_TITULO', {
+          palavra: apagando.palavra,
+        })
+      "
+      :message="t('RAMON.MARKETING.COMENTARIOS.REGRAS.APAGAR_TEXTO')"
+      :confirm-label="t('RAMON.MARKETING.COMENTARIOS.REGRAS.APAGAR')"
+      @confirm="apagarRegra"
+      @cancel="apagando = null"
+    />
   </div>
 </template>
