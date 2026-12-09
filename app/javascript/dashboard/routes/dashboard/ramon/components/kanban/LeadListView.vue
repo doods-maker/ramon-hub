@@ -89,7 +89,11 @@ const sorted = computed(() =>
   [...props.leads].sort((a, b) => {
     const principal = comparar(sortValue(a), sortValue(b)) * sortDir.value;
     if (principal) return principal;
-    // desempate: a ordem da coluna do quadro (sempre ↑, FU-02)
+    // desempate (sempre ↑): a ordem das etapas; dentro da mesma etapa, a
+    // ordem da coluna do quadro (FU-02)
+    const ia = indiceDaEtapa.value.get(a.lead_stage_id) ?? props.stages.length;
+    const ib = indiceDaEtapa.value.get(b.lead_stage_id) ?? props.stages.length;
+    if (ia !== ib) return ia - ib;
     return ordemNaColuna(stageById.value.get(a.lead_stage_id))(a, b);
   })
 );

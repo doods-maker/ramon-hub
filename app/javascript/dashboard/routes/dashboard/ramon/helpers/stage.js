@@ -50,13 +50,14 @@ export const tipoDaTroca = (destino, origem) => {
 };
 
 // Ordem do cartão na coluna (FU-02, decisão 6a): sem ordem manual; vale no
-// quadro, nas Raias e no desempate da Lista. Etapa aberta: há mais tempo na
-// etapa primeiro. Ganho e perda: quem acabou de fechar primeiro. Sem data de
-// entrada, no fim; empate pelo id.
+// quadro, nas Raias e no desempate da Lista. Etapa aberta (e Documentos/
+// Jurídico, trabalho em andamento): há mais tempo na etapa primeiro. Ganho
+// final e perda (as que somem pela janela, someNaJanela): quem acabou de
+// fechar primeiro. Sem data de entrada, no fim; empate pelo id.
 const entrouEm = lead =>
   lead.stage_entered_at ? Date.parse(lead.stage_entered_at) : null;
 export const ordemNaColuna = etapa => {
-  const fechada = Boolean(etapa?.is_won || etapa?.is_lost);
+  const fechada = someNaJanela(etapa);
   return (a, b) => {
     const ta = entrouEm(a);
     const tb = entrouEm(b);

@@ -306,6 +306,40 @@ describe('LeadListView', () => {
     expect(ordenado).not.toContain('text-n-slate-11');
   });
 
+  // entre etapas diferentes o desempate é a ordem das etapas, nos dois sentidos de entrada (comparador simétrico)
+  it('desempate entre etapas: a ordem das etapas, não o tempo, seja qual for a ordem de entrada', async () => {
+    const etapas = [
+      { id: 1, name: 'Novo' },
+      { id: 7, name: 'Fechado', is_won: true },
+    ];
+    const novo = {
+      id: 1,
+      name: 'Ana',
+      lead_stage_id: 1,
+      stage_entered_at: diasAtras(9),
+      value: 10,
+    };
+    const fechado = {
+      id: 2,
+      name: 'Bia',
+      lead_stage_id: 7,
+      stage_entered_at: diasAtras(1),
+      value: 10,
+    };
+    // empate no valor: só o desempate decide
+    const ordem = async lista => {
+      const w = mountList({
+        leads: lista,
+        stages: etapas,
+        selectedLeadIds: [],
+      });
+      await sort(w, 'value').trigger('click');
+      return nomes(w);
+    };
+    expect(await ordem([novo, fechado])).toEqual(['Ana', 'Bia']);
+    expect(await ordem([fechado, novo])).toEqual(['Ana', 'Bia']);
+  });
+
   // FU-02: o desempate é a ordem da coluna (tempo na etapa), não a posição antiga
   it('desempate pela ordem da coluna sempre ↑, também com a ordem principal ↓', async () => {
     const lead = (id, name, dias, position, value) => ({

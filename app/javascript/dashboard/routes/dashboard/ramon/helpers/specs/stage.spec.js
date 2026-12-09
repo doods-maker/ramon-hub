@@ -3,6 +3,7 @@ import {
   DOCUMENTOS,
   entraNoGanho,
   entradaNoGanho,
+  JURIDICO,
   entrarNaColuna,
   ordemNaColuna,
   proximaEtapa,
@@ -306,6 +307,16 @@ describe('ordemNaColuna', () => {
   it('ganho e perda: quem acabou de fechar primeiro', () => {
     expect(ids({ id: 7, is_won: true })).toEqual([1, 3, 4, 2]);
     expect(ids({ id: 9, is_lost: true })).toEqual([1, 3, 4, 2]);
+  });
+
+  // Documentos e Jurídico são ganho, mas trabalho em andamento (closed_window do servidor): o mais parado primeiro
+  it('Documentos e Jurídico: há mais tempo na etapa primeiro, como etapa aberta', () => {
+    expect(ids({ id: 8, is_won: true, label: DOCUMENTOS })).toEqual([
+      3, 4, 1, 2,
+    ]);
+    expect(ids({ id: 10, is_won: true, label: JURIDICO })).toEqual([
+      3, 4, 1, 2,
+    ]);
   });
 });
 
