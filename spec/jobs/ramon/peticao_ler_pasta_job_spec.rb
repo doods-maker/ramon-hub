@@ -3,6 +3,10 @@ require 'rails_helper'
 RSpec.describe Ramon::PeticaoLerPastaJob do
   include ActiveJob::TestHelper
 
+  # Vazamento do Zeitwerk entre shards: a constante do RSpec.describe pode ser a classe velha, e o
+  # perform_enqueued_jobs(only:) não casa com o job enfileirado pela atual.
+  def described_class = Ramon::PeticaoLerPastaJob
+
   let(:account) { create(:account) }
   let(:user) { create(:user, account: account, role: :administrator) }
   let!(:peticao) do

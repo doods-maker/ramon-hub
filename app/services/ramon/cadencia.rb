@@ -113,10 +113,14 @@ module Ramon::Cadencia
 
   # Resposta humana: a regra de Message#human_response? em SQL (IA, bot, automação e campanha não contam). As duas
   # versões são conferidas lado a lado no spec (cadencia_resposta_humana_spec.rb) — mudar uma é mudar a outra.
+  # content_attributes é coluna json gravada pelo `store` (coder JSON): o valor é uma STRING JSON dentro do json, por isso
+  # o `#>> '{}'` antes de ler a chave (o mesmo de Ramon::PerfilIa::Numeros).
+  CONTENT_ATTRS = "(messages.content_attributes #>> '{}')::jsonb".freeze
+
   def respostas_humanas(conversation)
     conversation.messages.outgoing.where(private: false)
-                .where("messages.sender_type = 'User' OR (messages.content_attributes ->> 'external_echo') IS NOT NULL")
-                .where("(messages.content_attributes ->> 'automation_rule_id') IS NULL")
+                .where("messages.sender_type = 'User' OR (#{CONTENT_ATTRS} ->> 'external_echo') IS NOT NULL")
+                .where("(#{CONTENT_ATTRS} ->> 'automation_rule_id') IS NULL")
                 .where("(messages.additional_attributes ->> 'campaign_id') IS NULL")
   end
 

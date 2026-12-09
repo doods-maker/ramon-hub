@@ -355,12 +355,12 @@ RSpec.describe 'Ramon::Fluxos::Passos' do
 
     it 'prazo escalada_caixa: max(60, SLA da caixa + 15), como a escalada do código', :aggregate_failures do
       criada = Time.zone.parse('2026-12-07 13:00:00 UTC') # segunda, 10h em São Paulo
-      conversa.update_columns(created_at: criada) # rubocop:disable Rails/SkipsModelValidations
+      longa = create(:conversation, account: account, inbox: create(:inbox, account: account, first_response_sla_minutes: 90))
+      [conversa, longa].each { |c| c.update_columns(created_at: criada) } # rubocop:disable Rails/SkipsModelValidations
       config = { 'desde' => 'conversa', 'prazo' => 'escalada_caixa', 'calendario' => 'expediente' }
-      travel_to(criada + 1.minute) do
+      travel_to(criada + 1.minute) do # uma execução por alvo (índice único): uma conversa por caixa
         expect(Ramon::Fluxos::Passos::Logica.esperar(config, ctx(alvo: conversa.reload))).to include(esperar_ate: criada + 60.minutes)
-        conversa.inbox.update!(first_response_sla_minutes: 90)
-        expect(Ramon::Fluxos::Passos::Logica.esperar(config, ctx(alvo: conversa.reload))).to include(esperar_ate: criada + 105.minutes)
+        expect(Ramon::Fluxos::Passos::Logica.esperar(config, ctx(alvo: longa.reload))).to include(esperar_ate: criada + 105.minutes)
       end
     end
 
