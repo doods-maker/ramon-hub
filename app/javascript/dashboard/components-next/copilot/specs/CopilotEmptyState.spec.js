@@ -4,6 +4,11 @@ import CopilotEmptyState from '../CopilotEmptyState.vue';
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { accountId: 2 } }),
 }));
+const papel = vi.hoisted(() => ({ admin: true }));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { computed } = await import('vue');
+  return { useAdmin: () => ({ isAdmin: computed(() => papel.admin) }) };
+});
 
 const montar = props =>
   mount(CopilotEmptyState, {
@@ -51,5 +56,26 @@ describe('atalhos do painel do Copiloto', () => {
       'High priority conversations',
       'List contacts',
     ]);
+  });
+});
+
+// Criar assistente é tela de admin (IA-03): quem não é admin não ganha link para ela.
+describe('sem assistente', () => {
+  afterEach(() => {
+    papel.admin = true;
+  });
+
+  it('admin vê o link para criar', () => {
+    const wrapper = montar({ hasAssistants: false });
+    expect(wrapper.find('router-link-stub').exists()).toBe(true);
+  });
+
+  it('quem não é admin lê que precisa pedir a um administrador, sem link', () => {
+    papel.admin = false;
+    const wrapper = montar({ hasAssistants: false });
+    expect(wrapper.find('router-link-stub').exists()).toBe(false);
+    expect(wrapper.text()).toContain(
+      'Ask an administrator to create the assistant'
+    );
   });
 });

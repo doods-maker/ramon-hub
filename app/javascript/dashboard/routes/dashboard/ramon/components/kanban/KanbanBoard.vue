@@ -38,7 +38,7 @@ import {
   temFiltro,
 } from '../../helpers/quadroFunil';
 import { leadsToCsv } from '../../helpers/leadsCsv';
-import { mensagemErro } from '../../helpers/erro';
+import { erroAoSalvarLead, mensagemErro } from '../../helpers/erro';
 import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
 import { provideRelogio } from '../../composables/useRelogio';
 import KanbanColumn from './KanbanColumn.vue';
@@ -189,7 +189,7 @@ const salvarDireto = async () => {
   try {
     await store.dispatch('leads/move', { id, leadStageId, position });
   } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+    useAlert(erroAoSalvarLead(e, t));
     boardVersion.value += 1; // devolve o card à origem
     return false;
   }
@@ -232,7 +232,7 @@ const salvar = async ({ ids, destino, extra }) => {
       )
     );
   } catch (e) {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+    useAlert(erroAoSalvarLead(e, t));
     return false;
   }
   if (filaAberta.value) loadFila(); // eslint-disable-line no-use-before-define

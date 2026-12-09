@@ -619,6 +619,7 @@
       "CANCEL": "Cancelar",
       "SAVE": "Salvar",
       "SAVE_ERROR": "Não foi possível salvar — tente de novo",
+      "OUTRO_VENDEDOR": "Este lead é de outro vendedor",
       "STAGE_MERGE_QUEUED": "Etapa removida — os leads estão sendo movidos em segundo plano",
       "DRAWER_LOAD_ERROR": "Não foi possível carregar os detalhes do lead — checklists podem estar desatualizados",
       "LOST": {
@@ -863,11 +864,16 @@
         "SELECTED": "{count} selecionado(s)",
         "MOVE": "Mover etapa ▾",
         "ASSIGN": "Atribuir SDR ▾",
+        "ASSIGN_CLOSER": "Atribuir Closer ▾",
         "FOLLOW_UP": "Agendar follow-up",
         "FOLLOW_UP_CONFIRM": "Agendar",
         "CLEAR": "Limpar",
         "ESC_HINT": "Esc cancela",
         "QUEUED": "Lote na fila — os cards atualizam em instantes",
+        "PARCIAL_MOVIDOS": "{aceitos} movidos · {ignorados} de outro vendedor",
+        "PARCIAL_ATUALIZADOS": "{aceitos} na fila · {ignorados} de outro vendedor",
+        "FOLLOW_UP_DATE": "Data do follow-up",
+        "FOLLOW_UP_TITLE": "Título (opcional)",
         "ERROR": "Não foi possível executar o lote — tente de novo",
         "WON_TITLE": "Marcar {count} lead(s) como ganho?",
         "WON_MESSAGE": "Marcar como ganho dispara, para cada lead, a passagem pro jurídico, o fechamento no AdvBox, o rascunho de NPS e a exportação pro Drive. Cada lead mantém o próprio valor.",
@@ -3672,6 +3678,10 @@
     }
   },
   "CAPTAIN_RAMON": {
+    "SEM_ASSISTENTE": {
+      "TITULO": "Ainda não há assistente",
+      "TEXTO": "Peça a um administrador para criar o assistente."
+    },
     "LOADING": "Carregando...",
     "LOAD_ERROR": "Não consegui carregar agora.",
     "RETRY": "Tentar de novo",

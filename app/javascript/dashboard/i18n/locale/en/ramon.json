@@ -628,6 +628,7 @@
       "CANCEL": "Cancel",
       "SAVE": "Save",
       "SAVE_ERROR": "Could not save — try again",
+      "OUTRO_VENDEDOR": "This lead belongs to another salesperson",
       "STAGE_MERGE_QUEUED": "Stage removed — leads are being moved in the background",
       "DRAWER_LOAD_ERROR": "Could not load lead details — checklists may be stale",
       "LOST": {
@@ -872,11 +873,16 @@
         "SELECTED": "{count} selected",
         "MOVE": "Move stage ▾",
         "ASSIGN": "Assign SDR ▾",
+        "ASSIGN_CLOSER": "Assign Closer ▾",
         "FOLLOW_UP": "Schedule follow-up",
         "FOLLOW_UP_CONFIRM": "Schedule",
         "CLEAR": "Clear",
         "ESC_HINT": "Esc cancels",
         "QUEUED": "Batch queued — cards will refresh shortly",
+        "PARCIAL_MOVIDOS": "{aceitos} moved · {ignorados} belong to another salesperson",
+        "PARCIAL_ATUALIZADOS": "{aceitos} queued · {ignorados} belong to another salesperson",
+        "FOLLOW_UP_DATE": "Follow-up date",
+        "FOLLOW_UP_TITLE": "Title (optional)",
         "ERROR": "Couldn't run the batch — try again",
         "WON_TITLE": "Mark {count} lead(s) as won?",
         "WON_MESSAGE": "Marking as won hands each case over to the legal team, closes it in AdvBox, drafts the NPS message and exports it to Drive. Each lead keeps its own value.",
@@ -3682,6 +3688,10 @@
     }
   },
   "CAPTAIN_RAMON": {
+    "SEM_ASSISTENTE": {
+      "TITULO": "No assistant yet",
+      "TEXTO": "Ask an administrator to create the assistant."
+    },
     "LOADING": "Loading...",
     "LOAD_ERROR": "Could not load right now.",
     "RETRY": "Try again",

@@ -1,11 +1,11 @@
-# Ações em lote do Funil (mover etapa / atribuir SDR / follow-up / triagem IA).
+# Ações em lote do Funil (mover etapa / atribuir SDR ou Closer / follow-up / triagem IA).
 # Roda em job pelo mesmo motivo do StageMergeJob: mover dezenas de leads no
 # request travaria o Puma. O board se atualiza pelos broadcasts lead.updated
 # que cada update!/lead_task já dispara — sem trabalho extra aqui.
 class Ramon::LeadBulkActionJob < ApplicationJob
   queue_as :low
 
-  FIELD_KEYS = %w[lead_stage_id sdr_id lost_reason].freeze
+  FIELD_KEYS = %w[lead_stage_id sdr_id closer_id lost_reason].freeze
 
   def perform(account_id, user_id, params)
     account = Account.find(account_id)

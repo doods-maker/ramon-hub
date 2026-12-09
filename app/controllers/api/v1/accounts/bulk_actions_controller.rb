@@ -11,8 +11,7 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
       enqueue_contact_job
       head :ok
     when 'Lead'
-      enqueue_lead_job
-      head :ok
+      render json: enqueue_lead_job
     else
       render json: { success: false }, status: :unprocessable_entity
     end
@@ -40,19 +39,22 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
     )
   end
 
+  # Só os leads que a pessoa pode alterar (LeadPolicy); a resposta conta os que ficaram de fora (FU-06: lead de outro vendedor).
+  # .to_h: hash simples serializa no ActiveJob sem depender de Parameters.
   def enqueue_lead_job
-    # .to_h: hash simples serializa no ActiveJob sem depender de Parameters. Só os leads que a pessoa pode alterar (LeadPolicy).
-    ids = policy_scope(@current_account.leads).where(id: lead_params[:ids]).select { |lead| policy(lead).update? }.map(&:id)
+    pedidos = Array(lead_params[:ids]).uniq
+    ids = policy_scope(@current_account.leads).where(id: pedidos).select { |lead| policy(lead).update? }.map(&:id)
     Ramon::LeadBulkActionJob.perform_later(@current_account.id, current_user.id, lead_params.to_h.merge('ids' => ids))
+    { aceitos: ids.size, ignorados: pedidos.size - ids.size }
   end
 
   def lead_params
-    # Papéis (playbook §13): só o gestor troca o SDR, inclusive em lote.
-    sdr_field = Current.account_user&.administrator? ? [:sdr_id] : []
+    # Papéis (playbook §13): só o gestor troca o SDR e o Closer, inclusive em lote (FU-19).
+    papeis = Current.account_user&.administrator? ? %i[sdr_id closer_id] : []
     params.permit(
       :triage,
       ids: [],
-      fields: [:lead_stage_id, :lost_reason, *sdr_field],
+      fields: [:lead_stage_id, :lost_reason, *papeis],
       task: [:due_at, :title]
     )
   end

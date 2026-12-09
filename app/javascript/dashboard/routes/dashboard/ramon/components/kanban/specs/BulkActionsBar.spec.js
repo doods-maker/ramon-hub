@@ -4,12 +4,15 @@ import LostReasonModal from '../LostReasonModal.vue';
 import ConfirmModal from '../../ConfirmModal.vue';
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key }),
+  useI18n: () => ({
+    t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key),
+  }),
 }));
 
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
 }));
+import { useAlert } from 'dashboard/composables';
 vi.mock('dashboard/api/leads', () => ({
   default: { createNote: vi.fn(() => Promise.resolve({})) },
 }));
@@ -185,7 +188,7 @@ describe('BulkActionsBar', () => {
     expect(LeadsAPI.createNote).toHaveBeenCalledTimes(1);
     expect(LeadsAPI.createNote).toHaveBeenCalledWith(
       10,
-      'RAMON.FUNIL.WON.NOTA_PULA_DOCUMENTOS'
+      expect.stringContaining('RAMON.FUNIL.WON.NOTA_PULA_DOCUMENTOS')
     );
   });
 
@@ -284,5 +287,65 @@ describe('BulkActionsBar', () => {
     mountBar();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(dispatch).toHaveBeenCalledWith('leads/clearSelection');
+  });
+
+  // FU-19: redistribuir entre Closers (férias, sobrecarga) sem ir lead por lead.
+  it('atribuir Closer dispara bulkAction com closer_id', async () => {
+    const wrapper = mountBar();
+    await wrapper.find('[data-testid="bulk-assign-closer"]').trigger('click');
+    await wrapper.find('[data-testid="bulk-closer-option"]').trigger('click');
+    expect(dispatch).toHaveBeenCalledWith('leads/bulkAction', {
+      fields: { closer_id: 3 },
+    });
+  });
+
+  it('quem não é gestor não vê Atribuir SDR nem Atribuir Closer', () => {
+    stubStore.getters.getCurrentRole = 'agent';
+    const wrapper = mountBar();
+    stubStore.getters.getCurrentRole = 'administrator';
+    expect(wrapper.find('[data-testid="bulk-assign-sdr"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="bulk-assign-closer"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('follow-up em lote leva o título digitado; vazio fica o padrão', async () => {
+    const wrapper = mountBar();
+    const agendar = async titulo => {
+      await wrapper.find('[data-testid="bulk-follow-up"]').trigger('click');
+      await wrapper
+        .find('[data-testid="bulk-task-date"]')
+        .setValue('2026-08-01T09:00');
+      await wrapper.find('[data-testid="bulk-task-title"]').setValue(titulo);
+      await wrapper.find('[data-testid="bulk-task-confirm"]').trigger('click');
+      return dispatch.mock.calls.at(-1)[1].task.title;
+    };
+    expect(await agendar('Cobrar documentos')).toBe('Cobrar documentos');
+    expect(await agendar('  ')).toBe('RAMON.KANBAN.BELL.DEFAULT_TITLE');
+  });
+
+  // FU-06: o lote conta quem ficou de fora em vez de ignorar calado.
+  it('lote com leads de outro vendedor diz quantos moveu e quantos ficaram', async () => {
+    useAlert.mockClear();
+    dispatch.mockResolvedValueOnce({ aceitos: 7, ignorados: 3 });
+    const wrapper = mountBar();
+    await wrapper.find('[data-testid="bulk-move-stage"]').trigger('click');
+    await wrapper.find('[data-testid="bulk-stage-option"]').trigger('click');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith(
+      'RAMON.KANBAN.BULK.PARCIAL_MOVIDOS {"aceitos":7,"ignorados":3}'
+    );
+  });
+
+  it('lote sem ninguém de fora segue com "Lote na fila"', async () => {
+    useAlert.mockClear();
+    dispatch.mockResolvedValueOnce({ aceitos: 2, ignorados: 0 });
+    const wrapper = mountBar();
+    await wrapper.find('[data-testid="bulk-move-stage"]').trigger('click');
+    await wrapper.find('[data-testid="bulk-stage-option"]').trigger('click');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith('RAMON.KANBAN.BULK.QUEUED');
   });
 });

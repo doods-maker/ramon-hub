@@ -3,7 +3,8 @@
 // Aba: `name` = rota de destino; `names` = rotas que acendem (deep-links
 // contextuais acendem a aba-mãe). `adminOnly` espelha o guard da rota; `soPainel`
 // só aparece para quem o backend liberou no painel dos agentes. `soJuridico`:
-// agente do time `advogados` também vê (só leitura), mesmo sendo aba de admin.
+// agente do time `advogados` também vê, mesmo sendo aba de admin (o backend
+// decide o que ele pode: só leitura no Marketing, tudo em Protocolos).
 // `assistente`: rota com :assistantId (Captain). `query`: a aba só acende quando
 // a query bate (ex.: Registro com tipo=ia = "Mudanças da IA").
 const aba = (name, label, extra = {}) => ({
@@ -63,10 +64,16 @@ const SECOES = [
           aba('ramon_calculos', 'CALCULOS', {
             acende: ['ramon_calculos_lead'],
           }),
+          // CL-11: SDR/Closer não veem (401 e lista sempre vazia para eles).
           aba('ramon_protocolos', 'PROTOCOLOS', {
             acende: ['ramon_protocolo'],
+            adminOnly: true,
+            soJuridico: true,
           }),
-          aba('ramon_validacao_apto', 'VALIDACAO_APTO'),
+          aba('ramon_validacao_apto', 'VALIDACAO_APTO', {
+            adminOnly: true,
+            soJuridico: true,
+          }),
         ],
       },
     ],
@@ -203,19 +210,28 @@ const SECOES = [
         key: 'ia_assistentes',
         label: 'RAMON.NAV.IA_ASSISTENTES',
         icon: 'i-lucide-bot-message-square',
+        // IA-03 (decisão 7a): configuração só do admin, como as rotas.
         abas: [
-          aba('captain_assistants_create_index', 'IA_ASSISTENTES'),
+          aba('captain_assistants_create_index', 'IA_ASSISTENTES', {
+            adminOnly: true,
+          }),
           doAssistente('captain_assistants_settings_index', 'IA_REGRAS', {
+            adminOnly: true,
             acende: [
               'captain_assistants_guidelines_index',
               'captain_assistants_guardrails_index',
             ],
           }),
-          doAssistente('captain_assistants_scenarios_index', 'IA_SKILLS'),
+          doAssistente('captain_assistants_scenarios_index', 'IA_SKILLS', {
+            adminOnly: true,
+          }),
           aba('captain_ferramentas_index', 'IA_ACOES', {
+            adminOnly: true,
             acende: ['captain_tools_index'],
           }),
-          doAssistente('captain_assistants_inboxes_index', 'IA_CAIXAS'),
+          doAssistente('captain_assistants_inboxes_index', 'IA_CAIXAS', {
+            adminOnly: true,
+          }),
         ],
       },
       {

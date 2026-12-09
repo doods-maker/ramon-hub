@@ -23,14 +23,18 @@ const meta = {
   installationTypes: [INSTALLATION_TYPES.CLOUD, INSTALLATION_TYPES.ENTERPRISE],
 };
 
+// ramon: telas de configuração da IA (Assistentes, Regras, Skills, Ações, Caixas)
+// só para administrador: o servidor só grava para ele (assistant/scenario/
+// custom_tool_policy) e o link digitado barra igual ao menu (IA-03, decisão 7a, 09/12/2026).
+// metaCustomTools e metaV2 só servem a essas telas.
 const metaCustomTools = {
-  permissions: ['administrator', 'agent'],
+  permissions: ['administrator'],
   featureFlag: FEATURE_FLAGS.CAPTAIN_CUSTOM_TOOLS,
   installationTypes: [INSTALLATION_TYPES.CLOUD, INSTALLATION_TYPES.ENTERPRISE],
 };
 
 const metaV2 = {
-  permissions: ['administrator', 'agent'],
+  permissions: ['administrator'],
   featureFlag: FEATURE_FLAGS.CAPTAIN_V2,
   installationTypes: [INSTALLATION_TYPES.CLOUD, INSTALLATION_TYPES.ENTERPRISE],
 };
@@ -80,7 +84,7 @@ const assistantRoutes = [
     path: frontendURL('accounts/:accountId/captain/:assistantId/inboxes'),
     component: AssistantInboxesIndex,
     name: 'captain_assistants_inboxes_index',
-    meta,
+    meta: metaAdmin,
   },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/faqs/pending'),
@@ -92,7 +96,7 @@ const assistantRoutes = [
     path: frontendURL('accounts/:accountId/captain/:assistantId/settings'),
     component: AssistantSettingsIndex,
     name: 'captain_assistants_settings_index',
-    meta,
+    meta: metaAdmin,
   },
   // Settings sub-pages (guardrails and guidelines)
   {
@@ -116,7 +120,7 @@ const assistantRoutes = [
     component: AssistantEmptyStateIndex,
     name: 'captain_assistants_create_index',
     meta: {
-      permissions: ['administrator', 'agent'],
+      permissions: ['administrator'],
       installationTypes: [
         INSTALLATION_TYPES.CLOUD,
         INSTALLATION_TYPES.ENTERPRISE,
@@ -129,7 +133,7 @@ const assistantRoutes = [
     path: frontendURL('accounts/:accountId/captain/ferramentas'),
     component: () => import('./pages/Ferramentas.vue'),
     name: 'captain_ferramentas_index',
-    meta,
+    meta: metaAdmin,
   },
   {
     path: frontendURL('accounts/:accountId/captain/execucoes'),

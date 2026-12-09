@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { tipoDaTroca, proximaEtapa } from '../helpers/stage';
+import { erroAoSalvarLead } from '../helpers/erro';
 import { usePulaDocumentos } from './usePulaDocumentos';
 
 // Grava um campo (ou vários) de um lead: leads/update; no erro avisa e devolve false.
@@ -22,7 +23,7 @@ export const useSalvarCampoLead = lead => {
       await store.dispatch('leads/update', { id: lead().id, ...payload });
       return true;
     } catch (e) {
-      useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+      useAlert(erroAoSalvarLead(e, t));
       return false;
     }
   };

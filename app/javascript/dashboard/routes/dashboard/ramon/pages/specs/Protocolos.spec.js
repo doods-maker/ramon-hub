@@ -4,6 +4,7 @@ import RamonPeticoesAPI from 'dashboard/api/ramonPeticoes';
 import Protocolos from '../Protocolos.vue';
 
 const rota = { params: {}, query: {} };
+const papel = vi.hoisted(() => ({ admin: null, juridico: null }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('vue-router', () => ({
   useRoute: () => rota,
@@ -13,7 +14,10 @@ vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(1),
 }));
 vi.mock('dashboard/composables/useAdmin', () => ({
-  useAdmin: () => ({ isAdmin: ref(true) }),
+  useAdmin: () => ({ isAdmin: papel.admin }),
+}));
+vi.mock('../../composables/useJuridico', () => ({
+  useJuridico: () => papel.juridico,
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/components-next/button/ConfirmButton.vue', () => ({
@@ -65,6 +69,9 @@ const lista = payload =>
 describe('Protocolos.vue', () => {
   beforeEach(() => {
     rota.params = { peticaoId: 7 };
+    rota.query = {};
+    papel.admin = ref(true);
+    papel.juridico = ref(false);
     lista([]);
   });
 
@@ -99,5 +106,69 @@ describe('Protocolos.vue', () => {
     const linhas = w.findAll('[data-testid="protocolos-linha"]');
     expect(linhas[0].find('td').text()).toBe('RAMON.PETICOES.INICIAL');
     expect(linhas[1].find('td').text()).toBe('—');
+  });
+
+  // Decisão 5a (HJ-06): o aviso de "pasta pronta" leva a advogada à conferência.
+  it('advogada (não admin) que vem do sino cai na conferência com as pastas, mesmo com os times chegando depois', async () => {
+    rota.params = {};
+    rota.query = { status: 'conferencia' };
+    papel.admin = ref(false);
+    RamonPeticoesAPI.pastasProntas.mockResolvedValue({
+      data: { pastas: [{ id: 3, drive_pasta_id: 'p3', titulo: 'Pasta X' }] },
+    });
+    const w = await montar();
+    papel.juridico.value = true;
+    await flushPromises();
+    expect(RamonPeticoesAPI.get).toHaveBeenLastCalledWith({
+      status: 'conferencia',
+    });
+    expect(RamonPeticoesAPI.pastasProntas).toHaveBeenCalled();
+    expect(w.text()).toContain('Pasta X');
+  });
+
+  it('agente fora do jurídico não vê a conferência', async () => {
+    rota.params = {};
+    rota.query = { status: 'conferencia' };
+    papel.admin = ref(false);
+    RamonPeticoesAPI.pastasProntas.mockClear();
+    await montar();
+    expect(RamonPeticoesAPI.get).toHaveBeenLastCalledWith({
+      status: 'rascunho',
+    });
+    expect(RamonPeticoesAPI.pastasProntas).not.toHaveBeenCalled();
+  });
+
+  it('resposta velha dos rascunhos não sobrescreve a da conferência', async () => {
+    rota.params = {};
+    rota.query = { status: 'conferencia' };
+    papel.admin = ref(false);
+    RamonPeticoesAPI.pastasProntas.mockResolvedValue({ data: { pastas: [] } });
+    let soltarRascunhos;
+    RamonPeticoesAPI.get
+      .mockReturnValueOnce(
+        new Promise(r => {
+          soltarRascunhos = r;
+        })
+      )
+      .mockResolvedValueOnce({
+        data: {
+          payload: [{ ...base, id: 2, numero_processo: 'DA-CONFERENCIA' }],
+          tribunais: [],
+          tipos: [],
+        },
+      });
+    const w = await montar();
+    papel.juridico.value = true;
+    await flushPromises();
+    soltarRascunhos({
+      data: {
+        payload: [{ ...base, id: 1, numero_processo: 'DOS-RASCUNHOS' }],
+        tribunais: [],
+        tipos: [],
+      },
+    });
+    await flushPromises();
+    expect(w.text()).toContain('DA-CONFERENCIA');
+    expect(w.text()).not.toContain('DOS-RASCUNHOS');
   });
 });
