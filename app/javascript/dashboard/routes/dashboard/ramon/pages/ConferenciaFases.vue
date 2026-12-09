@@ -9,6 +9,7 @@ import RamonConferenciaFasesAPI from 'dashboard/api/ramonConferenciaFases';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
 import ConferenciaCard from '../components/conferencia/ConferenciaCard.vue';
 import {
   AVISO,
@@ -239,17 +240,11 @@ onMounted(carregar);
       </div>
 
       <span v-if="loading" class="h-64 !rounded-xl" :class="ESQUELETO" />
-      <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
-        <p class="m-0 text-n-ruby-11">
-          {{ t('RAMON.CONFERENCIA.LOAD_ERROR') }}
-        </p>
-        <Button
-          link
-          xs
-          :label="t('RAMON.CONFERENCIA.RETRY')"
-          @click="carregar"
-        />
-      </div>
+      <AvisoFalha
+        v-else-if="error"
+        :frase="t('RAMON.CONFERENCIA.LOAD_ERROR')"
+        @tentar="carregar"
+      />
       <p
         v-else-if="!linhas.length"
         data-testid="conferencia-vazio"

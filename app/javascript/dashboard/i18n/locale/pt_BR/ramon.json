@@ -3019,7 +3019,6 @@
       "NAO_MONTADA": "A conferência ainda não foi montada. Ela é refeita toda noite a partir do ADVBOX; a primeira carga completa leva algumas noites.",
       "NENHUM": "Nenhum processo neste filtro.",
       "LOAD_ERROR": "Não foi possível carregar a conferência.",
-      "RETRY": "Tentar de novo",
       "PAGINACAO": "página {pagina} de {paginas}",
       "ANTERIOR": "Anterior",
       "PROXIMA": "Próxima"

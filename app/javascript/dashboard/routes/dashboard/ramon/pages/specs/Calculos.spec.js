@@ -47,6 +47,10 @@ vi.mock('dashboard/api/calculos', () => ({
     vincular: vi.fn(),
   },
 }));
+const abrirLeadNoFunil = vi.fn();
+vi.mock('../../composables/useAbrirNoFunil', () => ({
+  useAbrirNoFunil: () => ({ abrirLead: abrirLeadNoFunil }),
+}));
 // LeadSimulador tem specs próprios — aqui só confirmamos que recebeu o lead certo.
 vi.mock('../../components/conversation/LeadSimulador.vue', () => ({
   default: {
@@ -1125,11 +1129,13 @@ describe('Calculos.vue', () => {
       );
     });
 
-    it('sem conversa, não oferece "Voltar ao lead"', async () => {
+    it('sem conversa (caso do AdvBox), "Voltar ao lead" abre o painel do lead no Funil', async () => {
+      abrirLeadNoFunil.mockClear();
       const wrapper = await abrirLead({ id: 42, name: 'L' });
-      expect(
-        wrapper.find('[data-testid="calculos-voltar-lead"]').exists()
-      ).toBe(false);
+      await wrapper
+        .find('[data-testid="calculos-voltar-lead-funil"]')
+        .trigger('click');
+      expect(abrirLeadNoFunil).toHaveBeenCalledWith(42);
     });
 
     it('tem Dossiê e Linha da Vida, e o cálculo rápido diz que larga o cliente', async () => {

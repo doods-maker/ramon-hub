@@ -3019,7 +3019,6 @@
       "NAO_MONTADA": "The review has not been built yet. It is rebuilt every night from ADVBOX; the first full load takes a few nights.",
       "NENHUM": "No cases in this filter.",
       "LOAD_ERROR": "Could not load the review.",
-      "RETRY": "Try again",
       "PAGINACAO": "page {pagina} of {paginas}",
       "ANTERIOR": "Previous",
       "PROXIMA": "Next"

@@ -12,6 +12,7 @@ import ConfirmModal from '../components/ConfirmModal.vue';
 import VincularCalculo from '../components/VincularCalculo.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import CalculosDoCliente from '../components/CalculosDoCliente.vue';
+import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import {
   calculoTipoKey,
   quandoCalculo,
@@ -201,6 +202,10 @@ const apagarCalculo = async item => {
 // Cálculo novo no simulador: "Cálculos deste cliente" recarrega (a lista fica na tela).
 const calculosDoCliente = ref(null);
 const aoCalcular = () => calculosDoCliente.value?.recarregar();
+
+// Lead sem conversa (ex.: caso criado pelo AdvBox): volta ao painel dele no Funil.
+// ponytail: botão sem href; o Funil não tem rota com o lead selecionado.
+const { abrirLead } = useAbrirNoFunil();
 
 const fetchLead = async () => {
   const vale = pedidoLead.novo();
@@ -413,6 +418,17 @@ const metaDe = item => {
             <span class="i-lucide-arrow-left size-3.5" />
             {{ $t('RAMON.CALCULOS.VOLTAR_LEAD') }}
           </router-link>
+          <button
+            v-else
+            type="button"
+            data-testid="calculos-voltar-lead-funil"
+            class="inline-flex items-center gap-1"
+            :class="LINK"
+            @click="abrirLead(lead.id)"
+          >
+            <span class="i-lucide-arrow-left size-3.5" />
+            {{ $t('RAMON.CALCULOS.VOLTAR_LEAD') }}
+          </button>
           <router-link
             data-testid="calculos-dossie"
             class="inline-flex items-center gap-1"
