@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui.js';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import Icon from '../icon/Icon.vue';
 
 const props = defineProps({
@@ -15,6 +16,8 @@ const props = defineProps({
 const emit = defineEmits(['useSuggestion']);
 const { t } = useI18n();
 const route = useRoute();
+// Criar assistente é tela de admin (IA-03): os outros leem a quem pedir.
+const { isAdmin } = useAdmin();
 
 const routePromptMap = {
   conversations: [
@@ -99,6 +102,7 @@ const handleSuggestion = opt => {
         {{ $t('CAPTAIN.ASSISTANTS.NO_ASSISTANTS_AVAILABLE') }}
       </p>
       <router-link
+        v-if="isAdmin"
         :to="{
           name: 'captain_assistants_create_index',
           params: {
@@ -109,6 +113,9 @@ const handleSuggestion = opt => {
       >
         {{ $t('CAPTAIN.ASSISTANTS.ADD_NEW') }}
       </router-link>
+      <p v-else class="text-sm text-n-slate-11 leading-6">
+        {{ $t('CAPTAIN_RAMON.SEM_ASSISTENTE.TEXTO') }}
+      </p>
     </div>
     <div v-else class="w-full space-y-2">
       <span class="text-xs text-n-slate-10 block">

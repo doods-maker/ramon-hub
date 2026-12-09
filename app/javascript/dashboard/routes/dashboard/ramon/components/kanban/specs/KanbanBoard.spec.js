@@ -1030,7 +1030,12 @@ describe('KanbanBoard.vue', () => {
     // FU-06: a LeadPolicy barra o lead de outro vendedor (401); "tente de novo" não resolve.
     it('lead de outro vendedor: avisa de quem é, não "tente de novo"', async () => {
       const wrapper = mountBoard();
-      dispatch.mockRejectedValueOnce({ response: { status: 401, data: {} } });
+      dispatch.mockRejectedValueOnce({
+        response: {
+          status: 401,
+          data: { error: 'You are not authorized to do this action' },
+        },
+      });
       wrapper
         .findComponent(KanbanColumn)
         .vm.$emit('move', { id: 10, leadStageId: 2, newIndex: 3 });

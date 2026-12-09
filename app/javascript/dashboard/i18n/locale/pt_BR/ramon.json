@@ -3677,6 +3677,10 @@
     }
   },
   "CAPTAIN_RAMON": {
+    "SEM_ASSISTENTE": {
+      "TITULO": "Ainda não há assistente",
+      "TEXTO": "Peça a um administrador para criar o assistente."
+    },
     "LOADING": "Carregando...",
     "LOAD_ERROR": "Não consegui carregar agora.",
     "RETRY": "Tentar de novo",

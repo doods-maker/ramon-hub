@@ -137,4 +137,38 @@ describe('Protocolos.vue', () => {
     });
     expect(RamonPeticoesAPI.pastasProntas).not.toHaveBeenCalled();
   });
+
+  it('resposta velha dos rascunhos não sobrescreve a da conferência', async () => {
+    rota.params = {};
+    rota.query = { status: 'conferencia' };
+    papel.admin = ref(false);
+    RamonPeticoesAPI.pastasProntas.mockResolvedValue({ data: { pastas: [] } });
+    let soltarRascunhos;
+    RamonPeticoesAPI.get
+      .mockReturnValueOnce(
+        new Promise(r => {
+          soltarRascunhos = r;
+        })
+      )
+      .mockResolvedValueOnce({
+        data: {
+          payload: [{ ...base, id: 2, numero_processo: 'DA-CONFERENCIA' }],
+          tribunais: [],
+          tipos: [],
+        },
+      });
+    const w = await montar();
+    papel.juridico.value = true;
+    await flushPromises();
+    soltarRascunhos({
+      data: {
+        payload: [{ ...base, id: 1, numero_processo: 'DOS-RASCUNHOS' }],
+        tribunais: [],
+        tipos: [],
+      },
+    });
+    await flushPromises();
+    expect(w.text()).toContain('DA-CONFERENCIA');
+    expect(w.text()).not.toContain('DOS-RASCUNHOS');
+  });
 });

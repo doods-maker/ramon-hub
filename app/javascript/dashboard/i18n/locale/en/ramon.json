@@ -3687,6 +3687,10 @@
     }
   },
   "CAPTAIN_RAMON": {
+    "SEM_ASSISTENTE": {
+      "TITULO": "No assistant yet",
+      "TEXTO": "Ask an administrator to create the assistant."
+    },
     "LOADING": "Loading...",
     "LOAD_ERROR": "Could not load right now.",
     "RETRY": "Try again",

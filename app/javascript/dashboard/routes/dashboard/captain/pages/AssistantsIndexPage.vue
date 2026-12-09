@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { useStore } from 'vuex';
 import { useRoute, useRouter } from 'vue-router';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
 
 import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -18,6 +20,9 @@ const assistants = computed(
 );
 
 const daFaq = ref(null);
+// Criar assistente é tela de admin (IA-03): o agente sem assistente fica num vazio.
+const { isAdmin } = useAdmin();
+const semAssistente = ref(false);
 
 const isAssistantPresent = assistantId => {
   return !!assistants.value.find(a => a.id === Number(assistantId));
@@ -69,6 +74,10 @@ const routeToLastActiveAssistant = () => {
   const params = generateRouterParams();
 
   // No assistants found, redirect to create page
+  if (!params && !isAdmin.value) {
+    semAssistente.value = true;
+    return undefined;
+  }
   if (!params) {
     return routeToView('captain_assistants_create_index', {
       accountId: route.params.accountId,
@@ -101,6 +110,12 @@ onMounted(() => performRouting());
   <div
     class="flex items-center justify-center w-full bg-n-surface-1 text-n-slate-11"
   >
-    <Spinner />
+    <EstadoVazio
+      v-if="semAssistente"
+      icone="i-lucide-bot"
+      :titulo="$t('CAPTAIN_RAMON.SEM_ASSISTENTE.TITULO')"
+      :texto="$t('CAPTAIN_RAMON.SEM_ASSISTENTE.TEXTO')"
+    />
+    <Spinner v-else />
   </div>
 </template>

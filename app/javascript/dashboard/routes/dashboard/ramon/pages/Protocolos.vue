@@ -69,15 +69,26 @@ const falhaCarga = e => {
       : 'RAMON.PETICOES.LOAD_ERROR';
 };
 
+// Trocar de filtro com uma busca no ar: só a resposta do último pedido vale.
+let pedido = 0;
 const carregarLista = async () => {
-  const { data } = await RamonPeticoesAPI.get({ status: status.value });
-  lista.value = data.payload;
-  tribunais.value = data.tribunais;
-  tipos.value = data.tipos;
-  pastas.value =
-    pastaLiberada.value && status.value === 'conferencia'
-      ? (await RamonPeticoesAPI.pastasProntas()).data.pastas
-      : [];
+  pedido += 1;
+  const meu = pedido;
+  const filtro = status.value;
+  try {
+    const { data } = await RamonPeticoesAPI.get({ status: filtro });
+    const prontas =
+      pastaLiberada.value && filtro === 'conferencia'
+        ? (await RamonPeticoesAPI.pastasProntas()).data.pastas
+        : [];
+    if (meu !== pedido) return;
+    lista.value = data.payload;
+    tribunais.value = data.tribunais;
+    tipos.value = data.tipos;
+    pastas.value = prontas;
+  } catch (e) {
+    if (meu === pedido) throw e;
+  }
 };
 
 // A lista também traz tribunais e tipos, que o detalhe usa.
