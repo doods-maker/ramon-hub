@@ -2,7 +2,9 @@
 // Casos de teste da IA: conversas-modelo do assistente com o critério do que é
 // resposta boa. "Rodar todos" depois de cada ajuste — em modo teste, nada é
 // gravado — e o histórico mostra se a IA piorou (ruby) ou melhorou (verde).
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useAcompanhamento } from 'dashboard/routes/dashboard/ramon/composables/useAcompanhamento';
+import { useUltimoPedido } from 'dashboard/routes/dashboard/ramon/composables/useUltimoPedido';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -72,12 +74,15 @@ const disparando = ref(false);
 // IA-18: o acompanhamento perdeu a rede e segue tentando (semContato); ou desistiu (rodadaPerdida = id).
 const semContato = ref(false);
 const rodadaPerdida = ref(null);
-let timer = null;
-let montado = true;
+const relogio = useAcompanhamento({
+  intervalo: POLL_MS,
+  teto: POLL_TENTATIVAS,
+});
+// carregar (outro assistente, Tentar de novo) abre um pedido novo: resposta de rodada do anterior é descartada
+const pedidos = useUltimoPedido();
 
 const pararPolling = () => {
-  clearTimeout(timer);
-  timer = null;
+  relogio.parar();
   semContato.value = false;
   rodadaPerdida.value = null;
 };
@@ -107,43 +112,42 @@ const alternarNoturno = async ligado => {
   }
 };
 
-// `falhas` = null: chamada direta (carregar, rodar), o erro sobe para quem chamou. Número: volta do
-// relógio, que trata o erro aqui. Resposta de um assistente que já saiu da tela é descartada.
-const abrirRodada = async (id, falhas = null) => {
-  clearTimeout(timer);
-  const assistente = assistantId.value;
-  const seguir = n => {
-    if (montado) timer = setTimeout(() => abrirRodada(id, n), POLL_MS);
-  };
+// doRelogio = false: chamada direta (carregar, rodar, histórico), o erro sobe para quem chamou. true: volta do
+// relógio (ou "Tentar de novo"), que trata o erro aqui: falha passageira tenta de novo até o teto (IA-18).
+const abrirRodada = async (id, doRelogio = false) => {
+  if (!doRelogio) relogio.parar();
+  const vale = pedidos.vigente();
+  const volta = () => abrirRodada(id, true);
   try {
-    const { data } = await IaCasosAPI.rodada(assistente, id);
-    if (assistente !== assistantId.value) return;
+    const { data } = await IaCasosAPI.rodada(assistantId.value, id);
+    if (!vale()) return;
     semContato.value = false;
     rodadaPerdida.value = null;
     rodada.value = data;
-    if (rodadaAtiva(data)) seguir(0);
+    if (rodadaAtiva(data)) relogio.seguir(volta);
     else if (rodadaAtiva(rodadas.value.find(item => item.id === id))) {
       // acabou agora: atualiza o placar do histórico
       carregarRodadas();
     }
   } catch (e) {
-    if (falhas === null) throw e;
-    if (assistente !== assistantId.value) return;
+    if (!doRelogio) throw e;
+    if (!vale()) return;
     const status = e?.response?.status;
     const passageira = !status || status >= 500;
-    if (passageira && falhas + 1 < POLL_TENTATIVAS) {
+    if (passageira && relogio.tentarDeNovo(volta)) {
       semContato.value = true;
-      seguir(falhas + 1);
       return;
     }
     // 4xx (ex.: rodada apagada) ou ~1 min sem rede: para e deixa a pessoa tentar
+    relogio.parar();
     semContato.value = false;
     rodadaPerdida.value = id;
   }
 };
-const tentarRodada = () => abrirRodada(rodadaPerdida.value, 0);
+const tentarRodada = () => abrirRodada(rodadaPerdida.value, true);
 
 const carregar = async () => {
+  pedidos.novo();
   pararPolling();
   carregando.value = true;
   erro.value = false;
@@ -169,10 +173,6 @@ const carregarFerramentas = async () => {
   }
 };
 carregarFerramentas();
-onBeforeUnmount(() => {
-  montado = false;
-  pararPolling();
-});
 
 const grupos = computed(() => gruposDe(casos.value));
 const resultados = computed(() => resultadoPorCaso(rodada.value));
