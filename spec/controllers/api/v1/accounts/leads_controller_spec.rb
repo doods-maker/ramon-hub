@@ -475,6 +475,14 @@ RSpec.describe 'Leads API', type: :request do
         expect(busca(q: 'ana').size).to eq(4)
       end
 
+      it 'lead sem nome (achado pelo contato) vai para o fim, não para o topo' do
+        contato = create(:contact, account: account, name: 'Ana Contato')
+        account.leads.create!(name: nil, lead_stage: novo, contact: contato)
+        account.leads.create!(name: 'Mariana Teste', lead_stage: novo)
+        account.leads.create!(name: 'Ana Beatriz', lead_stage: novo)
+        expect(busca(q: 'ana', limit: 20)).to eq(['Ana Beatriz', 'Mariana Teste', nil])
+      end
+
       it 'limit nunca passa de 20' do
         21.times { |i| account.leads.create!(name: "Ana #{i}", lead_stage: novo) }
         expect(busca(q: 'ana', limit: 500).size).to eq(20)

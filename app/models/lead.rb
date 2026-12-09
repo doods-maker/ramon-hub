@@ -50,7 +50,7 @@ class Lead < ApplicationRecord
   def self.por_relevancia(termo, limite)
     return all if limite.blank?
 
-    comeca = sanitize_sql_array(['leads.name ILIKE ? DESC', "#{sanitize_sql_like(termo.to_s)}%"])
+    comeca = sanitize_sql_array(['leads.name ILIKE ? DESC NULLS LAST', "#{sanitize_sql_like(termo.to_s)}%"])
     reorder(Arel.sql(comeca), :name, :id).limit(limite.to_i.clamp(1, 20))
   end
 
