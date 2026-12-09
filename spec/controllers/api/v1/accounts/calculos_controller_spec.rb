@@ -99,6 +99,13 @@ RSpec.describe 'Calculos API', type: :request do
       expect(response).to have_http_status(:unauthorized)
       expect(Lead.rascunho_de!(account, advogada).cnis).to be_nil
     end
+
+    it 'pedir lead_id de um lead que não vê devolve a lista vazia' do
+      cria_calculo
+
+      get "/api/v1/accounts/#{account.id}/calculos", params: { lead_id: lead.id }, headers: advogada.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload']).to eq([])
+    end
   end
 
   describe 'DELETE /calculos/:id' do

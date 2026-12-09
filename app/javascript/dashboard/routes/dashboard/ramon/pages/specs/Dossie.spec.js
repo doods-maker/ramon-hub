@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import Dossie from '../Dossie.vue';
+import LeadApto from '../../components/lead/LeadApto.vue';
 import LeadsAPI from 'dashboard/api/leads';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 
@@ -276,7 +277,12 @@ describe('Dossie.vue', () => {
       apto_pode_validar: true,
       assinatura_conferida: true,
     };
-    dispatch.mockResolvedValueOnce({ ...apto, apto_situacao: 'apto' });
+    dispatch.mockResolvedValueOnce({
+      ...apto,
+      apto_situacao: 'apto',
+      name: 'Lead completo da resposta',
+      custom_attributes: {},
+    });
     const wrapper = await mountDossie({ apto });
 
     const bloco = wrapper.find('[data-testid="ficha-passagem"]');
@@ -288,6 +294,10 @@ describe('Dossie.vue', () => {
       acao: 'validar',
     });
     expect(bloco.text()).toContain('RAMON.APTO.SITUACAO.apto');
+    // o bloco apto mantém o formato do servidor: o lead inteiro da resposta não entra
+    expect(
+      Object.keys(wrapper.findComponent(LeadApto).props('lead')).sort()
+    ).toEqual(Object.keys(apto).sort());
   });
 
   it('sem contrato no jurídico não mostra o bloco do apto', async () => {

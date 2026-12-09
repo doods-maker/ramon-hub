@@ -14,6 +14,7 @@ import {
   CARTAO,
   CARTAO_STATUS,
   CHIP,
+  ESQUELETO,
   FILETE,
   LINHA,
   SECAO,
@@ -124,8 +125,13 @@ const atividades = computed(() =>
 const calculoTipoLabel = tipo => t(calculoTipoKey(tipo));
 
 // Contrato apto (CL-10): validou ou devolveu aqui, a ficha fica com a situação nova.
+// A resposta é o lead inteiro: só os campos do bloco apto mudam (o formato é o do servidor).
 const aoAtualizarApto = lead => {
-  data.value = { ...data.value, apto: lead };
+  const { apto } = data.value;
+  data.value = {
+    ...data.value,
+    apto: Object.fromEntries(Object.keys(apto).map(k => [k, lead[k]])),
+  };
 };
 
 const REUNIAO_STATUS_LABEL = {
@@ -189,13 +195,13 @@ const { abrirLead } = useAbrirNoFunil();
   <div class="flex-1 w-full h-full p-4 sm:p-8 overflow-y-auto bg-n-background">
     <div
       v-if="loading"
-      class="flex flex-col max-w-5xl gap-5 mx-auto animate-pulse motion-reduce:animate-none"
+      class="flex flex-col max-w-5xl gap-5 mx-auto"
       data-testid="dossie-skeleton"
     >
-      <div class="h-40 rounded-xl bg-n-alpha-2" />
+      <span class="h-40 !rounded-xl" :class="ESQUELETO" />
       <div class="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <div class="h-64 rounded-xl bg-n-alpha-2" />
-        <div class="h-64 rounded-xl bg-n-alpha-2" />
+        <span class="h-64 !rounded-xl" :class="ESQUELETO" />
+        <span class="h-64 !rounded-xl" :class="ESQUELETO" />
       </div>
     </div>
     <AvisoFalha

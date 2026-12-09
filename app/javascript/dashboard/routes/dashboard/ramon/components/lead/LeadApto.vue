@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ConfirmModal from '../ConfirmModal.vue';
 import { CAMPO, ROTULO, SECAO, TEXTAREA } from '../../helpers/ui';
 
 const props = defineProps({ lead: { type: Object, required: true } });
@@ -53,6 +54,21 @@ const agir = async (acao, extra = {}) => {
   } finally {
     saving.value = false;
   }
+};
+
+// Sem assinatura conferida (contrato em papel) o apto não volta atrás: confirma
+// antes, com o foco no Cancelar. Com assinatura, um clique.
+const confirmandoSemAssinatura = ref(false);
+const validar = () => {
+  if (props.lead.assinatura_conferida === false) {
+    confirmandoSemAssinatura.value = true;
+    return;
+  }
+  agir('validar');
+};
+const validarSemAssinatura = () => {
+  confirmandoSemAssinatura.value = false;
+  agir('validar');
 };
 
 // o select de designar precisa da equipe (o Dossiê não carrega antes)
@@ -110,7 +126,7 @@ const designar = event => {
         color="blue"
         :disabled="saving"
         :label="$t('RAMON.APTO.VALIDAR')"
-        @click="agir('validar')"
+        @click="validar"
       />
       <Button
         data-testid="apto-devolver"
@@ -168,5 +184,14 @@ const designar = event => {
         </option>
       </select>
     </label>
+    <ConfirmModal
+      v-if="confirmandoSemAssinatura"
+      :title="$t('RAMON.APTO.CONFIRMAR_SEM_ASSINATURA')"
+      :message="$t('RAMON.APTO.CONFIRMAR_SEM_ASSINATURA_MSG')"
+      :confirm-label="$t('RAMON.APTO.VALIDAR_MESMO_ASSIM')"
+      confirm-color="blue"
+      @confirm="validarSemAssinatura"
+      @cancel="confirmandoSemAssinatura = false"
+    />
   </div>
 </template>

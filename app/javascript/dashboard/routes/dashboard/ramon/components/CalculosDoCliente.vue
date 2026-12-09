@@ -2,11 +2,16 @@
 // "Cálculos deste cliente" (CL-02): na tela Cálculos do lead, os cálculos que já rodaram nele, do mais
 // novo para o mais velho. Não depende de "Salvar como valor": todo cálculo fica guardado no servidor.
 // Clicar emite `reabrir` com a linha; quem chama reabre pelo fluxo do Histórico (pergunta do CNIS inclusa).
+// `recarregar()` (exposto): quem chama avisa que entrou cálculo novo; a lista fica na tela, esmaecida.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CalculosAPI from 'dashboard/api/calculos';
 import AvisoFalha from './AvisoFalha.vue';
-import { calculoTipoKey } from '../helpers/calculos';
+import {
+  calculoTipoKey,
+  quandoCalculo,
+  valorCalculo,
+} from '../helpers/calculos';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   CARTAO,
@@ -14,6 +19,7 @@ import {
   FOCO_ANEL,
   LINHA,
   LINK,
+  RECARREGANDO,
   TEXTO_META,
   TEXTO_UI,
   TITULO,
@@ -61,15 +67,7 @@ const visiveis = computed(() =>
   todos.value ? itens.value : itens.value.slice(0, VISIVEIS)
 );
 
-const brl = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-});
-const quando = iso =>
-  new Date(iso).toLocaleString('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  });
+defineExpose({ recarregar: carregar });
 </script>
 
 <template>
@@ -85,7 +83,7 @@ const quando = iso =>
       @tentar="carregar"
     />
     <div
-      v-else-if="carregando"
+      v-else-if="carregando && !itens.length"
       class="flex flex-col gap-2"
       aria-hidden="true"
       data-testid="calculos-do-cliente-esqueleto"
@@ -102,7 +100,10 @@ const quando = iso =>
       {{ t('RAMON.CALCULOS.DO_CLIENTE_VAZIO') }}
     </p>
     <template v-else>
-      <ul class="-mx-2 m-0 flex list-none flex-col p-0">
+      <ul
+        class="-mx-2 m-0 flex list-none flex-col p-0"
+        :class="carregando ? RECARREGANDO : ''"
+      >
         <li v-for="item in visiveis" :key="item.id">
           <button
             type="button"
@@ -117,7 +118,7 @@ const quando = iso =>
               </span>
               <span class="truncate text-n-slate-10" :class="TEXTO_META">
                 <span class="font-mono tabular-nums">{{
-                  quando(item.created_at)
+                  quandoCalculo(item.created_at)
                 }}</span>
                 <template v-if="item.user_name">
                   · {{ t('RAMON.CALCULOS.HIST_POR', { nome: item.user_name }) }}
@@ -129,7 +130,7 @@ const quando = iso =>
               class="shrink-0 font-mono tabular-nums text-n-slate-12"
               :class="TEXTO_UI"
             >
-              {{ `~${brl.format(Number(item.valor))}` }}
+              {{ valorCalculo(item.valor) }}
             </span>
             <span
               class="i-lucide-chevron-right size-4 shrink-0 text-n-slate-10"

@@ -1427,7 +1427,8 @@
       "DETAIL_ERROR": "Could not load this client.",
       "REACTIVATE_TITLE": "Reactivate {nome}'s access?",
       "REACTIVATE_CONFIRM": "Access comes back with a new password — the previous one stops working.",
-      "REACTIVATE_CONFIRM_EMAIL": "Access comes back with a new password — the previous one stops working and the new one goes by e-mail to {email}."
+      "REACTIVATE_CONFIRM_EMAIL": "Access comes back with a new password — the previous one stops working and the new one goes by e-mail to {email}.",
+      "MANTER_DOCUMENTO": "Keep document"
     },
     "DOSSIE": {
       "OPEN": "Dossier",
@@ -2751,7 +2752,10 @@
         "devolvido": "Sent back by legal",
         "apto": "Ready for filing",
         "apto_por_prazo": "Ready for filing (deadline passed)"
-      }
+      },
+      "CONFIRMAR_SEM_ASSINATURA": "Approve the contract without a verified ZapSign signature?",
+      "CONFIRMAR_SEM_ASSINATURA_MSG": "The approval cannot be undone.",
+      "VALIDAR_MESMO_ASSIM": "Approve anyway"
     },
     "CONTRATO": {
       "LIMPO": "Clean contract ✓",

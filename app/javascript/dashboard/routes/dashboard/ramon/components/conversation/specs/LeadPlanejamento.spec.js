@@ -140,6 +140,8 @@ describe('LeadPlanejamento', () => {
 
     const [, corpo] = LeadsAPI.planejamentoGerar.mock.calls.at(-1);
     expect(corpo.dados.pendencias[0].p).toBe('CTPS já pedida');
+    // Gerar registra o planejamento no histórico (calcular, não)
+    expect(w.emitted('calculou')).toHaveLength(1);
   });
 
   it('a caixa de atenção troca o título depois de calcular', async () => {

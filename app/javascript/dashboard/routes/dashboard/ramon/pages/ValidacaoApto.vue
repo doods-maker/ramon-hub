@@ -14,6 +14,7 @@ import LeadsAPI from 'dashboard/api/leads';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
+import { seloContrato } from '../helpers/seloContrato';
 import {
   CAMPO,
   CARTAO,
@@ -42,11 +43,7 @@ const devolvendo = ref(null);
 const motivo = ref('');
 
 const dataBr = iso => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '');
-// data pura do ZapSign (2026-11-11) ao meio-dia: sem escorregar de dia no fuso
-const diaBr = valor =>
-  new Date(
-    /^\d{4}-\d{2}-\d{2}$/.test(valor) ? `${valor}T12:00:00` : valor
-  ).toLocaleDateString('pt-BR');
+const selo = caso => seloContrato(t, caso.contrato);
 
 const aguardando = caso => caso.apto_situacao === 'aguardando';
 const semAssinatura = caso =>
@@ -248,23 +245,19 @@ onMounted(() => {
                 </template>
               </span>
             </div>
-            <!-- o contrato à vista: assinatura do ZapSign e a pasta no Drive -->
+            <!-- o contrato à vista: o selo da Passagem ao jurídico e a pasta no Drive -->
             <div
-              v-if="caso.zapsign_status === 'signed' || caso.drive_url"
+              v-if="caso.contrato || caso.drive_url"
               class="flex flex-wrap items-center gap-4 text-xs"
             >
               <span
-                v-if="caso.zapsign_status === 'signed'"
+                v-if="caso.contrato"
                 data-testid="validacao-contrato"
-                class="text-n-teal-11"
+                class="inline-flex items-center gap-1.5"
+                :class="selo(caso).cor"
               >
-                {{
-                  caso.zapsign_assinado_em
-                    ? t('RAMON.FICHA.PASSAGEM.CONTRACT_SIGNED', {
-                        date: diaBr(caso.zapsign_assinado_em),
-                      })
-                    : t('RAMON.FICHA.PASSAGEM.CONTRACT_SIGNED_NO_DATE')
-                }}
+                <span class="size-1.5 shrink-0 rounded-full bg-current" />
+                {{ selo(caso).label }}
               </span>
               <a
                 v-if="caso.drive_url"

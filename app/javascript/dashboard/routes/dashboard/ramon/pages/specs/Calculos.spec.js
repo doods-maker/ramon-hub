@@ -47,15 +47,12 @@ vi.mock('dashboard/api/calculos', () => ({
     vincular: vi.fn(),
   },
 }));
-const abrirNoFunil = vi.fn();
-vi.mock('../../composables/useAbrirNoFunil', () => ({
-  useAbrirNoFunil: () => ({ abrir: abrirNoFunil }),
-}));
 // LeadSimulador tem specs próprios — aqui só confirmamos que recebeu o lead certo.
 vi.mock('../../components/conversation/LeadSimulador.vue', () => ({
   default: {
     name: 'LeadSimulador',
     props: ['lead', 'inicial', 'seguradoNome', 'ultimaSimulacao'],
+    emits: ['calculou'],
     template: '<div data-testid="stub-simulador">{{ lead.id }}</div>',
   },
 }));
@@ -64,6 +61,13 @@ const mountOptions = {
   global: {
     mocks: {
       $t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key),
+    },
+    // o destino fica no data-to; atributos e classes passam para o <a>
+    stubs: {
+      RouterLink: {
+        props: ['to'],
+        template: '<a :data-to="JSON.stringify(to)"><slot /></a>',
+      },
     },
   },
 };
@@ -1043,6 +1047,25 @@ describe('Calculos.vue', () => {
       ).toBe('elegibilidade');
     });
 
+    it('cálculo novo no simulador recarrega a lista, sem esqueleto', async () => {
+      CalculosAPI.historico.mockResolvedValue({ data: { payload: [item] } });
+      const wrapper = await abrirLead();
+      CalculosAPI.historico.mockResolvedValueOnce({
+        data: { payload: [{ ...item, id: 6 }, item] },
+      });
+
+      wrapper.findComponent({ name: 'LeadSimulador' }).vm.$emit('calculou');
+      expect(
+        wrapper.find('[data-testid="calculos-do-cliente-esqueleto"]').exists()
+      ).toBe(false);
+      await flushPromises();
+
+      expect(CalculosAPI.historico).toHaveBeenLastCalledWith('', '42');
+      expect(
+        wrapper.findAll('[data-testid="calculos-do-cliente-item"]')
+      ).toHaveLength(2);
+    });
+
     it('sem cálculo anterior diz isso, só depois da resposta', async () => {
       const wrapper = await abrirLead();
       expect(
@@ -1081,36 +1104,41 @@ describe('Calculos.vue', () => {
       await flushPromises();
       return wrapper;
     };
+    const destino = (wrapper, testid) =>
+      JSON.parse(
+        wrapper.find(`[data-testid="${testid}"]`).attributes('data-to')
+      );
 
-    it('"Voltar ao lead" abre a conversa do lead', async () => {
-      abrirNoFunil.mockClear();
+    it('"Voltar ao lead" é link (href, nova aba) para a conversa, não o botão primário', async () => {
       const wrapper = await abrirLead({
         id: 42,
         name: 'L',
         conversation_id: 900,
       });
-      await wrapper
-        .find('[data-testid="calculos-voltar-lead"]')
-        .trigger('click');
-      expect(abrirNoFunil).toHaveBeenCalledWith({
-        lead_id: 42,
-        conversation_id: 900,
+      const voltar = wrapper.find('[data-testid="calculos-voltar-lead"]');
+      expect(destino(wrapper, 'calculos-voltar-lead')).toEqual({
+        name: 'inbox_conversation',
+        params: { conversation_id: 900 },
       });
+      expect(voltar.classes()).toEqual(
+        expect.arrayContaining(['text-n-blue-11', 'underline'])
+      );
+    });
+
+    it('sem conversa, não oferece "Voltar ao lead"', async () => {
+      const wrapper = await abrirLead({ id: 42, name: 'L' });
+      expect(
+        wrapper.find('[data-testid="calculos-voltar-lead"]').exists()
+      ).toBe(false);
     });
 
     it('tem Dossiê e Linha da Vida, e o cálculo rápido diz que larga o cliente', async () => {
       const wrapper = await abrirLead({ id: 42, name: 'L', contact_id: 7 });
-      // só confere o destino: a tela continua montada para o segundo clique
-      push.mockImplementation(() => {});
-      await wrapper.find('[data-testid="calculos-dossie"]').trigger('click');
-      expect(push).toHaveBeenCalledWith({
+      expect(destino(wrapper, 'calculos-dossie')).toEqual({
         name: 'ramon_lead_dossie',
         params: { leadId: 42 },
       });
-      await wrapper
-        .find('[data-testid="calculos-linha-da-vida"]')
-        .trigger('click');
-      expect(push).toHaveBeenCalledWith({
+      expect(destino(wrapper, 'calculos-linha-da-vida')).toEqual({
         name: 'ramon_linha_da_vida',
         params: { contactId: 7 },
       });

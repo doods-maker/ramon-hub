@@ -1427,7 +1427,8 @@
       "DETAIL_ERROR": "Não deu pra carregar este cliente.",
       "REACTIVATE_TITLE": "Reativar o acesso de {nome}?",
       "REACTIVATE_CONFIRM": "O acesso volta com uma senha nova — a anterior deixa de valer.",
-      "REACTIVATE_CONFIRM_EMAIL": "O acesso volta com uma senha nova — a anterior deixa de valer e ela vai por e-mail para {email}."
+      "REACTIVATE_CONFIRM_EMAIL": "O acesso volta com uma senha nova — a anterior deixa de valer e ela vai por e-mail para {email}.",
+      "MANTER_DOCUMENTO": "Manter documento"
     },
     "DOSSIE": {
       "OPEN": "Dossiê",
@@ -2751,7 +2752,10 @@
         "devolvido": "Devolvido pelo jurídico",
         "apto": "Apto para protocolo",
         "apto_por_prazo": "Apto (prazo do jurídico venceu)"
-      }
+      },
+      "CONFIRMAR_SEM_ASSINATURA": "Validar o contrato sem a assinatura conferida no ZapSign?",
+      "CONFIRMAR_SEM_ASSINATURA_MSG": "O apto não volta atrás.",
+      "VALIDAR_MESMO_ASSIM": "Validar mesmo assim"
     },
     "CONTRATO": {
       "LIMPO": "Contrato limpo ✓",

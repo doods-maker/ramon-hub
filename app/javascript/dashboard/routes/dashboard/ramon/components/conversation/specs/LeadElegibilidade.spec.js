@@ -89,6 +89,8 @@ describe('LeadElegibilidade', () => {
       'O segurado recebeu seguro-desemprego nesse período?'
     );
     expect(wrapper.find('[data-testid="eleg-art27a"]').text()).toContain('6');
+    // cálculo novo registrado: "Cálculos deste cliente" recarrega
+    expect(wrapper.emitted('calculou')).toHaveLength(1);
   });
 
   it('art_27a não aplicável não renderiza o bloco', async () => {

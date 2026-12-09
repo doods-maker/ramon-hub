@@ -83,6 +83,6 @@ RSpec.describe Api::V1::Accounts::LeadAptoController, type: :request do
     get "/api/v1/accounts/#{account.id}/lead_aptos", headers: advogada.create_new_auth_token, as: :json
 
     expect(response.parsed_body.first).to include('drive_url' => 'https://drive.google.com/drive/folders/pasta-ficticia',
-                                                  'zapsign_status' => 'signed', 'zapsign_assinado_em' => '2026-11-11')
+                                                  'contrato' => { 'status' => 'signed', 'assinado_em' => '2026-11-11' })
   end
 end

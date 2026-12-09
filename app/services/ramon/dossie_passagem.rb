@@ -5,6 +5,12 @@
 # já guarda. Dado que falta vem nil (a ficha mostra "—"; o texto, por extenso).
 class Ramon::DossiePassagem
   ATA_RESUMO_MAX = 300
+  CONTRATO = %w[status criado_em assinado_em recusado_em].freeze
+
+  # Pedaço de custom_attributes[chave] só com os campos pedidos; vazio = nil. Também na Validação de apto.
+  def self.fatia(lead, chave, campos)
+    (lead.custom_attributes&.dig(chave) || {}).slice(*campos).compact.presence
+  end
 
   # Link absoluto da ficha (rota ramon_lead_dossie do front).
   def self.ficha_url(lead)
@@ -29,12 +35,11 @@ class Ramon::DossiePassagem
   def initialize(lead:)
     @lead = lead
     @contact = lead.contact
-    @attrs = lead.custom_attributes || {}
   end
 
   def perform
     cliente.merge(caso).merge(
-      contrato: fatia('zapsign', %w[status criado_em assinado_em recusado_em]),
+      contrato: fatia('zapsign', CONTRATO),
       advbox: fatia('advbox', %w[lawsuits_id erro]),
       drive_url: drive_url,
       cnis: cnis,
@@ -75,9 +80,7 @@ class Ramon::DossiePassagem
     )
   end
 
-  def fatia(chave, campos)
-    (@attrs[chave] || {}).slice(*campos).compact.presence
-  end
+  def fatia(chave, campos) = self.class.fatia(@lead, chave, campos)
 
   def drive_url = self.class.drive_url(@lead)
 

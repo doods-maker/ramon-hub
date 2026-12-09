@@ -231,15 +231,15 @@ describe('ValidacaoApto.vue', () => {
   });
 
   // CL-10: o contrato à vista na linha.
-  it('mostra a assinatura do contrato e o link da pasta no Drive', async () => {
+  it('mostra o selo do contrato (o mesmo da Passagem) e o link da pasta no Drive', async () => {
     aptos.get.mockResolvedValue({
       data: [
         {
           ...fila[0],
-          zapsign_status: 'signed',
-          zapsign_assinado_em: '2026-11-11',
+          contrato: { status: 'signed', assinado_em: '2026-11-11' },
           drive_url: 'https://drive.google.com/drive/folders/pasta-ficticia',
         },
+        { ...fila[0], id: 3, contrato: { status: 'refused' } },
       ],
     });
     const wrapper = montar();
@@ -249,8 +249,10 @@ describe('ValidacaoApto.vue', () => {
     expect(pasta.attributes('href')).toBe(
       'https://drive.google.com/drive/folders/pasta-ficticia'
     );
-    expect(wrapper.find('[data-testid="validacao-contrato"]').text()).toContain(
-      'RAMON.FICHA.PASSAGEM.CONTRACT_SIGNED'
+    const selos = wrapper.findAll('[data-testid="validacao-contrato"]');
+    expect(selos[0].text()).toContain('RAMON.FICHA.PASSAGEM.CONTRACT_SIGNED');
+    expect(selos[1].text()).toContain(
+      'RAMON.FICHA.PASSAGEM.CONTRACT_REFUSED_NO_DATE'
     );
   });
 

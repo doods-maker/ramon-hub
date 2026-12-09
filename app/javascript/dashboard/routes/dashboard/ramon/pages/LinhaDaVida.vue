@@ -14,6 +14,7 @@ import {
   CAMPO_GRANDE,
   CARTAO,
   CHIP,
+  ESQUELETO,
   LINHA,
   SECAO,
   TITULO,
@@ -212,13 +213,13 @@ const conversationUrl = lead =>
     </div>
     <div
       v-else-if="loading"
-      class="flex flex-col max-w-5xl gap-5 mx-auto animate-pulse motion-reduce:animate-none"
+      class="flex flex-col max-w-5xl gap-5 mx-auto"
       data-testid="lifeline-skeleton"
     >
-      <div class="w-1/3 h-8 rounded-lg bg-n-alpha-2" />
-      <div class="h-40 rounded-xl bg-n-alpha-2" />
-      <div class="h-32 rounded-xl bg-n-alpha-2" />
-      <div class="h-32 rounded-xl bg-n-alpha-2" />
+      <span class="w-1/3 h-8 !rounded-lg" :class="ESQUELETO" />
+      <span class="h-40 !rounded-xl" :class="ESQUELETO" />
+      <span class="h-32 !rounded-xl" :class="ESQUELETO" />
+      <span class="h-32 !rounded-xl" :class="ESQUELETO" />
     </div>
     <AvisoFalha
       v-else-if="error"
