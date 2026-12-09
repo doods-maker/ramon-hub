@@ -7,7 +7,7 @@ import Draggable from 'vuedraggable';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
-import { hojeBr } from '../../helpers/planner';
+import { hojeBr } from '../../helpers/dataLocal';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useAdmin } from 'dashboard/composables/useAdmin';

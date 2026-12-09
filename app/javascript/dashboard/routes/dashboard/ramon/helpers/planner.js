@@ -1,5 +1,6 @@
 // Regras puras do Planner. Datas ISO (YYYY-MM-DD) via Date.UTC, sem fuso nem lib.
 import { TOM } from './ui';
+import { hojeBr } from './dataLocal';
 
 export const VISOES = ['mes', 'semana', 'lista', 'quadro', 'grid'];
 
@@ -191,9 +192,6 @@ export const slotsDoFiltro = (dia, filtro) =>
 // Pedaço depois do "@" sob o cursor ('oi @Tam', 7 -> 'Tam'); sem menção, null.
 export const mencaoAtual = (texto, cursor) =>
   /(?:^|\s)@(\S*)$/.exec(texto.slice(0, cursor))?.[1] ?? null;
-
-export const hojeBr = () =>
-  new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
 // Prévia do grid do Instagram, data mais nova primeiro: publicadas + planejadas (o que vem: data de hoje em diante
 // e fora de rascunho/reprovada/falhou). Sem trial reel, que só não seguidores veem.

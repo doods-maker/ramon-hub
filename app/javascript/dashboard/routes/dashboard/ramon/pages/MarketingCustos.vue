@@ -11,7 +11,7 @@ import RamonPageHeader from '../components/RamonPageHeader.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import MetasModelo from '../components/marketing/MetasModelo.vue';
 import { formatBrl, parseBrlInput } from '../helpers/currency';
-import { hojeBr } from '../helpers/planner';
+import { hojeBr } from '../helpers/dataLocal';
 import {
   ARQUIVO,
   AVISO,

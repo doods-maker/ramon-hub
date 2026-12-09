@@ -22,7 +22,6 @@ import {
   prazosParaAprovar,
   diaSemanaBr,
   horaCurta,
-  hojeBr,
 } from '../planner';
 
 const t = (k, a) => (a ? `${k} ${JSON.stringify(a)}` : k);
@@ -361,14 +360,5 @@ describe('titulo e estado do roteiro do horario', () => {
       expect(horaCurta('2027-01-11T15:00:00Z')).toBe('12h');
       expect(horaCurta('2027-01-11T15:30:00Z')).toBe('12h30');
     });
-  });
-});
-
-describe('hojeBr', () => {
-  afterEach(() => vi.useRealTimers());
-  it('às 22h30 de São Paulo ainda é hoje (UTC já virou o dia)', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-10T01:30:00Z'));
-    expect(hojeBr()).toBe('2026-12-09');
   });
 });

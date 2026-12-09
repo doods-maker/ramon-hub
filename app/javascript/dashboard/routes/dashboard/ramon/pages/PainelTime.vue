@@ -19,7 +19,7 @@ import {
   TOM,
 } from '../helpers/ui';
 import { COR_STATUS, formatarKpi, statusKpi } from '../helpers/painelTime';
-import { hojeBr } from '../helpers/planner';
+import { hojeBr } from '../helpers/dataLocal';
 
 defineOptions({ name: 'RamonPainelTime' });
 
