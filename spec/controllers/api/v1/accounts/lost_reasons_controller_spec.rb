@@ -20,6 +20,8 @@ RSpec.describe 'Lost Reasons API', type: :request do
     expect(response).to have_http_status(:unauthorized)
     delete "#{base}/#{honorario.id}", headers: agent.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unauthorized)
+    post "#{base}/#{honorario.id}/fundir", params: { destino_id: honorario.id }, headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unauthorized)
     expect(honorario.reload.name).to eq('Honorário')
   end
 
@@ -32,6 +34,26 @@ RSpec.describe 'Lost Reasons API', type: :request do
     linha = response.parsed_body.find { |r| r['name'] == 'Honorário' }
     expect(linha).to include('archived' => true, 'leads_count' => 1, 'em_uso' => true, 'do_sistema' => false)
     expect(response.parsed_body.find { |r| r['name'] == 'Sem viabilidade' }['do_sistema']).to be(true)
+  end
+
+  it 'ao abrir, o motivo novo que um lead usa e o catálogo não tem entra arquivado', :aggregate_failures do
+    create(:lead, account: account, lead_stage: perdido, lost_reason: 'Já tem advogado — primo')
+
+    get base, headers: admin.create_new_auth_token, as: :json
+
+    linha = response.parsed_body.find { |r| r['name'] == 'Já tem advogado' }
+    expect(linha).to include('archived' => true, 'leads_count' => 1)
+  end
+
+  it 'funde: os leads vão para o destino e a origem some', :aggregate_failures do
+    destino = account.lost_reasons.create!(name: 'Já tem advogado')
+    lead = create(:lead, account: account, lead_stage: perdido, lost_reason: 'Honorário')
+
+    post "#{base}/#{honorario.id}/fundir", params: { destino_id: destino.id }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:success)
+    expect(lead.reload.lost_reason).to eq('Já tem advogado')
+    expect(LostReason.exists?(honorario.id)).to be(false)
   end
 
   it 'cria no fim da lista' do
@@ -74,11 +96,12 @@ RSpec.describe 'Lost Reasons API', type: :request do
     expect(honorario.reload.archived).to be(true)
   end
 
-  it 'a ficha do lead (lead_config) só oferece os motivos ativos' do
+  it 'a ficha do lead (lead_config) só oferece os motivos ativos e manda o formato do motivo', :aggregate_failures do
     honorario.update!(archived: true)
 
     get "/api/v1/accounts/#{account.id}/lead_config", headers: admin.create_new_auth_token, as: :json
 
     expect(response.parsed_body['lost_reasons'].pluck('name')).not_to include('Honorário')
+    expect(response.parsed_body['lost_reason_formato']).to eq('outro' => 'Outro', 'separador' => ' — ')
   end
 end

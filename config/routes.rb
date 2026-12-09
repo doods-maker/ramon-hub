@@ -563,6 +563,7 @@ Rails.application.routes.draw do
           end
           resources :lost_reasons, only: [:index, :create, :update, :destroy] do
             collection { post :reorder }
+            member { post :fundir }
           end
 
           resources :notifications, only: [:index, :update, :destroy] do

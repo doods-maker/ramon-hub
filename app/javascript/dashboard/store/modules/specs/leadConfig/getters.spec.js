@@ -33,6 +33,17 @@ describe('leadConfig getters', () => {
     });
   });
 
+  it('SET_LEAD_CONFIG guarda o formato do motivo de perda (Outro canônico e separador) do servidor', () => {
+    const state = {};
+    mutations[types.SET_LEAD_CONFIG](state, {
+      lost_reason_formato: { outro: 'Outro', separador: ' — ' },
+    });
+    expect(getters.getLostReasonFormato(state)).toEqual({
+      outro: 'Outro',
+      separador: ' — ',
+    });
+  });
+
   it('SET_LEAD_CONFIG usa [] quando lost_reasons ausente', () => {
     const state = { lostReasons: [{ id: 9 }] };
     mutations[types.SET_LEAD_CONFIG](state, { stages: [] });

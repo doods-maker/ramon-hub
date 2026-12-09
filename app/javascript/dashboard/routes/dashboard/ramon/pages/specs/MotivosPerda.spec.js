@@ -19,6 +19,7 @@ vi.mock('dashboard/api/lostReasons', () => ({
     update: vi.fn(),
     delete: vi.fn(),
     reorder: vi.fn(),
+    fundir: vi.fn(),
   },
 }));
 
@@ -158,5 +159,54 @@ describe('MotivosPerda.vue', () => {
     expect(wrapper.findAll('[data-testid="motivo-linha"]')[0].text()).toContain(
       'Já tem advogado'
     );
+  });
+
+  it('arquivados ficam numa seção recolhida "Arquivados (N)", abaixo dos ativos', async () => {
+    const wrapper = await montar([
+      ...LISTA,
+      motivo(4, 'Automação: Esfriou', { archived: true, leads_count: 2 }),
+    ]);
+    expect(linha(wrapper, 'Automação: Esfriou')).toBeUndefined();
+    const abre = wrapper.find('[data-testid="motivos-arquivados"]');
+    expect(abre.text()).toContain('RAMON.MOTIVOS_PERDA.ARQUIVADOS 1');
+    expect(abre.attributes('aria-expanded')).toBe('false');
+    await abre.trigger('click');
+    expect(linha(wrapper, 'Automação: Esfriou')).toBeDefined();
+  });
+
+  it('o filtro acha o motivo pelo nome, sem acento, inclusive entre os arquivados', async () => {
+    const wrapper = await montar([
+      ...LISTA,
+      motivo(4, 'Já é aposentado', { archived: true }),
+    ]);
+    await wrapper.find('[data-testid="motivos-busca"]').setValue('ja ');
+    const nomes = wrapper
+      .findAll('[data-testid="motivo-linha"]')
+      .map(l => l.text());
+    expect(nomes).toHaveLength(2);
+    expect(nomes.join()).toContain('Já tem advogado');
+    expect(nomes.join()).toContain('Já é aposentado');
+  });
+
+  it('renomear para um nome que já existe vira "Fundir com X" e diz quantos leads passam', async () => {
+    LostReasonsAPI.fundir.mockResolvedValue({});
+    const wrapper = await montar();
+    await linha(wrapper, 'Honorário')
+      .find('[data-testid="motivo-renomear"]')
+      .trigger('click');
+    await wrapper
+      .find('[data-testid="renomear-campo"]')
+      .setValue('Já tem advogado ');
+    expect(wrapper.find('[data-testid="renomear-aviso"]').text()).toContain(
+      'RAMON.MOTIVOS_PERDA.FUNDIR.AVISO 3 Honorário Já tem advogado'
+    );
+    const botao = wrapper.find('[data-testid="renomear-confirmar"]');
+    expect(botao.text()).toContain(
+      'RAMON.MOTIVOS_PERDA.FUNDIR.BOTAO Já tem advogado'
+    );
+    await botao.trigger('click');
+    await flushPromises();
+    expect(LostReasonsAPI.fundir).toHaveBeenCalledWith(1, 2);
+    expect(LostReasonsAPI.update).not.toHaveBeenCalled();
   });
 });

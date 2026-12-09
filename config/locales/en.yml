@@ -39,6 +39,7 @@ en:
             name:
               separador: 'não pode ter " — " (é o separador do detalhe da perda)'
               do_sistema: 'é gravado pelas automações e não pode ser renomeado'
+              nao_funde: 'não pode ser fundido: é do sistema ou o destino é inválido'
         peticao:
           attributes:
             base:

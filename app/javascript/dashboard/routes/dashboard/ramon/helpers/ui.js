@@ -233,6 +233,8 @@ export const CHIP_TAG = `ramon-stage-pill ${CHIP_20}`;
 const ITEM_BASE = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} hover:bg-n-hover ${FOCO_ANEL}`;
 export const ITEM_MENU = `${ITEM_BASE} text-n-slate-12`;
 export const ITEM_PERIGO = `${ITEM_BASE} text-[rgb(var(--ramon-perigo-texto))]`;
+// Botão só de ícone de 28 numa linha de tabela (subir, descer, renomear, ⋯); quem usa põe aria-label e title.
+export const BOTAO_ICONE = `grid size-7 place-items-center rounded-md text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12 disabled:cursor-not-allowed disabled:opacity-50 ${FOCO_ANEL}`;
 // "+" redondo do quadro de automações (no meio do conector e no fim do passo).
 export const BOTAO_MAIS = `grid size-6 place-items-center rounded-full border border-n-weak bg-n-surface-2 text-n-slate-11 hover:border-n-strong hover:text-n-slate-12 ${FOCO_ANEL}`;
 // Campo com erro de validação: o contorno vira perigo.

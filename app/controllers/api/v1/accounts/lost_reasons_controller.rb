@@ -1,12 +1,13 @@
-# Intranet → Configurações → Motivos de perda (FU-11). Renomear leva o nome novo aos leads (LostReason);
+# Intranet → Configurações → Motivos de perda (FU-11). Renomear/fundir leva o nome aos leads (LostReason);
 # excluir só apaga sem uso, com uso arquiva.
 class Api::V1::Accounts::LostReasonsController < Api::V1::Accounts::BaseController
   before_action :current_account
-  before_action :fetch_record, only: [:update, :destroy]
+  before_action :fetch_record, only: [:update, :destroy, :fundir]
 
   def index
     authorize LostReason
-    @records = Current.account.lost_reasons
+    LostReason.sincronizar!(Current.account)
+    @records = LostReason.com_uso(Current.account)
   end
 
   def create
@@ -26,6 +27,13 @@ class Api::V1::Accounts::LostReasonsController < Api::V1::Accounts::BaseControll
   def destroy
     authorize @record
     render json: { resultado: @record.remover! }
+  end
+
+  # Renomear para um nome que já existe = fundir neste destino; a origem some.
+  def fundir
+    authorize @record
+    @record.fundir!(Current.account.lost_reasons.find(params[:destino_id]))
+    head :ok
   end
 
   def reorder

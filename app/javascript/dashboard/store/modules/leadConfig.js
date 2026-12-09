@@ -7,6 +7,8 @@ export const state = {
   sources: [],
   channels: [],
   lostReasons: [],
+  // "Motivo — detalhe" e o "Outro" canônico vêm do servidor (LostReason::SEPARADOR/OUTRO)
+  lostReasonFormato: { outro: '', separador: '' },
   // chave RAMON_ETAPA_DOCUMENTOS (Ramon::EtapaDeGanho.documentos_ligado?)
   etapaDocumentos: false,
   uiFlags: { isFetching: false },
@@ -19,6 +21,7 @@ export const getters = {
   getSources: _state => _state.sources,
   getChannels: _state => _state.channels,
   getLostReasons: _state => _state.lostReasons,
+  getLostReasonFormato: _state => _state.lostReasonFormato,
   getEtapaDocumentos: _state => Boolean(_state.etapaDocumentos),
 };
 
@@ -66,6 +69,10 @@ export const mutations = {
     _state.sources = data.sources || [];
     _state.channels = data.channels || [];
     _state.lostReasons = data.lost_reasons || [];
+    _state.lostReasonFormato = data.lost_reason_formato || {
+      outro: '',
+      separador: '',
+    };
     _state.etapaDocumentos = Boolean(data.etapa_documentos);
   },
 

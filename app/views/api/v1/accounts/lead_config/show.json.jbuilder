@@ -23,6 +23,11 @@ json.lost_reasons do
     json.name reason.name
   end
 end
+# a janela de perda monta "Motivo — detalhe" e acha o "Outro" por estes, não pelo texto traduzido (FU-11)
+json.lost_reason_formato do
+  json.outro LostReason::OUTRO
+  json.separador LostReason::SEPARADOR
+end
 json.priorities do
   json.array! @priorities do |p|
     json.id p.id

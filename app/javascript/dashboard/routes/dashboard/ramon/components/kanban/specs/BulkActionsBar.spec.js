@@ -36,6 +36,7 @@ const stubStore = {
       { id: 7, name: 'Fechado', color: '#333', is_won: true },
     ],
     'leadConfig/getLostReasons': [{ id: 5, name: 'Preço' }],
+    'leadConfig/getLostReasonFormato': { outro: 'Outro', separador: ' — ' },
     'agents/getAgents': [{ id: 3, name: 'Eduardo' }],
     getCurrentRole: 'administrator',
   },

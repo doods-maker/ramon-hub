@@ -1,7 +1,11 @@
 import { mount } from '@vue/test-utils';
 import LostReasonModal from '../LostReasonModal.vue';
 
-const traduz = key => (key === 'RAMON.FUNIL.LOST.OTHER' ? 'Outro' : key);
+// A tela em inglês: o rótulo é "Other", mas o texto gravado é o "Outro" canônico do servidor.
+const traduz = key => (key === 'RAMON.FUNIL.LOST.OTHER' ? 'Other' : key);
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => ({ value: { outro: 'Outro', separador: ' — ' } }),
+}));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: traduz }),
 }));
@@ -40,12 +44,13 @@ describe('LostReasonModal.vue', () => {
     ]);
   });
 
-  it('o "Outro" do catálogo não aparece duas vezes: o da janela, com detalhe, vale por ele', () => {
+  it('o "Outro" do catálogo (pelo nome canônico) não aparece duas vezes: o da janela, com detalhe, vale por ele', () => {
     const wrapper = mountModal([...REASONS, { id: 3, name: 'Outro' }]);
     const opcoes = wrapper
       .findAll('[data-testid="lost-reason-select"] option')
       .map(o => o.text());
-    expect(opcoes.filter(o => o === 'Outro')).toHaveLength(1);
+    expect(opcoes).not.toContain('Outro');
+    expect(opcoes.filter(o => o === 'Other')).toHaveLength(1);
   });
 
   it('sem motivos, o link leva à tela de Motivos de perda', () => {

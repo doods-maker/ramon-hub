@@ -4063,6 +4063,13 @@
         "LEADS": "Lost leads",
         "ACOES": "Actions"
       },
+      "BUSCA": "Find a reason",
+      "BUSCA_EXEMPLO": "E.g. lawyer",
+      "ARQUIVADOS": "Archived ({n})",
+      "FUNDIR": {
+        "AVISO": "1 lead from \"{origem}\" moves to \"{destino}\"; \"{origem}\" disappears. | {n} leads from \"{origem}\" move to \"{destino}\"; \"{origem}\" disappears.",
+        "BOTAO": "Merge with {destino}"
+      },
       "ARQUIVADO_CHIP": "Archived",
       "SISTEMA_CHIP": "System",
       "SISTEMA_DICA": "Automations write this name, so it cannot be renamed or deleted.",

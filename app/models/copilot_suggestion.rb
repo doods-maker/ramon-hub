@@ -16,6 +16,13 @@ class CopilotSuggestion < ApplicationRecord
 
   scope :pending, -> { where(status: 'pending') }
 
+  # Motivo de perda renomeado ou fundido no catálogo (LostReason.trocar_nome!): a sugestão pendente aplica o nome novo.
+  def self.trocar_motivo_perda!(antigo, novo)
+    # rubocop:disable Rails/SkipsModelValidations
+    pending.where("payload->>'lost_reason' = ?", antigo).update_all(["payload = jsonb_set(payload, '{lost_reason}', to_jsonb(?::text))", novo])
+    # rubocop:enable Rails/SkipsModelValidations
+  end
+
   # Motivo da última recusa de apply! — o controller devolve isso ao humano.
   attr_reader :motivo_da_recusa
 

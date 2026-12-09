@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Janela from '../Janela.vue';
 import {
@@ -14,7 +14,8 @@ const props = defineProps({
   lostReasons: { type: Array, default: () => [] },
 });
 const emit = defineEmits(['confirmMove', 'cancelMove']);
-const { t } = useI18n();
+// O "Outro" e o separador do detalhe vêm do servidor: o texto gravado não depende do idioma da tela.
+const formato = useMapGetter('leadConfig/getLostReasonFormato');
 
 // "Outro": texto livre obrigatório quando nenhum motivo da lista serve.
 const OUTRO = 'outro';
@@ -24,11 +25,11 @@ const detail = ref('');
 const isOutro = computed(() => reasonId.value === OUTRO);
 // O "Outro" do catálogo (seed) já é o "Outro" da janela, com detalhe: não aparece duas vezes.
 const motivos = computed(() =>
-  props.lostReasons.filter(r => r.name !== t('RAMON.FUNIL.LOST.OTHER'))
+  props.lostReasons.filter(r => r.name !== formato.value.outro)
 );
 const reasonName = computed(() =>
   isOutro.value
-    ? t('RAMON.FUNIL.LOST.OTHER')
+    ? formato.value.outro
     : motivos.value.find(r => r.id === reasonId.value)?.name
 );
 // Sem motivo, não confirma (regra 06/10: perdido sempre com motivo).
@@ -40,7 +41,7 @@ const confirm = () => {
   if (!canConfirm.value) return;
   // Concatena "Motivo — detalhe" quando há um detalhe livre.
   const text = detail.value.trim()
-    ? `${reasonName.value} — ${detail.value.trim()}`
+    ? `${reasonName.value}${formato.value.separador}${detail.value.trim()}`
     : reasonName.value;
   emit('confirmMove', { lostReason: text });
 };

@@ -4063,6 +4063,13 @@
         "LEADS": "Leads perdidos",
         "ACOES": "Ações"
       },
+      "BUSCA": "Buscar motivo",
+      "BUSCA_EXEMPLO": "Ex.: advogado",
+      "ARQUIVADOS": "Arquivados ({n})",
+      "FUNDIR": {
+        "AVISO": "1 lead de \"{origem}\" passa para \"{destino}\"; \"{origem}\" some. | {n} leads de \"{origem}\" passam para \"{destino}\"; \"{origem}\" some.",
+        "BOTAO": "Fundir com {destino}"
+      },
       "ARQUIVADO_CHIP": "Arquivado",
       "SISTEMA_CHIP": "Do sistema",
       "SISTEMA_DICA": "As automações gravam este nome: ele não pode ser renomeado nem excluído.",
