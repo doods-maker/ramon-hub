@@ -28,6 +28,12 @@ class Api::V1::Accounts::Captain::ScenariosController < Api::V1::Accounts::BaseC
     head :no_content
   end
 
+  # ramon (IA-02): o "Desfazer" do aviso traz a skill apagada de volta, com o mesmo id (RamonLixeira).
+  def restaurar
+    @scenario = Captain::Scenario.restaurar!(params[:id], 'account_id' => Current.account.id, 'assistant_id' => @assistant.id)
+    render :show
+  end
+
   private
 
   def set_assistant

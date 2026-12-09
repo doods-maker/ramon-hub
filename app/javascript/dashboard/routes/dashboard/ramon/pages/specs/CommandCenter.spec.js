@@ -5,6 +5,7 @@ import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
 import { createStore } from 'vuex';
 import leadsModule, { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import CommandCenter from '../CommandCenter.vue';
+import { oferecerDesfazer } from '../../components/AvisoDesfazer.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 
@@ -52,7 +53,11 @@ vi.mock('dashboard/composables/useKeyboardEvents', () => ({
 }));
 
 vi.mock('dashboard/api/ramonEsteira', () => ({
-  default: { get: vi.fn(), done: vi.fn() },
+  default: { get: vi.fn(), done: vi.fn(), desfazer: vi.fn() },
+}));
+vi.mock('../../components/AvisoDesfazer.vue', () => ({
+  default: {},
+  oferecerDesfazer: vi.fn(),
 }));
 
 vi.mock('dashboard/api/ramonCopilot', () => ({
@@ -396,6 +401,31 @@ describe('CommandCenter.vue', () => {
     expect(dispatchSpy).toHaveBeenCalledWith('ramonDashboard/fetch');
     expect(wrapper.find('[data-testid="queue-hero"]').text()).toContain(
       'Sebastião Ramos'
+    );
+  });
+
+  it('Feito oferece Desfazer: o item volta ao topo e a meta é relida (HJ-12)', async () => {
+    RamonEsteiraAPI.done.mockResolvedValue({ data: { atividade_id: 77 } });
+    RamonEsteiraAPI.desfazer.mockResolvedValue({});
+    const wrapper = await mountPage();
+    await wrapper.find('[data-testid="queue-done"]').trigger('click');
+    await flushPromises();
+    expect(oferecerDesfazer).toHaveBeenCalledTimes(1);
+    dispatchSpy.mockClear();
+
+    await oferecerDesfazer.mock.calls[0][1]();
+    await flushPromises();
+    expect(RamonEsteiraAPI.desfazer).toHaveBeenCalledWith(77);
+    expect(dispatchSpy).toHaveBeenCalledWith('ramonDashboard/fetch');
+    expect(wrapper.find('[data-testid="queue-hero"]').text()).toContain(
+      'Maria de Lourdes'
+    );
+  });
+
+  it('o botão Feito mostra a tecla F (HJ-12)', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="queue-done"] kbd').text()).toBe(
+      'RAMON.ESTEIRA.KEY.DONE'
     );
   });
 

@@ -18,4 +18,9 @@ class Captain::ScenarioPolicy < ApplicationPolicy
   def destroy?
     @account_user.administrator?
   end
+
+  # ramon (IA-02): o Desfazer de quem apagou
+  def restaurar?
+    @account_user.administrator?
+  end
 end

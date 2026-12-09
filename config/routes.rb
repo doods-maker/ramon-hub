@@ -74,11 +74,15 @@ Rails.application.routes.draw do
                 get :stats
               end
               resources :inboxes, only: [:index, :create, :destroy], param: :inbox_id
-              resources :scenarios
+              resources :scenarios do
+                post :restaurar, on: :member # ramon (IA-02): Desfazer
+              end
               # ramon (Etapa Documentos): imagens do passo a passo, uma por tema
               resources :passos_a_passo, only: [:index, :create, :destroy], param: :tema
               # ramon: Casos de teste da IA
-              resources :ia_casos, only: [:index, :create, :update, :destroy]
+              resources :ia_casos, only: [:index, :create, :update, :destroy] do
+                post :restaurar, on: :member # Desfazer (IA-02)
+              end
               resources :ia_rodadas, only: [:index, :show, :create] do
                 patch :noturno, on: :collection
               end
@@ -304,6 +308,7 @@ Rails.application.routes.draw do
           resource :ramon_esteira, only: [:show], controller: 'ramon_esteira' do
             post :done
             post :snooze
+            delete :desfazer # HJ-12
           end
           resource :ramon_calculos, only: [], controller: 'ramon_calculos' do
             get :advbox_customers
@@ -464,7 +469,7 @@ Rails.application.routes.draw do
           end
           resources :captain_tool_runs, only: [:index]
           resources :ramon_agente_execucoes, only: [:index], controller: 'ramon_agente_execucoes'
-          resource :ramon_ia_uso, only: [:show, :update], controller: 'ramon_ia_uso'
+          resource :ramon_ia_uso, only: [:show], controller: 'ramon_ia_uso'
           resource :ramon_ia_atendimento, only: [:show, :update], controller: 'ramon_ia_atendimento' do
             post :desfazer
           end

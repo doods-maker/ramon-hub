@@ -9,7 +9,9 @@ class Ramon::RegistroAcoes
     'conversa' => %w[Conversation],
     'dinheiro' => %w[ExtratoFechado MetaComercial],
     'acesso' => %w[AccountUser],
-    'ia' => %w[Account],
+    # Account = Perfil da IA, limites, teto e modelo (a linha da conta cai em ia ou configuracao: Configuracao#tipo);
+    # skill apagada/restaurada, diretriz e limite do assistente e quem atende na etapa de ganho (IA-02, IA-06)
+    'ia' => %w[Account Captain::Scenario Captain::Assistant LeadStage],
     'peticao' => %w[Peticao PeticaoArquivo],
     'configuracao' => Configuracao::MODELOS,
     'entradas' => %w[User]
@@ -20,7 +22,7 @@ class Ramon::RegistroAcoes
   REFERENCIAS = {
     'lead_stage_id' => 'LeadStage', 'thesis_id' => 'Thesis', 'sdr_id' => 'User', 'closer_id' => 'User', 'assignee_id' => 'User',
     'user_id' => 'User', 'team_id' => 'Team', 'contact_id' => 'Contact',
-    'responsavel_id' => 'User', 'protocolada_por_id' => 'User', 'inbox_id' => 'Inbox'
+    'responsavel_id' => 'User', 'protocolada_por_id' => 'User', 'inbox_id' => 'Inbox', 'captain_assistant_id' => 'Captain::Assistant'
   }.freeze
   # associação que o alvo da linha precisa (contato do lead/conversa, pessoa da meta, petição do arquivo)
   INCLUI = { 'Lead' => :contact, 'Conversation' => :contact, 'MetaComercial' => :user,
@@ -120,9 +122,12 @@ class Ramon::RegistroAcoes
   def nomes(audits)
     pares = audits.flat_map { |audit| referencias(audit) }
     pares.group_by(&:first).to_h do |modelo, grupo|
-      [modelo, modelo.constantize.unscoped.where(id: grupo.map(&:last)).pluck(:id, :name).to_h]
+      [modelo, nomes_de(modelo, grupo.map(&:last))]
     end
   end
+
+  # Captain::Assistant é do enterprise: sem ele, o id aparece como "#5".
+  def nomes_de(modelo, ids) = modelo.safe_constantize&.unscoped&.where(id: ids)&.pluck(:id, :name).to_h
 
   def referencias(audit)
     pares = (audit.audited_changes || {}).flat_map do |campo, valor| # entrada/saída vem sem mudanças
@@ -179,6 +184,8 @@ class Ramon::RegistroAcoes
   # Para onde a linha leva: lead (dossiê) ou contato (Linha da Vida); nome de quem é.
   def alvo(audit)
     registro = @registros.dig(audit.auditable_type, audit.auditable_id)
+    return alvo_ia(audit, registro) if TIPO_DO_MODELO[audit.auditable_type] == 'ia'
+
     case audit.auditable_type
     when 'Lead' then alvo_lead(audit, registro)
     when 'Contact' then alvo_contato(audit, registro)
@@ -194,6 +201,11 @@ class Ramon::RegistroAcoes
     return if audit.auditable_type == 'User'
 
     Configuracao::OBJETOS.key?(audit.auditable_type) ? configuracao.alvo(audit, registro) : alvo_pessoa(audit, registro)
+  end
+
+  # Skill (a apagada, pelo título que ficou na trilha), assistente das diretrizes/limites ou etapa de ganho.
+  def alvo_ia(audit, registro)
+    { nome: registro.try(:title) || registro.try(:name) || audit.audited_changes['title'] }
   end
 
   def alvo_peticao(id, peticao)

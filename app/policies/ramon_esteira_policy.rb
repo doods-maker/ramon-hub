@@ -10,4 +10,8 @@ class RamonEsteiraPolicy < ApplicationPolicy
   def snooze?
     show?
   end
+
+  def desfazer?
+    show?
+  end
 end

@@ -25,6 +25,18 @@ RSpec.describe 'Ramon Fluxos API', type: :request do
     expect(response.parsed_body['resumo']).to include('ligados' => 1, 'total' => 1)
   end
 
+  it 'o desenho aberto traz a versão publicada, para o "Voltar à versão publicada" (IA-05)', :aggregate_failures do
+    post url, params: { nome: 'Cadência', rascunho: grafo }, headers: admin.create_new_auth_token, as: :json
+    id = response.parsed_body['id']
+    get "#{url}/#{id}", headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['publicada']).to be_nil
+
+    post "#{url}/#{id}/publicar", headers: admin.create_new_auth_token, as: :json
+    patch "#{url}/#{id}", params: { rascunho: { nos: [], setas: [] } }, headers: admin.create_new_auth_token, as: :json
+    get "#{url}/#{id}", headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['publicada']).to eq(grafo)
+  end
+
   it 'publicar inválido devolve os erros' do
     post url, params: { nome: 'X', rascunho: { nos: [], setas: [] } }, headers: admin.create_new_auth_token, as: :json
     post "#{url}/#{response.parsed_body['id']}/publicar", headers: admin.create_new_auth_token, as: :json

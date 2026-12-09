@@ -14,6 +14,8 @@ class Captain::IaCaso < ApplicationRecord
   HANDOFF = %w[sim nao indiferente].freeze
   PAPEIS = %w[user assistant].freeze
 
+  include RamonLixeira # ramon (IA-02): apagar tem Desfazer
+
   belongs_to :account
   belongs_to :assistant, class_name: 'Captain::Assistant'
 

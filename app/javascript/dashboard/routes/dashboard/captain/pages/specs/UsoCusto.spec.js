@@ -5,7 +5,7 @@ import UsoCusto from '../UsoCusto.vue';
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/ramonIaUso', () => ({
-  default: { get: vi.fn(), salvarTeto: vi.fn() },
+  default: { get: vi.fn() },
 }));
 vi.mock('dashboard/api/captain/preferences', () => ({
   default: { updatePreferences: vi.fn() },
@@ -110,7 +110,6 @@ describe('Uso e custo da IA', () => {
   });
   beforeEach(() => {
     RamonIaUsoAPI.get.mockResolvedValue({ data: DADOS });
-    RamonIaUsoAPI.salvarTeto.mockResolvedValue({ data: {} });
     CaptainPreferencesAPI.updatePreferences.mockResolvedValue({ data: {} });
   });
 
@@ -228,13 +227,24 @@ describe('Uso e custo da IA', () => {
     });
   });
 
-  it('salva o teto do alerta de gasto', async () => {
-    const wrapper = await montar();
-
-    await wrapper.find('[data-testid="input-teto"]').setValue('2.5');
-    await wrapper.find('[data-testid="salvar-teto"]').trigger('click');
+  it('o teto mora em Como a IA atende: aqui só mostra o valor e leva até lá (IA-06)', async () => {
+    const wrapper = mount(UsoCusto, {
+      global: {
+        stubs: {
+          RouterLink: { props: ['to'], template: '<a><slot /></a>' },
+        },
+      },
+    });
     await flushPromises();
-
-    expect(RamonIaUsoAPI.salvarTeto).toHaveBeenCalledWith(2.5);
+    const alerta = wrapper.get('[data-testid="uso-alerta"]');
+    expect(alerta.find('input').exists()).toBe(false);
+    expect(alerta.find('[data-testid="salvar-teto"]').exists()).toBe(false);
+    expect(alerta.get('[data-testid="teto-valor"]').text()).toContain('$');
+    expect(
+      alerta.getComponent('[data-testid="teto-mudar"]').props('to')
+    ).toEqual({
+      name: 'captain_como_ia_atende_index',
+      query: { alvo: 'padrao' },
+    });
   });
 });

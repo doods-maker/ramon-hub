@@ -15,11 +15,12 @@ import {
   ABA_ATIVA,
   ABA_INATIVA,
   AVISO,
-  CAMPO,
   CARTAO,
   CHIP,
+  LINK,
   ROTULO,
   SELECT,
+  TEXTO_META,
   TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -48,7 +49,6 @@ const grupo = ref('funcao');
 const dados = ref(null);
 const loading = ref(false);
 const error = ref(false);
-const teto = ref('');
 const salvando = ref('');
 // provedor trocado na tela, antes de escolher o modelo (funcao → provedor)
 const provedorNaTela = ref({});
@@ -65,7 +65,6 @@ const fetchData = async () => {
     const { data } = await RamonIaUsoAPI.get({ periodo: periodo.value });
     dados.value = data;
     periodo.value = data.periodo ?? periodo.value;
-    teto.value = data.teto_diario_usd ?? '';
   } catch (e) {
     error.value = true;
   } finally {
@@ -223,16 +222,6 @@ const salvarModelo = async escolha => {
 const pedirTroca = escolha => {
   if (escolha.funcao === 'atendimento') aConfirmar.value = escolha;
   else salvarModelo(escolha);
-};
-
-const salvarTeto = async () => {
-  try {
-    await RamonIaUsoAPI.salvarTeto(teto.value === '' ? null : teto.value);
-    useAlert(t('IA_USO.ALERTA.SALVO'));
-    await fetchData();
-  } catch (e) {
-    useAlert(t('IA_USO.ALERTA.ERRO'));
-  }
 };
 </script>
 
@@ -620,24 +609,29 @@ const salvarTeto = async () => {
             <p class="mt-1 text-xs text-n-slate-10">
               {{ t('IA_USO.ALERTA.DESCRICAO') }}
             </p>
-            <div class="flex items-end gap-2 mt-3">
-              <label class="flex-1" :class="ROTULO">
+            <!-- IA-06: o teto mora em Como a IA atende (Limites gerais, com Salvar e Histórico); aqui só mostra. -->
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-3">
+              <span :class="TEXTO_META" class="text-n-slate-11">
                 {{ t('IA_USO.ALERTA.TETO') }}
-                <input
-                  v-model="teto"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  data-testid="input-teto"
-                  :class="[CAMPO, NUM]"
-                />
-              </label>
-              <Button
-                size="sm"
-                :label="t('IA_USO.ALERTA.SALVAR')"
-                data-testid="salvar-teto"
-                @click="salvarTeto"
-              />
+              </span>
+              <span
+                data-testid="teto-valor"
+                class="text-sm font-medium text-n-slate-12"
+                :class="NUM"
+              >
+                {{ tetoDia ? fmtUsd(tetoDia) : t('IA_USO.RESUMO.SEM_TETO') }}
+              </span>
+              <router-link
+                data-testid="teto-mudar"
+                :to="{
+                  name: 'captain_como_ia_atende_index',
+                  query: { alvo: 'padrao' },
+                }"
+                class="text-sm font-medium"
+                :class="LINK"
+              >
+                {{ t('IA_USO.ALERTA.MUDAR') }}
+              </router-link>
             </div>
           </section>
         </div>

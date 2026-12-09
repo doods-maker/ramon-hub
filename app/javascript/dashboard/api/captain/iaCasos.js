@@ -23,6 +23,11 @@ class CaptainIaCasos extends ApiClient {
     return axios.delete(`${this.url}/${assistantId}/ia_casos/${id}`);
   }
 
+  // Desfazer do aviso (IA-02): o caso apagado volta com o mesmo id.
+  restaurar(assistantId, id) {
+    return axios.post(`${this.url}/${assistantId}/ia_casos/${id}/restaurar`);
+  }
+
   rodadas(assistantId) {
     return axios.get(`${this.url}/${assistantId}/ia_rodadas`);
   }

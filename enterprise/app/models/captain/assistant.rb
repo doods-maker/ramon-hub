@@ -24,6 +24,8 @@ class Captain::Assistant < ApplicationRecord
   self.table_name = 'captain_assistants'
 
   belongs_to :account
+  # ramon (IA-02): apagar/voltar diretriz ou limite fica no Registro de ações (tipo ia)
+  audited only: %w[response_guidelines guardrails], on: [:update], associated_with: :account
   has_many :documents, class_name: 'Captain::Document', dependent: :destroy_async
   has_many :responses, class_name: 'Captain::AssistantResponse', dependent: :destroy_async
   has_many :captain_inboxes,

@@ -96,10 +96,8 @@
     "ALERTA": {
       "TITULO": "Alerta de gasto",
       "DESCRICAO": "Quando o custo do dia passar do teto, os administradores recebem um aviso no sino, uma vez por dia. O agente {'@'}claude fica de fora.",
-      "TETO": "Teto diário (US$)",
-      "SALVAR": "Salvar teto",
-      "SALVO": "Teto salvo.",
-      "ERRO": "Teto inválido."
+      "TETO": "Teto diário",
+      "MUDAR": "Mudar em Como a IA atende"
     },
     "FUNCOES": {
       "atendimento": "Atendimento",

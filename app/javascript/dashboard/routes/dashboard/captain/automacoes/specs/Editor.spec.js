@@ -3,6 +3,15 @@ import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import { useRoute } from 'vue-router';
 import Editor from '../Editor.vue';
 import PainelPasso from '../PainelPasso.vue';
+import { oferecerDesfazer } from 'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue';
+
+vi.mock(
+  'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue',
+  () => ({
+    default: {},
+    oferecerDesfazer: vi.fn(),
+  })
+);
 
 vi.mock('vue-router', async () => {
   const { reactive } = await import('vue');
@@ -260,6 +269,59 @@ describe('Editor — fluxo do usuário (pele LiderHub)', () => {
     expect(falhou.find('.i-lucide-circle-x').exists()).toBe(true);
     expect(ok.text()).toContain('Done · 5 steps');
     expect(ok.get('time').classes()).toContain('font-mono');
+  });
+
+  describe('desfazer (IA-05)', () => {
+    const DOIS_PASSOS = {
+      nos: [
+        ...SISTEMA.rascunho.nos,
+        {
+          id: 'n2',
+          tipo: 'nota_privada',
+          config: { texto: 'oi' },
+          posicao: { x: 0, y: 140 },
+        },
+      ],
+      setas: [{ de: 'n1', saida: 's', para: 'n2' }],
+    };
+    const passos = w => w.vm.$.setupState.nodes.map(n => n.id);
+    beforeEach(() => oferecerDesfazer.mockReset());
+
+    it('passo apagado: o aviso oferece Desfazer, que traz o passo de volta', async () => {
+      const w = await montarEditor({ ...USUARIO, rascunho: DOIS_PASSOS });
+      w.findComponent({ name: 'Quadro' }).vm.$emit('excluir', 'n2');
+      await flushPromises();
+      expect(passos(w)).toEqual(['n1']);
+      expect(oferecerDesfazer).toHaveBeenCalledWith(
+        'Step deleted',
+        expect.any(Function)
+      );
+      oferecerDesfazer.mock.calls[0][1]();
+      await flushPromises();
+      expect(passos(w)).toEqual(['n1', 'n2']);
+    });
+
+    it('Versões: "Voltar à versão publicada" troca o desenho e oferece Desfazer', async () => {
+      const w = await montarEditor({
+        ...USUARIO,
+        rascunho: DOIS_PASSOS,
+        publicada: SISTEMA.rascunho,
+      });
+      await w.get('[aria-label="Versions"]').trigger('click');
+      expect(
+        w.get('[data-testid="versoes-desfazer"]').attributes()
+      ).toHaveProperty('disabled');
+      await w.get('[data-testid="versoes-voltar-publicada"]').trigger('click');
+      await flushPromises();
+      expect(passos(w)).toEqual(['n1']);
+      expect(oferecerDesfazer).toHaveBeenCalledWith(
+        'Draft replaced by v3',
+        expect.any(Function)
+      );
+      oferecerDesfazer.mock.calls[0][1]();
+      await flushPromises();
+      expect(passos(w)).toEqual(['n1', 'n2']);
+    });
   });
 
   it('cabeçalho: v3, Rascunho, Só admin, Ativa, Versões (ícone), Testar, Salvo, Publicar v4 — sem Salvar e sem Excluir', async () => {

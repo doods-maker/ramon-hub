@@ -17,6 +17,8 @@ import SuggestedScenarios from 'dashboard/components-next/captain/assistant/Sugg
 import ScenariosCard from 'dashboard/components-next/captain/assistant/ScenariosCard.vue';
 import BulkSelectBar from 'dashboard/components-next/captain/assistant/BulkSelectBar.vue';
 import AddNewScenariosDialog from 'dashboard/components-next/captain/assistant/AddNewScenariosDialog.vue';
+import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
+import { oferecerDesfazer } from 'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue';
 import {
   ABA,
   ABA_ATIVA,
@@ -163,21 +165,6 @@ const updateScenario = async scenario => {
   }
 };
 
-const deleteScenario = async id => {
-  try {
-    await store.dispatch('captainScenarios/delete', {
-      id,
-      assistantId: assistantId.value,
-    });
-    useAlert(t('CAPTAIN.ASSISTANTS.SCENARIOS.API.DELETE.SUCCESS'));
-  } catch (error) {
-    const errorMessage =
-      error?.response?.message ||
-      t('CAPTAIN.ASSISTANTS.SCENARIOS.API.DELETE.ERROR');
-    useAlert(errorMessage);
-  }
-};
-
 const alternarSkill = async (scenario, ligar) => {
   try {
     await store.dispatch('captainScenarios/update', {
@@ -204,19 +191,59 @@ const testarSkill = scenario =>
     query: { fala: scenario.exemplo },
   });
 
-// TODO: Add bulk delete endpoint
-const bulkDeleteScenarios = async ids => {
-  const idsArray = ids || Array.from(bulkSelectedIds.value);
-  await Promise.all(
-    idsArray.map(id =>
-      store.dispatch('captainScenarios/delete', {
+// IA-02 (decisão 10): apagar (uma ou em lote) pede confirmação e, depois, o
+// aviso oferece "Desfazer" — o servidor guarda a skill apagada (RamonLixeira)
+// e a devolve com o mesmo id.
+const aApagar = ref(null); // ids à espera da confirmação
+const umaSkill = computed(() =>
+  aApagar.value?.length === 1
+    ? scenarios.value.find(item => item.id === aApagar.value[0])
+    : null
+);
+const porSkill = (ids, acao) =>
+  Promise.allSettled(
+    ids.map(id =>
+      store.dispatch(`captainScenarios/${acao}`, {
         id,
         assistantId: assistantId.value,
       })
     )
   );
-  bulkSelectedIds.value = new Set();
-  useAlert(t('CAPTAIN.ASSISTANTS.SCENARIOS.API.DELETE.SUCCESS'));
+// Nenhuma voltou = erro no aviso; parte voltou = aviso novo com "Tentar de novo" só para as que faltaram.
+const restaurarSkills = async ids => {
+  const voltas = await porSkill(ids, 'restaurar');
+  const faltaram = ids.filter((_, i) => voltas[i].status === 'rejected');
+  if (faltaram.length === ids.length) throw new Error('restaurar');
+  if (!faltaram.length) return;
+  oferecerDesfazer(
+    t('RAMON.DESFAZER.SKILLS_PARCIAL', {
+      voltaram: ids.length - faltaram.length,
+      faltaram: faltaram.length,
+    }),
+    () => restaurarSkills(faltaram),
+    { acao: t('RAMON.DESFAZER.TENTAR') }
+  );
+};
+const apagarSkills = async () => {
+  const ids = aApagar.value;
+  aApagar.value = null;
+  const resultados = await porSkill(ids, 'delete');
+  const apagadas = ids.filter((_, i) => resultados[i].status === 'fulfilled');
+  bulkSelectedIds.value = new Set(
+    [...bulkSelectedIds.value].filter(id => !apagadas.includes(id))
+  );
+  if (apagadas.length < ids.length)
+    useAlert(t('CAPTAIN.ASSISTANTS.SCENARIOS.API.DELETE.ERROR'));
+  if (!apagadas.length) return;
+  oferecerDesfazer(t('RAMON.DESFAZER.SKILL_APAGADA', apagadas.length), () =>
+    restaurarSkills(apagadas)
+  );
+};
+// "Só desligar": o caminho seguro, sem apagar a receita.
+const soDesligar = () => {
+  const skill = umaSkill.value;
+  aApagar.value = null;
+  alternarSkill(skill, false);
 };
 
 const addScenario = async scenario => {
@@ -359,7 +386,7 @@ onMounted(() => {
             :delete-label="
               $t('CAPTAIN.ASSISTANTS.SCENARIOS.BULK_ACTION.BULK_DELETE_BUTTON')
             "
-            @bulk-delete="bulkDeleteScenarios"
+            @bulk-delete="aApagar = [...bulkSelectedIds]"
           >
             <template #default-actions>
               <AddNewScenariosDialog @add="addScenario" />
@@ -407,7 +434,7 @@ onMounted(() => {
               hoveredCard === scenario.id || bulkSelectedIds.size > 0
             "
             @select="handleRuleSelect"
-            @delete="deleteScenario(scenario.id)"
+            @delete="aApagar = [scenario.id]"
             @update="updateScenario"
             @toggle="ligar => alternarSkill(scenario, ligar)"
             @testar="testarSkill(scenario)"
@@ -415,6 +442,24 @@ onMounted(() => {
           />
         </div>
       </div>
+      <ConfirmModal
+        v-if="aApagar"
+        data-testid="skill-apagar"
+        :title="
+          umaSkill
+            ? t('INTEL.SKILLS.APAGAR.TITULO_UMA', { nome: umaSkill.title })
+            : t('INTEL.SKILLS.APAGAR.TITULO_LOTE', { n: aApagar.length })
+        "
+        :message="t('INTEL.SKILLS.APAGAR.MENSAGEM')"
+        :confirm-label="t('RAMON.DESFAZER.EXCLUIR_SKILL', aApagar.length)"
+        :cancel-label="t('INTEL.SKILLS.APAGAR.MANTER')"
+        :alt-label="
+          umaSkill?.enabled && isAdmin ? t('INTEL.SKILLS.APAGAR.DESLIGAR') : ''
+        "
+        @confirm="apagarSkills"
+        @cancel="aApagar = null"
+        @alt="soDesligar"
+      />
     </template>
   </PageLayout>
 </template>

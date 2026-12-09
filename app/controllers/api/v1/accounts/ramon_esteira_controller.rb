@@ -1,5 +1,6 @@
 class Api::V1::Accounts::RamonEsteiraController < Api::V1::Accounts::BaseController
   FILAS = %w[minha time].freeze
+  DESFAZIVEIS = [Ramon::EsteiraBuilder::DONE_KIND, Ramon::EsteiraBuilder::SNOOZE_KIND].freeze
 
   before_action :current_account
   before_action :check_authorization
@@ -10,10 +11,10 @@ class Api::V1::Accounts::RamonEsteiraController < Api::V1::Accounts::BaseControl
                                            user: Current.user, fila: fila).perform
   end
 
-  # "Feito": registra a atividade e o builder tira o lead da fila do dia.
+  # "Feito": registra a atividade e o builder tira o lead da fila do dia. atividade_id = o "Desfazer" do aviso.
   def done
-    @lead.lead_activities.create!(account: Current.account, user: Current.user, kind: Ramon::EsteiraBuilder::DONE_KIND)
-    head :ok
+    atividade = @lead.lead_activities.create!(account: Current.account, user: Current.user, kind: Ramon::EsteiraBuilder::DONE_KIND)
+    render json: { atividade_id: atividade.id }
   end
 
   # "Adiar": o lead sai da fila até a data escolhida (`ate`; sem ela, amanhã), mesmo que esteja na fila por parado,
@@ -24,11 +25,17 @@ class Api::V1::Accounts::RamonEsteiraController < Api::V1::Accounts::BaseControl
     task = @lead.lead_tasks.open_tasks.find_by(id: params[:task_id])
     return render json: { error: 'REUNIAO_REMARCAR' }, status: :unprocessable_entity if task&.kind == 'meeting'
 
-    volta = Ramon::EsteiraBuilder.volta_em(params[:ate])
-    adiar_task(task, volta)
-    @lead.lead_activities.create!(account: Current.account, user: Current.user, kind: Ramon::EsteiraBuilder::SNOOZE_KIND,
-                                  to_value: volta.iso8601)
+    atividade = Ramon::EsteiraBuilder::Acoes.adiar!(@lead, task, Ramon::EsteiraBuilder.volta_em(params[:ate]), Current.user)
+    render json: { atividade_id: atividade.id }
+  end
+
+  # "Desfazer" do aviso (HJ-12), só de quem fez; a regra mora em Ramon::EsteiraBuilder::Acoes.
+  def desfazer
+    atividade = Current.account.lead_activities.where(user: Current.user, kind: DESFAZIVEIS).find(params[:atividade_id])
+    Ramon::EsteiraBuilder::Acoes.desfazer!(atividade)
     head :ok
+  rescue ArgumentError => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   private
@@ -39,19 +46,6 @@ class Api::V1::Accounts::RamonEsteiraController < Api::V1::Accounts::BaseControl
 
     vendedor = !Current.account_user.administrator? && Ramon::Papeis.papel_de(Current.account, Current.user)
     vendedor ? 'minha' : 'time'
-  end
-
-  def adiar_task(task, volta)
-    if task
-      task.update!(due_at: no_dia(task.due_at, volta)) # mesma hora, no dia escolhido
-    elsif @lead.lead_tasks.open_tasks.none?
-      @lead.lead_tasks.create!(account: Current.account, user: Current.user, kind: 'follow_up',
-                               title: I18n.t('ramon_esteira.snooze_task_title'), due_at: no_dia(Time.current, volta))
-    end
-  end
-
-  def no_dia(hora, dia)
-    hora.in_time_zone(Ramon::EsteiraBuilder::TIME_ZONE).change(year: dia.year, month: dia.month, day: dia.day)
   end
 
   def set_lead

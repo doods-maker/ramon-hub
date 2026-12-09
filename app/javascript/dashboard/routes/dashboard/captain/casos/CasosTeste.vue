@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
+import { oferecerDesfazer } from 'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import IaCasosAPI from 'dashboard/api/captain/iaCasos';
@@ -238,10 +239,17 @@ const salvar = async payload => {
   }
 };
 
+// IA-02: excluir na hora e oferecer "Desfazer" (o servidor guarda o caso apagado).
 const remover = async () => {
+  const { id } = editando.value;
+  const assistente = assistantId.value;
   try {
-    await IaCasosAPI.remover(assistantId.value, editando.value.id);
+    await IaCasosAPI.remover(assistente, id);
     editando.value = null;
+    oferecerDesfazer(t('CAPTAIN_RAMON.CASOS.REMOVIDO'), async () => {
+      await IaCasosAPI.restaurar(assistente, id);
+      await carregarCasos();
+    });
     await carregarCasos();
   } catch (e) {
     useAlert(t('CAPTAIN_RAMON.CASOS.ERRO_REMOVER'));

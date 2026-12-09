@@ -17,6 +17,8 @@ import AddNewRulesInput from 'dashboard/components-next/captain/assistant/AddNew
 import AddNewRulesDialog from 'dashboard/components-next/captain/assistant/AddNewRulesDialog.vue';
 import RuleCard from 'dashboard/components-next/captain/assistant/RuleCard.vue';
 import BulkSelectBar from 'dashboard/components-next/captain/assistant/BulkSelectBar.vue';
+import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
+import { useLixeiraDeRegras } from '../useLixeiraDeRegras';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -143,28 +145,21 @@ const editGuideline = async ({ id, content }) => {
   }
 };
 
-const deleteGuideline = async id => {
-  try {
-    const updated = guidelinesContent.value.filter((_, idx) => idx !== id);
-    await saveGuidelines(updated);
-    useAlert(t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.DELETE.SUCCESS'));
-  } catch {
-    useAlert(t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.DELETE.ERROR'));
-  }
-};
-
-const bulkDeleteGuidelines = async () => {
-  try {
-    if (bulkSelectedIds.value.size === 0) return;
-    const updated = guidelinesContent.value.filter(
-      (_, idx) => !bulkSelectedIds.value.has(idx)
-    );
-    await saveGuidelines(updated);
-    bulkSelectedIds.value.clear();
-    useAlert(t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.DELETE.SUCCESS'));
-  } catch {
-    useAlert(t('CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.DELETE.ERROR'));
-  }
+// IA-02: lixeira com Desfazer (useLixeiraDeRegras); em lote, confirma antes.
+const { apagar: apagarGuidelines } = useLixeiraDeRegras({
+  regras: guidelinesContent,
+  salvar: saveGuidelines,
+  tipo: 'DIRETRIZ',
+  erro: 'CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.API.DELETE.ERROR',
+});
+const deleteGuideline = id => apagarGuidelines([id]);
+const confirmandoLote = ref(false);
+const bulkDeleteGuidelines = () => {
+  confirmandoLote.value = false;
+  if (!bulkSelectedIds.value.size) return;
+  apagarGuidelines([...bulkSelectedIds.value]).then(apagou => {
+    if (apagou) bulkSelectedIds.value = new Set();
+  });
 };
 
 const addAllExample = async () => {
@@ -233,7 +228,7 @@ const addAllExample = async () => {
                 'CAPTAIN.ASSISTANTS.RESPONSE_GUIDELINES.BULK_ACTION.BULK_DELETE_BUTTON'
               )
             "
-            @bulk-delete="bulkDeleteGuidelines"
+            @bulk-delete="confirmandoLote = true"
           >
             <template #default-actions>
               <AddNewRulesDialog
@@ -321,6 +316,15 @@ const addAllExample = async () => {
           @add="addGuideline"
         />
       </div>
+      <ConfirmModal
+        v-if="confirmandoLote"
+        :title="t('RAMON.DESFAZER.DIRETRIZ.TITULO', bulkSelectedIds.size)"
+        :message="t('RAMON.DESFAZER.DIRETRIZ.MENSAGEM')"
+        :confirm-label="t('RAMON.DESFAZER.DIRETRIZ.ACAO', bulkSelectedIds.size)"
+        :cancel-label="t('RAMON.DESFAZER.MANTER')"
+        @confirm="bulkDeleteGuidelines"
+        @cancel="confirmandoLote = false"
+      />
     </template>
   </PageLayout>
 </template>

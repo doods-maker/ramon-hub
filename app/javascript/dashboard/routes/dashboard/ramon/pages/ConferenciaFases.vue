@@ -44,6 +44,8 @@ const loading = ref(true);
 const error = ref(false);
 const confirmando = ref(false);
 const enviados = ref(null); // nº enfileirado no último "Aplicar"
+// CL-13: enviou (ou está enviando) = "Aplicar" desabilitado até recarregar a página; o 2º clique não manda de novo.
+const aplicando = ref(false);
 
 const carregar = async () => {
   loading.value = true;
@@ -112,10 +114,13 @@ const salvar = async (linha, body) => {
 
 const aplicar = async () => {
   confirmando.value = false;
+  aplicando.value = true;
   try {
     const { data } = await RamonConferenciaFasesAPI.aplicar();
     enviados.value = data.enfileirados;
+    carregar();
   } catch (e) {
+    aplicando.value = false;
     useAlert(e?.response?.data?.error || t('RAMON.CONFERENCIA.ERRO_APLICAR'));
   }
 };
@@ -170,7 +175,10 @@ onMounted(carregar);
             sm
             icon="i-lucide-send"
             data-testid="conferencia-aplicar"
-            :disabled="!resumo.para_aplicar"
+            :disabled="!resumo.para_aplicar || aplicando"
+            :title="
+              enviados !== null ? t('RAMON.CONFERENCIA.JA_ENVIADO') : undefined
+            "
             :label="t('RAMON.CONFERENCIA.APLICAR', { n: resumo.para_aplicar })"
             @click="confirmando = true"
           />

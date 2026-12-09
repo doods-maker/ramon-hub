@@ -4,6 +4,7 @@
 // Os pacotes seguintes estendem esta Variant ao criar peças do catálogo.
 import { onMounted, ref } from 'vue';
 import AvatarIniciais from './AvatarIniciais.vue';
+import AvisoDesfazer, { oferecerDesfazer } from './AvisoDesfazer.vue';
 import {
   ANEL,
   CARTAO,
@@ -290,6 +291,22 @@ onMounted(async () => {
               nome
             }}</span>
           </div>
+        </div>
+        <h3 :class="TITULO_BLOCO">Aviso com Desfazer</h3>
+        <div :class="VITRINE">
+          <button
+            type="button"
+            class="rounded-lg border border-n-weak px-3 py-1.5 text-sm"
+            @click="
+              oferecerDesfazer(
+                'Regra apagada',
+                () => new Promise(r => setTimeout(r, 600))
+              )
+            "
+          >
+            Apagar regra
+          </button>
+          <AvisoDesfazer />
         </div>
       </div>
     </Variant>

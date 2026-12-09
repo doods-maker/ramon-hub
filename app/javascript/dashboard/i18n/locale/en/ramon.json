@@ -3021,7 +3021,8 @@
       "LOAD_ERROR": "Could not load the review.",
       "PAGINACAO": "page {pagina} of {paginas}",
       "ANTERIOR": "Previous",
-      "PROXIMA": "Next"
+      "PROXIMA": "Next",
+      "JA_ENVIADO": "Already sent. Reload the page to apply again."
     },
     "REGISTRO": {
       "TITLE": "Action log",
@@ -3193,7 +3194,16 @@
         "CONFIG_TIME_MEMBRO_EXCLUIU": "removed {nome} from the team {time}",
         "CONFIG_CONTA": "changed the account settings: {campos}",
         "ENTROU": "signed in to the hub",
-        "SAIU": "signed out of the hub"
+        "SAIU": "signed out of the hub",
+        "IA_SKILL_APAGOU": "deleted the skill {skill}",
+        "IA_SKILL_VOLTOU": "undid: the skill {skill} came back",
+        "IA_DIRETRIZ_APAGOU": "deleted the guideline “{texto}” ({assistente})",
+        "IA_DIRETRIZ_ENTROU": "added the guideline “{texto}” ({assistente})",
+        "IA_DIRETRIZES_MUDOU": "changed the guidelines ({assistente})",
+        "IA_LIMITE_APAGOU": "deleted the guardrail “{texto}” ({assistente})",
+        "IA_LIMITE_ENTROU": "added the guardrail “{texto}” ({assistente})",
+        "IA_LIMITES_MUDOU": "changed the guardrails ({assistente})",
+        "IA_ETAPA_ASSISTENTE": "changed who answers in stage {etapa}: {de} → {para}"
       },
       "IA": {
         "DESFAZER": "Undo",
@@ -3406,7 +3416,10 @@
           "nao_parece_peticao": "The first file does not look like a petition. Check that the right PDF is 01.",
           "subpastas": "The subfolders ({detalhe}) were ignored. Only files directly in the folder count."
         }
-      }
+      },
+      "REMOVER_TITULO": "Remove “{nome}” from the package?",
+      "REMOVER_MSG": "The file leaves this petition's package. To bring it back, upload it again.",
+      "MANTER": "Keep"
     },
     "BI_CARGA": {
       "ERRO": "Could not open the BI.",
@@ -3990,6 +4003,28 @@
       "VAZIO_TITULO": "No one in the account yet",
       "VAZIO_TEXTO": "The table shows up once people are invited to the hub.",
       "VAZIO_ACAO": "Invite someone"
+    },
+    "DESFAZER": {
+      "ACAO": "Undo",
+      "FECHAR": "Close notice",
+      "ERRO": "Could not undo.",
+      "TENTAR": "Try again",
+      "MANTER": "Keep",
+      "SKILL_APAGADA": "Skill deleted | {n} skills deleted",
+      "EXCLUIR_SKILL": "Delete skill | Delete {n} skills",
+      "SKILLS_PARCIAL": "{voltaram} came back; {faltaram} did not.",
+      "DIRETRIZ": {
+        "APAGADA": "Guideline deleted | {n} guidelines deleted",
+        "TITULO": "Delete the guideline? | Delete {n} guidelines?",
+        "ACAO": "Delete guideline | Delete {n} guidelines",
+        "MENSAGEM": "The AI stops following what was deleted. Right after, you can undo it from the notice."
+      },
+      "LIMITE": {
+        "APAGADA": "Guardrail deleted | {n} guardrails deleted",
+        "TITULO": "Delete the guardrail? | Delete {n} guardrails?",
+        "ACAO": "Delete guardrail | Delete {n} guardrails",
+        "MENSAGEM": "The AI stops respecting what was deleted. Right after, you can undo it from the notice."
+      }
     }
   },
   "CAPTAIN_RAMON": {
@@ -4086,7 +4121,8 @@
         "EXCLUIR": "Delete case",
         "ERRO_TITULO": "Give the case a title.",
         "ERRO_FALAS": "The last message must be from the person, with text."
-      }
+      },
+      "REMOVIDO": "Test case deleted"
     },
     "NIVEL": {
       "consulta": "Lookup",
@@ -4513,7 +4549,13 @@
         "TESTAR_CONTA": "Test on the account…",
         "ZOOM_N": "{n}%",
         "FERRAMENTAS": "Board tools",
-        "MINIMAPA": "Minimap"
+        "MINIMAPA": "Minimap",
+        "PASSO_APAGADO": "Step deleted",
+        "DESFAZER_PASSO": "Undo last change",
+        "ATALHO_DESFAZER": "Ctrl+Z",
+        "VOLTAR_PUBLICADA": "Back to the published version (v{versao})",
+        "VOLTOU_PUBLICADA": "Draft replaced by v{versao}",
+        "SETA_APAGADA": "Arrow deleted"
       },
       "NO": {
         "SAI_RASCUNHO": "Goes as a draft: someone on the team sends it.",

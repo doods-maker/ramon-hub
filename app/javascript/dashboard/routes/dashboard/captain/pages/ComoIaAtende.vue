@@ -8,6 +8,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
+import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import { useConfirmarSaida } from 'dashboard/routes/dashboard/ramon/composables/useConfirmarSaida';
@@ -59,6 +60,9 @@ const limitesSalvos = ref(null);
 const limites = ref(null);
 const alvoId = ref('padrao');
 const etapaSel = ref('');
+// IA-06: "Quem atende nas etapas de ganho" no mesmo rascunho e no mesmo PATCH (id da etapa → assistente ou null).
+const assistentesEtapa = ref({});
+const store = useStore();
 
 const copia = valor => JSON.parse(JSON.stringify(valor));
 const aplicar = corpo => {
@@ -183,7 +187,10 @@ const limitesMudaram = computed(
       JSON.stringify(limitesParaComparar(limitesSalvos.value))
 );
 const nMudancas = computed(
-  () => mudados.value.length + (limitesMudaram.value ? 1 : 0)
+  () =>
+    mudados.value.length +
+    (limitesMudaram.value ? 1 : 0) +
+    Object.keys(assistentesEtapa.value).length
 );
 const naoSalvas = computed(() =>
   nMudancas.value === 1
@@ -307,10 +314,17 @@ const salvar = async () => {
     } = limites.value;
     corpo.limites = editaveis;
   }
+  // IA-06: as etapas vão no mesmo PATCH (uma transação no servidor: tudo ou nada)
+  const etapasMudaram = Object.keys(assistentesEtapa.value).length > 0;
+  if (etapasMudaram) corpo.etapas = assistentesEtapa.value;
   salvando.value = true;
   try {
     const { data } = await RamonIaAtendimentoAPI.salvar(corpo);
     aplicar(data);
+    if (etapasMudaram) {
+      assistentesEtapa.value = {};
+      store.dispatch('leadConfig/get');
+    }
     useAlert(t(`${K}.SALVO`));
   } catch (e) {
     useAlert(e?.response?.data?.error || t(`${K}.ERRO_SALVAR`));
@@ -634,7 +648,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
             <LimitesGerais v-model="limites" />
           </section>
           <section v-if="alvoId === 'padrao'" class="mt-9">
-            <AssistentePorEtapa />
+            <AssistentePorEtapa v-model="assistentesEtapa" />
           </section>
         </div>
       </main>

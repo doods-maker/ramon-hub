@@ -96,10 +96,8 @@
     "ALERTA": {
       "TITULO": "Spend alert",
       "DESCRICAO": "When today's cost goes over the cap, administrators get a bell notification, once a day. The {'@'}claude agent is left out.",
-      "TETO": "Daily cap (US$)",
-      "SALVAR": "Save cap",
-      "SALVO": "Cap saved.",
-      "ERRO": "Invalid cap."
+      "TETO": "Daily cap",
+      "MUDAR": "Change it in How the AI answers"
     },
     "FUNCOES": {
       "atendimento": "Customer service",
