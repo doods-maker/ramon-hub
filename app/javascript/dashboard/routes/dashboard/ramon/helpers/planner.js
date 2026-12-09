@@ -50,7 +50,11 @@ export const ddmm = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export const textoFila = (t, fila, rotuloFormato = f => f) => {
   if (!fila || !fila.aviso) return null;
-  if (fila.sem_plano) return t('RAMON.PLANNER.FILA.SEM_PLANO');
+  if (fila.sem_plano) {
+    return fila.proximo
+      ? t('RAMON.PLANNER.FILA.SEM_PAUTA_ATE', { ate: ddmm(fila.proximo) })
+      : t('RAMON.PLANNER.FILA.SEM_PLANO');
+  }
   if (!fila.dias_cobertos || !fila.ate) {
     return t('RAMON.PLANNER.FILA.NADA_COBERTO');
   }

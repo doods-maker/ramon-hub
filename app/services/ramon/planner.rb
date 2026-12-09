@@ -99,8 +99,9 @@ module Ramon::Planner # rubocop:disable Metrics/ModuleLength -- leitura do perí
     casadas = casar(slots, pecas_do_periodo(account, slots, ini, fim), zona)
     cobertos = dias_cobertos(slots, casadas, zona, agora)
     faltam, sem_plano = faltam_na_janela(slots, casadas, zona, agora)
+    proximo = slots.find { |s| s.inicio >= agora } # 1º horário futuro dentro do HORIZONTE_FILA (nil além dele)
     { dias_cobertos: cobertos.size, ate: cobertos.last && dia(cobertos.last.first.inicio, zona), faltam: faltam,
-      aviso: cobertos.size < LIMITE_AVISO, sem_plano: sem_plano }
+      aviso: cobertos.size < LIMITE_AVISO, sem_plano: sem_plano, proximo: proximo && dia(proximo.inicio, zona) }
   end
 
   # Dias (listas de slots) seguidos e cobertos; dia sem slot não existe aqui e hoje só conta com os horários que ainda não passaram.
