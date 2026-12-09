@@ -17,6 +17,12 @@ Repo: `doods-maker/ramon-hub`, branch principal `ramon`. Produção na VPS
   vai pronto para o Eduardo rodar com `!`.
 - **Texto que fala com cliente é gate do Eduardo:** o código sobe, o texto só
   liga com aprovação explícita.
+- **UI/UX segue `docs/regras-de-design.md`, inclusive os Padrões Astryx
+  (09/12/2026, ordem do Eduardo):** todo PR que mexe em tela confere a lista
+  antes do print claro/escuro, e o corpo do PR tem a seção "Regras de design"
+  dizendo o que foi conferido. O que não der para cumprir vira exceção escrita,
+  com o motivo. Tela antiga que o PR toca sai do PR mais perto da regra do que
+  entrou (sem reescrever o que o PR não toca).
 
 ## Código (convenções do Chatwoot que valem aqui)
 

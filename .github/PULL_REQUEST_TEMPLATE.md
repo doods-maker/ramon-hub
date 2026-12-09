@@ -1,5 +1,16 @@
 # Pull Request Template
 
+## Regras de design (se o PR mexe em tela)
+
+<!-- docs/regras-de-design.md, inclusive os Padrões Astryx. Apague a seção se o PR não mexe em tela. -->
+
+- [ ] Conferi `docs/regras-de-design.md` (Padrões Astryx incluídos) nas telas tocadas
+- [ ] Carregando, vazio e erro tratados
+- [ ] Ação que apaga, envia ou muda a IA segue "confirmar ou desfazer"
+- [ ] Teclado e foco: anel visível, Esc fecha só a camada de cima, botão de ícone com nome
+- [ ] Prints claro e escuro anexados
+- Exceções (regra que não deu para cumprir e por quê):
+
 ## Description
 
 Please include a summary of the change and issue(s) fixed. Also, mention relevant motivation, context, and any dependencies that this change requires.

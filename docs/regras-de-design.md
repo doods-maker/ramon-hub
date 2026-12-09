@@ -88,6 +88,71 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 - [ ] Nenhuma ação que só aparece no hover.
 - [ ] Janela que sobe de baixo (bottom sheet), não janela no meio.
 
+## Padrões Astryx (09/12/2026)
+
+Aprovados pelo Eduardo em 09/12/2026 como prática fixa de qualquer PR que mexa em tela.
+Origem: seção 7 da análise geral (`..\..\docs\2026-12-09-hub-analise-geral.md`, a partir da
+pasta do repo). Antes × depois desenhado: `..\..\docs\mockups\2026-12-09-astryx-ui\index.html`.
+As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astryx acrescenta.
+
+### Página e título
+- [ ] Toda página da Intranet usa a moldura única: margens, largura máxima e cabeçalho iguais (peça `PaginaIntranet` assim que existir; até lá, copiar a moldura de uma página já migrada, nunca inventar uma nova).
+- [ ] Um título por tela, sempre `TEXTO_DESTAQUE` (24). Trocar de aba no mesmo item não muda o título de tamanho nem de lugar.
+- [ ] Ação principal à direita do título; secundárias no "⋯"; abas logo abaixo, alinhadas ao título.
+- [ ] Aba ativa marcada por cor e trilho, sem mudar o peso da letra (a aba não muda de largura ao clicar).
+
+### Carregando, vazio e erro
+- [ ] Toda lista ou painel que busca dados tem os três estados: carregando, vazio e erro.
+- [ ] Carregando = esqueleto com a forma do conteúdo, sem empurrar o layout e respeitando `prefers-reduced-motion`.
+- [ ] "Nenhum…" só aparece **depois** da resposta. Erro nunca aparece como vazio.
+- [ ] Vazio = título específico + o porquê + uma ação. Busca ou filtro sem resultado = ícone de lupa + "Limpar filtros".
+- [ ] Erro = aviso com a frase do que falhou + "Tentar de novo".
+- [ ] Recarregar mantém a lista na tela, esmaecida. Uma parte que falha não derruba a tela inteira.
+
+### Confirmar ou desfazer
+- [ ] Dá para voltar → faz na hora e mostra aviso com "Desfazer", que fica até a pessoa decidir.
+- [ ] Não dá para voltar, ou sai para o cliente ou o público → confirma antes, numa janela que mostra o que vai sair (texto, modelo, destinatário). O botão tem o verbo ("Enviar ao cliente"), o foco abre no "Cancelar".
+- [ ] Muda a IA → só grava no botão ("Salvar", "Trocar modelo") e fica no Histórico da IA. Uma regra de salvar por tela; nada de select que grava ao mudar.
+- [ ] Excluir e suspender moram no menu "⋯", em vermelho, não expostos em cada linha.
+- [ ] Botão que manda algo fica desabilitado enquanto envia e não reenvia no segundo clique.
+
+### Janela e ficha lateral
+- [ ] Janela e ficha lateral se declaram janela (`role="dialog"`/`<dialog>`) e têm nome; o foco vai para o título ao abrir e volta ao botão de origem ao fechar.
+- [ ] Esc fecha só a camada de cima. Enter nunca dispara a ação vermelha.
+- [ ] Ficha de mestre-detalhe (ex.: ficha do lead no Funil) sem fundo escurecido; clicar em outro cartão troca o conteúdo da ficha aberta.
+- [ ] Vermelho de botão com contraste de 4,5:1 nos dois temas.
+
+### Uma peça por função
+- [ ] Antes de criar chip, menu, item de menu, aba, rótulo, link ou esqueleto, usar a peça do kit (`ui.js`). Peça nova só se nenhuma serve, e aí ela entra no kit, não fica local.
+- [ ] 2 a 5 modos excludentes = seletor segmentado do kit, com `aria-pressed` dizendo qual está ligado.
+- [ ] Filtro ligado aparece como etiqueta removível.
+- [ ] Item selecionado (cartão, linha) muda de cara: fundo + anel.
+
+### Densidade e hierarquia
+- [ ] Muitos itens do mesmo formato = tabela densa com linha que expande, não pilha de cartões idênticos.
+- [ ] Detalhe de um item = propriedades em lista + o resto em seções recolhíveis. A mesma informação não aparece duas vezes na tela.
+- [ ] Cor de status só para status; metadado não vira etiqueta colorida. O mesmo motivo tem a mesma cor em todo o hub.
+- [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida").
+- [ ] Nada de texto esmaecido por transparência; usar o cinza da escala.
+
+### Teclado, foco e leitor de tela
+- [ ] Anel de foco visível (2 px com afastamento) em tudo que é clicável.
+- [ ] O que abre com clique abre com Enter/Espaço (nada de `<div @click>` sem papel de botão).
+- [ ] Botão só de ícone tem nome (`aria-label`) e dica no mouse **e** no foco.
+- [ ] Abas se anunciam como abas; caixinha de seleção e campo têm nome visível (placeholder não é rótulo).
+- [ ] Atalho de tela aparece: tecla impressa no botão e seção "Hub" na lista de atalhos. Atalho não age por trás de janela aberta.
+
+### Ctrl+K, temas e celular
+- [ ] Tela nova da Intranet entra no Ctrl+K pela lista de abas por papel.
+- [ ] Superfícies em degraus: fundo → painel → cartão → janela, cada camada mais clara no escuro. Menu e abas ficam no fundo da página.
+- [ ] Conteúdo embutido (Metabase, iframe) segue o tema do hub.
+- [ ] No celular, nada de dica de teclado; alvo de toque grande (seção Celular).
+
+### Números
+- [ ] Todo número tem rótulo; o principal em 24 com algarismos alinhados (`font-mono`, `tabular-nums`).
+- [ ] Número de resumo leva ao detalhe: o cartão é link para a lista já filtrada.
+- [ ] Conta que a pessoa confere (Extrato) aparece montada na ordem de leitura (Soma → × Fator → … → Total).
+
 ## Decisões do visual LiderHub (D1–D24)
 
 | # | Decisão | Valor que vale | Origem |
