@@ -163,6 +163,16 @@ describe('ActionCableConnector - Copilot Tests', () => {
     });
   });
 
+  describe('lead.created / lead.updated', () => {
+    it('separa lead criado (pode entrar no quadro) de lead atualizado', () => {
+      const lead = { id: 5, account_id: 1 };
+      actionCable.onReceived({ event: 'lead.created', data: lead });
+      expect(mockDispatch).toHaveBeenCalledWith('leads/created', lead);
+      actionCable.onReceived({ event: 'lead.updated', data: lead });
+      expect(mockDispatch).toHaveBeenCalledWith('leads/upsert', lead);
+    });
+  });
+
   describe('ramon.equipe.lida', () => {
     const lida = accountId =>
       actionCable.onReceived({

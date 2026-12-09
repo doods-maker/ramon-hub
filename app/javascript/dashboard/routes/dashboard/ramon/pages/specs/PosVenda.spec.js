@@ -1,4 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
+import { createStore } from 'vuex';
+import leadsModule from 'dashboard/store/modules/leads';
 import PosVenda from '../PosVenda.vue';
 import RamonPosVendaAPI from 'dashboard/api/ramonPosVenda';
 import LeadsAPI from 'dashboard/api/leads';
@@ -41,6 +43,19 @@ const pendente = (id, conversationId) => ({
   ],
 });
 
+// Store real dos leads por trás do spy: o teste vê o dock de verdade (HJ-02).
+const comDockReal = () => {
+  const store = createStore({
+    modules: {
+      leads: { ...leadsModule, state: () => ({ ...leadsModule.state }) },
+    },
+  });
+  dispatchSpy.mockImplementation((action, dados) =>
+    action.startsWith('leads/') ? store.dispatch(action, dados) : undefined
+  );
+  return store;
+};
+
 const mountPage = async (data = {}) => {
   RamonPosVendaAPI.get.mockResolvedValue({
     data: {
@@ -60,6 +75,15 @@ describe('PosVenda.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     LeadsAPI.update.mockResolvedValue({});
+  });
+
+  it('2º "Abrir conversa" no mesmo cliente mantém o dock aberto (HJ-02)', async () => {
+    const store = comDockReal();
+    const wrapper = await mountPage();
+    const abrir = wrapper.find('[data-testid="pos-venda-open-conversation"]');
+    await abrir.trigger('click');
+    await abrir.trigger('click');
+    expect(store.state.leads.dockConversationId).toBe(501);
   });
 
   it('lista o que falta em cada pendente', async () => {
@@ -82,7 +106,7 @@ describe('PosVenda.vue', () => {
     expect(draft.key).toBe('draft-501-REPLY');
     expect(draft.message).toContain('RAMON.DOCS.DRAFT.GREETING Lead 1');
     expect(draft.message).toContain('RAMON.DOCS.DRAFT.ITEM RG e CPF');
-    expect(dispatchSpy).toHaveBeenCalledWith('leads/toggleDock', 501);
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/openDock', 501);
     expect(LeadsAPI.update).toHaveBeenCalledWith(1, {
       custom_attributes: { doc_status: { 7: 'solicitado' } },
     });

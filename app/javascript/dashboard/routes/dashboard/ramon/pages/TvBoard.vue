@@ -88,11 +88,12 @@ onMounted(() => {
   }, 60 * 1000);
   // Fallback caso o cable caia: re-fetch a cada 2min.
   fallbackTimer = setInterval(refetch, 120 * 1000);
-  // Broadcast lead.created/updated já faz leads/upsert (MERGE_LEAD):
-  // qualquer mexida em lead agenda um re-fetch com debounce de 5s.
-  unsubscribe = store.subscribe(mutation => {
+  // Broadcast lead.created/updated vira leads/created e leads/upsert: qualquer
+  // mexida em lead agenda um re-fetch com debounce de 5s. Escuta a ação, não a
+  // mutação: o lead que não cabe no quadro filtrado não gera mutação.
+  unsubscribe = store.subscribeAction(action => {
     // módulo leads é namespaced: o type chega prefixado
-    if (mutation.type !== 'leads/MERGE_LEAD') return;
+    if (!['leads/upsert', 'leads/created'].includes(action.type)) return;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(refetch, 5000);
   });

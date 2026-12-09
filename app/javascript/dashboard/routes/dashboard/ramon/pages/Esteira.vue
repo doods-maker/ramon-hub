@@ -215,7 +215,8 @@ const openConversation = () => {
   if (!item) return;
   if (item.conversation_id) {
     router.push(accountScopedRoute('ramon_funil'));
-    store.dispatch('leads/toggleDock', item.conversation_id);
+    // Só abre: o dock pode ter ficado aberto nesta conversa (HJ-02).
+    store.dispatch('leads/openDock', item.conversation_id);
   } else if (item.contact_id) {
     router.push(
       accountScopedRoute('ramon_linha_da_vida', { contactId: item.contact_id })

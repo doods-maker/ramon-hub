@@ -1,5 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
+import { createStore } from 'vuex';
+import leadsModule from 'dashboard/store/modules/leads';
 import Esteira from '../Esteira.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
@@ -65,6 +67,19 @@ const payload = {
     },
   ],
   board: { total: 2, value_sum: 6000, done_today: 3 },
+};
+
+// Store real dos leads por trás do spy: o teste vê o dock de verdade (HJ-02).
+const comDockReal = () => {
+  const store = createStore({
+    modules: {
+      leads: { ...leadsModule, state: () => ({ ...leadsModule.state }) },
+    },
+  });
+  dispatchSpy.mockImplementation((action, dados) =>
+    action.startsWith('leads/') ? store.dispatch(action, dados) : undefined
+  );
+  return store;
 };
 
 const mountEsteira = async (data = payload) => {
@@ -157,7 +172,17 @@ describe('Esteira.vue', () => {
       name: 'ramon_funil',
       params: undefined,
     });
-    expect(dispatchSpy).toHaveBeenCalledWith('leads/toggleDock', 9);
+    expect(dispatchSpy).toHaveBeenCalledWith('leads/openDock', 9);
+  });
+
+  it('2º "Abrir conversa" no mesmo lead mantém o dock aberto (HJ-02)', async () => {
+    const store = comDockReal();
+    const wrapper = await mountEsteira();
+    const abrir = wrapper.find('[data-testid="esteira-open-conversation"]');
+    await abrir.trigger('click');
+    // voltou à Esteira sem fechar o dock e apertou de novo
+    await abrir.trigger('click');
+    expect(store.state.leads.dockConversationId).toBe(9);
   });
 
   it('shows the empty state when the queue is clear', async () => {

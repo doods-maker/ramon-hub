@@ -19,6 +19,10 @@ describe('leads getters', () => {
     expect(getters.getLeadByConversationId(state)(99)).toBeUndefined();
   });
 
+  it('getSelectedId devolve o id selecionado', () => {
+    expect(getters.getSelectedId({ selectedId: 4 })).toBe(4);
+  });
+
   it('getDockConversationId returns the dock id', () => {
     expect(getters.getDockConversationId({ dockConversationId: 7 })).toBe(7);
   });

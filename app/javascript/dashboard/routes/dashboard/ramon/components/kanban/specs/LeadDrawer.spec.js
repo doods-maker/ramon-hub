@@ -2,6 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import LeadDrawer from '../LeadDrawer.vue';
 import LeadsAPI from 'dashboard/api/leads';
+import leadsModule from 'dashboard/store/modules/leads';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -26,9 +27,10 @@ const buildStore = (selectSpy, upsertSpy = vi.fn()) =>
         namespaced: true,
         getters: {
           getSelectedLead: () => lead,
+          getSelectedId: () => lead.id,
           getDockConversationId: () => null,
         },
-        actions: { select: selectSpy, upsert: upsertSpy },
+        actions: { select: selectSpy, hydrateSelected: upsertSpy },
       },
     },
   });
@@ -52,12 +54,49 @@ describe('LeadDrawer.vue', () => {
   // mockReset do vitest.config zera implementações — re-arma a cada teste
   beforeEach(() => LeadsAPI.show.mockResolvedValue({ data: { id: 10 } }));
 
-  it('busca o lead completo ao abrir e faz upsert na store', async () => {
-    const upsert = vi.fn();
-    mountDrawer(vi.fn(), upsert);
+  it('busca o lead completo ao abrir e hidrata a store', async () => {
+    const hydrate = vi.fn();
+    mountDrawer(vi.fn(), hydrate);
     await flushPromises();
     expect(LeadsAPI.show).toHaveBeenCalledWith(10);
-    expect(upsert).toHaveBeenCalledWith(expect.anything(), { id: 10 });
+    expect(hydrate).toHaveBeenCalledWith(expect.anything(), { id: 10 });
+  });
+
+  it('lead fora do quadro abre (FU-01) sem entrar no quadro filtrado', async () => {
+    const fora = { id: 55, name: 'Cliente antigo', lead_stage_id: 9 };
+    LeadsAPI.show.mockResolvedValue({ data: fora });
+    const store = createStore({
+      modules: {
+        leads: {
+          ...leadsModule,
+          state: {
+            ...leadsModule.state,
+            records: [{ id: 1, name: 'No quadro' }],
+            filters: { ...leadsModule.state.filters, agentId: 3 },
+            selectedId: 55,
+          },
+        },
+      },
+    });
+    const wrapper = mount(LeadDrawer, {
+      global: {
+        plugins: [store],
+        mocks: { $t: k => k },
+        stubs: {
+          LeadPanelBody: {
+            name: 'LeadPanelBody',
+            props: ['lead'],
+            template: '<div />',
+          },
+        },
+      },
+    });
+    await flushPromises();
+    expect(LeadsAPI.show).toHaveBeenCalledWith(55);
+    const body = wrapper.findComponent({ name: 'LeadPanelBody' });
+    expect(body.props('lead')).toEqual(fora);
+    expect(store.getters['leads/getSelectedLead']).toEqual(fora);
+    expect(store.state.leads.records).toEqual([{ id: 1, name: 'No quadro' }]);
   });
 
   it('renderiza o corpo compartilhado no contexto drawer', () => {

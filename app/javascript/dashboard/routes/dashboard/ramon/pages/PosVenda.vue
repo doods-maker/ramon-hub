@@ -66,10 +66,11 @@ const openLead = id => {
   store.dispatch('leads/select', id);
 };
 
-// Abrir conversa (padrão do fork: funil + dock).
+// Abrir conversa (padrão do fork: funil + dock). Só abre, nunca alterna: o
+// dock pode ter ficado aberto nesta conversa (HJ-02).
 const openConversation = conversationId => {
   router.push(accountScopedRoute('ramon_funil'));
-  store.dispatch('leads/toggleDock', conversationId);
+  store.dispatch('leads/openDock', conversationId);
 };
 
 // "Cobrar pendentes" — o mesmo do painel do lead (DocChecklist): monta o

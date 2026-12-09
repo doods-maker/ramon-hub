@@ -1,4 +1,4 @@
-import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
+import { EMPTY_FILTERS, temFiltro } from 'dashboard/store/modules/leads';
 import { estadoSla, prescrevendo } from './cartaoLead';
 
 // Esqueletos por coluna enquanto o quadro carrega (índice da coluna; fora = 1).
@@ -67,9 +67,8 @@ export const resumoDoQuadro = leads => ({
 // Largura 0 = ainda não medida (jsdom, 1º quadro): busca inteira.
 export const buscaCompacta = largura => largura > 0 && largura < 1050;
 
-// Há filtro ativo? Todas as chaves do EMPTY_FILTERS (store `leads`).
-export const temFiltro = filters =>
-  Object.keys(EMPTY_FILTERS).some(k => Boolean(filters?.[k]));
+// Há filtro ativo? Mora no store `leads` (o tempo real também usa).
+export { temFiltro };
 
 // Contador do botão Filtros: as mesmas chaves, menos a busca (já está no campo).
 export const contaFiltros = filters =>
