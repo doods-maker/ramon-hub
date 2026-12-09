@@ -11,7 +11,15 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
-import { AVISO, CAMPO, CARTAO, ESQUELETO, ROTULO, TOM } from '../helpers/ui';
+import {
+  AVISO,
+  CAMPO,
+  CARTAO,
+  ESQUELETO,
+  LINK,
+  ROTULO,
+  TOM,
+} from '../helpers/ui';
 
 defineOptions({ name: 'RamonTvLink' });
 
@@ -99,7 +107,8 @@ onMounted(carregar);
           <router-link
             :to="accountScopedRoute('ramon_tv')"
             data-testid="tv-link-abrir"
-            class="text-[13px] font-medium text-n-blue-11 underline"
+            class="text-[13px] font-medium"
+            :class="LINK"
           >
             {{ t('RAMON.TV_LINK.ABRIR_AQUI') }}
           </router-link>

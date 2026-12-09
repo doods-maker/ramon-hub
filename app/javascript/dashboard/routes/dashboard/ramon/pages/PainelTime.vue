@@ -12,6 +12,7 @@ import RamonPainelTimeAPI from 'dashboard/api/ramonPainelTime';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
 import Variacao from '../components/Variacao.vue';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   AVISO,
   CARTAO,
@@ -100,9 +101,9 @@ const vazio = computed(() => !pessoas.value.length);
 // Agente abre no SDR; se não está no time SDR, vai uma vez pro Closer.
 // RS-33: trocar SDR → Closer rápido descarta a resposta do papel/período que saiu da tela.
 let foiProCloser = false;
+const pedido = useUltimoPedido();
 const carregar = async () => {
-  const chave = `${papel.value}|${periodo.value}`;
-  const atual = () => chave === `${papel.value}|${periodo.value}`;
+  const atual = pedido.novo();
   loading.value = true;
   error.value = false;
   try {

@@ -11,6 +11,7 @@ import { useAlert } from 'dashboard/composables';
 import RamonExtratoAPI from 'dashboard/api/ramonExtrato';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPageHeader from '../components/RamonPageHeader.vue';
+import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   CAMPO,
   CARTAO,
@@ -60,13 +61,13 @@ const ddmm = iso =>
 
 // RS-33: a resposta de um mês que já saiu da tela é descartada; a recarga
 // (ex.: depois de "Salvar meta") mantém os cartões, esmaecidos.
+const pedido = useUltimoPedido();
 const carregar = async () => {
-  const chave = mes.value;
-  const atual = () => chave === mes.value;
+  const atual = pedido.novo();
   loading.value = true;
   error.value = false;
   try {
-    const { data } = await RamonExtratoAPI.get(chave);
+    const { data } = await RamonExtratoAPI.get(mes.value);
     if (!atual()) return;
     pessoas.value = data.pessoas;
     edicao.value = Object.fromEntries(
