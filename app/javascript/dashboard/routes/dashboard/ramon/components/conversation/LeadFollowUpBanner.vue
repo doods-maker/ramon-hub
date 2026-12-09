@@ -6,7 +6,7 @@ import { usePainelLead } from '../../composables/usePainelLead';
 import { CHIP, TOM, AVISO_TEXTO, BOTAO_CABECALHO } from '../../helpers/ui';
 
 defineProps({
-  // abaixo de 900 (recolhimento.bannerCompacto): só o ícone (texto no aria-label e no title)
+  // abaixo de 980 (recolhimento.bannerCompacto): só o ícone (texto no aria-label e no title)
   compacto: { type: Boolean, default: false },
 });
 

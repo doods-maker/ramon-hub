@@ -157,9 +157,9 @@ describe('recolhimento', () => {
     });
   });
 
-  it('fronteiras exatas: 900 / 899, 720 / 719, 680 / 679, 640 / 639, 560 / 559, 480 / 479, 420 / 419', () => {
+  it('fronteiras exatas: 980 / 979, 720 / 719, 680 / 679, 640 / 639, 560 / 559, 480 / 479, 420 / 419', () => {
     const casos = [
-      [900, 'iaSoIcone'],
+      [980, 'iaSoIcone'],
       [720, 'macrosSoIcone'],
       [680, 'pilulaSoIcone'],
       [640, 'resolverSoIcone'],
@@ -171,16 +171,16 @@ describe('recolhimento', () => {
       expect(r(limite)[chave]).toBe(false);
       expect(r(limite - 1)[chave]).toBe(true);
     });
-    expect(r(900).resolverSemMenu).toBe(false);
-    expect(r(899).resolverSemMenu).toBe(true);
+    expect(r(980).resolverSemMenu).toBe(false);
+    expect(r(979).resolverSemMenu).toBe(true);
     expect(r(420).etapaCompacta).toBe(false);
     expect(r(419).etapaCompacta).toBe(true);
   });
 
-  it('escritório: chip sem rótulo abaixo de 960; Pendente abaixo de 780 com o painel FECHADO leva o motivo ao subtítulo', () => {
+  it('escritório: chip sem rótulo abaixo de 1040; Pendente abaixo de 780 com o painel FECHADO leva o motivo ao subtítulo', () => {
     const esc = { escritorio: true, status: 'pending' };
-    expect(r(959, { escritorio: true }).iaSoIcone).toBe(true);
-    expect(r(960, { escritorio: true }).iaSoIcone).toBe(false);
+    expect(r(1039, { escritorio: true }).iaSoIcone).toBe(true);
+    expect(r(1040, { escritorio: true }).iaSoIcone).toBe(false);
     expect(r(779, { ...esc, painelAberto: false })).toMatchObject({
       motivoNoSubtitulo: true,
       subtitulo: true,
@@ -203,9 +203,11 @@ describe('recolhimento', () => {
     ).toBe(false);
   });
 
-  it('banner de lead parado compacto abaixo de 900 (⋯ e botão do painel nunca saem da barra)', () => {
-    expect(r(900).bannerCompacto).toBe(false);
-    expect(r(899).bannerCompacto).toBe(true);
+  it('banner de lead parado compacto abaixo de 980 (⋯ e botão do painel nunca saem da barra)', () => {
+    expect(r(980).bannerCompacto).toBe(false);
+    expect(r(979).bannerCompacto).toBe(true);
+    // 1920 com o painel aberto (09/12): 904 compacta, e o botão do painel cabe
+    expect(r(904)).toMatchObject({ bannerCompacto: true, iaSoIcone: true });
     expect(r(842, { painelAberto: false }).bannerCompacto).toBe(true);
     expect(r(792, { painelAberto: false }).bannerCompacto).toBe(true);
   });

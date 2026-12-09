@@ -118,10 +118,12 @@ export const CMD_MUDAR_STATUS = 'RAMON_CMD_MUDAR_STATUS';
 export const recolhimento = (largura, { escritorio, painelAberto, status }) => {
   const abaixo = limite => largura > 0 && largura < limite;
   return {
-    iaSoIcone: abaixo(900) || (!!escritorio && abaixo(960)),
-    resolverSemMenu: abaixo(900),
+    // 980 (era 900): com o botão do painel sempre na barra (09/12) a fila cheia
+    // pede ~970; em 904 (1920 com o painel aberto) o botão ia para baixo do painel.
+    iaSoIcone: abaixo(980) || (!!escritorio && abaixo(1040)),
+    resolverSemMenu: abaixo(980),
     // lead parado: só o ícone (texto no title), para ⋯ e painel caberem
-    bannerCompacto: abaixo(900),
+    bannerCompacto: abaixo(980),
     motivoNoSubtitulo:
       !!escritorio && status === 'pending' && !painelAberto && abaixo(780),
     macrosSoIcone: abaixo(720),
