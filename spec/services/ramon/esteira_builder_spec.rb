@@ -148,7 +148,7 @@ RSpec.describe Ramon::EsteiraBuilder do
       create(:lead, account: account, lead_stage: active_stage, source: 'lp-x', name: name, **attrs)
     end
 
-    it 'SDR abre na Minha fila: os leads dele e os da tarefa dele; o lead sem dono fica na Fila do time', :aggregate_failures do
+    it 'Minha fila: os leads dele e os da tarefa dele; o lead sem dono fica na Fila do time', :aggregate_failures do
       lead_lp('Meu', sdr: sdr)
       lead_lp('Do Closer', sdr: closer, closer: closer)
       sem_dono = lead_lp('Sem dono')
@@ -156,7 +156,7 @@ RSpec.describe Ramon::EsteiraBuilder do
       com_tarefa = lead_lp('Tarefa minha', sdr: closer)
       create(:lead_task, account: account, lead: com_tarefa, user: sdr, due_at: 1.hour.ago)
 
-      minha = described_class.new(account: account, user: sdr).perform
+      minha = described_class.new(account: account, user: sdr, fila: 'minha').perform
       expect(minha[:items].pluck(:name)).to contain_exactly('Meu', 'Tarefa minha')
       expect(minha[:board][:fila]).to eq('minha')
 
@@ -165,21 +165,33 @@ RSpec.describe Ramon::EsteiraBuilder do
       expect(time[:board][:fila]).to eq('time')
     end
 
-    it 'o gestor abre na Fila do time' do
-      admin = create(:user, account: account, role: :administrator)
-      expect(described_class.new(account: account, user: admin).perform[:board][:fila]).to eq('time')
+    it 'sem fila (ou fila desconhecida) é a Fila do time' do
+      expect(described_class.new(account: account, user: sdr, fila: 'xyz').perform[:board][:fila]).to eq('time')
     end
 
-    it 'o Feito de um não tira o item da fila do outro, e o placar conta só o próprio', :aggregate_failures do
+    it 'na Minha fila, o Feito de um não tira o item do outro, e o placar conta só o próprio', :aggregate_failures do
       lead = lead_lp('Dos dois', sdr: sdr, closer: closer)
       lead.lead_activities.create!(account: account, user: sdr, kind: described_class::DONE_KIND)
 
-      do_sdr = described_class.new(account: account, user: sdr).perform
-      do_closer = described_class.new(account: account, user: closer).perform
+      do_sdr = described_class.new(account: account, user: sdr, fila: 'minha').perform
+      do_closer = described_class.new(account: account, user: closer, fila: 'minha').perform
       expect(do_sdr[:items]).to be_empty
       expect(do_sdr[:board][:done_today]).to eq(1)
       expect(do_closer[:items].pluck(:lead_id)).to eq([lead.id])
       expect(do_closer[:board][:done_today]).to eq(0)
+    end
+
+    it 'na Fila do time, o Feito e o Adiar de qualquer pessoa tiram o item, e o placar conta os Feito do time', :aggregate_failures do
+      feito = lead_lp('Feito pelo SDR', sdr: sdr)
+      adiado = lead_lp('Adiado pelo Closer', closer: closer)
+      lead_lp('Fica', sdr: sdr)
+      feito.lead_activities.create!(account: account, user: sdr, kind: described_class::DONE_KIND)
+      adiado.lead_activities.create!(account: account, user: closer, kind: described_class::SNOOZE_KIND,
+                                     to_value: (described_class.hoje + 2.days).iso8601)
+
+      time = described_class.new(account: account, user: closer, fila: 'time').perform
+      expect(time[:items].pluck(:name)).to eq(['Fica'])
+      expect(time[:board][:done_today]).to eq(1)
     end
   end
 
@@ -190,10 +202,19 @@ RSpec.describe Ramon::EsteiraBuilder do
       lead = create(:lead, account: account, lead_stage: active_stage, source: 'lp-x')
       lead.lead_activities.create!(account: account, user: agent, kind: described_class::SNOOZE_KIND, to_value: '2026-12-11')
       travel_to(Time.utc(2026, 12, 10, 13, 0, 0)) do # 10h de 10/12 em São Paulo
-        expect(described_class.new(account: account, user: agent).perform[:items]).to be_empty
+        expect(described_class.new(account: account).perform[:items]).to be_empty
       end
       travel_to(Time.utc(2026, 12, 11, 13, 0, 0)) do
-        expect(described_class.new(account: account, user: agent).perform[:items].pluck(:lead_id)).to eq([lead.id])
+        expect(described_class.new(account: account).perform[:items].pluck(:lead_id)).to eq([lead.id])
+      end
+    end
+
+    it 'volta_em: a data escolhida se for futura; passada, inválida ou vazia vira amanhã (fuso SP)', :aggregate_failures do
+      travel_to(Time.utc(2026, 12, 10, 1, 0, 0)) do # 22h de 09/12 em São Paulo
+        expect(described_class.volta_em('2026-12-14')).to eq(Date.new(2026, 12, 14))
+        expect(described_class.volta_em('2026-12-09')).to eq(Date.new(2026, 12, 10))
+        expect(described_class.volta_em('lixo')).to eq(Date.new(2026, 12, 10))
+        expect(described_class.volta_em(nil)).to eq(Date.new(2026, 12, 10))
       end
     end
   end

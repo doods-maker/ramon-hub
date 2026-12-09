@@ -65,7 +65,12 @@ end
 json.goal do
   json.target @goal[:target]
   json.done @goal[:done]
-  json.papel @goal[:papel]
+end
+if @goal_pessoal
+  json.goal_pessoal do
+    json.target @goal_pessoal[:target]
+    json.done @goal_pessoal[:done]
+  end
 end
 
 json.forecast_total @forecast_total

@@ -163,7 +163,6 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
     leads
   end
 
-  # Subconsulta de etapas, não .open: o joins(:lead_stage) do .open somado ao includes vira um LEFT JOIN cartesiano.
   def apply_equality_filters(leads)
     return leads.none if params[:priority].present? && Lead.priorities.exclude?(params[:priority])
 

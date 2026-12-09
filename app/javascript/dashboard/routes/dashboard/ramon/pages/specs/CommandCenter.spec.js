@@ -296,6 +296,27 @@ describe('CommandCenter.vue', () => {
     expect(copiloto(await mountPage())).toBe(true);
   });
 
+  it('meta: o gestor vê a do escritório e a dele embaixo; o vendedor, só a própria (HJ-05)', async () => {
+    const gestor = await mountPage({
+      ...payload(),
+      goal: { target: 12, done: 9 },
+      goal_pessoal: { target: 12, done: 2 },
+    });
+    const metaGestor = gestor.find('[data-testid="daily-goal"]').text();
+    expect(metaGestor).toContain('RAMON.COMMAND.GOAL_LABEL_TIME');
+    expect(gestor.find('[data-testid="daily-goal-pessoal"]').text()).toContain(
+      'RAMON.COMMAND.GOAL_PESSOAL'
+    );
+
+    roleRef.value = 'agent';
+    teamsRef.value = [{ id: 4, name: 'sdr', is_member: true }];
+    const sdr = await mountPage();
+    const metaSdr = sdr.find('[data-testid="daily-goal"]').text();
+    expect(metaSdr).toContain('RAMON.COMMAND.GOAL_LABEL');
+    expect(metaSdr).not.toContain('GOAL_LABEL_TIME');
+    expect(sdr.find('[data-testid="daily-goal-pessoal"]').exists()).toBe(false);
+  });
+
   it('renders the greeting, daily goal and start-day CTA', async () => {
     const wrapper = await mountPage();
     expect(wrapper.find('h1').text()).toContain('RAMON.COMMAND.GREETING');

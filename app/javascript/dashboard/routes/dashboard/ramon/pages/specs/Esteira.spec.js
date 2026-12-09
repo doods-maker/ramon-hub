@@ -151,8 +151,32 @@ describe('Esteira.vue', () => {
     });
     await wrapper.find('[data-testid="esteira-snooze"]').trigger('click');
     await flushPromises();
-    expect(RamonEsteiraAPI.snooze).toHaveBeenCalledWith(2, 7);
+    expect(RamonEsteiraAPI.snooze).toHaveBeenCalledWith(
+      2,
+      7,
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
+    );
     expect(wrapper.find('[data-testid="esteira-empty"]').exists()).toBe(true);
+  });
+
+  it('Adiar até a data escolhida manda o ate (HJ-01)', async () => {
+    RamonEsteiraAPI.snooze.mockResolvedValue({});
+    const wrapper = await mountEsteira({
+      ...payload,
+      items: [payload.items[1]],
+    });
+    expect(wrapper.find('[data-testid="esteira-snooze-data"]').exists()).toBe(
+      false
+    );
+    await wrapper
+      .find('[data-testid="esteira-snooze-quando"]')
+      .setValue('data');
+    await wrapper
+      .find('[data-testid="esteira-snooze-data"]')
+      .setValue('2026-12-30');
+    await wrapper.find('[data-testid="esteira-snooze"]').trigger('click');
+    await flushPromises();
+    expect(RamonEsteiraAPI.snooze).toHaveBeenCalledWith(2, 7, '2026-12-30');
   });
 
   it('skip rotates the queue', async () => {

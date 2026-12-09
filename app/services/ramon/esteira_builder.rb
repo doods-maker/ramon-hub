@@ -30,19 +30,31 @@ class Ramon::EsteiraBuilder
   DONE_KIND = 'esteira_done'.freeze
   # "Adiar": to_value = a data (YYYY-MM-DD, fuso SP) em que o lead volta à fila de quem adiou.
   SNOOZE_KIND = 'esteira_adiado'.freeze
-  FILAS = %w[minha time].freeze
   # "Hoje" no fuso do escritório — o mesmo dia da meta (Ramon::CockpitMetrics).
   TIME_ZONE = 'America/Sao_Paulo'.freeze
 
+  # "Hoje" e a data de volta do Adiar: um lugar só (o controller chama).
+  def self.hoje
+    Time.current.in_time_zone(TIME_ZONE).to_date
+  end
+
+  # A data escolhida (YYYY-MM-DD) se for futura; senão, amanhã.
+  def self.volta_em(ate)
+    escolhida = Date.iso8601(ate.to_s)
+    escolhida > hoje ? escolhida : hoje + 1.day
+  rescue Date::Error
+    hoje + 1.day
+  end
+
   # leads: os que quem pede vê (LeadPolicy::Scope) — a fila só mostra esses.
-  # user: de quem é a fila. O Feito e o Adiar dele só tiram o item da fila DELE; sem user, valem os de todos.
-  # fila: 'minha' (leads em que ele é SDR/Closer ou tem a tarefa) ou 'time' (tudo o que ele vê, inclusive o lead
-  # sem dono — decisão 4a de 09/12). Sem fila: 'minha' para o vendedor (SDR/Closer) e 'time' para o gestor e os demais.
-  def initialize(account:, leads: account.leads, user: nil, fila: nil)
+  # fila 'minha' (com user): os leads em que ele é SDR/Closer ou tem a tarefa; o Feito e o Adiar dele tiram o item.
+  # fila 'time': tudo o que ele vê, inclusive o lead sem dono (decisão 4a de 09/12); o Feito e o Adiar de qualquer
+  # pessoa tiram o item, e o placar conta os Feito do time. Quem escolhe a fila padrão é o controller.
+  def initialize(account:, leads: account.leads, user: nil, fila: 'time')
     @account = account
     @leads = leads
     @user = user
-    @fila = FILAS.include?(fila) ? fila : fila_padrao
+    @fila = fila == 'minha' && user ? 'minha' : 'time'
     @entries = {} # lead_id => { lead:, reasons: [{key:, params:}], task_id: }
   end
 
@@ -136,7 +148,7 @@ class Ramon::EsteiraBuilder
   end
 
   def build_items
-    entries = @entries.slice(*leads_da_fila.where(id: @entries.keys).pluck(:id)).except(*done_today_lead_ids, *adiados_ids).values
+    entries = @entries.slice(*leads_da_fila.where(id: @entries.keys).pluck(:id)).except(*feitos_hoje.pluck(:lead_id), *adiados_ids).values
     messages = last_messages_for(entries)
     entries.map { |entry| item_for(entry, messages) }
            .sort_by { |item| [-item[:score], -item[:value].to_f] }
@@ -194,36 +206,26 @@ class Ramon::EsteiraBuilder
 
   # ---- De quem é a fila ----------------------------------------------------
 
-  def fila_padrao
-    vendedor = @user && Ramon::Papeis.papel_de(@account, @user) && !@account.account_users.find_by(user: @user)&.administrator?
-    vendedor ? 'minha' : 'time'
-  end
-
   def leads_da_fila
-    return @leads if @fila == 'time' || @user.nil?
+    return @leads if @fila == 'time'
 
     tarefas = @account.lead_tasks.open_tasks.where('lead_tasks.user_id = :id OR lead_tasks.agenda_user_id = :id', id: @user.id)
     @leads.where('leads.sdr_id = :id OR leads.closer_id = :id', id: @user.id).or(@leads.where(id: tarefas.select(:lead_id)))
   end
 
-  # Atividades de quem pede a fila (sem user, de todos).
-  def minhas_atividades(kind)
-    @account.lead_activities.where({ kind: kind, user_id: @user&.id }.compact)
+  # Na Minha fila, só as atividades de quem pede; na Fila do time, as de todos.
+  def atividades(kind)
+    @account.lead_activities.where({ kind: kind, user_id: (@user.id if @fila == 'minha') }.compact).reorder(nil)
   end
 
-  # "Feito" tira o lead da fila do dia, independente da fonte.
-  def done_today_lead_ids
-    @done_today_lead_ids ||= minhas_atividades(DONE_KIND).where(created_at: today_range).reorder(nil).distinct.pluck(:lead_id)
+  # "Feito" tira o lead da fila do dia, independente da fonte, e conta no placar.
+  def feitos_hoje
+    atividades(DONE_KIND).where(created_at: Time.current.in_time_zone(TIME_ZONE).all_day)
   end
 
   # "Adiar" tira o lead da fila até a data escolhida (ISO compara como texto).
   def adiados_ids
-    hoje = Time.current.in_time_zone(TIME_ZONE).to_date.iso8601
-    minhas_atividades(SNOOZE_KIND).where('to_value > ?', hoje).reorder(nil).distinct.pluck(:lead_id)
-  end
-
-  def today_range
-    Time.current.in_time_zone(TIME_ZONE).all_day
+    atividades(SNOOZE_KIND).where('to_value > ?', self.class.hoje.iso8601).distinct.pluck(:lead_id)
   end
 
   def days_in_stage(lead)
@@ -236,7 +238,7 @@ class Ramon::EsteiraBuilder
     {
       total: items.size,
       value_sum: items.sum { |item| item[:value].to_f },
-      done_today: minhas_atividades(DONE_KIND).where(created_at: today_range).count,
+      done_today: feitos_hoje.count,
       fila: @fila
     }
   end

@@ -421,6 +421,8 @@
       "GREETING_AFTERNOON": "Good afternoon, {name}",
       "GREETING_EVENING": "Good evening, {name}",
       "GOAL_LABEL": "Your daily goal · follow-ups",
+      "GOAL_LABEL_TIME": "Office daily goal · follow-ups",
+      "GOAL_PESSOAL": "Yours: {done} of {target}",
       "GOAL_PROGRESS": "{done}/{target}",
       "START_DAY": "Start the day",
       "KPI": {
@@ -557,7 +559,14 @@
       "SKIP": "Skip",
       "SNOOZE": "Snooze",
       "DONE_TOAST": "Logged — next!",
-      "SNOOZED_TOAST": "Snoozed until tomorrow",
+      "SNOOZED_TOAST": "Snoozed until {date}",
+      "SNOOZE_UNTIL": {
+        "LABEL": "Snooze until",
+        "AMANHA": "Tomorrow",
+        "SEGUNDA": "Next Monday",
+        "DATA": "Pick a date",
+        "DATE_LABEL": "Snooze until the date"
+      },
       "NEXT_TITLE": "Up next",
       "EMPTY_TITLE": "All clear",
       "EMPTY_BODY": "Nothing urgent right now — check the pipeline.",

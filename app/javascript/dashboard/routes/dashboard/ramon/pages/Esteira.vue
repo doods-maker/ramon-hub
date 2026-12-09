@@ -12,7 +12,12 @@ import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { brlCompact } from '../helpers/currency';
 import { preencherScript } from '../helpers/scripts';
-import { reasonLabel, severityDotClass, tomMotivo } from '../helpers/esteira';
+import {
+  dataDeVolta,
+  reasonLabel,
+  severityDotClass,
+  tomMotivo,
+} from '../helpers/esteira';
 import {
   ATALHO,
   CARTAO,
@@ -25,8 +30,10 @@ import {
   SEGMENTADO,
   SEGMENTADO_ATIVO,
   SEGMENTADO_BOTAO,
+  SELECT,
   SOBRESCRITO,
   SOMBRA_XS,
+  TEXTO_DESTAQUE,
   TITULO,
   TOM,
 } from '../helpers/ui';
@@ -206,6 +213,12 @@ const openLeadToReschedule = () => {
   store.dispatch('leads/select', current.value.lead_id);
 };
 
+// Até quando adiar (HJ-01): amanhã, a segunda que vem ou uma data escolhida.
+const ADIAR_OPCOES = ['amanha', 'segunda', 'data'];
+const adiarQuando = ref('amanha');
+const adiarData = ref('');
+const amanhaIso = dataDeVolta('amanha');
+
 const snooze = async () => {
   const item = current.value;
   if (!item || isActing.value) return;
@@ -215,9 +228,10 @@ const snooze = async () => {
   }
   isActing.value = true;
   try {
-    await RamonEsteiraAPI.snooze(item.lead_id, item.task_id);
+    const ate = dataDeVolta(adiarQuando.value, adiarData.value) || amanhaIso;
+    await RamonEsteiraAPI.snooze(item.lead_id, item.task_id, ate);
     items.value.shift();
-    useAlert(t('RAMON.ESTEIRA.SNOOZED_TOAST'));
+    useAlert(t('RAMON.ESTEIRA.SNOOZED_TOAST', { date: dataBr(ate) }));
   } catch (e) {
     useAlert(t('RAMON.ESTEIRA.ACTION_ERROR'));
   } finally {
@@ -285,7 +299,7 @@ useKeyboardEvents({
   >
     <!-- Topo: título + progresso do dia + valor em jogo + sair -->
     <div class="flex flex-wrap items-center gap-4 mb-6">
-      <h1 class="text-[22px] font-semibold leading-none text-n-slate-12">
+      <h1 :class="TEXTO_DESTAQUE" class="text-n-slate-12">
         {{ t('RAMON.ESTEIRA.FOCUS_TITLE') }}
       </h1>
       <div
@@ -310,11 +324,7 @@ useKeyboardEvents({
           :disabled="isLoading"
           @click="trocarFila(opcao)"
         >
-          {{
-            opcao === 'minha'
-              ? t('RAMON.ESTEIRA.FILA.MINHA')
-              : t('RAMON.ESTEIRA.FILA.TIME')
-          }}
+          {{ t(`RAMON.ESTEIRA.FILA.${opcao.toUpperCase()}`) }}
         </button>
       </div>
       <div
@@ -572,6 +582,29 @@ useKeyboardEvents({
             {{ t('RAMON.ESTEIRA.SNOOZE') }}
             <kbd :class="ATALHO">{{ t('RAMON.ESTEIRA.KEY.SNOOZE') }}</kbd>
           </Button>
+          <template v-if="!isMeetingItem">
+            <select
+              v-model="adiarQuando"
+              data-testid="esteira-snooze-quando"
+              :class="SELECT"
+              class="!w-auto"
+              :aria-label="t('RAMON.ESTEIRA.SNOOZE_UNTIL.LABEL')"
+            >
+              <option v-for="opcao in ADIAR_OPCOES" :key="opcao" :value="opcao">
+                {{ t(`RAMON.ESTEIRA.SNOOZE_UNTIL.${opcao.toUpperCase()}`) }}
+              </option>
+            </select>
+            <input
+              v-if="adiarQuando === 'data'"
+              v-model="adiarData"
+              data-testid="esteira-snooze-data"
+              type="date"
+              :min="amanhaIso"
+              :class="SELECT"
+              class="!w-auto !pr-3"
+              :aria-label="t('RAMON.ESTEIRA.SNOOZE_UNTIL.DATE_LABEL')"
+            />
+          </template>
           <Button
             data-testid="esteira-skip"
             ghost

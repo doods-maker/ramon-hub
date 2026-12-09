@@ -421,6 +421,8 @@
       "GREETING_AFTERNOON": "Boa tarde, {name}",
       "GREETING_EVENING": "Boa noite, {name}",
       "GOAL_LABEL": "Sua meta do dia · follow-ups",
+      "GOAL_LABEL_TIME": "Meta do escritório · follow-ups",
+      "GOAL_PESSOAL": "Seus: {done} de {target}",
       "GOAL_PROGRESS": "{done}/{target}",
       "START_DAY": "Começar o dia",
       "KPI": {
@@ -548,7 +550,14 @@
       "SKIP": "Pular",
       "SNOOZE": "Adiar",
       "DONE_TOAST": "Registrado — próximo!",
-      "SNOOZED_TOAST": "Adiado para amanhã",
+      "SNOOZED_TOAST": "Adiado até {date}",
+      "SNOOZE_UNTIL": {
+        "LABEL": "Adiar até",
+        "AMANHA": "Amanhã",
+        "SEGUNDA": "Segunda que vem",
+        "DATA": "Escolher a data",
+        "DATE_LABEL": "Adiar até a data"
+      },
       "NEXT_TITLE": "Próximos na fila",
       "EMPTY_TITLE": "Esteira zerada",
       "EMPTY_BODY": "Nada urgente agora — veja o funil.",

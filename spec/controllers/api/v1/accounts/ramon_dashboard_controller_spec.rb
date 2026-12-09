@@ -154,10 +154,20 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
     with_modified_env RAMON_DAILY_GOAL_SDR: '20' do
       get url, headers: sdr.create_new_auth_token, as: :json
     end
-    expect(response.parsed_body['goal']).to include('done' => 1, 'target' => 20, 'papel' => 'sdr')
+    expect(response.parsed_body['goal']).to eq('done' => 1, 'target' => 20)
+    expect(response.parsed_body).not_to have_key('goal_pessoal')
 
     get url, headers: agent.create_new_auth_token, as: :json
-    expect(response.parsed_body['goal']).to include('done' => 2, 'target' => 12, 'papel' => nil)
+    expect(response.parsed_body['goal']).to eq('done' => 2, 'target' => 12)
+  end
+
+  it 'o gestor vê a meta do escritório (Feito de todos) e a dele embaixo', :aggregate_failures do
+    lead = create(:lead, account: account, lead_stage: active_stage)
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done')
+    lead.lead_activities.create!(account: account, user: admin, kind: 'esteira_done')
+    get url, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['goal']).to eq('done' => 2, 'target' => 12)
+    expect(response.parsed_body['goal_pessoal']).to eq('done' => 1, 'target' => 12)
   end
 
   it 'soma a previsão ponderada só das etapas abertas' do

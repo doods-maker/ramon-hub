@@ -4,6 +4,8 @@
 class Ramon::CockpitMetrics
   AGENDA_LIMIT = 12
   TIME_ZONE = 'America/Sao_Paulo'.freeze
+  # Alvo da meta do dia por papel; sem a variável do papel, vale RAMON_DAILY_GOAL.
+  METAS_POR_PAPEL = { Ramon::Papeis::SDR => 'RAMON_DAILY_GOAL_SDR', Ramon::Papeis::CLOSER => 'RAMON_DAILY_GOAL_CLOSER' }.freeze
 
   # leads: os que quem pede vê (LeadPolicy::Scope) — a agenda de hoje lista só esses.
   def initialize(account, leads: account.leads)
@@ -13,13 +15,13 @@ class Ramon::CockpitMetrics
 
   # ---- Meta do dia --------------------------------------------------------
 
-  # Com user: os "Feito" dele hoje, contra a meta do papel dele (RAMON_DAILY_GOAL_SDR / _CLOSER; sem a do papel,
-  # RAMON_DAILY_GOAL). Sem user (agente do hub): o escritório inteiro contra RAMON_DAILY_GOAL.
+  # Com user: os "Feito" dele hoje, contra a meta do papel dele (METAS_POR_PAPEL). Sem user (gestor, agente do
+  # hub): o escritório inteiro contra RAMON_DAILY_GOAL.
   def goal(user: nil)
     feitos = @account.lead_activities.where(kind: Ramon::EsteiraBuilder::DONE_KIND, created_at: today_range)
     feitos = feitos.where(user_id: user.id) if user
     papel = user && Ramon::Papeis.papel_de(@account, user)
-    { target: meta_do_papel(papel), done: feitos.count, papel: papel }
+    { target: meta_do_papel(papel), done: feitos.count }
   end
 
   # ---- Conversão etapa→etapa (90d) ----------------------------------------
@@ -96,7 +98,8 @@ class Ramon::CockpitMetrics
 
   def meta_do_papel(papel)
     padrao = ENV.fetch('RAMON_DAILY_GOAL', '12')
-    (papel ? ENV.fetch("RAMON_DAILY_GOAL_#{papel.upcase}", padrao) : padrao).to_i
+    variavel = METAS_POR_PAPEL[papel]
+    (variavel ? ENV.fetch(variavel, padrao) : padrao).to_i
   end
 
   # Placar comercial não conta caso de cálculo (tela Cálculos ← AdvBox).

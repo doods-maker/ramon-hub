@@ -10,6 +10,11 @@ RSpec.describe 'Ramon Esteira API', type: :request do
   before { create(:team_member, team: create(:team, account: account, name: 'comercial'), user: agent) }
 
   describe 'GET /ramon_esteira' do
+    def fila_de(user, params = {})
+      get url, params: params, headers: user.create_new_auth_token
+      response.parsed_body['board']['fila']
+    end
+
     it 'returns the queue with items and the board' do
       lead = create(:lead, account: account, lead_stage: active_stage, value: 2000)
       create(:lead_task, account: account, lead: lead, title: 'Ligar', due_at: 2.days.ago)
@@ -28,6 +33,17 @@ RSpec.describe 'Ramon Esteira API', type: :request do
       get url, headers: advogada.create_new_auth_token, as: :json
       expect(response.parsed_body['items']).to eq([])
       expect(response.parsed_body['board']).to include('total' => 0, 'value_sum' => 0)
+    end
+
+    it 'a fila padrão é "minha" para o SDR e "time" para o gestor; ?fila= troca (HJ-05)', :aggregate_failures do
+      sdr = create(:user, account: account, role: :agent)
+      create(:team_member, team: create(:team, account: account, name: 'sdr'), user: sdr)
+      admin = create(:user, account: account, role: :administrator)
+      create(:team_member, team: account.teams.find_by(name: 'sdr'), user: admin)
+      expect(fila_de(sdr)).to eq('minha')
+      expect(fila_de(sdr, fila: 'time')).to eq('time')
+      expect(fila_de(admin)).to eq('time')
+      expect(fila_de(agent)).to eq('time')
     end
 
     it 'denies a user without access to the account' do
@@ -106,6 +122,16 @@ RSpec.describe 'Ramon Esteira API', type: :request do
       expect do
         post "#{url}/snooze", params: { lead_id: lead.id }, headers: agent.create_new_auth_token, as: :json
       end.not_to change(LeadTask, :count)
+    end
+
+    it 'a tarefa do item vai para a data escolhida, na mesma hora (HJ-01)' do
+      lead = create(:lead, account: account, lead_stage: active_stage)
+      travel_to(Time.utc(2026, 12, 9, 13, 0, 0)) do
+        task = create(:lead_task, account: account, lead: lead, due_at: Time.utc(2026, 12, 8, 17, 30, 0)) # 14h30 SP
+        post "#{url}/snooze", params: { lead_id: lead.id, task_id: task.id, ate: '2026-12-14' },
+                              headers: agent.create_new_auth_token, as: :json
+        expect(task.reload.due_at).to eq(Time.utc(2026, 12, 14, 17, 30, 0))
+      end
     end
 
     it 'vale até a data escolhida (ate), e data passada vira amanhã', :aggregate_failures do
