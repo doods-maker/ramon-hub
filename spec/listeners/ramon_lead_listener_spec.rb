@@ -586,4 +586,28 @@ RSpec.describe RamonLeadListener do
       expect(lead.reload.thesis).to eq(tese)
     end
   end
+
+  describe '#message_created -> SLA da próxima resposta' do
+    let(:dez) { Time.zone.parse('2026-12-07 13:00:00 UTC') } # 10h em São Paulo
+
+    before do
+      create(:lead, account: account, conversation: conversation, contact: contact)
+      conversation.update_columns(first_reply_created_at: dez - 1.hour) # rubocop:disable Rails/SkipsModelValidations
+    end
+
+    # A mensagem nasce às 10h; o prazo conta da mensagem, não da hora em que o listener roda.
+    def receber
+      msg = travel_to(dez) { create(:message, account: account, conversation: conversation, message_type: :incoming, content: 'e aí?') }
+      -> { listener.message_created(Events::Base.new('message.created', Time.zone.now, message: msg)) }
+    end
+
+    it 'cliente respondeu na conversa com a equipe: o vigia dispara N min de expediente depois (padrão 30)' do
+      expect(&receber).to have_enqueued_job(Ramon::NextResponseSlaJob).at(dez + 30.minutes)
+    end
+
+    it 'com a IA atendendo (pendente) não agenda' do
+      conversation.update_columns(status: Conversation.statuses[:pending]) # rubocop:disable Rails/SkipsModelValidations
+      expect(&receber).not_to have_enqueued_job(Ramon::NextResponseSlaJob)
+    end
+  end
 end

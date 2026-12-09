@@ -5,9 +5,7 @@
 # `user` presente = só a linha dela (agente), sem o agregado do time.
 class Ramon::PainelTime
   TIME_ZONE = Ramon::ExtratoVariavel::TIME_ZONE
-  PERIODOS = %w[hoje semana mes mes_passado].freeze
-  # Período anterior = um passo atrás, cortado no mesmo ponto do atual.
-  PASSO = { 'hoje' => 1.day, 'semana' => 1.week }.freeze
+  PERIODOS = Ramon::Periodo::TODOS
   # Contados agora, sem período: não têm anterior.
   AO_VIVO = %i[sem_resposta].freeze
   KPIS = { Ramon::Papeis::SDR => Ramon::PainelTimeSdr, Ramon::Papeis::CLOSER => Ramon::PainelTimeCloser }.freeze
@@ -93,19 +91,11 @@ class Ramon::PainelTime
   end
 
   def intervalo
-    @intervalo ||= case periodo
-                   when 'hoje' then agora.beginning_of_day...(agora.beginning_of_day + 1.day)
-                   when 'semana' then agora.beginning_of_week...(agora.beginning_of_week + 1.week)
-                   else intervalo_do_mes
-                   end
+    @intervalo ||= Ramon::Periodo.intervalo(periodo, agora)
   end
 
-  # 1–18/nov 14h → 1–18/out 14h; mês passado (fechado) → o mês antes dele inteiro.
   def intervalo_anterior
-    @intervalo_anterior ||= begin
-      passo = PASSO.fetch(periodo, 1.month)
-      (intervalo.begin - passo)...([intervalo.end, agora].min - passo)
-    end
+    @intervalo_anterior ||= Ramon::Periodo.anterior(periodo, agora)
   end
 
   # Dias úteis (seg–sex, sem feriados) de hoje ao fim do mês corrente; mês passado = 0.

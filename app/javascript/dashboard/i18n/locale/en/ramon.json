@@ -3499,6 +3499,7 @@
       "BI_ESCRITORIO": "Office BI",
       "EXTRATO": "Variable pay statement",
       "PAINEL_TIME": "Team dashboard",
+      "SLA": "SLA",
       "REGISTRO_ACOES": "Action log",
       "MARKETING": "Marketing",
       "TRAFEGO": "Traffic",
@@ -3572,6 +3573,46 @@
         "PAUSED": "Paused",
         "DISABLED": "Disabled"
       }
+    },
+    "SLA": {
+      "TITLE": "SLA",
+      "SUBTITLE": "First contact and next reply on time, per inbox",
+      "CARTAO": {
+        "primeiro": "First contact on time",
+        "proxima": "Next reply on time"
+      },
+      "TIPO": {
+        "primeiro": "First contact",
+        "proxima": "Next reply"
+      },
+      "DE": "{num} of {den}",
+      "SEM_DADO": "No data",
+      "ERRO": "Couldn't load the SLA report.",
+      "ESTOURADOS": "Over the SLA in the period",
+      "LIMPAR_FILTRO": "Clear filter",
+      "VAZIO": "No conversation over the SLA",
+      "VAZIO_FILTRO": "Nothing over the SLA of this type",
+      "VAZIO_TEXTO": "Every lead was answered within its inbox's minutes in this period.",
+      "COLUNA": {
+        "LEAD": "Lead",
+        "TIPO": "Type",
+        "CAIXA": "Inbox",
+        "QUEM": "Handled by",
+        "PASSOU": "Over by"
+      },
+      "SEM_NOME": "No name",
+      "SEM_ATENDENTE": "No agent",
+      "ESPERANDO": "Still waiting",
+      "MIN": "{n} min",
+      "MINUTOS": "Minutes per inbox",
+      "MINUTOS_AJUDA": "Empty field uses the default: {primeiro} min for the first contact and {proxima} min for the next reply. Only business hours count for the next reply (7am to 9pm).",
+      "SEM_CAIXA": "No lead inbox",
+      "SEM_CAIXA_TEXTO": "Turn on \"Create lead\" in an inbox to measure its SLA.",
+      "CAMPO": "{tipo} minutes, {caixa}",
+      "MINUTOS_INVALIDOS": "Use whole minutes above zero, or leave it empty for the default.",
+      "SALVAR": "Save minutes",
+      "SALVO": "Minutes saved",
+      "ERRO_SALVAR": "Couldn't save the minutes. Try again."
     },
     "VARIACAO": {
       "PONTOS": "{n} pp",

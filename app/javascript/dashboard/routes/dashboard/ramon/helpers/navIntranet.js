@@ -151,6 +151,8 @@ const SECOES = [
         abas: [
           aba('ramon_painel_time', 'PAINEL_TIME'),
           aba('ramon_extrato', 'EXTRATO'),
+          // Nosso SLA (GL-17): substitui o SLA nativo do plano pago. O cartão "SLA" de Configurações aponta para cá.
+          aba('ramon_sla', 'SLA', { adminOnly: true }),
           aba('ramon_relatorios', 'RELATORIOS', { adminOnly: true }),
           aba('ramon_bi_escritorio', 'BI_ESCRITORIO', { adminOnly: true }),
           // Aba = link só de leitura da TV (RS-22); o placar standalone abre de lá.

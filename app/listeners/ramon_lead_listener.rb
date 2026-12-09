@@ -20,7 +20,7 @@ class RamonLeadListener < BaseListener
   end
 
   # Mensagem do cliente numa conversa com lead: origem → sugestão de documento (anexo) → coach de objeção (texto com 20+
-  # caracteres). Colheita NÃO é automática (decisão 20/07).
+  # caracteres) → vigia da próxima resposta. Colheita NÃO é automática (decisão 20/07).
   def message_created(event)
     message = event.data[:message]
     agendar_observador(message)
@@ -32,8 +32,22 @@ class RamonLeadListener < BaseListener
     return if lead.blank?
 
     Ramon::LeadDaConversa.origem(lead, message)
+    agendar_vigias(message)
+  end
+
+  def agendar_vigias(message)
     Ramon::DocMatchJob.perform_later(message.id) if message.attachments.any? { |a| TIPOS_ANEXO.include?(a.file_type) }
     Ramon::CoachObjecaoJob.perform_later(message.id) if message.content.to_s.strip.length >= Ramon::CoachObjecaoService::MIN_CHARS
+    agendar_sla_proxima(message)
+  end
+
+  # SLA da próxima resposta (GL-17): conversa com a equipe e já respondida → o vigia dispara N min de expediente depois da
+  # mensagem (SLA da caixa, senão o env) e só apita se ela ainda abrir a espera.
+  def agendar_sla_proxima(message)
+    return unless Ramon::Cadencia.vigia_proxima?(message.conversation)
+
+    prazo = Ramon::Cadencia.prazo_no_expediente(message.created_at, Ramon::Cadencia.proxima_minutes(message.conversation.inbox))
+    Ramon::NextResponseSlaJob.set(wait_until: prazo).perform_later(message.id)
   end
 
   # Conversa aberta pelo celular da equipe (Ramon::LeadDaConversa.cabe?) não criou lead; ele nasce na 1ª resposta do cliente.

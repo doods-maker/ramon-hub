@@ -246,4 +246,11 @@ export const routes = [
     component: () => import('./pages/PainelTime.vue'),
     meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
   },
+  {
+    // Nosso SLA (GL-17): % no prazo, estourados e minutos por caixa. Só admin, como o backend.
+    path: frontendURL('accounts/:accountId/ramon/sla'),
+    name: 'ramon_sla',
+    component: () => import('./pages/Sla.vue'),
+    meta: { permissions: ['administrator'], world: 'intranet' },
+  },
 ];

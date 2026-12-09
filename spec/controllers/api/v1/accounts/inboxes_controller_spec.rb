@@ -700,6 +700,16 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(response).to have_http_status(:success)
         expect(inbox.reload.first_response_sla_minutes).to eq(60)
       end
+
+      it 'sets the next-response SLA minutes on the inbox' do
+        patch "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}",
+              headers: admin.create_new_auth_token,
+              params: { next_response_sla_minutes: 45 },
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(inbox.reload.next_response_sla_minutes).to eq(45)
+      end
     end
 
     context 'when an authenticated user updates email inbox' do

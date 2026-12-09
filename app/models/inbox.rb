@@ -54,6 +54,8 @@ class Inbox < ApplicationRecord
   validates :greeting_message, length: { maximum: Limits::GREETING_MESSAGE_MAX_LENGTH }
   # SLA de 1ª resposta por inbox (fork): nil = usa o padrão do env
   validates :first_response_sla_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  # SLA da próxima resposta por inbox (fork, GL-17): nil = usa o padrão do env (Ramon::Cadencia.proxima_minutes)
+  validates :next_response_sla_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validate :ensure_valid_max_assignment_limit
 
   belongs_to :account

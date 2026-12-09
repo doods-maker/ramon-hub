@@ -88,6 +88,7 @@ describe('secoesIntranet', () => {
             [
               'ramon_painel_time',
               'ramon_extrato',
+              'ramon_sla',
               'ramon_relatorios',
               'ramon_bi_escritorio',
               'ramon_tv_link',
@@ -158,6 +159,7 @@ describe('grupoDaRota', () => {
     ['ramon_protocolo', 'clientes'],
     ['ramon_relatorios', 'resultados'],
     ['ramon_bi_escritorio', 'resultados'],
+    ['ramon_sla', 'resultados'],
     ['ramon_registro_acoes', 'configuracoes'],
   ])('%s acende %s', (rota, grupo) => {
     expect(grupoDaRota(rota, true).key).toBe(grupo);

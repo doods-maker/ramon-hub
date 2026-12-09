@@ -91,7 +91,7 @@ class Ramon::CockpitMetrics
   # auto_create_lead (é a coluna booleana da inbox que marca inbox de lead).
   def sla_today
     replied = sla_conversations.where.not(first_reply_created_at: nil)
-    { breached: sla_breached_count(replied), avg_first_response_minutes: sla_average_minutes(replied) }
+    { breached: sla_breached_count, avg_first_response_minutes: sla_average_minutes(replied) }
   end
 
   private
@@ -191,8 +191,8 @@ class Ramon::CockpitMetrics
   end
 
   # Estourou = mesma regra do digest — vive em Ramon::Cadencia.
-  def sla_breached_count(replied)
-    Ramon::Cadencia.sla_breached_count(sla_conversations, replied: replied)
+  def sla_breached_count
+    Ramon::Cadencia.sla_breached_count(sla_conversations)
   end
 
   def sla_average_minutes(replied)

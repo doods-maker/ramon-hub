@@ -15,6 +15,7 @@ const POR_TIPO = {
   ramon_meeting_scheduled: neutro('calendar'),
   ramon_meeting_cancelled: neutro('calendar-x'),
   ramon_sla_breach: ALERTA,
+  ramon_sla_proxima: ALERTA,
   sla_missed_first_response: ALERTA,
   sla_missed_next_response: ALERTA,
   sla_missed_resolution: ALERTA,

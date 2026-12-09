@@ -3499,6 +3499,7 @@
       "BI_ESCRITORIO": "BI do escritório",
       "EXTRATO": "Extrato da variável",
       "PAINEL_TIME": "Painel do time",
+      "SLA": "SLA",
       "REGISTRO_ACOES": "Registro de ações",
       "MARKETING": "Marketing",
       "TRAFEGO": "Tráfego",
@@ -3572,6 +3573,46 @@
         "PAUSED": "Pausado",
         "DISABLED": "Desativado"
       }
+    },
+    "SLA": {
+      "TITLE": "SLA",
+      "SUBTITLE": "1º contato e próxima resposta no prazo, por caixa",
+      "CARTAO": {
+        "primeiro": "1º contato no prazo",
+        "proxima": "Próxima resposta no prazo"
+      },
+      "TIPO": {
+        "primeiro": "1º contato",
+        "proxima": "Próxima resposta"
+      },
+      "DE": "{num} de {den}",
+      "SEM_DADO": "Sem dado",
+      "ERRO": "Não deu para carregar o relatório de SLA.",
+      "ESTOURADOS": "Estourados no período",
+      "LIMPAR_FILTRO": "Limpar filtro",
+      "VAZIO": "Nenhuma conversa estourou o prazo",
+      "VAZIO_FILTRO": "Nenhum estouro deste tipo",
+      "VAZIO_TEXTO": "Todo lead foi respondido dentro dos minutos da caixa neste período.",
+      "COLUNA": {
+        "LEAD": "Lead",
+        "TIPO": "Tipo",
+        "CAIXA": "Caixa",
+        "QUEM": "Quem atendia",
+        "PASSOU": "Passou"
+      },
+      "SEM_NOME": "Sem nome",
+      "SEM_ATENDENTE": "Sem atendente",
+      "ESPERANDO": "Ainda esperando",
+      "MIN": "{n} min",
+      "MINUTOS": "Minutos por caixa",
+      "MINUTOS_AJUDA": "Campo vazio usa o padrão: {primeiro} min no 1º contato e {proxima} min na próxima resposta. Na próxima resposta só contam os minutos do expediente (7h às 21h).",
+      "SEM_CAIXA": "Nenhuma caixa de lead",
+      "SEM_CAIXA_TEXTO": "Ligue \"Criar lead\" numa caixa para medir o SLA dela.",
+      "CAMPO": "Minutos de {tipo}, {caixa}",
+      "MINUTOS_INVALIDOS": "Use minutos inteiros acima de zero, ou deixe vazio para o padrão.",
+      "SALVAR": "Salvar minutos",
+      "SALVO": "Minutos salvos",
+      "ERRO_SALVAR": "Não deu para salvar os minutos. Tente de novo."
     },
     "VARIACAO": {
       "PONTOS": "{n} p.p.",

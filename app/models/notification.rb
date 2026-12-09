@@ -53,7 +53,8 @@ class Notification < ApplicationRecord
     ramon_fluxo_aviso: 15,
     ramon_fluxo_falhou: 16,
     ramon_ia_gasto: 17,
-    ramon_pasta_pronta: 18
+    ramon_pasta_pronta: 18,
+    ramon_sla_proxima: 19
   }.freeze
 
   enum notification_type: NOTIFICATION_TYPES
@@ -115,7 +116,8 @@ class Notification < ApplicationRecord
       'ramon_fluxo_aviso' => 'notifications.notification_title.ramon_fluxo_aviso',
       'ramon_fluxo_falhou' => 'notifications.notification_title.ramon_fluxo_falhou',
       'ramon_ia_gasto' => 'notifications.notification_title.ramon_ia_gasto',
-      'ramon_pasta_pronta' => 'notifications.notification_title.ramon_pasta_pronta'
+      'ramon_pasta_pronta' => 'notifications.notification_title.ramon_pasta_pronta',
+      'ramon_sla_proxima' => 'notifications.notification_title.ramon_sla_proxima'
     }
 
     i18n_key = notification_title_map[notification_type]
@@ -151,7 +153,7 @@ class Notification < ApplicationRecord
       message_body((conversation.messages.incoming.last || conversation.messages.outgoing.last))
     when 'ramon_lead_created', 'ramon_meeting_scheduled', 'ramon_meeting_reminder', 'ramon_meeting_cancelled', 'ramon_sla_breach',
          'ramon_contract_status', 'ramon_fluxo_aviso', 'ramon_fluxo_falhou', 'ramon_ia_gasto',
-         'ramon_pasta_pronta'
+         'ramon_pasta_pronta', 'ramon_sla_proxima'
       push_message_title
     else
       ''
