@@ -6,14 +6,21 @@ class RamonEsteiraAPI extends ApiClient {
     super('ramon_esteira', { accountScoped: true });
   }
 
+  // fila: 'minha' | 'time'; sem fila, o servidor escolhe pelo papel (SDR/Closer → minha; gestor → time).
+  get(fila) {
+    return axios.get(this.url, { params: fila ? { fila } : {} });
+  }
+
   done(leadId) {
     return axios.post(`${this.url}/done`, { lead_id: leadId });
   }
 
-  snooze(leadId, taskId) {
+  // ate: YYYY-MM-DD em que o lead volta à fila (sem ela, amanhã).
+  snooze(leadId, taskId, ate) {
     return axios.post(`${this.url}/snooze`, {
       lead_id: leadId,
       task_id: taskId,
+      ate,
     });
   }
 }

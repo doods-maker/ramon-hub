@@ -12,16 +12,28 @@ import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { brlCompact } from '../helpers/currency';
 import { preencherScript } from '../helpers/scripts';
-import { reasonLabel, severityDotClass, tomMotivo } from '../helpers/esteira';
+import {
+  dataDeVolta,
+  reasonLabel,
+  severityDotClass,
+  tomMotivo,
+} from '../helpers/esteira';
 import {
   ATALHO,
   CARTAO,
   CARTAO_STATUS,
   CHIP,
   FILETE,
+  FOCO_ANEL,
   LINHA,
   SECAO,
+  SEGMENTADO,
+  SEGMENTADO_ATIVO,
+  SEGMENTADO_BOTAO,
+  SELECT,
   SOBRESCRITO,
+  SOMBRA_XS,
+  TEXTO_DESTAQUE,
   TITULO,
   TOM,
 } from '../helpers/ui';
@@ -37,14 +49,19 @@ const items = ref([]);
 const doneCount = ref(0);
 const isLoading = ref(true);
 const hasError = ref(false);
+// De quem é a fila (HJ-05): 'minha' ou 'time'. Começa na que o servidor escolhe pelo papel.
+const FILAS = ['minha', 'time'];
+const fila = ref(null);
+const filaEscolhida = ref(undefined);
 
 const fetchEsteira = async () => {
   isLoading.value = true;
   hasError.value = false;
   try {
-    const { data } = await RamonEsteiraAPI.get();
+    const { data } = await RamonEsteiraAPI.get(filaEscolhida.value);
     items.value = data.items || [];
     doneCount.value = data.board?.done_today || 0;
+    fila.value = data.board?.fila || null;
   } catch (e) {
     // Erro de API não pode virar "esteira zerada" comemorativa.
     hasError.value = true;
@@ -53,6 +70,12 @@ const fetchEsteira = async () => {
   }
 };
 onMounted(fetchEsteira);
+
+const trocarFila = nova => {
+  if (nova === fila.value) return;
+  filaEscolhida.value = nova;
+  fetchEsteira();
+};
 
 const money = value =>
   new Intl.NumberFormat('pt-BR', {
@@ -190,6 +213,12 @@ const openLeadToReschedule = () => {
   store.dispatch('leads/select', current.value.lead_id);
 };
 
+// Até quando adiar (HJ-01): amanhã, a segunda que vem ou uma data escolhida.
+const ADIAR_OPCOES = ['amanha', 'segunda', 'data'];
+const adiarQuando = ref('amanha');
+const adiarData = ref('');
+const amanhaIso = dataDeVolta('amanha');
+
 const snooze = async () => {
   const item = current.value;
   if (!item || isActing.value) return;
@@ -199,9 +228,10 @@ const snooze = async () => {
   }
   isActing.value = true;
   try {
-    await RamonEsteiraAPI.snooze(item.lead_id, item.task_id);
+    const ate = dataDeVolta(adiarQuando.value, adiarData.value) || amanhaIso;
+    await RamonEsteiraAPI.snooze(item.lead_id, item.task_id, ate);
     items.value.shift();
-    useAlert(t('RAMON.ESTEIRA.SNOOZED_TOAST'));
+    useAlert(t('RAMON.ESTEIRA.SNOOZED_TOAST', { date: dataBr(ate) }));
   } catch (e) {
     useAlert(t('RAMON.ESTEIRA.ACTION_ERROR'));
   } finally {
@@ -269,9 +299,34 @@ useKeyboardEvents({
   >
     <!-- Topo: título + progresso do dia + valor em jogo + sair -->
     <div class="flex flex-wrap items-center gap-4 mb-6">
-      <h1 class="text-[22px] font-semibold leading-none text-n-slate-12">
+      <h1 :class="TEXTO_DESTAQUE" class="text-n-slate-12">
         {{ t('RAMON.ESTEIRA.FOCUS_TITLE') }}
       </h1>
+      <div
+        v-if="fila"
+        data-testid="esteira-fila"
+        role="group"
+        :class="SEGMENTADO"
+        :aria-label="t('RAMON.ESTEIRA.FILA.LABEL')"
+      >
+        <button
+          v-for="opcao in FILAS"
+          :key="opcao"
+          type="button"
+          :data-testid="`esteira-fila-${opcao}`"
+          class="px-3"
+          :class="[
+            SEGMENTADO_BOTAO,
+            FOCO_ANEL,
+            fila === opcao && [SEGMENTADO_ATIVO, SOMBRA_XS],
+          ]"
+          :aria-pressed="fila === opcao"
+          :disabled="isLoading"
+          @click="trocarFila(opcao)"
+        >
+          {{ t(`RAMON.ESTEIRA.FILA.${opcao.toUpperCase()}`) }}
+        </button>
+      </div>
       <div
         class="flex items-center flex-1 min-w-[160px] gap-2.5"
         data-testid="esteira-progress"
@@ -527,6 +582,29 @@ useKeyboardEvents({
             {{ t('RAMON.ESTEIRA.SNOOZE') }}
             <kbd :class="ATALHO">{{ t('RAMON.ESTEIRA.KEY.SNOOZE') }}</kbd>
           </Button>
+          <template v-if="!isMeetingItem">
+            <select
+              v-model="adiarQuando"
+              data-testid="esteira-snooze-quando"
+              :class="SELECT"
+              class="!w-auto"
+              :aria-label="t('RAMON.ESTEIRA.SNOOZE_UNTIL.LABEL')"
+            >
+              <option v-for="opcao in ADIAR_OPCOES" :key="opcao" :value="opcao">
+                {{ t(`RAMON.ESTEIRA.SNOOZE_UNTIL.${opcao.toUpperCase()}`) }}
+              </option>
+            </select>
+            <input
+              v-if="adiarQuando === 'data'"
+              v-model="adiarData"
+              data-testid="esteira-snooze-data"
+              type="date"
+              :min="amanhaIso"
+              :class="SELECT"
+              class="!w-auto !pr-3"
+              :aria-label="t('RAMON.ESTEIRA.SNOOZE_UNTIL.DATE_LABEL')"
+            />
+          </template>
           <Button
             data-testid="esteira-skip"
             ghost

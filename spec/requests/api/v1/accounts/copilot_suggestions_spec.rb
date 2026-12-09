@@ -113,7 +113,7 @@ RSpec.describe 'Copilot Suggestions API', type: :request do
     expect(suggestion.reload.status).to eq('dismissed')
   end
 
-  it 'apply_all applies drafts and alerts but never move_stage (bulk funnel change needs a human eye)' do
+  it 'apply_all salva só os rascunhos: alerta e move_stage são cartão a cartão (HJ-04)', :aggregate_failures do
     draft = create(:copilot_suggestion, account: account, lead: lead)
     alerta = create(:copilot_suggestion, account: account, lead: lead, kind: 'alert',
                                          payload: { 'justificativa' => 'risco' })
@@ -125,9 +125,25 @@ RSpec.describe 'Copilot Suggestions API', type: :request do
 
     expect(response).to have_http_status(:success)
     expect(draft.reload.status).to eq('applied')
-    expect(alerta.reload.status).to eq('applied')
+    expect(alerta.reload.status).to eq('pending')
     expect(move.reload.status).to eq('pending')
-    expect(response.parsed_body['payload'].pluck('id')).to contain_exactly(draft.id, alerta.id)
+    expect(response.parsed_body['payload'].pluck('id')).to contain_exactly(draft.id)
+  end
+
+  describe 'quem não vê o lead no Funil (advogada sem a conversa)' do
+    let(:advogada) { create(:user, account: account, role: :agent) }
+    let!(:suggestion) { create(:copilot_suggestion, account: account, lead: lead) }
+
+    it 'não recebe a sugestão na lista' do
+      get "/api/v1/accounts/#{account.id}/copilot_suggestions", headers: advogada.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload']).to eq([])
+    end
+
+    it 'não aprova a sugestão no lote', :aggregate_failures do
+      post "/api/v1/accounts/#{account.id}/copilot_suggestions/apply_all", headers: advogada.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload']).to eq([])
+      expect(suggestion.reload.status).to eq('pending')
+    end
   end
 
   it 'denies a user without access to the account' do

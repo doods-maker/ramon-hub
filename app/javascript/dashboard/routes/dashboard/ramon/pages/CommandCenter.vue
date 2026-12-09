@@ -56,6 +56,10 @@ const ehRecepcao = computed(() => meusTimes.value.includes('recepção'));
 // Hoje vira a agenda do ADVBOX. Admin no time vê a agenda e o painel comercial.
 const ehJuridico = computed(() => meusTimes.value.includes('advogados'));
 const soJuridico = computed(() => ehJuridico.value && !isAdmin.value);
+// O copiloto noturno é do comercial: some para o jurídico e a recepção (HJ-04).
+const veCopiloto = computed(
+  () => isAdmin.value || !(ehJuridico.value || ehRecepcao.value)
+);
 
 const money = value =>
   new Intl.NumberFormat('pt-BR', {
@@ -81,7 +85,9 @@ const dateLine = new Intl.DateTimeFormat('pt-BR', {
   month: 'long',
 }).format(new Date());
 
+// Meta do dia: o gestor recebe a do escritório e, à parte, a dele (HJ-05).
 const goal = computed(() => data.value?.goal || { target: 0, done: 0 });
+const goalPessoal = computed(() => data.value?.goal_pessoal || null);
 const goalPct = computed(() => {
   const { target, done } = goal.value;
   if (!target) return 0;
@@ -357,7 +363,13 @@ useKeyboardEvents({
       </div>
       <div class="flex flex-wrap items-center gap-4">
         <div v-if="!soJuridico" data-testid="daily-goal" class="text-right">
-          <p :class="TITULO">{{ t('RAMON.COMMAND.GOAL_LABEL') }}</p>
+          <p :class="TITULO">
+            {{
+              goalPessoal
+                ? t('RAMON.COMMAND.GOAL_LABEL_TIME')
+                : t('RAMON.COMMAND.GOAL_LABEL')
+            }}
+          </p>
           <div class="flex items-center gap-2 mt-1.5">
             <span
               class="block w-40 h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
@@ -378,6 +390,18 @@ useKeyboardEvents({
               }}
             </span>
           </div>
+          <p
+            v-if="goalPessoal"
+            data-testid="daily-goal-pessoal"
+            class="mt-1 font-mono text-[11px] tabular-nums text-n-slate-10"
+          >
+            {{
+              t('RAMON.COMMAND.GOAL_PESSOAL', {
+                done: goalPessoal.done,
+                target: goalPessoal.target,
+              })
+            }}
+          </p>
         </div>
         <Button
           v-if="isAdmin"
@@ -418,7 +442,7 @@ useKeyboardEvents({
     <MeuDiaAdvbox v-if="ehJuridico || isAdmin" :com-agenda="ehJuridico" />
 
     <!-- Enquanto você dormia (copiloto noturno) — some quando 0 pendentes -->
-    <NightCopilot :foco="focoSugestoes" />
+    <NightCopilot v-if="veCopiloto" :foco="focoSugestoes" />
 
     <!-- Painel comercial: fora do jurídico -->
     <div

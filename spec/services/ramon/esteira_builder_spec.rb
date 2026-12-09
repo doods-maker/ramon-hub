@@ -135,6 +135,90 @@ RSpec.describe Ramon::EsteiraBuilder do
     expect(result[:board][:done_today]).to eq(1)
   end
 
+  describe 'fila por pessoa (HJ-05)' do
+    let(:sdr) { create(:user, account: account, role: :agent) }
+    let(:closer) { create(:user, account: account, role: :agent) }
+
+    before do
+      create(:team_member, team: create(:team, account: account, name: 'sdr'), user: sdr)
+      create(:team_member, team: create(:team, account: account, name: 'closer'), user: closer)
+    end
+
+    def lead_lp(name, **attrs)
+      create(:lead, account: account, lead_stage: active_stage, source: 'lp-x', name: name, **attrs)
+    end
+
+    it 'Minha fila: os leads dele e os da tarefa dele; o lead sem dono fica na Fila do time', :aggregate_failures do
+      lead_lp('Meu', sdr: sdr)
+      lead_lp('Do Closer', sdr: closer, closer: closer)
+      sem_dono = lead_lp('Sem dono')
+      sem_dono.update_column(:sdr_id, nil) # rubocop:disable Rails/SkipsModelValidations
+      com_tarefa = lead_lp('Tarefa minha', sdr: closer)
+      create(:lead_task, account: account, lead: com_tarefa, user: sdr, due_at: 1.hour.ago)
+
+      minha = described_class.new(account: account, user: sdr, fila: 'minha').perform
+      expect(minha[:items].pluck(:name)).to contain_exactly('Meu', 'Tarefa minha')
+      expect(minha[:board][:fila]).to eq('minha')
+
+      time = described_class.new(account: account, user: sdr, fila: 'time').perform
+      expect(time[:items].pluck(:name)).to include('Sem dono', 'Do Closer')
+      expect(time[:board][:fila]).to eq('time')
+    end
+
+    it 'sem fila (ou fila desconhecida) é a Fila do time' do
+      expect(described_class.new(account: account, user: sdr, fila: 'xyz').perform[:board][:fila]).to eq('time')
+    end
+
+    it 'na Minha fila, o Feito de um não tira o item do outro, e o placar conta só o próprio', :aggregate_failures do
+      lead = lead_lp('Dos dois', sdr: sdr, closer: closer)
+      lead.lead_activities.create!(account: account, user: sdr, kind: described_class::DONE_KIND)
+
+      do_sdr = described_class.new(account: account, user: sdr, fila: 'minha').perform
+      do_closer = described_class.new(account: account, user: closer, fila: 'minha').perform
+      expect(do_sdr[:items]).to be_empty
+      expect(do_sdr[:board][:done_today]).to eq(1)
+      expect(do_closer[:items].pluck(:lead_id)).to eq([lead.id])
+      expect(do_closer[:board][:done_today]).to eq(0)
+    end
+
+    it 'na Fila do time, o Feito e o Adiar de qualquer pessoa tiram o item, e o placar conta os Feito do time', :aggregate_failures do
+      feito = lead_lp('Feito pelo SDR', sdr: sdr)
+      adiado = lead_lp('Adiado pelo Closer', closer: closer)
+      lead_lp('Fica', sdr: sdr)
+      feito.lead_activities.create!(account: account, user: sdr, kind: described_class::DONE_KIND)
+      adiado.lead_activities.create!(account: account, user: closer, kind: described_class::SNOOZE_KIND,
+                                     to_value: (described_class.hoje + 2.days).iso8601)
+
+      time = described_class.new(account: account, user: closer, fila: 'time').perform
+      expect(time[:items].pluck(:name)).to eq(['Fica'])
+      expect(time[:board][:done_today]).to eq(1)
+    end
+  end
+
+  describe 'adiar (HJ-01)' do
+    let(:agent) { create(:user, account: account, role: :agent) }
+
+    it 'o lead adiado não volta à fila até a data escolhida, e volta nela', :aggregate_failures do
+      lead = create(:lead, account: account, lead_stage: active_stage, source: 'lp-x')
+      lead.lead_activities.create!(account: account, user: agent, kind: described_class::SNOOZE_KIND, to_value: '2026-12-11')
+      travel_to(Time.utc(2026, 12, 10, 13, 0, 0)) do # 10h de 10/12 em São Paulo
+        expect(described_class.new(account: account).perform[:items]).to be_empty
+      end
+      travel_to(Time.utc(2026, 12, 11, 13, 0, 0)) do
+        expect(described_class.new(account: account).perform[:items].pluck(:lead_id)).to eq([lead.id])
+      end
+    end
+
+    it 'volta_em: a data escolhida se for futura; passada, inválida ou vazia vira amanhã (fuso SP)', :aggregate_failures do
+      travel_to(Time.utc(2026, 12, 10, 1, 0, 0)) do # 22h de 09/12 em São Paulo
+        expect(described_class.volta_em('2026-12-14')).to eq(Date.new(2026, 12, 14))
+        expect(described_class.volta_em('2026-12-09')).to eq(Date.new(2026, 12, 10))
+        expect(described_class.volta_em('lixo')).to eq(Date.new(2026, 12, 10))
+        expect(described_class.volta_em(nil)).to eq(Date.new(2026, 12, 10))
+      end
+    end
+  end
+
   it 'counts the day in São Paulo, like the daily goal (22h SP is still today)' do
     travel_to Time.utc(2026, 10, 6, 1, 0, 0) do # 22h de 05/10 em São Paulo; em UTC já é 06/10
       done_lead = create(:lead, account: account, lead_stage: active_stage, source: 'lp-x')

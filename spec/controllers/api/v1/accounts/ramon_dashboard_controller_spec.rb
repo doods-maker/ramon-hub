@@ -135,12 +135,39 @@ RSpec.describe 'Ramon Dashboard API', type: :request do
 
   it 'conta na meta do dia só as atividades esteira_done de hoje' do
     lead = create(:lead, account: account, lead_stage: active_stage)
-    lead.lead_activities.create!(account: account, kind: 'esteira_done')
-    lead.lead_activities.create!(account: account, kind: 'esteira_done', created_at: 2.days.ago)
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done')
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done', created_at: 2.days.ago)
     get url, headers: agent.create_new_auth_token, as: :json
     goal = response.parsed_body['goal']
     expect(goal['target']).to eq(12)
     expect(goal['done']).to eq(1)
+  end
+
+  it 'a meta do dia é de cada pessoa, com o alvo do papel dela (HJ-05)', :aggregate_failures do
+    sdr = create(:user, account: account, role: :agent)
+    create(:team_member, team: create(:team, account: account, name: 'sdr'), user: sdr)
+    lead = create(:lead, account: account, lead_stage: active_stage)
+    lead.lead_activities.create!(account: account, user: sdr, kind: 'esteira_done')
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done')
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done')
+
+    with_modified_env RAMON_DAILY_GOAL_SDR: '20' do
+      get url, headers: sdr.create_new_auth_token, as: :json
+    end
+    expect(response.parsed_body['goal']).to eq('done' => 1, 'target' => 20)
+    expect(response.parsed_body).not_to have_key('goal_pessoal')
+
+    get url, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['goal']).to eq('done' => 2, 'target' => 12)
+  end
+
+  it 'o gestor vê a meta do escritório (Feito de todos) e a dele embaixo', :aggregate_failures do
+    lead = create(:lead, account: account, lead_stage: active_stage)
+    lead.lead_activities.create!(account: account, user: agent, kind: 'esteira_done')
+    lead.lead_activities.create!(account: account, user: admin, kind: 'esteira_done')
+    get url, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['goal']).to eq('done' => 2, 'target' => 12)
+    expect(response.parsed_body['goal_pessoal']).to eq('done' => 1, 'target' => 12)
   end
 
   it 'soma a previsão ponderada só das etapas abertas' do

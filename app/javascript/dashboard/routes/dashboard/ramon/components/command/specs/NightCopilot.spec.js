@@ -73,7 +73,7 @@ describe('NightCopilot.vue', () => {
     localStorage.setItem('ramon_night_copilot_expanded', '1');
   });
 
-  it('starts collapsed in one line: pending count, approve all and toggle', async () => {
+  it('starts collapsed in one line: pending count and toggle, without approve all (HJ-04)', async () => {
     localStorage.removeItem('ramon_night_copilot_expanded');
     const wrapper = await mountBlock();
     expect(wrapper.findAll('[data-testid="night-copilot-card"]')).toHaveLength(
@@ -84,7 +84,7 @@ describe('NightCopilot.vue', () => {
     );
     expect(
       wrapper.find('[data-testid="night-copilot-apply-all"]').exists()
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('toggle expands the list and remembers it in the browser', async () => {
@@ -132,12 +132,23 @@ describe('NightCopilot.vue', () => {
     expect(dispatchSpy).toHaveBeenCalledWith('copilotSuggestions/dismiss', 1);
   });
 
-  it('approve all counts only drafts and alerts and dispatches applyAll', async () => {
+  it('approve all (block open) saves the drafts as notes and dispatches applyAll', async () => {
     const wrapper = await mountBlock();
     const button = wrapper.find('[data-testid="night-copilot-apply-all"]');
     expect(button.text()).toContain('RAMON.NIGHT_COPILOT.APPROVE_ALL');
     await button.trigger('click');
     expect(dispatchSpy).toHaveBeenCalledWith('copilotSuggestions/applyAll');
+  });
+
+  it('alerts are resolved one by one: only alerts, no approve all (HJ-04)', async () => {
+    suggestionsRef.value = suggestions().filter(s => s.kind === 'alert');
+    const wrapper = await mountBlock();
+    expect(
+      wrapper.find('[data-testid="night-copilot-apply-all"]').exists()
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-testid="night-copilot-escalate"]').exists()
+    ).toBe(true);
   });
 
   it('escalate on an alert creates a follow_up task for today and applies', async () => {

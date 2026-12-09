@@ -27,3 +27,19 @@ export const severityDotClass = item => {
   if (key === 'TASK_OVERDUE' || key === 'STALLED') return 'bg-n-amber-9';
   return 'bg-n-teal-9';
 };
+
+// Data de volta do "Adiar" (YYYY-MM-DD, dia local): amanhã, a segunda que vem
+// ou a escolhida; sem data escolhida, null (o servidor usa amanhã).
+const isoLocal = d =>
+  [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, '0'),
+    String(d.getDate()).padStart(2, '0'),
+  ].join('-');
+export const dataDeVolta = (opcao, escolhida, hoje = new Date()) => {
+  if (opcao === 'data') return escolhida || null;
+  const dia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const dias = opcao === 'segunda' ? (8 - dia.getDay()) % 7 || 7 : 1;
+  dia.setDate(dia.getDate() + dias);
+  return isoLocal(dia);
+};

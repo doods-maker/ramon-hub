@@ -7,7 +7,6 @@ import * as vueuse from '@vueuse/core';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import KanbanBoard from '../KanbanBoard.vue';
 import KanbanColumn from '../KanbanColumn.vue';
-import LeadCard from '../LeadCard.vue';
 import RemoveStageModal from '../RemoveStageModal.vue';
 import WonValueModal from '../WonValueModal.vue';
 import LostReasonModal from '../LostReasonModal.vue';
@@ -40,6 +39,12 @@ vi.mock('dashboard/api/leads', () => ({
   },
 }));
 import LeadsAPI from 'dashboard/api/leads';
+
+const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
+  useRouter: () => ({ push: routerPush }),
+}));
 
 const dispatch = vi.fn();
 const STAGES = [
@@ -859,168 +864,28 @@ describe('KanbanBoard.vue', () => {
       expect(grupo.attributes('style') ?? '').not.toContain('display: none');
     });
 
-    describe('Fila do dia: mover pelo cartão', () => {
-      const FECHADO_NA_FILA = {
-        id: 55,
-        name: 'Rosana',
-        lead_stage_id: 7,
-        position: 0,
-      };
-      const abrirFila = async lead => {
-        LeadsAPI.get.mockResolvedValueOnce({ data: { payload: [lead] } });
-        const { wrapper } = montarComEstado(
-          { leads: [] },
-          { stages: COM_GANHOS }
-        );
-        await wrapper.find('[data-testid="fila-toggle"]').trigger('click');
-        await flushPromises();
-        return wrapper;
-      };
-
-      it('move da Fila do dia de lead fora do store usa o lead do pedido: ganho vindo de Fechado não pede valor', async () => {
-        useAlert.mockClear();
-        const wrapper = await abrirFila(FECHADO_NA_FILA);
-        const card = wrapper
-          .find('[data-testid="fila-lista"]')
-          .findComponent(LeadCard);
-        card.vm.$emit('move', {
-          id: 55,
-          leadStageId: 8,
-          newIndex: 0,
-          lead: FECHADO_NA_FILA,
-        });
-        await flushPromises();
-        expect(wrapper.findComponent(WonValueModal).exists()).toBe(false);
-        expect(dispatch).toHaveBeenCalledWith('leads/move', {
-          id: 55,
-          leadStageId: 8,
-          position: 0,
-        });
-        // com o lead guardado, o aviso "Desfazer" aparece mesmo fora do store
-        const [, action] = useAlert.mock.calls.at(-1);
-        expect(action.type).toBe('button');
-        dispatch.mockClear();
-        action.onClick();
-        expect(dispatch).toHaveBeenCalledWith('leads/move', {
-          id: 55,
-          leadStageId: 7,
-          position: 0,
-        });
-      });
-
-      it('depois de mover pela Fila do dia, a fila recarrega', async () => {
-        const wrapper = await abrirFila(FECHADO_NA_FILA);
-        LeadsAPI.get.mockClear();
-        wrapper
-          .find('[data-testid="fila-lista"]')
-          .findComponent(LeadCard)
-          .vm.$emit('move', {
-            id: 55,
-            leadStageId: 8,
-            newIndex: 0,
-            lead: FECHADO_NA_FILA,
-          });
-        await flushPromises();
-        expect(LeadsAPI.get).toHaveBeenCalledWith(
-          expect.objectContaining({ ordem: 'fila' })
-        );
-      });
-
-      it('Fila: mover para ganho vindo de aberta abre a janela de valor', async () => {
-        const aberto = {
-          id: 56,
-          name: 'Gilmar',
-          lead_stage_id: 1,
-          position: 0,
-        };
-        const wrapper = await abrirFila(aberto);
-        const emitir = leadStageId =>
-          wrapper
-            .find('[data-testid="fila-lista"]')
-            .findComponent(LeadCard)
-            .vm.$emit('move', {
-              id: 56,
-              leadStageId,
-              newIndex: 0,
-              lead: aberto,
-            });
-        emitir(7);
-        await flushPromises();
-        expect(wrapper.findComponent(WonValueModal).exists()).toBe(true);
-        expect(dispatch).not.toHaveBeenCalledWith(
-          'leads/move',
-          expect.anything()
-        );
-      });
-
-      it('Fila: confirmar o ganho com sucesso recarrega a fila; com falha, não', async () => {
-        const aberto = {
-          id: 56,
-          name: 'Gilmar',
-          lead_stage_id: 1,
-          position: 0,
-        };
-        const wrapper = await abrirFila(aberto);
-        wrapper
-          .find('[data-testid="fila-lista"]')
-          .findComponent(LeadCard)
-          .vm.$emit('move', {
-            id: 56,
-            leadStageId: 7,
-            newIndex: 0,
-            lead: aberto,
-          });
-        await flushPromises();
-        LeadsAPI.get.mockClear();
-        dispatch.mockRejectedValueOnce(new Error('falhou'));
-        wrapper
-          .findComponent(WonValueModal)
-          .vm.$emit('confirmValue', { value: 900 });
-        await flushPromises();
-        expect(LeadsAPI.get).not.toHaveBeenCalled();
-        wrapper
-          .findComponent(WonValueModal)
-          .vm.$emit('confirmValue', { value: 900 });
-        await flushPromises();
-        expect(LeadsAPI.get).toHaveBeenCalledWith(
-          expect.objectContaining({ ordem: 'fila' })
-        );
-      });
-
-      it('Fila: mover para Perdido abre a janela de motivo', async () => {
-        const aberto = {
-          id: 56,
-          name: 'Gilmar',
-          lead_stage_id: 1,
-          position: 0,
-        };
-        const wrapper = await abrirFila(aberto);
-        wrapper
-          .find('[data-testid="fila-lista"]')
-          .findComponent(LeadCard)
-          .vm.$emit('move', {
-            id: 56,
-            leadStageId: 9,
-            newIndex: 0,
-            lead: aberto,
-          });
-        await flushPromises();
-        expect(wrapper.findComponent(LostReasonModal).exists()).toBe(true);
-      });
-    });
-
-    it('Fila do dia continua abrindo a lista ordenada', async () => {
+    it('"Fila do dia" leva à Esteira, a fila única (decisão 3a), e o Funil não monta outra', async () => {
       LeadsAPI.get.mockClear();
       const { wrapper } = montarComEstado({});
-      const fila = wrapper.find('[data-testid="fila-toggle"]');
-      expect(fila.attributes('aria-pressed')).toBe('false');
-      await fila.trigger('click');
+      await wrapper.find('[data-testid="fila-do-dia"]').trigger('click');
       await flushPromises();
-      expect(LeadsAPI.get).toHaveBeenCalledWith(
+      expect(routerPush).toHaveBeenCalledWith({ name: 'ramon_esteira' });
+      expect(LeadsAPI.get).not.toHaveBeenCalledWith(
         expect.objectContaining({ ordem: 'fila' })
       );
-      expect(fila.attributes('aria-pressed')).toBe('true');
-      expect(wrapper.find('[data-testid="fila-lista"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="fila-lista"]').exists()).toBe(false);
+    });
+
+    it('o seletor de visão é Colunas · Raias · Lista', () => {
+      const { wrapper } = montarComEstado({});
+      const visoes = wrapper
+        .findAll('[data-testid^="view-toggle-"]')
+        .map(b => b.attributes('data-testid'));
+      expect(visoes).toEqual([
+        'view-toggle-columns',
+        'view-toggle-lanes',
+        'view-toggle-list',
+      ]);
     });
   });
 
