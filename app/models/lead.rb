@@ -45,13 +45,10 @@ class Lead < ApplicationRecord
   # não trava lead novo.
   scope :open, -> { funil.joins(:lead_stage).where(lead_stages: { is_won: false, is_lost: false }) }
 
-  # Busca do Ctrl+K: quem começa com o termo primeiro, depois o resto pelo nome, até 20.
-  # Sem limite, não mexe (a busca do Funil segue igual).
-  def self.por_relevancia(termo, limite)
-    return all if limite.blank?
-
+  # Busca do Ctrl+K: quem começa com o termo primeiro (lead sem nome por último), depois o resto pelo nome.
+  def self.ordem_relevancia(termo)
     comeca = sanitize_sql_array(['leads.name ILIKE ? DESC NULLS LAST', "#{sanitize_sql_like(termo.to_s)}%"])
-    reorder(Arel.sql(comeca), :name, :id).limit(limite.to_i.clamp(1, 20))
+    reorder(Arel.sql(comeca), :name, :id)
   end
 
   before_save :track_stage_cycle

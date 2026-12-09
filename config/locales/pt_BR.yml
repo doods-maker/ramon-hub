@@ -580,3 +580,8 @@ pt_BR:
       subscriptions_deleted: "Excluída(s) %{count} inscrição(ões). O(s) dispositivo(s) do usuário será(ão) registrado(s) novamente na próxima inicialização do aplicativo."
   ramon_esteira:
     snooze_task_title: 'Retomar contato (adiado na Esteira)'
+  ramon_bi:
+    errors:
+      missing_file: 'Envie o arquivo do BI.'
+      not_html: 'O arquivo precisa ser um .html.'
+      too_large: 'O arquivo passa de 5 MB.'

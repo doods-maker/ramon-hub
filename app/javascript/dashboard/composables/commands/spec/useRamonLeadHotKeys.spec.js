@@ -154,7 +154,7 @@ describe('useRamonLeadHotKeys', () => {
       expect(ramonLeadHotKeys.value[0].keywords).toContain('zéli');
     });
 
-    it('com termo, quem começa com ele vem primeiro e o resto em ordem alfabética, sem corte por risco', async () => {
+    it('com termo, mantém a ordem do servidor (relevância) e não corta por risco', async () => {
       // 16 leads "em risco" e de valor alto não podem esconder a "Ana Souza"
       const muitos = Array.from({ length: 16 }, (_, i) => ({
         id: 100 + i,
@@ -165,22 +165,30 @@ describe('useRamonLeadHotKeys', () => {
       LeadsAPI.get.mockResolvedValue({
         data: {
           payload: [
-            ...muitos,
+            // a ordem é do servidor (collation do banco): o cliente não reordena
+            { id: 2, name: 'Analia Lima', value: 1 },
             { id: 1, name: 'Ana Souza', value: 1 },
-            { id: 2, name: 'Ânalia Lima', value: 1 },
+            ...muitos,
           ],
         },
       });
       const { buscarLeads, ramonLeadHotKeys } = setup();
       buscarLeads('ana');
       await vi.advanceTimersByTimeAsync(300);
-      const nomes = rootItems(ramonLeadHotKeys.value).map(a => a.keywords);
-      expect(nomes).toHaveLength(18);
-      expect(nomes[0]).toContain('Ana Souza');
-      // começo sem olhar acento
-      expect(nomes[1]).toContain('Ânalia Lima');
-      expect(nomes[2]).toContain('Mariana A');
-      expect(nomes.at(-1)).toContain('Mariana P');
+      const ids = rootItems(ramonLeadHotKeys.value).map(a => a.id);
+      expect(ids).toEqual([
+        'ramon_lead_2',
+        'ramon_lead_1',
+        ...muitos.map(l => `ramon_lead_${l.id}`),
+      ]);
+    });
+
+    it('apagar para menos de 3 letras antes da espera não busca o termo velho', async () => {
+      const { buscarLeads } = setup();
+      buscarLeads('zél');
+      buscarLeads('zé');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(LeadsAPI.get).not.toHaveBeenCalled();
     });
 
     it('cancela a busca anterior quando chega uma nova', async () => {

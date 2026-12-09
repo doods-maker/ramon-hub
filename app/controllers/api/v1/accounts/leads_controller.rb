@@ -13,6 +13,8 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
 
   def index
     @leads = filtered_leads
+    # `limit` só vem do Ctrl+K (até 20, por relevância); sem ele a busca do Funil não muda.
+    @leads = @leads.ordem_relevancia(params[:q]).limit(params[:limit].to_i.clamp(1, 20)) if params[:limit].present?
   end
 
   def show; end
@@ -200,8 +202,7 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
     conditions = ['leads.name ILIKE :q', 'contacts.name ILIKE :q', 'contacts.phone_number ILIKE :q']
     digits = query.to_s.delete('^0-9')
     conditions << 'contacts.phone_number LIKE :digits' if digits.length >= 8
-    # `limit` só vem do Ctrl+K; sem ele a busca do Funil não muda (ver Lead.por_relevancia).
-    leads.left_joins(:contact).where(conditions.join(' OR '), q: "%#{query}%", digits: "%#{digits}%").por_relevancia(query, params[:limit])
+    leads.left_joins(:contact).where(conditions.join(' OR '), q: "%#{query}%", digits: "%#{digits}%")
   end
 
   def create_lead_for(conversation)

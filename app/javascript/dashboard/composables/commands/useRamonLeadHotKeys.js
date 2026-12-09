@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useRouter } from 'vue-router';
@@ -48,24 +49,12 @@ const isAtRisk = lead => {
   return !Number.isNaN(due) && due < Date.now();
 };
 
-// "<nome> — <etapa> · <tese> · R$ X" (partes vazias somem).
-// Com termo: quem começa com ele primeiro (sem olhar acento), o resto pelo nome.
-const semAcento = texto =>
-  String(texto || '')
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-const porRelevancia = termo => {
-  const alvo = semAcento(termo);
-  return (a, b) =>
-    Number(semAcento(b.name).startsWith(alvo)) -
-      Number(semAcento(a.name).startsWith(alvo)) ||
-    String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
-};
+// Em risco primeiro, depois o de maior valor.
 const porRisco = (a, b) =>
   Number(isAtRisk(b)) - Number(isAtRisk(a)) ||
   (Number(b.value) || 0) - (Number(a.value) || 0);
 
+// "<nome> — <etapa> · <tese> · R$ X" (partes vazias somem).
 const leadTitle = lead => {
   const meta = [lead.stage_name, lead.thesis_name];
   if (lead.value !== null && lead.value !== undefined && lead.value !== '') {
@@ -99,10 +88,12 @@ export function useRamonLeadHotKeys() {
   // null = sem busca (lista inicial); [] = busca sem resultado.
   const encontrados = ref(null);
   const termo = ref('');
-  let espera = null;
+  // Termo que vale agora: a espera do debounce não busca um termo já apagado.
+  let desejado = '';
   let controle = null;
 
-  const buscarNoServidor = async q => {
+  const buscarNoServidor = useDebounceFn(async q => {
+    if (q !== desejado) return;
     controle?.abort();
     controle = new AbortController();
     try {
@@ -115,18 +106,18 @@ export function useRamonLeadHotKeys() {
     } catch (e) {
       // cancelada por uma busca nova ou falhou: fica a lista que já está na tela
     }
-  };
+  }, ESPERA_BUSCA_MS);
 
   const buscarLeads = search => {
     const q = (search || '').trim();
-    clearTimeout(espera);
-    if (q.length < MIN_BUSCA) {
+    desejado = q.length < MIN_BUSCA ? '' : q;
+    if (!desejado) {
       controle?.abort();
       encontrados.value = null;
       termo.value = '';
       return;
     }
-    espera = setTimeout(() => buscarNoServidor(q), ESPERA_BUSCA_MS);
+    buscarNoServidor(q);
   };
 
   const moveLead = async (lead, stage) => {
@@ -273,10 +264,9 @@ export function useRamonLeadHotKeys() {
       .filter(stage => !stage.is_lost)
       .sort((a, b) => a.position - b.position);
     const section = t('RAMON.CMDK.SECTION');
-    // Sem busca: os 15 "em risco" do quadro. Com busca: o servidor já limita.
-    const lista = busca
-      ? busca.slice().sort(porRelevancia(termo.value))
-      : records.slice().sort(porRisco).slice(0, MAX_LEADS);
+    // Sem busca: os 15 "em risco" do quadro. Com busca: a ordem (relevância)
+    // e o limite são do servidor.
+    const lista = busca ?? records.slice().sort(porRisco).slice(0, MAX_LEADS);
     return lista.flatMap(lead => buildLeadActions(lead, targetStages, section));
   });
 

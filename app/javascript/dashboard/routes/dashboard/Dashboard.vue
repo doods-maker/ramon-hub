@@ -15,7 +15,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useWindowSize } from '@vueuse/core';
 import { useMenuConversas } from './ramon/composables/useMenuConversas'; // FORK(ramon)
-import { useSidebarKeyboardShortcuts } from 'next/sidebar/useSidebarKeyboardShortcuts';
+import { useSidebarKeyboardShortcuts } from 'next/sidebar/useSidebarKeyboardShortcuts'; // FORK(ramon): GL-01
 
 import wootConstants from 'dashboard/constants/globals';
 

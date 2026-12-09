@@ -245,7 +245,7 @@ onMounted(() => {
 
 <style lang="scss">
 // FORK-PONTO: paleta nos tokens do hub (GL-04 / Astryx 7.7): Geist, janela um
-// degrau acima do fundo (#fff / #222), selecionado = fundo neutro sem filete
+// degrau acima do fundo (#fff / #222), selecionado = n-sunken, sem filete
 // azul; os tokens já trocam com o tema, então não há bloco claro/escuro.
 ninja-keys {
   --ninja-font-family: 'Geist', sans-serif;
@@ -253,7 +253,7 @@ ninja-keys {
   --ninja-modal-background: rgb(var(--solid-2));
   --ninja-footer-background: rgb(var(--solid-2));
   --ninja-secondary-background-color: rgb(var(--border-weak));
-  --ninja-selected-background: rgba(var(--alpha-2));
+  --ninja-selected-background: rgb(var(--ramon-sunken));
   --ninja-text-color: rgb(var(--slate-12));
   --ninja-selected-text-color: rgb(var(--slate-12));
   --ninja-secondary-text-color: rgb(var(--slate-11));
