@@ -556,3 +556,13 @@ Spec: `docs/superpowers/specs/2026-11-20-coexistencia-completa-design.md`. Lógi
 | `enterprise/app/jobs/captain/conversation/response_builder_job.rb` (fim do arquivo) | `Captain::Conversation::ResponseBuilderJob.prepend(Ramon::IaDigitando)` fora da classe (175/175 do ClassLength): o turno v2 fica entre o on e o off | "IA digitando…" só para a equipe | visual-liderhub R8 |
 | `config/routes.rb` | `post 'ramon_andamento/:conversation_id/cpf', to: 'ramon_andamento#cpf'` (após a rota `cliente` do ramon_andamento) | CPF inteiro no painel do cliente sob clique, com linha `ver_cpf` na trilha (audits) | visual-liderhub R4 |
 | `vitest.setup.js` | polyfill mínimo de `HTMLDialogElement.showModal`/`close` (só com `window` e `HTMLDialogElement`; specs em ambiente node passam direto) | o jsdom não tem `showModal`: specs da `Janela` do kit (`<dialog>` nativo) | pacote 5 (janela) |
+
+## Casca: atalhos, Ctrl+K e textos (09/12/2026, Pacote 8)
+| Arquivo | Linhas/trecho | Motivo | Fase |
+|---|---|---|---|
+| `app/javascript/dashboard/routes/dashboard/Dashboard.vue` | `useSidebarKeyboardShortcuts` no `setup` (com `showShortcutModal` em `ref`) + `@open-key-shortcut-modal` no `WorldRail`; sai o `@close-key-shortcut-modal` do `NextSidebar` | Ctrl+/ e Alt+C/V/R/S nos dois mundos (GL-01) | P8 |
+| `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` | sai o `useSidebarKeyboardShortcuts` e o emit `closeKeyShortcutModal`; rodapé do perfil com `md:hidden` (no desktop o perfil é o do trilho) | um menu de perfil só (GL-01) | P8 |
+| `app/javascript/dashboard/routes/dashboard/commands/commandbar.vue` | +`useIntranetHotKeys` na lista; `buscarLeads` no `change` (só na raiz) e no fechar; `<style>` com os tokens do hub (Geist, `solid-2`, `alpha-2`, sem filete azul via `::part(ninja-selected)`) | telas da Intranet, busca de lead no servidor e tema (GL-03, FU-07, GL-04) | P8 |
+| `app/javascript/dashboard/components-next/sidebar/useSidebarKeyboardShortcuts.js` | Alt+C/V/R/S não navegam com Janela aberta (`haJanelaAberta()` da `ramon/components/Janela.vue`) | atalho não age por trás de janela (Astryx) | P8 |
+| `app/javascript/dashboard/api/leads.js` | `get(params, { signal })` | cancelar a busca anterior do Ctrl+K (FU-07) | P8 |
+| `app/javascript/dashboard/i18n/locale/pt_BR/chatlist.json` + `pt_BR/advancedFilters.json` | +`SORT_ORDER_ITEMS.unread`, +`FILTER.CONTACT_SEARCH_PLACEHOLDER`/`CONTACT_FALLBACK`/`ATTRIBUTES.CONTACT` (en intocado) | lista de conversas sem inglês (CV-18) | P8 |

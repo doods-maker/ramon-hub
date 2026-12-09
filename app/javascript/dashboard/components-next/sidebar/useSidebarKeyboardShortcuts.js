@@ -1,5 +1,6 @@
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useRoute, useRouter } from 'vue-router';
+import { haJanelaAberta } from 'dashboard/routes/dashboard/ramon/components/Janela.vue'; // FORK(ramon)
 
 export function useSidebarKeyboardShortcuts(toggleShortcutModalFn) {
   const route = useRoute();
@@ -10,6 +11,8 @@ export function useSidebarKeyboardShortcuts(toggleShortcutModalFn) {
   };
 
   const navigateToRoute = routeName => {
+    // FORK(ramon): com uma Janela aberta, não troca a tela por trás dela.
+    if (haJanelaAberta()) return;
     if (!isCurrentRouteSameAsNavigation(routeName)) {
       router.push({ name: routeName });
     }

@@ -13,6 +13,8 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
 
   def index
     @leads = filtered_leads
+    # `limit` só vem do Ctrl+K (até 20, por relevância); sem ele a busca do Funil não muda.
+    @leads = @leads.ordem_relevancia(params[:q]).limit(params[:limit].to_i.clamp(1, 20)) if params[:limit].present?
   end
 
   def show; end

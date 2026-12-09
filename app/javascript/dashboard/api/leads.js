@@ -6,8 +6,8 @@ class LeadsAPI extends ApiClient {
     super('leads', { accountScoped: true });
   }
 
-  get(params = {}) {
-    return axios.get(this.url, { params });
+  get(params = {}, { signal } = {}) {
+    return axios.get(this.url, { params, signal });
   }
 
   forConversation(conversationId, { readonly = false } = {}) {

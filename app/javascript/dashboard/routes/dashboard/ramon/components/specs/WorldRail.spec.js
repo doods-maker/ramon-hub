@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import WorldRail from '../WorldRail.vue';
+import SidebarProfileMenu from 'next/sidebar/SidebarProfileMenu.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('vue-router', () => ({
@@ -18,7 +19,13 @@ const montar = () =>
   mount(WorldRail, {
     global: {
       stubs: {
-        SidebarProfileMenu: { template: '<div data-testid="perfil" />' },
+        // o stub declara os eventos do menu de verdade: um stub mudo escondia
+        // que o trilho não escutava "Atalhos de teclado" (GL-01)
+        SidebarProfileMenu: {
+          name: 'SidebarProfileMenu',
+          emits: SidebarProfileMenu.emits,
+          template: '<button data-testid="perfil" />',
+        },
         SinoNotificacoes: { template: '<button data-testid="sino" />' },
         'router-link': {
           props: ['to'],
@@ -37,6 +44,19 @@ describe('WorldRail.vue', () => {
     expect(html.indexOf('data-testid="sino"')).toBeLessThan(
       html.indexOf('data-testid="perfil"')
     );
+  });
+
+  it('contrato: o menu de perfil de verdade emite openKeyShortcutModal', () => {
+    // se o nome do evento mudar no menu, este teste quebra junto com o trilho
+    expect(SidebarProfileMenu.emits).toContain('openKeyShortcutModal');
+  });
+
+  it('"Atalhos de teclado" do avatar sobe para quem abre a lista de atalhos', async () => {
+    const wrapper = montar();
+    wrapper
+      .findComponent({ name: 'SidebarProfileMenu' })
+      .vm.$emit('openKeyShortcutModal');
+    expect(wrapper.emitted('openKeyShortcutModal')).toHaveLength(1);
   });
 
   it('mundo ativo: fundo selecionado e ícone forte, sem iris, com aria-current', () => {

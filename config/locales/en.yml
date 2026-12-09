@@ -604,3 +604,8 @@ en:
       subscriptions_deleted: "Deleted %{count} subscription(s). The user's device(s) will re-register on next app launch."
   ramon_esteira:
     snooze_task_title: 'Get back in touch (snoozed in the Esteira)'
+  ramon_bi:
+    errors:
+      missing_file: 'Upload the BI file.'
+      not_html: 'The file must be an .html file.'
+      too_large: 'The file is larger than 5 MB.'

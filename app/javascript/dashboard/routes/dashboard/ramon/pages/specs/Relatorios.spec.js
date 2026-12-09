@@ -49,6 +49,47 @@ describe('Relatorios', () => {
     );
   });
 
+  it('troca de painel quando a rota reaproveita a tela (Tráfego ↔ Relatórios pelo Ctrl+K)', async () => {
+    RamonRelatoriosAPI.embed.mockReset();
+    RamonRelatoriosAPI.embed.mockImplementation(async painel => ({
+      data: { configured: true, url: `https://bi.test/${painel || 'geral'}` },
+    }));
+    const wrapper = mountPage();
+    await flushPromises();
+    await wrapper.setProps({ painel: 'marketing' });
+    await flushPromises();
+    expect(RamonRelatoriosAPI.embed).toHaveBeenLastCalledWith('marketing');
+    expect(wrapper.find('iframe').attributes('src')).toBe(
+      'https://bi.test/marketing'
+    );
+  });
+
+  it('resposta velha não sobrescreve o painel novo', async () => {
+    RamonRelatoriosAPI.embed.mockReset();
+    let soltarVelha;
+    RamonRelatoriosAPI.embed
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            soltarVelha = () =>
+              resolve({
+                data: { configured: true, url: 'https://bi.test/geral' },
+              });
+          })
+      )
+      .mockResolvedValueOnce({
+        data: { configured: true, url: 'https://bi.test/marketing' },
+      });
+    const wrapper = mountPage();
+    await wrapper.setProps({ painel: 'marketing' });
+    await flushPromises();
+    soltarVelha();
+    await flushPromises();
+    expect(wrapper.find('iframe').attributes('src')).toBe(
+      'https://bi.test/marketing'
+    );
+  });
+
   it('mostra erro com retry quando a API falha', async () => {
     RamonRelatoriosAPI.embed.mockRejectedValue(new Error('boom'));
     const wrapper = mountPage();

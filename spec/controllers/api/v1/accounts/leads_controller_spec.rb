@@ -461,6 +461,34 @@ RSpec.describe 'Leads API', type: :request do
       expect(ids(response)).to eq([hit.id])
     end
 
+    describe 'limit (busca do Ctrl+K)' do
+      def busca(params)
+        get "/api/v1/accounts/#{account.id}/leads", params: params, headers: admin.create_new_auth_token
+        response.parsed_body['payload'].pluck('name')
+      end
+
+      it 'com limit e q: quem começa com o termo primeiro, o resto pelo nome, até o limite', :aggregate_failures do
+        ['Mariana Teste', 'Analia Lima', 'Bruna Silvana', 'Ana Beatriz', 'Outro'].each do |nome|
+          account.leads.create!(name: nome, lead_stage: novo)
+        end
+        expect(busca(q: 'ana', limit: 3)).to eq(['Ana Beatriz', 'Analia Lima', 'Bruna Silvana'])
+        expect(busca(q: 'ana').size).to eq(4)
+      end
+
+      it 'lead sem nome (achado pelo contato) vai para o fim, não para o topo' do
+        contato = create(:contact, account: account, name: 'Ana Contato')
+        account.leads.create!(name: nil, lead_stage: novo, contact: contato)
+        account.leads.create!(name: 'Mariana Teste', lead_stage: novo)
+        account.leads.create!(name: 'Ana Beatriz', lead_stage: novo)
+        expect(busca(q: 'ana', limit: 20)).to eq(['Ana Beatriz', 'Mariana Teste', nil])
+      end
+
+      it 'limit nunca passa de 20' do
+        21.times { |i| account.leads.create!(name: "Ana #{i}", lead_stage: novo) }
+        expect(busca(q: 'ana', limit: 500).size).to eq(20)
+      end
+    end
+
     it 'busca q por telefone formatado casando os dígitos do E.164' do
       contato = create(:contact, account: account, phone_number: '+5548998123456')
       hit = account.leads.create!(name: 'Fulano', lead_stage: novo, contact: contato)

@@ -54,7 +54,8 @@ RSpec.describe 'Ramon BI API', type: :request do
     enviar(upload(html))
     enviar(upload('texto', nome: 'bi.txt', tipo: 'text/plain'))
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['error']).to be_present
+    # RS-34: texto vem do en.yml (specs rodam em en)
+    expect(response.parsed_body['error']).to eq('The file must be an .html file.')
 
     get url, headers: admin.create_new_auth_token, as: :json
     expect(response.parsed_body['html']).to eq(html)
@@ -63,7 +64,14 @@ RSpec.describe 'Ramon BI API', type: :request do
   it 'recusa html acima de 5 MB' do
     enviar(upload('a' * (5.megabytes + 1)))
     expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq('The file is larger than 5 MB.')
     expect(account.reload.ramon_bi).not_to be_attached
+  end
+
+  it 'recusa envio sem arquivo com o texto do en.yml' do
+    put url, params: {}, headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq('Upload the BI file.')
   end
 
   it 'novo envio substitui o anterior (um blob so)' do

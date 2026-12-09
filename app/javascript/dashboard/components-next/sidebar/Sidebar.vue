@@ -19,7 +19,6 @@ import { useStore } from 'vuex';
 import { useRoute } from 'vue-router'; // FORK(ramon)
 import { isAConversationRoute } from 'dashboard/helper/routeHelpers'; // FORK(ramon)
 import { useI18n } from 'vue-i18n';
-import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useWindowSize, useEventListener } from '@vueuse/core';
@@ -48,7 +47,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits([
-  'closeKeyShortcutModal',
   'openKeyShortcutModal',
   'showCreateAccountModal',
   'closeMobileSidebar',
@@ -109,15 +107,7 @@ const fetchSidebarSortPreferences = ([currentAccountId, userId]) => {
   store.dispatch('sidebarSortPreferences/initialize');
 };
 
-const toggleShortcutModalFn = show => {
-  if (show) {
-    emit('openKeyShortcutModal');
-  } else {
-    emit('closeKeyShortcutModal');
-  }
-};
-
-useSidebarKeyboardShortcuts(toggleShortcutModalFn);
+// FORK(ramon) GL-01: os atalhos de teclado subiram para o Dashboard.
 
 const expandedItem = ref(null);
 
@@ -818,8 +808,10 @@ const menuItems = computed(() => {
           isEffectivelyCollapsed
         "
       />
+      <!-- FORK(ramon) GL-01: no desktop o perfil fica só no trilho; no celular
+           o trilho some, então este fica. -->
       <div
-        class="px-1 py-1.5 flex-shrink-0 flex w-full z-50 gap-2 items-center border-t border-n-weak shadow-[0px_-2px_4px_0px_rgba(27,28,29,0.02)]"
+        class="md:hidden px-1 py-1.5 flex-shrink-0 flex w-full z-50 gap-2 items-center border-t border-n-weak shadow-[0px_-2px_4px_0px_rgba(27,28,29,0.02)]"
         :class="isEffectivelyCollapsed ? 'justify-center' : 'justify-between'"
       >
         <SidebarProfileMenu

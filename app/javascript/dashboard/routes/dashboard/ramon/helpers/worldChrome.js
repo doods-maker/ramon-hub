@@ -4,7 +4,7 @@
 const MONOGRAM = '/brand-assets/ramon-monogram.png';
 
 export const applyWorldChrome = isIntranet => {
-  document.title = isIntranet ? 'Intranet · Ramon Antônio' : 'Ramon Antônio';
+  document.title = isIntranet ? 'Intranet · Ramon Antonio' : 'Ramon Antonio';
   document.querySelectorAll('.favicon').forEach(link => {
     link.setAttribute(
       'href',

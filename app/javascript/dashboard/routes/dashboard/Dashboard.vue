@@ -15,6 +15,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useWindowSize } from '@vueuse/core';
 import { useMenuConversas } from './ramon/composables/useMenuConversas'; // FORK(ramon)
+import { useSidebarKeyboardShortcuts } from 'next/sidebar/useSidebarKeyboardShortcuts'; // FORK(ramon): GL-01
 
 import wootConstants from 'dashboard/constants/globals';
 
@@ -56,8 +57,15 @@ export default {
     const { width: windowWidth } = useWindowSize();
     const callsStore = useCallsStore();
     const { recolhido: menuConversasRecolhido } = useMenuConversas(); // FORK(ramon): D24
+    // FORK(ramon) GL-01: Ctrl+/ e Alt+C/V/R/S valem nos dois mundos; eram do
+    // menu das Conversas, que não monta na Intranet.
+    const showShortcutModal = ref(false);
+    useSidebarKeyboardShortcuts(show => {
+      showShortcutModal.value = show;
+    });
 
     return {
+      showShortcutModal,
       menuConversasRecolhido,
       uiSettings,
       updateUISettings,
@@ -72,7 +80,6 @@ export default {
     return {
       showAccountModal: false,
       showCreateAccountModal: false,
-      showShortcutModal: false,
       isMobileSidebarOpen: false,
     };
   },
@@ -147,14 +154,13 @@ export default {
 
 <template>
   <div class="flex flex-grow overflow-hidden text-n-slate-12">
-    <WorldRail />
+    <WorldRail @open-key-shortcut-modal="toggleKeyShortcutModal" />
     <NextSidebar
       v-if="!isIntranetWorld"
       :class="{ 'md:!hidden': menuConversasRecolhido }"
       :is-mobile-sidebar-open="isMobileSidebarOpen"
       @toggle-account-modal="toggleAccountModal"
       @open-key-shortcut-modal="toggleKeyShortcutModal"
-      @close-key-shortcut-modal="closeKeyShortcutModal"
       @show-create-account-modal="openCreateAccountModal"
       @close-mobile-sidebar="closeMobileSidebar"
     />

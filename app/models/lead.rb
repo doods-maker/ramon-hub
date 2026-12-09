@@ -45,6 +45,12 @@ class Lead < ApplicationRecord
   # não trava lead novo.
   scope :open, -> { funil.joins(:lead_stage).where(lead_stages: { is_won: false, is_lost: false }) }
 
+  # Busca do Ctrl+K: quem começa com o termo primeiro (lead sem nome por último), depois o resto pelo nome.
+  def self.ordem_relevancia(termo)
+    comeca = sanitize_sql_array(['leads.name ILIKE ? DESC NULLS LAST', "#{sanitize_sql_like(termo.to_s)}%"])
+    reorder(Arel.sql(comeca), :name, :id)
+  end
+
   before_save :track_stage_cycle
   before_save :assign_channel
   # Depois de track_stage_cycle de propósito (comentário no concern): precisa

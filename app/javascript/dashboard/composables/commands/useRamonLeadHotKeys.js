@@ -1,11 +1,14 @@
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
+import LeadsAPI from 'dashboard/api/leads';
 import { brlCompact } from 'dashboard/routes/dashboard/ramon/helpers/currency';
 import { prescriptionInfo } from 'dashboard/routes/dashboard/ramon/helpers/prescription';
 import { tipoDaTroca } from 'dashboard/routes/dashboard/ramon/helpers/stage';
+import { corDoNome } from 'dashboard/routes/dashboard/ramon/helpers/corDoNome';
 import {
   ICON_ASSIGN_TEAM,
   ICON_SNOOZE_UNTIL_TOMORRROW,
@@ -13,8 +16,9 @@ import {
   ICON_REPORTS_OVERVIEW,
 } from 'dashboard/helper/commandbar/icons';
 
-// Tile de iniciais bronze (mock 3b) no lugar do ícone genérico de contato.
-// Só letras/números entram nas iniciais — nome vira HTML via unsafeHTML.
+// Avatar de pessoa (D7/D21): círculo pastel pela cor do nome, letra neutra na
+// cor do ícone do palette (vale claro e escuro). Só letras/números entram nas
+// iniciais — nome vira HTML via unsafeHTML.
 const initials = name =>
   (name || '')
     .trim()
@@ -26,9 +30,14 @@ const initials = name =>
     .toUpperCase();
 
 const leadIcon = lead =>
-  `<svg role="img" class="ninja-icon" width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="6" fill="#2563eb"/><text x="12" y="12.5" text-anchor="middle" dominant-baseline="central" font-family="Inter, sans-serif" font-size="9" font-weight="600" fill="#ffffff">${initials(lead.name)}</text></svg>`;
+  `<svg role="img" class="ninja-icon" width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="${corDoNome(lead.name)}" fill-opacity="0.22"/><text x="12" y="12.5" text-anchor="middle" dominant-baseline="central" font-family="Geist, sans-serif" font-size="9" font-weight="600" fill="currentColor">${initials(lead.name)}</text></svg>`;
 
 const MAX_LEADS = 15;
+// FU-07: a partir de 3 letras a seção busca em todos os leads no servidor (o
+// mesmo endpoint da busca do Funil); antes disso, os 15 "em risco" do quadro.
+const MIN_BUSCA = 3;
+const LIMITE_BUSCA = 20;
+const ESPERA_BUSCA_MS = 300;
 
 // Risco = prescrevendo (parcelas já perdidas ou a <6m do penhasco) OU tarefa
 // vencida — esses leads sobem para o topo da seção.
@@ -39,6 +48,11 @@ const isAtRisk = lead => {
   const due = new Date(lead.next_task_due_at).getTime();
   return !Number.isNaN(due) && due < Date.now();
 };
+
+// Em risco primeiro, depois o de maior valor.
+const porRisco = (a, b) =>
+  Number(isAtRisk(b)) - Number(isAtRisk(a)) ||
+  (Number(b.value) || 0) - (Number(a.value) || 0);
 
 // "<nome> — <etapa> · <tese> · R$ X" (partes vazias somem).
 const leadTitle = lead => {
@@ -59,12 +73,51 @@ export function useRamonLeadHotKeys() {
   const stages = useMapGetter('leadConfig/getStages');
   const accountId = useMapGetter('getCurrentAccountId');
 
-  const openFunnelWithLead = leadId => {
+  // O lead pode ter vindo da busca no servidor (fora do filtro do quadro): vai
+  // pela regra do store (quadro ou foraDoQuadro) antes de selecionar, para a
+  // gaveta abrir na hora; ela busca o lead completo em seguida.
+  const openFunnelWithLead = lead => {
     router.push({
       name: 'ramon_funil',
       params: { accountId: accountId.value },
     });
-    store.dispatch('leads/select', leadId);
+    store.dispatch('leads/hydrateSelected', lead);
+    store.dispatch('leads/select', lead.id);
+  };
+
+  // null = sem busca (lista inicial); [] = busca sem resultado.
+  const encontrados = ref(null);
+  const termo = ref('');
+  // Termo que vale agora: a espera do debounce não busca um termo já apagado.
+  let desejado = '';
+  let controle = null;
+
+  const buscarNoServidor = useDebounceFn(async q => {
+    if (q !== desejado) return;
+    controle?.abort();
+    controle = new AbortController();
+    try {
+      const { data } = await LeadsAPI.get(
+        { q, closed_all: true, limit: LIMITE_BUSCA },
+        { signal: controle.signal }
+      );
+      encontrados.value = data.payload || [];
+      termo.value = q;
+    } catch (e) {
+      // cancelada por uma busca nova ou falhou: fica a lista que já está na tela
+    }
+  }, ESPERA_BUSCA_MS);
+
+  const buscarLeads = search => {
+    const q = (search || '').trim();
+    desejado = q.length < MIN_BUSCA ? '' : q;
+    if (!desejado) {
+      controle?.abort();
+      encontrados.value = null;
+      termo.value = '';
+      return;
+    }
+    buscarNoServidor(q);
   };
 
   const moveLead = async (lead, stage) => {
@@ -146,7 +199,11 @@ export function useRamonLeadHotKeys() {
         id: base,
         section,
         title: leadTitle(lead),
-        keywords: [lead.name, lead.contact_phone].filter(Boolean).join(' '),
+        // o termo da busca vai junto: o ninja-keys filtra por título/keywords e
+        // esconderia o lead achado pelo nome do contato ou pelo telefone
+        keywords: [lead.name, lead.contact_phone, termo.value]
+          .filter(Boolean)
+          .join(' '),
         icon: leadIcon(lead),
         children: [
           `${base}_move`,
@@ -157,7 +214,7 @@ export function useRamonLeadHotKeys() {
         // ↵ já abre a gaveta no funil; keepOpen mantém o palette aberto
         // mostrando as ações do lead (Esc cai direto na gaveta).
         handler: () => {
-          openFunnelWithLead(lead.id);
+          openFunnelWithLead(lead);
           return { keepOpen: true };
         },
       },
@@ -198,7 +255,8 @@ export function useRamonLeadHotKeys() {
   };
 
   const ramonLeadHotKeys = computed(() => {
-    const records = leads.value || [];
+    const busca = encontrados.value;
+    const records = busca ?? leads.value ?? [];
     if (!records.length) return [];
     // ponytail: etapas de perda ficam fora do submenu — perder exige motivo
     // (LostReasonModal do funil), complexo demais para o palette.
@@ -206,15 +264,10 @@ export function useRamonLeadHotKeys() {
       .filter(stage => !stage.is_lost)
       .sort((a, b) => a.position - b.position);
     const section = t('RAMON.CMDK.SECTION');
-    return records
-      .slice()
-      .sort((a, b) => {
-        const risk = Number(isAtRisk(b)) - Number(isAtRisk(a));
-        if (risk) return risk;
-        return (Number(b.value) || 0) - (Number(a.value) || 0);
-      })
-      .slice(0, MAX_LEADS)
-      .flatMap(lead => buildLeadActions(lead, targetStages, section));
+    // Sem busca: os 15 "em risco" do quadro. Com busca: a ordem (relevância)
+    // e o limite são do servidor.
+    const lista = busca ?? records.slice().sort(porRisco).slice(0, MAX_LEADS);
+    return lista.flatMap(lead => buildLeadActions(lead, targetStages, section));
   });
 
   // Chamado na abertura do palette: hidrata funil/etapas se ainda não houver.
@@ -229,5 +282,5 @@ export function useRamonLeadHotKeys() {
     if (!stages.value?.length) store.dispatch('leadConfig/get');
   };
 
-  return { ramonLeadHotKeys, ensureLeadsLoaded };
+  return { ramonLeadHotKeys, ensureLeadsLoaded, buscarLeads };
 }

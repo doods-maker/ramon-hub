@@ -10,6 +10,9 @@ import { DEFAULT_EXTERNAL_SHORTCUTS } from '../externalShortcutsDefaults';
 import { applyWorldChrome } from '../helpers/worldChrome';
 import { BOTAO_TRILHO, FOCO_ANEL, ROTULO_TRILHO } from '../helpers/ui';
 
+// GL-01: "Atalhos de teclado" do avatar sobe para o Dashboard, dono da lista.
+const emit = defineEmits(['openKeyShortcutModal']);
+
 const { t } = useI18n();
 const route = useRoute();
 const { accountScopedRoute } = useAccount();
@@ -110,7 +113,10 @@ const worlds = computed(() => [
 
     <SinoNotificacoes class="mt-auto" />
     <div class="mt-1">
-      <SidebarProfileMenu is-collapsed />
+      <SidebarProfileMenu
+        is-collapsed
+        @open-key-shortcut-modal="emit('openKeyShortcutModal')"
+      />
     </div>
   </aside>
 </template>

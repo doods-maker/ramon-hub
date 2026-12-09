@@ -25,12 +25,12 @@ class Api::V1::Accounts::RamonBiController < Api::V1::Accounts::BaseController
   private
 
   def validar(arquivo)
-    return 'Envie o arquivo do BI.' unless arquivo.respond_to?(:tempfile)
+    return I18n.t('ramon_bi.errors.missing_file') unless arquivo.respond_to?(:tempfile)
 
     html = File.extname(arquivo.original_filename.to_s).casecmp?('.html') && arquivo.content_type == 'text/html'
-    return 'O arquivo precisa ser um .html.' unless html
+    return I18n.t('ramon_bi.errors.not_html') unless html
 
-    'O arquivo passa de 5 MB.' if arquivo.size > MAX_BYTES
+    I18n.t('ramon_bi.errors.too_large') if arquivo.size > MAX_BYTES
   end
 
   def payload
