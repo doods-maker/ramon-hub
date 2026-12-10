@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 import RamonAgenteExecucoesAPI from 'dashboard/api/ramonAgenteExecucoes';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
+import FiltrosAtivos from 'dashboard/routes/dashboard/ramon/components/FiltrosAtivos.vue';
 import {
   CHIP,
   ESQUELETO,
@@ -54,10 +55,29 @@ const {
   carregar: fetchData,
   carregarMais,
   limparFiltros,
+  tirarFiltro,
 } = useListaFiltrada({
   filtros: { status, periodo },
   buscar: params => RamonAgenteExecucoesAPI.list(params),
 });
+// Filtro ligado como etiqueta removível (7.4).
+const etiquetas = computed(() =>
+  [
+    status.value && {
+      chave: 'status',
+      rotulo: t('RAMON.FILTROS_ATIVOS.STATUS'),
+      valor:
+        status.value === 'problema'
+          ? t('INTEL.EXECUCOES.AGENTE.PROBLEMA')
+          : t(`INTEL.EXECUCOES.STATUS.${status.value}`),
+    },
+    periodo.value && {
+      chave: 'periodo',
+      rotulo: t('INTEL.VISAO_GERAL.PERIODO'),
+      valor: t(PERIODOS.find(item => item.valor === periodo.value).rotulo),
+    },
+  ].filter(Boolean)
+);
 onMounted(fetchData);
 
 const resumo = computed(
@@ -136,6 +156,12 @@ const COLUNAS = 6;
         </option>
       </select>
     </div>
+    <FiltrosAtivos
+      class="mt-3"
+      :itens="etiquetas"
+      @tirar="tirarFiltro"
+      @limpar="limparFiltros"
+    />
 
     <div
       v-if="!carregado && !error"

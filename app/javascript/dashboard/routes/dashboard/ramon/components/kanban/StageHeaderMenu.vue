@@ -1,10 +1,18 @@
 <script setup>
-import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue';
+import { ref, computed, nextTick, watch, onBeforeUnmount, useId } from 'vue';
 import { vOnClickOutside } from '@vueuse/components';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import { posicaoDoMenu } from '../../helpers/menuFixo';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CAMPO, MENU, ITEM_MENU, DIVISOR_MENU } from '../../helpers/ui';
+import {
+  CAMPO,
+  MENU,
+  ITEM_MENU,
+  ITEM_PERIGO,
+  DIVISOR_MENU,
+  ROTULO,
+  TEXTO_META,
+} from '../../helpers/ui';
 
 const props = defineProps({
   stage: { type: Object, required: true },
@@ -140,7 +148,10 @@ const collapse = () => {
   emit('collapse');
   close();
 };
+// Etapa das automações: o item segue focável (aria-disabled), com o motivo nele mesmo.
+const idTravada = useId();
 const remove = () => {
+  if (props.stage.automacao) return;
   emit('remove', props.stage);
   close();
 };
@@ -189,7 +200,7 @@ const remove = () => {
           />
         </template>
         <template v-else-if="clientNaming">
-          <label class="mb-1.5 block px-0.5 text-[11px] text-n-slate-10">
+          <label class="mb-1.5 px-0.5" :class="ROTULO">
             {{ $t('RAMON.FUNIL.STAGE.CLIENT_NAME') }}
             <input
               ref="clientInput"
@@ -313,22 +324,29 @@ const remove = () => {
                acha pelo label, então não pode sumir — o servidor também recusa -->
             <div :class="DIVISOR_MENU" />
             <button
+              type="button"
               data-testid="stage-remove"
-              class="text-[rgb(var(--ramon-perigo-texto))] disabled:opacity-50"
-              :class="ITEM_MENU"
-              :disabled="stage.automacao"
+              :aria-disabled="stage.automacao ? 'true' : null"
+              :aria-describedby="stage.automacao ? idTravada : null"
+              :class="ITEM_PERIGO"
               @click="remove"
             >
-              <span class="i-lucide-trash-2 size-4 shrink-0" />
-              {{ $t('RAMON.FUNIL.STAGE.REMOVE') }}
+              <span
+                class="i-lucide-trash-2 mt-0.5 size-4 shrink-0 self-start"
+              />
+              <span class="flex min-w-0 flex-col">
+                {{ $t('RAMON.FUNIL.STAGE.REMOVE') }}
+                <span
+                  v-if="stage.automacao"
+                  :id="idTravada"
+                  data-testid="stage-remove-locked"
+                  class="text-n-slate-10"
+                  :class="TEXTO_META"
+                >
+                  {{ $t('RAMON.FUNIL.STAGE.REMOVE_LOCKED') }}
+                </span>
+              </span>
             </button>
-            <p
-              v-if="stage.automacao"
-              data-testid="stage-remove-locked"
-              class="m-0 px-2 pb-1 text-[11px] leading-snug text-n-slate-10"
-            >
-              {{ $t('RAMON.FUNIL.STAGE.REMOVE_LOCKED') }}
-            </p>
           </template>
         </template>
       </div>

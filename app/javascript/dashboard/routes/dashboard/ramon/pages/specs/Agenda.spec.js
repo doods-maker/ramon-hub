@@ -206,9 +206,12 @@ describe('Agenda.vue — filtros dizem qual está ligado (HJ-18, 7.4)', () => {
     expect(ligado(wrapper, 'agenda-view-day')).toBe('true');
     expect(ligado(wrapper, 'agenda-view-week')).toBe('false');
 
+    // rótulo à vista ao lado do grupo, e o mesmo nome no grupo para o leitor de tela
     const tipo = wrapper.find('[data-testid="agenda-tipo"]');
-    expect(tipo.attributes('role')).toBe('group');
     expect(tipo.text()).toContain('RAMON.AGENDA.GRUPO_TIPO');
+    expect(tipo.find('[role="group"]').attributes('aria-label')).toBe(
+      'RAMON.AGENDA.GRUPO_TIPO'
+    );
     expect(ligado(wrapper, 'agenda-filter-all')).toBe('true');
     await wrapper
       .find('[data-testid="agenda-filter-meeting"]')
@@ -217,11 +220,27 @@ describe('Agenda.vue — filtros dizem qual está ligado (HJ-18, 7.4)', () => {
     expect(ligado(wrapper, 'agenda-filter-all')).toBe('false');
   });
 
+  it('a barra tem uma altura só (32): segmentados, pessoas e mês', async () => {
+    const wrapper = await mountAgenda();
+    ['agenda-view-switch', 'agenda-pessoas'].forEach(id =>
+      expect(wrapper.find(`[data-testid="${id}"]`).classes()).toContain('h-8')
+    );
+    expect(
+      wrapper.find('[data-testid="agenda-tipo"] [role="group"]').classes()
+    ).toContain('h-8');
+    expect(
+      wrapper.find('[data-testid="agenda-month-pick"]').classes()
+    ).toContain('h-8');
+  });
+
   it('pessoas: grupo com rótulo visível e cada chip diz se está ligado', async () => {
     const wrapper = await mountAgenda();
     const pessoas = wrapper.find('[data-testid="agenda-pessoas"]');
     expect(pessoas.attributes('role')).toBe('group');
-    expect(pessoas.text()).toContain('RAMON.AGENDA.PESSOAS');
+    expect(pessoas.attributes('aria-label')).toBe('RAMON.AGENDA.PESSOAS');
+    expect(pessoas.element.parentElement.textContent).toContain(
+      'RAMON.AGENDA.PESSOAS'
+    );
     expect(ligado(wrapper, 'agenda-pessoas-todas')).toBe('true');
     expect(ligado(wrapper, 'agenda-pessoas-minhas')).toBe('false');
   });

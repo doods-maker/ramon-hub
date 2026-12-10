@@ -12,9 +12,6 @@ import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import {
-  ABA_QUADRO,
-  ABA_QUADRO_ATIVA,
-  ABA_QUADRO_INATIVA,
   BOTAO_CABECALHO,
   CAMPO,
   ESQUELETO,
@@ -30,6 +27,9 @@ import {
 } from '../../helpers/ui';
 import { brlInteiro } from '../../helpers/currency';
 import {
+  ABA_QUADRO,
+  ABA_QUADRO_ATIVA,
+  ABA_QUADRO_INATIVA,
   buscaCompacta,
   colunasDoCarregando,
   contaFiltros,

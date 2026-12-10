@@ -8,6 +8,7 @@ import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPlannerAPI from 'dashboard/api/ramonPlanner';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import Segmentado from '../components/Segmentado.vue';
 import VisaoMes from '../components/planner/VisaoMes.vue';
 import VisaoSemana from '../components/planner/VisaoSemana.vue';
 import VisaoLista from '../components/planner/VisaoLista.vue';
@@ -21,14 +22,7 @@ import FaixaPrazo from '../components/planner/FaixaPrazo.vue';
 import PainelLateral from '../components/planner/PainelLateral.vue';
 import GavetaPeca from '../components/planner/GavetaPeca.vue';
 import { useConteudoIndice } from '../components/planner/useConteudoIndice';
-import {
-  AVISO,
-  CHIP,
-  ITEM_MENU,
-  SEGMENTADO,
-  TOM,
-  segmento,
-} from '../helpers/ui';
+import { AVISO, CHIP, ITEM_MENU, TOM } from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 import { rotuloFormato } from '../helpers/calendario';
 import {
@@ -52,6 +46,13 @@ const hoje = props.hojeFixo || hojeBr();
 
 const visaoDaUrl = visaoInicial(route.query.visao, window.innerWidth);
 const visao = ref(VISOES.includes(visaoDaUrl) ? visaoDaUrl : 'mes');
+const opcoesDeVisao = computed(() =>
+  VISOES.map(v => ({
+    valor: v,
+    rotulo: t(`RAMON.PLANNER.VISAO.${v.toUpperCase()}`),
+    testid: `aba-${v}`,
+  }))
+);
 const ancora = ref(
   /^\d{4}-\d{2}-\d{2}$/.test(route.query.dia) ? route.query.dia : hoje
 );
@@ -230,25 +231,13 @@ onMounted(() => {
     </p>
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div
-        role="group"
-        :aria-label="t('RAMON.PLANNER.VISAO_ROTULO')"
-        class="max-sm:w-full"
-        :class="SEGMENTADO"
-      >
-        <button
-          v-for="v in VISOES"
-          :key="v"
-          type="button"
-          :data-testid="`aba-${v}`"
-          :aria-pressed="v === visao ? 'true' : 'false'"
-          class="max-sm:flex-1 max-sm:justify-center"
-          :class="segmento(v === visao)"
-          @click="trocarVisao(v)"
-        >
-          {{ t(`RAMON.PLANNER.VISAO.${v.toUpperCase()}`) }}
-        </button>
-      </div>
+      <Segmentado
+        celular
+        :model-value="visao"
+        :rotulo="t('RAMON.PLANNER.VISAO_ROTULO')"
+        :opcoes="opcoesDeVisao"
+        @update:model-value="trocarVisao"
+      />
       <div
         v-if="!semNavegacao"
         class="flex w-full items-center justify-between gap-2 sm:ms-auto sm:w-auto sm:justify-start"

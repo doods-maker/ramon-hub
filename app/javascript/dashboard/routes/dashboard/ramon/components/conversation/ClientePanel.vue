@@ -525,7 +525,6 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                       type="button"
                       role="menuitem"
                       data-testid="lead-panel-encaminhar-comercial"
-                      class="disabled:cursor-not-allowed disabled:opacity-50"
                       :class="ITEM_MENU"
                       :disabled="encaminhando"
                       @click="encaminhar"

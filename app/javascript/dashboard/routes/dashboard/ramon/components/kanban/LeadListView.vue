@@ -252,11 +252,14 @@ const FOCO_LINHA =
           :key="lead.id"
           data-testid="list-row"
           tabindex="0"
-          class="group h-10 cursor-pointer text-n-slate-11 hover:bg-n-hover [&:last-child>td]:border-b-0"
+          class="group h-10 cursor-pointer text-n-slate-11 [&:last-child>td]:border-b-0"
           :class="[
             TEXTO_UI,
             FOCO_LINHA,
-            selectedLeadIds.includes(lead.id) && SELECIONADO,
+            // marcada: o azul do lote; o hover cinza ficaria por cima dele
+            selectedLeadIds.includes(lead.id)
+              ? SELECIONADO
+              : 'hover:bg-n-hover',
           ]"
           @click="emit('openLead', lead)"
           @keydown.enter.self="emit('openLead', lead)"

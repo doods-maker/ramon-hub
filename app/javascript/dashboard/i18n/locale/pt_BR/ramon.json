@@ -4202,6 +4202,13 @@
       "ANTERIOR": "Imagem anterior",
       "PROXIMA": "Próxima imagem",
       "TROCAR_ASSISTENTE": "Trocar de assistente"
+    },
+    "FILTROS_ATIVOS": {
+      "TIRAR": "Tirar o filtro {nome}",
+      "LIMPAR": "Limpar filtros",
+      "ACAO": "Ação",
+      "STATUS": "Status",
+      "BUSCA": "Busca"
     }
   },
   "CAPTAIN_RAMON": {

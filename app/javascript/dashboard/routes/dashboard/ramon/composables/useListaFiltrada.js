@@ -64,6 +64,11 @@ export function useListaFiltrada({
     });
     return carregar();
   };
+  // ✕ de uma etiqueta de filtro ligado (FiltrosAtivos): zera só aquele e busca de novo.
+  const tirarFiltro = chave => {
+    filtros[chave].value = '';
+    return carregar();
+  };
 
   return {
     dados,
@@ -77,5 +82,6 @@ export function useListaFiltrada({
     carregar,
     carregarMais,
     limparFiltros,
+    tirarFiltro,
   };
 }

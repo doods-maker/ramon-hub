@@ -84,7 +84,7 @@ const designar = event => {
 
 <template>
   <div v-if="situacao" data-testid="lead-apto" class="mt-3" :class="SECAO">
-    <label class="block mb-1 text-xs text-n-slate-10">
+    <label class="mb-1" :class="ROTULO">
       {{ $t('RAMON.APTO.TITULO') }}
     </label>
     <p

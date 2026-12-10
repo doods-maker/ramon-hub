@@ -134,6 +134,14 @@ describe('Planner', () => {
     window.innerWidth = 1024;
   });
 
+  it('7.4: as visões são um seletor segmentado; no celular, alvo de toque de 44', async () => {
+    const w = await montar();
+    const mes = w.get('[data-testid="aba-mes"]');
+    expect(mes.attributes('aria-pressed')).toBe('true');
+    expect(mes.classes()).toContain('max-sm:min-h-11');
+    expect(mes.element.parentElement.getAttribute('role')).toBe('group');
+  });
+
   it('mostra buraco tracejado e slot cheio com status', async () => {
     const w = await montar();
     expect(w.findAll('[data-testid="slot-vazio"]')).toHaveLength(1);

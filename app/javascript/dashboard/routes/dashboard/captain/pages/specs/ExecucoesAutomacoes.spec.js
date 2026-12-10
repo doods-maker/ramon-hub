@@ -68,6 +68,33 @@ describe('Histórico → Automações (IA-10)', () => {
     );
   });
 
+  it('7.4: os filtros ligados viram etiquetas removíveis; o ✕ tira só aquele e pede de novo', async () => {
+    query = { status: 'falhou', periodo: '24h', fluxo_id: '4' };
+    const wrapper = await montar();
+    expect(
+      wrapper.find('[data-testid="filtro-ativo-fluxo_id"]').text()
+    ).toContain('Lembrete de reunião');
+    expect(wrapper.find('[data-testid="filtro-ativo-status"]').exists()).toBe(
+      true
+    );
+    await wrapper
+      .find('[data-testid="filtro-ativo-tirar-status"]')
+      .trigger('click');
+    await flushPromises();
+    expect(RamonAutomacoesExecucoesAPI.list).toHaveBeenLastCalledWith({
+      fluxo_id: '4',
+      periodo: '24h',
+    });
+    expect(wrapper.find('[data-testid="filtro-ativo-status"]').exists()).toBe(
+      false
+    );
+    await wrapper
+      .find('[data-testid="filtros-ativos-limpar"]')
+      .trigger('click');
+    await flushPromises();
+    expect(RamonAutomacoesExecucoesAPI.list).toHaveBeenLastCalledWith({});
+  });
+
   it('mostra cada execução numa linha, com a automação, o caso e o erro', async () => {
     const wrapper = await montar();
     const linhas = wrapper.findAll('[data-testid="hist-auto-linha"]');

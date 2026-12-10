@@ -11,15 +11,17 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { BOARD_PALETTE, legacyToBoards } from '../../helpers/leadBoards';
 import {
-  ABA_QUADRO,
-  ABA_QUADRO_ATIVA,
-  ABA_QUADRO_INATIVA,
   DIVISOR_MENU,
   FOCO_ANEL,
   ITEM_MENU,
   MENU,
   TITULO_MENU,
 } from '../../helpers/ui';
+import {
+  ABA_QUADRO,
+  ABA_QUADRO_ATIVA,
+  ABA_QUADRO_INATIVA,
+} from '../../helpers/quadroFunil';
 import NamePromptModal from '../NamePromptModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 

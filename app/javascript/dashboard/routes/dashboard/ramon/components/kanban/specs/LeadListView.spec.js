@@ -380,6 +380,9 @@ describe('LeadListView', () => {
     expect(marcada.classes()).toEqual(
       expect.arrayContaining(SELECIONADO.split(' '))
     );
-    expect(solta.classes()).not.toContain(SELECIONADO.split(' ')[0]);
+    expect(solta.classes()).not.toContain('bg-n-blue-9/[0.08]');
+    // o hover cinza não apaga o azul da marcada; a solta continua com ele
+    expect(marcada.classes()).not.toContain('hover:bg-n-hover');
+    expect(solta.classes()).toContain('hover:bg-n-hover');
   });
 });

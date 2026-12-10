@@ -4,7 +4,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
-import { CHIP_NEUTRO, FOCO_ANEL } from '../../helpers/ui';
+import { ETIQUETA_FILTRO, FOCO_ANEL } from '../../helpers/ui';
 import { chavePrioridade } from '../../helpers/prioridade';
 import { lerPeriodo } from '../../helpers/periodoFiltro';
 
@@ -125,8 +125,7 @@ const rotuloTirar = chip =>
       v-for="chip in chips"
       :key="chip.key"
       :data-testid="`filter-chip-${chip.key}`"
-      class="!gap-1 !ps-1.5 !pe-0.5"
-      :class="CHIP_NEUTRO"
+      :class="ETIQUETA_FILTRO"
     >
       <!-- eslint-disable-next-line @intlify/vue-i18n/no-raw-text -->
       <span>{{ chip.rotulo }}{{ chip.valor ? ': ' : '' }}</span>

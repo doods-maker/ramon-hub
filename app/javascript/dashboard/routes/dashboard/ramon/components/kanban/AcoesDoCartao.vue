@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import AvatarIniciais from '../AvatarIniciais.vue';
@@ -11,8 +11,10 @@ import {
   DIVISOR_MENU,
   FOCO_ANEL,
   ITEM_MENU,
+  ITEM_MENU_ALTO,
   MENU,
   SOMBRA_XS,
+  TEXTO_META,
   TITULO_MENU,
 } from '../../helpers/ui';
 
@@ -176,6 +178,8 @@ const dossie = () => {
   emit('openDossie', props.lead);
   fechar(viaTeclado.value);
 };
+// Sem telefone: o item segue focável (aria-disabled) e diz o motivo nele mesmo.
+const idSemTelefone = useId();
 const copiar = () => {
   if (!temTelefone.value) return;
   emit('copyPhone');
@@ -376,14 +380,24 @@ const sinoFechou = () => {
             role="menuitem"
             data-testid="card-more-copy-phone"
             :aria-disabled="temTelefone ? null : 'true'"
-            :title="
-              temTelefone ? null : t('RAMON.KANBAN.CARD_ACOES.SEM_TELEFONE')
-            "
-            :class="ITEM_MENU"
+            :aria-describedby="temTelefone ? null : idSemTelefone"
+            :class="temTelefone ? ITEM_MENU : ITEM_MENU_ALTO"
             @click="copiar"
           >
-            <span class="i-lucide-copy size-4 text-n-slate-10" />
-            {{ t('RAMON.KANBAN.CARD.COPY_PHONE') }}
+            <span
+              class="i-lucide-copy mt-0.5 size-4 shrink-0 self-start text-n-slate-10"
+            />
+            <span class="flex min-w-0 flex-col">
+              {{ t('RAMON.KANBAN.CARD.COPY_PHONE') }}
+              <span
+                v-if="!temTelefone"
+                :id="idSemTelefone"
+                data-testid="card-more-copy-phone-motivo"
+                :class="TEXTO_META"
+              >
+                {{ t('RAMON.KANBAN.CARD_ACOES.SEM_TELEFONE') }}
+              </span>
+            </span>
           </button>
         </div>
       </div>

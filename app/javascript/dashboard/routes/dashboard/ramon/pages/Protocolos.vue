@@ -15,6 +15,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmButton from 'dashboard/components-next/button/ConfirmButton.vue';
 import { useJuridico } from '../composables/useJuridico';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import Segmentado from '../components/Segmentado.vue';
 import PeticaoForm from '../components/peticoes/PeticaoForm.vue';
 import PacoteEditor from '../components/peticoes/PacoteEditor.vue';
 import ConferenciaPasta from '../components/peticoes/ConferenciaPasta.vue';
@@ -31,10 +32,8 @@ import {
   CHIP,
   FOCO_ANEL,
   ITEM_MENU,
-  SEGMENTADO,
   TITULO,
   TOM,
-  segmento,
 } from '../helpers/ui';
 
 defineOptions({ name: 'RamonProtocolos' });
@@ -53,6 +52,13 @@ const STATUS = computed(() =>
   pastaLiberada.value
     ? ['conferencia', 'rascunho', 'protocolada']
     : ['rascunho', 'protocolada']
+);
+const opcoesDeStatus = computed(() =>
+  STATUS.value.map(s => ({
+    valor: s,
+    rotulo: t(`RAMON.PETICOES.FILTRO.${s}`),
+    testid: `protocolos-filtro-${s}`,
+  }))
 );
 const TOM_STATUS = {
   conferencia: TOM.iris,
@@ -466,25 +472,13 @@ const quando = iso => (iso ? new Date(iso).toLocaleString('pt-BR') : '—');
 
     <!-- Lista -->
     <template v-else>
-      <div
-        role="group"
-        :aria-label="t('RAMON.PETICOES.FILTRO.GRUPO')"
+      <Segmentado
+        v-model="status"
         data-testid="protocolos-filtro"
         class="self-start"
-        :class="SEGMENTADO"
-      >
-        <button
-          v-for="s in STATUS"
-          :key="s"
-          type="button"
-          :data-testid="`protocolos-filtro-${s}`"
-          :aria-pressed="status === s ? 'true' : 'false'"
-          :class="segmento(status === s)"
-          @click="status = s"
-        >
-          {{ t(`RAMON.PETICOES.FILTRO.${s}`) }}
-        </button>
-      </div>
+        :rotulo="t('RAMON.PETICOES.FILTRO.GRUPO')"
+        :opcoes="opcoesDeStatus"
+      />
 
       <section
         v-if="pastas.length"

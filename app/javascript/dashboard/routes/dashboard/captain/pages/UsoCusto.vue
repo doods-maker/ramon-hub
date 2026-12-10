@@ -16,14 +16,13 @@ import {
   CHIP,
   LINK,
   ROTULO,
-  SEGMENTADO,
   SELECT,
   TEXTO_META,
   TITULO,
   TOM,
-  segmento,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
+import Segmentado from 'dashboard/routes/dashboard/ramon/components/Segmentado.vue';
 
 defineOptions({ name: 'CaptainUsoCusto' });
 
@@ -46,6 +45,15 @@ const BARRA_ESTOURO =
 
 const periodo = ref('7d');
 const grupo = ref('funcao');
+const opcoesDePeriodo = computed(() =>
+  PERIODOS.map(valor => ({ valor, rotulo: t(`IA_USO.PERIODO.${valor}`) }))
+);
+const opcoesDeGrupo = computed(() =>
+  GRUPOS.map(({ chave }) => ({
+    valor: chave,
+    rotulo: t(`IA_USO.TABELA.${chave}`),
+  }))
+);
 const dados = ref(null);
 const loading = ref(false);
 const error = ref(false);
@@ -232,23 +240,13 @@ const pedirTroca = escolha => {
   >
     <!-- o período é filtro, não ação (7.1) -->
     <template #filtros>
-      <div
-        role="group"
+      <Segmentado
+        :model-value="periodo"
         data-testid="uso-periodos"
-        :aria-label="t('INTEL.VISAO_GERAL.PERIODO')"
-        :class="SEGMENTADO"
-      >
-        <button
-          v-for="valor in PERIODOS"
-          :key="valor"
-          type="button"
-          :aria-pressed="periodo === valor ? 'true' : 'false'"
-          :class="segmento(periodo === valor)"
-          @click="trocarPeriodo(valor)"
-        >
-          {{ t(`IA_USO.PERIODO.${valor}`) }}
-        </button>
-      </div>
+        :rotulo="t('INTEL.VISAO_GERAL.PERIODO')"
+        :opcoes="opcoesDePeriodo"
+        @update:model-value="trocarPeriodo"
+      />
     </template>
     <div>
       <div
@@ -426,22 +424,11 @@ const pedirTroca = escolha => {
         <section data-testid="uso-tabela" :class="CARTAO">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 :class="TITULO">{{ t('IA_USO.TABELA.TITULO') }}</h2>
-            <div
-              role="group"
-              :aria-label="t('IA_USO.TABELA.AGRUPAR')"
-              :class="SEGMENTADO"
-            >
-              <button
-                v-for="item in GRUPOS"
-                :key="item.chave"
-                type="button"
-                :aria-pressed="grupo === item.chave ? 'true' : 'false'"
-                :class="segmento(grupo === item.chave)"
-                @click="grupo = item.chave"
-              >
-                {{ t(`IA_USO.TABELA.${item.chave}`) }}
-              </button>
-            </div>
+            <Segmentado
+              v-model="grupo"
+              :rotulo="t('IA_USO.TABELA.AGRUPAR')"
+              :opcoes="opcoesDeGrupo"
+            />
           </div>
           <p v-if="!linhas.length" class="mt-3 text-sm text-n-slate-11">
             {{ t('IA_USO.TABELA.VAZIO') }}

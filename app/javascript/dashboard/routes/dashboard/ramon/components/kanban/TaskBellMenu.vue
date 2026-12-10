@@ -27,6 +27,10 @@ const customDate = ref('');
 
 // O menu é teleportado pro body com position:fixed — a lista de cards da
 // coluna tem overflow-y-auto e cortaria um dropdown absolute dentro do card.
+// Dentro de uma Janela aberta (<dialog>, camada do topo) ele fica onde está: no body
+// ficaria atrás dela (Agenda → compromisso → Remarcar).
+const raiz = ref(null);
+const dentroDeJanela = ref(false);
 const TAMANHO = { largura: 224, altura: 300 }; // w-56; altura estimada
 const pos = ref({ top: 0, left: 0 });
 
@@ -65,6 +69,7 @@ const unbindGlobal = () => {
 
 // rect = retângulo âncora (o sino, ou o botão que abre o menu por fora).
 const abrirEm = rect => {
+  dentroDeJanela.value = !!raiz.value?.closest('dialog[open]');
   pos.value = posicaoDoMenu(rect, TAMANHO);
   minDate.value = localNow();
   open.value = true;
@@ -107,7 +112,7 @@ const confirmCustom = () => {
 </script>
 
 <template>
-  <div class="relative" @click.stop>
+  <div ref="raiz" class="relative" @click.stop>
     <!-- ref no wrapper: o Button é componente, o clique-fora precisa de elemento -->
     <span v-if="!semGatilho" ref="bellRef" class="inline-flex">
       <Button
@@ -122,7 +127,7 @@ const confirmCustom = () => {
         @click.stop="toggle"
       />
     </span>
-    <Teleport to="body">
+    <Teleport to="body" :disabled="dentroDeJanela">
       <div
         v-if="open"
         v-on-click-outside="[close, { ignore: [bellRef] }]"

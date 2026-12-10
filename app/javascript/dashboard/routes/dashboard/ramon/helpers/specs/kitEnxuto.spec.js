@@ -52,13 +52,64 @@ describe('kit enxuto (7.4)', () => {
   });
 
   // Montar em cima da peça do kit (`${LINK_AVISO} text-xs`) pode; reescrever as classes, não.
-  it('link, esqueleto, erro de campo, menu, item, rótulo e chip não têm cópia local', () => {
+  // Constante que não é classe (ABA_INICIAL = 'painel') não conta.
+  it('link, esqueleto, erro de campo, menu, item, rótulo e chip não têm cópia local (pelo nome)', () => {
     const copia =
-      /(?:export )?const (LINK|ESQUELETO|CAMPO_ERRO|MENU|ROTULO|CHIP_[A-Z_]+|ITEM_[A-Z_]+|ABA_[A-Z_]+)\s*=\s*['"`](?!\$\{)/;
+      /(?:export )?const (LINK|LINK_AVISO|ESQUELETO|CAMPO_ERRO|ERRO_CAMPO|MENU|ROTULO|CHIP|CHIP_[A-Z0-9_]+|ITEM_(?:MENU|PERIGO|POP)[A-Z_]*|ABA|ABA_ATIVA|ABA_INATIVA|ABA_PAGINA[A-Z_]*|FILA_ABAS|SEGMENTADO[A-Z_]*)\s*=\s*\n?\s*(['"`])(?!\$\{)([^'"`]*)\2/g;
+    const pareceClasse = v =>
+      /(^|\s)(text-|bg-|rounded|border|flex|px-|py-|shadow|outline|animate-)/.test(
+        v
+      );
     const achados = fontes
       .filter(p => p !== KIT)
-      .filter(p => copia.test(ler(p)) || ler(p).includes('animate-ramon-pulso'))
-      .map(nome);
+      .flatMap(p =>
+        [...ler(p).matchAll(copia)]
+          .filter(m => pareceClasse(m[3]))
+          .map(m => `${nome(p)}: ${m[1]}`)
+      );
+    expect(achados).toEqual([]);
+  });
+
+  // O conteúdo das peças apagadas e os padrões de cópia, nas telas do fork (ramon/ e captain/).
+  const DO_FORK = fontes.filter(
+    p =>
+      p !== KIT &&
+      /^dashboard\/routes\/dashboard\/(ramon|captain)\//.test(nome(p))
+  );
+  const textos = p =>
+    [...ler(p).matchAll(/(["'`])([^"'`]*?)\1/g)].map(m => m[2]);
+  const PADROES = {
+    'esqueleto fora do kit': t => t.includes('animate-ramon-pulso'),
+    // a string inteira: uma <ul> com essas classes + list-disc não é rótulo
+    'ROTULO antigo (cor do placeholder)': t =>
+      t === 'flex flex-col gap-1 text-xs text-n-slate-10',
+    'MENU antigo (borda + shadow-lg)': t =>
+      /border border-n-weak bg-n-solid-2 p-1\.5 shadow-lg/.test(t),
+    'ITEM_POP antigo (canto 6)': t => /rounded-md px-2 text-left/.test(t),
+    'ABA antiga (12,5 px)': t =>
+      /border-b-2 border-solid px-3 py-2 text-\[12\.5px\]/.test(t),
+    'menu suspenso à mão (posição + rounded-xl + sombra)': t =>
+      // sem prefixo: o dock da conversa vira cartão flutuante só no md: (md:rounded-xl)
+      /(^|\s)(absolute|fixed)(\s|$)/.test(t) &&
+      /(^|\s)rounded-xl(\s|$)/.test(t) &&
+      /(^|\s)shadow-(md|lg|xl)(\s|$)/.test(t),
+  };
+
+  it('o conteúdo das peças apagadas e as cópias de menu e esqueleto não voltam', () => {
+    expect(DO_FORK.length).toBeGreaterThan(100); // o filtro de pasta pega as telas do fork
+    const achados = DO_FORK.flatMap(p =>
+      textos(p).flatMap(t =>
+        Object.entries(PADROES)
+          .filter(([, bate]) => bate(t))
+          .map(([qual]) => `${nome(p)}: ${qual}`)
+      )
+    );
+    expect(achados).toEqual([]);
+  });
+
+  it('rótulo nunca na cor do placeholder (<label class="… text-n-slate-10">)', () => {
+    const re = /<label\b[^>]*\sclass="[^"]*\btext-n-slate-10\b[^"]*"/g;
+    const achados = DO_FORK.filter(p => re.test(ler(p))).map(nome);
     expect(achados).toEqual([]);
   });
 
@@ -73,6 +124,9 @@ describe('kit enxuto (7.4)', () => {
     expect(ui.MENU).toContain(ui.SOMBRA_POP);
     expect(ui.MENU).not.toMatch(/\bborder\b/);
     expect(ui.ITEM_MENU).toContain('rounded-lg');
+    // altura mínima, não fixa: o nome longo quebra a linha em vez de ser cortado (Testar com caso)
+    expect(ui.ITEM_MENU.split(' ')).toContain('min-h-8');
+    expect(ui.ITEM_MENU.split(' ')).not.toContain('h-8');
     [ui.ITEM_PERIGO, ui.ITEM_MENU_ALTO, ui.ITEM_MENU_ALTO_CENTRO].forEach(p =>
       expect(p).toContain('rounded-lg')
     );
@@ -83,8 +137,14 @@ describe('kit enxuto (7.4)', () => {
     expect(ui.BOTAO_SEC_28).toContain('!h-7');
   });
 
-  it('uma aba: a da página, numa fila com trilho embaixo', () => {
-    expect(ui.FILA_ABAS).toContain('border-b');
+  it('uma aba: a da página, numa fila com trilho embaixo que rola só na horizontal', () => {
+    expect(ui.FILA_ABAS.split(' ')).toEqual(
+      expect.arrayContaining([
+        'border-b',
+        'overflow-x-auto',
+        'overflow-y-hidden',
+      ])
+    );
     expect(ui.ABA_PAGINA).toContain(ui.ABA_PAGINA_ALINHADA);
   });
 
@@ -96,19 +156,15 @@ describe('kit enxuto (7.4)', () => {
     });
   });
 
-  it('segmento(): botão do seletor segmentado, com a pele de ligado só quando ligado', () => {
-    const ligado = ui.segmento(true).flat(2).filter(Boolean).join(' ');
-    const desligado = ui.segmento(false).flat(2).filter(Boolean).join(' ');
-    expect(ligado).toContain(ui.SEGMENTADO_BOTAO);
-    expect(ligado).toContain(ui.SEGMENTADO_ATIVO);
-    expect(desligado).toContain(ui.SEGMENTADO_BOTAO);
-    expect(desligado).not.toContain(ui.SEGMENTADO_ATIVO);
-  });
-
-  it('item selecionado (cartão, linha): fundo + anel, que também pinta em <tr>', () => {
-    expect(ui.SELECIONADO).toMatch(/\bbg-n-blue-9\//);
-    // outline, não box-shadow: a sombra não pinta em <tr> e brigaria com a do cartão
-    expect(ui.SELECIONADO).toContain('outline-2');
-    expect(ui.SELECIONADO).not.toContain('shadow-');
+  it('item selecionado (cartão, linha): fundo + anel, e o anel não some no foco', () => {
+    const pecas = ui.SELECIONADO.split(' ');
+    expect(pecas).toEqual(
+      expect.arrayContaining(['relative', 'before:absolute', 'before:inset-0'])
+    );
+    expect(pecas.some(c => c.startsWith('bg-n-blue-9/'))).toBe(true);
+    expect(ui.SELECIONADO).toContain('before:shadow-[inset_0_0_0_2px_');
+    // o foco (FOCO_ANEL, foco da linha) é outline: a seleção não usa outline, nem a sombra
+    // ou o anel do próprio elemento (filete de risco, ANEL do j/k)
+    expect(pecas.some(c => /^(outline|ring|shadow)/.test(c))).toBe(false);
   });
 });

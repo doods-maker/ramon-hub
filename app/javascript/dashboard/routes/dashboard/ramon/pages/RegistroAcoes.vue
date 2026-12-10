@@ -3,7 +3,7 @@
 // antes — a trilha somente-inclusão (audits), guardada por 5 anos (LGPD).
 // Filtros vão pro backend; a frase em pt-BR sai de helpers/registroAcoes.
 // ?tipo=ia (botão Histórico da tela Como a IA atende) já abre filtrado; linha da IA tem Desfazer por alvo.
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
@@ -14,6 +14,7 @@ import { mensagemErro } from '../helpers/erro';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
+import FiltrosAtivos from '../components/FiltrosAtivos.vue';
 import {
   CAMPO,
   CARTAO,
@@ -74,6 +75,40 @@ const pagina = ref(1);
 const registros = ref([]);
 const pessoas = ref([]);
 const tipos = ref([]);
+
+// Filtro ligado como etiqueta removível (7.4): "Quem fez: Ana ✕". Mudar o filtro já recarrega (watch).
+const ROTULO_DO_FILTRO = {
+  desde: 'RAMON.REGISTRO.DESDE',
+  ate: 'RAMON.REGISTRO.ATE',
+  user_id: 'RAMON.REGISTRO.QUEM',
+  tipo: 'RAMON.REGISTRO.TIPO_FILTRO',
+  q: 'RAMON.REGISTRO.BUSCA',
+};
+const valorDoFiltro = (chave, valor) => {
+  if (chave === 'desde' || chave === 'ate')
+    return valor.split('-').reverse().join('/');
+  if (chave === 'user_id')
+    return (
+      pessoas.value.find(p => String(p.id) === String(valor))?.nome ?? valor
+    );
+  if (chave === 'tipo') return t(`RAMON.REGISTRO.TIPO.${valor}`);
+  return valor;
+};
+const etiquetas = computed(() =>
+  Object.entries(filtros.value)
+    .filter(([, valor]) => valor !== '' && valor != null)
+    .map(([chave, valor]) => ({
+      chave,
+      rotulo: t(ROTULO_DO_FILTRO[chave]),
+      valor: valorDoFiltro(chave, valor),
+    }))
+);
+const tirarFiltro = chave => {
+  filtros.value[chave] = '';
+};
+const limparFiltros = () => {
+  Object.keys(filtros.value).forEach(tirarFiltro);
+};
 const total = ref(0);
 const porPagina = ref(50);
 const loading = ref(true);
@@ -257,6 +292,12 @@ onMounted(carregar);
         @click="exportarCsv"
       />
     </div>
+    <FiltrosAtivos
+      class="-mt-2"
+      :itens="etiquetas"
+      @tirar="tirarFiltro"
+      @limpar="limparFiltros"
+    />
     <p
       v-if="filtros.tipo === 'configuracao'"
       data-testid="registro-config-aviso"

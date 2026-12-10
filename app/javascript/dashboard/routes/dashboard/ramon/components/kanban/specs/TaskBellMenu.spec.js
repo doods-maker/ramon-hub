@@ -37,4 +37,35 @@ describe('TaskBellMenu', () => {
     expect(menu.element.style.top).toBe('136px');
     expect(menu.element.style.left).toBe('976px');
   });
+
+  it('dentro de uma Janela aberta (<dialog>) o menu fica dentro dela, não atrás, no body', async () => {
+    const janela = document.createElement('dialog');
+    janela.setAttribute('open', '');
+    document.body.appendChild(janela);
+    const w = mount(TaskBellMenu, {
+      props: { semGatilho: true },
+      attachTo: janela,
+    });
+    w.vm.abrirEm({ top: 100, bottom: 132, right: 600 });
+    await w.vm.$nextTick();
+    const menu = document.querySelector('[data-testid="task-bell-menu"]');
+    expect(menu.closest('dialog')).toBe(janela);
+    w.unmount();
+    janela.remove();
+  });
+
+  it('fora de Janela continua indo para o body (a coluna do Funil cortaria o menu)', async () => {
+    const lugar = document.createElement('div');
+    document.body.appendChild(lugar);
+    const w = mount(TaskBellMenu, {
+      props: { semGatilho: true },
+      attachTo: lugar,
+    });
+    w.vm.abrirEm({ top: 100, bottom: 132, right: 600 });
+    await w.vm.$nextTick();
+    const menu = document.querySelector('[data-testid="task-bell-menu"]');
+    expect(menu.parentElement).toBe(document.body);
+    w.unmount();
+    lugar.remove();
+  });
 });

@@ -8,6 +8,7 @@ import { useAlert } from 'dashboard/composables';
 import RamonConferenciaFasesAPI from 'dashboard/api/ramonConferenciaFases';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import Segmentado from '../components/Segmentado.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import ConferenciaCard from '../components/conferencia/ConferenciaCard.vue';
@@ -17,10 +18,8 @@ import {
   CHIP,
   ESQUELETO,
   ROTULO,
-  SEGMENTADO,
   SELECT,
   TOM,
-  segmento,
 } from '../helpers/ui';
 import {
   GRUPOS,
@@ -154,6 +153,15 @@ const montada = computed(() =>
 const paginas = computed(() =>
   Math.max(1, Math.ceil(total.value / porPagina.value))
 );
+const opcoesDeGrupo = computed(() =>
+  [...GRUPOS, ''].map(g => ({
+    valor: g,
+    rotulo: g
+      ? t(`RAMON.CONFERENCIA.GRUPO.${g}`)
+      : t('RAMON.CONFERENCIA.TODOS'),
+    testid: `conferencia-grupo-${g || 'todos'}`,
+  }))
+);
 
 onMounted(carregar);
 </script>
@@ -190,26 +198,12 @@ onMounted(carregar);
     </div>
 
     <div class="flex flex-wrap items-end gap-3">
-      <div
-        role="group"
-        :aria-label="t('RAMON.CONFERENCIA.GRUPO_ROTULO')"
+      <Segmentado
+        v-model="filtros.grupo"
         data-testid="conferencia-grupos"
-        :class="SEGMENTADO"
-      >
-        <button
-          v-for="g in [...GRUPOS, '']"
-          :key="g"
-          type="button"
-          :data-testid="`conferencia-grupo-${g || 'todos'}`"
-          :aria-pressed="filtros.grupo === g ? 'true' : 'false'"
-          :class="segmento(filtros.grupo === g)"
-          @click="filtros.grupo = g"
-        >
-          {{
-            g ? t(`RAMON.CONFERENCIA.GRUPO.${g}`) : t('RAMON.CONFERENCIA.TODOS')
-          }}
-        </button>
-      </div>
+        :rotulo="t('RAMON.CONFERENCIA.GRUPO_ROTULO')"
+        :opcoes="opcoesDeGrupo"
+      />
       <label :class="ROTULO">
         {{ t('RAMON.CONFERENCIA.RESPONSAVEL') }}
         <select

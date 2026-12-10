@@ -66,6 +66,7 @@ import {
   TOM,
   ITEM_MENU,
   ITEM_PERIGO,
+  ROTULO,
   MENU,
   SOBRESCRITO,
   SOMBRA_XS,
@@ -1278,7 +1279,7 @@ const discard = async () => {
               class="flex flex-col gap-2"
               :class="CARTAO"
             >
-              <label class="text-xs text-n-slate-10">{{
+              <label :class="ROTULO">{{
                 $t('RAMON.FUNIL.WON.VALUE_LABEL')
               }}</label>
               <input

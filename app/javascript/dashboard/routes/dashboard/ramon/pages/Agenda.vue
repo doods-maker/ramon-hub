@@ -14,6 +14,7 @@ import ConversationDock from '../components/kanban/ConversationDock.vue';
 import Janela from '../components/Janela.vue';
 import LeadNextAction from '../components/lead/LeadNextAction.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import Segmentado from '../components/Segmentado.vue';
 import {
   CAMPO,
   CARTAO,
@@ -23,12 +24,15 @@ import {
   LINHA_FIXA,
   LINK,
   RODAPE_JANELA,
+  FOCO_ANEL_DENTRO,
   ROTULO,
   SEGMENTADO,
+  SEGMENTADO_ATIVO,
+  SEGMENTADO_BOTAO,
+  SOMBRA_XS,
   TEXTO_META,
   TITULO,
   TOM,
-  segmento,
 } from '../helpers/ui';
 
 const { t } = useI18n();
@@ -40,6 +44,23 @@ const route = useRoute();
 // ---- estado da visão: dia | semana | mês, ancorado numa data de referência
 const VIEWS = ['day', 'week', 'month'];
 const KIND_FILTERS = ['all', 'meeting', 'follow_up'];
+const opcoesDeVisao = computed(() =>
+  VIEWS.map(v => ({
+    valor: v,
+    rotulo: t(`RAMON.AGENDA.VIEW_${v.toUpperCase()}`),
+    testid: `agenda-view-${v}`,
+  }))
+);
+const opcoesDeTipo = computed(() =>
+  KIND_FILTERS.map(k => ({
+    valor: k,
+    rotulo: t(`RAMON.AGENDA.FILTER_${k.toUpperCase()}`),
+    testid: `agenda-filter-${k}`,
+  }))
+);
+// Pessoas: multisseleção no trilho do segmentado (mesma pele, aria-pressed em cada uma).
+const BOTAO_PESSOA = `${SEGMENTADO_BOTAO} shrink-0 whitespace-nowrap px-3 ${FOCO_ANEL_DENTRO}`;
+const LIGADA = `${SEGMENTADO_ATIVO} ${SOMBRA_XS}`;
 
 // view e filtro persistem em localStorage; a âncora de data é volátil.
 const VIEW_KEY = 'ramon_agenda_view';
@@ -494,107 +515,71 @@ watch(
       <ConexaoGoogle compacto />
     </template>
 
-    <!-- Barra de controles: visão, tipo e pessoas à esquerda, mês à direita. Visão e tipo são
-         seletores segmentados (7.4); as pessoas, multisseleção. Todos dizem qual está ligado. -->
+    <!-- Barra de controles numa altura só (32): visão, tipo e pessoas à esquerda, mês à direita.
+         Visão e tipo são seletores segmentados (7.4); as pessoas, multisseleção no mesmo trilho,
+         cada uma com aria-pressed e a cor dela quando ligada. -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-4">
-        <div
-          role="group"
-          :aria-label="t('RAMON.AGENDA.GRUPO_VISAO')"
+        <Segmentado
+          v-model="view"
           data-testid="agenda-view-switch"
-          :class="SEGMENTADO"
-        >
-          <button
-            v-for="v in VIEWS"
-            :key="v"
-            type="button"
-            :data-testid="`agenda-view-${v}`"
-            :aria-pressed="view === v ? 'true' : 'false'"
-            :class="segmento(view === v)"
-            @click="view = v"
-          >
-            {{ t(`RAMON.AGENDA.VIEW_${v.toUpperCase()}`) }}
-          </button>
-        </div>
-        <div
-          role="group"
-          aria-labelledby="agenda-rotulo-tipo"
-          data-testid="agenda-tipo"
-          class="flex items-center gap-2"
-        >
-          <span id="agenda-rotulo-tipo" :class="ROTULO">
+          :rotulo="t('RAMON.AGENDA.GRUPO_VISAO')"
+          :opcoes="opcoesDeVisao"
+        />
+        <div data-testid="agenda-tipo" class="flex items-center gap-2">
+          <span aria-hidden="true" :class="ROTULO">
             {{ t('RAMON.AGENDA.GRUPO_TIPO') }}
           </span>
-          <div :class="SEGMENTADO">
-            <button
-              v-for="k in KIND_FILTERS"
-              :key="k"
-              type="button"
-              :data-testid="`agenda-filter-${k}`"
-              :aria-pressed="kindFilter === k ? 'true' : 'false'"
-              :class="segmento(kindFilter === k)"
-              @click="kindFilter = k"
-            >
-              {{ t(`RAMON.AGENDA.FILTER_${k.toUpperCase()}`) }}
-            </button>
-          </div>
+          <Segmentado
+            v-model="kindFilter"
+            :rotulo="t('RAMON.AGENDA.GRUPO_TIPO')"
+            :opcoes="opcoesDeTipo"
+          />
         </div>
-        <div
-          role="group"
-          aria-labelledby="agenda-rotulo-pessoas"
-          class="flex flex-wrap items-center gap-1"
-          data-testid="agenda-pessoas"
-        >
-          <span id="agenda-rotulo-pessoas" class="me-1" :class="ROTULO">
+        <div class="flex items-center gap-2">
+          <span aria-hidden="true" :class="ROTULO">
             {{ t('RAMON.AGENDA.PESSOAS') }}
           </span>
-          <button
-            type="button"
-            data-testid="agenda-pessoas-minhas"
-            :aria-pressed="apenasMinhas ? 'true' : 'false'"
-            :class="[
-              CHIP,
-              FOCO_ANEL,
-              apenasMinhas
-                ? TOM.blue
-                : 'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12',
-            ]"
-            @click="soMinhas"
+          <div
+            role="group"
+            :aria-label="t('RAMON.AGENDA.PESSOAS')"
+            data-testid="agenda-pessoas"
+            class="max-w-full overflow-x-auto overflow-y-hidden"
+            :class="SEGMENTADO"
           >
-            {{ t('RAMON.AGENDA.OWNER_MINE') }}
-          </button>
-          <button
-            type="button"
-            data-testid="agenda-pessoas-todas"
-            :aria-pressed="!pessoas.length ? 'true' : 'false'"
-            :class="[
-              CHIP,
-              FOCO_ANEL,
-              !pessoas.length
-                ? TOM.blue
-                : 'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12',
-            ]"
-            @click="pessoas = []"
-          >
-            {{ t('RAMON.AGENDA.TODAS_PESSOAS') }}
-          </button>
-          <button
-            v-for="m in membros"
-            :key="m.id"
-            type="button"
-            data-testid="agenda-pessoa"
-            :aria-pressed="pessoas.includes(m.id) ? 'true' : 'false'"
-            :class="[
-              CHIP,
-              FOCO_ANEL,
-              pessoas.includes(m.id)
-                ? tomDe(m.id)
-                : 'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12',
-            ]"
-            @click="togglePessoa(m.id)"
-          >
-            {{ primeiroNome(m.name) }}
-          </button>
+            <button
+              type="button"
+              data-testid="agenda-pessoas-minhas"
+              :aria-pressed="apenasMinhas"
+              :class="[BOTAO_PESSOA, apenasMinhas && LIGADA]"
+              @click="soMinhas"
+            >
+              {{ t('RAMON.AGENDA.OWNER_MINE') }}
+            </button>
+            <button
+              type="button"
+              data-testid="agenda-pessoas-todas"
+              :aria-pressed="!pessoas.length"
+              :class="[BOTAO_PESSOA, !pessoas.length && LIGADA]"
+              @click="pessoas = []"
+            >
+              {{ t('RAMON.AGENDA.TODAS_PESSOAS') }}
+            </button>
+            <button
+              v-for="m in membros"
+              :key="m.id"
+              type="button"
+              data-testid="agenda-pessoa"
+              :aria-pressed="pessoas.includes(m.id)"
+              :class="[BOTAO_PESSOA, pessoas.includes(m.id) && LIGADA]"
+              @click="togglePessoa(m.id)"
+            >
+              <!-- ligada: o nome na cor da pessoa, a mesma etiqueta dos compromissos (legenda) -->
+              <span :class="pessoas.includes(m.id) && [CHIP, tomDe(m.id)]">
+                {{ primeiroNome(m.name) }}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
       <label :class="ROTULO" class="!flex-row items-center">

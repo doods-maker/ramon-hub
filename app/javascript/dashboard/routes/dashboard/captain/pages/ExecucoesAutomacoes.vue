@@ -9,6 +9,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import RamonAutomacoesExecucoesAPI from 'dashboard/api/ramonAutomacoesExecucoes';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
+import FiltrosAtivos from 'dashboard/routes/dashboard/ramon/components/FiltrosAtivos.vue';
 import {
   CAMPO,
   CHIP,
@@ -89,6 +90,10 @@ const limparFiltros = () => {
   busca.value = '';
   lista.limparFiltros();
 };
+const tirarFiltro = chave => {
+  if (chave === 'busca') busca.value = '';
+  else lista.tirarFiltro(chave);
+};
 
 const abrir = item =>
   router.push(
@@ -108,6 +113,33 @@ const detalhe = item => {
 };
 const rotuloPeriodo = valor =>
   t(`INTEL.AUTOMACOES_HIST.PERIODO.${valor || 'TUDO'}`);
+// Filtro ligado como etiqueta removível (7.4): "Automação: Boas-vindas ✕"; a busca também.
+const etiquetas = computed(() =>
+  [
+    status.value && {
+      chave: 'status',
+      rotulo: t('INTEL.AUTOMACOES_HIST.COLUNA.STATUS'),
+      valor: t(`CAPTAIN_RAMON.FLUXOS.STATUS.${status.value}`),
+    },
+    fluxoId.value && {
+      chave: 'fluxo_id',
+      rotulo: t('INTEL.AUTOMACOES_HIST.COLUNA.FLUXO'),
+      valor:
+        fluxos.value.find(f => String(f.id) === fluxoId.value)?.nome ??
+        fluxoId.value,
+    },
+    periodo.value && {
+      chave: 'periodo',
+      rotulo: t('INTEL.VISAO_GERAL.PERIODO'),
+      valor: rotuloPeriodo(periodo.value),
+    },
+    busca.value.trim() && {
+      chave: 'busca',
+      rotulo: t('RAMON.FILTROS_ATIVOS.BUSCA'),
+      valor: busca.value.trim(),
+    },
+  ].filter(Boolean)
+);
 </script>
 
 <template>
@@ -180,6 +212,12 @@ const rotuloPeriodo = valor =>
           :aria-label="t('INTEL.AUTOMACOES_HIST.BUSCA')"
         />
       </div>
+      <FiltrosAtivos
+        class="mt-3"
+        :itens="etiquetas"
+        @tirar="tirarFiltro"
+        @limpar="limparFiltros"
+      />
 
       <div
         v-if="!carregado && !erro"

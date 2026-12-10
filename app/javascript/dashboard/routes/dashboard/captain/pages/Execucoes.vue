@@ -9,6 +9,7 @@ import { useRoute } from 'vue-router';
 import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
+import FiltrosAtivos from 'dashboard/routes/dashboard/ramon/components/FiltrosAtivos.vue';
 import {
   ABA_PAGINA_ALINHADA,
   ABA_PAGINA_ATIVA,
@@ -81,6 +82,7 @@ const {
   carregar: fetchData,
   carregarMais,
   limparFiltros,
+  tirarFiltro,
 } = useListaFiltrada({
   filtros: { tool_name: filtroTool, status: filtroStatus, periodo },
   buscar: params => CaptainToolRunsAPI.list(params),
@@ -103,6 +105,26 @@ const resumo = computed(() => data.value?.resumo ?? {});
 const tools = computed(() => resumo.value.tools ?? []);
 const catalogo = computed(() => data.value?.catalogo ?? []);
 const ferramenta = id => ferramentaInfo(id, catalogo.value);
+// Filtro ligado como etiqueta removível (7.4): "Ação: Buscar no ADVBOX ✕".
+const etiquetas = computed(() =>
+  [
+    filtroTool.value && {
+      chave: 'tool_name',
+      rotulo: t('RAMON.FILTROS_ATIVOS.ACAO'),
+      valor: ferramenta(filtroTool.value).title,
+    },
+    filtroStatus.value && {
+      chave: 'status',
+      rotulo: t('RAMON.FILTROS_ATIVOS.STATUS'),
+      valor: t(`INTEL.EXECUCOES.STATUS.${filtroStatus.value}`),
+    },
+    periodo.value && {
+      chave: 'periodo',
+      rotulo: t('INTEL.VISAO_GERAL.PERIODO'),
+      valor: t(PERIODOS.find(item => item.valor === periodo.value).rotulo),
+    },
+  ].filter(Boolean)
+);
 const nivelLabel = nivel =>
   ({
     consulta: t('CAPTAIN_RAMON.NIVEL.consulta'),
@@ -255,6 +277,12 @@ const COLUNAS = 7;
             {{ t('INTEL.EXECUCOES.SO_ERROS_HOJE') }}
           </button>
         </div>
+        <FiltrosAtivos
+          class="mt-3"
+          :itens="etiquetas"
+          @tirar="tirarFiltro"
+          @limpar="limparFiltros"
+        />
 
         <div
           v-if="!carregado && !error"

@@ -445,7 +445,16 @@ describe('LeadCard.vue', () => {
       expect(marcado.classes().join(' ')).toContain('inset_3px');
       const solto = mountCard({ selectable: true });
       expect(solto.classes()).toContain('bg-n-solid-1');
-      expect(solto.classes()).not.toContain(SELECIONADO.split(' ')[0]);
+      expect(solto.classes()).not.toContain('bg-n-blue-9/[0.08]');
+      // no foco do j/k o ANEL fica e a seleção também (o anel dela mora no ::before)
+      const focado = mountCard({
+        selectable: true,
+        selected: true,
+        focused: true,
+      });
+      expect(focado.classes()).toEqual(
+        expect.arrayContaining([...SELECIONADO.split(' '), ...ANEL.split(' ')])
+      );
     });
   });
 

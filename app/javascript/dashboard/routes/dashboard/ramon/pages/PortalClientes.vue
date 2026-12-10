@@ -10,6 +10,7 @@ import PortalClientesAPI from 'dashboard/api/portalClientes';
 import RamonCalculosAPI from 'dashboard/api/ramonCalculos';
 import LeadsAPI from 'dashboard/api/leads';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import Segmentado from '../components/Segmentado.vue';
 import PortalClienteDetalhe from '../components/portal/PortalClienteDetalhe.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
@@ -28,10 +29,8 @@ import {
   MENU,
   RECARREGANDO,
   SECAO,
-  SEGMENTADO,
   TITULO,
   TOM,
-  segmento,
 } from '../helpers/ui';
 import { FILTROS, filtrarClientes } from '../helpers/portalClientes';
 import { navegarMenu } from '../helpers/navegarMenu';
@@ -346,6 +345,16 @@ const visiveis = computed(() =>
 );
 const contagem = chave =>
   filtrarClientes(clientes.value, { filtro: chave }).length;
+// "Todos" + um filtro por vez; clicar de novo no ligado volta para Todos.
+const opcoesDeFiltro = computed(() =>
+  [null, ...Object.keys(FILTROS)].map(chave => ({
+    valor: chave,
+    rotulo: t(
+      `RAMON.PORTAL_CLIENTES.FILTERS.${(chave || 'todos').toUpperCase()}`
+    ),
+    testid: `portal-filtro-${chave || 'todos'}`,
+  }))
+);
 
 // Deep link …/ramon/portal?cliente=<id> (painel do lead): já abre o cliente.
 onMounted(async () => {
@@ -601,33 +610,23 @@ onMounted(async () => {
           :placeholder="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
         />
         <!-- Seletor segmentado (7.4): "Todos" + um filtro por vez, o ligado com aria-pressed -->
-        <div
-          role="group"
-          :aria-label="t('RAMON.PORTAL_CLIENTES.FILTERS.GRUPO')"
+        <Segmentado
+          :model-value="filtro"
           data-testid="portal-filtros-rapidos"
-          class="max-w-full overflow-x-auto"
-          :class="SEGMENTADO"
+          class="max-w-full overflow-x-auto overflow-y-hidden"
+          :rotulo="t('RAMON.PORTAL_CLIENTES.FILTERS.GRUPO')"
+          :opcoes="opcoesDeFiltro"
+          @update:model-value="
+            chave => (filtro = filtro === chave ? null : chave)
+          "
         >
-          <button
-            v-for="chave in [null, ...Object.keys(FILTROS)]"
-            :key="chave || 'todos'"
-            type="button"
-            :data-testid="`portal-filtro-${chave || 'todos'}`"
-            :aria-pressed="filtro === chave ? 'true' : 'false'"
-            class="shrink-0 gap-1.5 whitespace-nowrap"
-            :class="segmento(filtro === chave)"
-            @click="filtro = filtro === chave ? null : chave"
-          >
-            {{
-              t(
-                `RAMON.PORTAL_CLIENTES.FILTERS.${(chave || 'todos').toUpperCase()}`
-              )
-            }}
+          <template #default="{ opcao }">
+            {{ opcao.rotulo }}
             <span class="font-mono text-xs tabular-nums text-n-slate-11">{{
-              chave ? contagem(chave) : clientes.length
+              opcao.valor ? contagem(opcao.valor) : clientes.length
             }}</span>
-          </button>
-        </div>
+          </template>
+        </Segmentado>
       </div>
       <p
         v-if="!visiveis.length"
