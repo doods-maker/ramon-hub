@@ -489,6 +489,21 @@ describe('CommandCenter.vue', () => {
     ).toHaveLength(2);
   });
 
+  // revisão do #461: em 1024 (≈ 664 px de miolo) o bloco da direita descia para baixo do título.
+  // Compacto abaixo de xl (sem a barra, ~314 px + título ~234) ele cabe; não quebra por dentro.
+  it('cabeçalho do Centro não quebra linha em larguras médias', async () => {
+    const gestor = await mountPage({
+      ...payload(),
+      goal_pessoal: { target: 12, done: 2 },
+    });
+    const meta = gestor.find('[data-testid="daily-goal"]');
+    expect(meta.element.parentElement.classList).toContain('flex-nowrap');
+    expect(meta.find('[data-testid="daily-goal-barra"]').classes()).toEqual(
+      expect.arrayContaining(['hidden', 'xl:block'])
+    );
+    expect(meta.element.children[1].classList).toContain('whitespace-nowrap');
+  });
+
   it('renders the greeting, daily goal and start-day CTA', async () => {
     const wrapper = await mountPage();
     expect(wrapper.find('h1').text()).toContain('RAMON.COMMAND.GREETING');

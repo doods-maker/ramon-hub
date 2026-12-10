@@ -299,7 +299,9 @@ describe('Extrato.vue (duas grades)', () => {
     const vazio = wrapper.find('[data-testid="extrato-vazio"]');
     expect(vazio.text()).toContain('RAMON.EXTRATO.VAZIO_TITULO');
     expect(vazio.text()).toContain('RAMON.EXTRATO.VAZIO_GESTOR');
-    expect(vazio.find('button').text()).toBe('RAMON.PAINEL_TIME.ABRIR_CONFIG');
+    expect(vazio.find('[data-testid="abrir-configuracoes"]').text()).toBe(
+      'RAMON.PAGINA.ABRIR_CONFIG'
+    );
     await vazio.find('button').trigger('click');
     expect(push).toHaveBeenCalledWith({ name: 'ramon_configuracoes' });
   });

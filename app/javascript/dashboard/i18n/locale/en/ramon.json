@@ -5,7 +5,8 @@
         "SELECIONAR": "to select",
         "NAVEGAR": "to navigate",
         "FECHAR": "to close",
-        "VOLTAR": "back to parent"
+        "VOLTAR": "back to parent",
+        "TECLA_ESC": "esc"
       }
     },
     "CAMPO_VALOR": {
@@ -2909,8 +2910,7 @@
       "TAXA_RETOMADA": "followed up {taxa} · {num} of {den}",
       "VAZIO_TITULO": "Nobody on the {papel} team yet",
       "VAZIO_TEXTO": "The team comes from Settings → Teams.",
-      "VAZIO_AGENTE_TEXTO": "Your manager adds you to the team in Settings → Teams.",
-      "ABRIR_CONFIG": "Open Settings"
+      "VAZIO_AGENTE_TEXTO": "Your manager adds you to the team in Settings → Teams."
     },
     "EXTRATO": {
       "TITLE": "Variable pay statement",
@@ -3107,7 +3107,6 @@
       "SIM": "yes",
       "NAO": "no",
       "ANONIMIZADO": "[anonymized]",
-      "ETAPA_REMOVIDA": "stage removed",
       "TIPO": {
         "lead": "Lead",
         "contato": "Contact",
@@ -4208,7 +4207,8 @@
       }
     },
     "PAGINA": {
-      "MAIS_ACOES": "More actions"
+      "MAIS_ACOES": "More actions",
+      "ABRIR_CONFIG": "Open Settings"
     },
     "BOTAO_ICONE": {
       "MAIS_ASSISTENTE": "More assistant actions",

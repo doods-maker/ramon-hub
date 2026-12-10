@@ -6,18 +6,16 @@
 // Programa). DSR em linha própria; bônus do Programa sem DSR por cima.
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
-import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import RamonExtratoAPI from 'dashboard/api/ramonExtrato';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
+import BotaoAbrirConfiguracoes from '../components/BotaoAbrirConfiguracoes.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
-  BOTAO_CABECALHO,
   CAMPO,
   CARTAO,
   CHIP,
@@ -34,8 +32,6 @@ defineOptions({ name: 'RamonExtrato' });
 
 const { t } = useI18n();
 const store = useStore();
-const router = useRouter();
-const { accountScopedRoute } = useAccount();
 const isAdmin = computed(
   () => store.getters.getCurrentRole === 'administrator'
 );
@@ -409,16 +405,7 @@ onMounted(() => {
         "
         largo
       >
-        <button
-          v-if="isAdmin"
-          type="button"
-          :class="BOTAO_CABECALHO"
-          class="mt-3"
-          @click="router.push(accountScopedRoute('ramon_configuracoes'))"
-        >
-          <span class="i-lucide-settings size-4" />
-          {{ t('RAMON.PAINEL_TIME.ABRIR_CONFIG') }}
-        </button>
+        <BotaoAbrirConfiguracoes v-if="isAdmin" />
       </EstadoVazio>
     </div>
     <div

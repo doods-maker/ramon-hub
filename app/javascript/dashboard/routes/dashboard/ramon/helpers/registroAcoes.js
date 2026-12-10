@@ -76,9 +76,6 @@ const FORMATOS = {
       `${P}.PAPEL_CONTA.${v === 1 || v === 'administrator' ? 'ADMIN' : 'AGENTE'}`
     ),
   papel: (v, t) => t(`RAMON.EXTRATO.PAPEL.${v}`),
-  // etapa apagada: o servidor não acha o nome e manda "#id" (Ramon::RegistroAcoes#nome)
-  lead_stage_id: (v, t) =>
-    /^#\d+$/.test(String(v)) ? t(`${P}.ETAPA_REMOVIDA`) : String(v),
 };
 
 export const formatarValor = (campo, valor, t) => {

@@ -31,6 +31,18 @@ RSpec.describe 'Ramon Registro de ações API', type: :request do
     expect(registros.find { |registro| registro['modelo'] == 'Conversation' }['mudancas']).to eq('assignee_id' => [nil, 'Bruno SDR'])
   end
 
+  it 'referência que não existe mais: rótulo legível por tipo, nunca "#id"', :aggregate_failures do
+    Audited.audit_class.create!(auditable: lead, associated: account, action: 'update',
+                                audited_changes: { 'lead_stage_id' => [999_999, negociacao.id], 'sdr_id' => [nil, 888_888] })
+
+    linha = listar(tipo: 'lead')['registros'].find { |registro| registro['mudancas'].key?('sdr_id') }
+    expect(linha['mudancas']['lead_stage_id']).to eq(['stage removed', 'Negociação'])
+    expect(linha['mudancas']['sdr_id']).to eq([nil, 'person removed'])
+    Ramon::RegistroAcoes::REFERENCIAS.values.uniq.product(%i[en pt_BR]).each do |modelo, locale|
+      expect(I18n.t("ramon_registro.removido.#{modelo.underscore.tr('/', '_')}", locale: locale, raise: true)).to be_present
+    end
+  end
+
   it 'agente não vê o registro' do
     get url, headers: agente.create_new_auth_token, as: :json
 
@@ -200,7 +212,7 @@ RSpec.describe 'Ramon Registro de ações API', type: :request do
 
     registro = listar(tipo: 'ia')['registros'].find { |r| r['modelo'] == 'LeadStage' }
     expect(registro).to include('tipo' => 'ia', 'acao' => 'update', 'alvo' => { 'nome' => ganho.name })
-    expect(registro['mudancas']).to eq('captain_assistant_id' => ['#5', nil])
+    expect(registro['mudancas']).to eq('captain_assistant_id' => ['assistant removed', nil])
   end
 
   # IA-02: apagar e restaurar skill ficam no Histórico da IA. Depende do enterprise (o CI FOSS remove a pasta).

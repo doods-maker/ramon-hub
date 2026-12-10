@@ -27,7 +27,7 @@ const props = defineProps({
   titulo: { type: String, required: true },
   // linha de apoio do título; o slot #subtitulo vence (texto com número, link)
   subtitulo: { type: String, default: '' },
-  // rótulo curto acima do título (data do Centro, "Ficha" do Dossiê)
+  // rótulo curto acima do título ("Ficha" do Dossiê e da Linha da Vida)
   sobrescrito: { type: String, default: '' },
   // padrao (lista, painel), estreita (formulário, fila), cheia (calendário, grade larga),
   // quadro (quadro do funil, iframe, mestre-detalhe: sem rolar a página)
@@ -38,13 +38,19 @@ const props = defineProps({
   },
 });
 
-// "estreita" estreita só o conteúdo: o cabeçalho fica na largura do item, e trocar de aba
-// (Clientes: Linha da Vida × Painel do cliente) não move o título (smoke 10/12).
-const LARGURA = { padrao: 'max-w-6xl', estreita: 'max-w-6xl', cheia: '' };
+const LARGURA = { padrao: 'max-w-6xl', cheia: '' };
 
 const { t } = useI18n();
 const instancia = getCurrentInstance();
 const quadro = computed(() => props.largura === 'quadro');
+// "estreita" (smoke 10/12): o miolo e a faixa de abas ficam na largura padrão, para o título
+// não andar nem a fila de abas mudar de tamanho entre as abas do item (Clientes: Linha da Vida
+// × Painel do cliente); a linha do título com as ações e o conteúdo estreitam, à esquerda.
+const estreita = computed(() => props.largura === 'estreita');
+const larguraMiolo = computed(() =>
+  estreita.value ? LARGURA.padrao : LARGURA[props.largura]
+);
+const ESTREITO = 'w-full max-w-4xl';
 // No quadro, com as abas na linha do título, os filtros descem para uma faixa própria.
 // $route (e não useRoute): spec de página sem router, ou com vue-router mockado, segue de pé.
 const abasNaLinha = computed(() => {
@@ -88,7 +94,7 @@ const aoTeclar = async evento => {
     <div
       data-testid="pagina-miolo"
       class="flex w-full flex-col"
-      :class="quadro ? 'min-h-0 flex-1' : ['mx-auto', LARGURA[largura]]"
+      :class="quadro ? 'min-h-0 flex-1' : ['mx-auto', larguraMiolo]"
     >
       <header
         data-testid="pagina-cabecalho"
@@ -103,7 +109,10 @@ const aoTeclar = async evento => {
           :class="
             quadro
               ? 'contents'
-              : 'flex flex-wrap items-start justify-between gap-x-4 gap-y-2'
+              : [
+                  'flex flex-wrap items-start justify-between gap-x-4 gap-y-2',
+                  estreita && ESTREITO,
+                ]
           "
         >
           <div
@@ -187,11 +196,7 @@ const aoTeclar = async evento => {
       </div>
       <div
         class="flex flex-col"
-        :class="
-          quadro
-            ? 'min-h-0 flex-1'
-            : ['gap-5', largura === 'estreita' && 'w-full max-w-4xl']
-        "
+        :class="quadro ? 'min-h-0 flex-1' : ['gap-5', estreita && ESTREITO]"
       >
         <slot />
       </div>

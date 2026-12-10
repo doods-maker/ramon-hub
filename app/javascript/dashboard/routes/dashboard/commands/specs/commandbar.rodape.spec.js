@@ -1,6 +1,10 @@
 import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import CommandBar from '../commandbar.vue';
+import {
+  ATALHO,
+  TEXTO_META,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 vi.mock('@chatwoot/ninja-keys', () => ({}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k, tm: () => ({}) }) }));
@@ -39,15 +43,22 @@ vi.mock('dashboard/composables/commands/useRamonLeadHotKeys', () => ({
 }));
 
 // smoke 10/12: o rodapé nativo do ninja-keys vem em inglês ("to select", "to navigate"...).
-// O componente aceita um rodapé próprio no slot "footer": vai o nosso, traduzido.
+// O componente troca o rodapé por quem vier no slot "footer" (filho direto): vai o nosso.
 describe('Ctrl+K: rodapé', () => {
-  it('troca o rodapé em inglês pelo nosso, com as quatro dicas traduzidas', () => {
+  it('nosso rodapé vai no slot "footer" do ninja-keys, com as dicas traduzidas e a tecla do kit', () => {
     const w = mount(CommandBar);
-    const rodape = w.find('[slot="footer"]');
+    const rodape = w.find('ninja-keys > [slot="footer"]');
     expect(rodape.exists()).toBe(true);
-    ['SELECIONAR', 'NAVEGAR', 'FECHAR', 'VOLTAR'].forEach(dica =>
-      expect(rodape.text()).toContain(`RAMON.CTRL_K.RODAPE.${dica}`)
+    ['SELECIONAR', 'NAVEGAR', 'FECHAR', 'VOLTAR', 'TECLA_ESC'].forEach(chave =>
+      expect(rodape.text()).toContain(`RAMON.CTRL_K.RODAPE.${chave}`)
     );
-    expect(rodape.text()).not.toMatch(/to (select|navigate|close)/);
+    const teclas = rodape.findAll('kbd');
+    expect(teclas).toHaveLength(4);
+    teclas.forEach(k =>
+      expect(k.classes()).toEqual(expect.arrayContaining(ATALHO.split(' ')))
+    );
+    expect(rodape.classes()).toEqual(
+      expect.arrayContaining(TEXTO_META.split(' '))
+    );
   });
 });

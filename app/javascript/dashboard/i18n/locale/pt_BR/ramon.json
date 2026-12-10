@@ -5,7 +5,8 @@
         "SELECIONAR": "selecionar",
         "NAVEGAR": "navegar",
         "FECHAR": "fechar",
-        "VOLTAR": "voltar ao nível de cima"
+        "VOLTAR": "voltar ao nível de cima",
+        "TECLA_ESC": "esc"
       }
     },
     "CAMPO_VALOR": {
@@ -2909,8 +2910,7 @@
       "TAXA_RETOMADA": "retomada {taxa} · {num} de {den}",
       "VAZIO_TITULO": "Ninguém no time {papel} ainda",
       "VAZIO_TEXTO": "O time vem de Configurações → Times.",
-      "VAZIO_AGENTE_TEXTO": "Quem coloca você no time é o gestor, em Configurações → Times.",
-      "ABRIR_CONFIG": "Abrir Configurações"
+      "VAZIO_AGENTE_TEXTO": "Quem coloca você no time é o gestor, em Configurações → Times."
     },
     "EXTRATO": {
       "TITLE": "Extrato da variável",
@@ -3107,7 +3107,6 @@
       "SIM": "sim",
       "NAO": "não",
       "ANONIMIZADO": "[anonimizado]",
-      "ETAPA_REMOVIDA": "etapa removida",
       "TIPO": {
         "lead": "Lead",
         "contato": "Contato",
@@ -4208,7 +4207,8 @@
       }
     },
     "PAGINA": {
-      "MAIS_ACOES": "Mais ações"
+      "MAIS_ACOES": "Mais ações",
+      "ABRIR_CONFIG": "Abrir Configurações"
     },
     "BOTAO_ICONE": {
       "MAIS_ASSISTENTE": "Mais ações do assistente",

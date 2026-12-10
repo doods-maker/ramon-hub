@@ -25,6 +25,10 @@ import {
   CMD_BULK_ACTION_SNOOZE_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
 import { emitter } from 'shared/helpers/mitt';
+import {
+  ATALHO,
+  TEXTO_META,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const store = useStore();
 const { t, tm } = useI18n();
@@ -53,7 +57,7 @@ const DICAS_RODAPE = [
     chave: 'NAVEGAR',
     icones: ['i-lucide-arrow-down size-3', 'i-lucide-arrow-up size-3'],
   },
-  { chave: 'FECHAR', icones: [], tecla: 'esc' },
+  { chave: 'FECHAR', icones: [], tecla: 'TECLA_ESC' },
   { chave: 'VOLTAR', icones: ['i-lucide-delete size-3'] },
 ];
 
@@ -257,18 +261,19 @@ onMounted(() => {
     <!-- eslint-disable vue/no-deprecated-slot-attribute -->
     <div
       slot="footer"
-      class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-n-weak px-4 py-2 text-xs leading-4 text-n-slate-11"
+      class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-n-weak px-4 py-2 text-n-slate-11"
+      :class="TEXTO_META"
     >
       <span
         v-for="dica in DICAS_RODAPE"
         :key="dica.chave"
         class="flex items-center gap-1.5"
       >
-        <kbd
-          class="flex h-5 min-w-5 items-center justify-center gap-0.5 rounded bg-n-alpha-2 px-1 font-sans text-n-slate-11"
-        >
+        <kbd class="inline-flex items-center gap-0.5" :class="ATALHO">
           <span v-for="icone in dica.icones" :key="icone" :class="icone" />
-          <template v-if="dica.tecla">{{ dica.tecla }}</template>
+          <template v-if="dica.tecla">
+            {{ t(`RAMON.CTRL_K.RODAPE.${dica.tecla}`) }}
+          </template>
         </kbd>
         {{ t(`RAMON.CTRL_K.RODAPE.${dica.chave}`) }}
       </span>

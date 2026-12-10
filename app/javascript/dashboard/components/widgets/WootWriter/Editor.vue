@@ -162,22 +162,6 @@ const editorMenuOptions = computed(() => {
   return formatting.menu;
 });
 
-const createState = (content, placeholder, plugins = [], methods = {}) => {
-  const schema = editorSchema.value;
-  // Strip unsupported formatting before parsing to prevent "Token type not supported" errors
-  const sanitizedContent = stripUnsupportedFormatting(content, schema);
-  return EditorState.create({
-    doc: new MessageMarkdownTransformer(schema).parse(sanitizedContent),
-    plugins: buildEditor({
-      schema,
-      placeholder,
-      methods,
-      plugins,
-      enabledMenuOptions: editorMenuOptions.value,
-    }),
-  });
-};
-
 const { isEditorHotKeyEnabled, fetchSignatureFlagFromUISettings } =
   useUISettings();
 
@@ -439,15 +423,33 @@ function handleClickOutside(event) {
   showSelectionMenu.value = false;
 }
 
+// FORK(ramon): os plugins saem de um lugar só, para o estado novo e para a troca do
+// placeholder (watch abaixo).
+const pluginsDoEditor = placeholder =>
+  buildEditor({
+    schema: editorSchema.value,
+    placeholder,
+    methods: {
+      onImageUpload: openFileBrowser,
+      onCopilotClick: handleCopilotClick,
+    },
+    plugins: plugins.value,
+    enabledMenuOptions: editorMenuOptions.value,
+  });
+
+const createState = (content, placeholder) => {
+  const schema = editorSchema.value;
+  // Strip unsupported formatting before parsing to prevent "Token type not supported" errors
+  const sanitizedContent = stripUnsupportedFormatting(content, schema);
+  return EditorState.create({
+    doc: new MessageMarkdownTransformer(schema).parse(sanitizedContent),
+    plugins: pluginsDoEditor(placeholder),
+  });
+};
+
 function reloadState(content = props.modelValue) {
   const unrefContent = unref(content);
-  state = createState(
-    unrefContent,
-    props.placeholder,
-    plugins.value,
-    { onImageUpload: openFileBrowser, onCopilotClick: handleCopilotClick },
-    editorMenuOptions.value
-  );
+  state = createState(unrefContent, props.placeholder);
 
   editorView.updateState(state);
   focusEditor(unrefContent);
@@ -835,13 +837,9 @@ watch(
   computed(() => props.placeholder),
   placeholder => {
     if (!editorView) return;
-    const { plugins: comPlaceholderNovo } = createState(
-      '',
-      placeholder,
-      plugins.value,
-      { onImageUpload: openFileBrowser, onCopilotClick: handleCopilotClick }
-    );
-    state = editorView.state.reconfigure({ plugins: comPlaceholderNovo });
+    state = editorView.state.reconfigure({
+      plugins: pluginsDoEditor(placeholder),
+    });
     editorView.updateState(state);
   }
 );
@@ -875,13 +873,7 @@ watch(sendWithSignature, newValue => {
 
 onMounted(() => {
   // [VITE] state assignment was done in created before
-  state = createState(
-    props.modelValue,
-    props.placeholder,
-    plugins.value,
-    { onImageUpload: openFileBrowser, onCopilotClick: handleCopilotClick },
-    editorMenuOptions.value
-  );
+  state = createState(props.modelValue, props.placeholder);
 
   createEditorView();
   editorView.updateState(state);

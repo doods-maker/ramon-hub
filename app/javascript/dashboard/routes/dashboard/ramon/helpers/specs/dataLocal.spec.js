@@ -1,4 +1,10 @@
-import { dataCurta, diaCurto, diaSp, hojeBr } from '../dataLocal';
+import {
+  dataCurta,
+  dataPorExtenso,
+  diaCurto,
+  diaSp,
+  hojeBr,
+} from '../dataLocal';
 
 describe('dataLocal', () => {
   it('dataCurta: dia, mês curto sem ponto e ano', () => {
@@ -28,5 +34,13 @@ describe('diaCurto', () => {
   it("'AAAA-MM-DD' vira 'DD/MM' (o formatador único de dia e mês)", () => {
     expect(diaCurto('2026-12-08')).toBe('08/12');
     expect(diaCurto('2026-01-31T10:00:00')).toBe('31/01');
+  });
+});
+
+describe('dataPorExtenso', () => {
+  it('é o dia em São Paulo: às 22h daqui o UTC já virou o dia seguinte', () => {
+    expect(dataPorExtenso(new Date('2026-12-10T01:00:00Z'))).toBe(
+      'quarta-feira, 9 de dezembro'
+    );
   });
 });

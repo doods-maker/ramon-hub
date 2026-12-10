@@ -385,6 +385,10 @@ describe('PainelTime.vue', () => {
     const wrapper = await montar(resposta({ pessoas: [] }));
     const vazio = wrapper.find('[data-testid="painel-vazio"]');
     expect(vazio.text()).toContain('RAMON.PAINEL_TIME.VAZIO_TEXTO');
+    // a mesma peça do Extrato (BotaoAbrirConfiguracoes), com o texto no namespace comum
+    expect(vazio.find('[data-testid="abrir-configuracoes"]').text()).toBe(
+      'RAMON.PAGINA.ABRIR_CONFIG'
+    );
     await vazio.find('button').trigger('click');
     expect(push).toHaveBeenCalledWith({ name: 'ramon_configuracoes' });
   });

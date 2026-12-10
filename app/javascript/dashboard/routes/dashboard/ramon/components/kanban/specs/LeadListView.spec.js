@@ -181,6 +181,15 @@ describe('LeadListView', () => {
     expect(primeira(nada).classes().join(' ')).not.toContain('inset_3px');
   });
 
+  it('linha marcada com risco: o filete recua 2 px e não cobre o anel da seleção', () => {
+    const w = mountList({ leads: [leads[2]], selectedLeadIds: [12] });
+    const classes = rows(w)[0].find('td').classes().join(' ');
+    expect(classes).not.toContain('shadow-[inset_3px');
+    expect(classes).toContain(
+      'linear-gradient(to_right,transparent_2px,rgb(var(--ramon-perigo-texto))_2px'
+    );
+  });
+
   it('SLA na célula Lead com a mesma pílula do cartão (sla-pill)', () => {
     const w = mountList();
     const [caio, bia] = rows(w);
@@ -388,6 +397,9 @@ describe('LeadListView', () => {
     expect(marcada.classes().some(c => c.startsWith('shadow-[inset_'))).toBe(
       true
     );
+    // mesma quantidade de células da linha solta (e do cabeçalho)
+    expect(marcada.findAll('td')).toHaveLength(solta.findAll('td').length);
+    expect(marcada.findAll('td')).toHaveLength(w.findAll('thead th').length);
     expect(solta.classes()).not.toContain('bg-n-blue-9/[0.08]');
     // o hover cinza não apaga o azul da marcada; a solta continua com ele
     expect(marcada.classes()).not.toContain('hover:bg-n-hover');

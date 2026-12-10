@@ -192,7 +192,7 @@ export const SELECIONADO =
   "relative bg-n-blue-9/[0.08] dark:bg-n-blue-9/[0.16] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:shadow-[inset_0_0_0_2px_rgb(var(--ramon-foco)/0.5)] before:content-['']";
 // O mesmo, na linha de tabela (<tr>): pseudo-elemento num <tr> vira célula anônima e desalinha a
 // tabela (smoke 10/12), então o anel é box-shadow inset da própria linha. O foco da linha é
-// outline, e o filete de risco mora na <td>: os três somam. Sem o hover cinza por cima.
+// outline e soma; o filete de risco da 1ª <td> recua (FILETE_CELULA_RECUADO). Sem o hover cinza.
 export const SELECIONADO_LINHA =
   'bg-n-blue-9/[0.08] dark:bg-n-blue-9/[0.16] shadow-[inset_0_0_0_2px_rgb(var(--ramon-foco)/0.5)]';
 
@@ -400,6 +400,14 @@ export const FILETE_RISCO = {
 export const FILETE_CELULA = {
   perigo: 'shadow-[inset_3px_0_0_rgb(var(--ramon-perigo-texto))]',
   alerta: 'shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto))]',
+};
+// O mesmo filete na linha marcada (SELECIONADO_LINHA): a sombra da <td> pinta por cima do anel
+// da <tr>, então o filete vira fundo recuado 2 px (de 2 a 5) e deixa o anel aparecer na borda.
+export const FILETE_CELULA_RECUADO = {
+  perigo:
+    'bg-[linear-gradient(to_right,transparent_2px,rgb(var(--ramon-perigo-texto))_2px,rgb(var(--ramon-perigo-texto))_5px,transparent_5px)]',
+  alerta:
+    'bg-[linear-gradient(to_right,transparent_2px,rgb(var(--ramon-atencao-texto))_2px,rgb(var(--ramon-atencao-texto))_5px,transparent_5px)]',
 };
 
 // Arrasto do cartão (D19): clone girado pelo CSS (.ramon-drag-lift), vaga invisível

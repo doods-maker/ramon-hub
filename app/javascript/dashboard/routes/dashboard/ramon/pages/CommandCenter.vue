@@ -392,7 +392,8 @@ useKeyboardEvents({
     <!-- saudação + data embaixo (subtítulo, como na Esteira: as abas do Hoje não pulam);
          à direita, a meta do dia em duas linhas e o CTA -->
     <template #acoes>
-      <div class="flex flex-wrap items-center gap-4">
+      <!-- nunca quebra: em 1024 o bloco descia para baixo do título e as abas pulavam -->
+      <div class="flex flex-nowrap items-center gap-4">
         <div v-if="painelComercial" data-testid="daily-goal" class="text-right">
           <p :class="TITULO">
             {{
@@ -401,9 +402,11 @@ useKeyboardEvents({
                 : t('RAMON.COMMAND.GOAL_LABEL')
             }}
           </p>
-          <div class="flex items-center gap-2 mt-1.5">
+          <!-- abaixo de xl, sem a barra (os números bastam): cabe ao lado do título -->
+          <div class="flex items-center gap-2 mt-1.5 whitespace-nowrap">
             <span
-              class="block w-40 h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
+              data-testid="daily-goal-barra"
+              class="hidden xl:block w-40 h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
             >
               <span
                 class="block h-full rounded-full bg-n-blue-9 transition-all duration-200"

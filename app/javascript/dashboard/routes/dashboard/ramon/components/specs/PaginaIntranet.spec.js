@@ -86,14 +86,22 @@ describe('PaginaIntranet.vue', () => {
     w.unmount();
   });
 
-  it('"estreita" estreita só o conteúdo: o cabeçalho fica na largura do item', () => {
+  it('"estreita": título, ações e conteúdo em 4xl; a faixa de abas na largura do item', () => {
     const w = montar(
       { largura: 'estreita' },
-      { default: () => h('p', { 'data-testid': 'conteudo' }, 'x') }
+      {
+        acoes: () => h('button', 'Novo cálculo'),
+        default: () => h('p', { 'data-testid': 'conteudo' }, 'x'),
+      }
     );
     expect(w.find('[data-testid="pagina-miolo"]').classes()).toContain(
       'max-w-6xl'
     );
+    const linhaDoTitulo = w.find('header > div');
+    expect(linhaDoTitulo.text()).toContain('Novo cálculo');
+    expect(linhaDoTitulo.classes()).toContain('max-w-4xl');
+    expect(linhaDoTitulo.findComponent(AbasIntranet).exists()).toBe(false);
+    expect(w.findComponent(AbasIntranet).classes()).not.toContain('max-w-4xl');
     const corpo = w.find('[data-testid="conteudo"]').element.parentElement;
     expect(corpo.classList).toContain('max-w-4xl');
     w.unmount();

@@ -14,6 +14,7 @@ import {
 } from '../../helpers/cartaoLead';
 import {
   FILETE_CELULA,
+  FILETE_CELULA_RECUADO,
   SELECIONADO_LINHA,
   TEXTO_META,
   TEXTO_UI,
@@ -266,7 +267,12 @@ const FOCO_LINHA =
         >
           <td
             class="ps-3 pe-0 whitespace-nowrap border-b border-n-weak"
-            :class="risco && FILETE_CELULA[risco]"
+            :class="
+              risco &&
+              (selectedLeadIds.includes(lead.id)
+                ? FILETE_CELULA_RECUADO[risco]
+                : FILETE_CELULA[risco])
+            "
           >
             <button
               type="button"
