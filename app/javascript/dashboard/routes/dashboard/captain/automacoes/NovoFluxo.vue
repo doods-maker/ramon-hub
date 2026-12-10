@@ -19,7 +19,7 @@ onKeyStroke('Escape', () => emit('fechar'));
   <div :class="FUNDO_JANELA" @click.self="emit('fechar')">
     <div :class="JANELA" class="!w-[720px] !p-0">
       <div class="flex items-center border-b border-n-weak px-5 py-4">
-        <h2 class="text-[15px] font-semibold text-n-slate-12">
+        <h2 class="text-base font-semibold text-n-slate-12">
           {{ t('CAPTAIN_RAMON.FLUXOS.NOVO') }}
         </h2>
         <Button
@@ -50,10 +50,10 @@ onKeyStroke('Escape', () => emit('fechar'));
             <i :class="modelo.icone" class="size-4" />
           </span>
           <span>
-            <b class="block text-[13.5px] font-medium text-n-slate-12">
+            <b class="block text-[13px] font-medium text-n-slate-12">
               {{ t(`CAPTAIN_RAMON.FLUXOS.MODELOS.${modelo.chave}.NOME`) }}
             </b>
-            <span class="text-[12.5px] text-n-slate-11">
+            <span class="text-[13px] text-n-slate-11">
               {{ t(`CAPTAIN_RAMON.FLUXOS.MODELOS.${modelo.chave}.DESCRICAO`) }}
             </span>
           </span>

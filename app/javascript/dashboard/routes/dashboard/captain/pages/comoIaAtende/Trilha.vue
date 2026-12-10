@@ -70,7 +70,7 @@ const tecla = ev => {
         <span v-for="(e, i) in etapas" :key="e.chave" class="relative flex-1">
           <span
             v-if="i === colunaDoRotulo"
-            class="absolute bottom-1.5 flex items-center gap-1 whitespace-nowrap rounded-full bg-n-slate-12 px-2 py-1 text-[11.5px] font-medium leading-none text-n-solid-1"
+            class="absolute bottom-1.5 flex items-center gap-1 whitespace-nowrap rounded-full bg-n-slate-12 px-2 py-1 text-xs font-medium leading-none text-n-solid-1"
             :class="ancora"
           >
             <span class="i-lucide-bot size-3" />
@@ -135,7 +135,7 @@ const tecla = ev => {
     </div>
     <p
       data-testid="frase"
-      class="mt-3 flex gap-2.5 text-[13.5px] leading-relaxed text-n-slate-11"
+      class="mt-3 flex gap-2.5 text-[13px] leading-relaxed text-n-slate-11"
     >
       <span
         class="i-lucide-message-square-text mt-0.5 size-4 shrink-0 text-n-slate-10"

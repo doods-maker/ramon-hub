@@ -322,7 +322,7 @@ const { abrirLead } = useAbrirNoFunil();
               data-testid="ficha-valor"
             >
               <p
-                class="font-mono text-xl font-medium tabular-nums text-n-blue-11"
+                class="font-mono text-2xl leading-8 font-medium tabular-nums text-n-blue-11"
               >
                 {{ formatBrl(pessoa.value) }}
               </p>

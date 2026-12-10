@@ -119,7 +119,7 @@ const alternar = gatilho =>
       <h3 class="text-sm font-semibold text-n-slate-12">
         {{ t(`${K}.TITULO`, { etapa: etapa.nome }) }}
       </h3>
-      <span class="text-[12.5px] text-n-slate-10">{{ t(`${K}.DICA`) }}</span>
+      <span class="text-[13px] text-n-slate-10">{{ t(`${K}.DICA`) }}</span>
     </div>
     <ul class="reset-base list-none border-t border-n-weak">
       <li
@@ -134,7 +134,7 @@ const alternar = gatilho =>
           aria-hidden="true"
         />
         <span
-          class="flex min-w-0 flex-1 items-center gap-2 text-[13.5px] text-n-slate-12"
+          class="flex min-w-0 flex-1 items-center gap-2 text-[13px] text-n-slate-12"
         >
           <span
             v-if="linha.ajustada"
@@ -144,16 +144,10 @@ const alternar = gatilho =>
           />
           {{ t(`RAMON.COMO_IA.ACOES.${linha.chave}`) }}
         </span>
-        <span
-          v-if="linha.limitadoPeloMarcador"
-          class="text-[11.5px] text-n-slate-10"
-        >
+        <span v-if="linha.limitadoPeloMarcador" class="text-xs text-n-slate-10">
           {{ t(`${K}.LIMITADO`, { valor: estado(linha.propria) }) }}
         </span>
-        <span
-          v-if="linha.liberadoPeloMarcador"
-          class="text-[11.5px] text-n-slate-10"
-        >
+        <span v-if="linha.liberadoPeloMarcador" class="text-xs text-n-slate-10">
           {{ t(`${K}.LIBERADO`, { valor: estado(linha.propria) }) }}
         </span>
         <button
@@ -204,7 +198,7 @@ const alternar = gatilho =>
           class="i-lucide-bell size-4 shrink-0 text-n-slate-10"
           aria-hidden="true"
         />
-        <span class="min-w-0 flex-1 text-[13.5px] text-n-slate-12">
+        <span class="min-w-0 flex-1 text-[13px] text-n-slate-12">
           {{ t(`${K}.CONFIRMACAO`) }}
         </span>
         <router-link
@@ -223,7 +217,7 @@ const alternar = gatilho =>
           class="i-lucide-percent size-4 shrink-0 text-n-slate-10"
           aria-hidden="true"
         />
-        <span class="min-w-0 flex-1 text-[13.5px] text-n-slate-12">
+        <span class="min-w-0 flex-1 text-[13px] text-n-slate-12">
           {{ t(`${K}.DESCONTO`) }}
         </span>
         <span class="!py-1.5 !text-xs" :class="[CHIP, TOM.ruby]">
@@ -237,7 +231,7 @@ const alternar = gatilho =>
           aria-hidden="true"
         />
         <span
-          class="flex min-w-0 flex-1 items-center gap-2 text-[13.5px] text-n-slate-12"
+          class="flex min-w-0 flex-1 items-center gap-2 text-[13px] text-n-slate-12"
         >
           <span
             v-if="gatilhosAjustados"
@@ -278,7 +272,7 @@ const alternar = gatilho =>
               aria-hidden="true"
             />
             {{ gatilho.nome }}
-            <span v-if="gatilho.pendente" class="text-[10.5px]">
+            <span v-if="gatilho.pendente" class="text-[11px]">
               {{ t(`${K}.PENDENTE_SUFIXO`) }}
             </span>
           </button>

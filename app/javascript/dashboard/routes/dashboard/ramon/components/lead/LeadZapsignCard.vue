@@ -283,7 +283,7 @@ const copyLink = async () => {
       <span
         v-else-if="missing.length"
         data-testid="zapsign-missing"
-        class="ml-auto text-[10px] text-n-slate-10"
+        class="ml-auto text-[11px] text-n-slate-10"
       >
         {{ $t('RAMON.ZAPSIGN.MISSING_COUNT', { count: missing.length }) }}
       </span>
@@ -292,7 +292,7 @@ const copyLink = async () => {
     <p
       v-if="zapsign?.status === 'cancelado' && !refazendo"
       data-testid="zapsign-cancelled"
-      class="mt-1.5 text-[11.5px] leading-relaxed text-n-slate-11"
+      class="mt-1.5 text-xs leading-relaxed text-n-slate-11"
     >
       {{ $t('RAMON.ZAPSIGN.CANCELLED_HINT') }}
     </p>
@@ -379,14 +379,14 @@ const copyLink = async () => {
       <p
         v-if="missing.length"
         data-testid="zapsign-blanks"
-        class="mt-3 text-[11.5px] leading-relaxed text-n-slate-11"
+        class="mt-3 text-xs leading-relaxed text-n-slate-11"
       >
         {{ $t('RAMON.ZAPSIGN.BLANKS_HINT') }}
         <span class="text-n-amber-11">{{ missing.join(', ') }}</span>
       </p>
       <p
         v-else-if="preview"
-        class="mt-3 text-[11.5px] leading-relaxed text-n-teal-11"
+        class="mt-3 text-xs leading-relaxed text-n-teal-11"
       >
         {{ $t('RAMON.ZAPSIGN.NO_BLANKS') }}
       </p>
@@ -410,14 +410,14 @@ const copyLink = async () => {
     <template v-else>
       <p
         v-if="missing.length && !assinado"
-        class="mt-1.5 text-[11.5px] leading-relaxed text-n-slate-11"
+        class="mt-1.5 text-xs leading-relaxed text-n-slate-11"
       >
         {{ $t('RAMON.ZAPSIGN.MISSING_HINT') }}
         <span class="text-n-amber-11">{{ missing.join(', ') }}</span>
       </p>
       <p
         v-else-if="!assinado"
-        class="mt-1.5 text-[11.5px] leading-relaxed text-n-slate-11"
+        class="mt-1.5 text-xs leading-relaxed text-n-slate-11"
       >
         {{ $t('RAMON.ZAPSIGN.PREPARED') }}
       </p>

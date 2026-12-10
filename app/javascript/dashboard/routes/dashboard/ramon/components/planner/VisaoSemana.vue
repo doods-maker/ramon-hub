@@ -71,7 +71,7 @@ const fundoTracejado = s =>
           v-if="podeEditar"
           type="button"
           data-testid="evento-novo"
-          class="ms-auto rounded-md px-1 text-n-slate-10 hover:bg-n-alpha-2 max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center max-sm:text-lg"
+          class="ms-auto rounded-md px-1 text-n-slate-10 hover:bg-n-alpha-2 max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center max-sm:text-base"
           :title="t('RAMON.PLANNER.EVENTO.NOVO')"
           :aria-label="t('RAMON.PLANNER.EVENTO.NOVO')"
           @click="emit('evento', { data: dia.data, evento: null })"
@@ -85,7 +85,7 @@ const fundoTracejado = s =>
         type="button"
         data-testid="evento"
         :disabled="!podeEditar"
-        class="break-words rounded-md bg-n-ruby-9/10 px-1.5 py-0.5 text-left text-[10.5px] font-medium text-n-ruby-11"
+        class="break-words rounded-md bg-n-ruby-9/10 px-1.5 py-0.5 text-left text-[11px] font-medium text-n-ruby-11"
         @click="emit('evento', { data: dia.data, evento: e })"
       >
         {{ e.titulo }}
@@ -123,7 +123,7 @@ const fundoTracejado = s =>
           <span
             v-if="s.peca"
             :class="[CHIP, tomStatus(s.peca.status)]"
-            class="!px-1.5 !py-0 !text-[10px]"
+            class="!px-1.5 !py-0 !text-[11px]"
           >
             {{ rotuloStatus(t, s.peca.status) }}
           </span>

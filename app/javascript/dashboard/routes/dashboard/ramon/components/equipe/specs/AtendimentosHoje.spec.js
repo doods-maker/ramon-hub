@@ -132,4 +132,39 @@ describe('AtendimentosHoje.vue', () => {
     await flushPromises();
     expect(alertSpy).toHaveBeenCalledWith('RAMON.CHEGADA.ERRO_AVISAR');
   });
+
+  // HJ-13 (7.5): "Chegou" é secundário (o principal da tela é outro).
+  it('Chegou não é botão cheio', async () => {
+    const wrapper = await montar();
+    const chegou = linha(wrapper, 'JOÃO').find(
+      '[data-testid="atendimento-chegou"]'
+    );
+    expect(chegou.classes()).not.toContain('text-white');
+  });
+
+  // HJ-15 (7.2): enquanto carrega, esqueleto (nunca "sem atendimentos"); ADVBOX fora = aviso com
+  // "Tentar de novo", e o vazio só aparece depois da resposta.
+  it('carregando mostra o esqueleto, não o vazio', async () => {
+    ChegadasAPI.agenda.mockReturnValue(new Promise(() => {}));
+    ChegadasAPI.get.mockResolvedValue({ data: { payload: [] } });
+    const wrapper = mount(AtendimentosHoje);
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="atendimentos-carregando"]').exists()
+    ).toBe(true);
+    expect(wrapper.text()).not.toContain('RAMON.CHEGADA.SEM_ATENDIMENTOS');
+  });
+
+  it('ADVBOX fora: aviso com Tentar de novo, sem o vazio junto', async () => {
+    ChegadasAPI.agenda.mockRejectedValueOnce(new Error('fora'));
+    const wrapper = await montar([]);
+    expect(wrapper.find('[data-testid="aviso-falha"]').text()).toContain(
+      'RAMON.CHEGADA.ADVBOX_FORA'
+    );
+    expect(wrapper.text()).not.toContain('RAMON.CHEGADA.SEM_ATENDIMENTOS');
+    ChegadasAPI.agenda.mockResolvedValue({ data: { payload: [comAdvogado] } });
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="atendimento"]')).toHaveLength(1);
+  });
 });

@@ -395,7 +395,7 @@ const avisar = async () => {
               </span>
               <span
                 v-if="sugeridoId === agent.id"
-                class="absolute -top-2 rounded-full bg-n-teal-3 px-1.5 text-[10px] font-medium text-n-teal-11"
+                class="absolute -top-2 rounded-full bg-n-teal-3 px-1.5 text-[11px] font-medium text-n-teal-11"
               >
                 {{ t('RAMON.CHEGADA.AGENDADO') }}
               </span>

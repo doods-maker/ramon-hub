@@ -90,7 +90,7 @@ export const BOTAO_COMPACTO = '!gap-1 !px-1.5';
 // Tecla de atalho dentro de botão (Esteira, fila do Centro): herda a cor do
 // botão, então serve no primário e no secundário.
 export const ATALHO =
-  'rounded border border-current px-1 font-mono text-[10px] leading-4 opacity-60';
+  'rounded border border-current px-1 font-mono text-[11px] leading-4';
 
 // Janela (modal): casca única. JANELA é a caixa, largura-base w-80 (form
 // maior: !w-96). Janela nova = componente `components/Janela.vue` (<dialog>

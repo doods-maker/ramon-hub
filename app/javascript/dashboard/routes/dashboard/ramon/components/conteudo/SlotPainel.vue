@@ -96,7 +96,7 @@ const gravar = () =>
   >
     <header class="flex items-start justify-between gap-2">
       <div>
-        <h2 class="text-lg font-semibold leading-snug text-n-slate-12">
+        <h2 class="text-base font-semibold leading-snug text-n-slate-12">
           {{ horario.tema || formato(horario.formato) }}
         </h2>
         <p class="text-xs text-n-slate-10">{{ quando }}</p>

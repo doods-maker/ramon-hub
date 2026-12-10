@@ -428,7 +428,7 @@ const tomStatus = status =>
           <div class="flex flex-wrap items-end gap-x-8 gap-y-3 mt-3">
             <div>
               <p
-                class="text-3xl font-semibold font-mono text-n-slate-12"
+                class="text-2xl font-semibold font-mono text-n-slate-12"
                 data-testid="casos-placar"
               >
                 {{ placar(rodada) }}

@@ -50,7 +50,7 @@ const grupos = computed(() => {
       {{ t(`${K}.VAZIO`) }}
     </p>
     <section v-for="grupo in grupos" :key="grupo.tipo">
-      <h2 class="px-2 pb-1.5 pt-3 text-[11.5px] font-medium text-n-slate-10">
+      <h2 class="px-2 pb-1.5 pt-3 text-xs font-medium text-n-slate-10">
         {{ t(`${K}.GRUPO.${grupo.tipo}`) }}
       </h2>
       <button
@@ -73,7 +73,7 @@ const grupos = computed(() => {
         </span>
         <span class="mt-1.5 flex items-center gap-2">
           <span
-            class="whitespace-nowrap text-[11.5px]"
+            class="whitespace-nowrap text-xs"
             :class="
               alvo.personalizado
                 ? 'font-medium text-n-blue-11'

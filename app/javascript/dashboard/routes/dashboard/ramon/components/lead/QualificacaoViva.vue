@@ -201,7 +201,7 @@ const perguntar = async item => {
       <div
         v-for="item in visiveis"
         :key="item.id"
-        class="flex items-center gap-2 py-1 text-[12.5px]"
+        class="flex items-center gap-2 py-1 text-[13px]"
         :class="statusOf(item) === 'ok' ? 'order-3' : 'order-1'"
         data-testid="qualificacao-criterio"
       >

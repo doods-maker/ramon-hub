@@ -420,13 +420,13 @@ onMounted(carregar);
               :style="{ width: `${metaPct}%` }"
             />
           </span>
-          <p class="m-0 mt-1.5 text-[11.5px] text-n-slate-10">
+          <p class="m-0 mt-1.5 text-xs text-n-slate-10">
             {{ metaLinha }}
           </p>
           <p
             v-if="metaMes.aguardando"
             data-testid="painel-aguardando"
-            class="m-0 text-[11.5px] text-n-slate-10"
+            class="m-0 text-xs text-n-slate-10"
           >
             {{
               t('RAMON.PAINEL_TIME.META.AGUARDANDO', {
@@ -557,7 +557,7 @@ onMounted(carregar);
           </p>
           <p
             data-testid="painel-volume-total"
-            class="m-0 mt-1.5 font-mono text-[11.5px] tabular-nums text-n-slate-10"
+            class="m-0 mt-1.5 font-mono text-xs tabular-nums text-n-slate-10"
           >
             {{ volumeLinha }}
           </p>

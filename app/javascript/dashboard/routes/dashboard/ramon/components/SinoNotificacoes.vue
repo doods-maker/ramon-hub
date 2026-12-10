@@ -15,6 +15,7 @@ import {
   tituloDaNotificacao as titulo,
 } from '../helpers/notificacoes';
 import {
+  ESQUELETO,
   FOCO_ANEL,
   RAIO_MEDIO,
   SOBRESCRITO,
@@ -95,9 +96,17 @@ useEventListener(document, 'keydown', e => {
     botao.value?.focus();
   }
 });
-const alternar = () => {
+// O vazio só depois da resposta (HJ-15): enquanto busca, esqueleto.
+const carregando = ref(false);
+const alternar = async () => {
   aberto.value = !aberto.value;
-  if (aberto.value) store.dispatch('notifications/get');
+  if (!aberto.value) return;
+  carregando.value = true;
+  try {
+    await store.dispatch('notifications/get');
+  } finally {
+    carregando.value = false;
+  }
 };
 
 const abrir = n => {
@@ -190,8 +199,26 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
         </button>
       </div>
       <div class="min-h-0 flex-1 overflow-y-auto py-1">
+        <div
+          v-if="carregando && !notificacoes.length"
+          data-testid="sino-carregando"
+          aria-busy="true"
+          class="flex flex-col"
+        >
+          <span
+            v-for="n in 3"
+            :key="n"
+            class="flex items-start gap-3 px-4 py-2.5"
+          >
+            <span :class="ESQUELETO" class="size-8 shrink-0 !rounded-full" />
+            <span class="flex flex-1 flex-col gap-1.5">
+              <span :class="ESQUELETO" class="h-4 w-3/4" />
+              <span :class="ESQUELETO" class="h-3 w-1/2" />
+            </span>
+          </span>
+        </div>
         <p
-          v-if="!notificacoes.length"
+          v-else-if="!notificacoes.length"
           class="px-3 py-6 text-center text-xs text-n-slate-10"
         >
           {{ t('RAMON.SINO.VAZIO') }}

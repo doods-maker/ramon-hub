@@ -373,7 +373,7 @@ const pedirTroca = escolha => {
               <title>{{ barra.dica }}</title>
             </rect>
           </svg>
-          <div class="flex mt-1 text-[10.5px] text-n-slate-10" :class="NUM">
+          <div class="flex mt-1 text-[11px] text-n-slate-10" :class="NUM">
             <span
               v-for="(rotulo, i) in rotulosDias"
               :key="i"

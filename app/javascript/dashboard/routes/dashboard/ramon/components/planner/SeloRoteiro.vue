@@ -36,7 +36,7 @@ const PONTOS = {
     v-else-if="estado"
     data-testid="selo-roteiro"
     :class="[CHIP, TONS[estado]]"
-    class="w-fit !px-1.5 !py-0 !text-[10px] normal-case"
+    class="w-fit !px-1.5 !py-0 !text-[11px] normal-case"
   >
     {{ t(`RAMON.PLANNER.ROTEIRO_${estado.toUpperCase()}`) }}
   </span>

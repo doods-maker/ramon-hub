@@ -31,14 +31,14 @@ const revisados = computed(() =>
     <p
       v-if="!numeros"
       data-testid="numeros-vazio"
-      class="text-[12.5px] text-n-slate-10"
+      class="text-[13px] text-n-slate-10"
     >
       {{ t(`${K}.${segue ? 'SEGUE' : 'SEM_DADOS'}`) }}
     </p>
     <div
       v-else
       data-testid="numeros-linha"
-      class="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-n-slate-11"
+      class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-n-slate-11"
     >
       <span>{{ t(`${K}.ENVIADAS`, { n: numeros.enviadas }) }}</span>
       <span>{{ t(`${K}.RASCUNHOS`, numeros.rascunhos) }}</span>

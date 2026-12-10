@@ -478,7 +478,7 @@ onMounted(async () => {
               nome: senhaGerada.nome,
             })
           }}
-          <strong class="ms-1 font-mono text-lg tracking-widest">{{
+          <strong class="ms-1 font-mono text-base tracking-widest">{{
             senhaGerada.senha_provisoria
           }}</strong>
         </span>
@@ -567,7 +567,9 @@ onMounted(async () => {
       class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7"
     >
       <div v-for="chave in METRICAS" :key="chave" :class="CARTAO">
-        <p class="font-mono text-xl font-medium tabular-nums text-n-slate-12">
+        <p
+          class="font-mono text-2xl leading-8 font-medium tabular-nums text-n-slate-12"
+        >
           {{ metricas[chave] }}
         </p>
         <p class="mt-0.5 text-[11px] leading-snug text-n-slate-10">
@@ -697,7 +699,7 @@ onMounted(async () => {
             </button>
             <!-- Último acesso em coluna própria -->
             <span class="flex w-24 shrink-0 flex-col items-end">
-              <span class="text-[10px] text-n-slate-10">{{
+              <span class="text-[11px] text-n-slate-10">{{
                 t('RAMON.PORTAL_CLIENTES.LAST_ACCESS')
               }}</span>
               <span class="font-mono text-xs text-n-slate-12">{{

@@ -135,4 +135,35 @@ describe('MeuDiaAdvbox.vue', () => {
     await flushPromises();
     expect(semAgenda.html()).not.toContain('section');
   });
+
+  // HJ-15 (7.2): "nenhuma tarefa" só depois da resposta; ADVBOX fora não diz também "sem tarefas".
+  it('carregando: esqueleto nos dois blocos, nunca "nenhuma tarefa"', async () => {
+    ChegadasAPI.meuDia.mockReturnValue(new Promise(() => {}));
+    const wrapper = mount(MeuDiaAdvbox, { props: { comAgenda: true } });
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="meu-dia-carregando"]')).toHaveLength(
+      2
+    );
+    expect(wrapper.text()).not.toContain('RAMON.MEU_DIA.SEM_HOJE');
+    expect(wrapper.text()).not.toContain('RAMON.MEU_DIA.SEM_SEMANA');
+  });
+
+  it('ADVBOX fora: um aviso com Tentar de novo, sem o "sem tarefas na semana" junto', async () => {
+    ChegadasAPI.meuDia.mockRejectedValueOnce(new Error('503'));
+    const wrapper = mount(MeuDiaAdvbox, { props: { comAgenda: true } });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('RAMON.MEU_DIA.SEM_SEMANA');
+    ChegadasAPI.meuDia.mockResolvedValue({ data: { payload: payload() } });
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="meu-dia-hoje"]')).toHaveLength(2);
+  });
+
+  it('concluída: riscada no cinza da escala, sem transparência', async () => {
+    const wrapper = await montar();
+    const feita = wrapper.findAll('[data-testid="meu-dia-hoje"]')[1];
+    expect(feita.classes()).not.toContain('opacity-60');
+    expect(feita.find('p').classes()).toContain('text-n-slate-10');
+  });
 });

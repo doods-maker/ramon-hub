@@ -66,7 +66,7 @@ const metaLine = item =>
         </span>
         <span class="flex-1 min-w-0">
           <span class="flex items-center gap-1.5 min-w-0">
-            <span class="text-[13.5px] font-medium truncate text-n-slate-12">
+            <span class="text-[13px] font-medium truncate text-n-slate-12">
               {{ item.lead_name }}
             </span>
             <span

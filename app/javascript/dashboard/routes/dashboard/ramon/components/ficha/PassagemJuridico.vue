@@ -256,7 +256,7 @@ const reuniao = computed(() => p.value.reuniao);
             </p>
             <p
               v-if="reuniao.ata_resumo"
-              class="mt-1 text-[12.5px] italic text-n-slate-11 line-clamp-3"
+              class="mt-1 text-[13px] italic text-n-slate-11 line-clamp-3"
             >
               {{ `“${reuniao.ata_resumo}”` }}
             </p>

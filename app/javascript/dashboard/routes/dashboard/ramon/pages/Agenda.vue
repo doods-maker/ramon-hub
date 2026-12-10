@@ -11,6 +11,9 @@ import ramonAgendaAPI from 'dashboard/api/ramonAgenda';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConexaoGoogle from '../components/agenda/ConexaoGoogle.vue';
 import ConversationDock from '../components/kanban/ConversationDock.vue';
+import AvatarIniciais from '../components/AvatarIniciais.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
 import Janela from '../components/Janela.vue';
 import LeadNextAction from '../components/lead/LeadNextAction.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
@@ -19,6 +22,7 @@ import {
   CAMPO,
   CARTAO,
   CHIP,
+  ESQUELETO,
   FOCO_ANEL,
   LINHA,
   LINHA_FIXA,
@@ -114,15 +118,9 @@ watch(pessoas, () => {
   }
 });
 
-// Cor estável por pessoa: índice na lista ordenada de ids dos membros.
-const TONS_PESSOA = [TOM.blue, TOM.teal, TOM.amber, TOM.iris, TOM.ruby];
-const tonsPorId = computed(() => {
-  const ids = membros.value.map(m => m.id).sort((a, b) => a - b);
-  return Object.fromEntries(
-    ids.map((id, i) => [id, TONS_PESSOA[i % TONS_PESSOA.length]])
-  );
-});
-const tomDe = userId => tonsPorId.value[userId] || TOM.slate;
+// Pessoa = etiqueta neutra com as iniciais (pastel por nome, AvatarIniciais). Cor de status
+// (ruby de "vencida", teal, âmbar) nunca identifica pessoa (HJ-17, Padrões Astryx "Densidade").
+const CHIP_PESSOA = `${CHIP} ${TOM.slate} !ps-0.5`;
 const nomeDe = userId => membros.value.find(m => m.id === userId)?.name;
 const primeiroNome = name => (name || '').split(' ')[0];
 
@@ -574,8 +572,9 @@ watch(
               :class="[BOTAO_PESSOA, pessoas.includes(m.id) && LIGADA]"
               @click="togglePessoa(m.id)"
             >
-              <!-- ligada: o nome na cor da pessoa, a mesma etiqueta dos compromissos (legenda) -->
-              <span :class="pessoas.includes(m.id) && [CHIP, tomDe(m.id)]">
+              <!-- as iniciais são a legenda das etiquetas dos compromissos -->
+              <span class="inline-flex items-center gap-1.5">
+                <AvatarIniciais :nome="m.name" :tamanho="16" />
                 {{ primeiroNome(m.name) }}
               </span>
             </button>
@@ -603,32 +602,39 @@ watch(
       {{ t('RAMON.AGENDA.GOOGLE_ERRO') }}
     </p>
 
-    <!-- Skeleton enquanto carrega sem nada em cache -->
+    <!-- Esqueleto com a forma da visão (dia = um cartão com linhas; semana/mês = 7 colunas),
+         enquanto carrega sem nada em cache (7.2) -->
     <div
       v-if="isFetching && !hasVisibleTasks"
       data-testid="agenda-skeleton"
-      class="flex flex-col gap-3 animate-pulse"
+      aria-busy="true"
+      :class="
+        view === 'day'
+          ? 'w-full max-w-2xl mx-auto'
+          : 'grid grid-cols-7 gap-2 min-w-[840px]'
+      "
     >
-      <div class="h-24 rounded-xl bg-n-alpha-2" />
-      <div class="h-24 rounded-xl bg-n-alpha-2" />
-      <div class="h-24 rounded-xl bg-n-alpha-2" />
+      <div
+        v-for="col in view === 'day' ? 1 : 7"
+        :key="col"
+        :class="CARTAO"
+        class="flex flex-col gap-3 !p-3"
+      >
+        <span :class="ESQUELETO" class="h-3 w-16" />
+        <span
+          v-for="linhaEsq in 3"
+          :key="linhaEsq"
+          class="flex flex-col gap-1.5"
+        >
+          <span :class="ESQUELETO" class="h-4 w-12" />
+          <span :class="ESQUELETO" class="h-3 w-4/5" />
+        </span>
+      </div>
     </div>
 
-    <!-- Erro de carga: retry em vez de fingir agenda vazia -->
-    <div
-      v-else-if="hasError && !hasVisibleTasks"
-      data-testid="agenda-error"
-      class="text-sm"
-    >
-      <p class="text-n-ruby-11">{{ t('RAMON.AGENDA.LOAD_ERROR') }}</p>
-      <Button
-        data-testid="agenda-retry"
-        link
-        xs
-        class="mt-2"
-        :label="t('RAMON.LEAD_PANEL.RETRY')"
-        @click="reload"
-      />
+    <!-- Erro de carga: aviso com "Tentar de novo" em vez de fingir agenda vazia -->
+    <div v-else-if="hasError && !hasVisibleTasks" data-testid="agenda-error">
+      <AvisoFalha :frase="t('RAMON.AGENDA.LOAD_ERROR')" @tentar="reload" />
     </div>
 
     <!-- VISÃO DIA -->
@@ -653,7 +659,6 @@ watch(
               index > 0
                 ? 'border-t border-solid border-n-weak !rounded-none'
                 : '',
-              { 'opacity-60': task.completed_at },
             ]"
             class="flex items-start gap-3 !py-2.5"
           >
@@ -673,7 +678,13 @@ watch(
               {{ t('RAMON.AGENDA.OVERDUE') }}
             </span>
             <span class="flex flex-col flex-1 min-w-0">
-              <span class="text-sm font-medium text-n-slate-12">
+              <span
+                data-testid="agenda-titulo"
+                class="text-sm font-medium"
+                :class="
+                  task.completed_at ? 'text-n-slate-10' : 'text-n-slate-12'
+                "
+              >
                 {{ task.title }}
               </span>
               <span
@@ -697,15 +708,20 @@ watch(
             <span class="flex flex-wrap items-center flex-none gap-1 mt-0.5">
               <span
                 v-if="pessoaDaReuniao(task)"
-                :class="[CHIP, tomDe(task.agenda_user_id)]"
+                :class="CHIP_PESSOA"
                 data-testid="agenda-pessoa-chip"
               >
+                <AvatarIniciais
+                  :nome="task.agenda_user_name || nomeDe(task.agenda_user_id)"
+                  :tamanho="16"
+                />
                 {{ pessoaDaReuniao(task) }}
               </span>
               <span
                 v-if="task.google && nomeDe(task.user_id)"
-                :class="[CHIP, tomDe(task.user_id)]"
+                :class="CHIP_PESSOA"
               >
+                <AvatarIniciais :nome="nomeDe(task.user_id)" :tamanho="16" />
                 {{ primeiroNome(nomeDe(task.user_id)) }}
               </span>
               <span
@@ -749,7 +765,6 @@ watch(
         >
           <div
             class="flex items-center justify-between gap-1 px-3 py-2 border-b border-n-weak"
-            :class="{ 'opacity-60': isWeekend(day) && !isToday(day) }"
           >
             <span :class="[TITULO, isToday(day) ? '!text-n-blue-11' : '']">
               {{ dayLabel(day) }}
@@ -759,7 +774,9 @@ watch(
               :class="
                 isToday(day)
                   ? [CHIP, TOM.blue, '!px-2 !text-[13px]']
-                  : 'text-n-slate-12'
+                  : isWeekend(day)
+                    ? 'text-n-slate-10'
+                    : 'text-n-slate-12'
               "
             >
               {{ dateLabel(day) }}
@@ -775,7 +792,6 @@ watch(
                 index > 0
                   ? 'border-t border-solid border-n-weak !rounded-none'
                   : '',
-                { 'opacity-60': task.completed_at },
               ]"
               class="flex flex-col items-start gap-1 !py-2"
             >
@@ -796,7 +812,11 @@ watch(
                 </span>
               </span>
               <span
-                class="text-[13px] font-medium leading-snug text-n-slate-12 line-clamp-2"
+                data-testid="agenda-titulo"
+                class="text-[13px] font-medium leading-snug line-clamp-2"
+                :class="
+                  task.completed_at ? 'text-n-slate-10' : 'text-n-slate-12'
+                "
               >
                 {{ task.title }}
               </span>
@@ -820,15 +840,20 @@ watch(
               <span class="flex flex-wrap items-center gap-1">
                 <span
                   v-if="pessoaDaReuniao(task)"
-                  :class="[CHIP, tomDe(task.agenda_user_id)]"
+                  :class="CHIP_PESSOA"
                   data-testid="agenda-pessoa-chip"
                 >
+                  <AvatarIniciais
+                    :nome="task.agenda_user_name || nomeDe(task.agenda_user_id)"
+                    :tamanho="16"
+                  />
                   {{ pessoaDaReuniao(task) }}
                 </span>
                 <span
                   v-if="task.google && nomeDe(task.user_id)"
-                  :class="[CHIP, tomDe(task.user_id)]"
+                  :class="CHIP_PESSOA"
                 >
+                  <AvatarIniciais :nome="nomeDe(task.user_id)" :tamanho="16" />
                   {{ primeiroNome(nomeDe(task.user_id)) }}
                 </span>
                 <span
@@ -878,7 +903,7 @@ watch(
             :class="[
               CARTAO,
               isToday(day) ? '!border-n-blue-8' : '',
-              { 'opacity-50': !inAnchorMonth(day) },
+              { '!bg-transparent': !inAnchorMonth(day) },
             ]"
             class="flex flex-col items-stretch gap-1 !p-2 min-h-[96px] text-left border-solid hover:bg-n-alpha-2"
             @click="openDay(day)"
@@ -899,7 +924,7 @@ watch(
               class="flex items-center gap-1 px-1.5 py-0.5 text-[11px] rounded-md truncate"
               :class="[
                 isOverdue(task) ? TOM.ruby : chipTom(task),
-                { 'opacity-60': task.completed_at },
+                { '!text-n-slate-10': task.completed_at },
               ]"
             >
               <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
@@ -921,16 +946,15 @@ watch(
     </div>
 
     <!-- Visão dia já tem o próprio EMPTY_DAY dentro do card -->
-    <p
+    <EstadoVazio
       v-if="!isFetching && !hasError && !hasVisibleTasks && view !== 'day'"
-      class="text-sm text-center text-n-slate-10"
-    >
-      {{
+      icone="i-lucide-calendar"
+      :titulo="
         view === 'week'
           ? t('RAMON.AGENDA.EMPTY')
           : t('RAMON.AGENDA.EMPTY_MONTH')
-      }}
-    </p>
+      "
+    />
 
     <Janela
       v-if="compromisso"

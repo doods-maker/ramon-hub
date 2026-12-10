@@ -33,7 +33,7 @@ const tomDoFluxo = f => {
     <template v-if="fluxo.ficha">
       <section data-testid="ficha-o-que-faz">
         <h4 :class="TITULO" class="mb-1">{{ t(`${K}.O_QUE_FAZ`) }}</h4>
-        <p class="text-[13.5px] leading-relaxed text-n-slate-12">
+        <p class="text-[13px] leading-relaxed text-n-slate-12">
           {{ fluxo.ficha.o_que_faz }}
         </p>
       </section>
@@ -117,7 +117,7 @@ const tomDoFluxo = f => {
         </p>
         <h5 :class="TITULO" class="mb-1 mt-2.5">{{ t(`${K}.ARQUIVOS`) }}</h5>
         <ul
-          class="list-none space-y-0.5 pl-0 font-mono text-[11.5px] text-n-slate-11"
+          class="list-none space-y-0.5 pl-0 font-mono text-xs text-n-slate-11"
         >
           <li
             v-for="arquivo in fluxo.ficha.mudar.arquivos"
@@ -136,7 +136,7 @@ const tomDoFluxo = f => {
 
     <details
       data-testid="sistema-descricao"
-      class="text-[12.5px] text-n-slate-11"
+      class="text-[13px] text-n-slate-11"
     >
       <summary
         class="cursor-pointer text-[11px] font-medium uppercase tracking-wider text-n-slate-10"

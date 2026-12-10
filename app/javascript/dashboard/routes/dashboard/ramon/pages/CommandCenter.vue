@@ -35,12 +35,14 @@ import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
 import {
   ATALHO,
+  BOTAO_CABECALHO,
   CARTAO,
   CARTAO_STATUS,
   CHIP,
   FILETE,
   ITEM_MENU,
   LINHA,
+  ESQUELETO,
   RECARREGANDO,
   TITULO,
   TOM,
@@ -429,14 +431,17 @@ useKeyboardEvents({
             }}
           </p>
         </div>
-        <Button
+        <!-- 7.5: o principal da tela é o "Abrir conversa" da fila; este é o secundário do cabeçalho -->
+        <button
           v-if="painelComercial"
-          :class="TOQUE_CELULAR"
+          type="button"
+          :class="[BOTAO_CABECALHO, TOQUE_CELULAR]"
           data-testid="start-day"
-          icon="i-lucide-play"
-          :label="t('RAMON.COMMAND.START_DAY')"
           @click="startDay"
-        />
+        >
+          <span class="i-lucide-play size-4" />
+          {{ t('RAMON.COMMAND.START_DAY') }}
+        </button>
       </div>
     </template>
     <!-- 7.1: "Começar o dia" é a ação; Placar e Recarregar vão para o "⋯" -->
@@ -498,37 +503,54 @@ useKeyboardEvents({
     <NightCopilot v-if="painelComercial" :foco="focoSugestoes" />
 
     <!-- Painel comercial: gestor e quem vende (HJ-09) -->
+    <!-- Carregando: esqueleto com a forma dos 6 números, da fila e da coluna da direita (7.2) -->
     <div
       v-if="painelComercial && isLoading"
-      class="flex flex-col gap-5 animate-pulse"
+      data-testid="command-skeleton"
+      aria-busy="true"
+      class="flex flex-col gap-5"
     >
       <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
-        <div v-for="n in 6" :key="n" class="h-16 rounded-xl bg-n-alpha-2" />
+        <div
+          v-for="n in 6"
+          :key="n"
+          :class="CARTAO"
+          class="flex flex-col gap-2"
+        >
+          <span :class="ESQUELETO" class="h-8 w-14" />
+          <span :class="ESQUELETO" class="h-3 w-20" />
+        </div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-5">
-        <div class="h-64 rounded-xl bg-n-alpha-2" />
+        <div :class="CARTAO" class="flex flex-col gap-3">
+          <span :class="ESQUELETO" class="h-3 w-32" />
+          <span :class="ESQUELETO" class="h-5 w-48" />
+          <span :class="ESQUELETO" class="h-4 w-full" />
+          <span :class="ESQUELETO" class="h-4 w-3/4" />
+          <span :class="ESQUELETO" class="mt-2 h-8 w-40 !rounded-lg" />
+        </div>
         <div class="flex flex-col gap-3">
-          <div v-for="n in 2" :key="n" class="h-32 rounded-xl bg-n-alpha-2" />
+          <div
+            v-for="n in 2"
+            :key="n"
+            :class="CARTAO"
+            class="flex flex-col gap-2.5"
+          >
+            <span :class="ESQUELETO" class="h-3 w-24" />
+            <span
+              v-for="l in 3"
+              :key="l"
+              :class="ESQUELETO"
+              class="h-4 w-full"
+            />
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Erro de carga: mostra retry em vez de fingir "tudo em dia" -->
-    <div
-      v-else-if="painelComercial && hasError"
-      data-testid="command-error"
-      class="text-sm"
-    >
-      <p class="text-n-ruby-11">{{ t('RAMON.COMMAND.LOAD_ERROR') }}</p>
-      <Button
-        :class="TOQUE_CELULAR"
-        data-testid="command-retry"
-        link
-        xs
-        class="mt-2"
-        :label="t('RAMON.LEAD_PANEL.RETRY')"
-        @click="reload"
-      />
+    <!-- Erro de carga: aviso com "Tentar de novo" em vez de fingir "tudo em dia" -->
+    <div v-else-if="painelComercial && hasError" data-testid="command-error">
+      <AvisoFalha :frase="t('RAMON.COMMAND.LOAD_ERROR')" @tentar="reload" />
     </div>
 
     <div v-else-if="painelComercial" class="flex flex-col gap-5">
@@ -548,7 +570,7 @@ useKeyboardEvents({
             @click="kpi.filter && openFiltered(kpi.filter)"
           >
             <p
-              class="font-mono text-xl font-medium tabular-nums"
+              class="font-mono text-2xl leading-8 font-medium tabular-nums"
               :class="kpi.class"
             >
               {{ kpi.value }}
@@ -592,25 +614,23 @@ useKeyboardEvents({
 
           <div
             v-if="isQueueLoading && !current"
-            class="h-40 rounded-xl bg-n-alpha-2 animate-pulse"
-          />
+            data-testid="queue-skeleton"
+            :class="CARTAO"
+            class="flex flex-col gap-3"
+          >
+            <span :class="ESQUELETO" class="h-5 w-48" />
+            <span class="flex gap-2">
+              <span :class="ESQUELETO" class="h-5 w-24 !rounded-full" />
+              <span :class="ESQUELETO" class="h-5 w-20 !rounded-full" />
+            </span>
+            <span :class="ESQUELETO" class="mt-2 h-8 w-40 !rounded-lg" />
+          </div>
 
           <!-- Erro de carga: distinto da fila zerada -->
-          <div
-            v-else-if="queueError"
-            data-testid="queue-error"
-            :class="CARTAO"
-            class="text-sm"
-          >
-            <p class="text-n-ruby-11">{{ t('RAMON.ESTEIRA.LOAD_ERROR') }}</p>
-            <Button
-              :class="TOQUE_CELULAR"
-              data-testid="queue-retry"
-              link
-              xs
-              class="mt-2"
-              :label="t('RAMON.LEAD_PANEL.RETRY')"
-              @click="fetchQueue"
+          <div v-else-if="queueError" data-testid="queue-error">
+            <AvisoFalha
+              :frase="t('RAMON.ESTEIRA.LOAD_ERROR')"
+              @tentar="fetchQueue"
             />
           </div>
 
@@ -648,7 +668,7 @@ useKeyboardEvents({
               <span
                 v-if="current.value"
                 data-testid="queue-hero-value"
-                class="flex-none font-mono text-[15px] font-medium tabular-nums text-n-blue-11"
+                class="flex-none font-mono text-sm font-medium tabular-nums text-n-slate-12"
               >
                 {{ money(current.value) }}
               </span>
@@ -743,10 +763,10 @@ useKeyboardEvents({
                 class="flex-none rounded-full size-1.5"
                 :class="severityDotClass(item)"
               />
-              <span class="text-[13.5px] font-medium truncate text-n-slate-12">
+              <span class="text-[13px] font-medium truncate text-n-slate-12">
                 {{ item.name }}
               </span>
-              <span class="text-[11.5px] truncate text-n-slate-10">
+              <span class="text-xs truncate text-n-slate-10">
                 {{ reasonLabel(t, item.reasons[0]) }}
               </span>
               <span

@@ -74,6 +74,28 @@ describe('SinoNotificacoes.vue', () => {
     expect(itens[0].text()).toContain('Lead parado há 3 dias (Maria)');
   });
 
+  // HJ-15 (7.2): "Nenhuma notificação" só depois da resposta; enquanto busca, esqueleto.
+  it('abrindo, enquanto a lista não chega mostra o esqueleto, não o vazio', async () => {
+    let chegou;
+    dispatch.mockImplementation(acao =>
+      acao === 'notifications/get'
+        ? new Promise(r => {
+            chegou = r;
+          })
+        : Promise.resolve()
+    );
+    const wrapper = montar();
+    await wrapper.find('[data-testid="sino"]').trigger('click');
+    expect(wrapper.find('[data-testid="sino-carregando"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('RAMON.SINO.VAZIO');
+    chegou();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="sino-carregando"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.text()).toContain('RAMON.SINO.VAZIO');
+  });
+
   it('usa o label do meta quando não vem título', async () => {
     listaRef.value = [
       { ...avisoDoHub, push_message_title: '', push_message_body: '' },

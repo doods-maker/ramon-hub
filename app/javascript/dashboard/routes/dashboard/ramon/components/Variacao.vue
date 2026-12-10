@@ -44,7 +44,7 @@ const vs = computed(() => {
 <template>
   <span
     v-if="dado"
-    class="inline-flex items-baseline gap-1 text-[11.5px]"
+    class="inline-flex items-baseline gap-1 text-xs"
     data-testid="variacao"
     :data-seta="dado.seta"
   >

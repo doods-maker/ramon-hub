@@ -361,6 +361,42 @@ describe('Esteira.vue', () => {
     vi.useRealTimers();
   });
 
+  // HJ-13 (7.5): um botão principal por tela. "Abrir conversa" é o único cheio; "Feito" é secundário.
+  it('um botão principal só: Abrir conversa cheio, Feito discreto', async () => {
+    const wrapper = await mountEsteira();
+    const cheios = wrapper
+      .find('[data-testid="esteira-current"]')
+      .findAll('button')
+      .filter(b => b.classes().includes('text-white'));
+    expect(cheios.map(b => b.attributes('data-testid'))).toEqual([
+      'esteira-open-conversation',
+    ]);
+    expect(
+      wrapper.find('[data-testid="esteira-done"]').classes().join(' ')
+    ).not.toMatch(/teal/);
+  });
+
+  // 7.2: carregando = esqueleto com a forma do conteúdo; erro = aviso do kit com "Tentar de novo".
+  it('carregando mostra o esqueleto com a forma do cartão e da lista, sem pulsar a página', async () => {
+    RamonEsteiraAPI.get.mockReturnValue(new Promise(() => {}));
+    const wrapper = mount(Esteira, { global: { mocks: { $t: k => k } } });
+    await flushPromises();
+    const esq = wrapper.find('[data-testid="esteira-skeleton"]');
+    expect(esq.exists()).toBe(true);
+    expect(esq.classes()).not.toContain('animate-pulse');
+    expect(esq.findAll('.animate-ramon-pulso').length).toBeGreaterThan(3);
+  });
+
+  it('erro de carga usa o aviso do kit e o Tentar de novo busca de novo', async () => {
+    RamonEsteiraAPI.get.mockRejectedValueOnce(new Error('x'));
+    const wrapper = mount(Esteira, { global: { mocks: { $t: k => k } } });
+    await flushPromises();
+    RamonEsteiraAPI.get.mockResolvedValue({ data: structuredClone(payload) });
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="esteira-current"]').exists()).toBe(true);
+  });
+
   it('shows the empty state when the queue is clear', async () => {
     const wrapper = await mountEsteira({
       items: [],

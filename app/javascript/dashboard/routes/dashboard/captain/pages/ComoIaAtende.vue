@@ -457,12 +457,12 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
               </p>
               <h2
                 data-testid="alvo-nome"
-                class="text-xl font-semibold leading-tight text-n-slate-12"
+                class="text-base font-semibold leading-6 text-n-slate-12"
               >
                 {{ atual.nome }}
               </h2>
               <div
-                class="flex flex-wrap items-center gap-2 mt-2 text-[12.5px] text-n-slate-11"
+                class="flex flex-wrap items-center gap-2 mt-2 text-[13px] text-n-slate-11"
               >
                 <span v-if="atual.tipo === 'padrao'">
                   {{ t(`${K}.VALE_TUDO`) }}
@@ -554,7 +554,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
               <h3 class="text-sm font-semibold text-n-slate-12">
                 {{ t(`${K}.PERFIL.TITULO`) }}
               </h3>
-              <span class="text-[12.5px] text-n-slate-10">
+              <span class="text-[13px] text-n-slate-10">
                 {{ t(`${K}.PERFIL.DICA`) }}
               </span>
             </div>
@@ -575,7 +575,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
                 @click="escolherPerfil(k)"
               >
                 <span
-                  class="flex items-center gap-2 text-[13.5px] font-semibold text-n-slate-12"
+                  class="flex items-center gap-2 text-sm font-semibold text-n-slate-12"
                 >
                   {{ nomePerfil(k) }}
                   <span
@@ -586,7 +586,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
                     {{ t(`${K}.PERFIL.RECOMENDADO`) }}
                   </span>
                 </span>
-                <span class="text-[12.5px] leading-snug text-n-slate-11">
+                <span class="text-[13px] leading-snug text-n-slate-11">
                   {{ t(`${K}.PERFIS.${k}.DESCRICAO`) }}
                 </span>
                 <span class="flex gap-0.5 mt-1" aria-hidden="true">
@@ -606,7 +606,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
               <h3 class="text-sm font-semibold text-n-slate-12">
                 {{ t(`${K}.TRILHA.TITULO`) }}
               </h3>
-              <span class="text-[12.5px] text-n-slate-10">
+              <span class="text-[13px] text-n-slate-10">
                 {{ t(`${K}.TRILHA.DICA`) }}
               </span>
             </div>

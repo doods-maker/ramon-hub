@@ -51,7 +51,7 @@ const grupos = computed(() => {
   >
     <template v-for="grupo in grupos" :key="grupo.grupo">
       <h4
-        class="mx-1.5 mb-1 mt-2.5 text-[11.5px] font-medium text-n-slate-10 first:mt-1"
+        class="mx-1.5 mb-1 mt-2.5 text-xs font-medium text-n-slate-10 first:mt-1"
       >
         {{ t(`CAPTAIN_RAMON.FLUXOS.GRUPOS.${grupo.grupo}`) }}
       </h4>

@@ -59,7 +59,7 @@ const escolher = (stage, raw) => {
       <h3 class="text-sm font-semibold text-n-slate-12">
         {{ t(`${K}.TITULO`) }}
       </h3>
-      <span class="text-[12.5px] text-n-slate-10">{{ t(`${K}.DICA`) }}</span>
+      <span class="text-[13px] text-n-slate-10">{{ t(`${K}.DICA`) }}</span>
     </div>
     <div
       class="flex flex-col gap-2 p-4 border border-solid rounded-xl border-n-weak"

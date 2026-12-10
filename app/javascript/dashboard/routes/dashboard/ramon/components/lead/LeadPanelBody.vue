@@ -844,7 +844,7 @@ const discard = async () => {
           <span
             v-if="item.count"
             :data-testid="`lead-nav-count-${item.id}`"
-            class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[10px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2"
+            class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[11px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2"
             :class="inConversation ? 'ring-n-surface-2' : 'ring-n-solid-1'"
           >
             {{ item.count }}
@@ -1509,7 +1509,7 @@ const discard = async () => {
           class="mx-3 mt-3"
           data-testid="panel-card-risco"
         >
-          <p class="text-[12.5px] font-bold text-n-ruby-11">
+          <p class="text-[13px] font-bold text-n-ruby-11">
             {{ $t('RAMON.RISCO.TITLE') }}
           </p>
           <p class="mt-0.5 text-xs text-n-slate-11">

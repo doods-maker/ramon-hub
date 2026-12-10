@@ -155,7 +155,7 @@ const itens = computed(() =>
         <p
           v-if="item.para"
           data-testid="activity-detail"
-          class="mt-0.5 truncate text-[12.5px] text-n-slate-11"
+          class="mt-0.5 truncate text-[13px] text-n-slate-11"
         >
           <span v-if="item.rotulo">{{ `${item.rotulo}: ` }}</span>
           <template v-if="item.grupo === 'nota'">

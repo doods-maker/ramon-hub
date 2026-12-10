@@ -2,7 +2,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChegadasAPI from 'dashboard/api/ramonChegadas';
-import { CARTAO, CHIP, TITULO, TOM } from '../../helpers/ui';
+import AvisoFalha from '../AvisoFalha.vue';
+import EstadoVazio from '../EstadoVazio.vue';
+import { CARTAO, CHIP, ESQUELETO, TITULO, TOM } from '../../helpers/ui';
 
 // Tela Hoje (09/11/2026): as tarefas do ADVBOX de quem está logado.
 // comAgenda (time advogados) = hoje + próximos 7 dias. As peças da esteira
@@ -13,6 +15,8 @@ const { t } = useI18n();
 
 const dados = ref({ hoje: [], semana: [], esteira: [] });
 const advboxFora = ref(false);
+// O vazio só depois da resposta (HJ-15): até lá, esqueleto do tamanho da lista.
+const carregando = ref(true);
 
 const porDia = computed(() =>
   dados.value.semana.reduce((dias, item) => {
@@ -34,14 +38,20 @@ const diaCurto = data =>
 const linkDrive = peca =>
   `https://drive.google.com/drive/search?q=${encodeURIComponent(peca)}`;
 
-onMounted(async () => {
+const carregar = async () => {
+  carregando.value = true;
   try {
     const { data } = await ChegadasAPI.meuDia();
     dados.value = data.payload;
+    advboxFora.value = false;
   } catch {
     advboxFora.value = true;
+  } finally {
+    carregando.value = false;
   }
-});
+};
+
+onMounted(carregar);
 </script>
 
 <template>
@@ -59,7 +69,7 @@ onMounted(async () => {
         class="flex items-start gap-3 px-2 py-2"
       >
         <div class="min-w-0 flex-1">
-          <p class="truncate text-[13.5px] font-medium text-n-slate-12">
+          <p class="truncate text-[13px] font-medium text-n-slate-12">
             {{ item.cliente_nome }}
           </p>
           <p class="truncate text-[11px] text-n-slate-10">
@@ -92,25 +102,40 @@ onMounted(async () => {
   >
     <h2 :class="TITULO">{{ t('RAMON.MEU_DIA.HOJE') }}</h2>
     <div :class="CARTAO" class="flex flex-col gap-1">
-      <p
-        v-if="advboxFora"
-        data-testid="meu-dia-fora"
-        class="text-sm text-n-ruby-11"
+      <div
+        v-if="carregando"
+        data-testid="meu-dia-carregando"
+        aria-busy="true"
+        class="flex flex-col"
       >
-        {{ t('RAMON.MEU_DIA.ADVBOX_FORA') }}
-      </p>
-      <p v-else-if="!dados.hoje.length" class="text-xs text-n-slate-10">
-        {{ t('RAMON.MEU_DIA.SEM_HOJE') }}
-      </p>
+        <span v-for="n in 3" :key="n" class="flex flex-col gap-1.5 px-2 py-2">
+          <span :class="ESQUELETO" class="h-4 w-48" />
+          <span :class="ESQUELETO" class="h-3 w-32" />
+        </span>
+      </div>
+      <div v-else-if="advboxFora" data-testid="meu-dia-fora">
+        <AvisoFalha
+          :frase="t('RAMON.MEU_DIA.ADVBOX_FORA')"
+          @tentar="carregar"
+        />
+      </div>
+      <EstadoVazio
+        v-else-if="!dados.hoje.length"
+        icone="i-lucide-calendar-check"
+        :titulo="t('RAMON.MEU_DIA.SEM_HOJE')"
+      />
       <div
         v-for="item in dados.hoje"
         :key="item.advbox_post_id"
         data-testid="meu-dia-hoje"
         class="flex items-center gap-3 px-2 py-2"
-        :class="{ 'line-through opacity-60': item.concluida }"
+        :class="{ 'line-through': item.concluida }"
       >
         <div class="min-w-0 flex-1">
-          <p class="truncate text-[13.5px] font-medium text-n-slate-12">
+          <p
+            class="truncate text-[13px] font-medium"
+            :class="item.concluida ? 'text-n-slate-10' : 'text-n-slate-12'"
+          >
             {{ item.tarefa }}
           </p>
           <p class="truncate text-[11px] text-n-slate-10">
@@ -127,32 +152,44 @@ onMounted(async () => {
       </div>
     </div>
 
-    <h2 :class="TITULO" class="mt-2.5">{{ t('RAMON.MEU_DIA.SEMANA') }}</h2>
-    <div :class="CARTAO" class="flex flex-col gap-3">
-      <p v-if="!dados.semana.length" class="text-xs text-n-slate-10">
-        {{ t('RAMON.MEU_DIA.SEM_SEMANA') }}
-      </p>
-      <div
-        v-for="(itens, data) in porDia"
-        :key="data"
-        data-testid="meu-dia-dia"
-        class="flex flex-col gap-1"
-      >
-        <p class="font-mono text-[11px] text-n-slate-10">
-          {{ diaCurto(data) }}
-        </p>
-        <p
-          v-for="item in itens"
-          :key="item.advbox_post_id"
-          data-testid="meu-dia-semana"
-          class="truncate text-[13px] text-n-slate-12"
+    <!-- ADVBOX fora: o aviso de cima basta; a semana não diz "sem tarefas" junto (HJ-15) -->
+    <template v-if="!advboxFora">
+      <h2 :class="TITULO" class="mt-2.5">{{ t('RAMON.MEU_DIA.SEMANA') }}</h2>
+      <div :class="CARTAO" class="flex flex-col gap-3">
+        <div
+          v-if="carregando"
+          data-testid="meu-dia-carregando"
+          aria-busy="true"
+          class="flex flex-col gap-2"
         >
-          {{ item.tarefa }}
-          <span v-if="item.cliente_nome" class="text-n-slate-10">
-            {{ `· ${item.cliente_nome}` }}
-          </span>
+          <span :class="ESQUELETO" class="h-3 w-20" />
+          <span v-for="n in 2" :key="n" :class="ESQUELETO" class="h-4 w-56" />
+        </div>
+        <p v-else-if="!dados.semana.length" class="text-xs text-n-slate-10">
+          {{ t('RAMON.MEU_DIA.SEM_SEMANA') }}
         </p>
+        <div
+          v-for="(itens, data) in porDia"
+          :key="data"
+          data-testid="meu-dia-dia"
+          class="flex flex-col gap-1"
+        >
+          <p class="font-mono text-[11px] text-n-slate-10">
+            {{ diaCurto(data) }}
+          </p>
+          <p
+            v-for="item in itens"
+            :key="item.advbox_post_id"
+            data-testid="meu-dia-semana"
+            class="truncate text-[13px] text-n-slate-12"
+          >
+            {{ item.tarefa }}
+            <span v-if="item.cliente_nome" class="text-n-slate-10">
+              {{ `· ${item.cliente_nome}` }}
+            </span>
+          </p>
+        </div>
       </div>
-    </div>
+    </template>
   </section>
 </template>

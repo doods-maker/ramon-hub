@@ -20,13 +20,14 @@ export const tomMotivo = (key = '') => {
   return 'slate';
 };
 
-// Ponto de severidade da lista dos próximos.
-export const severityDotClass = item => {
-  const key = item.reasons[0]?.key || '';
-  if (key.startsWith('PRESCRIPTION')) return 'bg-n-ruby-9';
-  if (key === 'TASK_OVERDUE' || key === 'STALLED') return 'bg-n-amber-9';
-  return 'bg-n-teal-9';
+// Ponto da lista dos próximos: sai da mesma tabela do chip (tomMotivo), pra o
+// mesmo motivo nunca ter duas cores na tela (HJ-14). Classes literais (Tailwind).
+const PONTO = {
+  ruby: 'bg-n-ruby-9',
+  amber: 'bg-n-amber-9',
+  slate: 'bg-n-slate-9',
 };
+export const severityDotClass = item => PONTO[tomMotivo(item.reasons[0]?.key)];
 
 // Data de volta do "Adiar" (YYYY-MM-DD, dia local): amanhã, a segunda que vem
 // ou a escolhida; sem data escolhida, null (o servidor usa amanhã).

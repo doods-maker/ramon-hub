@@ -140,7 +140,7 @@ const reabrir = async () => {
         v-for="passo in visiveis"
         :key="passo.chave"
         data-testid="roteiro-passo"
-        class="flex items-center gap-2 py-1 text-[12.5px]"
+        class="flex items-center gap-2 py-1 text-[13px]"
       >
         <span
           class="size-3.5 shrink-0"

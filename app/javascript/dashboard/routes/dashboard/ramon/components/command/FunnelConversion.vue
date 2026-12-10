@@ -90,7 +90,7 @@ const color = stage => stage.color || DEFAULT_STAGE_COLOR;
             class="flex-none rounded-full size-2"
             :style="{ backgroundColor: color(stage) }"
           />
-          <span class="text-[12.5px] truncate text-n-slate-12">
+          <span class="text-[13px] truncate text-n-slate-12">
             {{ stage.name }}
           </span>
           <span class="ml-auto font-mono text-xs tabular-nums text-n-slate-10">
@@ -117,7 +117,7 @@ const color = stage => stage.color || DEFAULT_STAGE_COLOR;
           class="flex-none rounded-full size-2"
           :style="{ backgroundColor: color(wonStage) }"
         />
-        <span class="text-[12.5px] truncate text-n-slate-12">
+        <span class="text-[13px] truncate text-n-slate-12">
           {{ wonStage.name }}
         </span>
         <span class="ml-auto font-mono text-xs tabular-nums text-n-teal-11">

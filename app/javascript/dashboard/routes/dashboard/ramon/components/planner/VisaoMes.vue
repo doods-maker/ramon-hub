@@ -108,7 +108,7 @@ const legenda = computed(() => [
             type="button"
             data-testid="evento"
             :disabled="!podeEditar"
-            class="line-clamp-3 break-words rounded-md bg-n-ruby-9/10 px-1.5 py-0.5 text-left text-[10.5px] font-medium text-n-ruby-11"
+            class="line-clamp-3 break-words rounded-md bg-n-ruby-9/10 px-1.5 py-0.5 text-left text-[11px] font-medium text-n-ruby-11"
             :title="e.titulo"
             @click="emit('evento', { data: dia.data, evento: e })"
           >
@@ -161,7 +161,7 @@ const legenda = computed(() => [
                       sobre === s.id && TOM_FORMATO[s.formato]?.alvo,
                     ]
               "
-              class="flex min-w-0 items-center gap-1.5 rounded-lg p-1 text-left text-[11.5px] leading-tight"
+              class="flex min-w-0 items-center gap-1.5 rounded-lg p-1 text-left text-xs leading-tight"
               :title="s.peca?.gancho || tituloDoSlot(s) || ''"
               @click="abrir(s)"
               @dragenter="entrar(s)"
