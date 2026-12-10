@@ -623,4 +623,20 @@ describe('Como a IA atende', () => {
     await expect(sair).resolves.toBe(true);
     confirmar.mockRestore();
   });
+
+  // IA-12 (7.2): carregando com esqueleto da lista + detalhe; erro no aviso do kit.
+  it('carregando: esqueleto, não o texto "Carregando…"', async () => {
+    RamonIaAtendimentoAPI.get.mockReturnValueOnce(new Promise(() => {}));
+    const wrapper = await montar();
+    expect(achar(wrapper, 'como-ia-carregando').exists()).toBe(true);
+  });
+
+  it('erro: aviso do kit, e Tentar de novo carrega', async () => {
+    RamonIaAtendimentoAPI.get.mockRejectedValueOnce(new Error('x'));
+    const wrapper = await montar();
+    await achar(wrapper, 'aviso-falha-tentar').trigger('click');
+    await flushPromises();
+    expect(achar(wrapper, 'aviso-falha').exists()).toBe(false);
+    expect(achar(wrapper, 'alvo-nome').exists()).toBe(true);
+  });
 });

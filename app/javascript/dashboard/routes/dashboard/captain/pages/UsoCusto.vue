@@ -14,13 +14,16 @@ import {
   AVISO,
   CARTAO,
   CHIP,
+  ESQUELETO,
   LINK,
+  RECARREGANDO,
   ROTULO,
   SELECT,
   TEXTO_META,
   TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 import Segmentado from 'dashboard/routes/dashboard/ramon/components/Segmentado.vue';
 
@@ -249,29 +252,42 @@ const pedirTroca = escolha => {
       />
     </template>
     <div>
-      <div
+      <!-- Falha: aviso do kit em cima; os números de antes ficam na tela (7.2) -->
+      <AvisoFalha
         v-if="error"
         data-testid="uso-erro"
-        class="mt-4 text-sm"
-        :class="CARTAO"
+        class="mt-4"
+        :frase="t('IA_USO.ERRO')"
+        @tentar="fetchData"
+      />
+      <!-- Carregando: esqueleto com a forma dos 4 cartões do resumo e da tabela -->
+      <div
+        v-if="!dados && !error"
+        data-testid="uso-carregando"
+        aria-busy="true"
+        class="flex flex-col gap-3 mt-5"
       >
-        <p class="text-n-ruby-11">{{ t('IA_USO.ERRO') }}</p>
-        <button
-          type="button"
-          class="mt-1 text-xs text-n-blue-11 hover:underline"
-          @click="fetchData"
-        >
-          {{ t('IA_USO.TENTAR') }}
-        </button>
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div
+            v-for="n in 4"
+            :key="n"
+            :class="CARTAO"
+            class="flex flex-col gap-2"
+          >
+            <span :class="ESQUELETO" class="h-3 w-20" />
+            <span :class="ESQUELETO" class="h-8 w-24" />
+          </div>
+        </div>
+        <div :class="CARTAO" class="flex flex-col gap-2.5">
+          <span :class="ESQUELETO" class="h-3 w-32" />
+          <span v-for="n in 4" :key="n" :class="ESQUELETO" class="h-4 w-full" />
+        </div>
       </div>
-      <p v-else-if="!dados" class="mt-6 text-sm text-n-slate-10">
-        {{ t('IA_USO.CARREGANDO') }}
-      </p>
 
       <div
-        v-else
+        v-else-if="dados"
         class="flex flex-col gap-3 mt-5"
-        :class="{ 'opacity-60': loading }"
+        :class="loading && RECARREGANDO"
       >
         <!-- resumo do período -->
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">

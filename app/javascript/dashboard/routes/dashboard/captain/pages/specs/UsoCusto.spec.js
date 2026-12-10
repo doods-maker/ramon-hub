@@ -247,4 +247,26 @@ describe('Uso e custo da IA', () => {
       query: { alvo: 'padrao' },
     });
   });
+
+  // IA-12 (7.2): carregando com esqueleto; falha ao trocar de período = aviso do kit em cima, os
+  // números ficam na tela (esmaecidos enquanto recarrega, pelo RECARREGANDO).
+  it('carregando: esqueleto com a forma dos cartões, não o texto "Carregando…"', async () => {
+    RamonIaUsoAPI.get.mockReturnValue(new Promise(() => {}));
+    const wrapper = await montar();
+    expect(wrapper.find('[data-testid="uso-carregando"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('IA_USO.CARREGANDO');
+  });
+
+  it('falha ao trocar de período: aviso do kit e os números continuam', async () => {
+    const wrapper = await montar();
+    RamonIaUsoAPI.get.mockRejectedValueOnce(new Error('x'));
+    await wrapper
+      .find('[data-testid="uso-periodos"] button:not([aria-pressed="true"])')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="uso-erro"]').attributes('role')).toBe(
+      'alert'
+    );
+    expect(wrapper.find('[data-testid="uso-custo"]').exists()).toBe(true);
+  });
 });
