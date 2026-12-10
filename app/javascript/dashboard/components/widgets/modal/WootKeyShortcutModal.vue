@@ -8,6 +8,8 @@ import {
   keysToModifyInQWERTZ,
 } from 'shared/helpers/KeyboardHelpers';
 import Hotkey from 'dashboard/components/base/Hotkey.vue';
+// FORK(ramon): seção "Hub" com os atalhos das telas do fork (GL-16).
+import AtalhosHub from 'dashboard/routes/dashboard/ramon/components/AtalhosHub.vue';
 
 defineProps({ show: Boolean });
 defineEmits(['close']);
@@ -91,6 +93,7 @@ onMounted(async () => {
           </div>
         </div>
       </div>
+      <AtalhosHub />
     </div>
   </woot-modal>
 </template>

@@ -1161,3 +1161,20 @@ describe('Calculos.vue', () => {
     });
   });
 });
+
+describe('campos com nome (CL-19)', () => {
+  it('nome do segurado e as duas buscas têm nome para o leitor de tela', async () => {
+    const calc = mount(Calculos, mountOptions);
+    await flushPromises();
+    // o nome do segurado tem rótulo visível (não só leitor de tela)
+    const rotulo = calc.find('[data-testid="calculos-segurado-rotulo"]');
+    expect(rotulo.element.tagName).toBe('LABEL');
+    expect(rotulo.find('[data-testid="calculos-segurado-nome"]').exists()).toBe(
+      true
+    );
+    const busca = await mountBusca();
+    expect(
+      busca.find('[data-testid="pessoa-search"]').attributes('aria-label')
+    ).toBeTruthy();
+  });
+});

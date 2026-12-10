@@ -136,6 +136,8 @@ const handleCreateAssistant = () => {
                     @trigger="showAssistantSwitcherDropdown = false"
                   >
                     <Button
+                      v-tooltip.top="$t('RAMON.BOTAO_ICONE.TROCAR_ASSISTENTE')"
+                      :aria-label="$t('RAMON.BOTAO_ICONE.TROCAR_ASSISTENTE')"
                       icon="i-lucide-chevron-down"
                       :variant="
                         showAssistantSwitcherDropdown ? 'faded' : 'ghost'

@@ -58,4 +58,21 @@ describe('KanbanFilters', () => {
     expect(wrapper.emitted().limpar).toHaveLength(1);
     expect(wrapper.emitted().update).toBeUndefined();
   });
+
+  it('FU-20: cada seletor tem nome fixo (não só a 1ª opção, que some ao escolher)', () => {
+    const w = mountFilters();
+    const nomes = {
+      'filter-priority': 'RAMON.FUNIL.FILTERS.PRIORITY',
+      'filter-agent': 'RAMON.FUNIL.FILTERS.AGENT',
+      'filter-source': 'RAMON.FUNIL.FILTERS.SOURCE',
+      'filter-channel': 'RAMON.FUNIL.FILTERS.CHANNEL',
+      'filter-stage': 'RAMON.FUNIL.FILTERS.STAGE',
+      'filter-closed-all': 'RAMON.FUNIL.FILTERS.CLOSED_ROTULO',
+    };
+    Object.entries(nomes).forEach(([id, nome]) =>
+      expect(w.find(`[data-testid="${id}"]`).attributes('aria-label')).toBe(
+        nome
+      )
+    );
+  });
 });

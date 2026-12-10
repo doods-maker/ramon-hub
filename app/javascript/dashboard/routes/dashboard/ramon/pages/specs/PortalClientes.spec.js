@@ -216,3 +216,25 @@ describe('Painel do cliente: ações perigosas no ⋯ (CL-17, CL-19)', () => {
     expect(w.find('[data-testid="portal-convidar-linha"]').exists()).toBe(true);
   });
 });
+
+it('CL-19: as buscas do painel do cliente têm nome', async () => {
+  const w = await montar();
+  w.findAll('input[type="search"]').forEach(campo =>
+    expect(campo.attributes('aria-label')).toMatch(/^RAMON\.PORTAL_CLIENTES\./)
+  );
+  expect(w.findAll('input[type="search"]').length).toBeGreaterThan(0);
+});
+
+it('CL-19: o e-mail do convite tem rótulo visível acima do campo', async () => {
+  RamonCalculosAPI.advboxCustomers.mockResolvedValue({
+    data: { payload: [{ id: 5, name: 'Cliente Teste', identification: '1' }] },
+  });
+  const w = await montar();
+  await buscar(w, 'Cliente');
+  await flushPromises();
+  await w.find('ul li button').trigger('click');
+  const rotulo = w.find('[data-testid="portal-email-rotulo"]');
+  expect(rotulo.element.tagName).toBe('LABEL');
+  expect(rotulo.text()).toContain('RAMON.PORTAL_CLIENTES.EMAIL');
+  expect(rotulo.find('input[type="email"]').exists()).toBe(true);
+});

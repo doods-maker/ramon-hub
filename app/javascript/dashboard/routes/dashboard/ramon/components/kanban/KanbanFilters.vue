@@ -38,6 +38,7 @@ const clearFilters = () => emit('limpar');
   <div class="flex flex-wrap items-center gap-2 px-4 py-2">
     <select
       data-testid="filter-priority"
+      :aria-label="$t('RAMON.FUNIL.FILTERS.PRIORITY')"
       :class="[ctl, activeClass(filters.priority)]"
       :value="filters.priority || ''"
       @change="emitUpdate({ priority: $event.target.value || null })"
@@ -49,6 +50,7 @@ const clearFilters = () => emit('limpar');
     </select>
     <select
       data-testid="filter-agent"
+      :aria-label="$t('RAMON.FUNIL.FILTERS.AGENT')"
       :class="[ctl, activeClass(filters.agentId)]"
       :value="filters.agentId || ''"
       @change="emitUpdate({ agentId: $event.target.value || null })"
@@ -60,6 +62,7 @@ const clearFilters = () => emit('limpar');
     </select>
     <select
       data-testid="filter-source"
+      :aria-label="$t('RAMON.FUNIL.FILTERS.SOURCE')"
       :class="[ctl, activeClass(filters.source)]"
       :value="filters.source || ''"
       @change="emitUpdate({ source: $event.target.value || '' })"
@@ -69,6 +72,7 @@ const clearFilters = () => emit('limpar');
     </select>
     <select
       data-testid="filter-channel"
+      :aria-label="$t('RAMON.FUNIL.FILTERS.CHANNEL')"
       :class="[ctl, activeClass(filters.channel)]"
       :value="filters.channel || ''"
       @change="emitUpdate({ channel: $event.target.value || '' })"
@@ -80,6 +84,7 @@ const clearFilters = () => emit('limpar');
     </select>
     <select
       data-testid="filter-stage"
+      :aria-label="$t('RAMON.FUNIL.FILTERS.STAGE')"
       :class="[ctl, activeClass(filters.leadStageId)]"
       :value="filters.leadStageId || ''"
       @change="emitUpdate({ leadStageId: $event.target.value || null })"
@@ -92,6 +97,7 @@ const clearFilters = () => emit('limpar');
     <!-- ganhos/perdidos: o server traz só os dos últimos 90 dias por padrão -->
     <select
       data-testid="filter-closed-all"
+      :aria-label="$t('RAMON.FUNIL.FILTERS.CLOSED_ROTULO')"
       class="!w-64"
       :class="[SELECT, activeClass(filters.closedAll)]"
       :value="filters.closedAll ? 'all' : ''"

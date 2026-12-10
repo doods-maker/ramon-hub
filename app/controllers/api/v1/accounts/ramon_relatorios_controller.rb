@@ -2,7 +2,8 @@ class Api::V1::Accounts::RamonRelatoriosController < Api::V1::Accounts::BaseCont
   before_action :current_account
   before_action :check_authorization
 
-  EMBED_HASH = '#theme=night&bordered=false&titled=false'.freeze
+  # Sem theme: a tela soma theme=night só no tema escuro do hub (RS-32).
+  EMBED_HASH = '#bordered=false&titled=false'.freeze
 
   def show
     site_url = ENV.fetch('RAMON_METABASE_SITE_URL', nil)

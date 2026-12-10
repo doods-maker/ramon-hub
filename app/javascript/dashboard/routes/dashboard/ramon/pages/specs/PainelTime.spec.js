@@ -326,6 +326,32 @@ describe('PainelTime.vue', () => {
     expect(wrapper.text()).toContain('RAMON.PAINEL_TIME.VOLUME.MEDIA 3');
   });
 
+  it('RS-35: o gráfico de volume fala (role img com resumo), destaca hoje e mostra as datas', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T15:00:00Z'));
+    const time = linha(null, null, 71);
+    time.volume = {
+      total: 10,
+      serie: [
+        { inicio: '2026-12-08', n: 4 },
+        { inicio: '2026-12-09', n: 6 },
+      ],
+    };
+    const wrapper = await montar(resposta({ time }));
+    vi.useRealTimers();
+    const grafico = wrapper.find('[data-testid="painel-volume-grafico"]');
+    expect(grafico.attributes('role')).toBe('img');
+    expect(grafico.attributes('aria-label')).toContain(
+      'RAMON.PAINEL_TIME.VOLUME.TOTAL'
+    );
+    const barras = grafico.findAll('span');
+    expect(barras[1].classes()).toContain('bg-n-blue-9');
+    expect(barras[0].classes()).toContain('bg-n-blue-9/35');
+    expect(wrapper.find('[data-testid="painel-volume-datas"]').text()).toMatch(
+      /08\/12.*09\/12/s
+    );
+  });
+
   it('time vazio mostra o aviso', async () => {
     const wrapper = await montar(resposta({ pessoas: [] }));
     expect(wrapper.find('[data-testid="painel-vazio"]').exists()).toBe(true);

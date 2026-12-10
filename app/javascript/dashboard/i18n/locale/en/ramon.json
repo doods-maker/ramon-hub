@@ -287,7 +287,8 @@
       "SELECIONE": {
         "TITULO": "Select a conversation",
         "TEXTO": "Pick a conversation in the list to see the messages and reply."
-      }
+      },
+      "SELECIONAR_CONVERSA": "Select the conversation with {nome}"
     },
     "EQUIPE": {
       "NOVA_CONVERSA": "New chat",
@@ -750,7 +751,8 @@
         "SEM_RESPOSTA": "No reply for 1h+",
         "VOU_PENSAR_SEM_RETORNO": "\"Will think\" with no follow-up in 48h",
         "SDR": "SDR",
-        "CLOSER": "Closer"
+        "CLOSER": "Closer",
+        "CLOSED_ROTULO": "Won and lost"
       },
       "VIEWS": {
         "SAVE": "Save view",
@@ -926,6 +928,12 @@
         "WON_TITLE": "Mark {count} lead(s) as won?",
         "WON_MESSAGE": "Marking as won hands each case over to the legal team, closes it in AdvBox, drafts the NPS message and exports it to Drive. Each lead keeps its own value.",
         "WON_CONFIRM": "Mark as won"
+      },
+      "TECLA": {
+        "FICHA": "E",
+        "CONVERSA": "C",
+        "PROXIMO": "J",
+        "ANTERIOR": "K"
       }
     },
     "TASKS": {
@@ -963,7 +971,9 @@
       "REMOVE": "Remove",
       "LOAD_ERROR": "Could not load funnel settings",
       "ASSISTENTE_MOVEU": "The assistant for each won stage is now set in",
-      "ASSISTENTE_MOVEU_LINK": "Intelligence → How the AI responds"
+      "ASSISTENTE_MOVEU_LINK": "Intelligence → How the AI responds",
+      "ROTULO_DIAS": "{etapa}: days until stalled",
+      "ROTULO_PROBABILIDADE": "{etapa}: probability (%)"
     },
     "IMPORT": {
       "TITLE": "Import leads (CSV)",
@@ -1066,7 +1076,7 @@
       "HIST_SEM_NOME": "No name",
       "HIST_APAGAR": "Delete",
       "RASCUNHO_HINT": "Attach the CNIS, set the DER and calculate — no client record needed.",
-      "NOME_PLACEHOLDER": "Name (optional) — saved in the history so you can find it later",
+      "NOME_PLACEHOLDER": "Kept in the history to find it later",
       "RASCUNHO_ERROR": "Could not open the calculator",
       "OPEN_SEARCH": "Calculate for a client",
       "OPEN_RASCUNHO": "Quick calculation",
@@ -1105,7 +1115,8 @@
       "DO_CLIENTE_VAZIO": "No previous calculation for this client. What you calculate below is kept here.",
       "DO_CLIENTE_TODOS": "See all ({count})",
       "VOLTAR_LEAD": "Back to lead",
-      "CALCULO_RAPIDO_SEM_CLIENTE": "Quick calculation (no client)"
+      "CALCULO_RAPIDO_SEM_CLIENTE": "Quick calculation (no client)",
+      "NOME_ROTULO": "Insured person name (optional)"
     },
     "TEMAS": {
       "TITLE": "Topics",
@@ -1445,7 +1456,8 @@
       "REACTIVATE_TITLE": "Reactivate {nome}'s access?",
       "REACTIVATE_CONFIRM": "Access comes back with a new password — the previous one stops working.",
       "REACTIVATE_CONFIRM_EMAIL": "Access comes back with a new password — the previous one stops working and the new one goes by e-mail to {email}.",
-      "MANTER_DOCUMENTO": "Keep document"
+      "MANTER_DOCUMENTO": "Keep document",
+      "EMAIL_EXEMPLO": "name@example.com"
     },
     "DOSSIE": {
       "OPEN": "Dossier",
@@ -4142,6 +4154,44 @@
         "ACAO": "Delete guardrail | Delete {n} guardrails",
         "MENSAGEM": "The AI stops respecting what was deleted. Right after, you can undo it from the notice."
       }
+    },
+    "ATALHOS_HUB": {
+      "TITULO": "Hub",
+      "BUSCA": "Search screens and leads",
+      "LISTA_BUSCAR": "Conversations: search the list",
+      "FUNIL_NAVEGAR": "Funnel: next and previous card",
+      "FUNIL_FICHA": "Funnel: open the card details",
+      "FUNIL_CONVERSA": "Funnel: open the card conversation",
+      "ESTEIRA_CONVERSA": "Queue: open the conversation",
+      "ESTEIRA_FEITO": "Queue: mark done",
+      "ESTEIRA_ADIAR": "Queue: snooze",
+      "ESTEIRA_PULAR": "Queue: skip",
+      "ESTEIRA_SAIR": "Queue: leave Focus Mode",
+      "CENTRO_FEITO": "Command center: mark done",
+      "CENTRO_PULAR": "Command center: skip",
+      "TECLA": {
+        "CTRL": "Ctrl",
+        "K": "K"
+      }
+    },
+    "BOTAO_ICONE": {
+      "MAIS_ASSISTENTE": "More assistant actions",
+      "MAIS_DOCUMENTO": "More document actions",
+      "MAIS_CAIXA": "More inbox actions",
+      "MAIS_FAQ": "More FAQ actions",
+      "MAIS_FERRAMENTA": "More tool actions",
+      "EDITAR_REGRA": "Edit rule",
+      "EXCLUIR_REGRA": "Delete rule",
+      "EDITAR_SKILL": "Edit skill",
+      "EXCLUIR_SKILL": "Delete skill",
+      "FECHAR_SUGESTOES": "Close suggestions",
+      "ABRIR_CONFIGURACAO": "Open setting",
+      "REMOVER_PARAMETRO": "Remove parameter",
+      "RECOMECAR": "Restart the test conversation",
+      "ENVIAR_MENSAGEM": "Send message",
+      "ANTERIOR": "Previous image",
+      "PROXIMA": "Next image",
+      "TROCAR_ASSISTENTE": "Switch assistant"
     }
   },
   "CAPTAIN_RAMON": {

@@ -23,6 +23,7 @@ import PilulaSla from './PilulaSla.vue';
 import AcoesDoCartao from './AcoesDoCartao.vue';
 import {
   ANEL,
+  ATALHO,
   BARRA_NO_HOVER,
   CHECKBOX_NO_HOVER,
   FOLGA_BARRA,
@@ -197,6 +198,8 @@ const temSinais = computed(
     sinais.value.extra.length ||
     props.lead.funil_acao
 );
+// Barra à vista com menu aberto ou no cartão do J/K (lá ela mostra a tecla C).
+const barraFixa = computed(() => menuAberto.value || props.focused);
 const mostraCheckbox = computed(
   () => props.lote || props.selected || menuAberto.value
 );
@@ -228,6 +231,10 @@ const mostraCheckbox = computed(
         <button
           v-if="selectable"
           data-testid="select-toggle"
+          type="button"
+          role="checkbox"
+          :aria-checked="String(selected)"
+          :aria-label="t('RAMON.KANBAN.LIST.SELECT', { name: lead.name })"
           class="absolute inset-1 place-items-center rounded-[4px] border-[1.5px] border-solid p-0 [.ramon-drag-lift_&]:!hidden"
           :class="[
             mostraCheckbox ? 'grid' : CHECKBOX_NO_HOVER,
@@ -244,12 +251,13 @@ const mostraCheckbox = computed(
       <div
         data-testid="card-title-col"
         class="min-w-0 flex-1"
-        :class="menuAberto ? FOLGA_BARRA : FOLGA_BARRA_NO_HOVER"
+        :class="barraFixa ? FOLGA_BARRA : FOLGA_BARRA_NO_HOVER"
       >
         <div class="flex items-center gap-1.5">
           <button
             data-testid="lead-card-body"
-            class="min-w-0 p-0 text-left"
+            class="flex min-w-0 items-center gap-1.5 p-0 text-left"
+            :aria-keyshortcuts="focused ? t('RAMON.KANBAN.TECLA.FICHA') : null"
             @click.stop="emit('openLead', lead)"
           >
             <p
@@ -258,6 +266,15 @@ const mostraCheckbox = computed(
             >
               {{ lead.name }}
             </p>
+            <!-- GL-16: a tecla só no cartão do J/K, onde E e C agem de verdade -->
+            <kbd
+              v-if="focused"
+              data-testid="tecla-ficha"
+              class="shrink-0 text-n-slate-11"
+              :class="ATALHO"
+            >
+              {{ t('RAMON.KANBAN.TECLA.FICHA') }}
+            </kbd>
           </button>
           <PilulaSla :estado="sla" />
         </div>
@@ -437,10 +454,11 @@ const mostraCheckbox = computed(
     <div
       data-testid="card-actions-wrap"
       class="[.ramon-drag-lift_&]:!hidden"
-      :class="menuAberto ? '!flex' : BARRA_NO_HOVER"
+      :class="barraFixa ? '!flex' : BARRA_NO_HOVER"
     >
       <AcoesDoCartao
         :lead="lead"
+        :teclas="focused"
         :stages="stages"
         :agents="agents"
         :pode-atribuir="podeAtribuir"

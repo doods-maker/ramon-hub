@@ -259,6 +259,8 @@ const FOCO_LINHA =
             <button
               type="button"
               data-testid="list-select-toggle"
+              role="checkbox"
+              :aria-checked="String(selectedLeadIds.includes(lead.id))"
               :aria-label="t('RAMON.KANBAN.LIST.SELECT', { name: lead.name })"
               :class="[
                 CAIXA,

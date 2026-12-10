@@ -260,14 +260,14 @@ describe('LinhaConversa', () => {
 
   it('seleção em lote pelo avatar e botão direito', async () => {
     const w = linha();
-    expect(w.findComponent(Checkbox).exists()).toBe(false);
+    expect(tid(w, 'linha-caixinha').classes()).toContain('hidden');
     await tid(w, 'linha-avatar').trigger('mouseenter');
+    expect(tid(w, 'linha-caixinha').classes()).not.toContain('hidden');
     const cb = w.findComponent(Checkbox);
-    expect(cb.exists()).toBe(true);
     await cb.vm.$emit('update:modelValue', true);
     expect(w.emitted('selectConversation')[0]).toEqual([10, 3]);
     const m = linha({}, WA, { marcada: true });
-    expect(m.findComponent(Checkbox).exists()).toBe(true);
+    expect(tid(m, 'linha-caixinha').classes()).not.toContain('hidden');
     expect(m.classes()).toEqual(
       expect.arrayContaining(['selected', 'bg-n-slate-2'])
     );
@@ -280,9 +280,56 @@ describe('LinhaConversa', () => {
     expect(w.emitted('contextmenu')).toHaveLength(1);
   });
 
-  it('Enter abre a conversa', async () => {
-    const w = linha();
-    await w.trigger('keydown', { key: 'Enter' });
-    expect(w.emitted('click')).toHaveLength(1);
+  describe('teclado e leitor de tela (CV-17)', () => {
+    it('o botão é o conteúdo da linha (texto lido como está); a caixinha fica fora dele', () => {
+      const w = linha({
+        unread_count: 2,
+        ramon_lead: { stage_name: 'Qualificação' },
+      });
+      expect(w.attributes('role')).toBeUndefined();
+      expect(w.attributes('tabindex')).toBeUndefined();
+      const botao = tid(w, 'linha-abrir');
+      expect(botao.attributes('role')).toBe('button');
+      expect(botao.attributes('tabindex')).toBe('0');
+      expect(botao.attributes('aria-label')).toBeUndefined();
+      expect(botao.text()).toContain('Sônia Wagner');
+      expect(botao.text()).toContain('Qualificação');
+      expect(botao.find('input[type="checkbox"]').exists()).toBe(false);
+    });
+
+    it('Enter e Espaço no botão abrem a conversa', async () => {
+      const w = linha();
+      await tid(w, 'linha-abrir').trigger('keydown', { key: 'Enter' });
+      await tid(w, 'linha-abrir').trigger('keydown', { key: ' ' });
+      expect(w.emitted('click')).toHaveLength(2);
+    });
+
+    it('caixinha: aparece só no foco por teclado (focus-visible), não no clique; tem nome', async () => {
+      const w = linha();
+      const caixinha = tid(w, 'linha-caixinha');
+      expect(caixinha.classes()).toEqual(
+        expect.arrayContaining(['hidden', 'group-has-[:focus-visible]:flex'])
+      );
+      expect(w.classes()).toContain('group');
+      // o clique do mouse também foca: não pode revelar a caixinha
+      await w.trigger('focusin');
+      expect(tid(w, 'linha-caixinha').classes()).toContain('hidden');
+      expect(w.find('label .sr-only').text()).toBe(
+        'RAMON.LISTA.SELECIONAR_CONVERSA'
+      );
+    });
+
+    it('o avatar de quem atende mostra o nome no mouse', () => {
+      const w = linha(
+        {
+          meta: {
+            sender: { name: 'Sônia' },
+            assignee: { name: 'Tamires Souza' },
+          },
+        },
+        ESC
+      );
+      expect(tid(w, 'resp-pessoa').attributes('title')).toBe('Tamires Souza');
+    });
   });
 });

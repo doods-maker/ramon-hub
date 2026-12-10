@@ -79,8 +79,9 @@ onKeyStroke('Escape', () => {
           contactName
         }}</span>
         <Button
+          v-tooltip.top="$t('RAMON.FUNIL.DOCK_CLOSE')"
           data-testid="dock-close"
-          :title="$t('RAMON.FUNIL.DOCK_CLOSE')"
+          :aria-label="$t('RAMON.FUNIL.DOCK_CLOSE')"
           xs
           ghost
           slate

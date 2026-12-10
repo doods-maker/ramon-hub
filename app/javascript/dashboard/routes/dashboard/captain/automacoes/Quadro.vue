@@ -179,12 +179,13 @@ defineExpose({ centralizar });
         <span class="mx-1 h-4 w-px bg-n-weak" />
       </template>
       <Button
+        v-tooltip.top="t(`${K}.EDITOR.ZOOM_OUT`)"
         ghost
         slate
         xs
         class="!size-7"
         icon="i-lucide-minus"
-        :title="t(`${K}.EDITOR.ZOOM_OUT`)"
+        :aria-label="t(`${K}.EDITOR.ZOOM_OUT`)"
         @click="zoomOut()"
       />
       <span
@@ -193,21 +194,23 @@ defineExpose({ centralizar });
         {{ t(`${K}.EDITOR.ZOOM_N`, { n: Math.round(viewport.zoom * 100) }) }}
       </span>
       <Button
+        v-tooltip.top="t(`${K}.EDITOR.ZOOM_IN`)"
         ghost
         slate
         xs
         class="!size-7"
         icon="i-lucide-plus"
-        :title="t(`${K}.EDITOR.ZOOM_IN`)"
+        :aria-label="t(`${K}.EDITOR.ZOOM_IN`)"
         @click="zoomIn()"
       />
       <Button
+        v-tooltip.top="t(`${K}.EDITOR.AJUSTAR`)"
         ghost
         slate
         xs
         class="!size-7"
         icon="i-lucide-maximize"
-        :title="t(`${K}.EDITOR.AJUSTAR`)"
+        :aria-label="t(`${K}.EDITOR.AJUSTAR`)"
         @click="ajustar()"
       />
     </Panel>

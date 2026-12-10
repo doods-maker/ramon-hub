@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useMutationObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import RamonRelatoriosAPI from 'dashboard/api/ramonRelatorios';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -62,6 +63,22 @@ const onIframeErro = () => {
   fetchEmbed({ silencioso: true });
 };
 
+// RS-32: o Metabase segue o tema do hub. O backend manda o link sem theme; no
+// escuro (body.dark, themeHelper) o hash ganha theme=night. Trocar o tema com a
+// tela aberta troca o embed na hora.
+const escuro = ref(document.body.classList.contains('dark'));
+useMutationObserver(
+  document.body,
+  () => {
+    escuro.value = document.body.classList.contains('dark');
+  },
+  { attributes: true, attributeFilter: ['class'] }
+);
+const iframeSrc = computed(() => {
+  if (!escuro.value || !embedUrl.value) return embedUrl.value;
+  return `${embedUrl.value}${embedUrl.value.includes('#') ? '&' : '#'}theme=night`;
+});
+
 onMounted(fetchEmbed);
 // RS-19: Tráfego e Relatórios usam esta tela; indo direto de uma para a outra
 // (Ctrl+K, URL, voltar) o Vue a reaproveita e o onMounted não roda de novo.
@@ -95,8 +112,10 @@ onUnmounted(() => clearTimeout(renovacao));
       v-else
       class="flex flex-1 overflow-hidden rounded-xl border border-n-weak bg-n-solid-1"
     >
+      <!-- só o #theme muda: o navegador não recarrega o iframe; a key troca e ele monta de novo -->
       <iframe
-        :src="embedUrl"
+        :key="escuro ? 'noite' : 'dia'"
+        :src="iframeSrc"
         class="border-0 w-full flex-1"
         :title="t(`${textos}.TITLE`)"
         @error="onIframeErro"

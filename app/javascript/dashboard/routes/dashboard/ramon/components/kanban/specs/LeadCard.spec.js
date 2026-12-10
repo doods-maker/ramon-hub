@@ -666,4 +666,22 @@ describe('LeadCard.vue', () => {
       expect(w.emitted('openLead')[0][0]).toEqual(lead);
     });
   });
+
+  describe('tecla impressa (GL-16)', () => {
+    it('cartão do J/K: "E" no nome (abre a ficha) e a barra à vista com a tecla da conversa', () => {
+      const w = mountCard({ focused: true });
+      expect(byId(w, 'tecla-ficha').text()).toBe('E');
+      expect(byId(w, 'lead-card-body').attributes('aria-keyshortcuts')).toBe(
+        'E'
+      );
+      expect(byId(w, 'card-actions-wrap').classes()).toContain('!flex');
+      expect(w.findComponent(AcoesDoCartao).props('teclas')).toBe(true);
+    });
+
+    it('cartão fora do J/K: sem tecla (ela agiria em outro cartão)', () => {
+      const w = mountCard();
+      expect(byId(w, 'tecla-ficha').exists()).toBe(false);
+      expect(w.findComponent(AcoesDoCartao).props('teclas')).toBe(false);
+    });
+  });
 });

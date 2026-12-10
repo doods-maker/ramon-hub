@@ -385,12 +385,13 @@ const anyModalOpen = () =>
   newStageModalOpen.value;
 
 // FU-08: só as Colunas mostram o foco; e atalho não age por trás da ficha do
-// lead nem de uma Janela aberta.
+// lead, da conversa aberta no dock (GL-16) nem de uma Janela aberta.
 const atalhosMudos = () =>
   viewMode.value !== 'columns' ||
   anyModalOpen() ||
   haJanelaAberta() ||
-  !!getters['leads/getSelectedId']?.value;
+  !!getters['leads/getSelectedId']?.value ||
+  !!getters['leads/getDockConversationId']?.value;
 const atalho = acao => ({
   action: () => {
     if (!atalhosMudos()) acao();

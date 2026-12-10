@@ -256,13 +256,14 @@ defineExpose({ carregar });
             />
             <Button
               v-if="coluna.key !== 'publicadas'"
+              v-tooltip.top="t('RAMON.PLANNER.REVISAO.LINK_GERAR')"
               data-testid="cartao-link"
               ghost
               slate
               sm
               class="ms-auto max-sm:!size-11"
               icon="i-lucide-link"
-              :title="t('RAMON.PLANNER.REVISAO.LINK_GERAR')"
+              :aria-label="t('RAMON.PLANNER.REVISAO.LINK_GERAR')"
               @click.stop="copiarLink(peca)"
             />
           </div>

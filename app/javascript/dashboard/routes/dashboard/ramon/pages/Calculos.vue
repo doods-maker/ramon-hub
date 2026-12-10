@@ -24,6 +24,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import {
   CAMPO,
   CAMPO_GRANDE,
+  ROTULO,
   CARTAO,
   ESQUELETO,
   LINHA,
@@ -522,6 +523,7 @@ const metaDe = item => {
           v-model="historicoQuery"
           data-testid="calculos-historico-busca"
           :class="CAMPO"
+          :aria-label="$t('RAMON.CALCULOS.HIST_PLACEHOLDER')"
           :placeholder="$t('RAMON.CALCULOS.HIST_PLACEHOLDER')"
         />
         <p v-if="historicoLoading" class="mb-0 text-sm text-n-slate-10">
@@ -611,14 +613,20 @@ const metaDe = item => {
           @tentar="abrirCalculadora"
         />
         <template v-else-if="rascunho">
-          <div class="px-1 mb-3">
+          <!-- CL-19: rótulo visível acima do campo -->
+          <label
+            data-testid="calculos-segurado-rotulo"
+            class="px-1 mb-3"
+            :class="ROTULO"
+          >
+            {{ $t('RAMON.CALCULOS.NOME_ROTULO') }}
             <input
               v-model="seguradoNome"
               data-testid="calculos-segurado-nome"
               :class="CAMPO_GRANDE"
               :placeholder="$t('RAMON.CALCULOS.NOME_PLACEHOLDER')"
             />
-          </div>
+          </label>
           <LeadSimulador
             :key="simuladorKey"
             :lead="rascunho"
@@ -633,6 +641,7 @@ const metaDe = item => {
           v-model="query"
           data-testid="pessoa-search"
           :class="CAMPO_GRANDE"
+          :aria-label="$t('RAMON.CALCULOS.SEARCH_PLACEHOLDER')"
           :placeholder="$t('RAMON.CALCULOS.SEARCH_PLACEHOLDER')"
         />
         <p v-if="searching" class="mt-3 mb-0 text-sm text-n-slate-10">

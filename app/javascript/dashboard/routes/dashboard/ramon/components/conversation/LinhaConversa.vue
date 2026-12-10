@@ -15,7 +15,7 @@ import {
   prazoDaConversa,
   quemAtendeNaLinha,
 } from '../../helpers/listaConversas';
-import { CHIP_ETAPA, SELO_NAO_LIDA } from '../../helpers/ui';
+import { CHIP_ETAPA, FOCO_ANEL_DENTRO, SELO_NAO_LIDA } from '../../helpers/ui';
 import { ehEscritorio } from '../../helpers/escritorio';
 
 const props = defineProps({
@@ -100,6 +100,8 @@ const corTese = computed(() =>
 );
 
 // Seleção em lote pelo avatar (checkbox sobre o avatar, como o cartão antigo).
+// CV-17: aparece também no foco por teclado (group-has-[:focus-visible], só CSS:
+// o clique do mouse também foca, mas não é focus-visible, e a caixinha não borra).
 const sobAvatar = ref(false);
 const selecionada = computed({
   get: () => props.marcada,
@@ -113,8 +115,7 @@ const selecionada = computed({
 <template>
   <div
     data-testid="linha-conversa"
-    tabindex="0"
-    class="conversation relative grid h-[88px] cursor-pointer grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3 border-b border-n-weak px-3 outline-none focus-visible:ring-[1.5px] focus-visible:ring-inset focus-visible:ring-n-brand"
+    class="conversation group relative grid h-[88px] cursor-pointer grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3 border-b border-n-weak px-3"
     :class="{
       'active bg-n-selected': ativa,
       selected: marcada,
@@ -123,7 +124,6 @@ const selecionada = computed({
     }"
     @click="emit('click', $event)"
     @contextmenu="emit('contextmenu', $event)"
-    @keydown.enter.self="emit('click', $event)"
   >
     <div
       data-testid="linha-avatar"
@@ -133,11 +133,19 @@ const selecionada = computed({
     >
       <AvatarIniciais :nome="nomeFinal" :tamanho="40" tipo="pessoa" />
       <label
-        v-if="sobAvatar || marcada"
-        class="absolute inset-0 z-10 flex cursor-pointer items-center justify-center rounded-full backdrop-blur-[2px]"
+        data-testid="linha-caixinha"
+        class="absolute inset-0 z-10 cursor-pointer items-center justify-center rounded-full backdrop-blur-[2px]"
+        :class="
+          sobAvatar || marcada
+            ? 'flex'
+            : 'hidden group-has-[:focus-visible]:flex'
+        "
         @click.stop
       >
         <Checkbox v-model="selecionada" />
+        <span class="sr-only">
+          {{ t('RAMON.LISTA.SELECIONAR_CONVERSA', { nome: nomeFinal }) }}
+        </span>
       </label>
       <SeloWhats
         v-if="whats"
@@ -146,7 +154,16 @@ const selecionada = computed({
       />
     </div>
 
-    <div class="flex min-w-0 flex-col gap-0.5">
+    <!-- CV-17: a linha não tem papel (tem a caixinha dentro); o botão é o conteúdo, lido como está -->
+    <div
+      data-testid="linha-abrir"
+      role="button"
+      tabindex="0"
+      class="flex min-w-0 flex-col gap-0.5 rounded-md"
+      :class="FOCO_ANEL_DENTRO"
+      @keydown.enter.self="emit('click', $event)"
+      @keydown.space.self.prevent="emit('click', $event)"
+    >
       <div class="flex min-w-0 items-center gap-2">
         <span
           data-testid="linha-nome"
@@ -226,10 +243,18 @@ const selecionada = computed({
         </template>
         <div class="ml-auto flex shrink-0 items-center gap-1.5">
           <SeloPrazo v-if="prazoEm" :prazo-em="prazoEm" />
-          <span v-if="responsavel?.tipo === 'ia'" data-testid="resp-ia">
+          <span
+            v-if="responsavel?.tipo === 'ia'"
+            data-testid="resp-ia"
+            :title="responsavel.nome"
+          >
             <AvatarIniciais :nome="responsavel.nome" :tamanho="20" tipo="ia" />
           </span>
-          <span v-else-if="responsavel" data-testid="resp-pessoa">
+          <span
+            v-else-if="responsavel"
+            data-testid="resp-pessoa"
+            :title="responsavel.nome"
+          >
             <AvatarIniciais
               :nome="responsavel.nome"
               :tamanho="20"

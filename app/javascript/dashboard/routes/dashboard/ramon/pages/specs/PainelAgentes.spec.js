@@ -41,6 +41,13 @@ describe('PainelAgentes', () => {
     );
   });
 
+  it('celular (7.9): moldura enxuta, o painel ganha a largura da tela', async () => {
+    const { tela } = await montar('https://painel.example.com/');
+    expect(tela.find('section').classes()).toEqual(
+      expect.arrayContaining(['p-2', 'sm:p-6'])
+    );
+  });
+
   it('a ponte das aprovações fala com o iframe do painel, no endereço dele', async () => {
     const { tela, ponte } = await montar('https://painel.example.com:8443/');
     const [iframe, url] = ponte;

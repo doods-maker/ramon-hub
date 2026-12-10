@@ -6,7 +6,6 @@ import { CHIP, TITULO, TOM } from '../../helpers/ui';
 import {
   TOM_FORMATO,
   alvoDoSlot,
-  ddmm,
   horaBr,
   notasDoSlot,
   opcoesDoSlot,
@@ -16,6 +15,7 @@ import {
   tomStatus,
 } from '../../helpers/planner';
 import { rotuloFormato } from '../../helpers/calendario';
+import { diaCurto } from '../../helpers/dataLocal';
 import SeloNotas from './SeloNotas.vue';
 import SeloRoteiro from './SeloRoteiro.vue';
 
@@ -93,7 +93,7 @@ const COLUNAS = ['DIA', 'HORA', 'FORMATO', 'TEMA', 'STATUS'];
           "
         >
           <td class="whitespace-nowrap p-2.5 text-n-slate-12 max-sm:p-0">
-            {{ ddmm(l.data) }}
+            {{ diaCurto(l.data) }}
           </td>
           <td
             v-if="l.evento"

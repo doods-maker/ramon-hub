@@ -11,7 +11,6 @@ import {
   mostraStory,
   textoStory,
   rotuloStatus,
-  ddmm,
   mencaoAtual,
   gradeInstagram,
   formatarQuando,
@@ -138,12 +137,11 @@ describe('planner', () => {
     expect(mostraStory({ formato: 'reel' })).toBe(true);
   });
 
-  it('textoStory usa o horário do slot + 30 min; rotuloStatus e ddmm', () => {
+  it('textoStory usa o horário do slot + 30 min; rotuloStatus', () => {
     expect(textoStory(t, { inicio: '2026-12-02T21:00:00Z' })).toBe(
       'RAMON.PLANNER.STORY {"hora":"18h30","status":"—"}'
     );
     expect(rotuloStatus(t, 'agendado')).toBe('RAMON.PLANNER.STATUS.AGENDADO');
-    expect(ddmm('2027-01-07')).toBe('07/01');
   });
 
   it('mencaoAtual', () => {

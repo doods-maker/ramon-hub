@@ -282,3 +282,19 @@ describe('importar leads acompanha o andamento', () => {
     expect(RamonLeadImportsAPI.show).toHaveBeenCalledTimes(1);
   });
 });
+
+it('FU-20: cada caixa numérica tem nome (etapa + o que é)', () => {
+  const wrapper = mountPage();
+  wrapper
+    .findAll('[data-testid="stage-stalled-days"]')
+    .forEach(i =>
+      expect(i.attributes('aria-label')).toBe('RAMON.FUNIL_CONFIG.ROTULO_DIAS')
+    );
+  wrapper
+    .findAll('[data-testid="stage-probability"]')
+    .forEach(i =>
+      expect(i.attributes('aria-label')).toBe(
+        'RAMON.FUNIL_CONFIG.ROTULO_PROBABILIDADE'
+      )
+    );
+});

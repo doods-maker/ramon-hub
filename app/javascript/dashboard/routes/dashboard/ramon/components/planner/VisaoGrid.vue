@@ -3,13 +3,8 @@
 // horário vazio) fica tracejado na cor do formato; embaixo, o feed: publicadas pelo hub + posts reais com números.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-  TOM_FORMATO,
-  alvoDoSlot,
-  ddmm,
-  gradeInstagram,
-} from '../../helpers/planner';
-import { diaSp } from '../../helpers/dataLocal';
+import { TOM_FORMATO, alvoDoSlot, gradeInstagram } from '../../helpers/planner';
+import { diaCurto, diaSp } from '../../helpers/dataLocal';
 import { rotuloFormato } from '../../helpers/calendario';
 import TituloSlot from './TituloSlot.vue';
 
@@ -22,7 +17,7 @@ const emit = defineEmits(['abrir']);
 const { t } = useI18n();
 const tracejado = formato =>
   `${TOM_FORMATO[formato]?.vazio || 'border border-dashed border-n-slate-9'} bg-n-alpha-1`;
-const diaDo = iso => ddmm(diaSp(iso));
+const diaDo = iso => diaCurto(diaSp(iso));
 const saldo = n => (n > 0 ? `+${n}` : String(n));
 const numerosDo = post =>
   [

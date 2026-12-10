@@ -305,12 +305,13 @@ const reschedule = ({ dueAt }) =>
       />
       <Button
         v-if="isMeeting"
+        v-tooltip.top="$t('RAMON.LEAD_PANEL.NEXT_ACTION.CANCELAR')"
         data-testid="next-action-cancelar"
         sm
         ghost
         ruby
         icon="i-lucide-calendar-x"
-        :title="$t('RAMON.LEAD_PANEL.NEXT_ACTION.CANCELAR')"
+        :aria-label="$t('RAMON.LEAD_PANEL.NEXT_ACTION.CANCELAR')"
         :disabled="busy"
         @click="cancelarAberto = true"
       />

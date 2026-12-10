@@ -170,6 +170,7 @@ const conversationUrl = lead =>
           data-testid="pessoa-search"
           class="!pl-9"
           :class="CAMPO_GRANDE"
+          :aria-label="$t('RAMON.LINHA_DA_VIDA.SEARCH_PLACEHOLDER')"
           :placeholder="$t('RAMON.LINHA_DA_VIDA.SEARCH_PLACEHOLDER')"
         />
       </label>

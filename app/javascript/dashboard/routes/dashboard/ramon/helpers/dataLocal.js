@@ -29,5 +29,8 @@ export const diaSp = valor =>
     timeZone: 'America/Sao_Paulo',
   });
 
+// 'DD/MM' de um dia 'AAAA-MM-DD' (o formatador único de dia e mês do hub).
+export const diaCurto = dia => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+
 // 'AAAA-MM-DD' de hoje em São Paulo.
 export const hojeBr = () => diaSp(Date.now());

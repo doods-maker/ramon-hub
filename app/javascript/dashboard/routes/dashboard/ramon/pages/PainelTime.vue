@@ -22,11 +22,12 @@ import {
   FILETE,
   FOCO_ANEL,
   TEXTO_DESTAQUE,
+  TEXTO_META,
   TITULO,
   TOM,
 } from '../helpers/ui';
 import { COR_STATUS, formatarKpi, statusKpi } from '../helpers/painelTime';
-import { hojeBr } from '../helpers/dataLocal';
+import { diaCurto, hojeBr } from '../helpers/dataLocal';
 import { montarPeriodo } from '../helpers/periodoFiltro';
 
 defineOptions({ name: 'RamonPainelTime' });
@@ -285,6 +286,12 @@ const volumeLinha = computed(() => {
   return `${total} · ${media}`;
 });
 
+// RS-35: o gráfico fala (resumo para o leitor de tela), hoje em destaque e as datas das pontas.
+const hojeVolume = computed(() => hojeBr());
+const resumoVolume = computed(
+  () => `${t(`RAMON.PAINEL_TIME.VOLUME.${papel.value}`)}: ${volumeLinha.value}`
+);
+
 // ----- tabela por pessoa
 const celula = (pessoa, chave) => {
   const kpi = pessoa.kpis[chave];
@@ -536,15 +543,32 @@ onMounted(carregar);
             <p class="m-0 text-xs text-n-slate-11">
               {{ t(`RAMON.PAINEL_TIME.VOLUME.${papel}`) }}
             </p>
-            <div class="mt-1.5 flex h-11 items-end gap-[3px]">
+            <div
+              data-testid="painel-volume-grafico"
+              role="img"
+              :aria-label="resumoVolume"
+              class="mt-1.5 flex h-11 items-end gap-[3px]"
+            >
               <span
                 v-for="ponto in serie"
                 :key="ponto.inicio"
-                class="block flex-1 rounded-sm bg-n-blue-9/35"
+                class="block flex-1 rounded-sm"
+                :class="
+                  ponto.inicio === hojeVolume ? 'bg-n-blue-9' : 'bg-n-blue-9/35'
+                "
                 :title="`${ponto.inicio}: ${ponto.n}`"
                 :style="{ height: alturaBarra(ponto.n) }"
               />
             </div>
+            <p
+              v-if="serie.length"
+              data-testid="painel-volume-datas"
+              class="m-0 mt-1 flex justify-between font-mono tabular-nums text-n-slate-10"
+              :class="TEXTO_META"
+            >
+              <span>{{ diaCurto(serie[0].inicio) }}</span>
+              <span>{{ diaCurto(serie[serie.length - 1].inicio) }}</span>
+            </p>
             <p
               data-testid="painel-volume-total"
               class="m-0 mt-1.5 font-mono text-[11.5px] tabular-nums text-n-slate-10"

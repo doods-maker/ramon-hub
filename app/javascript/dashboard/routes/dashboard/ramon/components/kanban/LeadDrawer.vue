@@ -72,6 +72,8 @@ onKeyStroke('Escape', () => {
         >
           <template #fechar>
             <Button
+              v-tooltip.top="$t('RAMON.LEAD_PANEL.CLOSE')"
+              :aria-label="$t('RAMON.LEAD_PANEL.CLOSE')"
               data-testid="drawer-close"
               sm
               ghost

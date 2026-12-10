@@ -287,7 +287,8 @@
       "SELECIONE": {
         "TITULO": "Selecione uma conversa",
         "TEXTO": "Escolha uma conversa na lista para ver as mensagens e responder."
-      }
+      },
+      "SELECIONAR_CONVERSA": "Selecionar a conversa de {nome}"
     },
     "EQUIPE": {
       "NOVA_CONVERSA": "Nova conversa",
@@ -750,7 +751,8 @@
         "SEM_RESPOSTA": "Sem resposta há +1h",
         "VOU_PENSAR_SEM_RETORNO": "\"Vou pensar\" sem retorno em 48h",
         "SDR": "SDR",
-        "CLOSER": "Closer"
+        "CLOSER": "Closer",
+        "CLOSED_ROTULO": "Ganhos e perdidos"
       },
       "VIEWS": {
         "SAVE": "Salvar view",
@@ -926,6 +928,12 @@
         "WON_TITLE": "Marcar {count} lead(s) como ganho?",
         "WON_MESSAGE": "Marcar como ganho dispara, para cada lead, a passagem pro jurídico, o fechamento no AdvBox, o rascunho de NPS e a exportação pro Drive. Cada lead mantém o próprio valor.",
         "WON_CONFIRM": "Marcar como ganho"
+      },
+      "TECLA": {
+        "FICHA": "E",
+        "CONVERSA": "C",
+        "PROXIMO": "J",
+        "ANTERIOR": "K"
       }
     },
     "TASKS": {
@@ -963,7 +971,9 @@
       "REMOVE": "Remover",
       "LOAD_ERROR": "Não foi possível carregar as configurações do funil",
       "ASSISTENTE_MOVEU": "O assistente de cada etapa de ganho agora fica em",
-      "ASSISTENTE_MOVEU_LINK": "Inteligência → Como atende"
+      "ASSISTENTE_MOVEU_LINK": "Inteligência → Como atende",
+      "ROTULO_DIAS": "{etapa}: dias até parado",
+      "ROTULO_PROBABILIDADE": "{etapa}: probabilidade (%)"
     },
     "IMPORT": {
       "TITLE": "Importar leads (CSV)",
@@ -1066,7 +1076,7 @@
       "HIST_SEM_NOME": "Sem nome",
       "HIST_APAGAR": "Apagar",
       "RASCUNHO_HINT": "Anexe o CNIS, informe a DER e calcule — sem precisar de cadastro.",
-      "NOME_PLACEHOLDER": "Nome (opcional) — fica no histórico pra reencontrar depois",
+      "NOME_PLACEHOLDER": "Fica no histórico para reencontrar depois",
       "RASCUNHO_ERROR": "Não foi possível abrir a calculadora",
       "OPEN_SEARCH": "Calcular para um cliente",
       "OPEN_RASCUNHO": "Cálculo rápido",
@@ -1105,7 +1115,8 @@
       "DO_CLIENTE_VAZIO": "Nenhum cálculo anterior deste cliente. O que você calcular abaixo fica guardado aqui.",
       "DO_CLIENTE_TODOS": "Ver todos ({count})",
       "VOLTAR_LEAD": "Voltar ao lead",
-      "CALCULO_RAPIDO_SEM_CLIENTE": "Cálculo rápido (sem cliente)"
+      "CALCULO_RAPIDO_SEM_CLIENTE": "Cálculo rápido (sem cliente)",
+      "NOME_ROTULO": "Nome do segurado (opcional)"
     },
     "TEMAS": {
       "TITLE": "Temas",
@@ -1445,7 +1456,8 @@
       "REACTIVATE_TITLE": "Reativar o acesso de {nome}?",
       "REACTIVATE_CONFIRM": "O acesso volta com uma senha nova — a anterior deixa de valer.",
       "REACTIVATE_CONFIRM_EMAIL": "O acesso volta com uma senha nova — a anterior deixa de valer e ela vai por e-mail para {email}.",
-      "MANTER_DOCUMENTO": "Manter documento"
+      "MANTER_DOCUMENTO": "Manter documento",
+      "EMAIL_EXEMPLO": "nome@exemplo.com"
     },
     "DOSSIE": {
       "OPEN": "Dossiê",
@@ -4142,6 +4154,44 @@
         "ACAO": "Excluir limite | Excluir {n} limites",
         "MENSAGEM": "A IA deixa de respeitar o que foi apagado. Logo depois, dá para desfazer pelo aviso."
       }
+    },
+    "ATALHOS_HUB": {
+      "TITULO": "Hub",
+      "BUSCA": "Buscar telas e leads",
+      "LISTA_BUSCAR": "Conversas: buscar na lista",
+      "FUNIL_NAVEGAR": "Funil: próximo e anterior cartão",
+      "FUNIL_FICHA": "Funil: abrir a ficha do cartão",
+      "FUNIL_CONVERSA": "Funil: abrir a conversa do cartão",
+      "ESTEIRA_CONVERSA": "Esteira: abrir a conversa",
+      "ESTEIRA_FEITO": "Esteira: marcar feito",
+      "ESTEIRA_ADIAR": "Esteira: adiar",
+      "ESTEIRA_PULAR": "Esteira: pular",
+      "ESTEIRA_SAIR": "Esteira: sair do Modo Foco",
+      "CENTRO_FEITO": "Centro: marcar feito",
+      "CENTRO_PULAR": "Centro: pular",
+      "TECLA": {
+        "CTRL": "Ctrl",
+        "K": "K"
+      }
+    },
+    "BOTAO_ICONE": {
+      "MAIS_ASSISTENTE": "Mais ações do assistente",
+      "MAIS_DOCUMENTO": "Mais ações do documento",
+      "MAIS_CAIXA": "Mais ações da caixa",
+      "MAIS_FAQ": "Mais ações da FAQ",
+      "MAIS_FERRAMENTA": "Mais ações da ferramenta",
+      "EDITAR_REGRA": "Editar regra",
+      "EXCLUIR_REGRA": "Excluir regra",
+      "EDITAR_SKILL": "Editar skill",
+      "EXCLUIR_SKILL": "Excluir skill",
+      "FECHAR_SUGESTOES": "Fechar sugestões",
+      "ABRIR_CONFIGURACAO": "Abrir configuração",
+      "REMOVER_PARAMETRO": "Remover parâmetro",
+      "RECOMECAR": "Recomeçar a conversa de teste",
+      "ENVIAR_MENSAGEM": "Enviar mensagem",
+      "ANTERIOR": "Imagem anterior",
+      "PROXIMA": "Próxima imagem",
+      "TROCAR_ASSISTENTE": "Trocar de assistente"
     }
   },
   "CAPTAIN_RAMON": {
