@@ -627,11 +627,6 @@ const qualificacaoNoTopo = computed(() => {
     .sort((a, b) => a.position - b.position);
   return abertas.slice(0, 2).some(s => s.id === props.lead?.lead_stage_id);
 });
-const simuladorDot = computed(() =>
-  props.lead?.custom_attributes?.ultima_simulacao
-    ? 'bg-[rgb(var(--ramon-sucesso-texto))]'
-    : null
-);
 // Dot âmbar: existe item de documento ainda não recebido (docs_total/received
 // vêm do jbuilder — Task 3; antes dela o dot fica apagado, sem erro).
 const docsDot = computed(() =>
@@ -640,7 +635,8 @@ const docsDot = computed(() =>
     ? 'bg-[rgb(var(--ramon-atencao-texto))]'
     : null
 );
-// As 7 abas ficam sempre; a que não vale fica no lugar, apagada, com a dica (D23).
+// As 6 abas ficam sempre (Simular saiu em 10/12: levava a Cálculos e um
+// clique sem querer tirava a pessoa da conversa); a que não vale fica no lugar, apagada, com a dica (D23).
 const NAV = computed(() => [
   {
     id: 'resumo',
@@ -668,13 +664,6 @@ const NAV = computed(() => [
     icon: 'i-lucide-sticky-note',
     disponivel: true,
     count: notes.value.length,
-  },
-  {
-    id: 'simulador',
-    label: 'SIMULADOR',
-    icon: 'i-lucide-calculator',
-    disponivel: true,
-    dot: simuladorDot,
   },
   {
     id: 'contrato',
@@ -712,7 +701,7 @@ const shownTab = computed(() => {
 });
 
 // Calculadora fora do painel (decisão do Eduardo 08/12: quebrava a página):
-// o ícone e a linha "última simulação" levam à tela de Cálculos do lead.
+// só a linha "última simulação" leva à tela de Cálculos do lead.
 const router = useRouter();
 const abrirCalculos = () => {
   router.push({
@@ -723,8 +712,7 @@ const abrirCalculos = () => {
 };
 const onNav = id => {
   if (!NAV.value.find(item => item.id === id)?.disponivel) return;
-  if (id === 'simulador') abrirCalculos();
-  else setTab(id);
+  setTab(id);
 };
 const dossieRoute = computed(() => ({
   name: 'ramon_lead_dossie',
@@ -818,7 +806,7 @@ const discard = async () => {
 
 <template>
   <div class="flex flex-col flex-1 h-full min-w-0 overflow-hidden">
-    <!-- barra de ícones de 48: 7 abas, espaçador e o X (slot #fechar) -->
+    <!-- barra de ícones de 48: 6 abas, espaçador e o X (slot #fechar) -->
     <nav
       class="flex h-12 shrink-0 items-center gap-1 border-b border-n-weak px-2"
     >
