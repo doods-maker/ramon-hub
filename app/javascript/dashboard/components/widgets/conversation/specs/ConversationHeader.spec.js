@@ -82,11 +82,7 @@ const STUBS = {
     'semMotivo',
   ]),
   BotaoMacros: stub('BotaoMacros', ['conversationId', 'soIcone']),
-  MoreActions: stub('MoreActions', [
-    'conversationId',
-    'degraus',
-    'abrirPainel',
-  ]),
+  MoreActions: stub('MoreActions', ['conversationId', 'degraus']),
   LeadPanelToggle: stub('LeadPanelToggle', ['escritorio']),
   LeadFollowUpBanner: stub('LeadFollowUpBanner', ['compacto']),
   Avatar: stub('Avatar', {
@@ -99,8 +95,12 @@ const STUBS = {
   SeloWhats: stub('SeloWhats', ['tamanho']),
   BackButton: true,
   InboxName: true,
-  SLACardLabel: true,
-  ConversationCallButton: true,
+  SLACardLabel: stub('SLACardLabel', [
+    'chat',
+    'showExtendedInfo',
+    'parentWidth',
+  ]),
+  ConversationCallButton: stub('ConversationCallButton', ['inbox', 'chat']),
   FluentIcon: true,
 };
 
@@ -109,9 +109,9 @@ const chat = {
   inbox_id: 7,
   meta: { sender: { id: 5 } },
 };
-const montar = ({ showBackButton = false, provide = {} } = {}) =>
+const montar = ({ showBackButton = false, provide = {}, sla = false } = {}) =>
   mount(ConversationHeader, {
-    props: { chat, showBackButton },
+    props: { chat: sla ? { ...chat, sla_policy_id: 3 } : chat, showBackButton },
     global: {
       provide,
       stubs: STUBS,
@@ -224,38 +224,62 @@ describe('ConversationHeader (P05)', () => {
     });
   });
 
-  it('no dock (438): sem "Anterior", etapa compacta, Resolver/pílula/Macros/painel no ⋯ e o ⋯ com a ficha do lead', () => {
+  // Eduardo 10/12 (print do Funil) + revisão do #463.
+  it('no dock (438): sem "Anterior", etapa compacta; a barra tem só o que cabe e o resto vai ao ⋯', () => {
     h.larguraFalsa.value = 438;
-    const abrirFicha = vi.fn();
     const w = montar({
       showBackButton: true,
-      provide: { [CONVERSA_NO_DOCK]: { abrirFicha: ref(abrirFicha) } },
+      sla: true,
+      provide: {
+        [CONVERSA_NO_DOCK]: { compacto: true, abrirFicha: ref(null) },
+      },
     });
     expect(achar(w, 'BackButton').exists()).toBe(false);
     expect(achar(w, 'EtapaNoCabecalho').props('compacta')).toBe(true);
-    ['PilulaStatus', 'BotaoMacros', 'LeadPanelToggle'].forEach(n =>
-      expect(achar(w, n).exists()).toBe(false)
-    );
-    const mais = achar(w, 'MoreActions');
-    expect(mais.props('degraus')).toMatchObject({
+    const naBarra = [
+      'EtapaNoCabecalho',
+      'SLACardLabel',
+      'LeadFollowUpBanner',
+      'ConversationCallButton',
+      'IaDaConversa',
+      'PilulaStatus',
+      'BotaoMacros',
+      'MoreActions',
+      'LeadPanelToggle',
+    ].filter(n => achar(w, n).exists());
+    expect(naBarra).toEqual([
+      'EtapaNoCabecalho',
+      'SLACardLabel',
+      'LeadFollowUpBanner',
+      'IaDaConversa',
+      'MoreActions',
+    ]);
+    // SLA só o ícone e o prazo; banner e IA só ícone
+    expect(achar(w, 'SLACardLabel').props('showExtendedInfo')).toBe(false);
+    expect(achar(w, 'LeadFollowUpBanner').props('compacto')).toBe(true);
+    expect(achar(w, 'IaDaConversa').props('soIcone')).toBe(true);
+    expect(achar(w, 'MoreActions').props('degraus')).toMatchObject({
       resolverNoMais: true,
       resolverSemMenu: true,
       pilulaEMacrosNoMais: true,
     });
-    expect(mais.props('abrirPainel')).toBe(abrirFicha);
   });
 
-  it('fora do dock (tela cheia, 1000): "Anterior", painel na barra e nada no ⋯ (como hoje)', () => {
-    const w = montar({ showBackButton: true });
+  it('fora do dock (tela cheia, 1000): "Anterior", SLA com texto, ligação, pílula, Macros e painel na barra (como hoje)', () => {
+    const w = montar({ showBackButton: true, sla: true });
     expect(achar(w, 'BackButton').exists()).toBe(true);
-    expect(achar(w, 'LeadPanelToggle').exists()).toBe(true);
+    [
+      'ConversationCallButton',
+      'PilulaStatus',
+      'BotaoMacros',
+      'LeadPanelToggle',
+    ].forEach(n => expect(achar(w, n).exists()).toBe(true));
+    expect(achar(w, 'SLACardLabel').props('showExtendedInfo')).toBe(true);
     expect(achar(w, 'EtapaNoCabecalho').props('compacta')).toBe(false);
-    const mais = achar(w, 'MoreActions');
-    expect(mais.props('degraus')).toMatchObject({
+    expect(achar(w, 'MoreActions').props('degraus')).toMatchObject({
       resolverNoMais: false,
       pilulaEMacrosNoMais: false,
     });
-    expect(mais.props('abrirPainel')).toBeNull();
   });
 
   it('nome longo: span do nome com truncate e min-w-[72px]', () => {

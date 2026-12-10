@@ -111,9 +111,18 @@ export const acaoPrincipal = (status, escritorio) => {
 // toggleStatus do ResolveAction (payload { status, snoozedUntil }).
 export const CMD_MUDAR_STATUS = 'RAMON_CMD_MUDAR_STATUS';
 
-// provide/inject do ConversationDock: { abrirFicha } (ref de função ou null).
-// Com ele o cabeçalho fica compacto e sem o "Anterior" (o dock tem o ✕).
-export const CONVERSA_NO_DOCK = 'ramonConversaNoDock';
+// provide/inject do ConversationDock: { compacto: true, abrirFicha } (abrirFicha =
+// ref de função ou null). compacto: cabeçalho no degrau mais estreito, sem o
+// "Anterior" (o dock tem o ✕); abrirFicha: o item "Painel do lead" do ⋯.
+export const CONVERSA_NO_DOCK = Symbol('conversaNoDock');
+
+// Botão do painel (barra) e item do ⋯ (dock): o mesmo ícone e rótulo por caixa.
+export const painelDaCaixa = escritorio => ({
+  icone: 'i-lucide-panel-right',
+  chave: escritorio
+    ? 'RAMON.CABECALHO.PAINEL.TITULO_CLIENTE'
+    : 'RAMON.CABECALHO.PAINEL.TITULO_LEAD',
+});
 
 // Degraus do recolhimento pela largura da coluna da conversa ("menor que").
 // largura 0 = ainda sem medida (ou jsdom): nenhum degrau. Banner, SLA e ligação ficam de fora.

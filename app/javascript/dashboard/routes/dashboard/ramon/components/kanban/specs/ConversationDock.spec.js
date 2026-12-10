@@ -5,6 +5,10 @@ import ConversationDock from '../ConversationDock.vue';
 import { CONVERSA_NO_DOCK } from '../../../helpers/cabecalho';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+const abrirLead = vi.fn();
+vi.mock('../../../composables/useAbrirNoFunil', () => ({
+  useAbrirNoFunil: () => ({ abrirLead }),
+}));
 
 const chat = { id: 42, inbox_id: 3, meta: { sender: { name: 'Zé' } } };
 const build = ({
@@ -99,7 +103,7 @@ describe('ConversationDock', () => {
   });
 
   // Eduardo 10/12: no dock o cabeçalho quebrava; ele lê o modo compacto daqui.
-  it('avisa o cabeçalho que está no dock; a ficha do lead só abre onde ela existe (abreFicha)', async () => {
+  describe('cabeçalho compacto (provide CONVERSA_NO_DOCK)', () => {
     let noDock;
     const Caixa = {
       setup() {
@@ -108,18 +112,49 @@ describe('ConversationDock', () => {
       },
       template: '<div />',
     };
-    const { select } = mountDock(
-      { leadDaConversa: { id: 7 } },
-      { abreFicha: true },
-      Caixa
-    );
-    await flushPromises();
-    noDock.abrirFicha.value();
-    expect(select).toHaveBeenCalledWith(expect.anything(), 7);
+    beforeEach(() => abrirLead.mockClear());
 
-    mountDock({ leadDaConversa: { id: 7 } }, {}, Caixa);
+    it('Funil (abreFicha): compacto e o "Painel do lead" abre a ficha ali mesmo', async () => {
+      const { select } = mountDock(
+        { leadDaConversa: { id: 7 } },
+        { abreFicha: true },
+        Caixa
+      );
+      await flushPromises();
+      expect(noDock.compacto).toBe(true);
+      noDock.abrirFicha.value();
+      expect(select).toHaveBeenCalledWith(expect.anything(), 7);
+      expect(abrirLead).not.toHaveBeenCalled();
+    });
+
+    // Revisão do #463: Esteira e Agenda não têm ficha; o item leva ao lead no Funil.
+    it('Esteira/Agenda (sem abreFicha): o "Painel do lead" abre o lead no Funil', async () => {
+      const { select } = mountDock({ leadDaConversa: { id: 7 } }, {}, Caixa);
+      await flushPromises();
+      noDock.abrirFicha.value();
+      expect(abrirLead).toHaveBeenCalledWith(7);
+      expect(select).not.toHaveBeenCalled();
+    });
+
+    it('conversa sem lead: sem o item', async () => {
+      mountDock({}, { abreFicha: true }, Caixa);
+      await flushPromises();
+      expect(noDock.abrirFicha.value).toBeNull();
+    });
+  });
+
+  // Revisão do #463: Esc fecha só a camada de cima (Padrões Astryx).
+  it('Esc com um menu aberto dentro do dock (⋯, IA, etapa) não fecha o dock; sem menu, fecha', async () => {
+    const comMenu = { template: '<div role="menu" />' };
+    const { closeDock: naoFecha } = mountDock({}, {}, comMenu);
     await flushPromises();
-    expect(noDock.abrirFicha.value).toBeNull();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(naoFecha).not.toHaveBeenCalled();
+
+    const { closeDock: fecha } = mountDock({}, {}, true);
+    await flushPromises();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(fecha).toHaveBeenCalled();
   });
 
   it('shows a loading placeholder and no ConversationBox until the chat is active', async () => {

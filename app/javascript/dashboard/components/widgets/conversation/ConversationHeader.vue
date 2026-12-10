@@ -133,17 +133,16 @@ const painelAberto = computed(() =>
 );
 const status = computed(() => currentChat.value.status);
 const snoozedUntil = computed(() => currentChat.value.snoozed_until);
-// FORK(ramon): no dock do Funil o cabeçalho é compacto; o painel vira item do ⋯ (abre a ficha)
-const noDock = inject(CONVERSA_NO_DOCK, null);
+// FORK(ramon): no dock o cabeçalho é compacto; ligação e painel vão ao ⋯ (o MoreActions lê o dock)
+const noDock = !!inject(CONVERSA_NO_DOCK, null)?.compacto;
 const degraus = computed(() =>
   recolhimento(width.value, {
     escritorio: escritorio.value,
     painelAberto: painelAberto.value,
     status: status.value,
-    compacto: !!noDock,
+    compacto: noDock,
   })
 );
-const abrirPainel = computed(() => noDock?.abrirFicha.value ?? null);
 const SEPARADOR = '·';
 
 const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
@@ -285,12 +284,12 @@ const copyConversationId = async () => {
     <SLACardLabel
       v-if="hasSlaPolicyId"
       :chat="chat"
-      show-extended-info
+      :show-extended-info="!noDock"
       :parent-width="width"
       class="hidden md:flex"
     />
     <LeadFollowUpBanner :compacto="degraus.bannerCompacto" />
-    <ConversationCallButton :inbox="inbox" :chat="currentChat" />
+    <ConversationCallButton v-if="!noDock" :inbox="inbox" :chat="currentChat" />
     <IaDaConversa
       v-if="currentChat.id"
       :so-icone="degraus.iaSoIcone"
@@ -309,11 +308,7 @@ const copyConversationId = async () => {
       :conversation-id="currentChat.id"
       :so-icone="degraus.macrosSoIcone"
     />
-    <MoreActions
-      :conversation-id="currentChat.id"
-      :degraus="degraus"
-      :abrir-painel="abrirPainel"
-    />
+    <MoreActions :conversation-id="currentChat.id" :degraus="degraus" />
     <LeadPanelToggle v-if="!noDock" :escritorio="escritorio" />
   </div>
 </template>

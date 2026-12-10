@@ -2,11 +2,11 @@
 // Submenu "Adiar até" do Resolver e do ⋯: três atalhos com o horário à direita e
 // "Escolher data e hora…" (a soneca do ninja-keys). O cálculo é o do core. Não
 // grava: emite `adiar(snoozedUntil)` e quem muda o status é o ResolveAction.
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
 import wootConstants from 'dashboard/constants/globals';
-import { rotulosAdiar } from '../../helpers/cabecalho';
+import { rotulosAdiar, CONVERSA_NO_DOCK } from '../../helpers/cabecalho';
 import {
   MENU,
   ITEM_MENU,
@@ -16,6 +16,8 @@ import {
 } from '../../helpers/ui';
 
 const emit = defineEmits(['adiar', 'feito']);
+// No dock (~440, overflow-hidden) não há espaço à esquerda: abre embaixo do item, no próprio menu.
+const noDock = !!inject(CONVERSA_NO_DOCK, null)?.compacto;
 
 const { t } = useI18n();
 const { SNOOZE_OPTIONS } = wootConstants;
@@ -51,8 +53,11 @@ const escolher = () => {
   <div
     role="menu"
     data-testid="submenu-adiar"
-    class="absolute right-full top-0 mr-1 w-[240px]"
-    :class="MENU"
+    :class="
+      noDock
+        ? 'ml-3 border-l border-n-weak pl-1'
+        : `absolute right-full top-0 mr-1 w-[240px] ${MENU}`
+    "
   >
     <div :class="TITULO_MENU">
       {{ t('RAMON.CABECALHO.RESOLVER.ADIAR_TITULO') }}
