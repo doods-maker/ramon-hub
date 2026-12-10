@@ -1,6 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { RAIO_BOLHA } from '../../helpers/ui';
+import { ESQUELETO, RAIO_BOLHA } from '../../helpers/ui';
 
 // mockup conversas.html #carregando: pílula do dia + 5 linhas alternadas, ancoradas embaixo
 // do fio (mt-auto no <li> raiz; comentário de template na raiz viraria fragmento).
@@ -24,7 +24,8 @@ const { t } = useI18n();
     <div class="flex justify-center mb-4">
       <span
         data-testid="esq-dia"
-        class="block w-14 h-6 rounded-full bg-n-sunken animate-ramon-pulso motion-reduce:animate-none"
+        class="w-14 h-6 rounded-full"
+        :class="ESQUELETO"
       />
     </div>
     <div
@@ -36,12 +37,12 @@ const { t } = useI18n();
     >
       <span
         data-testid="esq-avatar"
-        class="size-7 shrink-0 rounded-full mb-5 bg-n-sunken animate-ramon-pulso motion-reduce:animate-none"
+        class="size-7 shrink-0 rounded-full mb-5"
+        :class="ESQUELETO"
       />
       <span
         data-testid="esq-bolha"
-        class="block bg-n-sunken animate-ramon-pulso motion-reduce:animate-none"
-        :class="[RAIO_BOLHA, linha.largura, linha.altura]"
+        :class="[ESQUELETO, RAIO_BOLHA, linha.largura, linha.altura]"
       />
     </div>
   </li>

@@ -8,11 +8,12 @@ import { onKeyStroke, useDebounceFn } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LeadsAPI from 'dashboard/api/leads';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
+  ABA_PAGINA_ALINHADA,
+  ABA_PAGINA_ATIVA,
+  ABA_PAGINA_INATIVA,
   AVISO,
   CAMPO,
+  FILA_ABAS,
   FUNDO_JANELA,
   JANELA,
   LINHA,
@@ -72,17 +73,23 @@ const alvo = computed(() => {
         {{ t(`${K}.${conta ? 'AJUDA_CONTA' : 'AJUDA'}`) }}
       </p>
       <template v-if="!conta">
-        <div class="mb-3 flex border-b border-n-weak">
+        <div class="mb-3" :class="FILA_ABAS">
           <button
             type="button"
-            :class="[ABA, modo === 'lead' ? ABA_ATIVA : ABA_INATIVA]"
+            :class="[
+              ABA_PAGINA_ALINHADA,
+              modo === 'lead' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+            ]"
             @click="modo = 'lead'"
           >
             {{ t(`${K}.LEAD`) }}
           </button>
           <button
             type="button"
-            :class="[ABA, modo === 'conversa' ? ABA_ATIVA : ABA_INATIVA]"
+            :class="[
+              ABA_PAGINA_ALINHADA,
+              modo === 'conversa' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+            ]"
             @click="modo = 'conversa'"
           >
             {{ t(`${K}.CONVERSA`) }}

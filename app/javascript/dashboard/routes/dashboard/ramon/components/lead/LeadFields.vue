@@ -9,7 +9,14 @@ import { formatBrl, parseBrlInput } from '../../helpers/currency';
 import { formatCpf, stripCpf } from '../../helpers/cpf';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LinhaDado from './LinhaDado.vue';
-import { SECAO, TITULO, TOM, AVISO, CONTROLE_NU } from '../../helpers/ui';
+import {
+  SECAO,
+  TITULO,
+  TOM,
+  AVISO,
+  CONTROLE_NU,
+  ROTULO,
+} from '../../helpers/ui';
 
 // "Dados do contato": só o que o Resumo NÃO edita. Etapa, valor, caso
 // (tese/benefício/DCB/canal) e responsáveis (campos rotulados), tarefas
@@ -405,7 +412,7 @@ const toggleConsent = () =>
           </select>
         </LinhaDado>
 
-        <label class="mx-3 mb-1 mt-3 block text-xs text-n-slate-10">{{
+        <label class="mx-3 mb-1 mt-3" :class="ROTULO">{{
           $t('RAMON.DRAWER.CONSENT.LABEL')
         }}</label>
         <div

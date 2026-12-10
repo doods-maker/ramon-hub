@@ -6,7 +6,7 @@ import {
   porPosicao,
   tipoDaTroca,
 } from '../../helpers/stage';
-import { DIVISOR_MENU, ITEM_POP, TITULO_MENU } from '../../helpers/ui';
+import { DIVISOR_MENU, ITEM_MENU, TITULO_MENU } from '../../helpers/ui';
 
 // Conteúdo do menu "Mover para" da barra do cartão; a caixa e a posição são do pai.
 const props = defineProps({
@@ -63,7 +63,7 @@ const escolher = etapa => {
         data-testid="move-option"
         :data-stage-id="etapa.id"
         :aria-checked="etapa.id === atualId ? 'true' : 'false'"
-        :class="[ITEM_POP, etapa.id === atualId && 'font-semibold']"
+        :class="[ITEM_MENU, etapa.id === atualId && 'font-semibold']"
         @click="escolher(etapa)"
       >
         <span

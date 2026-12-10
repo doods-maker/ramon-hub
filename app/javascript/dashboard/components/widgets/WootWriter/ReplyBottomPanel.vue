@@ -18,8 +18,7 @@ import {
   CAIXA_BOTAO,
   AVISO_TEXTO,
   MENU,
-  LINHA,
-  FOCO_ANEL,
+  ITEM_MENU,
   TEXTO_META,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import BotaoSugerirHorarios from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoSugerirHorarios.vue';
@@ -237,8 +236,7 @@ export default {
       CAIXA_BOTAO,
       AVISO_TEXTO,
       MENU,
-      LINHA,
-      FOCO_ANEL,
+      ITEM_MENU,
       TEXTO_META,
     };
   },
@@ -586,15 +584,14 @@ export default {
             { ignore: [maisRef] },
           ]"
           data-testid="caixa-mais-menu"
-          class="absolute bottom-full start-0 z-20 mb-1.5 min-w-[200px]"
+          class="absolute bottom-full start-0 mb-1.5 min-w-[200px]"
           :class="[MENU]"
         >
           <button
             v-for="item in itensDoMais"
             :key="item.id"
             type="button"
-            class="text-n-slate-12"
-            :class="[LINHA, FOCO_ANEL]"
+            :class="ITEM_MENU"
             @click="escolherDoMais(item)"
           >
             {{ item.texto }}

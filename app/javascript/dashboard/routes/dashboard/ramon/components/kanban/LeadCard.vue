@@ -24,10 +24,7 @@ import AcoesDoCartao from './AcoesDoCartao.vue';
 import {
   ANEL,
   ATALHO,
-  BARRA_NO_HOVER,
-  CHECKBOX_NO_HOVER,
-  FOLGA_BARRA,
-  FOLGA_BARRA_NO_HOVER,
+  SELECIONADO,
   SOMBRA_XS,
   FILETE_RISCO,
   FOCO_ANEL,
@@ -52,6 +49,22 @@ const emit = defineEmits([
   'toggleSelect',
   'move',
 ]);
+// Peças só do cartão do Funil (7.4, GL-11 item 9: o que é de uma tela mora nela).
+// Barra de ações do cartão do Funil (AcoesDoCartao): à vista no hover, no foco
+// por teclado dentro do cartão (has-[:focus-visible]) e no da própria raiz
+// (focus-visible: a raiz tem tabindex). O checkbox de lote segue a mesma regra.
+// Classes literais: o Tailwind só gera o que aparece escrito.
+const BARRA_NO_HOVER =
+  'hidden group-hover:flex group-has-[:focus-visible]:flex group-focus-visible:flex';
+const CHECKBOX_NO_HOVER =
+  'hidden group-hover:grid group-has-[:focus-visible]:grid group-focus-visible:grid';
+// Folga do nome e da tese para não passarem embaixo da barra: a barra tem
+// 4 × 28 + 2 de p-px + 2 de borda = 116, a 8 da borda (end-2) = 124; a coluna
+// já para a 42 da borda (padding 12 + botão de conversa 24 − 4 do -me-1 + gap 10).
+// 124 − 42 = 82, arredondado para 84 (2 px de ar).
+const FOLGA_BARRA = 'pe-[84px]';
+const FOLGA_BARRA_NO_HOVER =
+  'group-hover:pe-[84px] group-has-[:focus-visible]:pe-[84px] group-focus-visible:pe-[84px]';
 
 const cardEl = ref(null);
 watch(
@@ -161,10 +174,12 @@ const agendar = async ({ dueAt, title }) => {
 const risco = computed(() =>
   riscoDoCartao(props.lead, stages.value, agora.value)
 );
-// Um só entre anel (foco do j/k), filete e sombra: duas shadow-[…] não somam.
+// Um só entre anel (foco do j/k), filete e sombra: duas shadow-[…] não somam. A seleção
+// do lote (FU-13) é outline + fundo, então soma com qualquer um deles.
 const rootClass = computed(() => {
-  if (props.focused) return ANEL;
-  return risco.value ? FILETE_RISCO[risco.value] : SOMBRA_XS;
+  const fundo = props.selected ? SELECIONADO : 'bg-n-solid-1';
+  if (props.focused) return [fundo, ANEL];
+  return [fundo, risco.value ? FILETE_RISCO[risco.value] : SOMBRA_XS];
 });
 
 const TESTID_SINAL = {
@@ -211,7 +226,7 @@ const mostraCheckbox = computed(
     data-testid="lead-card"
     :data-lead-id="lead.id"
     tabindex="0"
-    class="group relative cursor-pointer rounded-xl border border-n-weak bg-n-solid-1 p-3 transition-colors hover:border-n-strong"
+    class="group relative cursor-pointer rounded-xl border border-n-weak p-3 transition-colors hover:border-n-strong"
     :class="[rootClass, FOCO_ANEL, menuAberto && '!border-n-strong']"
     @click="emit('openLead', lead)"
     @keydown.enter.self="emit('openLead', lead)"

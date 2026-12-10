@@ -12,9 +12,6 @@ import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import {
-  ABA_QUADRO,
-  ABA_QUADRO_ATIVA,
-  ABA_QUADRO_INATIVA,
   BOTAO_CABECALHO,
   CAMPO,
   ESQUELETO,
@@ -26,10 +23,13 @@ import {
   SOMBRA_XS,
   DIVISOR_MENU,
   ITEM_PERIGO,
-  ITEM_POP,
+  ITEM_MENU,
 } from '../../helpers/ui';
 import { brlInteiro } from '../../helpers/currency';
 import {
+  ABA_QUADRO,
+  ABA_QUADRO_ATIVA,
+  ABA_QUADRO_INATIVA,
   buscaCompacta,
   colunasDoCarregando,
   contaFiltros,
@@ -579,7 +579,7 @@ const exportCsv = () => {
         type="button"
         role="menuitem"
         data-testid="export-csv"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="exportCsv"
       >
         <span class="i-lucide-download size-4 text-n-slate-11" />
@@ -590,7 +590,7 @@ const exportCsv = () => {
           type="button"
           role="menuitem"
           data-testid="board-rename"
-          :class="ITEM_POP"
+          :class="ITEM_MENU"
           @click="quadrosRef?.renomearAtivo()"
         >
           <span class="i-lucide-pencil size-4 text-n-slate-11" />

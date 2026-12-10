@@ -32,7 +32,7 @@ import {
   CHIP,
   FILETE,
   FOCO_ANEL,
-  ITEM_POP,
+  ITEM_MENU,
   LINHA,
   RECARREGANDO,
   SECAO,
@@ -377,8 +377,7 @@ useKeyboardEvents({
         type="button"
         role="menuitem"
         data-testid="esteira-reload"
-        class="disabled:cursor-not-allowed disabled:opacity-50"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         :disabled="isLoading"
         @click="fetchEsteira"
       >

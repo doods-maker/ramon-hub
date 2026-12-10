@@ -9,25 +9,29 @@ import { useRoute } from 'vue-router';
 import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
+import FiltrosAtivos from 'dashboard/routes/dashboard/ramon/components/FiltrosAtivos.vue';
 import {
   ABA_PAGINA_ALINHADA,
   ABA_PAGINA_ATIVA,
   ABA_PAGINA_INATIVA,
+  FILA_ABAS,
   CARTAO,
   CHIP,
   ESQUELETO,
   FOCO_ANEL,
+  LINK,
   RECARREGANDO,
   SELECT,
   TABELA,
   TABELA_NUMERO,
   TABELA_TD,
   TABELA_TH,
+  TEXTO_META,
   TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { ferramentaInfo } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
-import { LINK, STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
+import { STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
 import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
 import { useListaFiltrada } from 'dashboard/routes/dashboard/ramon/composables/useListaFiltrada';
 import ExecucoesAgente from './ExecucoesAgente.vue';
@@ -78,6 +82,7 @@ const {
   carregar: fetchData,
   carregarMais,
   limparFiltros,
+  tirarFiltro,
 } = useListaFiltrada({
   filtros: { tool_name: filtroTool, status: filtroStatus, periodo },
   buscar: params => CaptainToolRunsAPI.list(params),
@@ -100,6 +105,26 @@ const resumo = computed(() => data.value?.resumo ?? {});
 const tools = computed(() => resumo.value.tools ?? []);
 const catalogo = computed(() => data.value?.catalogo ?? []);
 const ferramenta = id => ferramentaInfo(id, catalogo.value);
+// Filtro ligado como etiqueta removível (7.4): "Ação: Buscar no ADVBOX ✕".
+const etiquetas = computed(() =>
+  [
+    filtroTool.value && {
+      chave: 'tool_name',
+      rotulo: t('RAMON.FILTROS_ATIVOS.ACAO'),
+      valor: ferramenta(filtroTool.value).title,
+    },
+    filtroStatus.value && {
+      chave: 'status',
+      rotulo: t('RAMON.FILTROS_ATIVOS.STATUS'),
+      valor: t(`INTEL.EXECUCOES.STATUS.${filtroStatus.value}`),
+    },
+    periodo.value && {
+      chave: 'periodo',
+      rotulo: t('INTEL.VISAO_GERAL.PERIODO'),
+      valor: t(PERIODOS.find(item => item.valor === periodo.value).rotulo),
+    },
+  ].filter(Boolean)
+);
 const nivelLabel = nivel =>
   ({
     consulta: t('CAPTAIN_RAMON.NIVEL.consulta'),
@@ -129,7 +154,7 @@ const COLUNAS = 7;
 <template>
   <PaginaIntranet :titulo="t('CAPTAIN_RAMON.EXECUCOES.TITLE')">
     <div>
-      <nav class="flex h-9 gap-5 border-b border-n-weak">
+      <nav :class="FILA_ABAS">
         <button
           v-for="item in ABAS"
           :key="item"
@@ -252,6 +277,12 @@ const COLUNAS = 7;
             {{ t('INTEL.EXECUCOES.SO_ERROS_HOJE') }}
           </button>
         </div>
+        <FiltrosAtivos
+          class="mt-3"
+          :itens="etiquetas"
+          @tirar="tirarFiltro"
+          @limpar="limparFiltros"
+        />
 
         <div
           v-if="!carregado && !error"
@@ -272,7 +303,7 @@ const COLUNAS = 7;
             type="button"
             data-testid="execucoes-limpar"
             class="mt-3"
-            :class="LINK"
+            :class="[LINK, TEXTO_META]"
             @click="limparFiltros"
           >
             {{ t('INTEL.EXECUCOES.LIMPAR') }}
@@ -349,7 +380,7 @@ const COLUNAS = 7;
                         v-if="run.lead_id"
                         type="button"
                         data-testid="execucoes-caso"
-                        :class="LINK"
+                        :class="[LINK, TEXTO_META]"
                         @click="abrirLead(run.lead_id)"
                       >
                         {{ rotuloCaso(t, run) }}
@@ -358,7 +389,7 @@ const COLUNAS = 7;
                         v-if="run.conversa_display_id"
                         type="button"
                         data-testid="execucoes-conversa"
-                        :class="LINK"
+                        :class="[LINK, TEXTO_META]"
                         @click="abrirNaCaixa(run.conversa_display_id)"
                       >
                         {{
@@ -451,7 +482,7 @@ const COLUNAS = 7;
           type="button"
           data-testid="execucoes-mais"
           class="mt-3"
-          :class="LINK"
+          :class="[LINK, TEXTO_META]"
           :disabled="carregandoMais"
           @click="carregarMais"
         >

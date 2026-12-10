@@ -13,7 +13,7 @@ import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import { useTrocaEtapa } from '../../composables/useTrocaEtapa';
-import { CARTAO, CAMPO, LINHA, MENU, ROTULO } from '../../helpers/ui';
+import { CARTAO, CAMPO, ITEM_MENU, MENU, ROTULO } from '../../helpers/ui';
 import MotivoPulaDocumentos from '../MotivoPulaDocumentos.vue';
 import LostReasonModal from './LostReasonModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
@@ -199,15 +199,14 @@ onKeyStroke('Escape', () => {
       <div
         v-show="openMenu === 'stage'"
         data-testid="bulk-stage-menu"
-        class="absolute bottom-full left-0 z-50 mb-2 w-56 max-h-64 overflow-y-auto"
+        class="absolute bottom-full left-0 mb-2 w-56 max-h-64 overflow-y-auto"
         :class="MENU"
       >
         <button
           v-for="stage in stages"
           :key="stage.id"
           data-testid="bulk-stage-option"
-          class="flex items-center gap-2 text-n-slate-12"
-          :class="LINHA"
+          :class="ITEM_MENU"
           @click="pickStage(stage)"
         >
           <span
@@ -231,18 +230,17 @@ onKeyStroke('Escape', () => {
         <div
           v-show="openMenu === papel.key"
           :data-testid="`bulk-${papel.key}-menu`"
-          class="absolute bottom-full left-0 z-50 mb-2 w-56 max-h-64 overflow-y-auto"
+          class="absolute bottom-full left-0 mb-2 w-56 max-h-64 overflow-y-auto"
           :class="MENU"
         >
           <button
             v-for="agent in agents"
             :key="agent.id"
             :data-testid="`bulk-${papel.key}-option`"
-            class="block truncate text-n-slate-12"
-            :class="LINHA"
+            :class="ITEM_MENU"
             @click="pickAgent(papel, agent)"
           >
-            {{ agent.name }}
+            <span class="truncate">{{ agent.name }}</span>
           </button>
         </div>
       </div>
@@ -259,7 +257,7 @@ onKeyStroke('Escape', () => {
       <div
         v-show="openMenu === 'task'"
         data-testid="bulk-task-menu"
-        class="absolute bottom-full left-0 z-50 mb-2 w-56 flex flex-col gap-1.5"
+        class="absolute bottom-full left-0 mb-2 w-56 flex flex-col gap-1.5 p-3"
         :class="MENU"
       >
         <label :class="ROTULO">

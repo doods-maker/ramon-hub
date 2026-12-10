@@ -46,7 +46,7 @@ const grupos = computed(() => {
   <div
     ref="raiz"
     :class="MENU"
-    class="absolute bottom-[60px] left-4 z-10 max-h-[calc(100%-120px)] w-[270px] overflow-y-auto"
+    class="absolute bottom-[60px] left-4 max-h-[calc(100%-120px)] w-[270px] overflow-y-auto"
     data-testid="fluxo-paleta"
   >
     <template v-for="grupo in grupos" :key="grupo.grupo">

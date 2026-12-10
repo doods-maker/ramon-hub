@@ -17,6 +17,7 @@ import {
   ABA_PAGINA_ALINHADA,
   ABA_PAGINA_ATIVA,
   ABA_PAGINA_INATIVA,
+  FILA_ABAS,
 } from '../helpers/ui';
 
 // lugar (7.1): faixa = a do topo (Dashboard); pagina = no cabeçalho da PaginaIntranet, abaixo do
@@ -62,7 +63,8 @@ const abasComEstado = computed(() =>
 
 const FILA = {
   faixa: 'h-11 gap-1 border-b border-n-weak bg-n-background px-4',
-  pagina: 'h-9 gap-5 border-b border-n-weak',
+  // a mesma fila das abas dentro da tela (uma peça só no kit, 7.4)
+  pagina: FILA_ABAS,
   // a borda é a do cabeçalho; o trilho da ativa (-mb-px) assenta nela
   linha: 'gap-5 self-stretch',
 };

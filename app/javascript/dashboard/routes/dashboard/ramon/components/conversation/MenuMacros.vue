@@ -17,7 +17,7 @@ import ConfirmModal from '../ConfirmModal.vue';
 import {
   BUSCA_MENU,
   CITACAO,
-  ITEM_POP_ALTO,
+  ITEM_MENU_ALTO,
   TEXTO_META,
   TEXTO_UI,
 } from '../../helpers/ui';
@@ -171,7 +171,7 @@ onMounted(() => {
         type="button"
         role="menuitem"
         data-testid="macro-linha"
-        :class="ITEM_POP_ALTO"
+        :class="ITEM_MENU_ALTO"
         @click="escolher(m)"
       >
         <Spinner

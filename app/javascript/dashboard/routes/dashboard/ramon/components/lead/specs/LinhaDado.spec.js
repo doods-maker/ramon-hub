@@ -91,7 +91,7 @@ describe('LinhaDado', () => {
     expect(linha(w).attributes('aria-expanded')).toBe('false');
   });
 
-  it('o popover usa a pele do MENU_FLUTUANTE ancorada à direita (não passa dos 340)', async () => {
+  it('o popover usa a pele do MENU ancorada à direita (não passa dos 340)', async () => {
     const w = montaComMenu();
     await linha(w).trigger('click');
     expect(w.find('[role="menu"]').classes()).toEqual(

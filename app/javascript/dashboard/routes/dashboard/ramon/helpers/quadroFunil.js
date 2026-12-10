@@ -1,5 +1,6 @@
 import { EMPTY_FILTERS, temFiltro } from 'dashboard/store/modules/leads';
 import { estadoSla, prescrevendo } from './cartaoLead';
+import { FOCO_ANEL } from './ui';
 
 // Esqueletos por coluna enquanto o quadro carrega (índice da coluna; fora = 1).
 export const ESQUELETOS_POR_COLUNA = [3, 2, 3, 2, 2, 2, 2, 1, 1];
@@ -92,3 +93,10 @@ export const periodoDoFiltro = ({
   if (ate) return { chave: 'PERIODO_ATE', params: { data: diaMes(ate) } };
   return { chave: 'PERIODO_QUALQUER', params: {} };
 };
+
+// Aba da faixa de quadros do Funil (P12): "Todos", os quadros e "Agrupar por". Peça só do Funil
+// (KanbanBoard e SavedViews): mora aqui, não no kit (7.4, GL-11 item 9).
+export const ABA_QUADRO = `h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium ${FOCO_ANEL}`;
+export const ABA_QUADRO_INATIVA =
+  'text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12';
+export const ABA_QUADRO_ATIVA = 'bg-n-alpha-2 font-semibold text-n-slate-12';

@@ -48,7 +48,8 @@
       "CUSTO": "Custo",
       "ERROS": "Erros",
       "VAZIO": "Nenhuma chamada no período.",
-      "SEM_NOME": "Assistente #{id}"
+      "SEM_NOME": "Assistente #{id}",
+      "AGRUPAR": "Agrupar por"
     },
     "ESCOLHA": {
       "TITULO": "Provedor e modelo por função",

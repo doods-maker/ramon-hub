@@ -121,6 +121,31 @@ describe('RegistroAcoes.vue', () => {
     });
   });
 
+  it('7.4: filtro ligado vira etiqueta removível; o ✕ tira só ele e busca de novo', async () => {
+    rota.query = {};
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="filtros-ativos"]').exists()).toBe(false);
+    await wrapper.find('[data-testid="registro-pessoa"]').setValue('1');
+    await wrapper.find('[data-testid="registro-tipo"]').setValue('lead');
+    vi.advanceTimersByTime(300);
+    await flushPromises();
+    const pessoa = wrapper.find('[data-testid="filtro-ativo-user_id"]');
+    expect(pessoa.text()).toContain('RAMON.REGISTRO.QUEM:');
+    expect(pessoa.text()).toContain('Ana Gestora');
+    await wrapper
+      .find('[data-testid="filtro-ativo-tirar-user_id"]')
+      .trigger('click');
+    vi.advanceTimersByTime(300);
+    await flushPromises();
+    expect(RamonRegistroAcoesAPI.listar).toHaveBeenLastCalledWith({
+      tipo: 'lead',
+      page: 1,
+    });
+    expect(wrapper.find('[data-testid="filtro-ativo-user_id"]').exists()).toBe(
+      false
+    );
+  });
+
   it('pagina pra frente quando há mais que uma página', async () => {
     const wrapper = await mountPage({ total: 120 });
     expect(wrapper.find('[data-testid="registro-paginacao"]').text()).toContain(

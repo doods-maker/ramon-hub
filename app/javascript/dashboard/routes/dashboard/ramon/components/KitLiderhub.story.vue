@@ -9,6 +9,8 @@ import {
   ANEL,
   CARTAO,
   CHIP,
+  CHIP_NEUTRO,
+  CHIP_TAG as ETIQUETA,
   ICONE_DADO,
   LINHA_DADO,
   RAIO_BOLHA,
@@ -34,11 +36,6 @@ const classes = (...partes) => partes.filter(Boolean).join(' ');
 const TITULO_BLOCO = 'text-sm font-semibold mt-8 mb-3';
 const VITRINE =
   'flex flex-wrap items-center gap-3 rounded-xl border border-n-weak bg-n-surface-2 p-4';
-// CHIP_ETAPA nasce no P04; até lá a classe fica escrita aqui (D5: chip neutro com bolinha).
-const CHIP_NEUTRO =
-  'inline-flex h-5 items-center gap-[5px] rounded-md bg-n-sunken px-1.5 text-xs font-medium text-n-slate-11';
-const ETIQUETA =
-  'ramon-stage-pill inline-flex h-5 items-center gap-[5px] rounded-md px-1.5 text-xs font-medium';
 const BOLINHA = 'ramon-stage-dot size-1.5 shrink-0 rounded-full';
 
 const ETAPAS = [

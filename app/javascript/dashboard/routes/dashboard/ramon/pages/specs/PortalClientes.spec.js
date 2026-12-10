@@ -238,3 +238,30 @@ it('CL-19: o e-mail do convite tem rótulo visível acima do campo', async () =>
   expect(rotulo.text()).toContain('RAMON.PORTAL_CLIENTES.EMAIL');
   expect(rotulo.find('input[type="email"]').exists()).toBe(true);
 });
+
+describe('Painel do cliente: filtro rápido segmentado (CL-18, 7.4)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('um por vez, com "Todos", e o ligado tem aria-pressed', async () => {
+    const w = await montar([
+      CLIENTE,
+      { ...CLIENTE, id: 2, suspenso_em: '2026-11-02' },
+    ]);
+    const grupo = w.find('[data-testid="portal-filtros-rapidos"]');
+    expect(grupo.attributes('role')).toBe('group');
+    expect(grupo.attributes('aria-label')).toBe(
+      'RAMON.PORTAL_CLIENTES.FILTERS.GRUPO'
+    );
+    const ligado = chave =>
+      w
+        .find(`[data-testid="portal-filtro-${chave}"]`)
+        .attributes('aria-pressed');
+    expect(ligado('todos')).toBe('true');
+    expect(ligado('suspensos')).toBe('false');
+    await w.find('[data-testid="portal-filtro-suspensos"]').trigger('click');
+    expect(ligado('suspensos')).toBe('true');
+    expect(ligado('todos')).toBe('false');
+    await w.find('[data-testid="portal-filtro-todos"]').trigger('click');
+    expect(ligado('todos')).toBe('true');
+  });
+});

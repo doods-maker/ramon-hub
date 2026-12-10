@@ -21,8 +21,8 @@ import {
 import { navegarMenu } from 'dashboard/routes/dashboard/ramon/helpers/navegarMenu';
 import {
   ICONE_CABECALHO,
-  MENU_FLUTUANTE,
-  ITEM_POP,
+  MENU,
+  ITEM_MENU,
   DIVISOR_MENU,
   TEXTO_UI,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -215,7 +215,7 @@ onUnmounted(() => {
       role="menu"
       data-testid="mais-menu"
       class="absolute right-0 top-full mt-1.5"
-      :class="[MENU_FLUTUANTE, vista === 'macros' ? 'w-[296px]' : 'w-[224px]']"
+      :class="[MENU, vista === 'macros' ? 'w-[296px]' : 'w-[224px]']"
     >
       <MenuMacros
         v-if="vista === 'macros'"
@@ -228,7 +228,7 @@ onUnmounted(() => {
           type="button"
           role="menuitem"
           data-testid="mais-resolver"
-          :class="ITEM_POP"
+          :class="ITEM_MENU"
           @click="emitir(itemPrincipal.evento)"
         >
           <span
@@ -254,7 +254,7 @@ onUnmounted(() => {
           type="button"
           role="menuitem"
           data-testid="mais-macros"
-          :class="ITEM_POP"
+          :class="ITEM_MENU"
           @click="vista = 'macros'"
         >
           <span class="i-lucide-zap size-4 shrink-0 text-n-slate-10" />
@@ -282,7 +282,7 @@ onUnmounted(() => {
           type="button"
           role="menuitem"
           :data-testid="`mais-${item.action}`"
-          :class="ITEM_POP"
+          :class="ITEM_MENU"
           @click="handleActionClick(item)"
         >
           <span :class="item.icon" class="size-4 shrink-0 text-n-slate-10" />

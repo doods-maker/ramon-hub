@@ -124,10 +124,10 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 - [ ] Vermelho de botão com contraste de 4,5:1 nos dois temas.
 
 ### Uma peça por função
-- [ ] Antes de criar chip, menu, item de menu, aba, rótulo, link ou esqueleto, usar a peça do kit (`ui.js`). Peça nova só se nenhuma serve, e aí ela entra no kit, não fica local.
-- [ ] 2 a 5 modos excludentes = seletor segmentado do kit, com `aria-pressed` dizendo qual está ligado.
+- [ ] Antes de criar chip, menu, item de menu, aba, rótulo, link ou esqueleto, usar a peça do kit (`ui.js`). Peça nova só se nenhuma serve, e aí ela entra no kit, não fica local. Uma de cada (7.4): chip `CHIP` (pílula) ou `CHIP_NEUTRO`/`CHIP_TAG` (20 px); menu `MENU` com `ITEM_MENU`/`ITEM_PERIGO`/`ITEM_MENU_ALTO`; rótulo `ROTULO`; aba `ABA_PAGINA_ALINHADA` numa `FILA_ABAS` (no cabeçalho, `AbasIntranet`); botão secundário `BOTAO_CABECALHO` (32) ou `BOTAO_SEC_28`; link `LINK` (`LINK_AVISO` só dentro de aviso); esqueleto `ESQUELETO`; filtro ligado `FiltrosAtivos` (pele `ETIQUETA_FILTRO`). O spec `kitEnxuto.spec.js` barra a volta das peças apagadas e das cópias locais.
+- [ ] 2 a 5 modos excludentes = seletor segmentado do kit (`components/Segmentado.vue`: `role="group"` com nome e `aria-pressed` dizendo qual está ligado). Aba é para trocar de conteúdo; segmentado, para ver a mesma coisa de outro jeito (período, visão, grupo, status).
 - [ ] Filtro ligado aparece como etiqueta removível.
-- [ ] Item selecionado (cartão, linha) muda de cara: fundo + anel.
+- [ ] Item selecionado (cartão, linha) muda de cara: fundo + anel (`SELECIONADO`: o anel mora num `::before`, então aparece junto com o anel de foco e pinta também em `<tr>`). Item de menu indisponível segue focável (`aria-disabled`) e diz o motivo no próprio item, não só no `title`.
 
 ### Densidade e hierarquia
 - [ ] Muitos itens do mesmo formato = tabela densa com linha que expande, não pilha de cartões idênticos.

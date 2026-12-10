@@ -10,6 +10,7 @@ import PortalClientesAPI from 'dashboard/api/portalClientes';
 import RamonCalculosAPI from 'dashboard/api/ramonCalculos';
 import LeadsAPI from 'dashboard/api/leads';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import Segmentado from '../components/Segmentado.vue';
 import PortalClienteDetalhe from '../components/portal/PortalClienteDetalhe.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
@@ -25,7 +26,7 @@ import {
   ICONE_CABECALHO,
   ITEM_MENU,
   ITEM_PERIGO,
-  MENU_FLUTUANTE,
+  MENU,
   RECARREGANDO,
   SECAO,
   TITULO,
@@ -344,9 +345,16 @@ const visiveis = computed(() =>
 );
 const contagem = chave =>
   filtrarClientes(clientes.value, { filtro: chave }).length;
-const alternarFiltro = chave => {
-  filtro.value = filtro.value === chave ? null : chave;
-};
+// "Todos" + um filtro por vez; clicar de novo no ligado volta para Todos.
+const opcoesDeFiltro = computed(() =>
+  [null, ...Object.keys(FILTROS)].map(chave => ({
+    valor: chave,
+    rotulo: t(
+      `RAMON.PORTAL_CLIENTES.FILTERS.${(chave || 'todos').toUpperCase()}`
+    ),
+    testid: `portal-filtro-${chave || 'todos'}`,
+  }))
+);
 
 // Deep link …/ramon/portal?cliente=<id> (painel do lead): já abre o cliente.
 onMounted(async () => {
@@ -601,22 +609,24 @@ onMounted(async () => {
           :aria-label="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
           :placeholder="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
         />
-        <button
-          v-for="chave in Object.keys(FILTROS)"
-          :key="chave"
-          type="button"
-          class="transition-none"
-          :class="[
-            CHIP,
-            filtro === chave
-              ? `${TOM.blue} ring-1 ring-n-blue-9/40`
-              : TOM.slate,
-          ]"
-          @click="alternarFiltro(chave)"
+        <!-- Seletor segmentado (7.4): "Todos" + um filtro por vez, o ligado com aria-pressed -->
+        <Segmentado
+          :model-value="filtro"
+          data-testid="portal-filtros-rapidos"
+          class="max-w-full overflow-x-auto overflow-y-hidden"
+          :rotulo="t('RAMON.PORTAL_CLIENTES.FILTERS.GRUPO')"
+          :opcoes="opcoesDeFiltro"
+          @update:model-value="
+            chave => (filtro = filtro === chave ? null : chave)
+          "
         >
-          {{ t(`RAMON.PORTAL_CLIENTES.FILTERS.${chave.toUpperCase()}`) }}
-          <span class="font-mono">{{ contagem(chave) }}</span>
-        </button>
+          <template #default="{ opcao }">
+            {{ opcao.rotulo }}
+            <span class="font-mono text-xs tabular-nums text-n-slate-11">{{
+              opcao.valor ? contagem(opcao.valor) : clientes.length
+            }}</span>
+          </template>
+        </Segmentado>
       </div>
       <p
         v-if="!visiveis.length"
@@ -743,7 +753,7 @@ onMounted(async () => {
                     t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
                   "
                   class="absolute right-0 top-full mt-1 w-56"
-                  :class="MENU_FLUTUANTE"
+                  :class="MENU"
                 >
                   <button
                     v-if="gereAcessoAtivo(c)"

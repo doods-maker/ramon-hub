@@ -36,19 +36,12 @@ export const ARQUIVO = `${CAMPO} h-auto py-1.5 text-xs file:me-2 file:rounded-md
 // Campo largo dos campos rotulados do Resumo (Etapa, Valor, Caso...): a
 // mesma pele do CAMPO, mais alto.
 export const CAMPO_GRANDE = `${CAMPO} !h-10`;
-export const SELECT_GRANDE = `${CAMPO_GRANDE} py-0 pr-8`;
-export const ROTULO = 'flex flex-col gap-1 text-xs text-n-slate-10';
+// Rótulo de campo (um só, 7.4): 12/500 em slate-11, 6 acima do controle. Nunca a cor do
+// placeholder (slate-10): o rótulo é o nome do campo, o placeholder é só exemplo.
+export const ROTULO =
+  'flex flex-col gap-1.5 text-xs font-medium text-n-slate-11';
 
-// Abas sublinhadas (abas internas do simulador).
-// border-solid: o _base.scss zera a borda de todo <button> (border-none) —
-// sem ele o sublinhado da aba ativa some.
-export const ABA =
-  'flex items-center gap-1.5 whitespace-nowrap border-b-2 border-solid px-3 py-2 text-[12.5px]';
-export const ABA_ATIVA = 'border-n-blue-9 font-semibold text-n-blue-11';
-export const ABA_INATIVA =
-  'border-transparent text-n-slate-10 hover:text-n-slate-12';
-
-// Abas da página da Intranet (AbasIntranet): sublinhado slate-12. 7.1 (Padrões Astryx): a ativa
+// Aba (uma só, 7.4): a da página da Intranet, em toda tela, sublinhado slate-12. 7.1 (Padrões Astryx): a ativa
 // se marca por cor e trilho, sem mudar o peso (o 500 fica na base), e a aba não alarga ao clicar.
 // ABA_PAGINA (base) fica mais abaixo, depois do FOCO_ANEL.
 export const ABA_PAGINA_ATIVA = 'border-n-slate-12 text-n-slate-12';
@@ -98,10 +91,6 @@ export const BOTAO_COMPACTO = '!gap-1 !px-1.5';
 // botão, então serve no primário e no secundário.
 export const ATALHO =
   'rounded border border-current px-1 font-mono text-[10px] leading-4 opacity-60';
-
-// Menu suspenso (dropdown sobre o conteúdo): mesma pele em todos.
-export const MENU =
-  'rounded-xl border border-n-weak bg-n-solid-2 p-1.5 shadow-lg';
 
 // Janela (modal): casca única. JANELA é a caixa, largura-base w-80 (form
 // maior: !w-96). Janela nova = componente `components/Janela.vue` (<dialog>
@@ -170,16 +159,26 @@ export const RASTRO_CARTAO = 'mt-4 mb-1';
 export const FADE_ENTRADA =
   'motion-safe:animate-[ramon-fade_var(--ramon-dur-xs)_var(--ramon-ease-out)]';
 
-// Anel de seleção/foco (item ativo de lista, cartão selecionado).
+// Anel de foco do item ativo (cartão do j/k, busca da lista). O azul e o halo vêm do token
+// --ramon-foco (azul 9 no claro, azul 11 no escuro), não de rgba escrito à mão.
 export const ANEL =
-  'ring-[1.5px] ring-n-brand shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:ring-n-blue-11 dark:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
+  'ring-[1.5px] ring-[rgb(var(--ramon-foco))] shadow-[0_0_0_4px_rgb(var(--ramon-foco)/0.18)] dark:shadow-[0_0_0_4px_rgb(var(--ramon-foco)/0.25)]';
 // O mesmo anel (mesmos valores) quando o foco está DENTRO do campo (busca da lista). Escrito por extenso:
 // o Tailwind só gera classe que aparece literal no código.
 export const ANEL_DENTRO =
-  'focus-within:ring-[1.5px] focus-within:ring-n-brand focus-within:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-within:ring-n-blue-11 dark:focus-within:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
+  'focus-within:ring-[1.5px] focus-within:ring-[rgb(var(--ramon-foco))] focus-within:shadow-[0_0_0_4px_rgb(var(--ramon-foco)/0.18)] dark:focus-within:shadow-[0_0_0_4px_rgb(var(--ramon-foco)/0.25)]';
+// Item selecionado (cartão do lote no Funil, linha da Lista), 7.4: fundo azul translúcido + anel
+// de 2 px por dentro, a 50%. O anel mora num ::before (relative + inset-0): não briga com o outline
+// do foco (FOCO_ANEL, foco da linha), nem com a sombra/filete/ANEL do cartão, e pinta em <tr>.
+// O fundo vai NO LUGAR do fundo de repouso; na linha, sem o hover cinza por cima.
+export const SELECIONADO =
+  "relative bg-n-blue-9/[0.08] dark:bg-n-blue-9/[0.16] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:shadow-[inset_0_0_0_2px_rgb(var(--ramon-foco)/0.5)] before:content-['']";
 
 // Link no meio do texto: cor e sublinhado (regra "Link com cor e sublinhado") + anel de foco. Depois de FOCO_ANEL.
 export const LINK = `rounded-sm text-n-blue-11 underline underline-offset-2 ${FOCO_ANEL}`;
+// Link de ação dentro de aviso ("Tentar de novo"): sublinha só no hover, como o mockup (exceção
+// registrada em docs/regras-de-design.md). p-0: o _base.scss dá padding a todo <button>.
+export const LINK_AVISO = `rounded-sm p-0 font-medium text-n-blue-11 hover:underline ${FOCO_ANEL}`;
 // Cartão que é link (Padrões Astryx, "Números": o cartão leva à tela): CARTAO + hover + anel de foco. Depois de FOCO_ANEL.
 export const CARTAO_LINK = `${CARTAO} flex h-full items-start gap-3 text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-1 ${FOCO_ANEL}`;
 
@@ -187,8 +186,15 @@ export const CARTAO_LINK = `${CARTAO} flex h-full items-start gap-3 text-n-slate
 // desenho: ABA_PAGINA na faixa do topo (recuo de 10); ABA_PAGINA_ALINHADA sem recuo, numa fila
 // com gap-5, para o texto da 1ª aba cair na linha do título (PaginaIntranet, Meus × Sistema das
 // Automações, Execuções). Somar ABA_PAGINA_ATIVA ou ABA_PAGINA_INATIVA.
-export const ABA_PAGINA_ALINHADA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid text-[13px] font-medium leading-5 ${FOCO_ANEL_DENTRO}`;
+export const ABA_PAGINA_ALINHADA = `-mb-px flex min-h-9 items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid text-[13px] font-medium leading-5 ${FOCO_ANEL_DENTRO}`;
 export const ABA_PAGINA = `${ABA_PAGINA_ALINHADA} px-2.5`;
+// Fila de abas dentro da tela (Meus × Sistema, Execuções, simulador, Skills, Playbooks): a
+// ABA_PAGINA_ALINHADA (36 de altura mínima) com o trilho embaixo, o mesmo desenho das abas do
+// cabeçalho da página. Uma aba só no hub (7.4); 2 a 5 modos da mesma lista = SEGMENTADO.
+// overflow-y-hidden: só overflow-x-auto deixa o y em auto, e 1 px a mais de altura punha uma barra
+// vertical ao lado da última aba (hotfix do #458). AbasIntranet usa esta fila no cabeçalho da página.
+export const FILA_ABAS =
+  'flex shrink-0 items-stretch gap-5 overflow-x-auto overflow-y-hidden border-b border-n-weak';
 
 // Barra de ícones do painel do lead (48): aba 32, ativa rebaixada, "fora" apagada
 // no lugar (aria-disabled, sem hover). Depois de FOCO_ANEL (template string).
@@ -199,7 +205,7 @@ export const NAV_ICONE_FORA = 'cursor-default text-n-slate-10 opacity-40';
 
 // Menu lateral (Conversas e Intranet): item, ícone, título de grupo, contador.
 // Vêm DEPOIS de FOCO_ANEL (template string avalia na carga do módulo).
-export const CONTADOR_MENU =
+const CONTADOR_MENU =
   'font-mono text-xs font-medium leading-4 tabular-nums text-n-slate-10';
 export const ITEM_LATERAL = `group flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-[13px] font-medium leading-5 ${FOCO_ANEL}`;
 export const ITEM_LATERAL_INATIVO = 'text-n-slate-11 hover:bg-n-hover';
@@ -241,10 +247,21 @@ export const CHIP_20 =
 export const CHIP_NEUTRO = `${CHIP_20} bg-n-sunken text-n-slate-11`;
 // Etiqueta com a cor do banco (--stage em style) + bolinha .ramon-stage-dot: o .tag do mockup (painel do lead).
 export const CHIP_TAG = `ramon-stage-pill ${CHIP_20}`;
-// Item de menu ⋯ (nó do quadro e lista de fluxos); ITEM_PERIGO = o "Excluir".
-const ITEM_BASE = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} hover:bg-n-hover ${FOCO_ANEL_DENTRO}`;
+// Filtro ligado como etiqueta removível ("Quem: Ana ✕"): Funil (FilterChips) e listas com filtro em
+// select (FiltrosAtivos).
+export const ETIQUETA_FILTRO = `${CHIP_NEUTRO} !gap-1 !ps-1.5 !pe-0.5`;
+// Item de menu (um só, 7.4), em todo menu suspenso e "⋯"; ITEM_PERIGO = o "Excluir". Canto 8
+// (o menu é 12 com p-1). Indisponível (disabled ou aria-disabled, que segue focável para o
+// teclado ler o motivo): cinza da escala, sem hover.
+const ITEM_COMUM = `flex w-full gap-2 rounded-lg px-2 text-left ${TEXTO_UI} hover:bg-n-hover disabled:cursor-not-allowed disabled:text-n-slate-10 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed aria-disabled:text-n-slate-10 aria-disabled:hover:bg-transparent ${FOCO_ANEL_DENTRO}`;
+// min-h + py: o nome longo quebra a linha em vez de ser cortado (Testar com caso).
+const ITEM_BASE = `${ITEM_COMUM} min-h-8 items-center py-1.5`;
 export const ITEM_MENU = `${ITEM_BASE} text-n-slate-12`;
 export const ITEM_PERIGO = `${ITEM_BASE} text-[rgb(var(--ramon-perigo-texto))]`;
+// O mesmo item em duas linhas (título + explicação): menu da IA, macros, item com o motivo de estar indisponível.
+export const ITEM_MENU_ALTO = `${ITEM_COMUM} min-h-11 items-start py-1.5 text-n-slate-12`;
+// Linha alta do menu da IA sem as 3 opções (Assumir, Devolver, Perfil): centrada.
+export const ITEM_MENU_ALTO_CENTRO = `${ITEM_COMUM} min-h-11 items-center py-1.5 text-n-slate-12`;
 // Botão só de ícone de 28 numa linha de tabela (subir, descer, renomear, ⋯); quem usa põe aria-label e title.
 export const BOTAO_ICONE = `grid size-7 place-items-center rounded-md text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12 disabled:cursor-not-allowed disabled:opacity-50 ${FOCO_ANEL}`;
 // "+" redondo do quadro de automações (no meio do conector e no fim do passo).
@@ -254,9 +271,6 @@ export const ERRO_CAMPO = '!outline-[rgb(var(--ramon-perigo-texto))]';
 // Texto que diz o que corrigir num campo com erro (vai junto da borda ERRO_CAMPO: erro nunca só pela cor).
 export const TEXTO_ERRO =
   'm-0 text-xs leading-4 text-[rgb(var(--ramon-perigo-texto))]';
-// Rótulo de formulário do painel lateral: 12/500, 6 acima do controle.
-export const ROTULO_CAMPO =
-  'flex flex-col gap-1.5 text-xs font-medium text-n-slate-11';
 // Ajuda sob o campo.
 export const AJUDA_CAMPO = 'text-xs font-normal leading-4 text-n-slate-10';
 // Nó com erro selecionado: o erro vence o azul.
@@ -284,9 +298,7 @@ export const VALOR_DADO_ALTO = `${VALOR_BASE} flex-wrap gap-y-1 whitespace-norma
 export const CONTROLE_NU =
   'reset-base min-w-0 flex-1 appearance-none truncate border-0 bg-transparent bg-none p-0 !m-0 !h-auto text-inherit [font-size:inherit] !outline-none';
 
-// Cabeçalho do painel do lead: botão secundário de 28 (.btn-sec do mockup) e
-// controle de 40 de ETAPA/VALOR (D4). Sobrescrito do controle = TITULO + mb-1.5.
-export const BOTAO_SEC_28 = `inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-solid border-n-weak bg-n-surface-1 px-2.5 text-xs font-medium text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-black2 disabled:opacity-50 ${FOCO_ANEL}`;
+// Controle de 40 de ETAPA/VALOR do painel do lead (D4). Sobrescrito do controle = TITULO + mb-1.5.
 export const CONTROLE_40 = `flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-solid border-n-weak bg-n-alpha-black2 px-2.5 text-left text-[13px] font-medium text-n-slate-12 hover:border-n-strong ${FOCO_ANEL_DENTRO}`;
 
 // Avatar da IA: forma e cor do quadrado; tamanho e robô (i-lucide-bot) por
@@ -294,10 +306,6 @@ export const CONTROLE_40 = `flex h-10 w-full min-w-0 items-center gap-2 rounded-
 export const AVATAR_IA =
   'rounded-[25%] bg-n-ia text-[rgb(var(--ramon-ia-robo))]';
 
-// P04 (lista de conversas); o P01 deixou para o pacote de tela.
-// Chip neutro: caixa, etapa (com bolinha) e assunto do escritório.
-export const CHIP_ETAPA =
-  'inline-flex h-5 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-md bg-n-sunken px-1.5 text-xs font-medium text-n-slate-11';
 // Selo de não lidas (D12): verde translúcido do WhatsApp.
 export const SELO_NAO_LIDA = `${TOM.verde} inline-grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-[5px] font-mono text-[11px] font-semibold leading-none tabular-nums`;
 
@@ -309,6 +317,7 @@ export const SEGMENTADO_BOTAO =
   'inline-flex items-center rounded-md text-[13px] leading-5 font-medium text-n-slate-11 hover:text-n-slate-12';
 export const SEGMENTADO_ATIVO =
   'bg-n-surface-1 dark:bg-n-alpha-2 font-semibold text-n-slate-12';
+// Seletor segmentado novo = componente `components/Segmentado.vue` (role="group" + aria-pressed).
 // Caixa de resposta (6.1.7, P07). Ghost 28 com NextButton ghost slate sm;
 // botão de 28 com NextButton blue sm; ação com rótulo (ícone no slot #icon).
 export const CAIXA_ICONE =
@@ -325,8 +334,10 @@ export const POP_MENCAO = `w-[272px] rounded-xl bg-n-solid-2 p-1 ${SOMBRA_POP}`;
 // P05 (cabeçalho da conversa): botões, menus e itens de popover. Valores do
 // mockup (.btn-sec, .btn-div, .pop, .pop-item). Hover = n-hover (A1); foco por
 // teclado = FOCO_ANEL (A2). border-solid: o _base.scss zera a borda do <button>.
-const BOTAO_CABECALHO_BASE = `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-solid border-n-weak bg-n-surface-1 font-medium text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-black2 ${TEXTO_UI} ${FOCO_ANEL}`;
+const BOTAO_CABECALHO_BASE = `inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-solid border-n-weak bg-n-surface-1 font-medium text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-black2 disabled:cursor-not-allowed disabled:opacity-50 ${TEXTO_UI} ${FOCO_ANEL}`;
 export const BOTAO_CABECALHO = `${BOTAO_CABECALHO_BASE} px-3`;
+// Botão secundário pequeno (um só, 7.4): a mesma pele, em 28 (cabeçalho do painel do lead).
+export const BOTAO_SEC_28 = `${BOTAO_CABECALHO} !h-7`;
 // Chip da IA (base.css .h-ia): 8 de lado; só ícone + bolinha = 44 (7 de lado).
 export const BOTAO_CABECALHO_COMPACTO = `${BOTAO_CABECALHO_BASE} px-2`;
 export const BOTAO_CABECALHO_COMPACTO_ICONE = `${BOTAO_CABECALHO_BASE} px-[7px]`;
@@ -342,12 +353,9 @@ export const ABERTO_SECUNDARIO = 'border-n-strong bg-n-alpha-black2';
 export const ABERTO_DIVIDIDO = 'border-n-strong';
 export const ABERTO_SEGMENTO = 'bg-n-hover';
 
-export const MENU_FLUTUANTE = `z-50 rounded-xl bg-n-solid-2 p-1 ${SOMBRA_POP}`;
-const ITEM_POP_BASE = `flex w-full gap-2 rounded-md px-2 text-left ${TEXTO_UI} text-n-slate-12 hover:bg-n-hover ${FOCO_ANEL_DENTRO}`;
-export const ITEM_POP = `${ITEM_POP_BASE} h-8 items-center`;
-export const ITEM_POP_ALTO = `${ITEM_POP_BASE} min-h-11 items-start py-1.5`;
-// Linha alta do menu da IA sem as 3 opções (Assumir, Devolver, Perfil): centrada.
-export const ITEM_POP_ALTO_CENTRO = `${ITEM_POP_BASE} min-h-11 items-center py-1.5`;
+// Menu suspenso (um só, 7.4: o do LiderHub), em todo dropdown e "⋯": sem borda, SOMBRA_POP (no escuro
+// ela traz o fio claro), z-50. Itens = ITEM_MENU / ITEM_PERIGO / ITEM_MENU_ALTO.
+export const MENU = `z-50 rounded-xl bg-n-solid-2 p-1 ${SOMBRA_POP}`;
 export const DIVISOR_MENU = '-mx-1 my-1 h-px bg-n-weak';
 export const TITULO_MENU = `px-2 pb-1 pt-2 ${TITULO}`;
 // Campo de busca do menu (o <input>; a lupa de 16 fica absoluta ao lado, a 11).
@@ -371,22 +379,6 @@ export const FILETE_CELULA = {
   perigo: 'shadow-[inset_3px_0_0_rgb(var(--ramon-perigo-texto))]',
   alerta: 'shadow-[inset_3px_0_0_rgb(var(--ramon-atencao-texto))]',
 };
-
-// Barra de ações do cartão do Funil (AcoesDoCartao): à vista no hover, no foco
-// por teclado dentro do cartão (has-[:focus-visible]) e no da própria raiz
-// (focus-visible: a raiz tem tabindex). O checkbox de lote segue a mesma regra.
-// Classes literais: o Tailwind só gera o que aparece escrito.
-export const BARRA_NO_HOVER =
-  'hidden group-hover:flex group-has-[:focus-visible]:flex group-focus-visible:flex';
-export const CHECKBOX_NO_HOVER =
-  'hidden group-hover:grid group-has-[:focus-visible]:grid group-focus-visible:grid';
-// Folga do nome e da tese para não passarem embaixo da barra: a barra tem
-// 4 × 28 + 2 de p-px + 2 de borda = 116, a 8 da borda (end-2) = 124; a coluna
-// já para a 42 da borda (padding 12 + botão de conversa 24 − 4 do -me-1 + gap 10).
-// 124 − 42 = 82, arredondado para 84 (2 px de ar).
-export const FOLGA_BARRA = 'pe-[84px]';
-export const FOLGA_BARRA_NO_HOVER =
-  'group-hover:pe-[84px] group-has-[:focus-visible]:pe-[84px] group-focus-visible:pe-[84px]';
 
 // Arrasto do cartão (D19): clone girado pelo CSS (.ramon-drag-lift), vaga invisível
 // na origem, reflow de 340 ms. fallbackOnBody: sem ele o clone nasce dentro da
@@ -417,12 +409,6 @@ export const opcoesDeArrasto = reduzido => ({
 
 export const movimentoReduzido = () =>
   !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-// Aba da faixa de quadros do Funil (P12): "Todos", os quadros e "Agrupar por".
-export const ABA_QUADRO = `h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium ${FOCO_ANEL}`;
-export const ABA_QUADRO_INATIVA =
-  'text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12';
-export const ABA_QUADRO_ATIVA = 'bg-n-alpha-2 font-semibold text-n-slate-12';
 
 // Barra de esqueleto (carregando): a altura vai por uso. Mesmo nome e valor do
 // ESQUELETO do P09 (conflito de linha idêntica); pulso 1 -> .55 em 1,4 s.

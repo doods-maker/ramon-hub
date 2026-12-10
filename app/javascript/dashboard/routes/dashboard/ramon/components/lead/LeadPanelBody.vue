@@ -64,7 +64,9 @@ import {
   NAV_ICONE_FORA,
   CHIP,
   TOM,
-  LINHA,
+  ITEM_MENU,
+  ITEM_PERIGO,
+  ROTULO,
   MENU,
   SOBRESCRITO,
   SOMBRA_XS,
@@ -929,15 +931,14 @@ const discard = async () => {
                   />
                   <div
                     v-if="menuAberto"
-                    class="absolute right-0 top-full z-20 mt-1 w-44 text-left"
+                    class="absolute right-0 top-full mt-1 w-44 text-left"
                     :class="MENU"
                   >
                     <button
                       v-if="podeDescartar"
                       type="button"
                       data-testid="lead-discard"
-                      class="flex items-center gap-2 text-n-ruby-11"
-                      :class="LINHA"
+                      :class="ITEM_PERIGO"
                       @click="pedirDescarte"
                     >
                       <span
@@ -950,8 +951,7 @@ const discard = async () => {
                       v-if="podeRodarFluxo"
                       type="button"
                       data-testid="lead-rodar-fluxo"
-                      class="flex items-center gap-2"
-                      :class="LINHA"
+                      :class="ITEM_MENU"
                       @click="abrirRodarFluxo"
                     >
                       <span
@@ -1279,7 +1279,7 @@ const discard = async () => {
               class="flex flex-col gap-2"
               :class="CARTAO"
             >
-              <label class="text-xs text-n-slate-10">{{
+              <label :class="ROTULO">{{
                 $t('RAMON.FUNIL.WON.VALUE_LABEL')
               }}</label>
               <input

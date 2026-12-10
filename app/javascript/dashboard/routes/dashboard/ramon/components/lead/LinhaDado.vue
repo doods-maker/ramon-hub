@@ -6,7 +6,7 @@ import {
   ICONE_DADO,
   LINHA_DADO,
   LINHA_DADO_ALTA,
-  MENU_FLUTUANTE,
+  MENU,
   ROTULO_DADO,
   VALOR_DADO,
   VALOR_DADO_ALTO,
@@ -114,7 +114,7 @@ onClickOutside(envoltorio, () => {
       <div
         v-if="comMenu && aberto"
         role="menu"
-        :class="MENU_FLUTUANTE"
+        :class="MENU"
         class="absolute right-1 top-full mt-1 w-[248px]"
       >
         <slot name="menu" :fechar="fechar" />

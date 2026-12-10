@@ -5,7 +5,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   CAMPO,
-  ROTULO_CAMPO,
+  ROTULO,
   SELECT,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
@@ -47,7 +47,7 @@ const marcaDia = (d, ligado) =>
 
 <template>
   <div class="flex flex-col gap-3">
-    <label :class="ROTULO_CAMPO">
+    <label :class="ROTULO">
       {{ t(`${K}.CONTA_QUANDO`) }}
       <select
         data-testid="conta-modo"
@@ -59,7 +59,7 @@ const marcaDia = (d, ligado) =>
         <option value="intervalo">{{ t(`${K}.CONTA_INTERVALO`) }}</option>
       </select>
     </label>
-    <label v-if="modo === 'dia'" :class="ROTULO_CAMPO">
+    <label v-if="modo === 'dia'" :class="ROTULO">
       {{ t(`${K}.HORA`) }}
       <input
         data-testid="conta-hora"
@@ -69,7 +69,7 @@ const marcaDia = (d, ligado) =>
         @input="muda('hora', $event.target.value)"
       />
     </label>
-    <label v-else :class="ROTULO_CAMPO">
+    <label v-else :class="ROTULO">
       {{ t(`${K}.CONTA_MINUTOS`) }}
       <input
         data-testid="conta-minutos"
@@ -81,7 +81,7 @@ const marcaDia = (d, ligado) =>
         @change="muda('a_cada_minutos', Number($event.target.value) || 1)"
       />
     </label>
-    <span :class="ROTULO_CAMPO">{{ t(`${K}.CONTA_DIAS`) }}</span>
+    <span :class="ROTULO">{{ t(`${K}.CONTA_DIAS`) }}</span>
     <div class="flex flex-wrap gap-3 text-[13px] text-n-slate-12">
       <label v-for="d in DIAS" :key="d" class="flex items-center gap-1">
         <input

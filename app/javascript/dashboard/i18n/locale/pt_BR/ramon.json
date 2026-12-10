@@ -405,7 +405,9 @@
         "ABRIR_CONVERSA": "Abrir conversa",
         "ENTRAR_MEET": "Entrar no Meet",
         "ABRIR_GOOGLE": "Abrir no Google Agenda"
-      }
+      },
+      "GRUPO_VISAO": "Visão da agenda",
+      "GRUPO_TIPO": "Tipo"
     },
     "AUDIO": {
       "TRANSCRIBED": "transcrito na hora"
@@ -1440,7 +1442,9 @@
         "NUNCA_ENTROU": "Nunca entrou",
         "SEM_ACESSO": "Sem acesso há 30+ dias",
         "SUSPENSOS": "Suspensos",
-        "DOC_PENDENTE": "Com documento pendente"
+        "DOC_PENDENTE": "Com documento pendente",
+        "TODOS": "Todos",
+        "GRUPO": "Filtro rápido"
       },
       "OPEN_PORTAL_CLIENT": "Painel do cliente",
       "SIGNATURE_STATUS": {
@@ -3049,7 +3053,8 @@
       "PAGINACAO": "página {pagina} de {paginas}",
       "ANTERIOR": "Anterior",
       "PROXIMA": "Próxima",
-      "JA_ENVIADO": "Já enviado. Recarregue a página para aplicar de novo."
+      "JA_ENVIADO": "Já enviado. Recarregue a página para aplicar de novo.",
+      "GRUPO_ROTULO": "Grupo da conferência"
     },
     "REGISTRO": {
       "TITLE": "Registro de ações",
@@ -3331,7 +3336,8 @@
       "FILTRO": {
         "conferencia": "Em conferência",
         "rascunho": "Rascunhos",
-        "protocolada": "Protocoladas"
+        "protocolada": "Protocoladas",
+        "GRUPO": "Situação da petição"
       },
       "PACOTE": "Pacote",
       "PACOTE_VAZIO": "Nenhum arquivo ainda. Envie do computador ou escolha do Drive.",
@@ -3936,7 +3942,8 @@
         "SOBRESCREVER_TITULO": "Sobrescrever horários?",
         "SOBRESCREVER_MSG": "{n} horário(s) futuro(s) com trabalho (editados à mão, com roteiro ou gravados) vão mudar ou sair com o plano.",
         "SOBRESCREVER": "Sobrescrever"
-      }
+      },
+      "VISAO_ROTULO": "Visão do planner"
     },
     "TV_LINK": {
       "TITULO": "TV do escritório",
@@ -4195,6 +4202,13 @@
       "ANTERIOR": "Imagem anterior",
       "PROXIMA": "Próxima imagem",
       "TROCAR_ASSISTENTE": "Trocar de assistente"
+    },
+    "FILTROS_ATIVOS": {
+      "TIRAR": "Tirar o filtro {nome}",
+      "LIMPAR": "Limpar filtros",
+      "ACAO": "Ação",
+      "STATUS": "Status",
+      "BUSCA": "Busca"
     }
   },
   "CAPTAIN_RAMON": {

@@ -8,20 +8,23 @@ import { useI18n } from 'vue-i18n';
 import RamonAgenteExecucoesAPI from 'dashboard/api/ramonAgenteExecucoes';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
+import FiltrosAtivos from 'dashboard/routes/dashboard/ramon/components/FiltrosAtivos.vue';
 import {
   CHIP,
   ESQUELETO,
   FOCO_ANEL,
+  LINK,
   RECARREGANDO,
   SELECT,
   TABELA,
   TABELA_NUMERO,
   TABELA_TD,
   TABELA_TH,
+  TEXTO_META,
   TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
-import { LINK, STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
+import { STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
 import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
 import { useListaFiltrada } from 'dashboard/routes/dashboard/ramon/composables/useListaFiltrada';
 
@@ -52,10 +55,29 @@ const {
   carregar: fetchData,
   carregarMais,
   limparFiltros,
+  tirarFiltro,
 } = useListaFiltrada({
   filtros: { status, periodo },
   buscar: params => RamonAgenteExecucoesAPI.list(params),
 });
+// Filtro ligado como etiqueta removível (7.4).
+const etiquetas = computed(() =>
+  [
+    status.value && {
+      chave: 'status',
+      rotulo: t('RAMON.FILTROS_ATIVOS.STATUS'),
+      valor:
+        status.value === 'problema'
+          ? t('INTEL.EXECUCOES.AGENTE.PROBLEMA')
+          : t(`INTEL.EXECUCOES.STATUS.${status.value}`),
+    },
+    periodo.value && {
+      chave: 'periodo',
+      rotulo: t('INTEL.VISAO_GERAL.PERIODO'),
+      valor: t(PERIODOS.find(item => item.valor === periodo.value).rotulo),
+    },
+  ].filter(Boolean)
+);
 onMounted(fetchData);
 
 const resumo = computed(
@@ -134,6 +156,12 @@ const COLUNAS = 6;
         </option>
       </select>
     </div>
+    <FiltrosAtivos
+      class="mt-3"
+      :itens="etiquetas"
+      @tirar="tirarFiltro"
+      @limpar="limparFiltros"
+    />
 
     <div
       v-if="!carregado && !error"
@@ -150,7 +178,12 @@ const COLUNAS = 6;
       :titulo="t('INTEL.EXECUCOES.VAZIO_FILTRO')"
       :texto="t('INTEL.EXECUCOES.VAZIO_FILTRO_TEXTO')"
     >
-      <button type="button" class="mt-3" :class="LINK" @click="limparFiltros">
+      <button
+        type="button"
+        class="mt-3"
+        :class="[LINK, TEXTO_META]"
+        @click="limparFiltros"
+      >
         {{ t('INTEL.EXECUCOES.LIMPAR') }}
       </button>
     </EstadoVazio>
@@ -210,7 +243,7 @@ const COLUNAS = 6;
                     v-if="item.lead_id"
                     type="button"
                     data-testid="execucoes-caso"
-                    :class="LINK"
+                    :class="[LINK, TEXTO_META]"
                     @click="abrirLead(item.lead_id)"
                   >
                     {{ rotuloCaso(t, item) }}
@@ -219,7 +252,7 @@ const COLUNAS = 6;
                     v-if="item.conversa_display_id"
                     type="button"
                     data-testid="execucoes-conversa"
-                    :class="LINK"
+                    :class="[LINK, TEXTO_META]"
                     @click="abrirNaCaixa(item.conversa_display_id)"
                   >
                     {{
@@ -314,7 +347,7 @@ const COLUNAS = 6;
       type="button"
       data-testid="agente-mais"
       class="mt-3"
-      :class="LINK"
+      :class="[LINK, TEXTO_META]"
       :disabled="carregandoMais"
       @click="carregarMais"
     >

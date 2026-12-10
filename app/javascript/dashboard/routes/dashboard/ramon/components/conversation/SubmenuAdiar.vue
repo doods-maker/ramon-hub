@@ -8,8 +8,8 @@ import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
 import wootConstants from 'dashboard/constants/globals';
 import { rotulosAdiar } from '../../helpers/cabecalho';
 import {
-  MENU_FLUTUANTE,
-  ITEM_POP,
+  MENU,
+  ITEM_MENU,
   DIVISOR_MENU,
   TITULO_MENU,
   TEXTO_META,
@@ -52,7 +52,7 @@ const escolher = () => {
     role="menu"
     data-testid="submenu-adiar"
     class="absolute right-full top-0 mr-1 w-[240px]"
-    :class="MENU_FLUTUANTE"
+    :class="MENU"
   >
     <div :class="TITULO_MENU">
       {{ t('RAMON.CABECALHO.RESOLVER.ADIAR_TITULO') }}
@@ -63,7 +63,7 @@ const escolher = () => {
       type="button"
       role="menuitem"
       :data-testid="`adiar-${a.tipo}`"
-      :class="ITEM_POP"
+      :class="ITEM_MENU"
       @click="adiar(a.tipo)"
     >
       <span>{{ a.rotulo }}</span>
@@ -79,7 +79,7 @@ const escolher = () => {
       type="button"
       role="menuitem"
       data-testid="adiar-escolher"
-      :class="ITEM_POP"
+      :class="ITEM_MENU"
       @click="escolher"
     >
       <span class="i-lucide-calendar-days size-4 shrink-0 text-n-slate-10" />

@@ -7,7 +7,7 @@ import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import {
   AVISO,
   CAMPO,
-  ROTULO_CAMPO,
+  ROTULO,
   SELECT,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -60,7 +60,7 @@ onMounted(async () => {
     </p>
 
     <template v-if="config.acao === 'tarefa'">
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.ADVBOX_TIPO`) }}
         <select
           data-testid="advbox-tipo"
@@ -74,7 +74,7 @@ onMounted(async () => {
           </option>
         </select>
       </label>
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.ADVBOX_RESPONSAVEL`) }}
         <select
           data-testid="advbox-responsavel"
@@ -88,7 +88,7 @@ onMounted(async () => {
           </option>
         </select>
       </label>
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.ADVBOX_PRAZO`) }}
         <input
           :class="CAMPO"

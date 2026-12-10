@@ -70,3 +70,16 @@ describe('useListaFiltrada', () => {
     expect(lista.linhas.value).toEqual([{ id: 2 }]);
   });
 });
+
+describe('useListaFiltrada.tirarFiltro (7.4)', () => {
+  it('zera só aquele filtro e busca de novo', async () => {
+    const status = ref('falhou');
+    const periodo = ref('7d');
+    const buscar = vi.fn(() => Promise.resolve(pagina([])));
+    const lista = useListaFiltrada({ filtros: { status, periodo }, buscar });
+    await lista.tirarFiltro('status');
+    expect(status.value).toBe('');
+    expect(periodo.value).toBe('7d');
+    expect(buscar).toHaveBeenLastCalledWith({ periodo: '7d' });
+  });
+});

@@ -7,7 +7,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import {
   CAMPO,
   AJUDA_CAMPO,
-  ROTULO_CAMPO,
+  ROTULO,
   SELECT,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { GATILHOS, REGRAS_ADVBOX, gatilhoInfo } from './fluxo';
@@ -66,7 +66,7 @@ const trocaTipo = tipo =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <label :class="ROTULO_CAMPO">
+    <label :class="ROTULO">
       {{ t(`${K}.GATILHO_TIPO`) }}
       <select
         :class="SELECT"
@@ -79,7 +79,7 @@ const trocaTipo = tipo =>
       </select>
     </label>
 
-    <div v-if="alvo === 'conversa'" :class="ROTULO_CAMPO">
+    <div v-if="alvo === 'conversa'" :class="ROTULO">
       {{ t(`${K}.CAIXAS`) }}
       <ListaMarcar
         :opcoes="opcoesCaixas"
@@ -91,7 +91,7 @@ const trocaTipo = tipo =>
     </div>
 
     <template v-if="config.tipo === 'lead_mudou_etapa'">
-      <div :class="ROTULO_CAMPO">
+      <div :class="ROTULO">
         {{ t(`${K}.DE_ETAPAS`) }}
         <ListaMarcar
           :opcoes="opcoesEtapas"
@@ -99,7 +99,7 @@ const trocaTipo = tipo =>
           @update:model-value="v => muda('de_etapa_ids', v)"
         />
       </div>
-      <div :class="ROTULO_CAMPO">
+      <div :class="ROTULO">
         {{ t(`${K}.PARA_ETAPAS`) }}
         <ListaMarcar
           :opcoes="opcoesEtapas"
@@ -110,7 +110,7 @@ const trocaTipo = tipo =>
       </div>
     </template>
 
-    <label v-if="relogio" :class="ROTULO_CAMPO">
+    <label v-if="relogio" :class="ROTULO">
       {{ t(`${K}.HORA`) }}
       <input
         data-testid="gatilho-hora"
@@ -121,7 +121,7 @@ const trocaTipo = tipo =>
       />
     </label>
 
-    <label v-if="config.tipo === 'lead_parado'" :class="ROTULO_CAMPO">
+    <label v-if="config.tipo === 'lead_parado'" :class="ROTULO">
       {{ t(`${K}.DIAS_PARADO`) }}
       <input
         :class="CAMPO"
@@ -153,7 +153,7 @@ const trocaTipo = tipo =>
     </template>
 
     <template v-if="config.tipo === 'relogio'">
-      <div :class="ROTULO_CAMPO">
+      <div :class="ROTULO">
         {{ t(`${K}.GRUPO_ETAPAS`) }}
         <ListaMarcar
           :opcoes="opcoesEtapas"
@@ -161,7 +161,7 @@ const trocaTipo = tipo =>
           @update:model-value="v => muda('etapa_ids', v)"
         />
       </div>
-      <div :class="ROTULO_CAMPO">
+      <div :class="ROTULO">
         {{ t(`${K}.GRUPO_TESES`) }}
         <ListaMarcar
           :opcoes="opcoesTeses"
@@ -169,7 +169,7 @@ const trocaTipo = tipo =>
           @update:model-value="v => muda('tese_ids', v)"
         />
       </div>
-      <div :class="ROTULO_CAMPO">
+      <div :class="ROTULO">
         {{ t(`${K}.GRUPO_RESPONSAVEIS`) }}
         <ListaMarcar
           :opcoes="opcoesPessoas"
@@ -180,7 +180,7 @@ const trocaTipo = tipo =>
       </div>
     </template>
 
-    <div v-if="config.tipo === 'evento_advbox'" :class="ROTULO_CAMPO">
+    <div v-if="config.tipo === 'evento_advbox'" :class="ROTULO">
       {{ t(`${K}.REGRAS`) }}
       <ListaMarcar
         :opcoes="opcoesRegras"

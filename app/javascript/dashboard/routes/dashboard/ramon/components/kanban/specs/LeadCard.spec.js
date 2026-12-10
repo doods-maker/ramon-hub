@@ -7,7 +7,13 @@ import MiniEsteira from '../../lead/MiniEsteira.vue';
 import AcoesDoCartao from '../AcoesDoCartao.vue';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
-import { FILETE_RISCO, SOMBRA_XS, ANEL, FOCO_ANEL } from '../../../helpers/ui';
+import {
+  FILETE_RISCO,
+  SOMBRA_XS,
+  ANEL,
+  FOCO_ANEL,
+  SELECIONADO,
+} from '../../../helpers/ui';
 
 vi.mock('dashboard/composables', async importOriginal => ({
   ...(await importOriginal()),
@@ -424,6 +430,31 @@ describe('LeadCard.vue', () => {
       expect(w.classes()).toEqual(expect.arrayContaining(ANEL.split(' ')));
       expect(w.classes().join(' ')).not.toContain('inset_3px');
       expect(w.classes()).not.toContain(SOMBRA_XS.split(' ')[0]);
+    });
+
+    it('FU-13: no lote, o cartão marcado muda de cara (fundo + anel), sem perder o filete de risco', () => {
+      const marcado = mountCard({
+        lead: { ...lead, stalled: true },
+        selectable: true,
+        selected: true,
+      });
+      expect(marcado.classes()).toEqual(
+        expect.arrayContaining(SELECIONADO.split(' '))
+      );
+      expect(marcado.classes()).not.toContain('bg-n-solid-1');
+      expect(marcado.classes().join(' ')).toContain('inset_3px');
+      const solto = mountCard({ selectable: true });
+      expect(solto.classes()).toContain('bg-n-solid-1');
+      expect(solto.classes()).not.toContain('bg-n-blue-9/[0.08]');
+      // no foco do j/k o ANEL fica e a seleção também (o anel dela mora no ::before)
+      const focado = mountCard({
+        selectable: true,
+        selected: true,
+        focused: true,
+      });
+      expect(focado.classes()).toEqual(
+        expect.arrayContaining([...SELECIONADO.split(' '), ...ANEL.split(' ')])
+      );
     });
   });
 

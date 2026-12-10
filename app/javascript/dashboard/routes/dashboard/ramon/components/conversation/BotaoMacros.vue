@@ -6,11 +6,7 @@ import { onKeyStroke } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import MenuMacros from './MenuMacros.vue';
 import { navegarMenu } from '../../helpers/navegarMenu';
-import {
-  BOTAO_CABECALHO,
-  ABERTO_SECUNDARIO,
-  MENU_FLUTUANTE,
-} from '../../helpers/ui';
+import { BOTAO_CABECALHO, ABERTO_SECUNDARIO, MENU } from '../../helpers/ui';
 
 defineProps({
   conversationId: { type: Number, required: true },
@@ -57,7 +53,7 @@ onKeyStroke('Escape', () => {
       data-testid="macros-menu"
       :aria-label="t('RAMON.CABECALHO.MACROS.BOTAO')"
       class="absolute right-0 top-full mt-1.5 w-[296px]"
-      :class="MENU_FLUTUANTE"
+      :class="MENU"
     >
       <MenuMacros :conversation-id="conversationId" @feito="fechar" />
     </div>

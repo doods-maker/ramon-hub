@@ -3,7 +3,13 @@ import { ref, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { BOTAO_COMPACTO, CAMPO, LINHA, MENU, SECAO } from '../../helpers/ui';
+import {
+  BOTAO_COMPACTO,
+  CAMPO,
+  ITEM_MENU,
+  MENU,
+  SECAO,
+} from '../../helpers/ui';
 import { posicaoDoMenu } from '../../helpers/menuFixo';
 
 const props = defineProps({
@@ -21,6 +27,10 @@ const customDate = ref('');
 
 // O menu é teleportado pro body com position:fixed — a lista de cards da
 // coluna tem overflow-y-auto e cortaria um dropdown absolute dentro do card.
+// Dentro de uma Janela aberta (<dialog>, camada do topo) ele fica onde está: no body
+// ficaria atrás dela (Agenda → compromisso → Remarcar).
+const raiz = ref(null);
+const dentroDeJanela = ref(false);
 const TAMANHO = { largura: 224, altura: 300 }; // w-56; altura estimada
 const pos = ref({ top: 0, left: 0 });
 
@@ -59,6 +69,7 @@ const unbindGlobal = () => {
 
 // rect = retângulo âncora (o sino, ou o botão que abre o menu por fora).
 const abrirEm = rect => {
+  dentroDeJanela.value = !!raiz.value?.closest('dialog[open]');
   pos.value = posicaoDoMenu(rect, TAMANHO);
   minDate.value = localNow();
   open.value = true;
@@ -101,7 +112,7 @@ const confirmCustom = () => {
 </script>
 
 <template>
-  <div class="relative" @click.stop>
+  <div ref="raiz" class="relative" @click.stop>
     <!-- ref no wrapper: o Button é componente, o clique-fora precisa de elemento -->
     <span v-if="!semGatilho" ref="bellRef" class="inline-flex">
       <Button
@@ -116,12 +127,12 @@ const confirmCustom = () => {
         @click.stop="toggle"
       />
     </span>
-    <Teleport to="body">
+    <Teleport to="body" :disabled="dentroDeJanela">
       <div
         v-if="open"
         v-on-click-outside="[close, { ignore: [bellRef] }]"
         data-testid="task-bell-menu"
-        class="fixed z-50 w-56"
+        class="fixed w-56"
         :class="MENU"
         :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
         @click.stop
@@ -136,21 +147,21 @@ const confirmCustom = () => {
         />
         <button
           data-testid="task-bell-tomorrow"
-          :class="LINHA"
+          :class="ITEM_MENU"
           @click.stop="inDaysAt9(1)"
         >
           {{ t('RAMON.KANBAN.BELL.TOMORROW') }}
         </button>
         <button
           data-testid="task-bell-3-days"
-          :class="LINHA"
+          :class="ITEM_MENU"
           @click.stop="inDaysAt9(3)"
         >
           {{ t('RAMON.KANBAN.BELL.IN_3_DAYS') }}
         </button>
         <button
           data-testid="task-bell-1-week"
-          :class="LINHA"
+          :class="ITEM_MENU"
           @click.stop="inDaysAt9(7)"
         >
           {{ t('RAMON.KANBAN.BELL.IN_1_WEEK') }}

@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
-  ROTULO_CAMPO,
+  ROTULO,
   SELECT,
   TEXTAREA,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -54,7 +54,7 @@ const email = a => a.action_params?.[0] || { message: '', team_ids: [] };
       :key="i"
       class="flex flex-col gap-2 border-t border-n-weak pt-3 first:border-0 first:pt-0"
     >
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.PAINEL.ACAO`) }}
         <select
           :class="SELECT"
@@ -70,10 +70,7 @@ const email = a => a.action_params?.[0] || { message: '', team_ids: [] };
         </select>
       </label>
 
-      <div
-        v-if="parametro(acao.action_name) === 'etiquetas'"
-        :class="ROTULO_CAMPO"
-      >
+      <div v-if="parametro(acao.action_name) === 'etiquetas'" :class="ROTULO">
         {{ t(`${K}.PAINEL.ETIQUETAS`) }}
         <ListaMarcar
           :opcoes="opcoesEtiquetas"
@@ -83,7 +80,7 @@ const email = a => a.action_params?.[0] || { message: '', team_ids: [] };
       </div>
       <label
         v-else-if="parametro(acao.action_name) === 'pessoa'"
-        :class="ROTULO_CAMPO"
+        :class="ROTULO"
       >
         {{ t(`${K}.PAINEL.PESSOA`) }}
         <select
@@ -99,10 +96,7 @@ const email = a => a.action_params?.[0] || { message: '', team_ids: [] };
           </option>
         </select>
       </label>
-      <label
-        v-else-if="parametro(acao.action_name) === 'time'"
-        :class="ROTULO_CAMPO"
-      >
+      <label v-else-if="parametro(acao.action_name) === 'time'" :class="ROTULO">
         {{ t(`${K}.PAINEL.TIME`) }}
         <select
           :class="SELECT"
@@ -119,7 +113,7 @@ const email = a => a.action_params?.[0] || { message: '', team_ids: [] };
       </label>
       <label
         v-else-if="parametro(acao.action_name) === 'prioridade'"
-        :class="ROTULO_CAMPO"
+        :class="ROTULO"
       >
         {{ t(`${K}.PAINEL.PRIORIDADE`) }}
         <select
@@ -134,7 +128,7 @@ const email = a => a.action_params?.[0] || { message: '', team_ids: [] };
         </select>
       </label>
       <template v-else-if="parametro(acao.action_name) === 'email_time'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.MENSAGEM_EMAIL`) }}
           <textarea
             :class="TEXTAREA"
@@ -149,7 +143,7 @@ const email = a => a.action_params?.[0] || { message: '', team_ids: [] };
             "
           />
         </label>
-        <div :class="ROTULO_CAMPO">
+        <div :class="ROTULO">
           {{ t(`${K}.PAINEL.TIMES`) }}
           <ListaMarcar
             :opcoes="opcoesTimes"

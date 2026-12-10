@@ -4,7 +4,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useI18n } from 'vue-i18n';
 import { formatNumber } from '@chatwoot/utils';
 import wootConstants from 'dashboard/constants/globals';
-import { CHIP_ETAPA } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
+import { CHIP_NEUTRO } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // FORK(ramon)
 import BuscaDaLista from 'dashboard/routes/dashboard/ramon/components/conversation/BuscaDaLista.vue'; // FORK(ramon)
 import BotaoRecolherMenu from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoRecolherMenu.vue'; // FORK(ramon)
 import ChipsStatus from 'dashboard/routes/dashboard/ramon/components/conversation/ChipsStatus.vue'; // FORK(ramon)
@@ -83,7 +83,7 @@ const toggleConversationLayout = () => {
       <span
         v-if="nomeDaCaixa && !hasAppliedFilters"
         data-testid="lista-chip-caixa"
-        :class="CHIP_ETAPA"
+        :class="CHIP_NEUTRO"
         class="min-w-0 truncate"
         :title="nomeDaCaixa"
       >

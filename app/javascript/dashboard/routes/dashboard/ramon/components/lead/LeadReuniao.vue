@@ -9,7 +9,7 @@ import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { contratoLimpoStatus } from '../../helpers/contratoLimpo';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CHIP, SECAO, TOM } from '../../helpers/ui';
+import { CHIP, ROTULO, SECAO, TOM } from '../../helpers/ui';
 
 const props = defineProps({ lead: { type: Object, required: true } });
 
@@ -59,7 +59,7 @@ const variante = ativo =>
 
 <template>
   <div data-testid="lead-reuniao" class="mt-3" :class="SECAO">
-    <label class="block mb-1 text-xs text-n-slate-10">
+    <label class="mb-1" :class="ROTULO">
       {{ $t('RAMON.REUNIAO.TITULO') }}
     </label>
     <label

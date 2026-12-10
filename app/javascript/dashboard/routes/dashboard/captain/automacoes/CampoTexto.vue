@@ -6,7 +6,7 @@ import {
   CHIP_20,
   ERRO_CAMPO,
   FOCO_ANEL,
-  ROTULO_CAMPO,
+  ROTULO,
   TEXTAREA,
   TEXTO_META,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -45,7 +45,7 @@ const inserir = token => {
 
 <template>
   <div>
-    <label :class="ROTULO_CAMPO">
+    <label :class="ROTULO">
       {{ rotulo }}
       <textarea
         ref="area"

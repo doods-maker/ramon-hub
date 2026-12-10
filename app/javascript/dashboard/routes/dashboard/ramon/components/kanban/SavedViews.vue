@@ -11,15 +11,17 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { BOARD_PALETTE, legacyToBoards } from '../../helpers/leadBoards';
 import {
+  DIVISOR_MENU,
+  FOCO_ANEL,
+  ITEM_MENU,
+  MENU,
+  TITULO_MENU,
+} from '../../helpers/ui';
+import {
   ABA_QUADRO,
   ABA_QUADRO_ATIVA,
   ABA_QUADRO_INATIVA,
-  DIVISOR_MENU,
-  FOCO_ANEL,
-  ITEM_POP,
-  MENU_FLUTUANTE,
-  TITULO_MENU,
-} from '../../helpers/ui';
+} from '../../helpers/quadroFunil';
 import NamePromptModal from '../NamePromptModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 
@@ -250,13 +252,13 @@ const confirmRemove = () => {
       v-show="open"
       data-testid="board-dropdown"
       class="absolute top-full start-0 mt-1 w-72"
-      :class="MENU_FLUTUANTE"
+      :class="MENU"
     >
       <p :class="TITULO_MENU">{{ $t('RAMON.FUNIL.BOARDS.TITLE') }}</p>
       <button
         v-if="isDirty"
         data-testid="board-save-current"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="
           saveToActiveBoard();
           close();
@@ -267,7 +269,7 @@ const confirmRemove = () => {
       <div v-if="isDirty" :class="DIVISOR_MENU" />
       <button
         data-testid="board-new"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="
           newModalOpen = true;
           close();

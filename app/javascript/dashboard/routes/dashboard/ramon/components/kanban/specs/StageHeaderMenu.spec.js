@@ -62,11 +62,17 @@ describe('StageHeaderMenu', () => {
   it('trava remover na etapa das automações', async () => {
     const wrapper = stub({ stage: { ...stage, automacao: true } });
     await wrapper.find('[data-testid="stage-menu-toggle"]').trigger('click');
+    // focável (aria-disabled), em vermelho, com o motivo escrito no próprio item
     const remove = wrapper.find('[data-testid="stage-remove"]');
-    expect(remove.attributes('disabled')).toBeDefined();
-    expect(wrapper.find('[data-testid="stage-remove-locked"]').exists()).toBe(
-      true
-    );
+    expect(remove.attributes('disabled')).toBeUndefined();
+    expect(remove.attributes('aria-disabled')).toBe('true');
+    expect(remove.classes()).not.toContain('disabled:opacity-50');
+    expect(remove.classes().join(' ')).toContain('--ramon-perigo-texto');
+    const motivo = remove.find('[data-testid="stage-remove-locked"]');
+    expect(motivo.exists()).toBe(true);
+    expect(remove.attributes('aria-describedby')).toBe(motivo.attributes('id'));
+    await remove.trigger('click');
+    expect(wrapper.emitted().remove).toBeUndefined();
   });
   it('emite setClientName com o nome para o cliente (vazio = null)', async () => {
     const wrapper = stub({ stage: { ...stage, nome_cliente: 'Antigo' } });

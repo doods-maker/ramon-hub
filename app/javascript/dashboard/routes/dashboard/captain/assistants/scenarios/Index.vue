@@ -16,10 +16,11 @@ import AddNewScenariosDialog from 'dashboard/components-next/captain/assistant/A
 import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import { oferecerDesfazer } from 'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
+  ABA_PAGINA_ALINHADA,
+  ABA_PAGINA_ATIVA,
+  ABA_PAGINA_INATIVA,
   CHIP,
+  FILA_ABAS,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { NIVEL_TOM } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
 
@@ -255,15 +256,15 @@ onMounted(() => {
         </span>
       </div>
       <div class="flex mt-7 flex-col gap-4">
-        <nav
-          data-testid="skills-abas"
-          class="flex gap-1 border-b border-n-weak"
-        >
+        <nav data-testid="skills-abas" :class="FILA_ABAS">
           <button
             v-for="item in abas"
             :key="item.id"
             type="button"
-            :class="[ABA, aba === item.id ? ABA_ATIVA : ABA_INATIVA]"
+            :class="[
+              ABA_PAGINA_ALINHADA,
+              aba === item.id ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+            ]"
             @click="aba = item.id"
           >
             {{ item.label }}

@@ -15,19 +15,20 @@ import LeadsAPI from 'dashboard/api/leads';
 import RoteiroEditor from '../components/roteiro/RoteiroEditor.vue';
 import { textoParaLista } from '../helpers/roteiro';
 import {
-  CARTAO,
-  SECAO,
-  TITULO,
+  ABA_PAGINA_ALINHADA,
+  ABA_PAGINA_ATIVA,
+  ABA_PAGINA_INATIVA,
+  AVISO,
   CAMPO,
   CAMPO_GRANDE,
-  TEXTAREA,
-  ROTULO,
+  CARTAO,
   CHIP,
+  FILA_ABAS,
+  ROTULO,
+  SECAO,
+  TEXTAREA,
+  TITULO,
   TOM,
-  AVISO,
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
 } from '../helpers/ui';
 
 // os mesmos de Thesis::OPCOES_BOTOES (backend); cada um tem rótulo em RAMON.PLAYBOOKS.OPCOES_BOTOES_MODO
@@ -761,16 +762,15 @@ onMounted(() => {
             </label>
           </div>
 
-          <nav
-            class="flex gap-1 border-b border-n-weak"
-            data-testid="playbooks-abas"
-          >
+          <nav :class="FILA_ABAS" data-testid="playbooks-abas">
             <button
               type="button"
               data-testid="playbooks-aba-playbook"
               :class="[
-                ABA,
-                abaDetalhe === 'playbook' ? ABA_ATIVA : ABA_INATIVA,
+                ABA_PAGINA_ALINHADA,
+                abaDetalhe === 'playbook'
+                  ? ABA_PAGINA_ATIVA
+                  : ABA_PAGINA_INATIVA,
               ]"
               @click="abaDetalhe = 'playbook'"
             >
@@ -779,7 +779,12 @@ onMounted(() => {
             <button
               type="button"
               data-testid="playbooks-aba-roteiro"
-              :class="[ABA, abaDetalhe === 'roteiro' ? ABA_ATIVA : ABA_INATIVA]"
+              :class="[
+                ABA_PAGINA_ALINHADA,
+                abaDetalhe === 'roteiro'
+                  ? ABA_PAGINA_ATIVA
+                  : ABA_PAGINA_INATIVA,
+              ]"
               @click="abaDetalhe = 'roteiro'"
             >
               {{ $t('RAMON.ROTEIRO_IA.EDITOR.ABA_ROTEIRO') }}
@@ -789,7 +794,7 @@ onMounted(() => {
             <router-link
               data-testid="playbooks-aba-faqs"
               :to="faqsDaTese"
-              :class="[ABA, ABA_INATIVA]"
+              :class="[ABA_PAGINA_ALINHADA, ABA_PAGINA_INATIVA]"
             >
               {{ $t('RAMON.PLAYBOOKS.ABA_FAQS') }}
               <span class="i-lucide-arrow-up-right size-3" />

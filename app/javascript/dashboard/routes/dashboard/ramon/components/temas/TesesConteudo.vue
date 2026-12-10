@@ -159,7 +159,7 @@ onMounted(() => rodar(carregar));
         class="!w-20"
         @change="salvar(tese, { peso: Number(tese.peso) || 0 })"
       />
-      <label class="flex items-center gap-1 text-xs text-n-slate-10">
+      <label class="!flex-row items-center !gap-1" :class="ROTULO">
         <input
           v-model="tese.ativa"
           type="checkbox"

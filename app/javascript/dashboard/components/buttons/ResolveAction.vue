@@ -31,8 +31,8 @@ import {
   SEGMENTO_DIVIDIDO,
   ABERTO_DIVIDIDO,
   ABERTO_SEGMENTO,
-  MENU_FLUTUANTE,
-  ITEM_POP,
+  MENU,
+  ITEM_MENU,
   TEXTO_UI,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
@@ -292,13 +292,13 @@ useEmitter(CMD_MUDAR_STATUS, ({ status, snoozedUntil }) =>
       role="menu"
       data-testid="resolver-menu"
       class="absolute right-0 top-full mt-1.5 w-[232px]"
-      :class="MENU_FLUTUANTE"
+      :class="MENU"
     >
       <button
         type="button"
         role="menuitem"
         data-testid="resolver-menu-principal"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="principal.acao"
       >
         <span

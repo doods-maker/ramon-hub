@@ -15,6 +15,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmButton from 'dashboard/components-next/button/ConfirmButton.vue';
 import { useJuridico } from '../composables/useJuridico';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import Segmentado from '../components/Segmentado.vue';
 import PeticaoForm from '../components/peticoes/PeticaoForm.vue';
 import PacoteEditor from '../components/peticoes/PacoteEditor.vue';
 import ConferenciaPasta from '../components/peticoes/ConferenciaPasta.vue';
@@ -30,7 +31,7 @@ import {
   CARTAO,
   CHIP,
   FOCO_ANEL,
-  ITEM_POP,
+  ITEM_MENU,
   TITULO,
   TOM,
 } from '../helpers/ui';
@@ -51,6 +52,13 @@ const STATUS = computed(() =>
   pastaLiberada.value
     ? ['conferencia', 'rascunho', 'protocolada']
     : ['rascunho', 'protocolada']
+);
+const opcoesDeStatus = computed(() =>
+  STATUS.value.map(s => ({
+    valor: s,
+    rotulo: t(`RAMON.PETICOES.FILTRO.${s}`),
+    testid: `protocolos-filtro-${s}`,
+  }))
 );
 const TOM_STATUS = {
   conferencia: TOM.iris,
@@ -232,11 +240,6 @@ const corPrazo = p =>
     : 'text-n-slate-11';
 const dia = d => (d ? d.split('-').reverse().join('/') : '—');
 const quando = iso => (iso ? new Date(iso).toLocaleString('pt-BR') : '—');
-
-const segmento = ativo => [
-  CHIP,
-  ativo ? TOM.blue : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-];
 </script>
 
 <template>
@@ -269,7 +272,7 @@ const segmento = ativo => [
         type="button"
         role="menuitem"
         data-testid="protocolos-apontar"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="apontando = true"
       >
         <span class="i-lucide-folder-search size-4 shrink-0 text-n-slate-11" />
@@ -469,20 +472,13 @@ const segmento = ativo => [
 
     <!-- Lista -->
     <template v-else>
-      <div
-        class="flex flex-wrap items-center gap-0.5 self-start rounded-lg border border-n-weak p-0.5"
-      >
-        <button
-          v-for="s in STATUS"
-          :key="s"
-          type="button"
-          :data-testid="`protocolos-filtro-${s}`"
-          :class="segmento(status === s)"
-          @click="status = s"
-        >
-          {{ t(`RAMON.PETICOES.FILTRO.${s}`) }}
-        </button>
-      </div>
+      <Segmentado
+        v-model="status"
+        data-testid="protocolos-filtro"
+        class="self-start"
+        :rotulo="t('RAMON.PETICOES.FILTRO.GRUPO')"
+        :opcoes="opcoesDeStatus"
+      />
 
       <section
         v-if="pastas.length"

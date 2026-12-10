@@ -12,9 +12,9 @@ import {
   BOTAO_CABECALHO_COMPACTO,
   BOTAO_CABECALHO_COMPACTO_ICONE,
   ABERTO_SECUNDARIO,
-  MENU_FLUTUANTE,
-  ITEM_POP_ALTO,
-  ITEM_POP_ALTO_CENTRO,
+  MENU,
+  ITEM_MENU_ALTO,
+  ITEM_MENU_ALTO_CENTRO,
   DIVISOR_MENU,
   TEXTO_UI,
   TEXTO_META,
@@ -259,7 +259,7 @@ const verNaTrilha = () => {
       v-if="open"
       role="menu"
       class="absolute right-0 top-full mt-1.5 w-[296px]"
-      :class="MENU_FLUTUANTE"
+      :class="MENU"
     >
       <div class="flex items-center gap-2.5 px-2 pb-2.5 pt-2">
         <AvatarIniciais nome="IA" :tamanho="28" tipo="ia" />
@@ -283,7 +283,7 @@ const verNaTrilha = () => {
         role="menuitemradio"
         :aria-checked="atual === item.chave"
         :data-testid="item.testid"
-        :class="[ITEM_POP_ALTO, atual === item.chave && 'bg-n-alpha-2']"
+        :class="[ITEM_MENU_ALTO, atual === item.chave && 'bg-n-alpha-2']"
         @click="item.acao"
       >
         <span :class="item.icone" class="mt-0.5 size-4 shrink-0" />
@@ -312,7 +312,7 @@ const verNaTrilha = () => {
         type="button"
         role="menuitem"
         data-testid="ia-conversa-assumir"
-        :class="ITEM_POP_ALTO_CENTRO"
+        :class="ITEM_MENU_ALTO_CENTRO"
         @click="escolher('pausada', { assumir: true })"
       >
         <span class="i-lucide-user-check size-4 shrink-0" />
@@ -330,7 +330,7 @@ const verNaTrilha = () => {
         type="button"
         role="menuitem"
         data-testid="ia-conversa-devolver"
-        :class="ITEM_POP_ALTO_CENTRO"
+        :class="ITEM_MENU_ALTO_CENTRO"
         @click="devolverIa"
       >
         <span class="i-lucide-bot size-4 shrink-0" />
@@ -344,7 +344,7 @@ const verNaTrilha = () => {
           type="button"
           role="menuitem"
           data-testid="ia-conversa-trilha"
-          :class="ITEM_POP_ALTO_CENTRO"
+          :class="ITEM_MENU_ALTO_CENTRO"
           @click="verNaTrilha"
         >
           <span class="i-lucide-sliders-horizontal size-4 shrink-0" />

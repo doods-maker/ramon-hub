@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import LeadListView from '../LeadListView.vue';
+import { SELECIONADO } from '../../../helpers/ui';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key, p) => (p ? `${key} ${JSON.stringify(p)}` : key) }),
@@ -360,5 +361,28 @@ describe('LeadListView', () => {
     expect(nomes(w)).toEqual(['Xavier', 'Yara', 'Zé']);
     await sort(w, 'value').trigger('click');
     expect(nomes(w)).toEqual(['Yara', 'Zé', 'Xavier']);
+  });
+
+  it('FU-13: a linha marcada para o lote muda de cara (fundo + anel)', () => {
+    const w = mountList({ selectedLeadIds: [11] });
+    const marcada = rows(w).find(
+      r =>
+        r
+          .find('[data-testid="list-select-toggle"]')
+          .attributes('aria-checked') === 'true'
+    );
+    const solta = rows(w).find(
+      r =>
+        r
+          .find('[data-testid="list-select-toggle"]')
+          .attributes('aria-checked') === 'false'
+    );
+    expect(marcada.classes()).toEqual(
+      expect.arrayContaining(SELECIONADO.split(' '))
+    );
+    expect(solta.classes()).not.toContain('bg-n-blue-9/[0.08]');
+    // o hover cinza não apaga o azul da marcada; a solta continua com ele
+    expect(marcada.classes()).not.toContain('hover:bg-n-hover');
+    expect(solta.classes()).toContain('hover:bg-n-hover');
   });
 });

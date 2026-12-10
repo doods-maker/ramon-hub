@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { reactive } from 'vue';
 import AbasIntranet from '../AbasIntranet.vue';
+import { FILA_ABAS } from '../../helpers/ui';
 
 // Marketing tem tela nativa (Campanhas): as abas moram na faixa do topo (7.1)
 const rota = reactive({ name: 'ramon_marketing_planner', query: {} });
@@ -23,8 +24,9 @@ vi.mock('../../composables/useJuridico', async () => {
   return { useJuridico: () => ref(false) };
 });
 
-const montar = () =>
+const montar = (props = {}) =>
   mount(AbasIntranet, {
+    props,
     global: {
       stubs: {
         'router-link': {
@@ -73,6 +75,12 @@ describe('AbasIntranet.vue', () => {
     const nav = montar().find('nav');
     expect(nav.classes()).toContain('overflow-x-auto');
     expect(nav.classes()).toContain('overflow-y-hidden');
+  });
+
+  it('7.4: no cabeçalho da página, a fila é a FILA_ABAS do kit (a mesma das abas dentro da tela)', () => {
+    rota.name = 'ramon_esteira'; // item só com telas nossas: abas no cabeçalho
+    const nav = montar({ lugar: 'pagina' }).find('nav');
+    expect(nav.classes()).toEqual(expect.arrayContaining(FILA_ABAS.split(' ')));
   });
 
   it('some com uma aba só', () => {

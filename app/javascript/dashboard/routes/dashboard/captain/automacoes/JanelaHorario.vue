@@ -6,10 +6,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import {
-  ROTULO_CAMPO,
-  SELECT,
-} from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import { ROTULO, SELECT } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { JANELA_EXPEDIENTE, JANELA_PADRAO } from './fluxo';
 
 const props = defineProps({ config: { type: Object, required: true } });
@@ -64,7 +61,7 @@ const marcaDia = (d, ligado) =>
     />
   </div>
   <div v-else class="flex flex-col gap-2">
-    <span :class="ROTULO_CAMPO">{{ t(`${K}.JANELA_DIAS`) }}</span>
+    <span :class="ROTULO">{{ t(`${K}.JANELA_DIAS`) }}</span>
     <div class="flex flex-wrap gap-3 text-[13px] text-n-slate-12">
       <label v-for="d in DIAS" :key="d" class="flex items-center gap-1">
         <input
@@ -78,7 +75,7 @@ const marcaDia = (d, ligado) =>
       </label>
     </div>
     <div class="grid grid-cols-2 gap-2">
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.JANELA_INICIO`) }}
         <select
           data-testid="janela-inicio"
@@ -91,7 +88,7 @@ const marcaDia = (d, ligado) =>
           </option>
         </select>
       </label>
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.JANELA_FIM`) }}
         <select
           data-testid="janela-fim"

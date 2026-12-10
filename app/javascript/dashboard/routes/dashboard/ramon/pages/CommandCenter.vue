@@ -39,7 +39,7 @@ import {
   CARTAO_STATUS,
   CHIP,
   FILETE,
-  ITEM_POP,
+  ITEM_MENU,
   LINHA,
   RECARREGANDO,
   TITULO,
@@ -446,7 +446,7 @@ useKeyboardEvents({
         type="button"
         role="menuitem"
         data-testid="abrir-placar"
-        :class="[ITEM_POP, TOQUE_CELULAR]"
+        :class="[ITEM_MENU, TOQUE_CELULAR]"
         @click="router.push(accountScopedRoute('ramon_tv'))"
       >
         <span class="i-lucide-tv size-4 shrink-0 text-n-slate-11" />
@@ -457,8 +457,7 @@ useKeyboardEvents({
         type="button"
         role="menuitem"
         data-testid="reload"
-        class="disabled:cursor-not-allowed disabled:opacity-50"
-        :class="[ITEM_POP, TOQUE_CELULAR]"
+        :class="[ITEM_MENU, TOQUE_CELULAR]"
         :disabled="isFetching"
         @click="reload"
       >

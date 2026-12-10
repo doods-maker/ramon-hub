@@ -220,7 +220,10 @@ describe('AcoesDoCartao', () => {
     await abrir(sem, 'card-action-more');
     const c = por(sem, 'card-more-copy-phone');
     expect(c.attributes('aria-disabled')).toBe('true');
-    expect(c.attributes('title')).toBe(T(`${K}SEM_TELEFONE`));
+    // o motivo escrito no item, não só no title (o teclado não lê o title)
+    const motivo = c.find('[data-testid="card-more-copy-phone-motivo"]');
+    expect(motivo.text()).toBe(T(`${K}SEM_TELEFONE`));
+    expect(c.attributes('aria-describedby')).toBe(motivo.attributes('id'));
     await c.trigger('click');
     expect(sem.emitted().copyPhone).toBeUndefined();
   });
@@ -398,12 +401,12 @@ describe('AcoesDoCartao', () => {
       });
     });
 
-    it('item desabilitado do ⋯ anula o hover do item', async () => {
+    it('item desabilitado do ⋯ fica focável e o ITEM_MENU anula o hover (aria-disabled)', async () => {
       const w = montar({ lead: { ...lead, contact_phone: null } });
       await abrir(w, 'card-action-more');
-      expect(por(w, 'card-more-copy-phone').classes()).toContain(
-        'hover:!bg-transparent'
-      );
+      const item = por(w, 'card-more-copy-phone');
+      expect(item.attributes('aria-disabled')).toBe('true');
+      expect(item.classes()).toContain('aria-disabled:hover:bg-transparent');
     });
   });
 
