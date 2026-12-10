@@ -35,7 +35,7 @@ const ResolveActionFalso = {
   template: '<div data-testid="resolve-action" />',
 };
 
-const montar = (chat = {}, degraus = {}, inbox = {}) => {
+const montar = (chat = {}, degraus = {}, inbox = {}, extra = {}) => {
   const store = createStore({
     state: () => ({ chat: { id: 5, inbox_id: 1, status: 'open', ...chat } }),
     getters: {
@@ -45,7 +45,7 @@ const montar = (chat = {}, degraus = {}, inbox = {}) => {
     actions: { muteConversation: vi.fn(), toggleStatus: vi.fn() },
   });
   return mount(MoreActions, {
-    props: { degraus },
+    props: { degraus, ...extra },
     attachTo: document.body,
     global: {
       plugins: [store],
@@ -229,6 +229,21 @@ describe('MoreActions.vue', () => {
     expect(document.activeElement).toBe(itens.at(-1).element);
     await itens.at(-1).trigger('keydown', { key: 'ArrowUp' });
     expect(document.activeElement).toBe(itens.at(-2).element);
+  });
+
+  it('abrirPainel (conversa no dock do Funil): item "Painel do lead" que abre a ficha e fecha o menu; sem ele, não aparece', async () => {
+    const abrirPainel = vi.fn();
+    const wrapper = montar({}, {}, {}, { abrirPainel });
+    await abrir(wrapper);
+    const item = wrapper.find('[data-testid="mais-painel"]');
+    expect(item.text()).toBe('Painel do lead');
+    await item.trigger('click');
+    expect(abrirPainel).toHaveBeenCalled();
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+
+    const semPainel = montar();
+    await abrir(semPainel);
+    expect(semPainel.find('[data-testid="mais-painel"]').exists()).toBe(false);
   });
 
   it('sem a prop degraus: só os itens de hoje, ResolveAction com menu', async () => {

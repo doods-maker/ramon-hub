@@ -43,6 +43,8 @@ import {
 // os itens de hoje. As regras moram em helpers/cabecalho; status muda no ResolveAction.
 const props = defineProps({
   degraus: { type: Object, default: () => ({}) },
+  // FORK(ramon): no dock do Funil o botão do painel mora aqui e abre a ficha do lead
+  abrirPainel: { type: Function, default: null },
 });
 const store = useStore();
 const { t } = useI18n();
@@ -97,8 +99,21 @@ const adiarNoMais = computed(
     props.degraus.resolverSemMenu && ['open', 'resolved'].includes(status.value)
 );
 const temGrupoDoDegrau = computed(
-  () => !!itemPrincipal.value || !!linhaStatus.value || !!adiarNoMais.value
+  () =>
+    !!itemPrincipal.value ||
+    !!linhaStatus.value ||
+    !!adiarNoMais.value ||
+    !!props.abrirPainel
 );
+const rotuloPainel = computed(() =>
+  escritorio.value
+    ? t('RAMON.CABECALHO.PAINEL.TITULO_CLIENTE')
+    : t('RAMON.CABECALHO.PAINEL.TITULO_LEAD')
+);
+const abrirPainelDoMenu = () => {
+  toggleDropdown(false);
+  props.abrirPainel();
+};
 const emitir = (evento, payload) => {
   toggleDropdown(false);
   if (payload) emitter.emit(evento, payload);
@@ -271,6 +286,17 @@ onUnmounted(() => {
           @mudar="mudarStatus"
           @feito="toggleDropdown(false)"
         />
+        <button
+          v-if="abrirPainel"
+          type="button"
+          role="menuitem"
+          data-testid="mais-painel"
+          :class="ITEM_MENU"
+          @click="abrirPainelDoMenu"
+        >
+          <span class="i-lucide-panel-right size-4 shrink-0 text-n-slate-10" />
+          <span>{{ rotuloPainel }}</span>
+        </button>
         <div
           v-if="temGrupoDoDegrau"
           data-testid="mais-divisor"

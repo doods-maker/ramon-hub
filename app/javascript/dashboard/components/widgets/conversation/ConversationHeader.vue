@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
 import { useElementSize } from '@vueuse/core';
@@ -25,7 +25,10 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { getTypingUsersText } from 'dashboard/helper/commons';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { identidadeConversa } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
-import { recolhimento } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
+import {
+  recolhimento,
+  CONVERSA_NO_DOCK,
+} from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
 import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio';
 import {
   TEXTO_NOME,
@@ -130,13 +133,17 @@ const painelAberto = computed(() =>
 );
 const status = computed(() => currentChat.value.status);
 const snoozedUntil = computed(() => currentChat.value.snoozed_until);
+// FORK(ramon): no dock do Funil o cabeçalho é compacto; o painel vira item do ⋯ (abre a ficha)
+const noDock = inject(CONVERSA_NO_DOCK, null);
 const degraus = computed(() =>
   recolhimento(width.value, {
     escritorio: escritorio.value,
     painelAberto: painelAberto.value,
     status: status.value,
+    compacto: !!noDock,
   })
 );
+const abrirPainel = computed(() => noDock?.abrirFicha.value ?? null);
 const SEPARADOR = '·';
 
 const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
@@ -161,7 +168,7 @@ const copyConversationId = async () => {
       class="flex items-center justify-start w-full xl:w-auto max-w-full min-w-0 xl:flex-1"
     >
       <BackButton
-        v-if="showBackButton"
+        v-if="showBackButton && !noDock"
         :back-url="backButtonUrl"
         class="ltr:mr-2 rtl:ml-2"
       />
@@ -209,7 +216,7 @@ const copyConversationId = async () => {
     class="flex h-12 w-full min-w-0 items-center gap-1.5 px-4"
   >
     <BackButton
-      v-if="showBackButton"
+      v-if="showBackButton && !noDock"
       :back-url="backButtonUrl"
       class="ltr:mr-2 rtl:ml-2"
     />
@@ -302,7 +309,11 @@ const copyConversationId = async () => {
       :conversation-id="currentChat.id"
       :so-icone="degraus.macrosSoIcone"
     />
-    <MoreActions :conversation-id="currentChat.id" :degraus="degraus" />
-    <LeadPanelToggle :escritorio="escritorio" />
+    <MoreActions
+      :conversation-id="currentChat.id"
+      :degraus="degraus"
+      :abrir-painel="abrirPainel"
+    />
+    <LeadPanelToggle v-if="!noDock" :escritorio="escritorio" />
   </div>
 </template>

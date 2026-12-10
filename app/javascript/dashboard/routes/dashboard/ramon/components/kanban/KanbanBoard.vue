@@ -914,6 +914,7 @@ const exportCsv = () => {
       <ConversationDock
         :suspend-esc="anyModalOpen()"
         :com-ficha="fichaAberta"
+        abre-ficha
       />
       <Transition
         enter-active-class="transition-opacity duration-150"

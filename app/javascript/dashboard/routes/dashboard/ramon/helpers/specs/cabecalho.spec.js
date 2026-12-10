@@ -157,6 +157,20 @@ describe('recolhimento', () => {
     });
   });
 
+  it('compacto (conversa no dock): o degrau mais estreito em qualquer largura, até sem medida', () => {
+    [0, 438, 1000].forEach(l => {
+      expect(r(l, { compacto: true })).toMatchObject({
+        semAvatar: true,
+        iaSoIcone: true,
+        bannerCompacto: true,
+        resolverSemMenu: true,
+        pilulaEMacrosNoMais: true,
+        resolverNoMais: true,
+        etapaCompacta: true,
+      });
+    });
+  });
+
   it('fronteiras exatas: 980 / 979, 720 / 719, 680 / 679, 640 / 639, 560 / 559, 480 / 479, 420 / 419', () => {
     const casos = [
       [980, 'iaSoIcone'],

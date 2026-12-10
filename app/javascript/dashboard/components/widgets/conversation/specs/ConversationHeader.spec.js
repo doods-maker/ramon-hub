@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import ConversationHeader from '../ConversationHeader.vue';
+import { CONVERSA_NO_DOCK } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
 
 const h = vi.hoisted(() => ({ larguraFalsa: null, painel: null }));
 const estado = {
@@ -81,7 +82,11 @@ const STUBS = {
     'semMotivo',
   ]),
   BotaoMacros: stub('BotaoMacros', ['conversationId', 'soIcone']),
-  MoreActions: stub('MoreActions', ['conversationId', 'degraus']),
+  MoreActions: stub('MoreActions', [
+    'conversationId',
+    'degraus',
+    'abrirPainel',
+  ]),
   LeadPanelToggle: stub('LeadPanelToggle', ['escritorio']),
   LeadFollowUpBanner: stub('LeadFollowUpBanner', ['compacto']),
   Avatar: stub('Avatar', {
@@ -104,10 +109,11 @@ const chat = {
   inbox_id: 7,
   meta: { sender: { id: 5 } },
 };
-const montar = () =>
+const montar = ({ showBackButton = false, provide = {} } = {}) =>
   mount(ConversationHeader, {
-    props: { chat },
+    props: { chat, showBackButton },
     global: {
+      provide,
       stubs: STUBS,
       mocks: { $t: k => k },
       directives: { tooltip: {} },
@@ -216,6 +222,40 @@ describe('ConversationHeader (P05)', () => {
       resolverNoMais: true,
       pilulaEMacrosNoMais: true,
     });
+  });
+
+  it('no dock (438): sem "Anterior", etapa compacta, Resolver/pílula/Macros/painel no ⋯ e o ⋯ com a ficha do lead', () => {
+    h.larguraFalsa.value = 438;
+    const abrirFicha = vi.fn();
+    const w = montar({
+      showBackButton: true,
+      provide: { [CONVERSA_NO_DOCK]: { abrirFicha: ref(abrirFicha) } },
+    });
+    expect(achar(w, 'BackButton').exists()).toBe(false);
+    expect(achar(w, 'EtapaNoCabecalho').props('compacta')).toBe(true);
+    ['PilulaStatus', 'BotaoMacros', 'LeadPanelToggle'].forEach(n =>
+      expect(achar(w, n).exists()).toBe(false)
+    );
+    const mais = achar(w, 'MoreActions');
+    expect(mais.props('degraus')).toMatchObject({
+      resolverNoMais: true,
+      resolverSemMenu: true,
+      pilulaEMacrosNoMais: true,
+    });
+    expect(mais.props('abrirPainel')).toBe(abrirFicha);
+  });
+
+  it('fora do dock (tela cheia, 1000): "Anterior", painel na barra e nada no ⋯ (como hoje)', () => {
+    const w = montar({ showBackButton: true });
+    expect(achar(w, 'BackButton').exists()).toBe(true);
+    expect(achar(w, 'LeadPanelToggle').exists()).toBe(true);
+    expect(achar(w, 'EtapaNoCabecalho').props('compacta')).toBe(false);
+    const mais = achar(w, 'MoreActions');
+    expect(mais.props('degraus')).toMatchObject({
+      resolverNoMais: false,
+      pilulaEMacrosNoMais: false,
+    });
+    expect(mais.props('abrirPainel')).toBeNull();
   });
 
   it('nome longo: span do nome com truncate e min-w-[72px]', () => {

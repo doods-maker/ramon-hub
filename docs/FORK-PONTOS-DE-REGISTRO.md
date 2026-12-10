@@ -667,3 +667,9 @@ Do fork, sem tocar no core: o kit (`ramon/helpers/ui.js`) perdeu `CHIP_ETAPA`, `
 | `app/javascript/dashboard/components-next/message/PilotoCarimbo.vue` (do fork, em pasta do core) | carimbo do copiloto: `text-[10.5px]` → `text-[11px]` | idem | 7.5 |
 
 Do fork, sem tocar no core: o spec `ramon/helpers/specs/escalaDeTexto.spec.js` varre `ramon/`, `captain/` e `components-next/message/` (exceção: `chips/Audio.vue`, nativo, 10 px).
+
+## Cabeçalho compacto no dock do Funil (10/12/2026)
+| Arquivo | Linhas/trecho | Motivo | Fase |
+|---|---|---|---|
+| `app/javascript/dashboard/components/widgets/conversation/ConversationHeader.vue` | `inject(CONVERSA_NO_DOCK)` (do `ConversationDock`): `recolhimento` com `compacto` (o degrau mais estreito), sem `BackButton` e sem `LeadPanelToggle` na barra; repassa `abrirPainel` (a ficha do lead) ao ⋯ | no dock (~440) o "Anterior" saía grande e o ⋯, o Resolver e o painel ficavam cortados para fora da janela | dock-cabecalho |
+| `app/javascript/dashboard/components/widgets/conversation/MoreActions.vue` | prop `abrirPainel` (função ou null): item "Painel do lead/cliente" no ⋯ | idem: o painel do lead, no dock do Funil, abre a ficha | dock-cabecalho |

@@ -1,17 +1,24 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { inject } from 'vue';
 import ConversationDock from '../ConversationDock.vue';
+import { CONVERSA_NO_DOCK } from '../../../helpers/cabecalho';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 
 const chat = { id: 42, inbox_id: 3, meta: { sender: { name: 'Zé' } } };
-const build = ({ startWithChat = true, lead = null } = {}) => {
+const build = ({
+  startWithChat = true,
+  lead = null,
+  leadDaConversa = null,
+} = {}) => {
   let present = startWithChat;
   const getConversation = vi.fn().mockImplementation(() => {
     present = true;
   });
   const setActiveChat = vi.fn();
   const closeDock = vi.fn();
+  const select = vi.fn();
   const store = createStore({
     modules: {
       leads: {
@@ -19,8 +26,10 @@ const build = ({ startWithChat = true, lead = null } = {}) => {
         getters: {
           getDockConversationId: () => 42,
           getSelectedLead: () => lead,
+          getLeadByConversationId: () => id =>
+            id === 42 ? leadDaConversa : undefined,
         },
-        actions: { closeDock },
+        actions: { closeDock, select },
       },
       conversations: {
         // como no store real: o módulo conversations do Chatwoot não é namespaced
@@ -32,16 +41,16 @@ const build = ({ startWithChat = true, lead = null } = {}) => {
       },
     },
   });
-  return { store, getConversation, setActiveChat, closeDock };
+  return { store, getConversation, setActiveChat, closeDock, select };
 };
-const mountDock = (ctx, props = {}) => {
+const mountDock = (ctx, props = {}, ConversationBox = true) => {
   const { store, ...spies } = build(ctx);
   const wrapper = mount(ConversationDock, {
     props,
     global: {
       plugins: [store],
       mocks: { $t: k => k },
-      stubs: { ConversationBox: true },
+      stubs: { ConversationBox },
     },
   });
   return { wrapper, ...spies };
@@ -87,6 +96,30 @@ describe('ConversationDock', () => {
     const { wrapper: semFicha } = mountDock({ lead: { id: 1 } });
     await flushPromises();
     expect(dock(semFicha)).not.toContain('right-[25rem]');
+  });
+
+  // Eduardo 10/12: no dock o cabeçalho quebrava; ele lê o modo compacto daqui.
+  it('avisa o cabeçalho que está no dock; a ficha do lead só abre onde ela existe (abreFicha)', async () => {
+    let noDock;
+    const Caixa = {
+      setup() {
+        noDock = inject(CONVERSA_NO_DOCK, null);
+        return {};
+      },
+      template: '<div />',
+    };
+    const { select } = mountDock(
+      { leadDaConversa: { id: 7 } },
+      { abreFicha: true },
+      Caixa
+    );
+    await flushPromises();
+    noDock.abrirFicha.value();
+    expect(select).toHaveBeenCalledWith(expect.anything(), 7);
+
+    mountDock({ leadDaConversa: { id: 7 } }, {}, Caixa);
+    await flushPromises();
+    expect(noDock.abrirFicha.value).toBeNull();
   });
 
   it('shows a loading placeholder and no ConversationBox until the chat is active', async () => {

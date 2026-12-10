@@ -1,15 +1,18 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import ConversationBox from 'dashboard/components/widgets/conversation/ConversationBox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { CONVERSA_NO_DOCK } from '../../helpers/cabecalho';
 
 const props = defineProps({
   // Board com modal aberto: Esc é do modal, não do dock.
   suspendEsc: { type: Boolean, default: false },
   // A ficha do lead está aberta à direita (Funil): o dock anda para o lado dela. Quem monta decide.
   comFicha: { type: Boolean, default: false },
+  // A tela tem a ficha do lead (Funil): o "Painel do lead" do ⋯ a abre. Esteira e Agenda não têm.
+  abreFicha: { type: Boolean, default: false },
 });
 
 defineOptions({ name: 'ConversationDock' });
@@ -53,6 +56,14 @@ const activate = async id => {
 };
 watch(dockId, activate, { immediate: true });
 const retry = () => activate(dockId.value);
+
+// O cabeçalho da conversa fica compacto aqui (~440): sem "Anterior", o resto no ⋯.
+const getLead = useMapGetter('leads/getLeadByConversationId');
+const abrirFicha = computed(() => {
+  const lead = props.abreFicha && getLead.value(Number(dockId.value));
+  return lead ? () => store.dispatch('leads/select', lead.id) : null;
+});
+provide(CONVERSA_NO_DOCK, { abrirFicha });
 
 const close = () => store.dispatch('leads/closeDock');
 onKeyStroke('Escape', () => {

@@ -111,12 +111,20 @@ export const acaoPrincipal = (status, escritorio) => {
 // toggleStatus do ResolveAction (payload { status, snoozedUntil }).
 export const CMD_MUDAR_STATUS = 'RAMON_CMD_MUDAR_STATUS';
 
+// provide/inject do ConversationDock: { abrirFicha } (ref de função ou null).
+// Com ele o cabeçalho fica compacto e sem o "Anterior" (o dock tem o ✕).
+export const CONVERSA_NO_DOCK = 'ramonConversaNoDock';
+
 // Degraus do recolhimento pela largura da coluna da conversa ("menor que").
 // largura 0 = ainda sem medida (ou jsdom): nenhum degrau. Banner, SLA e ligação ficam de fora.
 // Escritório em Pendente abaixo de 780 com o painel fechado: o motivo sai da
 // pílula e vai ao subtítulo; com o painel aberto (sem subtítulo) fica na pílula.
-export const recolhimento = (largura, { escritorio, painelAberto, status }) => {
-  const abaixo = limite => largura > 0 && largura < limite;
+// compacto (conversa no dock do Funil, ~440): o degrau mais estreito, sempre.
+export const recolhimento = (
+  largura,
+  { escritorio, painelAberto, status, compacto }
+) => {
+  const abaixo = limite => !!compacto || (largura > 0 && largura < limite);
   return {
     // 980 (era 900): com o botão do painel sempre na barra (09/12) a fila cheia
     // pede ~970; em 904 (1920 com o painel aberto) o botão ia para baixo do painel.
