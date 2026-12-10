@@ -69,6 +69,13 @@ describe('EsteiraEtapas', () => {
     ];
     const wrapper = mount(EsteiraEtapas, { props: { stages: lostStages } });
     const selos = wrapper.findAll('[data-testid="esteira-selo"]');
-    expect(selos[2].classes().join(' ')).toContain('bg-n-ruby-9');
+    // CL-20 (7.5): tinta translúcida + texto escurecido do mesmo matiz (branco no ruby-9 dava ~3:1)
+    expect(selos[2].classes()).toContain('bg-n-ruby-9/10');
+    expect(selos[2].classes()).not.toContain('text-white');
+  });
+
+  it('as datas ficam no cinza de texto (slate-10), não no slate-9', () => {
+    const wrapper = mount(EsteiraEtapas, { props: { stages } });
+    expect(wrapper.html()).not.toMatch(/text-n-slate-9(?![\d/])/);
   });
 });

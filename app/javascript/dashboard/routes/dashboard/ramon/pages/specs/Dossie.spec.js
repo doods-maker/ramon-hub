@@ -330,4 +330,24 @@ describe('Dossie.vue', () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="ficha-header"]').exists()).toBe(true);
   });
+
+  // CL-16 (7.5): menos azul no cabeçalho; metadado em texto, não em etiqueta; telefone é link.
+  it('cabeçalho: tese, canal e cidade em texto; telefone como link; valor sem azul', async () => {
+    const wrapper = await mountDossie({
+      pessoa: {
+        ...payload.pessoa,
+        thesis_name: 'Auxílio-acidente',
+        valor_estimado_origem: 'auto',
+      },
+    });
+    const cab = wrapper.find('[data-testid="ficha-header"]');
+    const apoio = cab.find('[data-testid="ficha-apoio"]');
+    expect(apoio.text()).toContain('Tubarão');
+    expect(apoio.text()).toContain('Meta Ads');
+    // nada de etiqueta colorida de metadado (a etapa, que é status, pode vir como pílula)
+    expect(apoio.html()).not.toMatch(/bg-n-(blue|slate)-9/);
+    const fone = apoio.find('a');
+    expect(fone.classes()).toContain('underline');
+    expect(cab.find('[data-testid="ficha-valor"]').html()).not.toMatch(/blue/);
+  });
 });

@@ -17,6 +17,7 @@ import EstadoVazio from '../components/EstadoVazio.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
+  BOTAO_CABECALHO,
   AVISO,
   CAMPO,
   ROTULO,
@@ -337,6 +338,10 @@ const dataCurta = iso =>
 // Lista: busca por nome/CPF + um filtro rápido por vez.
 const filtroBusca = ref('');
 const filtro = ref(null);
+const limparFiltros = () => {
+  filtroBusca.value = '';
+  filtro.value = null;
+};
 const visiveis = computed(() =>
   filtrarClientes(clientes.value, {
     busca: filtroBusca.value,
@@ -384,6 +389,8 @@ onMounted(async () => {
         <Button
           data-testid="portal-buscar"
           sm
+          faded
+          slate
           icon="i-lucide-search"
           :label="t('RAMON.PORTAL_CLIENTES.SEARCH_BTN')"
           :is-loading="buscando"
@@ -484,6 +491,8 @@ onMounted(async () => {
         </span>
         <Button
           xs
+          faded
+          slate
           icon="i-lucide-copy"
           :label="t('RAMON.PORTAL_CLIENTES.COPY')"
           @click="
@@ -583,20 +592,29 @@ onMounted(async () => {
       :frase="t('RAMON.PORTAL_CLIENTES.LOAD_ERROR')"
       @tentar="carregar"
     />
+    <!-- Carregando: esqueleto com a forma das linhas da lista (7.2) -->
     <div
       v-if="isLoading && !clientes.length"
+      data-testid="portal-carregando"
       aria-busy="true"
-      class="h-32 !rounded-xl"
-      :class="ESQUELETO"
-    />
-    <template v-else-if="hasError && !clientes.length" />
-    <p
-      v-else-if="!clientes.length"
+      class="flex flex-col divide-y divide-n-weak !p-0"
       :class="CARTAO"
-      class="py-6 text-center text-sm text-n-slate-10"
     >
-      {{ t('RAMON.PORTAL_CLIENTES.EMPTY') }}
-    </p>
+      <div v-for="n in 3" :key="n" class="flex items-center gap-4 px-4 py-3">
+        <span class="flex flex-1 flex-col gap-1.5">
+          <span :class="ESQUELETO" class="h-4 w-48" />
+          <span :class="ESQUELETO" class="h-3 w-32" />
+        </span>
+        <span :class="ESQUELETO" class="h-5 w-20 !rounded-full" />
+      </div>
+    </div>
+    <template v-else-if="hasError && !clientes.length" />
+    <div v-else-if="!clientes.length" :class="CARTAO">
+      <EstadoVazio
+        icone="i-lucide-users"
+        :titulo="t('RAMON.PORTAL_CLIENTES.EMPTY')"
+      />
+    </div>
     <template v-else>
       <!-- Busca + filtros rápidos (um por vez) -->
       <div
@@ -630,13 +648,26 @@ onMounted(async () => {
           </template>
         </Segmentado>
       </div>
-      <p
+      <div
         v-if="!visiveis.length"
+        data-testid="portal-filtro-vazio"
         :class="CARTAO"
-        class="m-0 py-6 text-center text-sm text-n-slate-10"
       >
-        {{ t('RAMON.PORTAL_CLIENTES.FILTER_EMPTY') }}
-      </p>
+        <EstadoVazio
+          icone="i-lucide-search"
+          :titulo="t('RAMON.PORTAL_CLIENTES.FILTER_EMPTY')"
+        >
+          <button
+            type="button"
+            :class="BOTAO_CABECALHO"
+            class="mt-3"
+            @click="limparFiltros"
+          >
+            <span class="i-lucide-filter-x size-4" />
+            {{ t('RAMON.FILTROS_ATIVOS.LIMPAR') }}
+          </button>
+        </EstadoVazio>
+      </div>
       <ul
         v-else
         class="m-0 flex list-none flex-col divide-y divide-n-weak !p-0"
@@ -805,16 +836,11 @@ onMounted(async () => {
           <div
             v-if="erroDetalhe === c.id"
             data-testid="portal-detalhe-erro"
-            class="mt-3 flex items-center gap-3 ps-5 text-xs"
+            class="mt-3 ps-5"
           >
-            <span class="text-n-ruby-11">{{
-              t('RAMON.PORTAL_CLIENTES.DETAIL_ERROR')
-            }}</span>
-            <Button
-              link
-              xs
-              :label="t('RAMON.LEAD_PANEL.RETRY')"
-              @click="carregarDetalhe(c.id)"
+            <AvisoFalha
+              :frase="t('RAMON.PORTAL_CLIENTES.DETAIL_ERROR')"
+              @tentar="carregarDetalhe(c.id)"
             />
           </div>
           <PortalClienteDetalhe

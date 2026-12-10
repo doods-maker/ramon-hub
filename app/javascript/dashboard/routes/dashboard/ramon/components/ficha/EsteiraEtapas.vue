@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { TOM } from '../../helpers/ui';
 
 const props = defineProps({
   stages: { type: Array, default: () => [] },
@@ -22,10 +23,12 @@ const tomAtual = computed(() => {
   if (currentIsLost.value) return 'ruby';
   return currentIsWon.value ? 'teal' : 'blue';
 });
+// Azul + branco dá 5,2:1; teal-9 e ruby-9 com branco davam ~3:1 (CL-20): esses vão na tinta
+// translúcida com o texto escurecido do mesmo matiz (TOM).
 const SELO_ATUAL = {
   blue: 'bg-n-blue-9 text-white ring-4 ring-n-blue-9/15',
-  teal: 'bg-n-teal-9 text-white ring-4 ring-n-teal-9/15',
-  ruby: 'bg-n-ruby-9 text-white ring-4 ring-n-ruby-9/15',
+  teal: `${TOM.teal} ring-4 ring-n-teal-9/15`,
+  ruby: `${TOM.ruby} ring-4 ring-n-ruby-9/15`,
 };
 const NOME_ATUAL = {
   blue: 'font-semibold text-n-blue-11',
@@ -90,7 +93,7 @@ const fmtDate = value => {
       </p>
       <p
         v-if="stage.entered_at"
-        class="mt-0.5 font-mono text-[11px] tabular-nums text-n-slate-9"
+        class="mt-0.5 font-mono text-[11px] tabular-nums text-n-slate-10"
       >
         {{ fmtDate(stage.entered_at) }}
       </p>
