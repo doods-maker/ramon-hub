@@ -46,6 +46,17 @@ const { ramonLeadHotKeys, ensureLeadsLoaded, buscarLeads } =
   useRamonLeadHotKeys();
 const { intranetHotKeys } = useIntranetHotKeys();
 
+// FORK(ramon): as quatro dicas do rodapé nativo, na mesma ordem, traduzidas.
+const DICAS_RODAPE = [
+  { chave: 'SELECIONAR', icones: ['i-lucide-corner-down-left size-3'] },
+  {
+    chave: 'NAVEGAR',
+    icones: ['i-lucide-arrow-down size-3', 'i-lucide-arrow-up size-3'],
+  },
+  { chave: 'FECHAR', icones: [], tecla: 'esc' },
+  { chave: 'VOLTAR', icones: ['i-lucide-delete size-3'] },
+];
+
 const SNOOZE_PARENT_IDS = [
   'snooze_conversation',
   'snooze_notification',
@@ -240,7 +251,30 @@ onMounted(() => {
     @change="onCommandBarChange"
     @selected="onSelected"
     @closed="onClosed"
-  />
+  >
+    <!-- FORK(ramon): o rodapé nativo é fixo em inglês; o slot "footer" do ninja-keys aceita o nosso -->
+    <!-- slot de custom element (ninja-keys), não de componente Vue -->
+    <!-- eslint-disable vue/no-deprecated-slot-attribute -->
+    <div
+      slot="footer"
+      class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-n-weak px-4 py-2 text-xs leading-4 text-n-slate-11"
+    >
+      <span
+        v-for="dica in DICAS_RODAPE"
+        :key="dica.chave"
+        class="flex items-center gap-1.5"
+      >
+        <kbd
+          class="flex h-5 min-w-5 items-center justify-center gap-0.5 rounded bg-n-alpha-2 px-1 font-sans text-n-slate-11"
+        >
+          <span v-for="icone in dica.icones" :key="icone" :class="icone" />
+          <template v-if="dica.tecla">{{ dica.tecla }}</template>
+        </kbd>
+        {{ t(`RAMON.CTRL_K.RODAPE.${dica.chave}`) }}
+      </span>
+    </div>
+    <!-- eslint-enable vue/no-deprecated-slot-attribute -->
+  </ninja-keys>
 </template>
 
 <style lang="scss">

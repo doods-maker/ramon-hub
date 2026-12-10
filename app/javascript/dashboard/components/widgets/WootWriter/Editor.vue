@@ -829,6 +829,23 @@ watch(
   () => editorView?.setProps({})
 );
 
+// FORK(ramon): o placeholder só entrava no estado ao criar; a caixa ficava presa em
+// "Carregando a conversa…" na 1ª abertura. Troca os plugins e mantém texto e cursor.
+watch(
+  computed(() => props.placeholder),
+  placeholder => {
+    if (!editorView) return;
+    const { plugins: comPlaceholderNovo } = createState(
+      '',
+      placeholder,
+      plugins.value,
+      { onImageUpload: openFileBrowser, onCopilotClick: handleCopilotClick }
+    );
+    state = editorView.state.reconfigure({ plugins: comPlaceholderNovo });
+    editorView.updateState(state);
+  }
+);
+
 watch(
   computed(() => props.updateSelectionWith),
   (newValue, oldValue) => {

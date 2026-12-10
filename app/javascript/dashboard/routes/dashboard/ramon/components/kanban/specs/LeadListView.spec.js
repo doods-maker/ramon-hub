@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import LeadListView from '../LeadListView.vue';
-import { SELECIONADO } from '../../../helpers/ui';
+import { SELECIONADO_LINHA } from '../../../helpers/ui';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key, p) => (p ? `${key} ${JSON.stringify(p)}` : key) }),
@@ -378,7 +378,15 @@ describe('LeadListView', () => {
           .attributes('aria-checked') === 'false'
     );
     expect(marcada.classes()).toEqual(
-      expect.arrayContaining(SELECIONADO.split(' '))
+      expect.arrayContaining(SELECIONADO_LINHA.split(' '))
+    );
+    // smoke 10/12: pseudo-elemento num <tr> vira célula anônima da tabela; a linha
+    // anda ~190 px e sobra uma célula no fim. Na linha, nada de ::before/::after.
+    expect(
+      marcada.classes().filter(c => /(^|:)(before|after):/.test(c))
+    ).toEqual([]);
+    expect(marcada.classes().some(c => c.startsWith('shadow-[inset_'))).toBe(
+      true
     );
     expect(solta.classes()).not.toContain('bg-n-blue-9/[0.08]');
     // o hover cinza não apaga o azul da marcada; a solta continua com ele

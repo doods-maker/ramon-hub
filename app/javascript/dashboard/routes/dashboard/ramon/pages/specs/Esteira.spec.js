@@ -146,6 +146,18 @@ describe('Esteira.vue', () => {
     keyHandlers = {};
   });
 
+  // smoke 10/12: mesma altura de cabeçalho do Centro de Comando (as abas do Hoje não pulam).
+  it('a data de hoje fica abaixo do título, como no Centro de Comando', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T13:00:00Z'));
+    const wrapper = await mountEsteira();
+    vi.useRealTimers();
+    const h1 = wrapper.find('[data-testid="pagina-cabecalho"] h1').element;
+    expect(h1.nextElementSibling?.textContent.trim()).toBe(
+      'quarta-feira, 9 de dezembro'
+    );
+  });
+
   it('renders the current item and the upcoming list', async () => {
     const wrapper = await mountEsteira();
     expect(wrapper.find('[data-testid="esteira-current"]').text()).toContain(

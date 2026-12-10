@@ -1,5 +1,13 @@
 {
   "RAMON": {
+    "CTRL_K": {
+      "RODAPE": {
+        "SELECIONAR": "to select",
+        "NAVEGAR": "to navigate",
+        "FECHAR": "to close",
+        "VOLTAR": "back to parent"
+      }
+    },
     "CAMPO_VALOR": {
       "INVALIDO": "Invalid value — numbers only, e.g. 1,500.00"
     },
@@ -2995,8 +3003,7 @@
       "CONTA_SOMA": "Sum of the units ({conta})",
       "CONTA_SOMA_VAZIA": "Sum of the units",
       "VAZIO_TITULO": "No statement this month",
-      "VAZIO_TEXTO": "Your statement shows up once the manager sets your goal for the month.",
-      "LANCAR_META": "Set goal"
+      "VAZIO_TEXTO": "Your statement shows up once the manager sets your goal for the month."
     },
     "CONFERENCIA": {
       "TITLE": "Phase review",
@@ -3100,6 +3107,7 @@
       "SIM": "yes",
       "NAO": "no",
       "ANONIMIZADO": "[anonymized]",
+      "ETAPA_REMOVIDA": "stage removed",
       "TIPO": {
         "lead": "Lead",
         "contato": "Contact",

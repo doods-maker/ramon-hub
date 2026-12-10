@@ -79,6 +79,26 @@ describe('PaginaIntranet.vue', () => {
     cheia.unmount();
   });
 
+  // smoke 10/12: trocar de aba no mesmo item não pode mexer no título (Padrões Astryx).
+  it('a barra de rolagem que aparece ou some não empurra a página centralizada', () => {
+    const w = montar();
+    expect(w.classes()).toContain('[scrollbar-gutter:stable]');
+    w.unmount();
+  });
+
+  it('"estreita" estreita só o conteúdo: o cabeçalho fica na largura do item', () => {
+    const w = montar(
+      { largura: 'estreita' },
+      { default: () => h('p', { 'data-testid': 'conteudo' }, 'x') }
+    );
+    expect(w.find('[data-testid="pagina-miolo"]').classes()).toContain(
+      'max-w-6xl'
+    );
+    const corpo = w.find('[data-testid="conteudo"]').element.parentElement;
+    expect(corpo.classList).toContain('max-w-4xl');
+    w.unmount();
+  });
+
   it('ação principal à direita; as secundárias no "⋯", que abre e fecha', async () => {
     const wrapper = montar(
       {},

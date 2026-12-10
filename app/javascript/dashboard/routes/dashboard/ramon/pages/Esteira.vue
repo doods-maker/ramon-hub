@@ -20,6 +20,7 @@ import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
 import ConversationDock from '../components/kanban/ConversationDock.vue';
 import { brlCompact } from '../helpers/currency';
+import { dataPorExtenso } from '../helpers/dataLocal';
 import { preencherScript } from '../helpers/scripts';
 import {
   dataDeVolta,
@@ -55,6 +56,7 @@ const { t } = useI18n();
 const store = useStore();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
+const dataDeHoje = dataPorExtenso();
 
 // Estado local simples: o item atual é sempre items[0].
 // Pular gira a fila; Feito/Adiar removem o item.
@@ -337,7 +339,12 @@ useKeyboardEvents({
 </script>
 
 <template>
-  <PaginaIntranet :titulo="t('RAMON.ESTEIRA.FOCUS_TITLE')" largura="cheia">
+  <!-- a data embaixo do título, como no Centro de Comando: as abas do Hoje não pulam -->
+  <PaginaIntranet
+    :titulo="t('RAMON.ESTEIRA.FOCUS_TITLE')"
+    :subtitulo="dataDeHoje"
+    largura="cheia"
+  >
     <!-- 7.1: a fila é filtro; "Sair do foco" é a ação; Recarregar vai para o "⋯" -->
     <template #filtros>
       <div

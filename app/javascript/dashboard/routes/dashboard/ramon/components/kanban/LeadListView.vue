@@ -14,7 +14,7 @@ import {
 } from '../../helpers/cartaoLead';
 import {
   FILETE_CELULA,
-  SELECIONADO,
+  SELECIONADO_LINHA,
   TEXTO_META,
   TEXTO_UI,
 } from '../../helpers/ui';
@@ -258,7 +258,7 @@ const FOCO_LINHA =
             FOCO_LINHA,
             // marcada: o azul do lote; o hover cinza ficaria por cima dele
             selectedLeadIds.includes(lead.id)
-              ? SELECIONADO
+              ? SELECIONADO_LINHA
               : 'hover:bg-n-hover',
           ]"
           @click="emit('openLead', lead)"

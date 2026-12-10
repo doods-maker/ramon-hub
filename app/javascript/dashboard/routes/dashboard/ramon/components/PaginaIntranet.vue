@@ -38,7 +38,9 @@ const props = defineProps({
   },
 });
 
-const LARGURA = { padrao: 'max-w-6xl', estreita: 'max-w-4xl', cheia: '' };
+// "estreita" estreita só o conteúdo: o cabeçalho fica na largura do item, e trocar de aba
+// (Clientes: Linha da Vida × Painel do cliente) não move o título (smoke 10/12).
+const LARGURA = { padrao: 'max-w-6xl', estreita: 'max-w-6xl', cheia: '' };
 
 const { t } = useI18n();
 const instancia = getCurrentInstance();
@@ -78,7 +80,9 @@ const aoTeclar = async evento => {
   <div
     class="h-full w-full bg-n-background"
     :class="
-      quadro ? 'flex flex-col overflow-hidden' : 'overflow-y-auto p-4 sm:p-8'
+      quadro
+        ? 'flex flex-col overflow-hidden'
+        : 'overflow-y-auto p-4 sm:p-8 [scrollbar-gutter:stable]'
     "
   >
     <div
@@ -181,7 +185,14 @@ const aoTeclar = async evento => {
       >
         <slot name="filtros" />
       </div>
-      <div class="flex flex-col" :class="quadro ? 'min-h-0 flex-1' : 'gap-5'">
+      <div
+        class="flex flex-col"
+        :class="
+          quadro
+            ? 'min-h-0 flex-1'
+            : ['gap-5', largura === 'estreita' && 'w-full max-w-4xl']
+        "
+      >
         <slot />
       </div>
     </div>

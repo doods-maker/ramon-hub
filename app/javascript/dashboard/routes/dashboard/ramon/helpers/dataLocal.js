@@ -34,3 +34,11 @@ export const diaCurto = dia => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
 
 // 'AAAA-MM-DD' de hoje em São Paulo.
 export const hojeBr = () => diaSp(Date.now());
+
+// "quarta-feira, 9 de dezembro": a data do cabeçalho do Hoje (Centro de Comando e Esteira).
+export const dataPorExtenso = (agora = new Date()) =>
+  new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(agora);

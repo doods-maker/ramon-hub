@@ -53,6 +53,17 @@ describe('fraseDoRegistro', () => {
     expect(fraseDoRegistro(r, t)).toBe(`${F}.LEAD_ETAPA Proposta | Fechado`);
   });
 
+  // smoke 10/12: etapa apagada não tem mais nome; o servidor manda "#id", que não diz nada
+  it('etapa apagada: "etapa removida" no lugar do #id, na frase e no antes → depois', () => {
+    const r = lead({ lead_stage_id: ['#3', 'Proposta'] });
+    expect(fraseDoRegistro(r, t)).toBe(
+      `${F}.LEAD_ETAPA RAMON.REGISTRO.ETAPA_REMOVIDA | Proposta`
+    );
+    expect(mudancasDoRegistro(r, t)[0].antes).toBe(
+      'RAMON.REGISTRO.ETAPA_REMOVIDA'
+    );
+  });
+
   it('contato: anonimização, em massa, mesclagem e edição', () => {
     const contato = (extra, mudancas = {}) => ({
       modelo: 'Contact',

@@ -185,12 +185,16 @@ export const ANEL =
 // o Tailwind só gera classe que aparece literal no código.
 export const ANEL_DENTRO =
   'focus-within:ring-[1.5px] focus-within:ring-[rgb(var(--ramon-foco))] focus-within:shadow-[0_0_0_4px_rgb(var(--ramon-foco)/0.18)] dark:focus-within:shadow-[0_0_0_4px_rgb(var(--ramon-foco)/0.25)]';
-// Item selecionado (cartão do lote no Funil, linha da Lista), 7.4: fundo azul translúcido + anel
-// de 2 px por dentro, a 50%. O anel mora num ::before (relative + inset-0): não briga com o outline
-// do foco (FOCO_ANEL, foco da linha), nem com a sombra/filete/ANEL do cartão, e pinta em <tr>.
-// O fundo vai NO LUGAR do fundo de repouso; na linha, sem o hover cinza por cima.
+// Item selecionado (cartão do lote no Funil), 7.4: fundo azul translúcido + anel de 2 px por
+// dentro, a 50%. O anel mora num ::before (relative + inset-0): não briga com o outline do foco
+// (FOCO_ANEL) nem com a sombra/filete/ANEL do cartão. O fundo vai NO LUGAR do fundo de repouso.
 export const SELECIONADO =
   "relative bg-n-blue-9/[0.08] dark:bg-n-blue-9/[0.16] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:shadow-[inset_0_0_0_2px_rgb(var(--ramon-foco)/0.5)] before:content-['']";
+// O mesmo, na linha de tabela (<tr>): pseudo-elemento num <tr> vira célula anônima e desalinha a
+// tabela (smoke 10/12), então o anel é box-shadow inset da própria linha. O foco da linha é
+// outline, e o filete de risco mora na <td>: os três somam. Sem o hover cinza por cima.
+export const SELECIONADO_LINHA =
+  'bg-n-blue-9/[0.08] dark:bg-n-blue-9/[0.16] shadow-[inset_0_0_0_2px_rgb(var(--ramon-foco)/0.5)]';
 
 // Link no meio do texto: cor e sublinhado (regra "Link com cor e sublinhado") + anel de foco. Depois de FOCO_ANEL.
 export const LINK = `rounded-sm text-n-blue-11 underline underline-offset-2 ${FOCO_ANEL}`;

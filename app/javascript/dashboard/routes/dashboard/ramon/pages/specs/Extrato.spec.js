@@ -6,6 +6,11 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k) }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+const push = vi.fn();
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
 
 const api = vi.hoisted(() => ({
   get: vi.fn(),
@@ -285,17 +290,18 @@ describe('Extrato.vue (duas grades)', () => {
     expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(false);
   });
 
-  it('mês sem ninguém: vazio com o porquê e "Lançar meta", que leva ao Programa', async () => {
+  // smoke 10/12: o porquê é "ninguém no time"; a ação certa é montar o time, não lançar meta
+  // (com time, as pessoas aparecem e a meta se lança no cartão de cada uma).
+  it('mês sem ninguém no time: vazio com o porquê e "Abrir Configurações"', async () => {
     api.get.mockResolvedValueOnce({ data: { pessoas: [] } });
-    const rolar = vi.fn();
-    Element.prototype.scrollIntoView = rolar;
     const wrapper = montar();
     await flushPromises();
     const vazio = wrapper.find('[data-testid="extrato-vazio"]');
     expect(vazio.text()).toContain('RAMON.EXTRATO.VAZIO_TITULO');
     expect(vazio.text()).toContain('RAMON.EXTRATO.VAZIO_GESTOR');
+    expect(vazio.find('button').text()).toBe('RAMON.PAINEL_TIME.ABRIR_CONFIG');
     await vazio.find('button').trigger('click');
-    expect(rolar).toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith({ name: 'ramon_configuracoes' });
   });
 
   it('falha num mês novo: saem os cartões, o Exportar CSV e o "Fechado em" do mês anterior', async () => {

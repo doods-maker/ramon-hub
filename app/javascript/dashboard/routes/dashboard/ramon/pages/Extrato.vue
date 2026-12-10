@@ -6,7 +6,9 @@
 // Programa). DSR em linha própria; bônus do Programa sem DSR por cima.
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
+import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import RamonExtratoAPI from 'dashboard/api/ramonExtrato';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -32,6 +34,8 @@ defineOptions({ name: 'RamonExtrato' });
 
 const { t } = useI18n();
 const store = useStore();
+const router = useRouter();
+const { accountScopedRoute } = useAccount();
 const isAdmin = computed(
   () => store.getters.getCurrentRole === 'administrator'
 );
@@ -74,10 +78,6 @@ const fechadoEm = computed(() =>
   listaNaTela.value ? pessoas.value[0]?.fechado_em : null
 );
 const podeEditar = computed(() => isAdmin.value && !fechadoEm.value);
-// "Lançar meta" do vazio: leva ao Programa de Metas, no fim da tela.
-const programaEl = ref(null);
-const irParaPrograma = () =>
-  programaEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 const carregar = async () => {
   const atual = pedido.novo();
   loading.value = true;
@@ -414,10 +414,10 @@ onMounted(() => {
           type="button"
           :class="BOTAO_CABECALHO"
           class="mt-3"
-          @click="irParaPrograma"
+          @click="router.push(accountScopedRoute('ramon_configuracoes'))"
         >
-          <span class="i-lucide-target size-4" />
-          {{ t('RAMON.EXTRATO.LANCAR_META') }}
+          <span class="i-lucide-settings size-4" />
+          {{ t('RAMON.PAINEL_TIME.ABRIR_CONFIG') }}
         </button>
       </EstadoVazio>
     </div>
@@ -737,7 +737,6 @@ onMounted(() => {
 
     <section
       v-if="isAdmin"
-      ref="programaEl"
       data-testid="extrato-programa"
       :class="CARTAO"
       class="flex flex-col gap-4"

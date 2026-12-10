@@ -1,5 +1,13 @@
 {
   "RAMON": {
+    "CTRL_K": {
+      "RODAPE": {
+        "SELECIONAR": "selecionar",
+        "NAVEGAR": "navegar",
+        "FECHAR": "fechar",
+        "VOLTAR": "voltar ao nível de cima"
+      }
+    },
     "CAMPO_VALOR": {
       "INVALIDO": "Valor inválido — use números, ex.: 1.500,00"
     },
@@ -2995,8 +3003,7 @@
       "CONTA_SOMA": "Soma das unidades ({conta})",
       "CONTA_SOMA_VAZIA": "Soma das unidades",
       "VAZIO_TITULO": "Nenhum extrato neste mês",
-      "VAZIO_TEXTO": "Seu extrato aparece quando o gestor lançar a sua meta do mês.",
-      "LANCAR_META": "Lançar meta"
+      "VAZIO_TEXTO": "Seu extrato aparece quando o gestor lançar a sua meta do mês."
     },
     "CONFERENCIA": {
       "TITLE": "Conferência de fases",
@@ -3100,6 +3107,7 @@
       "SIM": "sim",
       "NAO": "não",
       "ANONIMIZADO": "[anonimizado]",
+      "ETAPA_REMOVIDA": "etapa removida",
       "TIPO": {
         "lead": "Lead",
         "contato": "Contato",
