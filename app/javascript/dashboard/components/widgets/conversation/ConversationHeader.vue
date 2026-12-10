@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
 import { useElementSize } from '@vueuse/core';
@@ -25,7 +25,10 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { getTypingUsersText } from 'dashboard/helper/commons';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import { identidadeConversa } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
-import { recolhimento } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
+import {
+  recolhimento,
+  CONVERSA_NO_DOCK,
+} from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
 import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio';
 import {
   TEXTO_NOME,
@@ -130,11 +133,14 @@ const painelAberto = computed(() =>
 );
 const status = computed(() => currentChat.value.status);
 const snoozedUntil = computed(() => currentChat.value.snoozed_until);
+// FORK(ramon): no dock o cabeçalho é compacto; ligação e painel vão ao ⋯ (o MoreActions lê o dock)
+const noDock = !!inject(CONVERSA_NO_DOCK, null)?.compacto;
 const degraus = computed(() =>
   recolhimento(width.value, {
     escritorio: escritorio.value,
     painelAberto: painelAberto.value,
     status: status.value,
+    compacto: noDock,
   })
 );
 const SEPARADOR = '·';
@@ -161,7 +167,7 @@ const copyConversationId = async () => {
       class="flex items-center justify-start w-full xl:w-auto max-w-full min-w-0 xl:flex-1"
     >
       <BackButton
-        v-if="showBackButton"
+        v-if="showBackButton && !noDock"
         :back-url="backButtonUrl"
         class="ltr:mr-2 rtl:ml-2"
       />
@@ -209,7 +215,7 @@ const copyConversationId = async () => {
     class="flex h-12 w-full min-w-0 items-center gap-1.5 px-4"
   >
     <BackButton
-      v-if="showBackButton"
+      v-if="showBackButton && !noDock"
       :back-url="backButtonUrl"
       class="ltr:mr-2 rtl:ml-2"
     />
@@ -278,12 +284,12 @@ const copyConversationId = async () => {
     <SLACardLabel
       v-if="hasSlaPolicyId"
       :chat="chat"
-      show-extended-info
+      :show-extended-info="!noDock"
       :parent-width="width"
       class="hidden md:flex"
     />
     <LeadFollowUpBanner :compacto="degraus.bannerCompacto" />
-    <ConversationCallButton :inbox="inbox" :chat="currentChat" />
+    <ConversationCallButton v-if="!noDock" :inbox="inbox" :chat="currentChat" />
     <IaDaConversa
       v-if="currentChat.id"
       :so-icone="degraus.iaSoIcone"
@@ -303,6 +309,6 @@ const copyConversationId = async () => {
       :so-icone="degraus.macrosSoIcone"
     />
     <MoreActions :conversation-id="currentChat.id" :degraus="degraus" />
-    <LeadPanelToggle :escritorio="escritorio" />
+    <LeadPanelToggle v-if="!noDock" :escritorio="escritorio" />
   </div>
 </template>

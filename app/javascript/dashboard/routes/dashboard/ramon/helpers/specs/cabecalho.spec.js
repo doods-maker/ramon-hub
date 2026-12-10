@@ -5,6 +5,8 @@ import {
   acaoPrincipal,
   textoDoStatus,
   recolhimento,
+  painelDaCaixa,
+  CONVERSA_NO_DOCK,
 } from '../cabecalho';
 
 // Um domingo, como o mockup.
@@ -102,6 +104,22 @@ describe('acaoPrincipal e textoDoStatus (ResolveAction, ⋯ e pílula leem daqui
   });
 });
 
+describe('painel e dock', () => {
+  it('painelDaCaixa: o mesmo ícone; "do lead" no comercial e "do cliente" no escritório (botão da barra e item do ⋯)', () => {
+    expect(painelDaCaixa(false)).toEqual({
+      icone: 'i-lucide-panel-right',
+      chave: 'RAMON.CABECALHO.PAINEL.TITULO_LEAD',
+    });
+    expect(painelDaCaixa(true).chave).toBe(
+      'RAMON.CABECALHO.PAINEL.TITULO_CLIENTE'
+    );
+  });
+
+  it('CONVERSA_NO_DOCK é um Symbol (chave de provide que não colide)', () => {
+    expect(typeof CONVERSA_NO_DOCK).toBe('symbol');
+  });
+});
+
 describe('recolhimento', () => {
   const r = (l, o = {}) =>
     recolhimento(l, { escritorio: false, painelAberto: true, ...o });
@@ -154,6 +172,20 @@ describe('recolhimento', () => {
       resolverNoMais: true,
       etapaCompacta: true,
       pilulaEMacrosNoMais: true,
+    });
+  });
+
+  it('compacto (conversa no dock): o degrau mais estreito em qualquer largura, até sem medida', () => {
+    [0, 438, 1000].forEach(l => {
+      expect(r(l, { compacto: true })).toMatchObject({
+        semAvatar: true,
+        iaSoIcone: true,
+        bannerCompacto: true,
+        resolverSemMenu: true,
+        pilulaEMacrosNoMais: true,
+        resolverNoMais: true,
+        etapaCompacta: true,
+      });
     });
   });
 

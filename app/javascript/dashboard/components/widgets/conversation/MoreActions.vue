@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, inject, onUnmounted, ref } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useStore } from 'vuex';
@@ -7,6 +7,7 @@ import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
 import EmailTranscriptModal from './EmailTranscriptModal.vue';
+import ConversationCallButton from './ConversationCallButton.vue';
 import ResolveAction from '../../buttons/ResolveAction.vue';
 // FORK(ramon, visual P05): pele do cabeçalho; o ⋯ recebe o que sai da barra nos degraus
 import MenuMacros from 'dashboard/routes/dashboard/ramon/components/conversation/MenuMacros.vue';
@@ -17,6 +18,8 @@ import {
   aparenciaDoStatus,
   textoDoStatus,
   CMD_MUDAR_STATUS,
+  CONVERSA_NO_DOCK,
+  painelDaCaixa,
 } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
 import { navegarMenu } from 'dashboard/routes/dashboard/ramon/helpers/navegarMenu';
 import {
@@ -44,6 +47,10 @@ import {
 const props = defineProps({
   degraus: { type: Object, default: () => ({}) },
 });
+// FORK(ramon): no dock (ConversationDock) ligação e "Painel do lead" moram aqui
+const noDock = inject(CONVERSA_NO_DOCK, null);
+const compacto = !!noDock?.compacto;
+const abrirPainel = computed(() => noDock?.abrirFicha?.value ?? null);
 const store = useStore();
 const { t } = useI18n();
 
@@ -97,8 +104,19 @@ const adiarNoMais = computed(
     props.degraus.resolverSemMenu && ['open', 'resolved'].includes(status.value)
 );
 const temGrupoDoDegrau = computed(
-  () => !!itemPrincipal.value || !!linhaStatus.value || !!adiarNoMais.value
+  () =>
+    !!itemPrincipal.value ||
+    !!linhaStatus.value ||
+    !!adiarNoMais.value ||
+    !!abrirPainel.value ||
+    compacto
 );
+const painel = computed(() => painelDaCaixa(escritorio.value));
+const abrirPainelDoMenu = () => {
+  const abrir = abrirPainel.value;
+  toggleDropdown(false);
+  abrir();
+};
 const emitir = (evento, payload) => {
   toggleDropdown(false);
   if (payload) emitter.emit(evento, payload);
@@ -215,7 +233,11 @@ onUnmounted(() => {
       role="menu"
       data-testid="mais-menu"
       class="absolute right-0 top-full mt-1.5"
-      :class="[MENU, vista === 'macros' ? 'w-[296px]' : 'w-[224px]']"
+      :class="[
+        MENU,
+        vista === 'macros' ? 'w-[296px]' : 'w-[224px]',
+        compacto && 'max-h-[26rem] overflow-y-auto',
+      ]"
     >
       <MenuMacros
         v-if="vista === 'macros'"
@@ -270,6 +292,24 @@ onUnmounted(() => {
           :status="status"
           @mudar="mudarStatus"
           @feito="toggleDropdown(false)"
+        />
+        <button
+          v-if="abrirPainel"
+          type="button"
+          role="menuitem"
+          data-testid="mais-painel"
+          :class="ITEM_MENU"
+          @click="abrirPainelDoMenu"
+        >
+          <span :class="painel.icone" class="size-4 shrink-0 text-n-slate-10" />
+          <span>{{ t(painel.chave) }}</span>
+        </button>
+        <ConversationCallButton
+          v-if="compacto"
+          como-item
+          :inbox="store.getters['inboxes/getInbox'](currentChat.inbox_id)"
+          :chat="currentChat"
+          @click="toggleDropdown(false)"
         />
         <div
           v-if="temGrupoDoDegrau"

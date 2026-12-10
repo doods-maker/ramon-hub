@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePainelLead } from '../../composables/usePainelLead';
 import { ICONE_CABECALHO, ABERTO_SECUNDARIO } from '../../helpers/ui';
+import { painelDaCaixa } from '../../helpers/cabecalho';
 
 const props = defineProps({
   // caixa do escritório: o painel se chama "do cliente"
@@ -14,13 +15,8 @@ defineOptions({ name: 'LeadPanelToggle' });
 // Fica sempre no topo e alterna: abre e fecha o painel (o X do painel continua).
 const { aberto, alternar } = usePainelLead();
 const { t } = useI18n();
-const rotulo = computed(() =>
-  t(
-    props.escritorio
-      ? 'RAMON.CABECALHO.PAINEL.TITULO_CLIENTE'
-      : 'RAMON.CABECALHO.PAINEL.TITULO_LEAD'
-  )
-);
+const painel = computed(() => painelDaCaixa(props.escritorio));
+const rotulo = computed(() => t(painel.value.chave));
 </script>
 
 <template>
@@ -33,6 +29,6 @@ const rotulo = computed(() =>
     :title="rotulo"
     @click="alternar"
   >
-    <span class="i-lucide-panel-right size-4" />
+    <span :class="painel.icone" class="size-4" />
   </button>
 </template>

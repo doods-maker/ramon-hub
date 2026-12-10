@@ -25,6 +25,14 @@ describe('useAbrirNoFunil', () => {
     expect(dispatch).not.toHaveBeenCalledWith('leads/select', 4);
   });
 
+  // Revisão do #463: o dock da Esteira/Agenda espera a ida ao Funil para reabrir a conversa.
+  it('abrirLead devolve a navegação (quem chama pode esperar chegar ao Funil)', async () => {
+    const ida = Promise.resolve('chegou');
+    push.mockReturnValueOnce(ida);
+    await expect(useAbrirNoFunil().abrirLead(4)).resolves.toBe('chegou');
+    expect(dispatch).toHaveBeenCalledWith('leads/select', 4);
+  });
+
   it('abrir(item): sem conversa, abre a ficha do lead', () => {
     useAbrirNoFunil().abrir({ lead_id: 4 });
     expect(dispatch).toHaveBeenCalledWith('leads/select', 4);

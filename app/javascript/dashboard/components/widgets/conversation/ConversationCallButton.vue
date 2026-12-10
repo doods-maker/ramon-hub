@@ -17,6 +17,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useAlert } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { ITEM_MENU } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const props = defineProps({
   inbox: {
@@ -27,6 +28,8 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  // FORK(ramon): no dock a ligação vira item do ⋯
+  comoItem: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -129,8 +132,20 @@ const startCall = () => {
 </script>
 
 <template>
+  <button
+    v-if="isVoiceCallInbox && comoItem"
+    type="button"
+    role="menuitem"
+    data-testid="mais-ligar"
+    :class="ITEM_MENU"
+    :disabled="isCallButtonDisabled"
+    @click="startCall"
+  >
+    <span class="i-lucide-phone size-4 shrink-0 text-n-slate-10" />
+    <span>{{ callButtonTooltip }}</span>
+  </button>
   <NextButton
-    v-if="isVoiceCallInbox"
+    v-else-if="isVoiceCallInbox"
     v-tooltip.bottom="callButtonTooltip"
     sm
     ghost

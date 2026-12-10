@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import { nextTick } from 'vue';
 import MoreActions from '../MoreActions.vue';
+import { CONVERSA_NO_DOCK } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
 import ramon from 'dashboard/i18n/locale/pt_BR/ramon.json';
 import { emitter } from 'shared/helpers/mitt';
 import {
@@ -35,7 +36,13 @@ const ResolveActionFalso = {
   template: '<div data-testid="resolve-action" />',
 };
 
-const montar = (chat = {}, degraus = {}, inbox = {}) => {
+const LigacaoFalsa = {
+  name: 'ConversationCallButton',
+  props: { inbox: Object, chat: Object, comoItem: Boolean },
+  template: '<button role="menuitem" data-testid="ligacao-falsa" />',
+};
+
+const montar = (chat = {}, degraus = {}, inbox = {}, provide = {}) => {
   const store = createStore({
     state: () => ({ chat: { id: 5, inbox_id: 1, status: 'open', ...chat } }),
     getters: {
@@ -49,7 +56,9 @@ const montar = (chat = {}, degraus = {}, inbox = {}) => {
     attachTo: document.body,
     global: {
       plugins: [store],
+      provide,
       stubs: {
+        ConversationCallButton: LigacaoFalsa,
         ResolveAction: ResolveActionFalso,
         MenuMacros: MenuMacrosFalso,
         EmailTranscriptModal: true,
@@ -229,6 +238,53 @@ describe('MoreActions.vue', () => {
     expect(document.activeElement).toBe(itens.at(-1).element);
     await itens.at(-1).trigger('keydown', { key: 'ArrowUp' });
     expect(document.activeElement).toBe(itens.at(-2).element);
+  });
+
+  describe('no dock (inject CONVERSA_NO_DOCK)', () => {
+    const noDock = abrirFicha => ({
+      [CONVERSA_NO_DOCK]: { compacto: true, abrirFicha: { value: abrirFicha } },
+    });
+
+    it('"Painel do lead" abre o painel do dock e fecha o menu; sem lead ou fora do dock, não aparece', async () => {
+      const abrirFicha = vi.fn();
+      const wrapper = montar({}, {}, {}, noDock(abrirFicha));
+      await abrir(wrapper);
+      const item = wrapper.find('[data-testid="mais-painel"]');
+      expect(item.text()).toBe('Painel do lead');
+      expect(item.find('.i-lucide-panel-right').exists()).toBe(true);
+      await item.trigger('click');
+      expect(abrirFicha).toHaveBeenCalled();
+      expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+
+      const semLead = montar({}, {}, {}, noDock(null));
+      await abrir(semLead);
+      expect(semLead.find('[data-testid="mais-painel"]').exists()).toBe(false);
+      const fora = montar();
+      await abrir(fora);
+      expect(fora.find('[data-testid="mais-painel"]').exists()).toBe(false);
+    });
+
+    it('a ligação mora no ⋯ (como item) e o menu rola em vez de sair do dock; fora do dock, nada disso', async () => {
+      const wrapper = montar({}, {}, {}, noDock(null));
+      await abrir(wrapper);
+      const ligacao = wrapper.findComponent(LigacaoFalsa);
+      expect(ligacao.props('comoItem')).toBe(true);
+      expect(ligacao.props('chat')).toMatchObject({ id: 5 });
+      expect(wrapper.find('[role="menu"]').classes()).toContain(
+        'overflow-y-auto'
+      );
+
+      // como os outros itens, Ligar fecha o menu
+      await wrapper.find('[data-testid="ligacao-falsa"]').trigger('click');
+      expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+
+      const fora = montar();
+      await abrir(fora);
+      expect(fora.findComponent(LigacaoFalsa).exists()).toBe(false);
+      expect(fora.find('[role="menu"]').classes()).not.toContain(
+        'overflow-y-auto'
+      );
+    });
   });
 
   it('sem a prop degraus: só os itens de hoje, ResolveAction com menu', async () => {

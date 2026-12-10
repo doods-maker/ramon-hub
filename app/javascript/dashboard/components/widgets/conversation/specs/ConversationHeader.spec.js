@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import ConversationHeader from '../ConversationHeader.vue';
+import { CONVERSA_NO_DOCK } from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
 
 const h = vi.hoisted(() => ({ larguraFalsa: null, painel: null }));
 const estado = {
@@ -94,8 +95,12 @@ const STUBS = {
   SeloWhats: stub('SeloWhats', ['tamanho']),
   BackButton: true,
   InboxName: true,
-  SLACardLabel: true,
-  ConversationCallButton: true,
+  SLACardLabel: stub('SLACardLabel', [
+    'chat',
+    'showExtendedInfo',
+    'parentWidth',
+  ]),
+  ConversationCallButton: stub('ConversationCallButton', ['inbox', 'chat']),
   FluentIcon: true,
 };
 
@@ -104,10 +109,11 @@ const chat = {
   inbox_id: 7,
   meta: { sender: { id: 5 } },
 };
-const montar = () =>
+const montar = ({ showBackButton = false, provide = {}, sla = false } = {}) =>
   mount(ConversationHeader, {
-    props: { chat },
+    props: { chat: sla ? { ...chat, sla_policy_id: 3 } : chat, showBackButton },
     global: {
+      provide,
       stubs: STUBS,
       mocks: { $t: k => k },
       directives: { tooltip: {} },
@@ -215,6 +221,64 @@ describe('ConversationHeader (P05)', () => {
     expect(achar(w, 'MoreActions').props('degraus')).toMatchObject({
       resolverNoMais: true,
       pilulaEMacrosNoMais: true,
+    });
+  });
+
+  // Eduardo 10/12 (print do Funil) + revisão do #463.
+  it('no dock (438): sem "Anterior", etapa compacta; a barra tem só o que cabe e o resto vai ao ⋯', () => {
+    h.larguraFalsa.value = 438;
+    const w = montar({
+      showBackButton: true,
+      sla: true,
+      provide: {
+        [CONVERSA_NO_DOCK]: { compacto: true, abrirFicha: ref(null) },
+      },
+    });
+    expect(achar(w, 'BackButton').exists()).toBe(false);
+    expect(achar(w, 'EtapaNoCabecalho').props('compacta')).toBe(true);
+    const naBarra = [
+      'EtapaNoCabecalho',
+      'SLACardLabel',
+      'LeadFollowUpBanner',
+      'ConversationCallButton',
+      'IaDaConversa',
+      'PilulaStatus',
+      'BotaoMacros',
+      'MoreActions',
+      'LeadPanelToggle',
+    ].filter(n => achar(w, n).exists());
+    expect(naBarra).toEqual([
+      'EtapaNoCabecalho',
+      'SLACardLabel',
+      'LeadFollowUpBanner',
+      'IaDaConversa',
+      'MoreActions',
+    ]);
+    // SLA só o ícone e o prazo; banner e IA só ícone
+    expect(achar(w, 'SLACardLabel').props('showExtendedInfo')).toBe(false);
+    expect(achar(w, 'LeadFollowUpBanner').props('compacto')).toBe(true);
+    expect(achar(w, 'IaDaConversa').props('soIcone')).toBe(true);
+    expect(achar(w, 'MoreActions').props('degraus')).toMatchObject({
+      resolverNoMais: true,
+      resolverSemMenu: true,
+      pilulaEMacrosNoMais: true,
+    });
+  });
+
+  it('fora do dock (tela cheia, 1000): "Anterior", SLA com texto, ligação, pílula, Macros e painel na barra (como hoje)', () => {
+    const w = montar({ showBackButton: true, sla: true });
+    expect(achar(w, 'BackButton').exists()).toBe(true);
+    [
+      'ConversationCallButton',
+      'PilulaStatus',
+      'BotaoMacros',
+      'LeadPanelToggle',
+    ].forEach(n => expect(achar(w, n).exists()).toBe(true));
+    expect(achar(w, 'SLACardLabel').props('showExtendedInfo')).toBe(true);
+    expect(achar(w, 'EtapaNoCabecalho').props('compacta')).toBe(false);
+    expect(achar(w, 'MoreActions').props('degraus')).toMatchObject({
+      resolverNoMais: false,
+      pilulaEMacrosNoMais: false,
     });
   });
 
