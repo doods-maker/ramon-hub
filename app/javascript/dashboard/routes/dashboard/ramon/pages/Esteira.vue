@@ -14,6 +14,7 @@ import { dynamicTime } from 'shared/helpers/timeHelper';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
@@ -438,11 +439,7 @@ useKeyboardEvents({
       </div>
       <div :class="CARTAO" class="flex flex-col gap-3 self-start">
         <span :class="ESQUELETO" class="h-3 w-24" />
-        <span v-for="n in 3" :key="n" class="flex items-center gap-2.5">
-          <span :class="ESQUELETO" class="size-1.5 !rounded-full" />
-          <span :class="ESQUELETO" class="h-4 flex-1" />
-          <span :class="ESQUELETO" class="h-3 w-10" />
-        </span>
+        <EsqueletoLinhas class="-mx-2" :apoio="false" />
       </div>
     </div>
 
@@ -611,7 +608,6 @@ useKeyboardEvents({
           <Button
             data-testid="esteira-done"
             faded
-            slate
             :disabled="isActing"
             @click="markDone"
           >
@@ -694,7 +690,7 @@ useKeyboardEvents({
               lastMessage.incoming ? 'rounded-tl-sm' : 'rounded-tr-sm ml-auto'
             "
           >
-            <p class="text-[13px] leading-relaxed text-n-slate-11">
+            <p class="text-n-slate-11" :class="TEXTO_UI">
               {{ lastMessage.content }}
             </p>
           </div>
@@ -758,7 +754,7 @@ useKeyboardEvents({
                 class="flex-none rounded-full size-1.5"
                 :class="severityDotClass(item)"
               />
-              <span class="text-[13px] truncate text-n-slate-11">
+              <span class="truncate text-n-slate-11" :class="TEXTO_UI">
                 {{ item.name }}
               </span>
               <span

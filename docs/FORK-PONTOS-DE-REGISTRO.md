@@ -656,3 +656,11 @@ Do fork, sem tocar no core: peça `ramon/components/PaginaIntranet.vue` (moldura
 | `app/javascript/dashboard/routes/dashboard/captain/assistants/scenarios/Index.vue` | abas das Skills (`<nav data-testid="skills-abas">` + `v-for="item in abas"`): a mesma troca do `DocumentForm` (`FILA_ABAS` no `<nav>`, `ABA_PAGINA_ALINHADA` + `ABA_PAGINA_ATIVA`/`INATIVA` no botão); o `import` do kit acompanha | idem | 7.4 |
 
 Do fork, sem tocar no core: o kit (`ramon/helpers/ui.js`) perdeu `CHIP_ETAPA`, `MENU_FLUTUANTE` (virou o `MENU`), `ITEM_POP*` (viraram `ITEM_MENU`/`ITEM_MENU_ALTO*`), `ROTULO_CAMPO` (virou o `ROTULO`), `ABA*`, `SELECT_GRANDE` e o export `CONTADOR_MENU`; ganhou `FILA_ABAS` (também a fila do cabeçalho na `AbasIntranet`), `LINK_AVISO`, `SELECIONADO` (anel num `::before`) e `ETIQUETA_FILTRO`; o `ABA_QUADRO` e as peças do cartão do Funil voltaram para a tela (`quadroFunil.js`, `LeadCard.vue`). Peças novas: `components/Segmentado.vue` e `components/FiltrosAtivos.vue` (+`tirarFiltro` no `useListaFiltrada`); `BOTAO_SEC_28` passou a ser o `BOTAO_CABECALHO` em 28 e o `ANEL` sai do token `--ramon-foco`. O guarda `ramon/helpers/specs/kitEnxuto.spec.js` quebra se uma peça apagada voltar, se alguém a importar ou se aparecer cópia local de link, esqueleto, menu, item, rótulo ou chip. **Conferir no rebase:** nos 6 arquivos acima só muda a classe (constante do kit); se o upstream reescrever o trecho, reaplicar a peça do kit.
+
+## Tema 7.5 (tipografia, densidade e hierarquia de botões, 10/12/2026)
+| Arquivo | Linhas/trecho | Motivo | Fase |
+|---|---|---|---|
+| `app/javascript/dashboard/components-next/message/MessageMeta.vue` | hora da Equipe (`isEquipe`): `text-[10px]` → `text-[11px]` (a linha que o fork já tinha posto ali) | escala de texto 11 · 12 · 13 · 14 · 16 · 24 (GL-12) | 7.5 |
+| `app/javascript/dashboard/components-next/message/PilotoCarimbo.vue` (do fork, em pasta do core) | carimbo do copiloto: `text-[10.5px]` → `text-[11px]` | idem | 7.5 |
+
+Do fork, sem tocar no core: o spec `ramon/helpers/specs/escalaDeTexto.spec.js` varre `ramon/`, `captain/` e `components-next/message/` (exceção: `chips/Audio.vue`, nativo, 10 px).

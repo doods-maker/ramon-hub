@@ -49,9 +49,7 @@
     "COMO_IA": {
       "INTELIGENCIA": "Intelligence /",
       "TITULO": "How the AI works",
-      "CARREGANDO": "Loading…",
       "ERRO": "Couldn't load the AI settings.",
-      "TENTAR": "Try again",
       "SALVAR": "Save changes",
       "SALVO": "Changes saved.",
       "ERRO_SALVAR": "Couldn't save. Try again.",
@@ -345,7 +343,8 @@
       "ATENDIMENTOS_HOJE": "Today's appointments",
       "SEM_HORARIO": "Someone arrived without an appointment",
       "CHEGOU_BOTAO": "Arrived",
-      "SEM_ATENDIMENTOS": "No appointments in ADVBOX today."
+      "SEM_ATENDIMENTOS": "No appointments in ADVBOX today.",
+      "SEM_ATENDIMENTOS_TEXTO": "Appointments booked in ADVBOX for today show up here. Someone arrived without one? Let them know here."
     },
     "SINO": {
       "TITULO": "Notifications",
@@ -358,7 +357,8 @@
       "ONTEM": "Yesterday",
       "ANTERIORES": "Earlier",
       "NAO_LIDA": "Unread",
-      "IA": "AI"
+      "IA": "AI",
+      "VAZIO_TEXTO": "Alerts about conversations, leads and automations show up here."
     },
     "AGENDA": {
       "PESSOAS": "People",
@@ -407,7 +407,9 @@
         "ABRIR_GOOGLE": "Open in Google Calendar"
       },
       "GRUPO_VISAO": "Calendar view",
-      "GRUPO_TIPO": "Type"
+      "GRUPO_TIPO": "Type",
+      "EMPTY_TEXTO": "Meetings and follow-ups scheduled in the Funnel show up here.",
+      "ABRIR_FUNIL": "Open the Funnel"
     },
     "AUDIO": {
       "TRANSCRIBED": "transcribed"
@@ -430,7 +432,9 @@
       "SEM_HOJE": "No ADVBOX tasks today.",
       "SEM_SEMANA": "No open tasks in the next 7 days.",
       "PRAZO": "Due {dia}",
-      "ADVBOX_FORA": "ADVBOX did not answer. Try again in a few minutes."
+      "ADVBOX_FORA": "ADVBOX did not answer. Try again in a few minutes.",
+      "SEM_HOJE_TEXTO": "Your ADVBOX tasks dated today show up here.",
+      "ABRIR_AGENDA": "Open the Calendar"
     },
     "COMMAND": {
       "TITLE": "Command Center",
@@ -1461,7 +1465,9 @@
       "REACTIVATE_CONFIRM": "Access comes back with a new password — the previous one stops working.",
       "REACTIVATE_CONFIRM_EMAIL": "Access comes back with a new password — the previous one stops working and the new one goes by e-mail to {email}.",
       "MANTER_DOCUMENTO": "Keep document",
-      "EMAIL_EXEMPLO": "name@example.com"
+      "EMAIL_EXEMPLO": "name@example.com",
+      "EMPTY_TEXTO": "Search the ADVBOX client above and send the access invite.",
+      "BUSCAR_CLIENTE": "Search client"
     },
     "DOSSIE": {
       "OPEN": "Dossier",
@@ -2482,6 +2488,7 @@
       "AVALIADA_EM": "assessed on {data}"
     },
     "RISCO": {
+      "SELO": "Risk",
       "TITLE": "Risk of cooling off",
       "APOIO": "In this stage for {days}d · {count} follow-up(s) already done.",
       "PREPARAR": "Prepare follow-up message →",
@@ -2884,16 +2891,18 @@
         "SEM_MEDIA": "no average until the first business day closes"
       },
       "NOTA": "How to read: green = within the plan target, amber = close, red = act on it. Business hours: Mon–Fri, 8:30–12:00 and 13:30–18:00. A deadline still running (7 days, 24h, 48h) only counts once it is over or already met.",
-      "VAZIO": "Nobody in the {papel} team yet — the team comes from Settings → Teams.",
       "VAZIO_AGENTE": "You are not in the {papel} team.",
       "LOAD_ERROR": "Could not load the dashboard.",
-      "RETRY": "Try again",
       "ABRIR_NO_FUNIL": "Open these leads in the Funnel",
       "PERIODO_ROTULO": {
         "hoje": "today",
         "semana": "this week"
       },
-      "TAXA_RETOMADA": "followed up {taxa} · {num} of {den}"
+      "TAXA_RETOMADA": "followed up {taxa} · {num} of {den}",
+      "VAZIO_TITULO": "Nobody on the {papel} team yet",
+      "VAZIO_TEXTO": "The team comes from Settings → Teams.",
+      "VAZIO_AGENTE_TEXTO": "Your manager adds you to the team in Settings → Teams.",
+      "ABRIR_CONFIG": "Open Settings"
     },
     "EXTRATO": {
       "TITLE": "Variable pay statement",
@@ -2901,8 +2910,6 @@
       "MES": "Month",
       "EXPORTAR": "Export CSV",
       "LOAD_ERROR": "Could not load the statement.",
-      "RETRY": "Try again",
-      "VAZIO": "No statement for you this month.",
       "VAZIO_GESTOR": "Nobody on the team yet: create the \"sdr\" and \"closer\" teams in Settings → Teams.",
       "META": "Monthly target",
       "SALVAR": "Save target",
@@ -2986,7 +2993,10 @@
       "DE_META": "{n} of {meta} · {oque}",
       "CONTAGEM_N": "{n} · {oque}",
       "CONTA_SOMA": "Sum of the units ({conta})",
-      "CONTA_SOMA_VAZIA": "Sum of the units"
+      "CONTA_SOMA_VAZIA": "Sum of the units",
+      "VAZIO_TITULO": "No statement this month",
+      "VAZIO_TEXTO": "Your statement shows up once the manager sets your goal for the month.",
+      "LANCAR_META": "Set goal"
     },
     "CONFERENCIA": {
       "TITLE": "Phase review",
@@ -3083,7 +3093,6 @@
       "ABRIR": "Open",
       "VAZIO": "No actions found for these filters.",
       "LOAD_ERROR": "Could not load the log right now.",
-      "RETRY": "Try again",
       "CSV_ERRO": "Could not build the CSV right now.",
       "PAGINACAO": "{de}–{ate} of {total}",
       "ANTERIOR": "Previous",
@@ -3270,7 +3279,10 @@
         "ALVO": "lead/contact",
         "MUDANCAS": "before → after"
       },
-      "CONFIG_NAO_REGISTRA": "Not logged here yet: Labels, Canned responses, Attributes, Funnel stages, Theses and the AI rules."
+      "CONFIG_NAO_REGISTRA": "Not logged here yet: Labels, Canned responses, Attributes, Funnel stages, Theses and the AI rules.",
+      "VAZIO_TEXTO": "Changes to leads, contacts, AI and settings show up here.",
+      "VAZIO_FILTRO_TEXTO": "No action matches these filters.",
+      "ATUALIZAR": "Refresh"
     },
     "RADAR": {
       "PER_MONTH": "/mo",
@@ -3700,7 +3712,6 @@
         }
       },
       "ERRO": "Could not load.",
-      "TENTAR": "Retry",
       "TRAFEGO": {
         "TITLE": "Traffic",
         "SUBTITLE": "Spend × hub funnel: Meta × hub, cost per stage, return and targets",
@@ -3763,7 +3774,8 @@
         "INCOMPLETO": "Fill in date, amount and category.",
         "VAZIO": "No costs logged.",
         "REMOVER": "Remove cost",
-        "CONFIRMAR_REMOVER": "Remove this cost?"
+        "CONFIRMAR_REMOVER": "Remove this cost?",
+        "VAZIO_TEXTO": "Add above what the firm spends on staff and ads, so the cost per contract comes out right."
       },
       "CATEGORIAS": {
         "IMPULSIONAMENTO": "Boost",

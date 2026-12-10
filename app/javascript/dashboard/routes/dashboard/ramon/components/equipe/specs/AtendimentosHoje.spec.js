@@ -140,6 +140,7 @@ describe('AtendimentosHoje.vue', () => {
       '[data-testid="atendimento-chegou"]'
     );
     expect(chegou.classes()).not.toContain('text-white');
+    expect(chegou.classes()).toContain('bg-n-brand/10'); // faded: a ação da linha
   });
 
   // HJ-15 (7.2): enquanto carrega, esqueleto (nunca "sem atendimentos"); ADVBOX fora = aviso com
@@ -166,5 +167,14 @@ describe('AtendimentosHoje.vue', () => {
     await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
     await flushPromises();
     expect(wrapper.findAll('[data-testid="atendimento"]')).toHaveLength(1);
+  });
+
+  // 7.2: vazio completo (título + porquê + ação).
+  it('sem atendimento hoje: o porquê e "Chegou alguém sem horário"', async () => {
+    const wrapper = await montar([]);
+    const vazio = wrapper.find('[data-testid="atendimentos-vazio"]');
+    expect(vazio.text()).toContain('RAMON.CHEGADA.SEM_ATENDIMENTOS_TEXTO');
+    await vazio.find('button').trigger('click');
+    expect(useChegadasStore().painelPedido).toBe(1);
   });
 });

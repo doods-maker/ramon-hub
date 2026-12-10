@@ -2,7 +2,11 @@
 // "Limites gerais do escritório" (só no Padrão do escritório): horário de atendimento, atraso da resposta da IA,
 // tetos diários e intervalo da retomada. Emite o objeto inteiro de limites; quem salva é a página.
 import { useI18n } from 'vue-i18n';
-import { CAMPO, ROTULO } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  CAMPO,
+  ROTULO,
+  TEXTO_UI,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const props = defineProps({
   // corpo.limites do GET: horario, atraso, fluxo_ia_dia, retomadas_dia, retomada_intervalo_dias, teto_usd, agente_dia,
@@ -55,7 +59,9 @@ const mudarTeto = valor => mudar({ teto_usd: valor === '' ? null : valor });
       <h3 class="text-sm font-semibold text-n-slate-12">
         {{ t(`${K}.TITULO`) }}
       </h3>
-      <span class="text-[13px] text-n-slate-10">{{ t(`${K}.DICA`) }}</span>
+      <span class="text-n-slate-10" :class="TEXTO_UI">{{
+        t(`${K}.DICA`)
+      }}</span>
     </div>
 
     <div

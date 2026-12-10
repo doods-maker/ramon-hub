@@ -15,6 +15,7 @@ import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
+  BOTAO_CABECALHO,
   CAMPO,
   CARTAO,
   CHIP,
@@ -56,8 +57,6 @@ const dataBr = iso => new Date(iso).toLocaleDateString('pt-BR');
 
 // Mês fechado (regulamento §6): a API devolve o extrato guardado com
 // fechado_em — só leitura, meta não muda mais.
-const fechadoEm = computed(() => pessoas.value[0]?.fechado_em);
-const podeEditar = computed(() => isAdmin.value && !fechadoEm.value);
 
 // RS-33: a resposta de um mês que já saiu da tela é descartada; a recarga
 // (ex.: depois de "Salvar meta") mantém os cartões, esmaecidos.
@@ -67,8 +66,18 @@ const pedido = useUltimoPedido();
 const mesCarregado = ref(null);
 const listaNaTela = computed(
   () =>
-    pessoas.value.length && (!error.value || mesCarregado.value === mes.value)
+    pessoas.value.length > 0 &&
+    (!error.value || mesCarregado.value === mes.value)
 );
+// Do mês na tela: com a falha num mês novo, o "Fechado em" do anterior não aparece (listaNaTela).
+const fechadoEm = computed(() =>
+  listaNaTela.value ? pessoas.value[0]?.fechado_em : null
+);
+const podeEditar = computed(() => isAdmin.value && !fechadoEm.value);
+// "Lançar meta" do vazio: leva ao Programa de Metas, no fim da tela.
+const programaEl = ref(null);
+const irParaPrograma = () =>
+  programaEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 const carregar = async () => {
   const atual = pedido.novo();
   loading.value = true;
@@ -346,7 +355,7 @@ onMounted(() => {
         />
       </label>
       <Button
-        v-if="pessoas.length"
+        v-if="listaNaTela"
         data-testid="extrato-csv"
         sm
         faded
@@ -384,22 +393,36 @@ onMounted(() => {
         <span :class="ESQUELETO" class="h-4 w-full" />
       </div>
     </div>
-    <template v-else-if="error && !listaNaTela" />
+    <!-- vazio só sem erro: com erro, o aviso de cima basta -->
     <div
-      v-else-if="!pessoas.length"
+      v-else-if="!error && !pessoas.length"
       data-testid="extrato-vazio"
       :class="CARTAO"
     >
       <EstadoVazio
         icone="i-lucide-receipt-text"
-        :titulo="
-          t(isAdmin ? 'RAMON.EXTRATO.VAZIO_GESTOR' : 'RAMON.EXTRATO.VAZIO')
+        :titulo="t('RAMON.EXTRATO.VAZIO_TITULO')"
+        :texto="
+          t(
+            isAdmin ? 'RAMON.EXTRATO.VAZIO_GESTOR' : 'RAMON.EXTRATO.VAZIO_TEXTO'
+          )
         "
         largo
-      />
+      >
+        <button
+          v-if="isAdmin"
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="irParaPrograma"
+        >
+          <span class="i-lucide-target size-4" />
+          {{ t('RAMON.EXTRATO.LANCAR_META') }}
+        </button>
+      </EstadoVazio>
     </div>
     <div
-      v-else
+      v-else-if="listaNaTela"
       data-testid="extrato-lista"
       :aria-busy="String(loading)"
       class="grid gap-4 transition-opacity xl:grid-cols-2"
@@ -714,6 +737,7 @@ onMounted(() => {
 
     <section
       v-if="isAdmin"
+      ref="programaEl"
       data-testid="extrato-programa"
       :class="CARTAO"
       class="flex flex-col gap-4"

@@ -25,6 +25,8 @@ const aberta = defineModel('aberta', { type: Boolean, default: true });
         aria-hidden="true"
       />
       {{ titulo }}
+      <!-- aviso que não pode sumir quando a seção recolhe (ex.: "Risco" nos Sinais) -->
+      <slot name="selo" />
     </button>
     <div v-show="aberta">
       <slot />

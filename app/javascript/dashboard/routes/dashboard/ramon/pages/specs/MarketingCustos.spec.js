@@ -120,9 +120,16 @@ describe('MarketingCustos', () => {
     expect(w.find('[data-testid="aviso-falha"]').exists()).toBe(false);
   });
 
-  it('sem custo lançado: vazio do kit', async () => {
+  it('sem custo lançado: o porquê e "Lançar custo", que leva ao campo de valor', async () => {
     RamonMarketingAPI.get.mockResolvedValue(resposta({ custos: [] }));
     const w = await montar();
-    expect(w.find('[data-testid="custos-vazio"]').exists()).toBe(true);
+    const vazio = w.find('[data-testid="custos-vazio"]');
+    expect(vazio.text()).toContain('RAMON.MARKETING.CUSTO.VAZIO_TEXTO');
+    const foco = vi.spyOn(
+      w.find('[data-testid="custo-valor"]').element,
+      'focus'
+    );
+    await vazio.find('button').trigger('click');
+    expect(foco).toHaveBeenCalled();
   });
 });

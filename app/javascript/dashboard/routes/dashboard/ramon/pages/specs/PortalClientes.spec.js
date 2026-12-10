@@ -302,3 +302,13 @@ describe('Painel do cliente: vazio e filtro sem resultado (CL-15, 7.2)', () => {
     expect(esq.findAll('.animate-ramon-pulso').length).toBeGreaterThan(3);
   });
 });
+
+describe('Painel do cliente: vazio completo (7.2)', () => {
+  it('ninguém convidado: o porquê e "Buscar cliente", que leva à busca', async () => {
+    const w = await montar([]);
+    const vazio = w.find('[data-testid="portal-vazio"]');
+    expect(vazio.text()).toContain('RAMON.PORTAL_CLIENTES.EMPTY_TEXTO');
+    await vazio.find('button').trigger('click');
+    expect(document.activeElement?.getAttribute('type')).toBe('search');
+  });
+});

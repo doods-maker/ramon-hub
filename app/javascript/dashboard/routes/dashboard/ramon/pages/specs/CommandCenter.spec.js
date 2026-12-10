@@ -803,6 +803,14 @@ describe('CommandCenter.vue', () => {
     expect(dispatchSpy).toHaveBeenCalledWith('ramonDashboard/fetch');
   });
 
+  // 7.5: "parado" tem uma cor só (TOM_DO_MOTIVO.parado): o número do Centro sai da mesma tabela.
+  it('o número de parados usa a cor de "parado" da tabela de motivos', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="kpi-stalled"] p').classes()).toContain(
+      'text-[rgb(var(--ramon-atencao-texto))]'
+    );
+  });
+
   // HJ-13 (7.5): um botão principal por tela. "Abrir conversa" da fila é o único cheio;
   // "Começar o dia" vira o secundário do cabeçalho.
   it('um botão principal só: Abrir conversa da fila', async () => {
@@ -814,6 +822,24 @@ describe('CommandCenter.vue', () => {
       'queue-open-conversation',
     ]);
     expect(wrapper.find('[data-testid="start-day"]').exists()).toBe(true);
+  });
+
+  it('fila vazia: "Começar o dia" volta a ser o principal (a tela não fica sem um)', async () => {
+    const wrapper = await mountPage(payload(), {
+      ...esteira(),
+      items: [],
+    });
+    const cheios = wrapper
+      .findAll('button')
+      .filter(b => b.classes().includes('text-white'));
+    expect(cheios.map(b => b.attributes('data-testid'))).toEqual(['start-day']);
+  });
+
+  it('"Feito" da fila é faded azul, como o da Esteira (HJ-13)', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="queue-done"]').classes()).toContain(
+      'text-n-blue-11'
+    );
   });
 
   // 7.2: carregando = esqueleto com a forma do conteúdo, sem pulsar o bloco inteiro.

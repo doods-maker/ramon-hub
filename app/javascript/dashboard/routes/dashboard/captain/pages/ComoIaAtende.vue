@@ -11,6 +11,7 @@ import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
+import EsqueletoLinhas from 'dashboard/routes/dashboard/ramon/components/EsqueletoLinhas.vue';
 import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import { useConfirmarSaida } from 'dashboard/routes/dashboard/ramon/composables/useConfirmarSaida';
 import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
@@ -22,6 +23,7 @@ import {
   ITEM_MENU_ALTO,
   TEXTO_META,
   TOM,
+  TEXTO_UI,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
   COR_DO_ESTADO,
@@ -442,12 +444,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
       class="flex flex-1 min-h-0 flex-col md:flex-row"
     >
       <div class="flex flex-col gap-2 border-n-weak p-3 md:w-64 md:border-e">
-        <span
-          v-for="n in 5"
-          :key="n"
-          :class="ESQUELETO"
-          class="h-7 w-full !rounded-lg"
-        />
+        <EsqueletoLinhas :n="5" :apoio="false" />
       </div>
       <div class="flex flex-1 flex-col gap-3 px-6 pt-6">
         <span :class="ESQUELETO" class="h-3 w-24" />
@@ -481,7 +478,8 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
                 {{ atual.nome }}
               </h2>
               <div
-                class="flex flex-wrap items-center gap-2 mt-2 text-[13px] text-n-slate-11"
+                class="flex flex-wrap items-center gap-2 mt-2 text-n-slate-11"
+                :class="TEXTO_UI"
               >
                 <span v-if="atual.tipo === 'padrao'">
                   {{ t(`${K}.VALE_TUDO`) }}
@@ -573,7 +571,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
               <h3 class="text-sm font-semibold text-n-slate-12">
                 {{ t(`${K}.PERFIL.TITULO`) }}
               </h3>
-              <span class="text-[13px] text-n-slate-10">
+              <span class="text-n-slate-10" :class="TEXTO_UI">
                 {{ t(`${K}.PERFIL.DICA`) }}
               </span>
             </div>
@@ -605,7 +603,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
                     {{ t(`${K}.PERFIL.RECOMENDADO`) }}
                   </span>
                 </span>
-                <span class="text-[13px] leading-snug text-n-slate-11">
+                <span class="text-n-slate-11" :class="TEXTO_UI">
                   {{ t(`${K}.PERFIS.${k}.DESCRICAO`) }}
                 </span>
                 <span class="flex gap-0.5 mt-1" aria-hidden="true">
@@ -625,7 +623,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
               <h3 class="text-sm font-semibold text-n-slate-12">
                 {{ t(`${K}.TRILHA.TITULO`) }}
               </h3>
-              <span class="text-[13px] text-n-slate-10">
+              <span class="text-n-slate-10" :class="TEXTO_UI">
                 {{ t(`${K}.TRILHA.DICA`) }}
               </span>
             </div>

@@ -6,7 +6,7 @@ import { formatBrl } from '../../helpers/currency';
 import { formatCpf } from '../../helpers/cpf';
 import { prescriptionText } from '../../helpers/prescription';
 import { seloContrato } from '../../helpers/seloContrato';
-import { CARTAO, CHIP, TITULO, TOM } from '../../helpers/ui';
+import { CARTAO, CHIP, TITULO, TOM, TEXTO_UI } from '../../helpers/ui';
 
 // "Passagem ao jurídico" da ficha: o que o jurídico precisa pra assumir o caso,
 // lido do que o hub já guarda (Ramon::DossiePassagem). Faltou dado = "—" ou o
@@ -256,7 +256,8 @@ const reuniao = computed(() => p.value.reuniao);
             </p>
             <p
               v-if="reuniao.ata_resumo"
-              class="mt-1 text-[13px] italic text-n-slate-11 line-clamp-3"
+              class="mt-1 italic text-n-slate-11 line-clamp-3"
+              :class="TEXTO_UI"
             >
               {{ `“${reuniao.ata_resumo}”` }}
             </p>

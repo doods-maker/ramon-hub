@@ -24,6 +24,7 @@ import {
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
+import EsqueletoLinhas from 'dashboard/routes/dashboard/ramon/components/EsqueletoLinhas.vue';
 import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 import Segmentado from 'dashboard/routes/dashboard/ramon/components/Segmentado.vue';
 
@@ -280,7 +281,7 @@ const pedirTroca = escolha => {
         </div>
         <div :class="CARTAO" class="flex flex-col gap-2.5">
           <span :class="ESQUELETO" class="h-3 w-32" />
-          <span v-for="n in 4" :key="n" :class="ESQUELETO" class="h-4 w-full" />
+          <EsqueletoLinhas class="-mx-2" :n="4" :apoio="false" />
         </div>
       </div>
 

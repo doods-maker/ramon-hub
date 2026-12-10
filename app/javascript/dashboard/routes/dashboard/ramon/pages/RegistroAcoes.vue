@@ -13,6 +13,7 @@ import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
 import { mensagemErro } from '../helpers/erro';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
@@ -22,7 +23,6 @@ import {
   CAMPO,
   CARTAO,
   CHIP,
-  ESQUELETO,
   RECARREGANDO,
   ROTULO,
   SELECT,
@@ -126,6 +126,16 @@ const params = extra =>
     Object.entries({ ...filtros.value, ...extra }).filter(([, v]) => v !== '')
   );
 
+// Falha ao recarregar com o mesmo filtro (outra página, Tentar de novo): o aviso vai em cima e as
+// linhas ficam, esmaecidas. Falha com filtro novo: as linhas do filtro anterior saem (7.2).
+const chaveDoFiltro = () => JSON.stringify(params());
+const filtroCarregado = ref(null);
+const listaNaTela = computed(
+  () =>
+    registros.value.length > 0 &&
+    (!error.value || filtroCarregado.value === chaveDoFiltro())
+);
+
 const carregar = async () => {
   loading.value = true;
   error.value = false;
@@ -133,6 +143,7 @@ const carregar = async () => {
     const { data } = await RamonRegistroAcoesAPI.listar(
       params({ page: pagina.value })
     );
+    filtroCarregado.value = chaveDoFiltro();
     registros.value = data.registros;
     pessoas.value = data.pessoas;
     tipos.value = data.tipos || [];
@@ -318,46 +329,54 @@ onMounted(carregar);
       @tentar="carregar"
     />
     <!-- Carregando: esqueleto com a forma das linhas; recarregar mantém a lista esmaecida (7.2) -->
-    <div
+    <EsqueletoLinhas
       v-if="loading && !registros.length"
-      aria-busy="true"
       :class="CARTAO"
-      class="flex flex-col !p-0"
-    >
-      <div
-        v-for="n in 5"
-        :key="n"
-        class="flex items-center gap-4 border-b border-n-weak px-4 py-3 last:border-b-0"
-      >
-        <span :class="ESQUELETO" class="h-3 w-28" />
-        <span :class="ESQUELETO" class="h-3 w-24" />
-        <span :class="ESQUELETO" class="h-4 flex-1" />
-      </div>
-    </div>
-    <template v-else-if="error && !registros.length" />
+      class="!p-2"
+      :n="5"
+    />
+    <!-- vazio só sem erro: com erro, o aviso de cima basta -->
     <div
-      v-else-if="!registros.length"
+      v-else-if="!error && !registros.length"
       data-testid="registro-vazio"
       :class="CARTAO"
     >
       <EstadoVazio
         :icone="etiquetas.length ? 'i-lucide-search' : 'i-lucide-history'"
         :titulo="t('RAMON.REGISTRO.VAZIO')"
+        :texto="
+          t(
+            etiquetas.length
+              ? 'RAMON.REGISTRO.VAZIO_FILTRO_TEXTO'
+              : 'RAMON.REGISTRO.VAZIO_TEXTO'
+          )
+        "
+        largo
       >
         <button
-          v-if="etiquetas.length"
           type="button"
           :class="BOTAO_CABECALHO"
           class="mt-3"
-          @click="limparFiltros"
+          @click="etiquetas.length ? limparFiltros() : carregar()"
         >
-          <span class="i-lucide-filter-x size-4" />
-          {{ t('RAMON.FILTROS_ATIVOS.LIMPAR') }}
+          <span
+            class="size-4"
+            :class="
+              etiquetas.length ? 'i-lucide-filter-x' : 'i-lucide-refresh-cw'
+            "
+          />
+          {{
+            t(
+              etiquetas.length
+                ? 'RAMON.FILTROS_ATIVOS.LIMPAR'
+                : 'RAMON.REGISTRO.ATUALIZAR'
+            )
+          }}
         </button>
       </EstadoVazio>
     </div>
     <section
-      v-else
+      v-else-if="listaNaTela"
       :class="[CARTAO, loading && RECARREGANDO]"
       :aria-busy="loading"
       class="!p-0"

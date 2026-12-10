@@ -9,7 +9,15 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import LeadsAPI from 'dashboard/api/leads';
 import ConfirmModal from '../ConfirmModal.vue';
 import { mensagemErro } from '../../helpers/erro';
-import { AVISO, CARTAO, CHIP, SOMBRA_XS, TITULO, TOM } from '../../helpers/ui';
+import {
+  AVISO,
+  CARTAO,
+  CHIP,
+  SOMBRA_XS,
+  TITULO,
+  TOM,
+  TEXTO_UI,
+} from '../../helpers/ui';
 
 const props = defineProps({
   // painel montado pelo servidor (Ramon::Roteiro::Painel)
@@ -140,7 +148,8 @@ const reabrir = async () => {
         v-for="passo in visiveis"
         :key="passo.chave"
         data-testid="roteiro-passo"
-        class="flex items-center gap-2 py-1 text-[13px]"
+        class="flex items-center gap-2 py-1"
+        :class="TEXTO_UI"
       >
         <span
           class="size-3.5 shrink-0"

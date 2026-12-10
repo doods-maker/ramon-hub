@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { formatBrl } from 'dashboard/routes/dashboard/ramon/helpers/currency';
-import { TOM } from '../../helpers/ui';
+import { TOM, TEXTO_UI } from '../../helpers/ui';
 
 // Linhas da "Atividade recente": cada evento com um ícone colorido pelo tipo,
 // quem fez + o quê + quando, e o detalhe embaixo. Usada pelo painel do lead
@@ -155,8 +155,11 @@ const itens = computed(() =>
         <p
           v-if="item.para"
           data-testid="activity-detail"
-          class="mt-0.5 text-[13px] text-n-slate-11"
-          :class="item.grupo === 'nota' ? 'whitespace-pre-line' : 'truncate'"
+          class="mt-0.5 text-n-slate-11"
+          :class="[
+            TEXTO_UI,
+            item.grupo === 'nota' ? 'whitespace-pre-line' : 'truncate',
+          ]"
         >
           <span v-if="item.rotulo">{{ `${item.rotulo}: ` }}</span>
           <template v-if="item.grupo === 'nota'">

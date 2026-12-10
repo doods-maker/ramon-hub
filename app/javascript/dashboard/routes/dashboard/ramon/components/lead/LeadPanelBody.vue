@@ -77,7 +77,10 @@ import {
   TEXTO_META,
   TITULO_CARTAO,
   FOCO_ANEL,
+  CHIP_20,
+  TEXTO_TOM,
 } from '../../helpers/ui';
+import { TOM_DO_MOTIVO } from '../../helpers/esteira';
 
 const props = defineProps({
   lead: { type: Object, required: true },
@@ -384,8 +387,15 @@ const docsPct = computed(() => {
   return Math.round(((Number(props.lead?.docs_received) || 0) / total) * 100);
 });
 const contactOpen = ref(false);
-// Sinais abertos de saída: o risco de esfriar é aviso e não pode sumir sozinho.
+// Sinais abertos de saída e a cada lead: o risco de esfriar é aviso e não pode sumir sozinho
+// (recolhido, o título leva o selo "Risco").
 const sinaisAbertos = ref(true);
+watch(
+  () => props.lead?.id,
+  () => {
+    sinaisAbertos.value = true;
+  }
+);
 const temSinais = computed(
   () =>
     Boolean(temperatura.value) ||
@@ -1464,6 +1474,16 @@ const discard = async () => {
           :titulo="$t('RAMON.LEAD_PANEL.SINAIS')"
           botao-testid="sinais-toggle"
         >
+          <template #selo>
+            <span
+              v-if="risco && !sinaisAbertos"
+              data-testid="sinais-selo-risco"
+              class="ms-1 normal-case tracking-normal"
+              :class="[CHIP_20, TOM[TOM_DO_MOTIVO.parado]]"
+            >
+              {{ $t('RAMON.RISCO.SELO') }}
+            </span>
+          </template>
           <!-- Temperatura: a da IA, igual à do Funil; sem ela, a conta local de reserva (CV-11) -->
           <div
             v-if="temperatura"
@@ -1520,14 +1540,17 @@ const discard = async () => {
           <!-- Risco de esfriar (stalled) -->
           <div
             v-if="risco"
-            :class="[CARTAO_STATUS, FILETE.ruby, SOMBRA_XS]"
+            :class="[CARTAO_STATUS, FILETE[TOM_DO_MOTIVO.parado], SOMBRA_XS]"
             class="mx-3 mt-3"
             data-testid="panel-card-risco"
           >
-            <p class="text-[13px] font-bold text-n-ruby-11">
+            <p
+              class="font-semibold"
+              :class="[TEXTO_UI, TEXTO_TOM[TOM_DO_MOTIVO.parado]]"
+            >
               {{ $t('RAMON.RISCO.TITLE') }}
             </p>
-            <p class="mt-0.5 text-xs text-n-slate-11">
+            <p class="mt-0.5 text-n-slate-11" :class="TEXTO_META">
               {{
                 $t('RAMON.RISCO.APOIO', {
                   days: daysInStage ?? 0,
@@ -1548,7 +1571,8 @@ const discard = async () => {
             <p
               v-else
               data-testid="risco-sem-conversa"
-              class="mt-2 text-xs text-n-slate-10"
+              class="mt-2 text-n-slate-10"
+              :class="TEXTO_META"
             >
               {{ $t('RAMON.RISCO.RECUSA.NO_CONVERSATION') }}
             </p>

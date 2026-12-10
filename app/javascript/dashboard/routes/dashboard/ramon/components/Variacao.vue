@@ -4,6 +4,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { variacao, rotuloAnterior } from '../helpers/variacao';
+import { TEXTO_META } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const props = defineProps({
   atual: { type: Number, default: null },
@@ -44,7 +45,8 @@ const vs = computed(() => {
 <template>
   <span
     v-if="dado"
-    class="inline-flex items-baseline gap-1 text-xs"
+    class="inline-flex items-baseline gap-1"
+    :class="TEXTO_META"
     data-testid="variacao"
     :data-seta="dado.seta"
   >

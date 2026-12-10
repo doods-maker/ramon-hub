@@ -6,8 +6,16 @@ import { useChegadasStore } from 'dashboard/stores/chegadas';
 import ChegadasAPI from 'dashboard/api/ramonChegadas';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from '../AvisoFalha.vue';
+import EsqueletoLinhas from '../EsqueletoLinhas.vue';
 import EstadoVazio from '../EstadoVazio.vue';
-import { CARTAO, CHIP, ESQUELETO, TITULO, TOM } from '../../helpers/ui';
+import {
+  BOTAO_CABECALHO,
+  CARTAO,
+  CHIP,
+  TITULO,
+  TOM,
+  TEXTO_UI,
+} from '../../helpers/ui';
 
 // Opção A (Eduardo, 20/10): na tela Hoje da recepção, os atendimentos do dia
 // no ADVBOX com "Chegou" de 1 clique (avisa direto quem atende) e, em cima,
@@ -90,20 +98,11 @@ onMounted(() => {
       />
     </div>
     <div :class="CARTAO" class="flex flex-col gap-1">
-      <div
+      <EsqueletoLinhas
         v-if="carregando && !agenda.length"
         data-testid="atendimentos-carregando"
-        aria-busy="true"
-        class="flex flex-col"
-      >
-        <div v-for="n in 3" :key="n" class="flex items-center gap-3 px-2 py-2">
-          <span class="flex flex-1 flex-col gap-1.5">
-            <span :class="ESQUELETO" class="h-4 w-40" />
-            <span :class="ESQUELETO" class="h-3 w-24" />
-          </span>
-          <span :class="ESQUELETO" class="h-8 w-20 !rounded-lg" />
-        </div>
-      </div>
+        acao
+      />
       <AvisoFalha
         v-else-if="advboxFora"
         :frase="t('RAMON.CHEGADA.ADVBOX_FORA')"
@@ -111,9 +110,22 @@ onMounted(() => {
       />
       <EstadoVazio
         v-else-if="!agenda.length"
+        data-testid="atendimentos-vazio"
         icone="i-lucide-calendar-check"
         :titulo="t('RAMON.CHEGADA.SEM_ATENDIMENTOS')"
-      />
+        :texto="t('RAMON.CHEGADA.SEM_ATENDIMENTOS_TEXTO')"
+        largo
+      >
+        <button
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="chegadas.pedirPainel()"
+        >
+          <span class="i-lucide-plus size-4" />
+          {{ t('RAMON.CHEGADA.SEM_HORARIO') }}
+        </button>
+      </EstadoVazio>
       <div
         v-for="item in agenda"
         :key="item.advbox_post_id"
@@ -121,7 +133,7 @@ onMounted(() => {
         class="flex items-center gap-3 rounded-lg px-2 py-2"
       >
         <div class="min-w-0 flex-1">
-          <p class="truncate text-[13px] font-medium text-n-slate-12">
+          <p class="truncate font-medium text-n-slate-12" :class="TEXTO_UI">
             {{ item.cliente_nome }}
           </p>
           <p
@@ -142,7 +154,7 @@ onMounted(() => {
           v-else
           data-testid="atendimento-chegou"
           sm
-          ghost
+          faded
           :label="t('RAMON.CHEGADA.CHEGOU_BOTAO')"
           :is-loading="enviando === item.advbox_post_id"
           @click="chegou(item)"

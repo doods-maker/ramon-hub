@@ -287,3 +287,26 @@ describe('Agenda.vue — pessoa sem cor de status e sem transparência (HJ-17)',
     );
   });
 });
+
+// 7.2: vazio completo (título + porquê + ação).
+describe('Agenda.vue — semana sem compromisso', () => {
+  it('mostra o porquê e "Abrir o Funil"', async () => {
+    tasksRef.value = [];
+    googleEventos.length = 0;
+    localStorage.setItem('ramon_agenda_view', 'week');
+    const wrapper = mount(Agenda, {
+      global: {
+        mocks: { $t: k => k },
+        stubs: { ConexaoGoogle: true, teleport: true },
+      },
+    });
+    await flushPromises();
+    const vazio = wrapper.find('[data-testid="agenda-vazio"]');
+    expect(vazio.text()).toContain('RAMON.AGENDA.EMPTY_TEXTO');
+    await vazio.find('button').trigger('click');
+    expect(routerPush).toHaveBeenCalledWith({
+      name: 'ramon_funil',
+      params: undefined,
+    });
+  });
+});

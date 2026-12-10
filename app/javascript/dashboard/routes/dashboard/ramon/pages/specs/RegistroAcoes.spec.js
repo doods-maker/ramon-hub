@@ -308,13 +308,36 @@ describe('RegistroAcoes.vue', () => {
     expect(wrapper.findAll('[data-testid="registro-linha"]').length).toBe(2);
   });
 
+  it('falha com filtro novo: as linhas do filtro anterior saem (não passam por resultado dele)', async () => {
+    const wrapper = await mountPage();
+    RamonRegistroAcoesAPI.listar.mockRejectedValueOnce(new Error('x'));
+    await wrapper.find('[data-testid="registro-tipo"]').setValue('lead');
+    vi.advanceTimersByTime(300);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid="registro-linha"]')).toHaveLength(0);
+    expect(wrapper.find('[data-testid="registro-vazio"]').exists()).toBe(false);
+  });
+
+  it('sem nenhum registro: vazio com o porquê e Atualizar', async () => {
+    const wrapper = await mountPage({ registros: [], total: 0 });
+    const vazio = wrapper.find('[data-testid="registro-vazio"]');
+    expect(vazio.text()).toContain('RAMON.REGISTRO.VAZIO_TEXTO');
+    RamonRegistroAcoesAPI.listar.mockClear();
+    await vazio.find('button').trigger('click');
+    expect(RamonRegistroAcoesAPI.listar).toHaveBeenCalled();
+  });
+
   it('filtro sem resultado: lupa e Limpar filtros', async () => {
     const wrapper = await mountPage({ registros: [], total: 0 });
     await wrapper.find('[data-testid="registro-tipo"]').setValue('lead');
     await flushPromises();
     const vazio = wrapper.find('[data-testid="registro-vazio"]');
     expect(vazio.find('.i-lucide-search').exists()).toBe(true);
-    expect(vazio.find('button').exists()).toBe(true);
+    expect(vazio.text()).toContain('RAMON.REGISTRO.VAZIO_FILTRO_TEXTO');
+    expect(vazio.find('button').text()).toContain(
+      'RAMON.FILTROS_ATIVOS.LIMPAR'
+    );
   });
 
   it('trocar de aba (tipo=ia → sem filtro) troca o filtro; mudar o tipo na tela vai para a URL', async () => {

@@ -3,6 +3,11 @@ import MeuDiaAdvbox from '../MeuDiaAdvbox.vue';
 import ChegadasAPI from 'dashboard/api/ramonChegadas';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+const push = vi.fn();
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
 vi.mock('dashboard/api/ramonChegadas', () => ({
   default: { meuDia: vi.fn() },
 }));
@@ -165,5 +170,17 @@ describe('MeuDiaAdvbox.vue', () => {
     const feita = wrapper.findAll('[data-testid="meu-dia-hoje"]')[1];
     expect(feita.classes()).not.toContain('opacity-60');
     expect(feita.find('p').classes()).toContain('text-n-slate-10');
+  });
+
+  // 7.2: vazio completo (título + porquê + ação).
+  it('sem tarefa hoje: o porquê e "Abrir a Agenda"', async () => {
+    const wrapper = await montar(
+      { comAgenda: true },
+      { hoje: [], semana: [], esteira: [] }
+    );
+    const vazio = wrapper.find('[data-testid="meu-dia-vazio"]');
+    expect(vazio.text()).toContain('RAMON.MEU_DIA.SEM_HOJE_TEXTO');
+    await vazio.find('button').trigger('click');
+    expect(push).toHaveBeenCalledWith({ name: 'ramon_agenda' });
   });
 });

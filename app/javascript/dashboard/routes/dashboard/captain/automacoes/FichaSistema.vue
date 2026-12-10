@@ -12,6 +12,8 @@ import {
   FILETE,
   TITULO,
   TOM,
+  TEXTO_META,
+  TEXTO_UI,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 defineProps({ fluxo: { type: Object, required: true } });
@@ -33,7 +35,7 @@ const tomDoFluxo = f => {
     <template v-if="fluxo.ficha">
       <section data-testid="ficha-o-que-faz">
         <h4 :class="TITULO" class="mb-1">{{ t(`${K}.O_QUE_FAZ`) }}</h4>
-        <p class="text-[13px] leading-relaxed text-n-slate-12">
+        <p class="text-n-slate-12" :class="TEXTO_UI">
           {{ fluxo.ficha.o_que_faz }}
         </p>
       </section>
@@ -117,7 +119,8 @@ const tomDoFluxo = f => {
         </p>
         <h5 :class="TITULO" class="mb-1 mt-2.5">{{ t(`${K}.ARQUIVOS`) }}</h5>
         <ul
-          class="list-none space-y-0.5 pl-0 font-mono text-xs text-n-slate-11"
+          class="list-none space-y-0.5 pl-0 font-mono text-n-slate-11"
+          :class="TEXTO_META"
         >
           <li
             v-for="arquivo in fluxo.ficha.mudar.arquivos"
@@ -136,7 +139,8 @@ const tomDoFluxo = f => {
 
     <details
       data-testid="sistema-descricao"
-      class="text-[13px] text-n-slate-11"
+      class="text-n-slate-11"
+      :class="TEXTO_UI"
     >
       <summary
         class="cursor-pointer text-[11px] font-medium uppercase tracking-wider text-n-slate-10"

@@ -2,7 +2,15 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CARTAO, CHIP, LINHA, TOM, TOQUE_CELULAR } from '../../helpers/ui';
+import {
+  CARTAO,
+  CHIP,
+  LINHA,
+  TOM,
+  TOQUE_CELULAR,
+  TEXTO_UI,
+  textoFeito,
+} from '../../helpers/ui';
 
 // "Hoje na agenda" (mock 3c): reuniões do dia vindas do payload do Cockpit.
 const props = defineProps({
@@ -67,8 +75,8 @@ const metaLine = item =>
           <span class="flex items-center gap-1.5 min-w-0">
             <span
               data-testid="agenda-item-nome"
-              class="text-[13px] font-medium truncate"
-              :class="item.completed_at ? 'text-n-slate-10' : 'text-n-slate-12'"
+              class="font-medium truncate"
+              :class="[TEXTO_UI, textoFeito(item.completed_at)]"
             >
               {{ item.lead_name }}
             </span>

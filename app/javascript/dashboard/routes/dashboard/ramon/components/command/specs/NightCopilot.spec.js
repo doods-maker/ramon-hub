@@ -236,4 +236,11 @@ describe('NightCopilot.vue', () => {
       .filter(b => b.classes().includes('text-white'));
     expect(cheios.map(b => b.attributes('data-testid'))).toEqual([]);
   });
+
+  it('Subir na esteira é faded azul (a ação da linha), não ghost', async () => {
+    const wrapper = await mountBlock();
+    expect(
+      wrapper.find('[data-testid="night-copilot-escalate"]').classes()
+    ).toContain('bg-n-brand/10');
+  });
 });

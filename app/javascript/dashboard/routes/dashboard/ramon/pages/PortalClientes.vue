@@ -13,6 +13,7 @@ import PaginaIntranet from '../components/PaginaIntranet.vue';
 import Segmentado from '../components/Segmentado.vue';
 import PortalClienteDetalhe from '../components/portal/PortalClienteDetalhe.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -23,7 +24,6 @@ import {
   ROTULO,
   CARTAO,
   CHIP,
-  ESQUELETO,
   ICONE_CABECALHO,
   ITEM_MENU,
   ITEM_PERIGO,
@@ -338,6 +338,7 @@ const dataCurta = iso =>
 // Lista: busca por nome/CPF + um filtro rápido por vez.
 const filtroBusca = ref('');
 const filtro = ref(null);
+const campoBusca = ref(null);
 const limparFiltros = () => {
   filtroBusca.value = '';
   filtro.value = null;
@@ -378,6 +379,7 @@ onMounted(async () => {
     <div :class="CARTAO">
       <div class="flex gap-2">
         <input
+          ref="campoBusca"
           v-model="busca"
           type="search"
           :class="CAMPO"
@@ -593,29 +595,37 @@ onMounted(async () => {
       @tentar="carregar"
     />
     <!-- Carregando: esqueleto com a forma das linhas da lista (7.2) -->
-    <div
+    <EsqueletoLinhas
       v-if="isLoading && !clientes.length"
       data-testid="portal-carregando"
-      aria-busy="true"
-      class="flex flex-col divide-y divide-n-weak !p-0"
+      :class="CARTAO"
+      class="!p-2"
+      acao
+    />
+    <!-- vazio só sem erro: com erro, o aviso de cima basta -->
+    <div
+      v-else-if="!hasError && !clientes.length"
+      data-testid="portal-vazio"
       :class="CARTAO"
     >
-      <div v-for="n in 3" :key="n" class="flex items-center gap-4 px-4 py-3">
-        <span class="flex flex-1 flex-col gap-1.5">
-          <span :class="ESQUELETO" class="h-4 w-48" />
-          <span :class="ESQUELETO" class="h-3 w-32" />
-        </span>
-        <span :class="ESQUELETO" class="h-5 w-20 !rounded-full" />
-      </div>
-    </div>
-    <template v-else-if="hasError && !clientes.length" />
-    <div v-else-if="!clientes.length" :class="CARTAO">
       <EstadoVazio
         icone="i-lucide-users"
         :titulo="t('RAMON.PORTAL_CLIENTES.EMPTY')"
-      />
+        :texto="t('RAMON.PORTAL_CLIENTES.EMPTY_TEXTO')"
+        largo
+      >
+        <button
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="campoBusca?.focus()"
+        >
+          <span class="i-lucide-search size-4" />
+          {{ t('RAMON.PORTAL_CLIENTES.BUSCAR_CLIENTE') }}
+        </button>
+      </EstadoVazio>
     </div>
-    <template v-else>
+    <template v-else-if="clientes.length">
       <!-- Busca + filtros rápidos (um por vez) -->
       <div
         class="flex flex-wrap items-center gap-2"

@@ -15,12 +15,14 @@ import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { brlCompact } from '../helpers/currency';
 import { diaCurto } from '../helpers/dataLocal';
 import {
+  TOM_DO_MOTIVO,
   manterNaFrente,
   reasonLabel,
   severityDotClass,
   tomMotivo,
 } from '../helpers/esteira';
 import AgendaToday from '../components/command/AgendaToday.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import AtendimentosHoje from '../components/equipe/AtendimentosHoje.vue';
 import MeuDiaAdvbox from '../components/command/MeuDiaAdvbox.vue';
@@ -44,9 +46,12 @@ import {
   LINHA,
   ESQUELETO,
   RECARREGANDO,
+  TEXTO_TOM,
   TITULO,
   TOM,
   TOQUE_CELULAR,
+  TEXTO_META,
+  TEXTO_UI,
 } from '../helpers/ui';
 
 const { t } = useI18n();
@@ -182,7 +187,8 @@ const kpis = computed(() => [
     key: 'stalled',
     value: section('stalled').count,
     label: t('RAMON.COMMAND.KPI.STALLED'),
-    class: section('stalled').count > 0 ? 'text-n-amber-11' : 'text-n-slate-12',
+    class:
+      TEXTO_TOM[section('stalled').count > 0 ? TOM_DO_MOTIVO.parado : 'slate'],
     filter: { stalled: true },
   },
   {
@@ -431,17 +437,28 @@ useKeyboardEvents({
             }}
           </p>
         </div>
-        <!-- 7.5: o principal da tela é o "Abrir conversa" da fila; este é o secundário do cabeçalho -->
-        <button
-          v-if="painelComercial"
-          type="button"
-          :class="[BOTAO_CABECALHO, TOQUE_CELULAR]"
-          data-testid="start-day"
-          @click="startDay"
-        >
-          <span class="i-lucide-play size-4" />
-          {{ t('RAMON.COMMAND.START_DAY') }}
-        </button>
+        <!-- 7.5: um principal por tela. Com lead na fila, é o "Abrir conversa" dela e este vira o
+             secundário do cabeçalho; sem lead (fila vazia, carregando ou com erro), este é o principal. -->
+        <template v-if="painelComercial">
+          <button
+            v-if="current"
+            type="button"
+            :class="[BOTAO_CABECALHO, TOQUE_CELULAR]"
+            data-testid="start-day"
+            @click="startDay"
+          >
+            <span class="i-lucide-play size-4" />
+            {{ t('RAMON.COMMAND.START_DAY') }}
+          </button>
+          <Button
+            v-else
+            :class="TOQUE_CELULAR"
+            data-testid="start-day"
+            icon="i-lucide-play"
+            :label="t('RAMON.COMMAND.START_DAY')"
+            @click="startDay"
+          />
+        </template>
       </div>
     </template>
     <!-- 7.1: "Começar o dia" é a ação; Placar e Recarregar vão para o "⋯" -->
@@ -537,12 +554,7 @@ useKeyboardEvents({
             class="flex flex-col gap-2.5"
           >
             <span :class="ESQUELETO" class="h-3 w-24" />
-            <span
-              v-for="l in 3"
-              :key="l"
-              :class="ESQUELETO"
-              class="h-4 w-full"
-            />
+            <EsqueletoLinhas class="-mx-2" :apoio="false" />
           </div>
         </div>
       </div>
@@ -702,7 +714,6 @@ useKeyboardEvents({
                 data-testid="queue-done"
                 sm
                 faded
-                slate
                 :disabled="isActing"
                 @click="markDone"
               >
@@ -763,10 +774,13 @@ useKeyboardEvents({
                 class="flex-none rounded-full size-1.5"
                 :class="severityDotClass(item)"
               />
-              <span class="text-[13px] font-medium truncate text-n-slate-12">
+              <span
+                class="font-medium truncate text-n-slate-12"
+                :class="TEXTO_UI"
+              >
                 {{ item.name }}
               </span>
-              <span class="text-xs truncate text-n-slate-10">
+              <span class="truncate text-n-slate-10" :class="TEXTO_META">
                 {{ reasonLabel(t, item.reasons[0]) }}
               </span>
               <span

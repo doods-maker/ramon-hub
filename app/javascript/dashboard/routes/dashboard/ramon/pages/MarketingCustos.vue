@@ -16,6 +16,7 @@ import { formatBrl, parseBrlInput } from '../helpers/currency';
 import { hojeBr } from '../helpers/dataLocal';
 import {
   ARQUIVO,
+  BOTAO_CABECALHO,
   CAMPO,
   CARTAO,
   CHIP,
@@ -33,6 +34,7 @@ const carregando = ref(true);
 const erro = ref(false);
 const dados = ref(null);
 const salvando = ref(false);
+const campoValor = ref(null);
 const novo = reactive({
   data: hojeBr(),
   valor: '',
@@ -223,7 +225,9 @@ onMounted(carregar);
           <label :class="ROTULO">
             {{ t('RAMON.MARKETING.CUSTO.VALOR') }}
             <input
+              ref="campoValor"
               v-model="novo.valor"
+              data-testid="custo-valor"
               inputmode="decimal"
               :placeholder="t('RAMON.VALOR_EXEMPLO')"
               :class="CAMPO"
@@ -271,7 +275,19 @@ onMounted(carregar);
           data-testid="custos-vazio"
           icone="i-lucide-wallet"
           :titulo="t('RAMON.MARKETING.CUSTO.VAZIO')"
-        />
+          :texto="t('RAMON.MARKETING.CUSTO.VAZIO_TEXTO')"
+          largo
+        >
+          <button
+            type="button"
+            :class="BOTAO_CABECALHO"
+            class="mt-3"
+            @click="campoValor?.focus()"
+          >
+            <span class="i-lucide-plus size-4" />
+            {{ t('RAMON.MARKETING.CUSTO.LANCAR') }}
+          </button>
+        </EstadoVazio>
         <div v-else class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>

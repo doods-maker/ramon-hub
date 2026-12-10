@@ -17,6 +17,7 @@ import {
   SECAO,
   CHIP,
   TOM,
+  TEXTO_META,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -292,7 +293,8 @@ const copyLink = async () => {
     <p
       v-if="zapsign?.status === 'cancelado' && !refazendo"
       data-testid="zapsign-cancelled"
-      class="mt-1.5 text-xs leading-relaxed text-n-slate-11"
+      class="mt-1.5 text-n-slate-11"
+      :class="TEXTO_META"
     >
       {{ $t('RAMON.ZAPSIGN.CANCELLED_HINT') }}
     </p>
@@ -379,15 +381,13 @@ const copyLink = async () => {
       <p
         v-if="missing.length"
         data-testid="zapsign-blanks"
-        class="mt-3 text-xs leading-relaxed text-n-slate-11"
+        class="mt-3 text-n-slate-11"
+        :class="TEXTO_META"
       >
         {{ $t('RAMON.ZAPSIGN.BLANKS_HINT') }}
         <span class="text-n-amber-11">{{ missing.join(', ') }}</span>
       </p>
-      <p
-        v-else-if="preview"
-        class="mt-3 text-xs leading-relaxed text-n-teal-11"
-      >
+      <p v-else-if="preview" class="mt-3 text-n-teal-11" :class="TEXTO_META">
         {{ $t('RAMON.ZAPSIGN.NO_BLANKS') }}
       </p>
 
@@ -410,14 +410,16 @@ const copyLink = async () => {
     <template v-else>
       <p
         v-if="missing.length && !assinado"
-        class="mt-1.5 text-xs leading-relaxed text-n-slate-11"
+        class="mt-1.5 text-n-slate-11"
+        :class="TEXTO_META"
       >
         {{ $t('RAMON.ZAPSIGN.MISSING_HINT') }}
         <span class="text-n-amber-11">{{ missing.join(', ') }}</span>
       </p>
       <p
         v-else-if="!assinado"
-        class="mt-1.5 text-xs leading-relaxed text-n-slate-11"
+        class="mt-1.5 text-n-slate-11"
+        :class="TEXTO_META"
       >
         {{ $t('RAMON.ZAPSIGN.PREPARED') }}
       </p>

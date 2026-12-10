@@ -22,6 +22,8 @@ import {
   TITULO,
   TOM,
   LINK,
+  TEXTO_META,
+  TEXTO_UI,
 } from '../helpers/ui';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
@@ -261,7 +263,8 @@ const { abrirLead } = useAbrirNoFunil();
                  colorida só para status (a etapa, quando a esteira não tem a atual) -->
             <p
               data-testid="ficha-apoio"
-              class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] leading-5 text-n-slate-11"
+              class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-n-slate-11"
+              :class="TEXTO_UI"
             >
               <span
                 v-if="esteiraSemAtual && pessoa.stage_name"
@@ -477,7 +480,11 @@ const { abrirLead } = useAbrirNoFunil();
               <span class="i-lucide-activity size-4 text-n-slate-10" />
               {{ $t('RAMON.DOSSIE.TIMELINE') }}
             </h2>
-            <p v-if="!timeline.length" class="mt-3 text-xs text-n-slate-10">
+            <p
+              v-if="!timeline.length"
+              class="mt-3 text-n-slate-10"
+              :class="TEXTO_META"
+            >
               {{ $t('RAMON.DOSSIE.TIMELINE_EMPTY') }}
             </p>
             <template v-else>

@@ -1,4 +1,5 @@
 import { brlCompact } from './currency';
+import { PONTO } from './ui';
 
 // Item da Esteira na tela: compartilhado pela Esteira e pela fila do Centro de
 // Comando, pra o motivo, o tom e o valor saírem iguais nas duas telas.
@@ -12,21 +13,23 @@ export const reasonLabel = (t, reason) =>
       : reason.params
   );
 
-// Tom do motivo: prescrição ruby, tarefa âmbar, resto neutro. Pinta o chip
-// e o filete do cartão (pelo 1º motivo).
+// Uma cor por motivo, em todo o hub (7.5): Esteira e Centro (chip, filete e ponto), o número de
+// parados do Centro e o Risco de esfriar do painel do lead (risco = lead parado). Prescrição é
+// perigo; tarefa e lead parado, atenção; o resto, neutro.
+export const TOM_DO_MOTIVO = {
+  prescricao: 'ruby',
+  tarefa: 'amber',
+  parado: 'amber',
+};
+
 export const tomMotivo = (key = '') => {
-  if (key.startsWith('PRESCRIPTION')) return 'ruby';
-  if (key.startsWith('TASK')) return 'amber';
+  if (key.startsWith('PRESCRIPTION')) return TOM_DO_MOTIVO.prescricao;
+  if (key.startsWith('TASK')) return TOM_DO_MOTIVO.tarefa;
+  if (key === 'STALLED') return TOM_DO_MOTIVO.parado;
   return 'slate';
 };
 
-// Ponto da lista dos próximos: sai da mesma tabela do chip (tomMotivo), pra o
-// mesmo motivo nunca ter duas cores na tela (HJ-14). Classes literais (Tailwind).
-const PONTO = {
-  ruby: 'bg-n-ruby-9',
-  amber: 'bg-n-amber-9',
-  slate: 'bg-n-slate-9',
-};
+// Ponto da lista dos próximos: o tom do 1º motivo (HJ-14).
 export const severityDotClass = item => PONTO[tomMotivo(item.reasons[0]?.key)];
 
 // Data de volta do "Adiar" (YYYY-MM-DD, dia local): amanhã, a segunda que vem

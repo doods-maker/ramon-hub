@@ -374,6 +374,10 @@ describe('Esteira.vue', () => {
     expect(
       wrapper.find('[data-testid="esteira-done"]').classes().join(' ')
     ).not.toMatch(/teal/);
+    // faded azul (HJ-13), igual ao "Feito" do Centro
+    expect(wrapper.find('[data-testid="esteira-done"]').classes()).toContain(
+      'text-n-blue-11'
+    );
   });
 
   // 7.2: carregando = esqueleto com a forma do conteúdo; erro = aviso do kit com "Tentar de novo".

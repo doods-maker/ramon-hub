@@ -371,7 +371,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
               :class="TOQUE_CELULAR"
               data-testid="night-copilot-escalate"
               xs
-              ghost
+              faded
               :label="t('RAMON.NIGHT_COPILOT.ESCALATE')"
               :disabled="actingId === suggestion.id"
               @click="escalate(suggestion)"

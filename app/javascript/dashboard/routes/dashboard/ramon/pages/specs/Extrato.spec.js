@@ -285,12 +285,42 @@ describe('Extrato.vue (duas grades)', () => {
     expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(false);
   });
 
-  it('mês sem ninguém: vazio do kit, só depois da resposta', async () => {
+  it('mês sem ninguém: vazio com o porquê e "Lançar meta", que leva ao Programa', async () => {
     api.get.mockResolvedValueOnce({ data: { pessoas: [] } });
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
     const wrapper = montar();
     await flushPromises();
     const vazio = wrapper.find('[data-testid="extrato-vazio"]');
-    expect(vazio.find('.rounded-full').exists()).toBe(true);
+    expect(vazio.text()).toContain('RAMON.EXTRATO.VAZIO_TITULO');
+    expect(vazio.text()).toContain('RAMON.EXTRATO.VAZIO_GESTOR');
+    await vazio.find('button').trigger('click');
+    expect(rolar).toHaveBeenCalled();
+  });
+
+  it('falha num mês novo: saem os cartões, o Exportar CSV e o "Fechado em" do mês anterior', async () => {
+    api.get.mockResolvedValueOnce({
+      data: {
+        pessoas: [
+          { ...sdr, fechado_em: '2026-11-01T12:00:00Z' },
+          { ...hibrido, fechado_em: '2026-11-01T12:00:00Z' },
+        ],
+      },
+    });
+    const wrapper = montar();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="extrato-csv"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="extrato-fechado"]').exists()).toBe(true);
+    api.get.mockRejectedValueOnce(new Error('x'));
+    await wrapper.find('[data-testid="extrato-mes"]').setValue('2026-09');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid="extrato-pessoa"]')).toHaveLength(0);
+    expect(wrapper.find('[data-testid="extrato-csv"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="extrato-fechado"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="extrato-vazio"]').exists()).toBe(false);
   });
 
   it('troca rápida de mês: a resposta do mês velho não sobrescreve a do novo', async () => {

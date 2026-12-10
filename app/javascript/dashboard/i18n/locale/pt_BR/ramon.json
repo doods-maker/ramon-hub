@@ -49,9 +49,7 @@
     "COMO_IA": {
       "INTELIGENCIA": "Inteligência /",
       "TITULO": "Como a IA atende",
-      "CARREGANDO": "Carregando…",
       "ERRO": "Não deu para carregar a configuração da IA.",
-      "TENTAR": "Tentar de novo",
       "SALVAR": "Salvar alterações",
       "SALVO": "Alterações salvas.",
       "ERRO_SALVAR": "Não deu para salvar. Tente de novo.",
@@ -345,7 +343,8 @@
       "ATENDIMENTOS_HOJE": "Atendimentos de hoje",
       "SEM_HORARIO": "Chegou alguém sem horário",
       "CHEGOU_BOTAO": "Chegou",
-      "SEM_ATENDIMENTOS": "Nenhum atendimento marcado no ADVBOX hoje."
+      "SEM_ATENDIMENTOS": "Nenhum atendimento marcado no ADVBOX hoje.",
+      "SEM_ATENDIMENTOS_TEXTO": "Os atendimentos marcados no ADVBOX para hoje aparecem aqui. Chegou alguém sem horário? Avise por aqui."
     },
     "SINO": {
       "TITULO": "Notificações",
@@ -358,7 +357,8 @@
       "ONTEM": "Ontem",
       "ANTERIORES": "Anteriores",
       "NAO_LIDA": "Não lida",
-      "IA": "IA"
+      "IA": "IA",
+      "VAZIO_TEXTO": "Avisos de conversas, leads e automações aparecem aqui."
     },
     "AGENDA": {
       "PESSOAS": "Pessoas",
@@ -407,7 +407,9 @@
         "ABRIR_GOOGLE": "Abrir no Google Agenda"
       },
       "GRUPO_VISAO": "Visão da agenda",
-      "GRUPO_TIPO": "Tipo"
+      "GRUPO_TIPO": "Tipo",
+      "EMPTY_TEXTO": "Reuniões e follow-ups marcados no Funil aparecem aqui.",
+      "ABRIR_FUNIL": "Abrir o Funil"
     },
     "AUDIO": {
       "TRANSCRIBED": "transcrito na hora"
@@ -430,7 +432,9 @@
       "SEM_HOJE": "Nenhuma tarefa no ADVBOX hoje.",
       "SEM_SEMANA": "Nenhuma tarefa aberta nos próximos 7 dias.",
       "PRAZO": "Prazo {dia}",
-      "ADVBOX_FORA": "O ADVBOX não respondeu. Tente de novo em alguns minutos."
+      "ADVBOX_FORA": "O ADVBOX não respondeu. Tente de novo em alguns minutos.",
+      "SEM_HOJE_TEXTO": "As tarefas do ADVBOX no seu nome com data de hoje aparecem aqui.",
+      "ABRIR_AGENDA": "Abrir a Agenda"
     },
     "COMMAND": {
       "TITLE": "Centro de Comando",
@@ -1461,7 +1465,9 @@
       "REACTIVATE_CONFIRM": "O acesso volta com uma senha nova — a anterior deixa de valer.",
       "REACTIVATE_CONFIRM_EMAIL": "O acesso volta com uma senha nova — a anterior deixa de valer e ela vai por e-mail para {email}.",
       "MANTER_DOCUMENTO": "Manter documento",
-      "EMAIL_EXEMPLO": "nome@exemplo.com"
+      "EMAIL_EXEMPLO": "nome@exemplo.com",
+      "EMPTY_TEXTO": "Busque o cliente do ADVBOX acima e mande o convite de acesso.",
+      "BUSCAR_CLIENTE": "Buscar cliente"
     },
     "DOSSIE": {
       "OPEN": "Dossiê",
@@ -2482,6 +2488,7 @@
       "AVALIADA_EM": "avaliada em {data}"
     },
     "RISCO": {
+      "SELO": "Risco",
       "TITLE": "Risco de esfriar",
       "APOIO": "Nesta etapa há {days} d · {count} retomada(s) já feitas.",
       "PREPARAR": "Preparar mensagem de retomada →",
@@ -2884,16 +2891,18 @@
         "SEM_MEDIA": "sem média até fechar o 1º dia útil"
       },
       "NOTA": "Como ler: filete verde = dentro da meta do plano, âmbar = perto, vermelho = cobrar. Horário comercial: seg–sex, 8h30–12h e 13h30–18h. Prazo ainda correndo (7 dias, 24h, 48h) só conta quando venceu ou já foi cumprido.",
-      "VAZIO": "Ninguém no time {papel} ainda — o time vem de Configurações → Times.",
       "VAZIO_AGENTE": "Você não está no time {papel}.",
       "LOAD_ERROR": "Não foi possível carregar o painel.",
-      "RETRY": "Tentar de novo",
       "ABRIR_NO_FUNIL": "Abrir esses leads no Funil",
       "PERIODO_ROTULO": {
         "hoje": "hoje",
         "semana": "esta semana"
       },
-      "TAXA_RETOMADA": "retomada {taxa} · {num} de {den}"
+      "TAXA_RETOMADA": "retomada {taxa} · {num} de {den}",
+      "VAZIO_TITULO": "Ninguém no time {papel} ainda",
+      "VAZIO_TEXTO": "O time vem de Configurações → Times.",
+      "VAZIO_AGENTE_TEXTO": "Quem coloca você no time é o gestor, em Configurações → Times.",
+      "ABRIR_CONFIG": "Abrir Configurações"
     },
     "EXTRATO": {
       "TITLE": "Extrato da variável",
@@ -2901,8 +2910,6 @@
       "MES": "Mês",
       "EXPORTAR": "Exportar CSV",
       "LOAD_ERROR": "Não foi possível carregar o extrato.",
-      "RETRY": "Tentar novamente",
-      "VAZIO": "Nenhum extrato seu neste mês.",
       "VAZIO_GESTOR": "Ninguém no time ainda: crie os times \"sdr\" e \"closer\" em Configurações → Times e coloque as pessoas.",
       "META": "Meta do mês",
       "SALVAR": "Salvar meta",
@@ -2986,7 +2993,10 @@
       "DE_META": "{n} de {meta} · {oque}",
       "CONTAGEM_N": "{n} · {oque}",
       "CONTA_SOMA": "Soma das unidades ({conta})",
-      "CONTA_SOMA_VAZIA": "Soma das unidades"
+      "CONTA_SOMA_VAZIA": "Soma das unidades",
+      "VAZIO_TITULO": "Nenhum extrato neste mês",
+      "VAZIO_TEXTO": "Seu extrato aparece quando o gestor lançar a sua meta do mês.",
+      "LANCAR_META": "Lançar meta"
     },
     "CONFERENCIA": {
       "TITLE": "Conferência de fases",
@@ -3083,7 +3093,6 @@
       "ABRIR": "Abrir",
       "VAZIO": "Nenhuma ação encontrada com esses filtros.",
       "LOAD_ERROR": "Não consegui carregar o registro agora.",
-      "RETRY": "Tentar de novo",
       "CSV_ERRO": "Não consegui gerar o CSV agora.",
       "PAGINACAO": "{de}–{ate} de {total}",
       "ANTERIOR": "Anterior",
@@ -3270,7 +3279,10 @@
         "ALVO": "lead/contato",
         "MUDANCAS": "antes → depois"
       },
-      "CONFIG_NAO_REGISTRA": "Ainda não entram aqui: Etiquetas, Respostas prontas, Atributos, Etapas do funil, Teses e as regras da IA."
+      "CONFIG_NAO_REGISTRA": "Ainda não entram aqui: Etiquetas, Respostas prontas, Atributos, Etapas do funil, Teses e as regras da IA.",
+      "VAZIO_TEXTO": "As alterações em leads, contatos, IA e configurações aparecem aqui.",
+      "VAZIO_FILTRO_TEXTO": "Nenhuma ação bate com esses filtros.",
+      "ATUALIZAR": "Atualizar"
     },
     "RADAR": {
       "PER_MONTH": "/mês",
@@ -3700,7 +3712,6 @@
         }
       },
       "ERRO": "Não foi possível carregar.",
-      "TENTAR": "Tentar de novo",
       "TRAFEGO": {
         "TITLE": "Tráfego",
         "SUBTITLE": "Gasto × funil do hub: Meta × hub, custo por etapa, retorno e metas",
@@ -3763,7 +3774,8 @@
         "INCOMPLETO": "Preencha data, valor e categoria.",
         "VAZIO": "Nenhum custo lançado.",
         "REMOVER": "Remover custo",
-        "CONFIRMAR_REMOVER": "Remover este custo?"
+        "CONFIRMAR_REMOVER": "Remover este custo?",
+        "VAZIO_TEXTO": "Lance acima o que o escritório gasta com equipe e anúncios, para o custo por contrato sair certo."
       },
       "CATEGORIAS": {
         "IMPULSIONAMENTO": "Impulsionamento",

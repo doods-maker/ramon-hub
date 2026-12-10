@@ -6,6 +6,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import {
   FUNDO_JANELA,
   JANELA,
+  TEXTO_UI,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { MODELOS } from './modelos';
 
@@ -50,10 +51,10 @@ onKeyStroke('Escape', () => emit('fechar'));
             <i :class="modelo.icone" class="size-4" />
           </span>
           <span>
-            <b class="block text-[13px] font-medium text-n-slate-12">
+            <b class="block font-medium text-n-slate-12" :class="TEXTO_UI">
               {{ t(`CAPTAIN_RAMON.FLUXOS.MODELOS.${modelo.chave}.NOME`) }}
             </b>
-            <span class="text-[13px] text-n-slate-11">
+            <span class="text-n-slate-11" :class="TEXTO_UI">
               {{ t(`CAPTAIN_RAMON.FLUXOS.MODELOS.${modelo.chave}.DESCRICAO`) }}
             </span>
           </span>

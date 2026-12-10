@@ -7,18 +7,21 @@ import { useDockNaTela } from '../composables/useDockNaTela';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
 import ramonAgendaAPI from 'dashboard/api/ramonAgenda';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConexaoGoogle from '../components/agenda/ConexaoGoogle.vue';
 import ConversationDock from '../components/kanban/ConversationDock.vue';
 import AvatarIniciais from '../components/AvatarIniciais.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import Janela from '../components/Janela.vue';
 import LeadNextAction from '../components/lead/LeadNextAction.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import Segmentado from '../components/Segmentado.vue';
 import {
+  BOTAO_CABECALHO,
   CAMPO,
   CARTAO,
   CHIP,
@@ -37,12 +40,15 @@ import {
   TEXTO_META,
   TITULO,
   TOM,
+  TEXTO_UI,
+  textoFeito,
 } from '../helpers/ui';
 
 const { t } = useI18n();
 const store = useStore();
 const getters = useStoreGetters();
 const router = useRouter();
+const { accountScopedRoute } = useAccount();
 const route = useRoute();
 
 // ---- estado da visão: dia | semana | mês, ancorado numa data de referência
@@ -621,14 +627,7 @@ watch(
         class="flex flex-col gap-3 !p-3"
       >
         <span :class="ESQUELETO" class="h-3 w-16" />
-        <span
-          v-for="linhaEsq in 3"
-          :key="linhaEsq"
-          class="flex flex-col gap-1.5"
-        >
-          <span :class="ESQUELETO" class="h-4 w-12" />
-          <span :class="ESQUELETO" class="h-3 w-4/5" />
-        </span>
+        <EsqueletoLinhas class="-mx-2" />
       </div>
     </div>
 
@@ -681,9 +680,7 @@ watch(
               <span
                 data-testid="agenda-titulo"
                 class="text-sm font-medium"
-                :class="
-                  task.completed_at ? 'text-n-slate-10' : 'text-n-slate-12'
-                "
+                :class="textoFeito(task.completed_at)"
               >
                 {{ task.title }}
               </span>
@@ -813,10 +810,8 @@ watch(
               </span>
               <span
                 data-testid="agenda-titulo"
-                class="text-[13px] font-medium leading-snug line-clamp-2"
-                :class="
-                  task.completed_at ? 'text-n-slate-10' : 'text-n-slate-12'
-                "
+                class="font-medium line-clamp-2"
+                :class="[TEXTO_UI, textoFeito(task.completed_at)]"
               >
                 {{ task.title }}
               </span>
@@ -948,13 +943,26 @@ watch(
     <!-- Visão dia já tem o próprio EMPTY_DAY dentro do card -->
     <EstadoVazio
       v-if="!isFetching && !hasError && !hasVisibleTasks && view !== 'day'"
+      data-testid="agenda-vazio"
       icone="i-lucide-calendar"
       :titulo="
         view === 'week'
           ? t('RAMON.AGENDA.EMPTY')
           : t('RAMON.AGENDA.EMPTY_MONTH')
       "
-    />
+      :texto="t('RAMON.AGENDA.EMPTY_TEXTO')"
+      largo
+    >
+      <button
+        type="button"
+        :class="BOTAO_CABECALHO"
+        class="mt-3"
+        @click="router.push(accountScopedRoute('ramon_funil'))"
+      >
+        <span class="i-lucide-kanban size-4" />
+        {{ t('RAMON.AGENDA.ABRIR_FUNIL') }}
+      </button>
+    </EstadoVazio>
 
     <Janela
       v-if="compromisso"

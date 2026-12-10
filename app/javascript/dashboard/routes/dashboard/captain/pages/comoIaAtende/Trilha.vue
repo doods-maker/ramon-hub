@@ -3,7 +3,12 @@
 // <input type="range"> nativo: arrastar, clicar e teclado de graça; encaixa entre as Etapas.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CARTAO, CHIP } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  CARTAO,
+  CHIP,
+  TEXTO_META,
+  TEXTO_UI,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
   COR_DO_ESTADO,
   TOM_DO_ESTADO,
@@ -70,8 +75,8 @@ const tecla = ev => {
         <span v-for="(e, i) in etapas" :key="e.chave" class="relative flex-1">
           <span
             v-if="i === colunaDoRotulo"
-            class="absolute bottom-1.5 flex items-center gap-1 whitespace-nowrap rounded-full bg-n-slate-12 px-2 py-1 text-xs font-medium leading-none text-n-solid-1"
-            :class="ancora"
+            class="absolute bottom-1.5 flex items-center gap-1 whitespace-nowrap rounded-full bg-n-slate-12 px-2 py-1 font-medium text-n-solid-1"
+            :class="[TEXTO_META, ancora]"
           >
             <span class="i-lucide-bot size-3" />
             {{ rotulo }}
@@ -135,7 +140,8 @@ const tecla = ev => {
     </div>
     <p
       data-testid="frase"
-      class="mt-3 flex gap-2.5 text-[13px] leading-relaxed text-n-slate-11"
+      class="mt-3 flex gap-2.5 text-n-slate-11"
+      :class="TEXTO_UI"
     >
       <span
         class="i-lucide-message-square-text mt-0.5 size-4 shrink-0 text-n-slate-10"

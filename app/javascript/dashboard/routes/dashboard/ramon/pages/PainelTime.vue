@@ -18,12 +18,15 @@ import Variacao from '../components/Variacao.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   AVISO,
+  BOTAO_CABECALHO,
   CARTAO,
   CARTAO_STATUS,
   CHIP,
   ESQUELETO,
   FILETE,
   FOCO_ANEL,
+  ROTULO,
+  SELECT,
   TEXTO_DESTAQUE,
   TEXTO_META,
   TITULO,
@@ -319,18 +322,10 @@ const opcoesPeriodo = computed(() =>
     testid: `painel-periodo-${p}`,
   }))
 );
-const opcoesAlvo = computed(() => [
-  {
-    valor: 'time',
-    rotulo: t('RAMON.PAINEL_TIME.TIME_TODO'),
-    testid: 'painel-alvo-time',
-  },
-  ...pessoas.value.map(pessoa => ({
-    valor: pessoa.user.id,
-    rotulo: pessoa.user.name,
-    testid: 'painel-alvo-pessoa',
-  })),
-]);
+// Pessoa: N pessoas (não 2 a 5 modos), então select; o valor volta a número (o id).
+const escolherAlvo = valor => {
+  alvo.value = valor === 'time' ? 'time' : Number(valor);
+};
 
 watch([papel, periodo], carregar);
 onMounted(carregar);
@@ -355,14 +350,29 @@ onMounted(carregar);
         :rotulo="t('RAMON.PAINEL_TIME.GRUPO.PERIODO')"
         :opcoes="opcoesPeriodo"
       />
-      <Segmentado
+      <label
         v-if="isAdmin && pessoas.length"
-        v-model="alvo"
-        data-testid="painel-alvo"
-        class="max-w-full overflow-x-auto overflow-y-hidden"
-        :rotulo="t('RAMON.PAINEL_TIME.GRUPO.PESSOA')"
-        :opcoes="opcoesAlvo"
-      />
+        :class="ROTULO"
+        class="!flex-row items-center"
+      >
+        {{ t('RAMON.PAINEL_TIME.GRUPO.PESSOA') }}
+        <select
+          data-testid="painel-alvo"
+          :class="SELECT"
+          class="!w-48"
+          :value="alvo"
+          @change="escolherAlvo($event.target.value)"
+        >
+          <option value="time">{{ t('RAMON.PAINEL_TIME.TIME_TODO') }}</option>
+          <option
+            v-for="pessoa in pessoas"
+            :key="pessoa.user.id"
+            :value="pessoa.user.id"
+          >
+            {{ pessoa.user.name }}
+          </option>
+        </select>
+      </label>
     </div>
 
     <!-- Carregando: esqueleto com a forma da meta e dos cartões (7.2) -->
@@ -400,13 +410,31 @@ onMounted(carregar);
         :titulo="
           t(
             isAdmin
-              ? 'RAMON.PAINEL_TIME.VAZIO'
+              ? 'RAMON.PAINEL_TIME.VAZIO_TITULO'
               : 'RAMON.PAINEL_TIME.VAZIO_AGENTE',
             { papel: t(`RAMON.PAINEL_TIME.PAPEL.${papel}`) }
           )
         "
+        :texto="
+          t(
+            isAdmin
+              ? 'RAMON.PAINEL_TIME.VAZIO_TEXTO'
+              : 'RAMON.PAINEL_TIME.VAZIO_AGENTE_TEXTO'
+          )
+        "
         largo
-      />
+      >
+        <button
+          v-if="isAdmin"
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="router.push(accountScopedRoute('ramon_configuracoes'))"
+        >
+          <span class="i-lucide-settings size-4" />
+          {{ t('RAMON.PAINEL_TIME.ABRIR_CONFIG') }}
+        </button>
+      </EstadoVazio>
     </div>
     <template v-else-if="linha">
       <section class="flex flex-col gap-2">
@@ -434,13 +462,14 @@ onMounted(carregar);
               :style="{ width: `${metaPct}%` }"
             />
           </span>
-          <p class="m-0 mt-1.5 text-xs text-n-slate-10">
+          <p class="m-0 mt-1.5 text-n-slate-10" :class="TEXTO_META">
             {{ metaLinha }}
           </p>
           <p
             v-if="metaMes.aguardando"
             data-testid="painel-aguardando"
-            class="m-0 text-xs text-n-slate-10"
+            class="m-0 text-n-slate-10"
+            :class="TEXTO_META"
           >
             {{
               t('RAMON.PAINEL_TIME.META.AGUARDANDO', {
@@ -571,7 +600,8 @@ onMounted(carregar);
           </p>
           <p
             data-testid="painel-volume-total"
-            class="m-0 mt-1.5 font-mono text-xs tabular-nums text-n-slate-10"
+            class="m-0 mt-1.5 font-mono tabular-nums text-n-slate-10"
+            :class="TEXTO_META"
           >
             {{ volumeLinha }}
           </p>
