@@ -12,13 +12,18 @@ import RamonRegistroAcoesAPI from 'dashboard/api/ramonRegistroAcoes';
 import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
 import { mensagemErro } from '../helpers/erro';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import FiltrosAtivos from '../components/FiltrosAtivos.vue';
 import {
+  BOTAO_CABECALHO,
   CAMPO,
   CARTAO,
   CHIP,
+  ESQUELETO,
+  RECARREGANDO,
   ROTULO,
   SELECT,
   TEXTO_UI,
@@ -307,19 +312,56 @@ onMounted(carregar);
       {{ t('RAMON.REGISTRO.CONFIG_NAO_REGISTRA') }}
     </p>
 
-    <div v-if="loading" class="h-64 animate-pulse rounded-xl bg-n-alpha-2" />
-    <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
-      <p class="m-0 text-n-ruby-11">{{ t('RAMON.REGISTRO.LOAD_ERROR') }}</p>
-      <Button link xs :label="t('RAMON.REGISTRO.RETRY')" @click="carregar" />
+    <AvisoFalha
+      v-if="error"
+      :frase="t('RAMON.REGISTRO.LOAD_ERROR')"
+      @tentar="carregar"
+    />
+    <!-- Carregando: esqueleto com a forma das linhas; recarregar mantém a lista esmaecida (7.2) -->
+    <div
+      v-if="loading && !registros.length"
+      aria-busy="true"
+      :class="CARTAO"
+      class="flex flex-col !p-0"
+    >
+      <div
+        v-for="n in 5"
+        :key="n"
+        class="flex items-center gap-4 border-b border-n-weak px-4 py-3 last:border-b-0"
+      >
+        <span :class="ESQUELETO" class="h-3 w-28" />
+        <span :class="ESQUELETO" class="h-3 w-24" />
+        <span :class="ESQUELETO" class="h-4 flex-1" />
+      </div>
     </div>
-    <p
+    <template v-else-if="error && !registros.length" />
+    <div
       v-else-if="!registros.length"
       data-testid="registro-vazio"
-      class="m-0 text-sm text-n-slate-10"
+      :class="CARTAO"
     >
-      {{ t('RAMON.REGISTRO.VAZIO') }}
-    </p>
-    <section v-else :class="CARTAO" class="!p-0">
+      <EstadoVazio
+        :icone="etiquetas.length ? 'i-lucide-search' : 'i-lucide-history'"
+        :titulo="t('RAMON.REGISTRO.VAZIO')"
+      >
+        <button
+          v-if="etiquetas.length"
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="limparFiltros"
+        >
+          <span class="i-lucide-filter-x size-4" />
+          {{ t('RAMON.FILTROS_ATIVOS.LIMPAR') }}
+        </button>
+      </EstadoVazio>
+    </div>
+    <section
+      v-else
+      :class="[CARTAO, loading && RECARREGANDO]"
+      :aria-busy="loading"
+      class="!p-0"
+    >
       <div
         class="hidden grid-cols-[9.5rem_10rem_minmax(0,1fr)_minmax(0,17rem)_2rem] gap-4 border-b border-n-weak px-4 py-2.5 md:grid"
         :class="TITULO"

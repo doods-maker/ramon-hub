@@ -134,6 +134,19 @@ describe('Relatorios', () => {
     const wrapper = mountPage();
     await flushPromises();
     expect(wrapper.text()).toContain('RAMON.RELATORIOS.LOAD_ERROR');
+    // RS-31 (7.2): o aviso de falha do kit, com "Tentar de novo"
+    expect(wrapper.find('[data-testid="aviso-falha-tentar"]').exists()).toBe(
+      true
+    );
+  });
+
+  it('carregando: esqueleto no lugar do painel, não um espaço vazio (RS-31)', async () => {
+    RamonRelatoriosAPI.embed.mockReturnValue(new Promise(() => {}));
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="relatorios-carregando"]').exists()).toBe(
+      true
+    );
   });
 
   it('renova o link 5 min antes de vencer e tenta de novo uma vez se o iframe falhar', async () => {

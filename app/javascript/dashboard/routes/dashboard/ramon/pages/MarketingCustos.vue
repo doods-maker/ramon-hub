@@ -7,6 +7,8 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import RamonMarketingAPI from 'dashboard/api/ramonMarketing';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import MetasModelo from '../components/marketing/MetasModelo.vue';
@@ -14,10 +16,10 @@ import { formatBrl, parseBrlInput } from '../helpers/currency';
 import { hojeBr } from '../helpers/dataLocal';
 import {
   ARQUIVO,
-  AVISO,
   CAMPO,
   CARTAO,
   CHIP,
+  ESQUELETO,
   ROTULO,
   SELECT,
   TITULO,
@@ -40,6 +42,8 @@ const novo = reactive({
 });
 
 const carregar = async () => {
+  // "Tentar de novo" sem dados: volta ao esqueleto (sem isso a tela montava com dados nulos).
+  if (!dados.value) carregando.value = true;
   erro.value = false;
   try {
     dados.value = (await RamonMarketingAPI.get()).data;
@@ -146,15 +150,29 @@ onMounted(carregar);
     :subtitulo="t('RAMON.MARKETING.CUSTOS.SUBTITLE')"
     largura="cheia"
   >
-    <div v-if="carregando" class="flex-1" />
+    <!-- carregando: esqueleto com a forma dos dois cartões de cima (7.2) -->
     <div
-      v-else-if="erro"
-      :class="[AVISO, TOM.ruby]"
-      class="flex items-center gap-3 self-start"
+      v-if="carregando"
+      data-testid="custos-carregando"
+      aria-busy="true"
+      class="grid gap-4 lg:grid-cols-2"
     >
-      {{ t('RAMON.MARKETING.ERRO') }}
-      <Button link xs :label="t('RAMON.MARKETING.TENTAR')" @click="carregar" />
+      <div
+        v-for="n in 2"
+        :key="n"
+        :class="CARTAO"
+        class="flex flex-col gap-2.5"
+      >
+        <span :class="ESQUELETO" class="h-3 w-32" />
+        <span v-for="l in 3" :key="l" :class="ESQUELETO" class="h-4 w-full" />
+      </div>
     </div>
+    <AvisoFalha
+      v-else-if="erro"
+      class="self-start"
+      :frase="t('RAMON.MARKETING.ERRO')"
+      @tentar="carregar"
+    />
     <div v-else class="flex flex-col gap-4">
       <div class="grid gap-4 lg:grid-cols-2">
         <section :class="CARTAO" class="flex flex-col gap-2">
@@ -248,9 +266,12 @@ onMounted(carregar);
           />
         </form>
 
-        <p v-if="!dados.custos.length" class="text-sm text-n-slate-10">
-          {{ t('RAMON.MARKETING.CUSTO.VAZIO') }}
-        </p>
+        <EstadoVazio
+          v-if="!dados.custos.length"
+          data-testid="custos-vazio"
+          icone="i-lucide-wallet"
+          :titulo="t('RAMON.MARKETING.CUSTO.VAZIO')"
+        />
         <div v-else class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>

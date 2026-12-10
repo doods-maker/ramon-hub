@@ -2808,6 +2808,11 @@
         "closer": "Closer"
       },
       "TIME_TODO": "Time todo",
+      "GRUPO": {
+        "PAPEL": "Papel",
+        "PERIODO": "Período",
+        "PESSOA": "Pessoa"
+      },
       "BLOCO": {
         "META": "Meta do mês",
         "VELOCIDADE": "Velocidade e disciplina",

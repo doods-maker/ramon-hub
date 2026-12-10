@@ -268,6 +268,31 @@ describe('Extrato.vue (duas grades)', () => {
     ).toBe('false');
   });
 
+  // 7.2 (mockup): a falha ao atualizar não apaga a lista; aparece o aviso do kit em cima dela.
+  it('falha ao recarregar: aviso com Tentar de novo e a lista fica na tela', async () => {
+    const wrapper = montar();
+    await flushPromises();
+    api.get.mockRejectedValueOnce(new Error('x'));
+    await wrapper
+      .findAll('[data-testid="extrato-pessoa"]')[0]
+      .find('[data-testid="extrato-salvar-meta"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid="extrato-pessoa"]')).toHaveLength(2);
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(false);
+  });
+
+  it('mês sem ninguém: vazio do kit, só depois da resposta', async () => {
+    api.get.mockResolvedValueOnce({ data: { pessoas: [] } });
+    const wrapper = montar();
+    await flushPromises();
+    const vazio = wrapper.find('[data-testid="extrato-vazio"]');
+    expect(vazio.find('.rounded-full').exists()).toBe(true);
+  });
+
   it('troca rápida de mês: a resposta do mês velho não sobrescreve a do novo', async () => {
     const wrapper = montar();
     await flushPromises();

@@ -356,4 +356,53 @@ describe('PainelTime.vue', () => {
     const wrapper = await montar(resposta({ pessoas: [] }));
     expect(wrapper.find('[data-testid="painel-vazio"]').exists()).toBe(true);
   });
+
+  // 7.4/7.5 (achado da revisão do #459): papel, período e pessoa são o seletor segmentado do kit.
+  it('papel, período e pessoa: grupo com nome e o ligado com aria-pressed', async () => {
+    const wrapper = await montar();
+    ['painel-papel', 'painel-periodo', 'painel-alvo'].forEach(id => {
+      const grupo = wrapper.find(`[data-testid="${id}"]`);
+      expect(grupo.attributes('role')).toBe('group');
+      expect(grupo.attributes('aria-label')).toBeTruthy();
+    });
+    expect(
+      wrapper
+        .find('[data-testid="painel-papel-sdr"]')
+        .attributes('aria-pressed')
+    ).toBe('true');
+    expect(
+      wrapper
+        .find('[data-testid="painel-papel-closer"]')
+        .attributes('aria-pressed')
+    ).toBe('false');
+  });
+
+  // RS-31 (7.2): vazio com o kit; erro no aviso do kit; carregando com a forma dos cartões.
+  it('time vazio: estado vazio do kit (ícone + título)', async () => {
+    const wrapper = await montar(resposta({ pessoas: [] }));
+    const vazio = wrapper.find('[data-testid="painel-vazio"]');
+    expect(vazio.find('.rounded-full').exists()).toBe(true);
+  });
+
+  it('erro: aviso do kit, e Tentar de novo pede de novo', async () => {
+    RamonPainelTimeAPI.get.mockRejectedValueOnce(new Error('x'));
+    const wrapper = mount(PainelTime);
+    await flushPromises();
+    RamonPainelTimeAPI.get.mockResolvedValue(resposta());
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="painel-meta"]').exists()).toBe(true);
+  });
+
+  it('carregando: esqueleto com a forma dos cartões, sem animate-pulse', async () => {
+    RamonPainelTimeAPI.get.mockReturnValue(new Promise(() => {}));
+    const wrapper = mount(PainelTime);
+    await flushPromises();
+    expect(wrapper.html()).not.toContain('animate-pulse');
+    expect(
+      wrapper
+        .find('[data-testid="painel-carregando"]')
+        .findAll('.animate-ramon-pulso').length
+    ).toBeGreaterThan(3);
+  });
 });

@@ -298,6 +298,25 @@ describe('RegistroAcoes.vue', () => {
     expect(wrapper.find('[data-testid="registro-vazio"]').exists()).toBe(true);
   });
 
+  // 7.2: recarregar mantém a lista na tela, esmaecida; falha vira aviso do kit em cima dela.
+  it('falha ao trocar de página: aviso com Tentar de novo e a lista fica', async () => {
+    const wrapper = await mountPage({ total: 120 });
+    RamonRegistroAcoesAPI.listar.mockRejectedValueOnce(new Error('x'));
+    await wrapper.find('[data-testid="registro-proxima"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid="registro-linha"]').length).toBe(2);
+  });
+
+  it('filtro sem resultado: lupa e Limpar filtros', async () => {
+    const wrapper = await mountPage({ registros: [], total: 0 });
+    await wrapper.find('[data-testid="registro-tipo"]').setValue('lead');
+    await flushPromises();
+    const vazio = wrapper.find('[data-testid="registro-vazio"]');
+    expect(vazio.find('.i-lucide-search').exists()).toBe(true);
+    expect(vazio.find('button').exists()).toBe(true);
+  });
+
   it('trocar de aba (tipo=ia → sem filtro) troca o filtro; mudar o tipo na tela vai para a URL', async () => {
     rota.query = { tipo: 'ia' };
     const wrapper = await mountPage({ registros: [], total: 0 });

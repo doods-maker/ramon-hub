@@ -2808,6 +2808,11 @@
         "closer": "Closer"
       },
       "TIME_TODO": "Whole team",
+      "GRUPO": {
+        "PAPEL": "Role",
+        "PERIODO": "Period",
+        "PESSOA": "Person"
+      },
       "BLOCO": {
         "META": "Monthly target",
         "VELOCIDADE": "Speed and discipline",

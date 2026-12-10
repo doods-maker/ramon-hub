@@ -10,12 +10,16 @@ import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import RamonExtratoAPI from 'dashboard/api/ramonExtrato';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   CAMPO,
   CARTAO,
   CHIP,
+  ESQUELETO,
+  RECARREGANDO,
   ROTULO,
   TEXTO_DESTAQUE,
   TITULO,
@@ -58,6 +62,13 @@ const podeEditar = computed(() => isAdmin.value && !fechadoEm.value);
 // RS-33: a resposta de um mês que já saiu da tela é descartada; a recarga
 // (ex.: depois de "Salvar meta") mantém os cartões, esmaecidos.
 const pedido = useUltimoPedido();
+// Falha ao atualizar o mesmo mês: o aviso vai em cima e os cartões ficam (7.2). Falha num mês
+// novo: os cartões do mês anterior saem, para não passar por dados deste.
+const mesCarregado = ref(null);
+const listaNaTela = computed(
+  () =>
+    pessoas.value.length && (!error.value || mesCarregado.value === mes.value)
+);
 const carregar = async () => {
   const atual = pedido.novo();
   loading.value = true;
@@ -66,6 +77,7 @@ const carregar = async () => {
     const { data } = await RamonExtratoAPI.get(mes.value);
     if (!atual()) return;
     pessoas.value = data.pessoas;
+    mesCarregado.value = mes.value;
     edicao.value = Object.fromEntries(
       data.pessoas.map(p => [
         p.user.id,
@@ -354,27 +366,44 @@ onMounted(() => {
       </span>
     </div>
 
+    <AvisoFalha
+      v-if="error"
+      :frase="t('RAMON.EXTRATO.LOAD_ERROR')"
+      @tentar="carregar"
+    />
+    <!-- Carregando: esqueleto com a forma dos cartões por pessoa (7.2) -->
     <div
       v-if="loading && !pessoas.length"
-      class="h-32 animate-pulse rounded-xl bg-n-alpha-2"
-    />
-    <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
-      <p class="m-0 text-n-ruby-11">{{ t('RAMON.EXTRATO.LOAD_ERROR') }}</p>
-      <Button link xs :label="t('RAMON.EXTRATO.RETRY')" @click="carregar" />
+      aria-busy="true"
+      class="grid gap-4 xl:grid-cols-2"
+    >
+      <div v-for="n in 2" :key="n" :class="CARTAO" class="flex flex-col gap-3">
+        <span :class="ESQUELETO" class="h-5 w-40" />
+        <span :class="ESQUELETO" class="h-3 w-24" />
+        <span :class="ESQUELETO" class="h-8 w-32" />
+        <span :class="ESQUELETO" class="h-4 w-full" />
+      </div>
     </div>
-    <p
+    <template v-else-if="error && !listaNaTela" />
+    <div
       v-else-if="!pessoas.length"
       data-testid="extrato-vazio"
-      class="m-0 text-sm text-n-slate-10"
+      :class="CARTAO"
     >
-      {{ t(isAdmin ? 'RAMON.EXTRATO.VAZIO_GESTOR' : 'RAMON.EXTRATO.VAZIO') }}
-    </p>
+      <EstadoVazio
+        icone="i-lucide-receipt-text"
+        :titulo="
+          t(isAdmin ? 'RAMON.EXTRATO.VAZIO_GESTOR' : 'RAMON.EXTRATO.VAZIO')
+        "
+        largo
+      />
+    </div>
     <div
       v-else
       data-testid="extrato-lista"
       :aria-busy="String(loading)"
       class="grid gap-4 transition-opacity xl:grid-cols-2"
-      :class="{ 'opacity-60': loading }"
+      :class="loading && RECARREGANDO"
     >
       <section
         v-for="p in pessoas"
