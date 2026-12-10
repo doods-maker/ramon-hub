@@ -52,7 +52,7 @@ const destino = aba => {
        internas das telas (Agenda, simulador), que ficam no fundo da página. -->
   <nav
     v-if="abasComEstado.length"
-    class="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-n-weak bg-n-solid-1 px-4"
+    class="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-n-weak bg-n-background px-4"
   >
     <router-link
       v-for="{ aba, ativa } in abasComEstado"

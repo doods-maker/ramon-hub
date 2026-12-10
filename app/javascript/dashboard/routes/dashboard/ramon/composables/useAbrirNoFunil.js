@@ -1,12 +1,14 @@
 import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
+import wootConstants from 'dashboard/constants/globals';
 
 // Abrir um caso de qualquer tela (Centro de Comando, Esteira, Pós-venda, Agenda, Radar, Dossiê, IA):
 // abrir(item) decide sozinho: com conversation_id, a conversa no dock do Funil; sem, a ficha do lead.
 // abrirLead e abrirConversa fazem só um dos dois. A conversa só abre, nunca alterna: o dock pode ter
 // ficado aberto nela (HJ-02). abrirNaCaixa é para quem só tem o número da conversa (display_id, telas
 // da IA): abre em Conversas. Sem lead (compromisso do Google), não sai da tela.
+// Celular (7.9): o Funil não é tela de celular; abaixo de 768 a conversa abre direto em Conversas.
 export function useAbrirNoFunil() {
   const router = useRouter();
   const store = useStore();
@@ -18,7 +20,16 @@ export function useAbrirNoFunil() {
     irAoFunil();
     store.dispatch('leads/select', leadId);
   };
+  const abrirNaCaixa = displayId =>
+    router.push(
+      accountScopedRoute('inbox_conversation', { conversation_id: displayId })
+    );
   const abrirConversa = conversationId => {
+    // ponytail: largura lida no clique (como o Dashboard); o id do lead é o da caixa (conta única, id == display_id)
+    if (window.innerWidth < wootConstants.SMALL_SCREEN_BREAKPOINT) {
+      abrirNaCaixa(conversationId);
+      return;
+    }
     irAoFunil();
     store.dispatch('leads/openDock', conversationId);
   };
@@ -26,9 +37,5 @@ export function useAbrirNoFunil() {
     if (item?.conversation_id) abrirConversa(item.conversation_id);
     else abrirLead(item?.lead_id);
   };
-  const abrirNaCaixa = displayId =>
-    router.push(
-      accountScopedRoute('inbox_conversation', { conversation_id: displayId })
-    );
   return { abrir, abrirLead, abrirConversa, abrirNaCaixa };
 }

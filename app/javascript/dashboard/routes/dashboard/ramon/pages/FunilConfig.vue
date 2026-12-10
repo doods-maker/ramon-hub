@@ -217,6 +217,9 @@ const submitImport = async () => {
               <input
                 :value="s.stalled_after_days"
                 data-testid="stage-stalled-days"
+                :aria-label="
+                  $t('RAMON.FUNIL_CONFIG.ROTULO_DIAS', { etapa: s.name })
+                "
                 type="number"
                 min="1"
                 class="!w-20 font-mono"
@@ -229,6 +232,11 @@ const submitImport = async () => {
               <input
                 :value="s.probability"
                 data-testid="stage-probability"
+                :aria-label="
+                  $t('RAMON.FUNIL_CONFIG.ROTULO_PROBABILIDADE', {
+                    etapa: s.name,
+                  })
+                "
                 type="number"
                 min="0"
                 max="100"

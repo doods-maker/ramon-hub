@@ -372,6 +372,7 @@ onMounted(async () => {
             type="search"
             :class="CAMPO"
             class="flex-1"
+            :aria-label="t('RAMON.PORTAL_CLIENTES.SEARCH')"
             :placeholder="t('RAMON.PORTAL_CLIENTES.SEARCH')"
             @keyup.enter="buscar"
           />
@@ -448,6 +449,7 @@ onMounted(async () => {
             type="email"
             :class="CAMPO"
             class="flex-1"
+            :aria-label="t('RAMON.PORTAL_CLIENTES.EMAIL')"
             :placeholder="t('RAMON.PORTAL_CLIENTES.EMAIL')"
           />
           <Button
@@ -604,6 +606,7 @@ onMounted(async () => {
             type="search"
             :class="CAMPO"
             class="!w-64"
+            :aria-label="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
             :placeholder="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
           />
           <button

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, nextTick, onMounted } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, useId } from 'vue';
 import { onClickOutside } from '@vueuse/core';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -37,6 +37,7 @@ import DocChecklist from './DocChecklist.vue';
 import ArquivosRecebidos from './ArquivosRecebidos.vue';
 import QualificacaoViva from './QualificacaoViva.vue';
 import { useLeadPanelTabs } from '../../composables/useLeadPanelSections';
+import { navegarAbas } from '../../helpers/navegarMenu';
 import {
   useTemperatura,
   temperaturaDoPainel,
@@ -681,6 +682,9 @@ const dicaAba = item =>
         placement: 'bottom-start',
         popperClass: 'ramon-tooltip-estreita',
       };
+// CV-19: ids da aba e do painel (o drawer e a conversa podem ter um painel cada).
+const idPainel = useId();
+const idAba = id => `${idPainel}-aba-${id}`;
 const shownTab = computed(() => {
   if (activeTab.value === 'documentos' && !temDocs.value) return 'resumo';
   if (activeTab.value === 'contrato' && !showContrato.value) return 'resumo';
@@ -797,50 +801,64 @@ const discard = async () => {
     <!-- barra de ícones de 48: 7 abas, espaçador e o X (slot #fechar) -->
     <nav
       class="flex h-12 shrink-0 items-center gap-1 border-b border-n-weak px-2"
-      :aria-label="$t('RAMON.LEAD_PANEL.NAV_LABEL')"
     >
-      <button
-        v-for="item in NAV"
-        :key="item.id"
-        v-tooltip.bottom="dicaAba(item)"
-        type="button"
-        :aria-label="nomeAba(item)"
-        :aria-disabled="item.disponivel ? undefined : 'true'"
-        :aria-current="shownTab === item.id ? 'page' : undefined"
-        :data-testid="`lead-nav-${item.id}`"
-        :class="[
-          NAV_ICONE,
-          !item.disponivel
-            ? NAV_ICONE_FORA
-            : shownTab === item.id
-              ? NAV_ICONE_ATIVO
-              : NAV_ICONE_INATIVO,
-        ]"
-        @click="onNav(item.id)"
+      <!-- CV-19: abas de verdade; ←/→ andam, um Tab só entra na aba ativa -->
+      <div
+        role="tablist"
+        class="flex items-center gap-1"
+        :aria-label="$t('RAMON.LEAD_PANEL.NAV_LABEL')"
+        @keydown="navegarAbas"
       >
-        <span class="block size-4" :class="item.icon" aria-hidden="true" />
-        <span
-          v-if="item.dot?.value"
-          :data-testid="`lead-nav-dot-${item.id}`"
-          class="absolute right-[5px] top-[5px] size-1.5 rounded-full"
-          :class="item.dot.value"
-        />
-        <span
-          v-if="item.count"
-          :data-testid="`lead-nav-count-${item.id}`"
-          class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[10px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2"
-          :class="inConversation ? 'ring-n-surface-2' : 'ring-n-solid-1'"
+        <button
+          v-for="item in NAV"
+          :id="idAba(item.id)"
+          :key="item.id"
+          v-tooltip.bottom="dicaAba(item)"
+          type="button"
+          role="tab"
+          :aria-label="nomeAba(item)"
+          :aria-disabled="item.disponivel ? undefined : 'true'"
+          :aria-selected="String(shownTab === item.id)"
+          :aria-controls="idPainel"
+          :tabindex="shownTab === item.id ? 0 : -1"
+          :data-testid="`lead-nav-${item.id}`"
+          :class="[
+            NAV_ICONE,
+            !item.disponivel
+              ? NAV_ICONE_FORA
+              : shownTab === item.id
+                ? NAV_ICONE_ATIVO
+                : NAV_ICONE_INATIVO,
+          ]"
+          @click="onNav(item.id)"
         >
-          {{ item.count }}
-        </span>
-      </button>
+          <span class="block size-4" :class="item.icon" aria-hidden="true" />
+          <span
+            v-if="item.dot?.value"
+            :data-testid="`lead-nav-dot-${item.id}`"
+            class="absolute right-[5px] top-[5px] size-1.5 rounded-full"
+            :class="item.dot.value"
+          />
+          <span
+            v-if="item.count"
+            :data-testid="`lead-nav-count-${item.id}`"
+            class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[10px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2"
+            :class="inConversation ? 'ring-n-surface-2' : 'ring-n-solid-1'"
+          >
+            {{ item.count }}
+          </span>
+        </button>
+      </div>
       <span class="grow" />
       <slot name="fechar" />
     </nav>
 
     <!-- corpo da aba ativa -->
     <div
+      :id="idPainel"
       data-testid="lead-panel-corpo"
+      role="tabpanel"
+      :aria-labelledby="idAba(shownTab)"
       class="flex flex-col flex-1 min-w-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]"
       :class="shownTab === 'resumo' ? 'pb-6' : 'gap-3 p-3'"
     >

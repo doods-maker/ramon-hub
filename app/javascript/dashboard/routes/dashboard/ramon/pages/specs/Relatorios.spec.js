@@ -39,14 +39,50 @@ describe('Relatorios', () => {
     RamonRelatoriosAPI.embed.mockResolvedValue({
       data: {
         configured: true,
-        url: 'https://bi.test/embed/dashboard/tok#theme=night',
+        url: 'https://bi.test/embed/dashboard/tok#bordered=false&titled=false',
       },
     });
     const wrapper = mountPage();
     await flushPromises();
+    // tema claro: o Metabase fica no claro dele (branco), sem theme no hash
     expect(wrapper.find('iframe').attributes('src')).toBe(
-      'https://bi.test/embed/dashboard/tok#theme=night'
+      'https://bi.test/embed/dashboard/tok#bordered=false&titled=false'
     );
+  });
+
+  describe('RS-32: o relatório segue o tema do hub', () => {
+    afterEach(() => document.body.classList.remove('dark'));
+    const embed = () =>
+      RamonRelatoriosAPI.embed.mockResolvedValue({
+        data: {
+          configured: true,
+          url: 'https://bi.test/embed/dashboard/tok#bordered=false&titled=false',
+        },
+      });
+
+    it('no escuro, o embed pede theme=night', async () => {
+      document.body.classList.add('dark');
+      embed();
+      const wrapper = mountPage();
+      await flushPromises();
+      expect(wrapper.find('iframe').attributes('src')).toBe(
+        'https://bi.test/embed/dashboard/tok#bordered=false&titled=false&theme=night'
+      );
+    });
+
+    it('trocar o tema com a tela aberta troca o embed', async () => {
+      embed();
+      const wrapper = mountPage();
+      await flushPromises();
+      document.body.classList.add('dark');
+      await flushPromises();
+      expect(wrapper.find('iframe').attributes('src')).toContain(
+        '&theme=night'
+      );
+      document.body.classList.remove('dark');
+      await flushPromises();
+      expect(wrapper.find('iframe').attributes('src')).not.toContain('theme');
+    });
   });
 
   it('troca de painel quando a rota reaproveita a tela (Tráfego ↔ Relatórios pelo Ctrl+K)', async () => {

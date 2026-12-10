@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CARTAO, CHIP, SECAO, TOM } from '../../helpers/ui';
+import { CARTAO, CHIP, SECAO, TOM, TOQUE_CELULAR } from '../../helpers/ui';
 
 // I-WD2: a Visão geral abre o Centro com ?sugestoes=todas|<tipo> — o bloco já
 // vem aberto (sem gravar a preferência), rolado até aqui e, com tipo, filtrado.
@@ -188,6 +188,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
   >
     <p class="text-n-ruby-11">{{ t('RAMON.NIGHT_COPILOT.LOAD_ERROR') }}</p>
     <Button
+      :class="TOQUE_CELULAR"
       data-testid="night-copilot-retry"
       link
       xs
@@ -238,6 +239,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
       <div class="flex items-center flex-none gap-1.5 ml-auto">
         <Button
           v-if="expanded && bulkCount && !tipoFiltro"
+          :class="TOQUE_CELULAR"
           data-testid="night-copilot-apply-all"
           sm
           :label="t('RAMON.NIGHT_COPILOT.APPROVE_ALL', { count: bulkCount })"
@@ -245,6 +247,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
           @click="applyAll"
         />
         <Button
+          :class="TOQUE_CELULAR"
           data-testid="night-copilot-toggle"
           sm
           ghost
@@ -271,6 +274,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
           {{ t('INTEL.SUGESTOES.SO_TIPO', { tipo: rotuloTipo }) }}
         </span>
         <Button
+          :class="TOQUE_CELULAR"
           data-testid="night-copilot-ver-todas"
           link
           xs
@@ -323,6 +327,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
         <div class="flex gap-1.5 mt-2">
           <Button
             v-if="suggestion.kind === 'draft'"
+            :class="TOQUE_CELULAR"
             data-testid="night-copilot-apply"
             xs
             faded
@@ -335,6 +340,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
             v-else-if="
               suggestion.kind === 'move_stage' || suggestion.kind === 'acao'
             "
+            :class="TOQUE_CELULAR"
             data-testid="night-copilot-apply"
             xs
             faded
@@ -345,6 +351,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
           />
           <template v-else>
             <Button
+              :class="TOQUE_CELULAR"
               data-testid="night-copilot-apply"
               xs
               faded
@@ -354,6 +361,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
               @click="apply(suggestion)"
             />
             <Button
+              :class="TOQUE_CELULAR"
               data-testid="night-copilot-escalate"
               xs
               :label="t('RAMON.NIGHT_COPILOT.ESCALATE')"
@@ -363,6 +371,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
           </template>
           <Button
             v-if="suggestion.kind !== 'alert'"
+            :class="TOQUE_CELULAR"
             data-testid="night-copilot-dismiss"
             xs
             ghost

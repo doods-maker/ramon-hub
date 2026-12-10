@@ -44,6 +44,8 @@ const onClickClose = () => {
         />
       </div>
       <Button
+        v-tooltip.top="$t('RAMON.BOTAO_ICONE.FECHAR')"
+        :aria-label="$t('RAMON.BOTAO_ICONE.FECHAR')"
         ghost
         xs
         slate

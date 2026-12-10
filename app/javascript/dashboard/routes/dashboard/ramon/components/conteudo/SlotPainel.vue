@@ -109,7 +109,15 @@ const gravar = () =>
           {{ t('RAMON.CALENDARIO.EDITADO') }}
         </span>
       </div>
-      <Button ghost slate sm icon="i-lucide-x" @click="emit('close')" />
+      <Button
+        v-tooltip.top="$t('RAMON.LEAD_PANEL.CLOSE')"
+        :aria-label="$t('RAMON.LEAD_PANEL.CLOSE')"
+        ghost
+        slate
+        sm
+        icon="i-lucide-x"
+        @click="emit('close')"
+      />
     </header>
 
     <template v-if="podeEditar">

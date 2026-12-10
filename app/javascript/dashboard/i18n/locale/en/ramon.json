@@ -287,7 +287,9 @@
       "SELECIONE": {
         "TITULO": "Select a conversation",
         "TEXTO": "Pick a conversation in the list to see the messages and reply."
-      }
+      },
+      "NAO_LIDAS_ROTULO": "{n} unread",
+      "SELECIONAR_CONVERSA": "Select the conversation with {nome}"
     },
     "EQUIPE": {
       "NOVA_CONVERSA": "New chat",
@@ -750,7 +752,8 @@
         "SEM_RESPOSTA": "No reply for 1h+",
         "VOU_PENSAR_SEM_RETORNO": "\"Will think\" with no follow-up in 48h",
         "SDR": "SDR",
-        "CLOSER": "Closer"
+        "CLOSER": "Closer",
+        "CLOSED_ROTULO": "Won and lost"
       },
       "VIEWS": {
         "SAVE": "Save view",
@@ -926,6 +929,10 @@
         "WON_TITLE": "Mark {count} lead(s) as won?",
         "WON_MESSAGE": "Marking as won hands each case over to the legal team, closes it in AdvBox, drafts the NPS message and exports it to Drive. Each lead keeps its own value.",
         "WON_CONFIRM": "Mark as won"
+      },
+      "TECLA": {
+        "FICHA": "E",
+        "CONVERSA": "C"
       }
     },
     "TASKS": {
@@ -963,7 +970,9 @@
       "REMOVE": "Remove",
       "LOAD_ERROR": "Could not load funnel settings",
       "ASSISTENTE_MOVEU": "The assistant for each won stage is now set in",
-      "ASSISTENTE_MOVEU_LINK": "Intelligence → How the AI responds"
+      "ASSISTENTE_MOVEU_LINK": "Intelligence → How the AI responds",
+      "ROTULO_DIAS": "{etapa}: days until stalled",
+      "ROTULO_PROBABILIDADE": "{etapa}: probability (%)"
     },
     "IMPORT": {
       "TITLE": "Import leads (CSV)",
@@ -4142,6 +4151,33 @@
         "ACAO": "Delete guardrail | Delete {n} guardrails",
         "MENSAGEM": "The AI stops respecting what was deleted. Right after, you can undo it from the notice."
       }
+    },
+    "ATALHOS_HUB": {
+      "TITULO": "Hub",
+      "BUSCA": "Search screens and leads",
+      "LISTA_BUSCAR": "Conversations: search the list",
+      "FUNIL_NAVEGAR": "Funnel: next and previous card",
+      "FUNIL_FICHA": "Funnel: open the card details",
+      "FUNIL_CONVERSA": "Funnel: open the card conversation",
+      "ESTEIRA_CONVERSA": "Queue: open the conversation",
+      "ESTEIRA_FEITO": "Queue: mark done",
+      "ESTEIRA_ADIAR": "Queue: snooze",
+      "ESTEIRA_PULAR": "Queue: skip",
+      "ESTEIRA_SAIR": "Queue: leave Focus Mode",
+      "CENTRO_FEITO": "Command center: mark done",
+      "CENTRO_PULAR": "Command center: skip"
+    },
+    "BOTAO_ICONE": {
+      "EDITAR": "Edit",
+      "EXCLUIR": "Delete",
+      "MAIS": "More actions",
+      "FECHAR": "Close",
+      "RECOMECAR": "Restart the conversation",
+      "ENVIAR": "Send",
+      "ABRIR": "Open",
+      "ANTERIOR": "Previous image",
+      "PROXIMA": "Next image",
+      "REMOVER": "Remove"
     }
   },
   "CAPTAIN_RAMON": {

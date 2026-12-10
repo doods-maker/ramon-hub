@@ -65,8 +65,9 @@ const statusColor = computed(() => {
       : 'text-n-slate-11';
   }
   const statusIconMap = {
-    [MESSAGE_STATUS.SENT]: 'text-n-slate-10',
-    [MESSAGE_STATUS.DELIVERED]: 'text-n-slate-10',
+    // FORK(ramon) 7.8: cor própria, legível na bolha verde também no escuro.
+    [MESSAGE_STATUS.SENT]: 'text-[rgb(var(--ramon-status-msg))]',
+    [MESSAGE_STATUS.DELIVERED]: 'text-[rgb(var(--ramon-status-msg))]',
     [MESSAGE_STATUS.READ]: 'text-[rgb(var(--ramon-lido))]',
   };
 

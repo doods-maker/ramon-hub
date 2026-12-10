@@ -7,6 +7,7 @@ import MenuMoverPara from './MenuMoverPara.vue';
 import TaskBellMenu from './TaskBellMenu.vue';
 import { posicaoDoMenu } from '../../helpers/menuFixo';
 import {
+  ATALHO,
   DIVISOR_MENU,
   FOCO_ANEL,
   ITEM_POP,
@@ -22,6 +23,8 @@ const props = defineProps({
   agents: { type: Array, default: () => [] },
   podeAtribuir: { type: Boolean, default: false },
   slaEstourado: { type: Boolean, default: false },
+  // Cartão do J/K (GL-16): a tecla C aparece impressa no botão da conversa.
+  teclas: { type: Boolean, default: false },
 });
 const emit = defineEmits([
   'openConversation',
@@ -42,7 +45,7 @@ const secoes = computed(() => [
 const LARGURA = 224; // w-56
 // <button> nativo: sem o FOCO_ANEL cai no outline do navegador (e a barra
 // também aparece no foco por teclado).
-const BASE_BOTAO = `size-7 grid place-items-center rounded-md p-0 ${FOCO_ANEL}`;
+const BASE_BOTAO = `relative size-7 grid place-items-center rounded-md p-0 ${FOCO_ANEL}`;
 // Desabilitado continua focável (a dica é lida), mas sem o hover que sugere clique.
 const ITEM_DESABILITADO = 'opacity-40 cursor-not-allowed hover:!bg-transparent';
 const BOTAO_VIVO = 'text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12';
@@ -212,9 +215,18 @@ const sinoFechou = () => {
           : t('RAMON.KANBAN.CARD_ACOES.SEM_CONVERSA')
       "
       :aria-label="t('RAMON.FUNIL.OPEN_CONVERSATION')"
+      :aria-keyshortcuts="teclas ? t('RAMON.KANBAN.TECLA.CONVERSA') : null"
       @click.stop="conversa"
     >
       <span class="i-lucide-message-square size-4" />
+      <!-- selo no canto: não alarga o botão nem a barra -->
+      <kbd
+        v-if="teclas"
+        class="absolute -top-1.5 -end-1.5 bg-n-solid-1 !opacity-100 text-n-slate-11"
+        :class="ATALHO"
+      >
+        {{ t('RAMON.KANBAN.TECLA.CONVERSA') }}
+      </kbd>
     </button>
     <button
       type="button"

@@ -19,7 +19,8 @@ usePonteAprovacoes(painel, url);
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full min-h-0 p-6">
+  <section class="flex flex-col w-full h-full min-h-0 p-2 sm:p-6">
+    <!-- celular (7.9): moldura de 8 no celular; os botões dos aceites moram no painel (iframe) -->
     <RamonPageHeader
       compact
       :title="t('RAMON.AGENTES.TITLE')"

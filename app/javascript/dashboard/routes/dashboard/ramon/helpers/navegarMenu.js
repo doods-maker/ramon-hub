@@ -35,3 +35,23 @@ export const navegarMenu = evento => {
   }[evento.key];
   itens[destino].focus();
 };
+
+// Abas (CV-19, Padrões Astryx "abas se anunciam como abas"): no @keydown do
+// role="tablist". ←/→ andam (com volta), Home/End vão às pontas; o foco anda e
+// quem ativa é o Enter/Espaço do próprio botão (ativação manual). A aba fora
+// da fase (aria-disabled, D23) entra na volta: ela é lida e tem dica.
+const PASSO_ABA = { ArrowRight: 1, ArrowLeft: -1 };
+
+export const navegarAbas = evento => {
+  const { key } = evento;
+  if (!(key in PASSO_ABA) && key !== 'Home' && key !== 'End') return;
+  const abas = [...evento.currentTarget.querySelectorAll('[role="tab"]')];
+  const i = abas.indexOf(document.activeElement);
+  if (i < 0) return;
+  evento.preventDefault();
+  const n = abas.length;
+  let destino = (i + (PASSO_ABA[key] ?? 0) + n) % n;
+  if (key === 'Home') destino = 0;
+  if (key === 'End') destino = n - 1;
+  abas[destino].focus();
+};

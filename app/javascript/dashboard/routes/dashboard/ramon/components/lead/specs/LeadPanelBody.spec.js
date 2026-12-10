@@ -609,7 +609,7 @@ describe('LeadPanelBody', () => {
 
   describe('navegação por ícone', () => {
     const ativo = wrapper =>
-      wrapper.find('[aria-current="page"]').attributes('data-testid');
+      wrapper.find('[aria-selected="true"]').attributes('data-testid');
     const temContrato = leadProps =>
       mountBody({ props: { lead: { ...lead, ...leadProps } } })
         .find('[data-testid="lead-nav-contrato"]')
@@ -625,6 +625,25 @@ describe('LeadPanelBody', () => {
           /^RAMON\.LEAD_PANEL\.(TABS|ABA_FORA)\./
         );
       });
+    });
+
+    it('CV-19: as abas se anunciam como abas, com um Tab só e o painel ligado', () => {
+      const wrapper = mountBody();
+      const lista = wrapper.find('[role="tablist"]');
+      expect(lista.attributes('aria-label')).toBe('RAMON.LEAD_PANEL.NAV_LABEL');
+      const abas = lista.findAll('[role="tab"]');
+      expect(abas.length).toBeGreaterThan(1);
+      const corpo = wrapper.find('[data-testid="lead-panel-corpo"]');
+      expect(corpo.attributes('role')).toBe('tabpanel');
+      abas.forEach(aba => {
+        const ativa = aba.attributes('aria-selected') === 'true';
+        expect(aba.attributes('tabindex')).toBe(ativa ? '0' : '-1');
+        expect(aba.attributes('aria-controls')).toBe(corpo.attributes('id'));
+        expect(aba.attributes('aria-current')).toBeUndefined();
+      });
+      expect(corpo.attributes('aria-labelledby')).toBe(
+        wrapper.find('[role="tab"][aria-selected="true"]').attributes('id')
+      );
     });
 
     it('abre no Resumo por padrão com o card de próxima ação', () => {
@@ -869,7 +888,7 @@ describe('LeadPanelBody', () => {
         false
       );
       expect(
-        wrapper.find('[aria-current="page"]').attributes('data-testid')
+        wrapper.find('[aria-selected="true"]').attributes('data-testid')
       ).toBe('lead-nav-playbook');
     });
   });
@@ -1522,8 +1541,8 @@ describe('LeadPanelBody', () => {
       expect(
         wrapper
           .find('[data-testid="lead-nav-documentos"]')
-          .attributes('aria-current')
-      ).toBe('page');
+          .attributes('aria-selected')
+      ).toBe('true');
     });
 
     it('"Dados do contato" abre direto o formulário com o resto dos campos', async () => {

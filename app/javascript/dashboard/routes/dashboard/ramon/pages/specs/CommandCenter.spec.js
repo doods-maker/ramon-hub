@@ -567,6 +567,19 @@ describe('CommandCenter.vue', () => {
     );
   });
 
+  it('celular (HJ-16): botões com 44 px abaixo do tablet e sem dica de teclado', async () => {
+    const wrapper = await mountPage();
+    const botoes = [
+      ...wrapper.findAll('header button'),
+      ...wrapper.findAll('[data-testid="queue-hero"] button'),
+    ];
+    expect(botoes.length).toBeGreaterThan(2);
+    botoes.forEach(b => expect(b.classes()).toContain('max-md:min-h-11'));
+    expect(wrapper.find('[data-testid="queue-hint"]').classes()).toEqual(
+      expect.arrayContaining(['hidden', 'md:inline'])
+    );
+  });
+
   it('o botão Feito mostra a tecla F (HJ-12)', async () => {
     const wrapper = await mountPage();
     expect(wrapper.find('[data-testid="queue-done"] kbd').text()).toBe(

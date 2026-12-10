@@ -287,7 +287,9 @@
       "SELECIONE": {
         "TITULO": "Selecione uma conversa",
         "TEXTO": "Escolha uma conversa na lista para ver as mensagens e responder."
-      }
+      },
+      "NAO_LIDAS_ROTULO": "{n} não lida(s)",
+      "SELECIONAR_CONVERSA": "Selecionar a conversa de {nome}"
     },
     "EQUIPE": {
       "NOVA_CONVERSA": "Nova conversa",
@@ -750,7 +752,8 @@
         "SEM_RESPOSTA": "Sem resposta há +1h",
         "VOU_PENSAR_SEM_RETORNO": "\"Vou pensar\" sem retorno em 48h",
         "SDR": "SDR",
-        "CLOSER": "Closer"
+        "CLOSER": "Closer",
+        "CLOSED_ROTULO": "Ganhos e perdidos"
       },
       "VIEWS": {
         "SAVE": "Salvar view",
@@ -926,6 +929,10 @@
         "WON_TITLE": "Marcar {count} lead(s) como ganho?",
         "WON_MESSAGE": "Marcar como ganho dispara, para cada lead, a passagem pro jurídico, o fechamento no AdvBox, o rascunho de NPS e a exportação pro Drive. Cada lead mantém o próprio valor.",
         "WON_CONFIRM": "Marcar como ganho"
+      },
+      "TECLA": {
+        "FICHA": "E",
+        "CONVERSA": "C"
       }
     },
     "TASKS": {
@@ -963,7 +970,9 @@
       "REMOVE": "Remover",
       "LOAD_ERROR": "Não foi possível carregar as configurações do funil",
       "ASSISTENTE_MOVEU": "O assistente de cada etapa de ganho agora fica em",
-      "ASSISTENTE_MOVEU_LINK": "Inteligência → Como atende"
+      "ASSISTENTE_MOVEU_LINK": "Inteligência → Como atende",
+      "ROTULO_DIAS": "{etapa}: dias até parado",
+      "ROTULO_PROBABILIDADE": "{etapa}: probabilidade (%)"
     },
     "IMPORT": {
       "TITLE": "Importar leads (CSV)",
@@ -4142,6 +4151,33 @@
         "ACAO": "Excluir limite | Excluir {n} limites",
         "MENSAGEM": "A IA deixa de respeitar o que foi apagado. Logo depois, dá para desfazer pelo aviso."
       }
+    },
+    "ATALHOS_HUB": {
+      "TITULO": "Hub",
+      "BUSCA": "Buscar telas e leads",
+      "LISTA_BUSCAR": "Conversas: buscar na lista",
+      "FUNIL_NAVEGAR": "Funil: próximo e anterior cartão",
+      "FUNIL_FICHA": "Funil: abrir a ficha do cartão",
+      "FUNIL_CONVERSA": "Funil: abrir a conversa do cartão",
+      "ESTEIRA_CONVERSA": "Esteira: abrir a conversa",
+      "ESTEIRA_FEITO": "Esteira: marcar feito",
+      "ESTEIRA_ADIAR": "Esteira: adiar",
+      "ESTEIRA_PULAR": "Esteira: pular",
+      "ESTEIRA_SAIR": "Esteira: sair do Modo Foco",
+      "CENTRO_FEITO": "Centro: marcar feito",
+      "CENTRO_PULAR": "Centro: pular"
+    },
+    "BOTAO_ICONE": {
+      "EDITAR": "Editar",
+      "EXCLUIR": "Excluir",
+      "MAIS": "Mais ações",
+      "FECHAR": "Fechar",
+      "RECOMECAR": "Recomeçar a conversa",
+      "ENVIAR": "Enviar",
+      "ABRIR": "Abrir",
+      "ANTERIOR": "Imagem anterior",
+      "PROXIMA": "Próxima imagem",
+      "REMOVER": "Remover"
     }
   },
   "CAPTAIN_RAMON": {

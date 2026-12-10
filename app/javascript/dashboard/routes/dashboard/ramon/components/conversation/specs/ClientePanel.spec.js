@@ -389,6 +389,13 @@ describe('ClientePanel', () => {
         .filter(a => a.attributes('aria-selected') === 'true')
         .map(a => a.attributes('data-testid'));
       expect(selecionadas).toEqual(['cliente-aba-arquivos']);
+      // CV-19: um Tab só entra na aba ativa (as outras pelas setas)
+      expect(
+        w
+          .findAll('[role="tab"]')
+          .map(a => [a.attributes('data-testid'), a.attributes('tabindex')])
+          .filter(([, ti]) => ti === '0')
+      ).toEqual([['cliente-aba-arquivos', '0']]);
     }));
 
   it('aba Conversas sem contato.id fica vazia: os processos não vazam para ela', () =>

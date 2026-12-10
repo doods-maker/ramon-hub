@@ -43,6 +43,12 @@ describe('IntranetSidebar.vue', () => {
     rota.name = 'ramon_funil';
   });
 
+  it('GL-14: o menu fica no fundo da página (como o das Conversas), não num cartão', () => {
+    const menu = montar().find('aside');
+    expect(menu.classes()).toContain('bg-n-background');
+    expect(menu.classes()).not.toContain('bg-n-solid-1');
+  });
+
   it('título Intranet 16/600 e as três seções do navIntranet', () => {
     const wrapper = montar();
     expect(wrapper.find('h2').classes()).toEqual(

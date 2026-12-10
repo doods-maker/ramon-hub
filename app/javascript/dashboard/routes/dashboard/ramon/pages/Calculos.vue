@@ -522,6 +522,7 @@ const metaDe = item => {
           v-model="historicoQuery"
           data-testid="calculos-historico-busca"
           :class="CAMPO"
+          :aria-label="$t('RAMON.CALCULOS.HIST_PLACEHOLDER')"
           :placeholder="$t('RAMON.CALCULOS.HIST_PLACEHOLDER')"
         />
         <p v-if="historicoLoading" class="mb-0 text-sm text-n-slate-10">
@@ -616,6 +617,7 @@ const metaDe = item => {
               v-model="seguradoNome"
               data-testid="calculos-segurado-nome"
               :class="CAMPO_GRANDE"
+              :aria-label="$t('RAMON.CALCULOS.NOME_PLACEHOLDER')"
               :placeholder="$t('RAMON.CALCULOS.NOME_PLACEHOLDER')"
             />
           </div>
@@ -633,6 +635,7 @@ const metaDe = item => {
           v-model="query"
           data-testid="pessoa-search"
           :class="CAMPO_GRANDE"
+          :aria-label="$t('RAMON.CALCULOS.SEARCH_PLACEHOLDER')"
           :placeholder="$t('RAMON.CALCULOS.SEARCH_PLACEHOLDER')"
         />
         <p v-if="searching" class="mt-3 mb-0 text-sm text-n-slate-10">

@@ -11,6 +11,8 @@ import { applyWorldChrome } from '../helpers/worldChrome';
 import { BOTAO_TRILHO, FOCO_ANEL, ROTULO_TRILHO } from '../helpers/ui';
 
 // GL-01: "Atalhos de teclado" do avatar sobe para o Dashboard, dono da lista.
+// GL-15: o nome de cada ícone vem na dica do kit (v-tooltip, no mouse e no foco,
+// na hora e no tema), não no title nativo, que demora e não aparece no Tab.
 const emit = defineEmits(['openKeyShortcutModal']);
 
 const { t } = useI18n();
@@ -63,8 +65,8 @@ const worlds = computed(() => [
       <router-link
         v-for="w in worlds"
         :key="w.key"
+        v-tooltip.right="w.label"
         :to="w.to"
-        :title="w.label"
         :aria-label="w.label"
         :aria-current="w.active ? 'page' : undefined"
         class="flex items-center justify-center transition-colors duration-100 rounded-xl w-14 h-12"
@@ -87,10 +89,10 @@ const worlds = computed(() => [
         <a
           v-for="s in shortcuts"
           :key="s.url"
+          v-tooltip.right="s.label"
           :href="s.url"
           target="_blank"
           rel="noopener noreferrer"
-          :title="s.label"
           :aria-label="s.label"
           :class="BOTAO_TRILHO"
         >
@@ -103,8 +105,8 @@ const worlds = computed(() => [
     </template>
 
     <router-link
+      v-tooltip.right="t('RAMON.RAIL.MANAGE')"
       :to="accountScopedRoute('ramon_external_shortcuts')"
-      :title="t('RAMON.RAIL.MANAGE')"
       :aria-label="t('RAMON.RAIL.MANAGE')"
       :class="BOTAO_TRILHO"
     >

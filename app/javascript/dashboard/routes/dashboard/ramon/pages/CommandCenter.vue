@@ -41,6 +41,7 @@ import {
   RECARREGANDO,
   TITULO,
   TOM,
+  TOQUE_CELULAR,
 } from '../helpers/ui';
 
 const { t } = useI18n();
@@ -434,6 +435,7 @@ useKeyboardEvents({
         </div>
         <Button
           v-if="isAdmin"
+          :class="TOQUE_CELULAR"
           data-testid="abrir-placar"
           icon="i-lucide-tv"
           :label="t('RAMON.COMMAND.PLACAR')"
@@ -444,6 +446,7 @@ useKeyboardEvents({
         />
         <Button
           v-if="painelComercial || ehRecepcao"
+          :class="TOQUE_CELULAR"
           data-testid="reload"
           :title="t('RAMON.COMMAND.RELOAD')"
           icon="i-lucide-refresh-cw"
@@ -455,6 +458,7 @@ useKeyboardEvents({
         />
         <Button
           v-if="painelComercial"
+          :class="TOQUE_CELULAR"
           data-testid="start-day"
           icon="i-lucide-play"
           :label="t('RAMON.COMMAND.START_DAY')"
@@ -518,6 +522,7 @@ useKeyboardEvents({
     >
       <p class="text-n-ruby-11">{{ t('RAMON.COMMAND.LOAD_ERROR') }}</p>
       <Button
+        :class="TOQUE_CELULAR"
         data-testid="command-retry"
         link
         xs
@@ -600,6 +605,7 @@ useKeyboardEvents({
           >
             <p class="text-n-ruby-11">{{ t('RAMON.ESTEIRA.LOAD_ERROR') }}</p>
             <Button
+              :class="TOQUE_CELULAR"
               data-testid="queue-retry"
               link
               xs
@@ -652,6 +658,7 @@ useKeyboardEvents({
               class="flex flex-wrap items-center gap-2 mt-4 pt-3.5 border-t border-n-weak"
             >
               <Button
+                :class="TOQUE_CELULAR"
                 data-testid="queue-open-conversation"
                 sm
                 icon="i-lucide-message-square"
@@ -660,6 +667,7 @@ useKeyboardEvents({
               />
               <Button
                 v-if="current.conversation_id"
+                :class="TOQUE_CELULAR"
                 data-testid="queue-ai-draft"
                 sm
                 faded
@@ -671,6 +679,7 @@ useKeyboardEvents({
                 @click="aiDraft"
               />
               <Button
+                :class="TOQUE_CELULAR"
                 data-testid="queue-done"
                 sm
                 faded
@@ -684,7 +693,11 @@ useKeyboardEvents({
                   {{ t('RAMON.ESTEIRA.KEY.DONE') }}
                 </kbd>
               </Button>
-              <span class="ml-auto text-[11px] text-n-slate-10">
+              <!-- celular: sem dica de teclado (7.9) -->
+              <span
+                data-testid="queue-hint"
+                class="ml-auto hidden text-[11px] text-n-slate-10 md:inline"
+              >
                 {{ t('RAMON.COMMAND.QUEUE.HINT') }}
               </span>
             </div>
@@ -723,7 +736,7 @@ useKeyboardEvents({
               :key="item.lead_id"
               type="button"
               data-testid="queue-next-item"
-              :class="LINHA"
+              :class="[LINHA, TOQUE_CELULAR]"
               class="flex items-center gap-3 !px-2.5 !py-2"
               @click="jumpTo(index)"
             >

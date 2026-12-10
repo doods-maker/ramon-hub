@@ -173,7 +173,7 @@ describe('RamonEvent', () => {
     const html = w.find('[data-testid="coach-usar"]').html();
     expect(html).toContain('bg-n-brand');
     expect(html).not.toContain('iris');
-    expect(html).toContain('focus-visible:ring');
+    expect(html).toContain('focus-visible:outline-2');
   });
 });
 
@@ -327,7 +327,7 @@ describe('rastro da IA', () => {
       expect(botao.element.tagName).toBe('BUTTON');
       expect(botao.attributes('type')).toBe('button');
       expect(botao.text()).toBe('RAMON.RASTRO.VER_ANDAMENTOS');
-      expect(botao.classes().join(' ')).toContain('focus-visible:ring');
+      expect(botao.classes().join(' ')).toContain('focus-visible:outline-2');
     });
 
     it('sem a flag, falhou, andamento e outros tipos: sem botão', () => {

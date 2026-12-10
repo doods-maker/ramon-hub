@@ -216,3 +216,11 @@ describe('Painel do cliente: ações perigosas no ⋯ (CL-17, CL-19)', () => {
     expect(w.find('[data-testid="portal-convidar-linha"]').exists()).toBe(true);
   });
 });
+
+it('CL-19: as buscas do painel do cliente têm nome', async () => {
+  const w = await montar();
+  w.findAll('input[type="search"]').forEach(campo =>
+    expect(campo.attributes('aria-label')).toMatch(/^RAMON\.PORTAL_CLIENTES\./)
+  );
+  expect(w.findAll('input[type="search"]').length).toBeGreaterThan(0);
+});

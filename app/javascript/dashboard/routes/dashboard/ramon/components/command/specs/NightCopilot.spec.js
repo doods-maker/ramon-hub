@@ -220,4 +220,11 @@ describe('NightCopilot.vue', () => {
     );
     expect(wrapper.text()).toContain('INTEL.SUGESTOES.NENHUMA_DO_TIPO');
   });
+
+  it('celular (HJ-16): as ações do copiloto têm 44 px abaixo do tablet', async () => {
+    const wrapper = await mountBlock();
+    const botoes = wrapper.findAll('button');
+    expect(botoes.length).toBeGreaterThan(0);
+    botoes.forEach(b => expect(b.classes()).toContain('max-md:min-h-11'));
+  });
 });

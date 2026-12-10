@@ -194,6 +194,8 @@ const handleRetry = () => {
           class="flex relative items-center group"
         >
           <Button
+            v-tooltip.top="$t('RAMON.BOTAO_ICONE.MAIS')"
+            :aria-label="$t('RAMON.BOTAO_ICONE.MAIS')"
             icon="i-lucide-ellipsis-vertical"
             color="slate"
             size="xs"

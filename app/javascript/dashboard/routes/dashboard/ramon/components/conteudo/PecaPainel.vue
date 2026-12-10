@@ -221,7 +221,15 @@ watch(
       <h2 class="text-lg font-semibold leading-snug text-n-slate-12">
         {{ peca.gancho }}
       </h2>
-      <Button ghost slate sm icon="i-lucide-x" @click="emit('close')" />
+      <Button
+        v-tooltip.top="$t('RAMON.LEAD_PANEL.CLOSE')"
+        :aria-label="$t('RAMON.LEAD_PANEL.CLOSE')"
+        ghost
+        slate
+        sm
+        icon="i-lucide-x"
+        @click="emit('close')"
+      />
     </header>
     <div
       v-if="peca.opcoes?.length"

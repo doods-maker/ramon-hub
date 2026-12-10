@@ -46,4 +46,32 @@ describe('useAbrirNoFunil', () => {
       params: { conversation_id: 321 },
     });
   });
+
+  describe('no celular (abaixo de 768, 7.9)', () => {
+    const largura = window.innerWidth;
+    beforeEach(() => {
+      window.innerWidth = 390;
+    });
+    afterEach(() => {
+      window.innerWidth = largura;
+    });
+
+    it('"Abrir conversa" vai direto à conversa, sem passar pelo Funil', () => {
+      useAbrirNoFunil().abrir({ conversation_id: 9, lead_id: 4 });
+      expect(push).toHaveBeenCalledWith({
+        name: 'inbox_conversation',
+        params: { conversation_id: 9 },
+      });
+      expect(push).not.toHaveBeenCalledWith({
+        name: 'ramon_funil',
+        params: {},
+      });
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('sem conversa, a ficha continua no Funil', () => {
+      useAbrirNoFunil().abrir({ lead_id: 4 });
+      expect(dispatch).toHaveBeenCalledWith('leads/select', 4);
+    });
+  });
 });

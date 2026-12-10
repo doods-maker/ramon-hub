@@ -260,7 +260,7 @@ describe('Dossie.vue', () => {
       expect.arrayContaining([
         'text-n-blue-11',
         'underline',
-        'focus-visible:ring-n-brand',
+        'focus-visible:outline-2',
       ])
     );
     expect(JSON.parse(abrir.attributes('data-to'))).toEqual({

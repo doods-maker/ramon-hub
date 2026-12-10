@@ -25,7 +25,7 @@ import {
   erroPeticao,
   mensagemProblema,
 } from '../components/peticoes/helpers';
-import { AVISO, CARTAO, CHIP, TITULO, TOM } from '../helpers/ui';
+import { AVISO, CARTAO, CHIP, FOCO_ANEL, TITULO, TOM } from '../helpers/ui';
 
 defineOptions({ name: 'RamonProtocolos' });
 
@@ -525,10 +525,18 @@ const segmento = ativo => [
                 class="cursor-pointer hover:bg-n-alpha-2"
                 @click="abrir(p.id)"
               >
+                <!-- HJ-20: o processo é o botão da linha (Tab + Enter); a linha segue clicável no mouse -->
                 <td
                   class="border-b border-n-weak px-3 py-2 font-mono text-xs text-n-slate-12"
                 >
-                  {{ processo(p) }}
+                  <button
+                    type="button"
+                    class="rounded-sm p-0 text-left hover:underline"
+                    :class="FOCO_ANEL"
+                    @click.stop="abrir(p.id)"
+                  >
+                    {{ processo(p) }}
+                  </button>
                 </td>
                 <td class="border-b border-n-weak px-3 py-2 text-n-slate-12">
                   {{ cliente(p) }}

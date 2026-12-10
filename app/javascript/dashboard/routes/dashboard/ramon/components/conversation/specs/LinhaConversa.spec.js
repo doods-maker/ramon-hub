@@ -285,4 +285,48 @@ describe('LinhaConversa', () => {
     await w.trigger('keydown', { key: 'Enter' });
     expect(w.emitted('click')).toHaveLength(1);
   });
+
+  describe('teclado e leitor de tela (CV-17)', () => {
+    it('a linha se declara botão e diz nome, etapa e não lidas', () => {
+      const w = linha({
+        unread_count: 2,
+        ramon_lead: { stage_name: 'Qualificação' },
+      });
+      expect(w.attributes('role')).toBe('button');
+      expect(w.attributes('aria-label')).toBe(
+        'Sônia Wagner, Qualificação, RAMON.LISTA.NAO_LIDAS_ROTULO'
+      );
+    });
+
+    it('Espaço também abre a conversa', async () => {
+      const w = linha();
+      await w.trigger('keydown', { key: ' ' });
+      expect(w.emitted('click')).toHaveLength(1);
+    });
+
+    it('com o foco na linha, a caixinha de seleção aparece e tem nome', async () => {
+      const w = linha();
+      await w.trigger('focusin');
+      const cb = w.findComponent(Checkbox);
+      expect(cb.exists()).toBe(true);
+      expect(w.find('label .sr-only').text()).toBe(
+        'RAMON.LISTA.SELECIONAR_CONVERSA'
+      );
+      await w.trigger('focusout');
+      expect(w.findComponent(Checkbox).exists()).toBe(false);
+    });
+
+    it('o avatar de quem atende mostra o nome no mouse', () => {
+      const w = linha(
+        {
+          meta: {
+            sender: { name: 'Sônia' },
+            assignee: { name: 'Tamires Souza' },
+          },
+        },
+        ESC
+      );
+      expect(tid(w, 'resp-pessoa').attributes('title')).toBe('Tamires Souza');
+    });
+  });
 });

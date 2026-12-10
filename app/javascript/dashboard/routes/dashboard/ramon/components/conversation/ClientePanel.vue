@@ -33,6 +33,7 @@ import { canalDaCaixa } from '../../helpers/canal';
 import { aparenciaDoStatus, textoDoStatus } from '../../helpers/cabecalho';
 import { assuntoDoEscritorio } from '../../helpers/listaConversas';
 import { formatPhoneBr } from '../../helpers/phone';
+import { navegarAbas } from '../../helpers/navegarMenu';
 import { semAcento } from '../../helpers/texto';
 import {
   AVISO,
@@ -357,6 +358,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
         role="tablist"
         class="flex items-center gap-1"
         :aria-label="t('RAMON.CLIENTE_PANEL.ABAS.ROTULO')"
+        @keydown="navegarAbas"
       >
         <button
           v-for="item in ABAS"
@@ -366,6 +368,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
           role="tab"
           :data-testid="`cliente-aba-${item.id}`"
           :aria-selected="String(aba === item.id)"
+          :tabindex="aba === item.id ? 0 : -1"
           :aria-label="t(item.chave)"
           :class="[
             NAV_ICONE,

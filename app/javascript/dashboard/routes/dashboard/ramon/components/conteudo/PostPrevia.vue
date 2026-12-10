@@ -78,6 +78,8 @@ watch(
       </a>
       <button
         v-if="indice > 0"
+        v-tooltip.top="$t('RAMON.BOTAO_ICONE.ANTERIOR')"
+        :aria-label="$t('RAMON.BOTAO_ICONE.ANTERIOR')"
         data-testid="anterior"
         type="button"
         class="absolute left-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-n-solid-1/80 p-0 text-n-slate-12 shadow"
@@ -87,6 +89,8 @@ watch(
       </button>
       <button
         v-if="indice < imagens.length - 1"
+        v-tooltip.top="$t('RAMON.BOTAO_ICONE.PROXIMA')"
+        :aria-label="$t('RAMON.BOTAO_ICONE.PROXIMA')"
         data-testid="proximo"
         type="button"
         class="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-n-solid-1/80 p-0 text-n-slate-12 shadow"

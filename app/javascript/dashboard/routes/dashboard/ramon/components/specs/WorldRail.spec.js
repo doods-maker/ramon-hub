@@ -18,6 +18,15 @@ vi.mock('../../helpers/worldChrome', () => ({ applyWorldChrome: vi.fn() }));
 const montar = () =>
   mount(WorldRail, {
     global: {
+      // a dica do kit (floating-vue): guarda o texto para o teste ler
+      directives: {
+        tooltip: {
+          mounted(el, { value, modifiers }) {
+            el.dataset.dica = value;
+            el.dataset.lado = Object.keys(modifiers).join();
+          },
+        },
+      },
       stubs: {
         // o stub declara os eventos do menu de verdade: um stub mudo escondia
         // que o trilho não escutava "Atalhos de teclado" (GL-01)
@@ -88,5 +97,15 @@ describe('WorldRail.vue', () => {
         'text-n-slate-11',
       ])
     );
+  });
+
+  it('GL-15: todo botão do trilho tem dica de verdade (mouse e foco), à direita, sem o title lento', () => {
+    const botoes = montar().findAll('nav a, a[aria-label="RAMON.RAIL.MANAGE"]');
+    expect(botoes.length).toBeGreaterThanOrEqual(3);
+    botoes.forEach(b => {
+      expect(b.attributes('data-dica')).toBe(b.attributes('aria-label'));
+      expect(b.attributes('data-lado')).toBe('right');
+      expect(b.attributes('title')).toBeUndefined();
+    });
   });
 });

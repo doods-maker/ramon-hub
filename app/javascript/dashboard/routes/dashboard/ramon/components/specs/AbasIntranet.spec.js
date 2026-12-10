@@ -42,7 +42,7 @@ describe('AbasIntranet.vue', () => {
   it('faixa de 44 com a aba ativa sublinhada em slate-12 (não azul)', () => {
     const wrapper = montar();
     expect(wrapper.find('nav').classes()).toEqual(
-      expect.arrayContaining(['h-11', 'bg-n-solid-1', 'border-b'])
+      expect.arrayContaining(['h-11', 'bg-n-background', 'border-b'])
     );
     const ativa = wrapper.find('a[aria-current="page"]');
     expect(ativa.text()).toBe('RAMON.NAV.FUNIL');

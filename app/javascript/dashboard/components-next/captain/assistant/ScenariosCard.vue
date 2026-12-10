@@ -242,9 +242,19 @@ const renderInstruction = instruction => () =>
             @update:model-value="ligar => emit('toggle', ligar)"
           />
           <span v-if="podeLigar" class="w-px h-4 bg-n-weak" />
-          <Button icon="i-lucide-pen" slate xs ghost @click="startEdit" />
+          <Button
+            v-tooltip.top="$t('RAMON.BOTAO_ICONE.EDITAR')"
+            :aria-label="$t('RAMON.BOTAO_ICONE.EDITAR')"
+            icon="i-lucide-pen"
+            slate
+            xs
+            ghost
+            @click="startEdit"
+          />
           <span class="w-px h-4 bg-n-weak" />
           <Button
+            v-tooltip.top="$t('RAMON.BOTAO_ICONE.EXCLUIR')"
+            :aria-label="$t('RAMON.BOTAO_ICONE.EXCLUIR')"
             icon="i-lucide-trash"
             slate
             xs

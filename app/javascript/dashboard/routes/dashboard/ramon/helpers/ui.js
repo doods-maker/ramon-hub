@@ -166,9 +166,16 @@ export const ANEL =
 // o Tailwind só gera classe que aparece literal no código.
 export const ANEL_DENTRO =
   'focus-within:ring-[1.5px] focus-within:ring-n-brand focus-within:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-within:ring-n-blue-11 dark:focus-within:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
-// O mesmo anel, só no foco por teclado (botões do trilho e dos menus).
+// Foco por teclado (7.6, Padrões Astryx): contorno de 2 px afastado 2 px, azul 9 no claro e
+// azul 11 no escuro (--ramon-foco). É o mesmo da regra global do _ramon-brand.scss; aqui por
+// extenso para valer também em div/span com tabindex e vencer o outline-transparent do Button.
 export const FOCO_ANEL =
-  'focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-n-brand focus-visible:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-visible:ring-n-blue-11 dark:focus-visible:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--ramon-foco))]';
+// O mesmo anel por dentro: peça encostada na borda de um contêiner que rola (aba da página,
+// linha da lista, segmento), onde o afastamento para fora seria cortado.
+export const FOCO_ANEL_DENTRO = `${FOCO_ANEL} focus-visible:!outline-offset-[-2px]`;
+// Celular (7.9): abaixo da largura de tablet, alvo de toque de 44 px (seção Celular das regras).
+export const TOQUE_CELULAR = 'max-md:min-h-11 max-md:min-w-11';
 
 // Link no meio do texto: cor e sublinhado (regra "Link com cor e sublinhado") + anel de foco. Depois de FOCO_ANEL.
 export const LINK = `rounded-sm text-n-blue-11 underline underline-offset-2 ${FOCO_ANEL}`;
@@ -176,7 +183,7 @@ export const LINK = `rounded-sm text-n-blue-11 underline underline-offset-2 ${FO
 export const CARTAO_LINK = `${CARTAO} flex h-full items-start gap-3 text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-1 ${FOCO_ANEL}`;
 
 // Aba da página da Intranet (declarada aqui por causa do FOCO_ANEL, acima).
-export const ABA_PAGINA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5 ${FOCO_ANEL}`;
+export const ABA_PAGINA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5 ${FOCO_ANEL_DENTRO}`;
 
 // Barra de ícones do painel do lead (48): aba 32, ativa rebaixada, "fora" apagada
 // no lugar (aria-disabled, sem hover). Depois de FOCO_ANEL (template string).
@@ -323,7 +330,7 @@ export const BOTAO_CABECALHO_COMPACTO_ICONE = `${BOTAO_CABECALHO_BASE} px-[7px]`
 // overflow-hidden corta o halo de fora, então o anel vai por dentro.
 export const BOTAO_DIVIDIDO =
   'inline-flex h-8 shrink-0 items-stretch overflow-hidden rounded-lg border border-solid border-n-weak';
-export const SEGMENTO_DIVIDIDO = `inline-flex items-center hover:bg-n-hover focus-visible:ring-inset ${FOCO_ANEL}`;
+export const SEGMENTO_DIVIDIDO = `inline-flex items-center hover:bg-n-hover ${FOCO_ANEL_DENTRO}`;
 export const ICONE_CABECALHO = `inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12 ${FOCO_ANEL}`;
 // Âncora com o menu aberto (.is-aberto).
 export const ABERTO_SECUNDARIO = 'border-n-strong bg-n-alpha-black2';

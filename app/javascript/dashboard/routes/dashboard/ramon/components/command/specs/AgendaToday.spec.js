@@ -82,4 +82,10 @@ describe('AgendaToday.vue', () => {
     // feita não é "a próxima": nenhum bloco azul
     expect(rows.some(row => row.find('.text-n-blue-11').exists())).toBe(false);
   });
+
+  it('celular (HJ-16): "ver semana inteira" com 44 px abaixo do tablet', () => {
+    expect(
+      mountAgenda().find('[data-testid="agenda-view-week"]').classes()
+    ).toContain('max-md:min-h-11');
+  });
 });

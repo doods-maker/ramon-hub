@@ -80,7 +80,7 @@ const destino = grupo => {
     @click="emit('closeMobileSidebar')"
   />
   <aside
-    class="flex flex-col w-[200px] h-full py-2 overflow-y-auto bg-n-solid-1 border-r border-n-weak fixed top-0 ltr:left-0 rtl:right-0 z-40 md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 transition-transform duration-200 ease-out"
+    class="flex flex-col w-[200px] h-full py-2 overflow-y-auto bg-n-background border-r border-n-weak fixed top-0 ltr:left-0 rtl:right-0 z-40 md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 transition-transform duration-200 ease-out"
     :class="{
       'shadow-lg md:shadow-none': isMobileSidebarOpen,
       'ltr:-translate-x-full rtl:translate-x-full md:translate-x-0':

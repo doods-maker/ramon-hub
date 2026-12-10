@@ -151,3 +151,10 @@ describe('LinhaDaVida.vue', () => {
     });
   });
 });
+
+it('CL-19: a busca tem nome (a lupa não é rótulo)', async () => {
+  const wrapper = await montar();
+  expect(
+    wrapper.find('[data-testid="pessoa-search"]').attributes('aria-label')
+  ).toBe('RAMON.LINHA_DA_VIDA.SEARCH_PLACEHOLDER');
+});

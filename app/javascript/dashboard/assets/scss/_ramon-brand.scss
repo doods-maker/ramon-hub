@@ -75,6 +75,10 @@
   --ramon-ia-check: 77 124 111;
   --ramon-whats: 37 211 102;
   --ramon-lido: 2 132 199;
+  // ✓/✓✓ de enviada e entregue sobre a bolha verde (7.8): 4,2:1 no claro
+  --ramon-status-msg: 118 118 118;
+  // Anel de foco por teclado (7.6): azul 9 no claro, azul 11 no escuro
+  --ramon-foco: 37 99 235;
   --ramon-digitando: 0 168 132;
   --ramon-switch-off: 143 143 143;
   --ramon-sucesso-texto: 15 118 110;
@@ -183,6 +187,9 @@
   --ramon-ia: 14 107 115;
   --ramon-ia-check: 127 179 166;
   --ramon-lido: 83 189 235;
+  // slate-10 sumia no verde #005c4b (2,6:1); verde-claro dá 3,6:1 e o lido segue azul
+  --ramon-status-msg: 127 179 166;
+  --ramon-foco: 96 165 250;
   --ramon-digitando: 37 211 102;
   --ramon-switch-off: 107 107 107;
   --ramon-sucesso-texto: 45 212 191;
@@ -200,6 +207,29 @@
   --ramon-no-etapa: 110 191 184;
   --ramon-no-atribuir: 217 125 229;
   --ramon-no-esperar: 151 151 151;
+}
+
+/* Foco por teclado (7.6, Padrões Astryx): anel de 2 px com afastamento em tudo que é clicável.
+   button/a: especificidade 0,1,1 vence o outline-transparent/outline-1 do Button do kit next
+   (classe única), mas perde para quem escreve o próprio foco (focus-visible:outline-none, 0,2,0).
+   Papéis e tabindex: :where zera a especificidade, então qualquer classe da tela vence. */
+button:focus-visible,
+a[href]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid rgb(var(--ramon-foco));
+  outline-offset: 2px;
+}
+
+:where(
+    [role='button']:focus-visible,
+    [role='tab']:focus-visible,
+    [role='link']:focus-visible,
+    [role='menuitem']:focus-visible,
+    [role='checkbox']:focus-visible,
+    [tabindex]:not([tabindex='-1']):focus-visible
+  ) {
+  outline: 2px solid rgb(var(--ramon-foco));
+  outline-offset: 2px;
 }
 
 /* Fundo do trilho (WorldRail) */

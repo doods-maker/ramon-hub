@@ -133,6 +133,8 @@ defineExpose({ escrever, anexar });
           {{ t('CAPTAIN.PLAYGROUND.HEADER') }}
         </h3>
         <NextButton
+          v-tooltip.top="$t('RAMON.BOTAO_ICONE.RECOMECAR')"
+          :aria-label="$t('RAMON.BOTAO_ICONE.RECOMECAR')"
           ghost
           sm
           slate
@@ -157,6 +159,8 @@ defineExpose({ escrever, anexar });
         @keydown.enter.exact="handleEnterKey"
       />
       <NextButton
+        v-tooltip.top="$t('RAMON.BOTAO_ICONE.ENVIAR')"
+        :aria-label="$t('RAMON.BOTAO_ICONE.ENVIAR')"
         ghost
         sm
         :disabled="!newMessage.trim()"

@@ -406,4 +406,16 @@ describe('AcoesDoCartao', () => {
       );
     });
   });
+
+  it('teclas (cartão do J/K): o botão da conversa mostra a tecla C', () => {
+    const botao = por(montar({ teclas: true }), 'card-action-conversation');
+    expect(botao.find('kbd').text()).toBe('C');
+    expect(botao.attributes('aria-keyshortcuts')).toBe('C');
+  });
+
+  it('sem teclas: nenhuma tecla impressa', () => {
+    const botao = por(montar(), 'card-action-conversation');
+    expect(botao.find('kbd').exists()).toBe(false);
+    expect(botao.attributes('aria-keyshortcuts')).toBeUndefined();
+  });
 });

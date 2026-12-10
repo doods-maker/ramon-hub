@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CARTAO, CHIP, LINHA, TOM } from '../../helpers/ui';
+import { CARTAO, CHIP, LINHA, TOM, TOQUE_CELULAR } from '../../helpers/ui';
 
 // "Hoje na agenda" (mock 3c): reuniões do dia vindas do payload do Cockpit.
 const props = defineProps({
@@ -87,6 +87,7 @@ const metaLine = item =>
       </button>
       <div class="flex justify-center pt-2 mt-1 border-t border-n-weak">
         <Button
+          :class="TOQUE_CELULAR"
           data-testid="agenda-view-week"
           link
           xs

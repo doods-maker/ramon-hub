@@ -5,10 +5,11 @@ import Protocolos from '../Protocolos.vue';
 
 const rota = { params: {}, query: {} };
 const papel = vi.hoisted(() => ({ admin: null, juridico: null }));
+const push = vi.hoisted(() => vi.fn());
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('vue-router', () => ({
   useRoute: () => rota,
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(1),
@@ -106,6 +107,21 @@ describe('Protocolos.vue', () => {
     const linhas = w.findAll('[data-testid="protocolos-linha"]');
     expect(linhas[0].find('td').text()).toBe('RAMON.PETICOES.INICIAL');
     expect(linhas[1].find('td').text()).toBe('—');
+  });
+
+  it('HJ-20: a linha abre pelo teclado — o processo é um botão de verdade', async () => {
+    rota.params = {};
+    lista([{ ...base, id: 7, numero_processo: '5001234-56.2026.8.24.0075' }]);
+    const w = await montar();
+    push.mockClear();
+    const botao = w.find('[data-testid="protocolos-linha"] td button');
+    expect(botao.text()).toBe('5001234-56.2026.8.24.0075');
+    await botao.trigger('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'ramon_protocolo',
+      params: { peticaoId: 7 },
+    });
+    expect(push).toHaveBeenCalledTimes(1);
   });
 
   // Decisão 5a (HJ-06): o aviso de "pasta pronta" leva a advogada à conferência.

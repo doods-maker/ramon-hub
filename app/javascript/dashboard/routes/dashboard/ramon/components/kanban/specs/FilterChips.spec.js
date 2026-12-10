@@ -92,7 +92,7 @@ describe('FilterChips', () => {
       '[data-testid="filter-chip-remove-agentId"]'
     );
     expect(x.classes()).toContain('hover:bg-n-hover');
-    expect(x.classes()).toContain('focus-visible:ring-n-brand');
+    expect(x.classes()).toContain('focus-visible:outline-2');
   });
 
   it('o ✕ do chip emite update zerando SÓ aquele filtro', async () => {
