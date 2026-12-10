@@ -44,6 +44,8 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 - [ ] Tamanhos só da escala 11 · 12 · 13 · 14 · 16 · 24 (`SOBRESCRITO`, `TEXTO_META`, `TEXTO_UI`, `TEXTO_NOME`/`TEXTO_CORPO`, `TEXTO_TITULO`, `TEXTO_DESTAQUE`); hierarquia por peso 400/500/600 e cinza; nada de `text-[10.5px]`, `[12.5px]`, `[15px]`.
 - [ ] Exceção: 10 px no contador do sino, no rótulo do trilho (`ROTULO_TRILHO`) e no monograma de time (`MONOGRAMA_LATERAL`), como o mockup.
 - [ ] Exceção: a letra do avatar é % do lado (`AvatarIniciais`, ×0,36 pessoa / ×0,42 integração), fora da escala.
+- [ ] Exceção: o placar da TV da recepção (`TvBoard`, lido de longe) e a capa prevista do post (`CapaPrevista`, miniatura da arte).
+- [ ] O spec `escalaDeTexto.spec.js` (7.5) barra `text-[Npx]` e `text-lg`/`text-xl`/`text-3xl`+ fora da escala em `ramon/` e `captain/`; as exceções acima estão numa lista explícita dele (uma a mais quebra o spec).
 - [ ] Vazio escrito em cinza por extenso ("Sem valor", "Sem atendente"), nunca "—".
 - [ ] Título claramente maior ou mais forte que o corpo.
 - [ ] Espaço entre linhas de 1,4 a 1,6 no corpo.
@@ -132,8 +134,9 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 ### Densidade e hierarquia
 - [ ] Muitos itens do mesmo formato = tabela densa com linha que expande, não pilha de cartões idênticos.
 - [ ] Detalhe de um item = propriedades em lista + o resto em seções recolhíveis. A mesma informação não aparece duas vezes na tela.
-- [ ] Cor de status só para status; metadado não vira etiqueta colorida. O mesmo motivo tem a mesma cor em todo o hub.
-- [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida").
+- [ ] Cor de status só para status; metadado não vira etiqueta colorida (no Dossiê, tese · canal · cidade numa linha de texto). O mesmo motivo tem a mesma cor em todo o hub: o motivo da Esteira e do Centro sai de uma tabela só (`tomMotivo`, que também pinta o ponto da lista).
+- [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida"). Agenda: etiqueta neutra com `AvatarIniciais` de 16.
+- [ ] Um botão cheio por tela: na Esteira e no Centro é o "Abrir conversa"; "Feito", "Começar o dia", "Aprovar todas", "Subir na esteira" e "Chegou" são secundários (`faded slate`, `BOTAO_CABECALHO` ou `ghost`).
 - [ ] Nada de texto esmaecido por transparência; usar o cinza da escala.
 
 ### Teclado, foco e leitor de tela

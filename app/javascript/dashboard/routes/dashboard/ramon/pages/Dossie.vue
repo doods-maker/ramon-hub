@@ -276,8 +276,13 @@ const { abrirLead } = useAbrirNoFunil();
                 {{ pessoa.stage_name }}
               </span>
               <span>{{ apoioDaFicha }}</span>
-              <template v-if="pessoa.phone_number">
-                <span v-if="apoioDaFicha" aria-hidden="true">·</span>
+              <span
+                v-if="pessoa.phone_number"
+                :class="
+                  apoioDaFicha &&
+                  `before:me-1.5 before:text-n-slate-11 before:content-['·']`
+                "
+              >
                 <a
                   :href="waMeUrl(pessoa.phone_number)"
                   target="_blank"
@@ -287,7 +292,7 @@ const { abrirLead } = useAbrirNoFunil();
                 >
                   {{ pessoa.phone_number }}
                 </a>
-              </template>
+              </span>
             </p>
             <!-- de volta ao lead: funil (painel aberto) e Linha da Vida da pessoa -->
             <div class="flex flex-wrap items-center gap-4 mt-2">

@@ -1749,6 +1749,7 @@
         "LAST_SIM_EM": "on",
         "CHANCE": "chance"
       },
+      "SINAIS": "Signals",
       "CONTACT_DATA": "Contact data",
       "FIELDS": {
         "STAGE": "Funnel stage",

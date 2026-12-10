@@ -75,7 +75,11 @@ describe('AgendaToday.vue', () => {
     expect(rows[0].find('[data-testid="agenda-item-overdue"]').exists()).toBe(
       true
     );
-    expect(rows[1].classes()).toContain('opacity-60');
+    // 7.5: feita fica no cinza da escala, sem esmaecer por transparência
+    expect(rows[1].classes()).not.toContain('opacity-60');
+    expect(
+      rows[1].find('[data-testid="agenda-item-nome"]').classes()
+    ).toContain('text-n-slate-10');
     expect(rows[1].find('[data-testid="agenda-item-done"]').exists()).toBe(
       true
     );

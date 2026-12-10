@@ -1749,6 +1749,7 @@
         "LAST_SIM_EM": "em",
         "CHANCE": "chance"
       },
+      "SINAIS": "Sinais",
       "CONTACT_DATA": "Dados do contato",
       "FIELDS": {
         "STAGE": "Etapa do funil",

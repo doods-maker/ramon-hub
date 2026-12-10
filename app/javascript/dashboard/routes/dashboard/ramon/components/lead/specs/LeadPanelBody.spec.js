@@ -1741,6 +1741,28 @@ describe('LeadPanelBody', () => {
       );
     });
 
+    // CV-12 (7.5): Temperatura, Risco e Quiz numa seção "Sinais", recolhível.
+    it('Risco mora na seção Sinais, que recolhe e abre', async () => {
+      const wrapper = mountBody({
+        props: { lead: { ...lead, stalled: true } },
+      });
+      const botao = wrapper.find('[data-testid="sinais-toggle"]');
+      expect(botao.attributes('aria-expanded')).toBe('true');
+      const secao = botao.element.parentElement;
+      expect(
+        secao.querySelector('[data-testid="panel-card-risco"]')
+      ).not.toBeNull();
+      await botao.trigger('click');
+      expect(botao.attributes('aria-expanded')).toBe('false');
+    });
+
+    it('sem nenhum sinal, a seção Sinais não aparece', () => {
+      const wrapper = mountBody();
+      expect(wrapper.find('[data-testid="sinais-toggle"]').exists()).toBe(
+        !!wrapper.find('[data-testid="panel-card-termometro"]').exists()
+      );
+    });
+
     it('sem stalled, o cartão Risco não aparece', () => {
       const wrapper = mountBody();
       expect(wrapper.find('[data-testid="panel-card-risco"]').exists()).toBe(

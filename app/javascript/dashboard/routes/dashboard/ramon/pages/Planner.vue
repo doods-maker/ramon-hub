@@ -296,8 +296,7 @@ onMounted(() => {
         :aria-pressed="filtro === f"
         :class="[
           CHIP,
-          TOM_FORMATO[f]?.cheio,
-          filtro && filtro !== f && 'opacity-40',
+          filtro && filtro !== f ? TOM.slate : TOM_FORMATO[f]?.cheio,
         ]"
         @click="filtro = filtro === f ? '' : f"
       >

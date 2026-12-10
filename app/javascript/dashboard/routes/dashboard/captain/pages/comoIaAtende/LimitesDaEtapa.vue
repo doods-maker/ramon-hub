@@ -261,8 +261,9 @@ const alternar = gatilho =>
             :class="[
               ligado(gatilho)
                 ? `border-transparent font-medium ${TOM.ruby}`
-                : 'border-n-weak text-n-slate-11 hover:border-n-slate-8',
-              gatilho.pendente ? 'opacity-60' : '',
+                : gatilho.pendente
+                  ? 'border-dashed border-n-weak text-n-slate-10'
+                  : 'border-n-weak text-n-slate-11 hover:border-n-slate-8',
             ]"
             @click="alternar(gatilho)"
           >

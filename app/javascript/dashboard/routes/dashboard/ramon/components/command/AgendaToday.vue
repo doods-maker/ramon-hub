@@ -48,7 +48,6 @@ const metaLine = item =>
         :class="[
           LINHA,
           index > 0 ? 'border-t border-solid border-n-weak !rounded-none' : '',
-          { 'opacity-60': item.completed_at },
         ]"
         class="flex items-start gap-3 !py-2.5"
         @click="emit('select', item.lead_id)"
@@ -66,7 +65,11 @@ const metaLine = item =>
         </span>
         <span class="flex-1 min-w-0">
           <span class="flex items-center gap-1.5 min-w-0">
-            <span class="text-[13px] font-medium truncate text-n-slate-12">
+            <span
+              data-testid="agenda-item-nome"
+              class="text-[13px] font-medium truncate"
+              :class="item.completed_at ? 'text-n-slate-10' : 'text-n-slate-12'"
+            >
               {{ item.lead_name }}
             </span>
             <span
