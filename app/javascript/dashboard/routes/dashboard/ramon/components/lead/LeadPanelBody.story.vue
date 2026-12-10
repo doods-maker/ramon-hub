@@ -908,28 +908,6 @@ const comAbaEClique =
         </LeadPanelBody>
       </div>
     </Variant>
-    <!-- Simular largo: painel à direita de uma página 1440px (conversa fake) -->
-    <Variant title="Simular" :init-state="clicando('lead-nav-simulador')">
-      <div class="h-screen w-full flex bg-n-background">
-        <div class="flex-1 flex flex-col gap-3 p-6 border-r border-n-weak">
-          <div
-            v-for="n in 6"
-            :key="n"
-            class="h-10 rounded-xl bg-n-alpha-2"
-            :class="n % 2 ? 'w-2/5' : 'w-1/3 self-end'"
-          />
-        </div>
-        <div class="w-[340px] flex">
-          <LeadPanelBody
-            :lead="LEAD"
-            context="conversation"
-            :conversation-id="101"
-          >
-            <template #fechar><Button v-bind="FECHAR" /></template>
-          </LeadPanelBody>
-        </div>
-      </div>
-    </Variant>
     <Variant title="comercial" :init-state="comAba('resumo', 212)">
       <div class="h-screen w-[340px] flex bg-n-background">
         <LeadPanelBody
