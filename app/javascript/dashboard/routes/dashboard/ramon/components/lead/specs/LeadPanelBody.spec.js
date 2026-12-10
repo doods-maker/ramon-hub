@@ -872,6 +872,7 @@ describe('LeadPanelBody', () => {
       const abas = wrapper.findAll('nav [data-testid^="lead-nav-"]');
       await Promise.all(abas.map(aba => aba.trigger('click')));
       expect(routerPush).not.toHaveBeenCalled();
+      expect(wrapper.emitted('navigate')).toBeUndefined();
     });
   });
 
