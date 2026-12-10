@@ -274,6 +274,10 @@ describe('MoreActions.vue', () => {
         'overflow-y-auto'
       );
 
+      // como os outros itens, Ligar fecha o menu
+      await wrapper.find('[data-testid="ligacao-falsa"]').trigger('click');
+      expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+
       const fora = montar();
       await abrir(fora);
       expect(fora.findComponent(LigacaoFalsa).exists()).toBe(false);

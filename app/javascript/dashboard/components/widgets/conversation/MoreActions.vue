@@ -309,6 +309,7 @@ onUnmounted(() => {
           como-item
           :inbox="store.getters['inboxes/getInbox'](currentChat.inbox_id)"
           :chat="currentChat"
+          @click="toggleDropdown(false)"
         />
         <div
           v-if="temGrupoDoDegrau"

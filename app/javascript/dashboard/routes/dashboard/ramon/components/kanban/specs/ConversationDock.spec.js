@@ -23,6 +23,7 @@ const build = ({
   const setActiveChat = vi.fn();
   const closeDock = vi.fn();
   const select = vi.fn();
+  const openDock = vi.fn();
   const store = createStore({
     modules: {
       leads: {
@@ -33,7 +34,7 @@ const build = ({
           getLeadByConversationId: () => id =>
             id === 42 ? leadDaConversa : undefined,
         },
-        actions: { closeDock, select },
+        actions: { closeDock, select, openDock },
       },
       conversations: {
         // como no store real: o módulo conversations do Chatwoot não é namespaced
@@ -45,7 +46,14 @@ const build = ({
       },
     },
   });
-  return { store, getConversation, setActiveChat, closeDock, select };
+  return {
+    store,
+    getConversation,
+    setActiveChat,
+    closeDock,
+    select,
+    openDock,
+  };
 };
 const mountDock = (ctx, props = {}, ConversationBox = true) => {
   const { store, ...spies } = build(ctx);
@@ -127,13 +135,29 @@ describe('ConversationDock', () => {
       expect(abrirLead).not.toHaveBeenCalled();
     });
 
-    // Revisão do #463: Esteira e Agenda não têm ficha; o item leva ao lead no Funil.
-    it('Esteira/Agenda (sem abreFicha): o "Painel do lead" abre o lead no Funil', async () => {
-      const { select } = mountDock({ leadDaConversa: { id: 7 } }, {}, Caixa);
+    // Revisão do #463: Esteira e Agenda não têm ficha; o item leva ao lead no Funil e,
+    // como a saída da tela fecha o dock (useDockNaTela), reabre a mesma conversa lá.
+    it('Esteira/Agenda (sem abreFicha): abre o lead no Funil e a conversa continua no canto', async () => {
+      let chegar;
+      abrirLead.mockReturnValueOnce(
+        new Promise(r => {
+          chegar = r;
+        })
+      );
+      const { select, openDock } = mountDock(
+        { leadDaConversa: { id: 7 } },
+        {},
+        Caixa
+      );
       await flushPromises();
       noDock.abrirFicha.value();
       expect(abrirLead).toHaveBeenCalledWith(7);
       expect(select).not.toHaveBeenCalled();
+      await flushPromises();
+      expect(openDock).not.toHaveBeenCalled(); // só depois de chegar ao Funil
+      chegar();
+      await flushPromises();
+      expect(openDock).toHaveBeenCalledWith(expect.anything(), 42);
     });
 
     it('conversa sem lead: sem o item', async () => {

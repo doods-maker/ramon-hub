@@ -1,5 +1,5 @@
 <script setup>
-import { computed, provide, ref, watch } from 'vue';
+import { computed, nextTick, provide, ref, watch } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import ConversationBox from 'dashboard/components/widgets/conversation/ConversationBox.vue';
@@ -66,9 +66,14 @@ const { abrirLead } = useAbrirNoFunil();
 const abrirFicha = computed(() => {
   const lead = getLead.value?.(Number(dockId.value));
   if (!lead) return null;
-  return props.abreFicha
-    ? () => store.dispatch('leads/select', lead.id)
-    : () => abrirLead(lead.id);
+  if (props.abreFicha) return () => store.dispatch('leads/select', lead.id);
+  // Sair da tela fecha o dock (useDockNaTela): já no Funil, reabre a mesma conversa no canto.
+  return () => {
+    const id = dockId.value;
+    return Promise.resolve(abrirLead(lead.id))
+      .then(() => nextTick())
+      .then(() => store.dispatch('leads/openDock', id));
+  };
 });
 provide(CONVERSA_NO_DOCK, { compacto: true, abrirFicha });
 

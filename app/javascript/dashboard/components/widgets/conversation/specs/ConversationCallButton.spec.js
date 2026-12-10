@@ -45,6 +45,17 @@ describe('ConversationCallButton', () => {
     expect(ligar).toHaveBeenCalledWith(9);
   });
 
+  // o ⋯ fecha pelo @click de quem monta (cai no item junto com a ligação)
+  it('comoItem: o @click de quem monta chega ao item, junto com a ligação', async () => {
+    const fechar = vi.fn();
+    ligar.mockClear();
+    const w = montar({ comoItem: true, onClick: fechar });
+    await w.find('[data-testid="mais-ligar"]').trigger('click');
+    await flushPromises();
+    expect(fechar).toHaveBeenCalled();
+    expect(ligar).toHaveBeenCalledWith(9);
+  });
+
   it('sem comoItem: o botão de ícone de hoje', () => {
     const w = montar();
     expect(w.find('[data-testid="mais-ligar"]').exists()).toBe(false);

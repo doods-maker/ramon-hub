@@ -15,10 +15,12 @@ export function useAbrirNoFunil() {
   const { accountScopedRoute } = useAccount();
 
   const irAoFunil = () => router.push(accountScopedRoute('ramon_funil'));
+  // Devolve a navegação: o dock da Esteira/Agenda espera chegar ao Funil para reabrir a conversa.
   const abrirLead = leadId => {
-    if (!leadId) return;
-    irAoFunil();
+    if (!leadId) return undefined;
+    const ida = irAoFunil();
     store.dispatch('leads/select', leadId);
+    return ida;
   };
   const abrirNaCaixa = displayId =>
     router.push(
