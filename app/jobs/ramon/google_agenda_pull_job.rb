@@ -3,14 +3,14 @@
 class Ramon::GoogleAgendaPullJob < ApplicationJob
   queue_as :scheduled_jobs
 
-  Cliente = Ramon::GoogleAgenda::Cliente
+  # Cliente sempre pelo nome completo (ver GoogleAgendaPushJob).
 
   TOLERANCIA = 60 # segundos
 
   def perform
     GoogleAgendaConta.conectadas.find_each do |conta|
       sincronizar(conta)
-    rescue Cliente::SemConexao
+    rescue Ramon::GoogleAgenda::Cliente::SemConexao
       next
     rescue Ramon::GoogleAgenda::Token::Transitorio
       Rails.logger.warn("GoogleAgendaPullJob: Google instável conta_id=#{conta.id}") # tenta de novo em 5 min
@@ -23,7 +23,7 @@ class Ramon::GoogleAgendaPullJob < ApplicationJob
   private
 
   def sincronizar(conta)
-    Cliente.new(conta).eventos(de: 1.day.ago, ate: 30.days.from_now).each do |evento|
+    Ramon::GoogleAgenda::Cliente.new(conta).eventos(de: 1.day.ago, ate: 30.days.from_now).each do |evento|
       task = tarefa_de(conta, evento)
       aplicar(task, evento) if task
     end

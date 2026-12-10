@@ -78,6 +78,7 @@ class LostReason < ApplicationRecord
   # Excluir só sem uso; com uso, arquiva (sai da lista de escolha, os leads continuam com ele).
   def remover!
     if em_uso?
+      restore_attributes # um update recusado (nome inválido) não vai junto com o arquivar
       update!(archived: true)
       return :arquivado
     end
