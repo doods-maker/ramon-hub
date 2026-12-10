@@ -11,11 +11,11 @@ import { useAlert } from 'dashboard/composables';
 import RamonExtratoAPI from 'dashboard/api/ramonExtrato';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
+import BotaoAbrirConfiguracoes from '../components/BotaoAbrirConfiguracoes.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
-  BOTAO_CABECALHO,
   CAMPO,
   CARTAO,
   CHIP,
@@ -74,10 +74,6 @@ const fechadoEm = computed(() =>
   listaNaTela.value ? pessoas.value[0]?.fechado_em : null
 );
 const podeEditar = computed(() => isAdmin.value && !fechadoEm.value);
-// "Lançar meta" do vazio: leva ao Programa de Metas, no fim da tela.
-const programaEl = ref(null);
-const irParaPrograma = () =>
-  programaEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 const carregar = async () => {
   const atual = pedido.novo();
   loading.value = true;
@@ -409,16 +405,7 @@ onMounted(() => {
         "
         largo
       >
-        <button
-          v-if="isAdmin"
-          type="button"
-          :class="BOTAO_CABECALHO"
-          class="mt-3"
-          @click="irParaPrograma"
-        >
-          <span class="i-lucide-target size-4" />
-          {{ t('RAMON.EXTRATO.LANCAR_META') }}
-        </button>
+        <BotaoAbrirConfiguracoes v-if="isAdmin" />
       </EstadoVazio>
     </div>
     <div
@@ -737,7 +724,6 @@ onMounted(() => {
 
     <section
       v-if="isAdmin"
-      ref="programaEl"
       data-testid="extrato-programa"
       :class="CARTAO"
       class="flex flex-col gap-4"

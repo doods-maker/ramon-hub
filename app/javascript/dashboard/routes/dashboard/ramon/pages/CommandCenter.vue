@@ -13,7 +13,7 @@ import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { brlCompact } from '../helpers/currency';
-import { diaCurto } from '../helpers/dataLocal';
+import { dataPorExtenso, diaCurto } from '../helpers/dataLocal';
 import {
   TOM_DO_MOTIVO,
   manterNaFrente,
@@ -107,11 +107,7 @@ const greetingKey = computed(() => {
   if (hour < 18) return 'RAMON.COMMAND.GREETING_AFTERNOON';
   return 'RAMON.COMMAND.GREETING_EVENING';
 });
-const dateLine = new Intl.DateTimeFormat('pt-BR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-}).format(new Date());
+const dateLine = dataPorExtenso();
 
 // Meta do dia: o gestor recebe a do escritório e, à parte, a dele (HJ-05).
 const goal = computed(() => data.value?.goal || { target: 0, done: 0 });
@@ -390,12 +386,14 @@ useKeyboardEvents({
 <template>
   <PaginaIntranet
     :titulo="t(greetingKey, { name: firstName })"
-    :sobrescrito="dateLine"
+    :subtitulo="dateLine"
     largura="cheia"
   >
-    <!-- saudação + data; à direita, a meta do dia e o CTA -->
+    <!-- saudação + data embaixo (subtítulo, como na Esteira: as abas do Hoje não pulam);
+         à direita, a meta do dia em duas linhas e o CTA -->
     <template #acoes>
-      <div class="flex flex-wrap items-center gap-4">
+      <!-- nunca quebra: em 1024 o bloco descia para baixo do título e as abas pulavam -->
+      <div class="flex flex-nowrap items-center gap-4">
         <div v-if="painelComercial" data-testid="daily-goal" class="text-right">
           <p :class="TITULO">
             {{
@@ -404,9 +402,11 @@ useKeyboardEvents({
                 : t('RAMON.COMMAND.GOAL_LABEL')
             }}
           </p>
-          <div class="flex items-center gap-2 mt-1.5">
+          <!-- abaixo de xl, sem a barra (os números bastam): cabe ao lado do título -->
+          <div class="flex items-center gap-2 mt-1.5 whitespace-nowrap">
             <span
-              class="block w-40 h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
+              data-testid="daily-goal-barra"
+              class="hidden xl:block w-40 h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
             >
               <span
                 class="block h-full rounded-full bg-n-blue-9 transition-all duration-200"
@@ -423,19 +423,20 @@ useKeyboardEvents({
                 })
               }}
             </span>
+            <!-- na linha da barra: a meta fica em duas linhas e não desce as abas -->
+            <span
+              v-if="goalPessoal"
+              data-testid="daily-goal-pessoal"
+              class="font-mono text-[11px] tabular-nums text-n-slate-10"
+            >
+              {{
+                t('RAMON.COMMAND.GOAL_PESSOAL', {
+                  done: goalPessoal.done,
+                  target: goalPessoal.target,
+                })
+              }}
+            </span>
           </div>
-          <p
-            v-if="goalPessoal"
-            data-testid="daily-goal-pessoal"
-            class="mt-1 font-mono text-[11px] tabular-nums text-n-slate-10"
-          >
-            {{
-              t('RAMON.COMMAND.GOAL_PESSOAL', {
-                done: goalPessoal.done,
-                target: goalPessoal.target,
-              })
-            }}
-          </p>
         </div>
         <!-- 7.5: um principal por tela. Com lead na fila, é o "Abrir conversa" dela e este vira o
              secundário do cabeçalho; sem lead (fila vazia, carregando ou com erro), este é o principal. -->

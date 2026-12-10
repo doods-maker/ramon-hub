@@ -126,7 +126,7 @@ class Ramon::RegistroAcoes
     end
   end
 
-  # Captain::Assistant é do enterprise: sem ele, o id aparece como "#5".
+  # Captain::Assistant é do enterprise: sem ele, o assistente sai como removido (ver #nome).
   def nomes_de(modelo, ids) = modelo.safe_constantize&.unscoped&.where(id: ids)&.pluck(:id, :name).to_h
 
   def referencias(audit)
@@ -178,7 +178,7 @@ class Ramon::RegistroAcoes
     modelo = REFERENCIAS[campo]
     return valor if modelo.nil? || valor.nil?
 
-    @nomes.dig(modelo, valor.to_i) || "##{valor}"
+    @nomes.dig(modelo, valor.to_i) || I18n.t("ramon_registro.removido.#{modelo.underscore.tr('/', '_')}")
   end
 
   # Para onde a linha leva: lead (dossiê) ou contato (Linha da Vida); nome de quem é.

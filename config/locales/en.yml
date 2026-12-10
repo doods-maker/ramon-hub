@@ -616,3 +616,13 @@ en:
       missing_file: 'Upload the BI file.'
       not_html: 'The file must be an .html file.'
       too_large: 'The file is larger than 5 MB.'
+  # Registro de ações: referência (etapa, pessoa, tese...) que não existe mais
+  ramon_registro:
+    removido:
+      lead_stage: 'stage removed'
+      thesis: 'thesis removed'
+      user: 'person removed'
+      team: 'team removed'
+      contact: 'contact removed'
+      inbox: 'inbox removed'
+      captain_assistant: 'assistant removed'

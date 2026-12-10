@@ -11,6 +11,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import RamonPainelTimeAPI from 'dashboard/api/ramonPainelTime';
 import AvisoFalha from '../components/AvisoFalha.vue';
+import BotaoAbrirConfiguracoes from '../components/BotaoAbrirConfiguracoes.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import Segmentado from '../components/Segmentado.vue';
@@ -18,7 +19,6 @@ import Variacao from '../components/Variacao.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   AVISO,
-  BOTAO_CABECALHO,
   CARTAO,
   CARTAO_STATUS,
   CHIP,
@@ -424,16 +424,7 @@ onMounted(carregar);
         "
         largo
       >
-        <button
-          v-if="isAdmin"
-          type="button"
-          :class="BOTAO_CABECALHO"
-          class="mt-3"
-          @click="router.push(accountScopedRoute('ramon_configuracoes'))"
-        >
-          <span class="i-lucide-settings size-4" />
-          {{ t('RAMON.PAINEL_TIME.ABRIR_CONFIG') }}
-        </button>
+        <BotaoAbrirConfiguracoes v-if="isAdmin" />
       </EstadoVazio>
     </div>
     <template v-else-if="linha">

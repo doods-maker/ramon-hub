@@ -196,3 +196,22 @@ describe('Editor fora da caixa Equipe', () => {
     expect(preferencia).toHaveBeenCalledWith('enter');
   });
 });
+
+describe('Editor: placeholder muda com a prop', () => {
+  // smoke 10/12: o ReplyBox troca "Carregando a conversa…" pelo nome quando a conversa
+  // carrega (dataFetched), mas o editor só lia o placeholder ao montar.
+  it('a caixa vazia mostra o placeholder novo, sem perder o rascunho depois', async () => {
+    const w = montar({ placeholder: 'Carregando a conversa…', disabled: true });
+    const vazio = () =>
+      w.find('[data-placeholder]').attributes('data-placeholder');
+    expect(vazio()).toBe('Carregando a conversa…');
+
+    await w.setProps({ placeholder: 'Escreva para Fulano…', disabled: false });
+    expect(vazio()).toBe('Escreva para Fulano…');
+
+    await digitar('oi');
+    await w.setProps({ placeholder: 'Nota só para a equipe' });
+    expect(view.state.doc.textContent).toBe('oi');
+    w.unmount();
+  });
+});

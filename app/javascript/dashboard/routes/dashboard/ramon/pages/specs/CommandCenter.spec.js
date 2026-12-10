@@ -469,6 +469,41 @@ describe('CommandCenter.vue', () => {
     expect(sdr.find('[data-testid="daily-goal-pessoal"]').exists()).toBe(false);
   });
 
+  // smoke 10/12: o cabeçalho do Hoje tem a mesma altura nas duas abas (Centro e Esteira).
+  it('a data vem abaixo do título, e a meta do gestor cabe em duas linhas', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T13:00:00Z'));
+    const gestor = await mountPage({
+      ...payload(),
+      goal_pessoal: { target: 12, done: 2 },
+    });
+    vi.useRealTimers();
+    const h1 = gestor.find('[data-testid="pagina-cabecalho"] h1').element;
+    expect(h1.previousElementSibling).toBeNull();
+    expect(h1.nextElementSibling.textContent.trim()).toBe(
+      'quarta-feira, 9 de dezembro'
+    );
+    // rótulo + linha da barra (a meta pessoal vai nela): não fica mais alta que título + data
+    expect(
+      gestor.find('[data-testid="daily-goal"]').element.children
+    ).toHaveLength(2);
+  });
+
+  // revisão do #461: em 1024 (≈ 664 px de miolo) o bloco da direita descia para baixo do título.
+  // Compacto abaixo de xl (sem a barra, ~314 px + título ~234) ele cabe; não quebra por dentro.
+  it('cabeçalho do Centro não quebra linha em larguras médias', async () => {
+    const gestor = await mountPage({
+      ...payload(),
+      goal_pessoal: { target: 12, done: 2 },
+    });
+    const meta = gestor.find('[data-testid="daily-goal"]');
+    expect(meta.element.parentElement.classList).toContain('flex-nowrap');
+    expect(meta.find('[data-testid="daily-goal-barra"]').classes()).toEqual(
+      expect.arrayContaining(['hidden', 'xl:block'])
+    );
+    expect(meta.element.children[1].classList).toContain('whitespace-nowrap');
+  });
+
   it('renders the greeting, daily goal and start-day CTA', async () => {
     const wrapper = await mountPage();
     expect(wrapper.find('h1').text()).toContain('RAMON.COMMAND.GREETING');

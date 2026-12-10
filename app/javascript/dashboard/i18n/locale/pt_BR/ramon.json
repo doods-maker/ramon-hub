@@ -1,5 +1,14 @@
 {
   "RAMON": {
+    "CTRL_K": {
+      "RODAPE": {
+        "SELECIONAR": "selecionar",
+        "NAVEGAR": "navegar",
+        "FECHAR": "fechar",
+        "VOLTAR": "voltar ao nível de cima",
+        "TECLA_ESC": "esc"
+      }
+    },
     "CAMPO_VALOR": {
       "INVALIDO": "Valor inválido — use números, ex.: 1.500,00"
     },
@@ -2901,8 +2910,7 @@
       "TAXA_RETOMADA": "retomada {taxa} · {num} de {den}",
       "VAZIO_TITULO": "Ninguém no time {papel} ainda",
       "VAZIO_TEXTO": "O time vem de Configurações → Times.",
-      "VAZIO_AGENTE_TEXTO": "Quem coloca você no time é o gestor, em Configurações → Times.",
-      "ABRIR_CONFIG": "Abrir Configurações"
+      "VAZIO_AGENTE_TEXTO": "Quem coloca você no time é o gestor, em Configurações → Times."
     },
     "EXTRATO": {
       "TITLE": "Extrato da variável",
@@ -2995,8 +3003,7 @@
       "CONTA_SOMA": "Soma das unidades ({conta})",
       "CONTA_SOMA_VAZIA": "Soma das unidades",
       "VAZIO_TITULO": "Nenhum extrato neste mês",
-      "VAZIO_TEXTO": "Seu extrato aparece quando o gestor lançar a sua meta do mês.",
-      "LANCAR_META": "Lançar meta"
+      "VAZIO_TEXTO": "Seu extrato aparece quando o gestor lançar a sua meta do mês."
     },
     "CONFERENCIA": {
       "TITLE": "Conferência de fases",
@@ -4200,7 +4207,8 @@
       }
     },
     "PAGINA": {
-      "MAIS_ACOES": "Mais ações"
+      "MAIS_ACOES": "Mais ações",
+      "ABRIR_CONFIG": "Abrir Configurações"
     },
     "BOTAO_ICONE": {
       "MAIS_ASSISTENTE": "Mais ações do assistente",
