@@ -647,7 +647,6 @@
       "BUSCA_CURTA": "Buscar",
       "FILTROS_ATIVOS": "{n} filtro ativo | {n} filtros ativos",
       "VISAO": "Visão",
-      "CSV": "CSV",
       "PERIODO_QUALQUER": "Qualquer data",
       "PERIODO_DESDE": "Desde {data}",
       "PERIODO_ATE": "Até {data}",
@@ -4173,6 +4172,9 @@
         "CTRL": "Ctrl",
         "K": "K"
       }
+    },
+    "PAGINA": {
+      "MAIS_ACOES": "Mais ações"
     },
     "BOTAO_ICONE": {
       "MAIS_ASSISTENTE": "Mais ações do assistente",

@@ -13,6 +13,7 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import Button from 'dashboard/components-next/button/Button.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
 import ConversationDock from '../components/kanban/ConversationDock.vue';
 import { brlCompact } from '../helpers/currency';
@@ -40,7 +41,6 @@ import {
   SELECT,
   SOBRESCRITO,
   SOMBRA_XS,
-  TEXTO_DESTAQUE,
   TEXTO_UI,
   TITULO,
   TOM,
@@ -332,14 +332,30 @@ useKeyboardEvents({
 </script>
 
 <template>
-  <div
-    class="flex flex-col w-full h-full overflow-auto bg-n-background p-4 sm:px-10 sm:py-6"
-  >
-    <!-- Topo: título + progresso do dia + valor em jogo + sair -->
-    <div class="flex flex-wrap items-center gap-4 mb-6">
-      <h1 :class="TEXTO_DESTAQUE" class="text-n-slate-12">
-        {{ t('RAMON.ESTEIRA.FOCUS_TITLE') }}
-      </h1>
+  <PaginaIntranet :titulo="t('RAMON.ESTEIRA.FOCUS_TITLE')" largura="cheia">
+    <template #acoes>
+      <Button
+        v-tooltip.top="t('RAMON.ESTEIRA.RELOAD')"
+        data-testid="esteira-reload"
+        :aria-label="t('RAMON.ESTEIRA.RELOAD')"
+        icon="i-lucide-refresh-cw"
+        xs
+        ghost
+        slate
+        :disabled="isLoading"
+        @click="fetchEsteira"
+      />
+      <Button
+        data-testid="esteira-exit"
+        xs
+        faded
+        slate
+        :label="t('RAMON.ESTEIRA.FOCUS_EXIT')"
+        @click="exitFocus"
+      />
+    </template>
+    <!-- Topo: fila, progresso do dia e valor em jogo -->
+    <div class="flex flex-wrap items-center gap-4">
       <div
         v-if="fila"
         data-testid="esteira-fila"
@@ -388,25 +404,6 @@ useKeyboardEvents({
       <span class="text-xs text-n-slate-10 whitespace-nowrap">
         {{ t('RAMON.ESTEIRA.AT_STAKE', { value: brlCompact(valueSum) }) }}
       </span>
-      <Button
-        v-tooltip.top="t('RAMON.ESTEIRA.RELOAD')"
-        data-testid="esteira-reload"
-        :aria-label="t('RAMON.ESTEIRA.RELOAD')"
-        icon="i-lucide-refresh-cw"
-        xs
-        ghost
-        slate
-        :disabled="isLoading"
-        @click="fetchEsteira"
-      />
-      <Button
-        data-testid="esteira-exit"
-        xs
-        faded
-        slate
-        :label="t('RAMON.ESTEIRA.FOCUS_EXIT')"
-        @click="exitFocus"
-      />
     </div>
 
     <div v-if="isLoading && !current" class="flex flex-col gap-5 animate-pulse">
@@ -759,5 +756,5 @@ useKeyboardEvents({
       </div>
     </div>
     <ConversationDock :com-ficha="false" />
-  </div>
+  </PaginaIntranet>
 </template>

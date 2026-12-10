@@ -19,7 +19,7 @@ vi.mock('dashboard/api/ramonTvLink', () => ({ default: api }));
 const montar = async () => {
   const wrapper = mount(TvLink, {
     global: {
-      stubs: { RamonPageHeader: true, RouterLink: true, AvisoFalha: true },
+      stubs: { RouterLink: true, AvisoFalha: true },
     },
   });
   await flushPromises();

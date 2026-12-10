@@ -4,7 +4,7 @@
 // As aprovações moram numa aba do painel; esta página é a ponte (ADR 0016).
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import { ESQUELETO } from '../helpers/ui';
 import { usePainelAgentes } from '../composables/usePainelAgentes';
@@ -19,13 +19,14 @@ usePonteAprovacoes(painel, url);
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full min-h-0 p-2 sm:p-6">
+  <PaginaIntranet
+    class="max-sm:!p-2"
+    :titulo="t('RAMON.AGENTES.TITLE')"
+    :subtitulo="t('RAMON.AGENTES.SUBTITLE')"
+    largura="cheia"
+    preenche
+  >
     <!-- celular (7.9): moldura de 8 no celular; os botões dos aceites moram no painel (iframe) -->
-    <RamonPageHeader
-      compact
-      :title="t('RAMON.AGENTES.TITLE')"
-      :subtitle="t('RAMON.AGENTES.SUBTITLE')"
-    />
     <iframe
       v-if="url"
       ref="painel"
@@ -51,5 +52,5 @@ usePonteAprovacoes(painel, url);
     <p v-else class="text-sm text-n-slate-11">
       {{ t('RAMON.AGENTES.SEM_ACESSO') }}
     </p>
-  </section>
+  </PaginaIntranet>
 </template>

@@ -13,7 +13,6 @@ const montar = () =>
   mount(ExternalShortcuts, {
     global: {
       mocks: { $t: key => key },
-      stubs: { RamonPageHeader: true },
     },
   });
 

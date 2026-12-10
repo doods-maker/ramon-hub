@@ -49,11 +49,23 @@ describe('AbasIntranet.vue', () => {
     expect(ativa.classes()).toEqual(
       expect.arrayContaining([
         'border-n-slate-12',
-        'font-semibold',
+        'font-medium',
         'text-n-slate-12',
       ])
     );
     expect(ativa.classes()).not.toContain('border-n-blue-9');
+  });
+
+  it('7.1: a ativa não muda o peso da letra (a aba não alarga ao clicar)', () => {
+    const wrapper = montar();
+    const peso = a =>
+      a.classes().filter(c => /^font-(medium|semibold|bold)$/.test(c));
+    const [ativa] = wrapper.findAll('a[aria-current="page"]');
+    const inativa = wrapper
+      .findAll('a')
+      .find(a => !a.attributes('aria-current'));
+    expect(peso(ativa)).toEqual(['font-medium']);
+    expect(peso(inativa)).toEqual(['font-medium']);
   });
 
   it('some com uma aba só', () => {

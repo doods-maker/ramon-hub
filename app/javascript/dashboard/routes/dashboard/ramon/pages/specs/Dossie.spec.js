@@ -315,7 +315,12 @@ describe('Dossie.vue', () => {
 
     const aviso = wrapper.find('[data-testid="dossie-error"]');
     expect(aviso.attributes('role')).toBe('alert');
-    expect(aviso.classes()).toContain('max-w-5xl');
+    // a coluna da ficha agora é o miolo da PaginaIntranet (7.1)
+    expect(
+      wrapper
+        .find('[data-testid="pagina-miolo"] [data-testid="dossie-error"]')
+        .exists()
+    ).toBe(true);
     LeadsAPI.getDossie.mockResolvedValueOnce({ data: payload });
     await aviso.find('[data-testid="aviso-falha-tentar"]').trigger('click');
     await flushPromises();

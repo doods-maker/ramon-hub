@@ -23,6 +23,7 @@ import {
   LINK,
 } from '../helpers/ui';
 import Button from 'dashboard/components-next/button/Button.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import EsteiraEtapas from '../components/ficha/EsteiraEtapas.vue';
 import ListaAtividades from '../components/conversation/ListaAtividades.vue';
 import PassagemJuridico from '../components/ficha/PassagemJuridico.vue';
@@ -77,9 +78,6 @@ const docsPercent = computed(() =>
   docs.value.total
     ? Math.round((docs.value.received / docs.value.total) * 100)
     : 0
-);
-const initial = computed(() =>
-  (pessoa.value.lead_name || '').trim().charAt(0).toUpperCase()
 );
 
 const fmtDateTime = value => {
@@ -192,10 +190,41 @@ const { abrirLead } = useAbrirNoFunil();
 </script>
 
 <template>
-  <div class="flex-1 w-full h-full p-4 sm:p-8 overflow-y-auto bg-n-background">
+  <PaginaIntranet
+    :titulo="pessoa.lead_name || ''"
+    :sobrescrito="$t('RAMON.FICHA.TITLE')"
+  >
+    <template v-if="data" #acoes>
+      <Button
+        data-testid="dossie-copy"
+        sm
+        faded
+        slate
+        icon="i-lucide-clipboard-copy"
+        :label="$t('RAMON.DOSSIE.COPY')"
+        @click="copyDossie"
+      />
+      <router-link
+        v-if="pessoa.conversation_id"
+        v-slot="{ navigate }"
+        custom
+        :to="{
+          name: 'inbox_conversation',
+          params: { conversation_id: pessoa.conversation_id },
+        }"
+      >
+        <Button
+          data-testid="ficha-open-conversation"
+          sm
+          icon="i-lucide-message-square"
+          :label="$t('RAMON.FICHA.OPEN_CONVERSATION')"
+          @click="navigate"
+        />
+      </router-link>
+    </template>
     <div
       v-if="loading"
-      class="flex flex-col max-w-5xl gap-5 mx-auto"
+      class="flex flex-col gap-5"
       data-testid="dossie-skeleton"
     >
       <span class="h-40 !rounded-xl" :class="ESQUELETO" />
@@ -207,29 +236,16 @@ const { abrirLead } = useAbrirNoFunil();
     <AvisoFalha
       v-else-if="error"
       data-testid="dossie-error"
-      class="max-w-5xl mx-auto"
       :frase="$t('RAMON.DOSSIE.ERROR')"
       @tentar="fetchData"
     />
 
-    <div v-else-if="data" class="flex flex-col max-w-5xl gap-5 mx-auto">
-      <!-- Cabeçalho da ficha: quem é, quanto vale, a esteira -->
-      <section :class="CARTAO" class="!p-5" data-testid="ficha-header">
+    <div v-else-if="data" class="flex flex-col gap-5">
+      <!-- Cabeçalho da ficha: quem é (o nome é o título da página), quanto vale, a esteira -->
+      <section :class="CARTAO" data-testid="ficha-header">
         <div class="flex flex-wrap items-start gap-4">
-          <span
-            class="flex items-center justify-center text-xl font-semibold rounded-full size-14 shrink-0"
-            :class="TOM.blue"
-          >
-            {{ initial }}
-          </span>
           <div class="min-w-0">
-            <p :class="TITULO">{{ $t('RAMON.FICHA.TITLE') }}</p>
-            <h1
-              class="mt-1 text-[28px] font-semibold leading-tight text-n-slate-12"
-            >
-              {{ pessoa.lead_name }}
-            </h1>
-            <div class="flex flex-wrap gap-1.5 mt-2">
+            <div class="flex flex-wrap gap-1.5">
               <span v-if="pessoa.thesis_name" :class="[CHIP, TOM.blue]">
                 {{ pessoa.thesis_name }}
               </span>
@@ -322,34 +338,6 @@ const { abrirLead } = useAbrirNoFunil();
                   {{ $t('RAMON.FICHA.ESTIMATED') }}
                 </span>
               </p>
-            </div>
-            <div class="flex items-center gap-2">
-              <Button
-                data-testid="dossie-copy"
-                sm
-                faded
-                slate
-                icon="i-lucide-clipboard-copy"
-                :label="$t('RAMON.DOSSIE.COPY')"
-                @click="copyDossie"
-              />
-              <router-link
-                v-if="pessoa.conversation_id"
-                v-slot="{ navigate }"
-                custom
-                :to="{
-                  name: 'inbox_conversation',
-                  params: { conversation_id: pessoa.conversation_id },
-                }"
-              >
-                <Button
-                  data-testid="ficha-open-conversation"
-                  sm
-                  icon="i-lucide-message-square"
-                  :label="$t('RAMON.FICHA.OPEN_CONVERSATION')"
-                  @click="navigate"
-                />
-              </router-link>
             </div>
           </div>
         </div>
@@ -767,5 +755,5 @@ const { abrirLead } = useAbrirNoFunil();
         </div>
       </div>
     </div>
-  </div>
+  </PaginaIntranet>
 </template>

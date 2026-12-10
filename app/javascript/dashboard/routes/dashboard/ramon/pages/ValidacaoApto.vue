@@ -12,7 +12,7 @@ import { useStore } from 'dashboard/composables/store';
 import LeadAptosAPI from 'dashboard/api/leadAptos';
 import LeadsAPI from 'dashboard/api/leads';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import { seloContrato } from '../helpers/seloContrato';
 import {
@@ -133,225 +133,220 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <RamonPageHeader
-        class="!mb-0"
-        :title="t('RAMON.VALIDACAO_APTO.TITLE')"
-        :subtitle="t('RAMON.VALIDACAO_APTO.SUBTITLE')"
-        compact
-      />
-      <div v-if="loading" class="h-32 !rounded-xl" :class="ESQUELETO" />
-      <AvisoFalha
-        v-else-if="error"
-        data-testid="validacao-erro"
-        :frase="t('RAMON.VALIDACAO_APTO.ERRO')"
-        @tentar="carregar"
-      />
-      <p
-        v-else-if="!fila.length"
-        data-testid="validacao-vazia"
-        class="m-0 text-sm text-n-slate-10"
-      >
-        {{ t('RAMON.VALIDACAO_APTO.VAZIA') }}
-      </p>
-      <template v-else>
-        <div class="flex flex-wrap items-center gap-3">
-          <Button
-            data-testid="validacao-marcar-todos"
-            sm
-            faded
-            slate
-            icon="i-lucide-list-checks"
-            :label="t('RAMON.VALIDACAO_APTO.MARCAR_TODOS')"
-            @click="marcarTodos"
-          />
-          <Button
-            data-testid="validacao-lote"
-            sm
-            :disabled="salvando || !marcados.length"
-            :label="
-              t('RAMON.VALIDACAO_APTO.VALIDAR_LOTE', { count: marcados.length })
-            "
-            @click="validarLote"
-          />
-          <p
-            v-if="pulados"
-            data-testid="validacao-pulados"
-            class="m-0 text-xs text-n-amber-11"
-          >
-            {{ t('RAMON.VALIDACAO_APTO.PULADOS', { count: pulados }) }}
-          </p>
-        </div>
-        <ul class="m-0 flex flex-col gap-2 p-0">
-          <li
-            v-for="caso in fila"
-            :key="caso.id"
-            data-testid="validacao-linha"
-            :class="CARTAO"
-            class="flex flex-col gap-2"
-          >
-            <div class="flex flex-wrap items-center gap-4">
-              <input
-                v-if="aguardando(caso)"
-                v-model="marcados"
-                type="checkbox"
-                :value="caso.id"
-                data-testid="validacao-marcar"
-                class="disabled:cursor-not-allowed"
-                :aria-label="caso.name"
-                :disabled="semAssinatura(caso)"
-                :title="
-                  semAssinatura(caso)
-                    ? t('RAMON.VALIDACAO_APTO.SEM_ASSINATURA_CAIXA')
-                    : undefined
-                "
-                :aria-describedby="
-                  semAssinatura(caso) ? `sem-assinatura-${caso.id}` : undefined
-                "
-              />
-              <router-link
-                class="text-sm font-medium text-n-blue-11 underline"
-                :to="{ name: 'ramon_lead_dossie', params: { leadId: caso.id } }"
-              >
-                {{ caso.name }}
-              </router-link>
-              <span :class="[CHIP, TOM.slate]">{{ caso.tese }}</span>
-              <span class="text-xs text-n-slate-11">
+  <PaginaIntranet
+    :titulo="t('RAMON.VALIDACAO_APTO.TITLE')"
+    :subtitulo="t('RAMON.VALIDACAO_APTO.SUBTITLE')"
+  >
+    <div v-if="loading" class="h-32 !rounded-xl" :class="ESQUELETO" />
+    <AvisoFalha
+      v-else-if="error"
+      data-testid="validacao-erro"
+      :frase="t('RAMON.VALIDACAO_APTO.ERRO')"
+      @tentar="carregar"
+    />
+    <p
+      v-else-if="!fila.length"
+      data-testid="validacao-vazia"
+      class="m-0 text-sm text-n-slate-10"
+    >
+      {{ t('RAMON.VALIDACAO_APTO.VAZIA') }}
+    </p>
+    <template v-else>
+      <div class="flex flex-wrap items-center gap-3">
+        <Button
+          data-testid="validacao-marcar-todos"
+          sm
+          faded
+          slate
+          icon="i-lucide-list-checks"
+          :label="t('RAMON.VALIDACAO_APTO.MARCAR_TODOS')"
+          @click="marcarTodos"
+        />
+        <Button
+          data-testid="validacao-lote"
+          sm
+          :disabled="salvando || !marcados.length"
+          :label="
+            t('RAMON.VALIDACAO_APTO.VALIDAR_LOTE', { count: marcados.length })
+          "
+          @click="validarLote"
+        />
+        <p
+          v-if="pulados"
+          data-testid="validacao-pulados"
+          class="m-0 text-xs text-n-amber-11"
+        >
+          {{ t('RAMON.VALIDACAO_APTO.PULADOS', { count: pulados }) }}
+        </p>
+      </div>
+      <ul class="m-0 flex flex-col gap-2 p-0">
+        <li
+          v-for="caso in fila"
+          :key="caso.id"
+          data-testid="validacao-linha"
+          :class="CARTAO"
+          class="flex flex-col gap-2"
+        >
+          <div class="flex flex-wrap items-center gap-4">
+            <input
+              v-if="aguardando(caso)"
+              v-model="marcados"
+              type="checkbox"
+              :value="caso.id"
+              data-testid="validacao-marcar"
+              class="disabled:cursor-not-allowed"
+              :aria-label="caso.name"
+              :disabled="semAssinatura(caso)"
+              :title="
+                semAssinatura(caso)
+                  ? t('RAMON.VALIDACAO_APTO.SEM_ASSINATURA_CAIXA')
+                  : undefined
+              "
+              :aria-describedby="
+                semAssinatura(caso) ? `sem-assinatura-${caso.id}` : undefined
+              "
+            />
+            <router-link
+              class="text-sm font-medium text-n-blue-11 underline"
+              :to="{ name: 'ramon_lead_dossie', params: { leadId: caso.id } }"
+            >
+              {{ caso.name }}
+            </router-link>
+            <span :class="[CHIP, TOM.slate]">{{ caso.tese }}</span>
+            <span class="text-xs text-n-slate-11">
+              {{
+                t('RAMON.VALIDACAO_APTO.CLOSER', {
+                  nome: caso.closer || t('RAMON.VALIDACAO_APTO.SEM_CLOSER'),
+                })
+              }}
+            </span>
+            <span
+              class="ms-auto text-xs"
+              :class="
+                caso.apto_situacao === 'devolvido'
+                  ? 'text-n-amber-11'
+                  : 'text-n-slate-11'
+              "
+            >
+              {{ t(`RAMON.APTO.SITUACAO.${caso.apto_situacao}`) }}
+              <template v-if="caso.apto_prazo">
+                ·
+                {{ t('RAMON.APTO.PRAZO', { data: dataBr(caso.apto_prazo) }) }}
+                ·
                 {{
-                  t('RAMON.VALIDACAO_APTO.CLOSER', {
-                    nome: caso.closer || t('RAMON.VALIDACAO_APTO.SEM_CLOSER'),
+                  t('RAMON.VALIDACAO_APTO.DIAS_RESTANTES', {
+                    count: caso.dias_restantes,
                   })
                 }}
-              </span>
-              <span
-                class="ms-auto text-xs"
-                :class="
-                  caso.apto_situacao === 'devolvido'
-                    ? 'text-n-amber-11'
-                    : 'text-n-slate-11'
-                "
-              >
-                {{ t(`RAMON.APTO.SITUACAO.${caso.apto_situacao}`) }}
-                <template v-if="caso.apto_prazo">
-                  ·
-                  {{ t('RAMON.APTO.PRAZO', { data: dataBr(caso.apto_prazo) }) }}
-                  ·
-                  {{
-                    t('RAMON.VALIDACAO_APTO.DIAS_RESTANTES', {
-                      count: caso.dias_restantes,
-                    })
-                  }}
-                </template>
-              </span>
-            </div>
-            <!-- o contrato à vista: o selo da Passagem ao jurídico e a pasta no Drive -->
-            <div
-              v-if="caso.contrato || caso.drive_url"
-              class="flex flex-wrap items-center gap-4 text-xs"
+              </template>
+            </span>
+          </div>
+          <!-- o contrato à vista: o selo da Passagem ao jurídico e a pasta no Drive -->
+          <div
+            v-if="caso.contrato || caso.drive_url"
+            class="flex flex-wrap items-center gap-4 text-xs"
+          >
+            <span
+              v-if="caso.contrato"
+              data-testid="validacao-contrato"
+              class="inline-flex items-center gap-1.5"
+              :class="selo(caso).cor"
             >
-              <span
-                v-if="caso.contrato"
-                data-testid="validacao-contrato"
-                class="inline-flex items-center gap-1.5"
-                :class="selo(caso).cor"
-              >
-                <span class="size-1.5 shrink-0 rounded-full bg-current" />
-                {{ selo(caso).label }}
-              </span>
-              <a
-                v-if="caso.drive_url"
-                data-testid="validacao-pasta"
-                :href="caso.drive_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1"
-                :class="LINK"
-              >
-                <span class="i-lucide-folder-open size-3.5" />
-                {{ t('RAMON.VALIDACAO_APTO.ABRIR_PASTA') }}
-              </a>
-            </div>
-            <p
-              v-if="semAssinatura(caso)"
-              :id="`sem-assinatura-${caso.id}`"
-              data-testid="validacao-sem-assinatura"
-              class="m-0 text-xs text-n-amber-11"
+              <span class="size-1.5 shrink-0 rounded-full bg-current" />
+              {{ selo(caso).label }}
+            </span>
+            <a
+              v-if="caso.drive_url"
+              data-testid="validacao-pasta"
+              :href="caso.drive_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1"
+              :class="LINK"
             >
-              {{ t('RAMON.APTO.SEM_ASSINATURA') }}
-              {{ t('RAMON.VALIDACAO_APTO.SEM_ASSINATURA_UM_A_UM') }}
-            </p>
-            <p
-              v-if="caso.sem_validador"
-              data-testid="validacao-sem-validador"
-              class="m-0 text-xs text-n-amber-11"
+              <span class="i-lucide-folder-open size-3.5" />
+              {{ t('RAMON.VALIDACAO_APTO.ABRIR_PASTA') }}
+            </a>
+          </div>
+          <p
+            v-if="semAssinatura(caso)"
+            :id="`sem-assinatura-${caso.id}`"
+            data-testid="validacao-sem-assinatura"
+            class="m-0 text-xs text-n-amber-11"
+          >
+            {{ t('RAMON.APTO.SEM_ASSINATURA') }}
+            {{ t('RAMON.VALIDACAO_APTO.SEM_ASSINATURA_UM_A_UM') }}
+          </p>
+          <p
+            v-if="caso.sem_validador"
+            data-testid="validacao-sem-validador"
+            class="m-0 text-xs text-n-amber-11"
+          >
+            {{ t('RAMON.VALIDACAO_APTO.SEM_VALIDADOR') }}
+          </p>
+          <label v-if="isAdmin" :class="ROTULO" class="max-w-xs">
+            {{ t('RAMON.APTO.DESIGNAR') }}
+            <select
+              data-testid="validacao-designar"
+              :class="CAMPO"
+              :value="caso.validador_id || ''"
+              @change="designar(caso.id, $event)"
             >
-              {{ t('RAMON.VALIDACAO_APTO.SEM_VALIDADOR') }}
-            </p>
-            <label v-if="isAdmin" :class="ROTULO" class="max-w-xs">
-              {{ t('RAMON.APTO.DESIGNAR') }}
-              <select
-                data-testid="validacao-designar"
-                :class="CAMPO"
-                :value="caso.validador_id || ''"
-                @change="designar(caso.id, $event)"
+              <option value="">{{ t('RAMON.APTO.DESIGNAR_TESE') }}</option>
+              <option
+                v-for="agente in agentes"
+                :key="agente.id"
+                :value="agente.id"
               >
-                <option value="">{{ t('RAMON.APTO.DESIGNAR_TESE') }}</option>
-                <option
-                  v-for="agente in agentes"
-                  :key="agente.id"
-                  :value="agente.id"
-                >
-                  {{ agente.name }}
-                </option>
-              </select>
-            </label>
-            <p v-if="caso.devolvido_motivo" class="m-0 text-xs text-n-amber-11">
-              {{ caso.devolvido_motivo }}
-            </p>
-            <div v-if="caso.apto_situacao === 'aguardando'">
-              <Button
-                v-if="devolvendo !== caso.id"
-                data-testid="validacao-devolver"
-                xs
-                faded
-                slate
-                :label="t('RAMON.APTO.DEVOLVER')"
-                @click="abrirDevolver(caso.id)"
-              />
-              <div v-else class="flex flex-col gap-2">
-                <label :class="ROTULO">
-                  {{ t('RAMON.APTO.MOTIVO') }}
-                  <textarea
-                    v-model="motivo"
-                    data-testid="validacao-motivo"
-                    rows="2"
-                    :class="TEXTAREA"
-                  />
-                </label>
-                <div class="flex items-center gap-2">
-                  <Button
-                    data-testid="validacao-devolver-cancelar"
-                    xs
-                    faded
-                    slate
-                    :label="t('RAMON.VALIDACAO_APTO.CANCELAR')"
-                    @click="cancelarDevolver"
-                  />
-                  <Button
-                    data-testid="validacao-devolver-confirmar"
-                    xs
-                    color="amber"
-                    :disabled="salvando || !motivo.trim()"
-                    :label="t('RAMON.APTO.DEVOLVER_CONFIRMAR')"
-                    @click="devolver(caso.id)"
-                  />
-                </div>
+                {{ agente.name }}
+              </option>
+            </select>
+          </label>
+          <p v-if="caso.devolvido_motivo" class="m-0 text-xs text-n-amber-11">
+            {{ caso.devolvido_motivo }}
+          </p>
+          <div v-if="caso.apto_situacao === 'aguardando'">
+            <Button
+              v-if="devolvendo !== caso.id"
+              data-testid="validacao-devolver"
+              xs
+              faded
+              slate
+              :label="t('RAMON.APTO.DEVOLVER')"
+              @click="abrirDevolver(caso.id)"
+            />
+            <div v-else class="flex flex-col gap-2">
+              <label :class="ROTULO">
+                {{ t('RAMON.APTO.MOTIVO') }}
+                <textarea
+                  v-model="motivo"
+                  data-testid="validacao-motivo"
+                  rows="2"
+                  :class="TEXTAREA"
+                />
+              </label>
+              <div class="flex items-center gap-2">
+                <Button
+                  data-testid="validacao-devolver-cancelar"
+                  xs
+                  faded
+                  slate
+                  :label="t('RAMON.VALIDACAO_APTO.CANCELAR')"
+                  @click="cancelarDevolver"
+                />
+                <Button
+                  data-testid="validacao-devolver-confirmar"
+                  xs
+                  color="amber"
+                  :disabled="salvando || !motivo.trim()"
+                  :label="t('RAMON.APTO.DEVOLVER_CONFIRMAR')"
+                  @click="devolver(caso.id)"
+                />
               </div>
             </div>
-          </li>
-        </ul>
-      </template>
-    </div>
-  </div>
+          </div>
+        </li>
+      </ul>
+    </template>
+  </PaginaIntranet>
 </template>

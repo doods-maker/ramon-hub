@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RamonBiAPI from 'dashboard/api/ramonBi';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import { AVISO, ESQUELETO, TOM } from '../helpers/ui';
 
@@ -63,46 +63,46 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div class="flex flex-col w-full h-full bg-n-background p-4 sm:p-8">
-    <RamonPageHeader
-      :title="t('RAMON.BI_ESCRITORIO.TITULO')"
-      :subtitle="
-        versao
-          ? t('RAMON.BI_ESCRITORIO.ENVIADO_EM', {
-              data: formatarData(versao.enviado_em),
-              nome: versao.enviado_por,
-            })
-          : ''
-      "
-      compact
-    >
-      <template #actions>
-        <input
-          ref="input"
-          type="file"
-          accept=".html,text/html"
-          class="hidden"
-          @change="escolherArquivo"
-        />
-        <Button
-          sm
-          :label="
-            enviando
-              ? t('RAMON.BI_ESCRITORIO.ENVIANDO')
-              : t('RAMON.BI_ESCRITORIO.ENVIAR')
-          "
-          :is-loading="enviando"
-          :disabled="enviando"
-          @click="input.click()"
-        />
-      </template>
-    </RamonPageHeader>
-    <p v-if="erro" :class="[AVISO, TOM.ruby]" class="self-start mb-3">
+  <PaginaIntranet
+    :titulo="t('RAMON.BI_ESCRITORIO.TITULO')"
+    :subtitulo="
+      versao
+        ? t('RAMON.BI_ESCRITORIO.ENVIADO_EM', {
+            data: formatarData(versao.enviado_em),
+            nome: versao.enviado_por,
+          })
+        : ''
+    "
+    largura="cheia"
+    preenche
+  >
+    <template #acoes>
+      <input
+        ref="input"
+        type="file"
+        accept=".html,text/html"
+        class="hidden"
+        @change="escolherArquivo"
+      />
+      <Button
+        sm
+        :label="
+          enviando
+            ? t('RAMON.BI_ESCRITORIO.ENVIANDO')
+            : t('RAMON.BI_ESCRITORIO.ENVIAR')
+        "
+        :is-loading="enviando"
+        :disabled="enviando"
+        @click="input.click()"
+      />
+    </template>
+
+    <p v-if="erro" :class="[AVISO, TOM.ruby]" class="self-start">
       {{ erro }}
     </p>
     <AvisoFalha
       v-if="erroCarga"
-      class="self-start mb-3"
+      class="self-start"
       :frase="t('RAMON.BI_CARGA.ERRO')"
       @tentar="carregar"
     />
@@ -129,5 +129,5 @@ onMounted(carregar);
     <p v-else-if="!erroCarga" :class="[AVISO, TOM.slate]" class="self-start">
       {{ t('RAMON.BI_ESCRITORIO.VAZIO') }}
     </p>
-  </div>
+  </PaginaIntranet>
 </template>

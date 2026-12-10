@@ -9,7 +9,7 @@ import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonSlaAPI from 'dashboard/api/ramonSla';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import Variacao from '../components/Variacao.vue';
@@ -136,336 +136,330 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <RamonPageHeader
-        class="!mb-0"
-        :title="t('RAMON.SLA.TITLE')"
-        :subtitle="t('RAMON.SLA.SUBTITLE')"
-        compact
-      />
+  <PaginaIntranet
+    :titulo="t('RAMON.SLA.TITLE')"
+    :subtitulo="t('RAMON.SLA.SUBTITLE')"
+  >
+    <div :class="SEGMENTADO" class="self-start">
+      <button
+        v-for="p in PERIODOS"
+        :key="p"
+        type="button"
+        class="px-2.5"
+        :class="[
+          SEGMENTADO_BOTAO,
+          FOCO_ANEL,
+          periodo === p && SEGMENTADO_ATIVO,
+        ]"
+        :aria-pressed="periodo === p ? 'true' : 'false'"
+        @click="periodo = p"
+      >
+        {{ t(`RAMON.PERIODO.${p}`) }}
+      </button>
+    </div>
 
-      <div :class="SEGMENTADO" class="self-start">
+    <AvisoFalha
+      v-if="erro"
+      class="self-start"
+      :frase="t('RAMON.SLA.ERRO')"
+      @tentar="carregar"
+    />
+
+    <div
+      v-if="!dados && carregando"
+      aria-busy="true"
+      data-testid="sla-carregando"
+      class="flex flex-col gap-5"
+    >
+      <div class="grid gap-3 sm:grid-cols-2">
+        <span v-for="n in 2" :key="n" class="h-28" :class="ESQUELETO" />
+      </div>
+      <span class="h-40" :class="ESQUELETO" />
+      <span class="h-32" :class="ESQUELETO" />
+    </div>
+
+    <template v-if="dados">
+      <div
+        class="grid gap-3 sm:grid-cols-2"
+        :class="carregando && RECARREGANDO"
+      >
         <button
-          v-for="p in PERIODOS"
-          :key="p"
+          v-for="tipo in TIPOS"
+          :key="tipo"
           type="button"
-          class="px-2.5"
+          :data-testid="`sla-cartao-${tipo}`"
+          :aria-pressed="filtro === tipo ? 'true' : 'false'"
+          class="flex flex-col items-start text-left hover:border-n-strong"
           :class="[
-            SEGMENTADO_BOTAO,
+            CARTAO,
             FOCO_ANEL,
-            periodo === p && SEGMENTADO_ATIVO,
+            filtro === tipo && ['bg-n-alpha-2', ANEL],
           ]"
-          :aria-pressed="periodo === p ? 'true' : 'false'"
-          @click="periodo = p"
+          @click="filtrar(tipo)"
         >
-          {{ t(`RAMON.PERIODO.${p}`) }}
+          <span class="text-xs text-n-slate-11">
+            {{ t(`RAMON.SLA.CARTAO.${tipo}`) }}
+          </span>
+          <span
+            class="mt-0.5 font-mono tabular-nums text-n-slate-12"
+            :class="TEXTO_DESTAQUE"
+          >
+            {{ pct(dados[tipo].pct) }}
+          </span>
+          <Variacao
+            :atual="dados[tipo].pct"
+            :anterior="dados[tipo].anterior?.pct ?? null"
+            unidade="%"
+            :periodo="dados.anterior"
+          />
+          <span class="mt-1 font-mono text-xs tabular-nums text-n-slate-10">
+            {{
+              t('RAMON.SLA.DE', {
+                num: dados[tipo].no_prazo,
+                den: dados[tipo].total,
+              })
+            }}
+          </span>
         </button>
       </div>
 
-      <AvisoFalha
-        v-if="erro"
-        class="self-start"
-        :frase="t('RAMON.SLA.ERRO')"
-        @tentar="carregar"
-      />
-
-      <div
-        v-if="!dados && carregando"
-        aria-busy="true"
-        data-testid="sla-carregando"
-        class="flex flex-col gap-5"
-      >
-        <div class="grid gap-3 sm:grid-cols-2">
-          <span v-for="n in 2" :key="n" class="h-28" :class="ESQUELETO" />
-        </div>
-        <span class="h-40" :class="ESQUELETO" />
-        <span class="h-32" :class="ESQUELETO" />
-      </div>
-
-      <template v-if="dados">
-        <div
-          class="grid gap-3 sm:grid-cols-2"
-          :class="carregando && RECARREGANDO"
-        >
+      <section class="flex flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="m-0" :class="TITULO">
+            {{ t('RAMON.SLA.ESTOURADOS') }}
+          </h2>
           <button
-            v-for="tipo in TIPOS"
-            :key="tipo"
+            v-if="filtro"
             type="button"
-            :data-testid="`sla-cartao-${tipo}`"
-            :aria-pressed="filtro === tipo ? 'true' : 'false'"
-            class="flex flex-col items-start text-left hover:border-n-strong"
-            :class="[
-              CARTAO,
-              FOCO_ANEL,
-              filtro === tipo && ['bg-n-alpha-2', ANEL],
-            ]"
-            @click="filtrar(tipo)"
+            data-testid="sla-filtro-limpar"
+            :class="[CHIP_NEUTRO, FOCO_ANEL]"
+            :aria-label="t('RAMON.SLA.LIMPAR_FILTRO')"
+            :title="t('RAMON.SLA.LIMPAR_FILTRO')"
+            @click="filtro = null"
           >
-            <span class="text-xs text-n-slate-11">
-              {{ t(`RAMON.SLA.CARTAO.${tipo}`) }}
-            </span>
-            <span
-              class="mt-0.5 font-mono tabular-nums text-n-slate-12"
-              :class="TEXTO_DESTAQUE"
-            >
-              {{ pct(dados[tipo].pct) }}
-            </span>
-            <Variacao
-              :atual="dados[tipo].pct"
-              :anterior="dados[tipo].anterior?.pct ?? null"
-              unidade="%"
-              :periodo="dados.anterior"
-            />
-            <span class="mt-1 font-mono text-xs tabular-nums text-n-slate-10">
-              {{
-                t('RAMON.SLA.DE', {
-                  num: dados[tipo].no_prazo,
-                  den: dados[tipo].total,
-                })
-              }}
-            </span>
+            {{ t(`RAMON.SLA.TIPO.${filtro}`) }}
+            <span class="i-lucide-x size-3" />
           </button>
+          <span
+            v-if="dados.total_estourados > dados.estourados.length"
+            data-testid="sla-mostrando"
+            class="ms-auto font-mono text-xs tabular-nums text-n-slate-10"
+          >
+            {{
+              t('RAMON.SLA.MOSTRANDO', {
+                n: dados.estourados.length,
+                total: dados.total_estourados,
+              })
+            }}
+          </span>
         </div>
-
-        <section class="flex flex-col gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="m-0" :class="TITULO">
-              {{ t('RAMON.SLA.ESTOURADOS') }}
-            </h2>
-            <button
-              v-if="filtro"
-              type="button"
-              data-testid="sla-filtro-limpar"
-              :class="[CHIP_NEUTRO, FOCO_ANEL]"
-              :aria-label="t('RAMON.SLA.LIMPAR_FILTRO')"
-              :title="t('RAMON.SLA.LIMPAR_FILTRO')"
+        <div :class="[CARTAO, carregando && RECARREGANDO]" class="!p-0">
+          <EstadoVazio
+            v-if="!estourados.length && filtro"
+            data-testid="sla-vazio"
+            icone="i-lucide-search"
+            :titulo="
+              t('RAMON.SLA.VAZIO_FILTRO', {
+                tipo: t(`RAMON.SLA.TIPO.${filtro}`),
+              })
+            "
+            :texto="t('RAMON.SLA.VAZIO_FILTRO_TEXTO')"
+          >
+            <Button
+              slate
+              outline
+              xs
+              class="mt-3"
+              :label="t('RAMON.SLA.LIMPAR_FILTRO')"
               @click="filtro = null"
+            />
+          </EstadoVazio>
+          <EstadoVazio
+            v-else-if="!estourados.length && !dados.caixas.length"
+            data-testid="sla-vazio"
+            icone="i-lucide-inbox"
+            :titulo="t('RAMON.SLA.SEM_CAIXA')"
+            :texto="t('RAMON.SLA.SEM_CAIXA_TEXTO')"
+          >
+            <router-link
+              :to="{ name: 'settings_inbox_list' }"
+              class="mt-3 text-[13px]"
+              :class="LINK"
             >
-              {{ t(`RAMON.SLA.TIPO.${filtro}`) }}
-              <span class="i-lucide-x size-3" />
-            </button>
-            <span
-              v-if="dados.total_estourados > dados.estourados.length"
-              data-testid="sla-mostrando"
-              class="ms-auto font-mono text-xs tabular-nums text-n-slate-10"
-            >
-              {{
-                t('RAMON.SLA.MOSTRANDO', {
-                  n: dados.estourados.length,
-                  total: dados.total_estourados,
-                })
-              }}
-            </span>
-          </div>
-          <div :class="[CARTAO, carregando && RECARREGANDO]" class="!p-0">
-            <EstadoVazio
-              v-if="!estourados.length && filtro"
-              data-testid="sla-vazio"
-              icone="i-lucide-search"
-              :titulo="
-                t('RAMON.SLA.VAZIO_FILTRO', {
-                  tipo: t(`RAMON.SLA.TIPO.${filtro}`),
-                })
-              "
-              :texto="t('RAMON.SLA.VAZIO_FILTRO_TEXTO')"
-            >
-              <Button
-                slate
-                outline
-                xs
-                class="mt-3"
-                :label="t('RAMON.SLA.LIMPAR_FILTRO')"
-                @click="filtro = null"
-              />
-            </EstadoVazio>
-            <EstadoVazio
-              v-else-if="!estourados.length && !dados.caixas.length"
-              data-testid="sla-vazio"
-              icone="i-lucide-inbox"
-              :titulo="t('RAMON.SLA.SEM_CAIXA')"
-              :texto="t('RAMON.SLA.SEM_CAIXA_TEXTO')"
-            >
-              <router-link
-                :to="{ name: 'settings_inbox_list' }"
-                class="mt-3 text-[13px]"
-                :class="LINK"
-              >
-                {{ t('RAMON.SLA.LIGAR_CRIAR_LEAD') }}
-              </router-link>
-            </EstadoVazio>
-            <EstadoVazio
-              v-else-if="!estourados.length"
-              data-testid="sla-vazio"
-              icone="i-lucide-circle-check"
-              :titulo="t('RAMON.SLA.VAZIO')"
-              :texto="t('RAMON.SLA.VAZIO_TEXTO')"
-            >
-              <Button
-                v-if="periodo !== 'mes_passado'"
-                slate
-                outline
-                xs
-                class="mt-3"
-                :label="t('RAMON.SLA.VER_MES_PASSADO')"
-                @click="periodo = 'mes_passado'"
-              />
-            </EstadoVazio>
-            <div v-else class="overflow-x-auto">
-              <table class="w-full text-[13px]">
-                <thead>
-                  <tr>
-                    <th
-                      v-for="col in ['LEAD', 'TIPO', 'CAIXA', 'QUEM']"
-                      :key="col"
-                      class="px-3 py-2 text-left"
-                      :class="TITULO"
-                    >
-                      {{ t(`RAMON.SLA.COLUNA.${col}`) }}
-                    </th>
-                    <th class="px-3 py-2 text-right" :class="TITULO">
-                      {{ t('RAMON.SLA.COLUNA.PASSOU') }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="(e, i) in estourados"
-                    :key="`${e.tipo}-${e.conversa}-${i}`"
-                    data-testid="sla-estourado"
-                    class="border-t border-n-weak"
-                  >
-                    <td class="px-3 py-2">
-                      <router-link
-                        :to="{
-                          name: 'inbox_conversation',
-                          params: { conversation_id: e.conversa },
-                        }"
-                        :class="LINK"
-                      >
-                        {{ e.lead || t('RAMON.SLA.SEM_NOME') }}
-                      </router-link>
-                    </td>
-                    <td class="px-3 py-2 text-n-slate-11">
-                      {{ t(`RAMON.SLA.TIPO.${e.tipo}`) }}
-                      <span
-                        v-if="e.esperando"
-                        class="ms-1"
-                        :class="[CHIP_20, TOM.amber]"
-                      >
-                        {{ t('RAMON.SLA.ESPERANDO') }}
-                      </span>
-                    </td>
-                    <td class="px-3 py-2 text-n-slate-11">{{ e.caixa }}</td>
-                    <td
-                      class="px-3 py-2"
-                      :class="e.quem ? 'text-n-slate-12' : 'text-n-slate-10'"
-                    >
-                      {{ e.quem || t('RAMON.SLA.SEM_ATENDENTE') }}
-                    </td>
-                    <td
-                      class="px-3 py-2 text-right font-mono tabular-nums text-n-slate-12"
-                    >
-                      {{ t('RAMON.SLA.MIN', { n: e.passou }) }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <section class="flex flex-col gap-2">
-          <h2 class="m-0" :class="TITULO">{{ t('RAMON.SLA.MINUTOS') }}</h2>
-          <div :class="CARTAO" class="flex flex-col gap-3">
-            <p class="m-0 text-xs text-n-slate-10">
-              {{
-                t('RAMON.SLA.MINUTOS_AJUDA', {
-                  primeiro: dados.padrao.primeiro,
-                  proxima: dados.padrao.proxima,
-                })
-              }}
-            </p>
-            <EstadoVazio
-              v-if="!dados.caixas.length"
-              icone="i-lucide-inbox"
-              :titulo="t('RAMON.SLA.SEM_CAIXA')"
-              :texto="t('RAMON.SLA.SEM_CAIXA_TEXTO')"
-            >
-              <router-link
-                :to="{ name: 'settings_inbox_list' }"
-                class="mt-3 text-[13px]"
-                :class="LINK"
-              >
-                {{ t('RAMON.SLA.LIGAR_CRIAR_LEAD') }}
-              </router-link>
-            </EstadoVazio>
-            <table v-else class="w-full text-[13px]">
+              {{ t('RAMON.SLA.LIGAR_CRIAR_LEAD') }}
+            </router-link>
+          </EstadoVazio>
+          <EstadoVazio
+            v-else-if="!estourados.length"
+            data-testid="sla-vazio"
+            icone="i-lucide-circle-check"
+            :titulo="t('RAMON.SLA.VAZIO')"
+            :texto="t('RAMON.SLA.VAZIO_TEXTO')"
+          >
+            <Button
+              v-if="periodo !== 'mes_passado'"
+              slate
+              outline
+              xs
+              class="mt-3"
+              :label="t('RAMON.SLA.VER_MES_PASSADO')"
+              @click="periodo = 'mes_passado'"
+            />
+          </EstadoVazio>
+          <div v-else class="overflow-x-auto">
+            <table class="w-full text-[13px]">
               <thead>
                 <tr>
-                  <th class="py-2 pe-3 text-left" :class="TITULO">
-                    {{ t('RAMON.SLA.COLUNA.CAIXA') }}
-                  </th>
                   <th
-                    v-for="tipo in TIPOS"
-                    :key="tipo"
-                    class="px-3 py-2 text-right"
+                    v-for="col in ['LEAD', 'TIPO', 'CAIXA', 'QUEM']"
+                    :key="col"
+                    class="px-3 py-2 text-left"
                     :class="TITULO"
                   >
-                    {{ t(`RAMON.SLA.TIPO.${tipo}`) }}
+                    {{ t(`RAMON.SLA.COLUNA.${col}`) }}
+                  </th>
+                  <th class="px-3 py-2 text-right" :class="TITULO">
+                    {{ t('RAMON.SLA.COLUNA.PASSOU') }}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 <tr
-                  v-for="c in dados.caixas"
-                  :key="c.id"
+                  v-for="(e, i) in estourados"
+                  :key="`${e.tipo}-${e.conversa}-${i}`"
+                  data-testid="sla-estourado"
                   class="border-t border-n-weak"
                 >
-                  <td class="py-2 pe-3 text-n-slate-12">{{ c.nome }}</td>
-                  <td v-for="tipo in TIPOS" :key="tipo" class="px-3 py-2">
-                    <input
-                      v-if="minutos[c.id]"
-                      v-model="minutos[c.id][tipo]"
-                      :data-testid="`sla-minutos-${c.id}-${tipo}`"
-                      type="number"
-                      inputmode="numeric"
-                      min="1"
-                      :max="teto"
-                      step="1"
-                      :placeholder="String(dados.padrao[tipo])"
-                      :aria-label="
-                        t('RAMON.SLA.CAMPO', {
-                          tipo: t(`RAMON.SLA.TIPO.${tipo}`),
-                          caixa: c.nome,
-                        })
-                      "
-                      class="ms-auto block !w-24 text-right font-mono tabular-nums"
-                      :class="[
-                        CAMPO,
-                        invalido(minutos[c.id][tipo]) && ERRO_CAMPO,
-                      ]"
-                    />
+                  <td class="px-3 py-2">
+                    <router-link
+                      :to="{
+                        name: 'inbox_conversation',
+                        params: { conversation_id: e.conversa },
+                      }"
+                      :class="LINK"
+                    >
+                      {{ e.lead || t('RAMON.SLA.SEM_NOME') }}
+                    </router-link>
+                  </td>
+                  <td class="px-3 py-2 text-n-slate-11">
+                    {{ t(`RAMON.SLA.TIPO.${e.tipo}`) }}
+                    <span
+                      v-if="e.esperando"
+                      class="ms-1"
+                      :class="[CHIP_20, TOM.amber]"
+                    >
+                      {{ t('RAMON.SLA.ESPERANDO') }}
+                    </span>
+                  </td>
+                  <td class="px-3 py-2 text-n-slate-11">{{ e.caixa }}</td>
+                  <td
+                    class="px-3 py-2"
+                    :class="e.quem ? 'text-n-slate-12' : 'text-n-slate-10'"
+                  >
+                    {{ e.quem || t('RAMON.SLA.SEM_ATENDENTE') }}
+                  </td>
+                  <td
+                    class="px-3 py-2 text-right font-mono tabular-nums text-n-slate-12"
+                  >
+                    {{ t('RAMON.SLA.MIN', { n: e.passou }) }}
                   </td>
                 </tr>
               </tbody>
             </table>
-            <p v-if="temInvalido" role="alert" :class="TEXTO_ERRO">
-              {{ t('RAMON.SLA.MINUTOS_INVALIDOS', { teto }) }}
-            </p>
-            <div v-if="dados.caixas.length" class="flex justify-end">
-              <Button
-                data-testid="sla-salvar"
-                blue
-                :disabled="!mudadas.length || temInvalido || salvando"
-                :is-loading="salvando"
-                :label="t('RAMON.SLA.SALVAR')"
-                @click="salvar"
-              />
-            </div>
           </div>
-        </section>
-      </template>
-    </div>
-  </div>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-2">
+        <h2 class="m-0" :class="TITULO">{{ t('RAMON.SLA.MINUTOS') }}</h2>
+        <div :class="CARTAO" class="flex flex-col gap-3">
+          <p class="m-0 text-xs text-n-slate-10">
+            {{
+              t('RAMON.SLA.MINUTOS_AJUDA', {
+                primeiro: dados.padrao.primeiro,
+                proxima: dados.padrao.proxima,
+              })
+            }}
+          </p>
+          <EstadoVazio
+            v-if="!dados.caixas.length"
+            icone="i-lucide-inbox"
+            :titulo="t('RAMON.SLA.SEM_CAIXA')"
+            :texto="t('RAMON.SLA.SEM_CAIXA_TEXTO')"
+          >
+            <router-link
+              :to="{ name: 'settings_inbox_list' }"
+              class="mt-3 text-[13px]"
+              :class="LINK"
+            >
+              {{ t('RAMON.SLA.LIGAR_CRIAR_LEAD') }}
+            </router-link>
+          </EstadoVazio>
+          <table v-else class="w-full text-[13px]">
+            <thead>
+              <tr>
+                <th class="py-2 pe-3 text-left" :class="TITULO">
+                  {{ t('RAMON.SLA.COLUNA.CAIXA') }}
+                </th>
+                <th
+                  v-for="tipo in TIPOS"
+                  :key="tipo"
+                  class="px-3 py-2 text-right"
+                  :class="TITULO"
+                >
+                  {{ t(`RAMON.SLA.TIPO.${tipo}`) }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="c in dados.caixas"
+                :key="c.id"
+                class="border-t border-n-weak"
+              >
+                <td class="py-2 pe-3 text-n-slate-12">{{ c.nome }}</td>
+                <td v-for="tipo in TIPOS" :key="tipo" class="px-3 py-2">
+                  <input
+                    v-if="minutos[c.id]"
+                    v-model="minutos[c.id][tipo]"
+                    :data-testid="`sla-minutos-${c.id}-${tipo}`"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    :max="teto"
+                    step="1"
+                    :placeholder="String(dados.padrao[tipo])"
+                    :aria-label="
+                      t('RAMON.SLA.CAMPO', {
+                        tipo: t(`RAMON.SLA.TIPO.${tipo}`),
+                        caixa: c.nome,
+                      })
+                    "
+                    class="ms-auto block !w-24 text-right font-mono tabular-nums"
+                    :class="[
+                      CAMPO,
+                      invalido(minutos[c.id][tipo]) && ERRO_CAMPO,
+                    ]"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-if="temInvalido" role="alert" :class="TEXTO_ERRO">
+            {{ t('RAMON.SLA.MINUTOS_INVALIDOS', { teto }) }}
+          </p>
+          <div v-if="dados.caixas.length" class="flex justify-end">
+            <Button
+              data-testid="sla-salvar"
+              blue
+              :disabled="!mudadas.length || temInvalido || salvando"
+              :is-loading="salvando"
+              :label="t('RAMON.SLA.SALVAR')"
+              @click="salvar"
+            />
+          </div>
+        </div>
+      </section>
+    </template>
+  </PaginaIntranet>
 </template>

@@ -64,6 +64,16 @@ describe('ReuniaoDetalhe', () => {
     );
   });
 
+  it('7.1: entrega a reunião carregada para o título da página (sem h1 próprio)', async () => {
+    ReunioesAPI.show.mockResolvedValue({ data: detalhe() });
+    const wrapper = mount(ReuniaoDetalhe, { props: { reuniaoId: 1 } });
+    await flushPromises();
+    expect(wrapper.emitted('carregou')[0][0]).toEqual(
+      expect.objectContaining({ id: detalhe().id, titulo: detalhe().titulo })
+    );
+    expect(wrapper.find('h1').exists()).toBe(false);
+  });
+
   it('shows processing hint while transcrevendo', async () => {
     ReunioesAPI.show.mockResolvedValue({
       data: detalhe({ status: 'transcrevendo', ata: null }),

@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonIgComentariosAPI from 'dashboard/api/ramonIgComentarios';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import {
   AVISO,
@@ -199,14 +199,10 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div
-    class="flex h-full w-full flex-col gap-4 overflow-y-auto bg-n-background p-4 sm:p-8"
+  <PaginaIntranet
+    :titulo="t('RAMON.MARKETING.COMENTARIOS.TITLE')"
+    largura="cheia"
   >
-    <RamonPageHeader
-      class="!mb-0"
-      :title="t('RAMON.MARKETING.COMENTARIOS.TITLE')"
-    />
-
     <p v-if="hasError" :class="[AVISO, TOM.ruby]" class="self-start">
       {{ t('RAMON.MARKETING.COMENTARIOS.ERRO') }}
     </p>
@@ -474,5 +470,5 @@ onMounted(carregar);
       @confirm="apagarRegra"
       @cancel="apagando = null"
     />
-  </div>
+  </PaginaIntranet>
 </template>

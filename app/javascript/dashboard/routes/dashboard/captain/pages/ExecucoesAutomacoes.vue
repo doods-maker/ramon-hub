@@ -25,6 +25,7 @@ import {
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { useListaFiltrada } from 'dashboard/routes/dashboard/ramon/composables/useListaFiltrada';
 import { fmtHora } from './execucoes';
+import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 
 defineOptions({ name: 'CaptainExecucoesAutomacoes' });
 
@@ -110,15 +111,11 @@ const rotuloPeriodo = valor =>
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full overflow-auto bg-n-surface-1">
-    <div class="w-full max-w-5xl px-6 py-6 mx-auto">
-      <h1 class="text-xl font-medium text-n-slate-12">
-        {{ t('INTEL.AUTOMACOES_HIST.TITULO') }}
-      </h1>
-      <p class="mt-1 text-sm text-n-slate-10">
-        {{ t('INTEL.AUTOMACOES_HIST.SUBTITULO') }}
-      </p>
-
+  <PaginaIntranet
+    :titulo="t('INTEL.AUTOMACOES_HIST.TITULO')"
+    :subtitulo="t('INTEL.AUTOMACOES_HIST.SUBTITULO')"
+  >
+    <div>
       <AvisoFalha
         v-if="erro"
         class="mt-4"
@@ -307,5 +304,5 @@ const rotuloPeriodo = valor =>
         {{ t('INTEL.EXECUCOES.CARREGAR_MAIS') }}
       </button>
     </div>
-  </section>
+  </PaginaIntranet>
 </template>

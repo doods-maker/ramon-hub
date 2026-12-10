@@ -4,7 +4,7 @@ import { useMutationObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import RamonRelatoriosAPI from 'dashboard/api/ramonRelatorios';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { AVISO, TOM } from '../helpers/ui';
 
 // Reaproveitada pela aba Tráfego da área Marketing (rota passa painel e textos).
@@ -90,12 +90,12 @@ onUnmounted(() => clearTimeout(renovacao));
 </script>
 
 <template>
-  <div class="flex flex-col w-full h-full bg-n-background p-4 sm:p-8">
-    <RamonPageHeader
-      :title="t(`${textos}.TITLE`)"
-      :subtitle="t(`${textos}.SUBTITLE`)"
-      compact
-    />
+  <PaginaIntranet
+    :titulo="t(`${textos}.TITLE`)"
+    :subtitulo="t(`${textos}.SUBTITLE`)"
+    largura="cheia"
+    preenche
+  >
     <div v-if="loading" class="flex-1" />
     <div
       v-else-if="error"
@@ -121,5 +121,5 @@ onUnmounted(() => clearTimeout(renovacao));
         @error="onIframeErro"
       />
     </div>
-  </div>
+  </PaginaIntranet>
 </template>

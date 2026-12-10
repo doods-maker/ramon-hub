@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import ReunioesAPI from 'dashboard/api/reunioes';
@@ -15,7 +15,8 @@ const props = defineProps({
   reuniaoId: { type: [String, Number], required: true },
 });
 
-const emit = defineEmits(['deleted']);
+// carregou: o título, quem gravou etc. vão para o cabeçalho da página (PaginaIntranet, 7.1).
+const emit = defineEmits(['deleted', 'carregou']);
 
 defineOptions({ name: 'ReuniaoDetalhe' });
 
@@ -23,6 +24,7 @@ const { t } = useI18n();
 const { formatMessage } = useMessageFormatter();
 
 const reuniao = ref(null);
+watch(reuniao, r => r && emit('carregou', r));
 const currentUser = useMapGetter('getCurrentUser');
 const { isAdmin } = useAdmin();
 // Apagar: só admin ou quem gravou (o servidor também barra).
@@ -92,16 +94,10 @@ onBeforeUnmount(() => clearInterval(poll));
 </script>
 
 <template>
-  <div v-if="reuniao" class="mx-auto flex w-full max-w-3xl flex-col gap-4">
-    <div class="flex items-start justify-between gap-4 mb-2">
+  <div v-if="reuniao" class="flex w-full flex-col gap-4">
+    <div class="flex items-start justify-between gap-4">
       <div class="min-w-0">
-        <h1 class="truncate text-2xl font-semibold text-n-slate-12">
-          {{ reuniao.titulo }}
-        </h1>
-        <p v-if="reuniao.user_name" class="mt-0.5 text-sm text-n-slate-11">
-          {{ t('RAMON.REUNIOES.RECORDED_BY', { name: reuniao.user_name }) }}
-        </p>
-        <div class="flex flex-wrap items-center gap-2 mt-2">
+        <div class="flex flex-wrap items-center gap-2">
           <router-link
             v-if="reuniao.lead_id"
             data-testid="reuniao-lead-link"

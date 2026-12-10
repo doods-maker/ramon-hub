@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import RamonMarketingAPI from 'dashboard/api/ramonMarketing';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import MetasModelo from '../components/marketing/MetasModelo.vue';
 import { formatBrl, parseBrlInput } from '../helpers/currency';
@@ -141,14 +141,11 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div
-    class="flex flex-col w-full h-full overflow-y-auto bg-n-background p-4 sm:p-8"
+  <PaginaIntranet
+    :titulo="t('RAMON.MARKETING.CUSTOS.TITLE')"
+    :subtitulo="t('RAMON.MARKETING.CUSTOS.SUBTITLE')"
+    largura="cheia"
   >
-    <RamonPageHeader
-      :title="t('RAMON.MARKETING.CUSTOS.TITLE')"
-      :subtitle="t('RAMON.MARKETING.CUSTOS.SUBTITLE')"
-      compact
-    />
     <div v-if="carregando" class="flex-1" />
     <div
       v-else-if="erro"
@@ -314,5 +311,5 @@ onMounted(carregar);
       @confirm="remover"
       @cancel="removendo = null"
     />
-  </div>
+  </PaginaIntranet>
 </template>

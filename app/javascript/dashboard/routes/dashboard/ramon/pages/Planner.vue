@@ -7,7 +7,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPlannerAPI from 'dashboard/api/ramonPlanner';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import VisaoMes from '../components/planner/VisaoMes.vue';
 import VisaoSemana from '../components/planner/VisaoSemana.vue';
 import VisaoLista from '../components/planner/VisaoLista.vue';
@@ -187,21 +187,18 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
-    class="flex h-full w-full flex-col gap-4 overflow-y-auto bg-n-background p-4 sm:p-8"
-  >
-    <RamonPageHeader class="!mb-0" :title="t('RAMON.PLANNER.TITLE')">
-      <template v-if="dados?.pode_editar" #actions>
-        <SubirPlano @changed="carregar" />
-        <Button
-          data-testid="peca-nova"
-          sm
-          class="max-sm:!h-11"
-          :label="t('RAMON.PLANNER.PECA_NOVA')"
-          @click="ideiaAberta = true"
-        />
-      </template>
-    </RamonPageHeader>
+  <PaginaIntranet :titulo="t('RAMON.PLANNER.TITLE')" largura="cheia">
+    <template v-if="dados?.pode_editar" #acoes>
+      <SubirPlano @changed="carregar" />
+      <Button
+        data-testid="peca-nova"
+        sm
+        class="max-sm:!h-11"
+        :label="t('RAMON.PLANNER.PECA_NOVA')"
+        @click="ideiaAberta = true"
+      />
+    </template>
+
     <p v-if="hasError" :class="[AVISO, TOM.ruby]" class="self-start">
       {{ t('RAMON.PLANNER.LOAD_ERROR') }}
     </p>
@@ -372,5 +369,5 @@ onMounted(() => {
       @close="alvo = null"
       @trocar="alvo = { tipo: 'peca', id: $event }"
     />
-  </div>
+  </PaginaIntranet>
 </template>

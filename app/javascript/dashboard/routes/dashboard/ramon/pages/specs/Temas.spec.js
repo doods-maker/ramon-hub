@@ -59,7 +59,7 @@ const resposta = (extra = {}) => ({
 
 const montar = async extra => {
   RamonTemasAPI.lista.mockResolvedValue(resposta(extra));
-  const w = mount(Temas, { global: { stubs: { RamonPageHeader: true } } });
+  const w = mount(Temas);
   await flushPromises();
   return w;
 };
@@ -184,7 +184,7 @@ describe('Temas', () => {
         soltar = () => r(resposta());
       })
     );
-    const w = mount(Temas, { global: { stubs: { RamonPageHeader: true } } });
+    const w = mount(Temas);
     await flushPromises();
     expect(w.findAll('[data-testid="temas-carregando"]')).toHaveLength(2);
     expect(w.text()).not.toContain('RAMON.TEMAS.VAZIO_FILA');
@@ -197,7 +197,7 @@ describe('Temas', () => {
 
   it('falha: aviso com Tentar de novo e nada de vazio (CL-14)', async () => {
     RamonTemasAPI.lista.mockRejectedValueOnce(new Error('rede'));
-    const w = mount(Temas, { global: { stubs: { RamonPageHeader: true } } });
+    const w = mount(Temas);
     await flushPromises();
     expect(w.find('[data-testid="aviso-falha"]').text()).toContain(
       'RAMON.TEMAS.LOAD_ERROR'

@@ -31,6 +31,7 @@ import LossesByThesis from '../components/command/LossesByThesis.vue';
 import Sparkline from '../components/command/Sparkline.vue';
 import Variacao from '../components/Variacao.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
 import {
   ATALHO,
@@ -378,19 +379,13 @@ useKeyboardEvents({
 </script>
 
 <template>
-  <div
-    class="flex flex-col w-full h-full gap-5 overflow-auto bg-n-background p-4 sm:p-8"
+  <PaginaIntranet
+    :titulo="t(greetingKey, { name: firstName })"
+    :sobrescrito="dateLine"
+    largura="cheia"
   >
-    <!-- Header: saudação + data + meta do dia + CTA -->
-    <header class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <p :class="TITULO">{{ dateLine }}</p>
-        <h1
-          class="mt-1 text-[28px] font-semibold leading-tight text-n-slate-12"
-        >
-          {{ t(greetingKey, { name: firstName }) }}
-        </h1>
-      </div>
+    <!-- saudação + data; à direita, a meta do dia e o CTA -->
+    <template #acoes>
       <div class="flex flex-wrap items-center gap-4">
         <div v-if="painelComercial" data-testid="daily-goal" class="text-right">
           <p :class="TITULO">
@@ -466,7 +461,7 @@ useKeyboardEvents({
           @click="startDay"
         />
       </div>
-    </header>
+    </template>
 
     <!-- Recepção: atendimentos de hoje com "Chegou" (opção A, 20/10) -->
     <AvisoFalha
@@ -864,5 +859,5 @@ useKeyboardEvents({
         </div>
       </section>
     </div>
-  </div>
+  </PaginaIntranet>
 </template>

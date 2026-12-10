@@ -1,12 +1,12 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import LeadsAPI from 'dashboard/api/leads';
 import RamonCalculosAPI from 'dashboard/api/ramonCalculos';
 import CalculosAPI from 'dashboard/api/calculos';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import LeadSimulador from '../components/conversation/LeadSimulador.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import VincularCalculo from '../components/VincularCalculo.vue';
@@ -48,6 +48,17 @@ const pedidoLead = useUltimoPedido();
 // abre num caso de rascunho invisível no funil; a busca de pessoa fica a um
 // clique, pra quando o cálculo tem que ficar pendurado no cliente.
 const modo = ref('calculadora');
+// Cabeçalho da página (7.1): com lead, o nome dele; na entrada do menu, "Cálculos".
+const tituloPagina = computed(() => {
+  if (!route.params.leadId) return t('RAMON.CALCULOS.TITLE');
+  return lead.value ? lead.value.contact_name || lead.value.name : '';
+});
+const subtituloPagina = computed(() => {
+  if (route.params.leadId) return lead.value?.thesis_name || '';
+  return modo.value === 'calculadora'
+    ? t('RAMON.CALCULOS.RASCUNHO_HINT')
+    : t('RAMON.CALCULOS.SEARCH_HINT');
+});
 const rascunho = ref(null);
 const rascunhoLoading = ref(false);
 const rascunhoError = ref(false);
@@ -369,41 +380,72 @@ const metaDe = item => {
 </script>
 
 <template>
-  <div class="flex-1 w-full h-full p-4 sm:p-8 overflow-y-auto bg-n-background">
+  <PaginaIntranet
+    :titulo="tituloPagina"
+    :subtitulo="subtituloPagina"
+    largura="estreita"
+  >
+    <template #acoes>
+      <template v-if="route.params.leadId">
+        <Button
+          v-if="lead"
+          data-testid="calculos-novo-calculo"
+          sm
+          faded
+          slate
+          icon="i-lucide-calculator"
+          :label="$t('RAMON.CALCULOS.CALCULO_RAPIDO_SEM_CLIENTE')"
+          @click="router.push({ name: 'ramon_calculos' })"
+        />
+      </template>
+      <template v-else>
+        <Button
+          data-testid="calculos-historico-toggle"
+          sm
+          faded
+          :color="historicoOpen ? 'blue' : 'slate'"
+          icon="i-lucide-history"
+          :label="$t('RAMON.CALCULOS.HIST_TOGGLE')"
+          @click="toggleHistorico"
+        />
+        <Button
+          v-if="modo === 'calculadora'"
+          data-testid="calculos-modo-busca"
+          sm
+          faded
+          slate
+          icon="i-lucide-user-search"
+          :label="$t('RAMON.CALCULOS.OPEN_SEARCH')"
+          @click="modo = 'busca'"
+        />
+        <Button
+          v-else
+          data-testid="calculos-modo-calculadora"
+          sm
+          faded
+          slate
+          icon="i-lucide-calculator"
+          :label="$t('RAMON.CALCULOS.OPEN_RASCUNHO')"
+          @click="abrirCalculadora"
+        />
+      </template>
+    </template>
     <!-- Deep-link: rota com leadId -->
     <template v-if="route.params.leadId">
       <div
         v-if="loadingLead"
-        class="flex flex-col w-full max-w-4xl gap-4 mx-auto"
+        class="flex flex-col gap-4"
         data-testid="calculos-skeleton"
       >
-        <span class="w-1/3 h-8 !rounded-lg" :class="ESQUELETO" />
         <span class="h-40 !rounded-xl" :class="ESQUELETO" />
       </div>
       <AvisoFalha
         v-else-if="errorLead"
         data-testid="calculos-error"
-        class="w-full max-w-4xl mx-auto"
         :frase="$t('RAMON.CALCULOS.ERROR')"
         @tentar="fetchLead"
       />
-      <div v-else-if="lead" class="w-full max-w-4xl mx-auto">
-        <RamonPageHeader
-          :title="lead.contact_name || lead.name"
-          :subtitle="lead.thesis_name || ''"
-        >
-          <template #actions>
-            <Button
-              data-testid="calculos-novo-calculo"
-              sm
-              faded
-              slate
-              icon="i-lucide-calculator"
-              :label="$t('RAMON.CALCULOS.CALCULO_RAPIDO_SEM_CLIENTE')"
-              @click="router.push({ name: 'ramon_calculos' })"
-            />
-          </template>
-        </RamonPageHeader>
+      <div v-else-if="lead">
         <!-- CL-04 + CL-12: links (com href, abrem em nova aba) para a conversa e as telas da pessoa -->
         <nav class="-mt-2 mb-4 flex flex-wrap items-center gap-4 text-xs">
           <router-link
@@ -470,48 +512,7 @@ const metaDe = item => {
     </template>
 
     <!-- Entrada "Cálculos" do menu: calculadora direto; busca a um clique -->
-    <div v-else class="w-full max-w-4xl mx-auto">
-      <RamonPageHeader
-        :title="$t('RAMON.CALCULOS.TITLE')"
-        :subtitle="
-          modo === 'calculadora'
-            ? $t('RAMON.CALCULOS.RASCUNHO_HINT')
-            : $t('RAMON.CALCULOS.SEARCH_HINT')
-        "
-      >
-        <template #actions>
-          <Button
-            data-testid="calculos-historico-toggle"
-            sm
-            faded
-            :color="historicoOpen ? 'blue' : 'slate'"
-            icon="i-lucide-history"
-            :label="$t('RAMON.CALCULOS.HIST_TOGGLE')"
-            @click="toggleHistorico"
-          />
-          <Button
-            v-if="modo === 'calculadora'"
-            data-testid="calculos-modo-busca"
-            sm
-            faded
-            slate
-            icon="i-lucide-user-search"
-            :label="$t('RAMON.CALCULOS.OPEN_SEARCH')"
-            @click="modo = 'busca'"
-          />
-          <Button
-            v-else
-            data-testid="calculos-modo-calculadora"
-            sm
-            faded
-            slate
-            icon="i-lucide-calculator"
-            :label="$t('RAMON.CALCULOS.OPEN_RASCUNHO')"
-            @click="abrirCalculadora"
-          />
-        </template>
-      </RamonPageHeader>
-
+    <div v-else>
       <!-- Histórico: mesmo painel nos dois modos, some ao reabrir um cálculo -->
       <div
         v-if="historicoOpen"
@@ -853,5 +854,5 @@ const metaDe = item => {
       @cancel="vinculando = null"
       @vinculado="aoVincular"
     />
-  </div>
+  </PaginaIntranet>
 </template>

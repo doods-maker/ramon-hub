@@ -36,6 +36,7 @@ import RascunhosIa from './RascunhosIa.vue';
 import { aproveitamento, avaliados as contarAvaliados } from './rascunhos';
 import { fmtHora } from './execucoes';
 import { usePainelAgentes } from 'dashboard/routes/dashboard/ramon/composables/usePainelAgentes';
+import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 
 defineOptions({ name: 'CaptainVisaoGeral' });
 
@@ -156,51 +157,46 @@ const ir = (name, params = {}, query = {}) =>
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full overflow-auto bg-n-surface-1">
-    <div class="w-full max-w-5xl px-6 py-6 mx-auto">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <h1 class="text-n-slate-12" :class="TEXTO_DESTAQUE">
-            {{ t('CAPTAIN_RAMON.VISAO_GERAL.TITLE') }}
-          </h1>
-          <p class="mt-1 text-sm text-n-slate-10">
-            {{ t('CAPTAIN_RAMON.VISAO_GERAL.SUBTITLE') }}
-          </p>
-          <router-link
-            v-if="painelAgentes"
-            data-testid="vg-painel-agentes"
-            :to="accountScopedRoute('ramon_agentes')"
-            class="inline-flex items-center gap-1 mt-2 text-xs underline text-n-blue-11"
-          >
-            <span class="i-lucide-bot size-3.5" />
-            {{ t('CAPTAIN_RAMON.VISAO_GERAL.PAINEL_AGENTES') }}
-          </router-link>
-        </div>
-        <!-- IA-09: um período só para a tela toda (o do Uso e custo) -->
-        <div
-          role="group"
-          data-testid="vg-periodos"
-          :aria-label="t('INTEL.VISAO_GERAL.PERIODO')"
-          :class="SEGMENTADO"
+  <PaginaIntranet
+    :titulo="t('CAPTAIN_RAMON.VISAO_GERAL.TITLE')"
+    :subtitulo="t('CAPTAIN_RAMON.VISAO_GERAL.SUBTITLE')"
+  >
+    <template #acoes>
+      <!-- IA-09: um período só para a tela toda (o do Uso e custo) -->
+      <div
+        role="group"
+        data-testid="vg-periodos"
+        :aria-label="t('INTEL.VISAO_GERAL.PERIODO')"
+        :class="SEGMENTADO"
+      >
+        <button
+          v-for="valor in PERIODOS"
+          :key="valor"
+          type="button"
+          :data-testid="`vg-periodo-${valor}`"
+          :aria-pressed="periodo === valor"
+          class="px-3"
+          :class="[
+            SEGMENTADO_BOTAO,
+            FOCO_ANEL,
+            periodo === valor && SEGMENTADO_ATIVO,
+          ]"
+          @click="trocarPeriodo(valor)"
         >
-          <button
-            v-for="valor in PERIODOS"
-            :key="valor"
-            type="button"
-            :data-testid="`vg-periodo-${valor}`"
-            :aria-pressed="periodo === valor"
-            class="px-3"
-            :class="[
-              SEGMENTADO_BOTAO,
-              FOCO_ANEL,
-              periodo === valor && SEGMENTADO_ATIVO,
-            ]"
-            @click="trocarPeriodo(valor)"
-          >
-            {{ t(`IA_USO.PERIODO.${valor}`) }}
-          </button>
-        </div>
+          {{ t(`IA_USO.PERIODO.${valor}`) }}
+        </button>
       </div>
+    </template>
+    <div>
+      <router-link
+        v-if="painelAgentes"
+        data-testid="vg-painel-agentes"
+        :to="accountScopedRoute('ramon_agentes')"
+        class="inline-flex items-center gap-1 mb-2 text-xs underline text-n-blue-11"
+      >
+        <span class="i-lucide-bot size-3.5" />
+        {{ t('CAPTAIN_RAMON.VISAO_GERAL.PAINEL_AGENTES') }}
+      </router-link>
 
       <AvisoFalha
         v-if="error"
@@ -726,5 +722,5 @@ const ir = (name, params = {}, query = {}) =>
         <VigiaBloco class="lg:col-span-2" />
       </div>
     </div>
-  </section>
+  </PaginaIntranet>
 </template>

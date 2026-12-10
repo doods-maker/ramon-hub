@@ -26,9 +26,7 @@ const montar = async (url, { falha = false, pendente = false } = {}) => {
     '../../composables/usePonteAprovacoes'
   );
   const { default: PainelAgentes } = await import('../PainelAgentes.vue');
-  const tela = mount(PainelAgentes, {
-    global: { stubs: { RamonPageHeader: true } },
-  });
+  const tela = mount(PainelAgentes);
   await flushPromises();
   return { tela, API, ponte: usePonteAprovacoes.mock.calls[0] };
 };
@@ -43,8 +41,9 @@ describe('PainelAgentes', () => {
 
   it('celular (7.9): moldura enxuta, o painel ganha a largura da tela', async () => {
     const { tela } = await montar('https://painel.example.com/');
-    expect(tela.find('section').classes()).toEqual(
-      expect.arrayContaining(['p-2', 'sm:p-6'])
+    // a moldura é a da PaginaIntranet (7.1); no celular ela encolhe para 8
+    expect(tela.classes()).toEqual(
+      expect.arrayContaining(['max-sm:!p-2', 'sm:p-8'])
     );
   });
 

@@ -11,7 +11,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import RamonPainelTimeAPI from 'dashboard/api/ramonPainelTime';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import Variacao from '../components/Variacao.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
@@ -311,354 +311,339 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <RamonPageHeader
-        class="!mb-0"
-        :title="t('RAMON.PAINEL_TIME.TITLE')"
-        :subtitle="t('RAMON.PAINEL_TIME.SUBTITLE')"
-        compact
-      />
-
-      <div class="flex flex-wrap items-center gap-2">
-        <div
-          class="flex items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
-        >
-          <button
-            v-for="p in PAPEIS"
-            :key="p"
-            type="button"
-            :data-testid="`painel-papel-${p}`"
-            :class="segmento(papel === p)"
-            @click="trocarPapel(p)"
-          >
-            {{ t(`RAMON.PAINEL_TIME.PAPEL.${p}`) }}
-          </button>
-        </div>
-        <div
-          class="flex items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
-        >
-          <button
-            v-for="p in PERIODOS"
-            :key="p"
-            type="button"
-            :data-testid="`painel-periodo-${p}`"
-            :class="segmento(periodo === p)"
-            @click="periodo = p"
-          >
-            {{ t(`RAMON.PERIODO.${p}`) }}
-          </button>
-        </div>
-        <div
-          v-if="isAdmin && pessoas.length"
-          data-testid="painel-alvo"
-          class="flex flex-wrap items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
-        >
-          <button
-            type="button"
-            data-testid="painel-alvo-time"
-            :class="segmento(alvo === 'time')"
-            @click="alvo = 'time'"
-          >
-            {{ t('RAMON.PAINEL_TIME.TIME_TODO') }}
-          </button>
-          <button
-            v-for="pessoa in pessoas"
-            :key="pessoa.user.id"
-            type="button"
-            data-testid="painel-alvo-pessoa"
-            :class="segmento(alvo === pessoa.user.id)"
-            @click="alvo = pessoa.user.id"
-          >
-            {{ pessoa.user.name }}
-          </button>
-        </div>
-      </div>
-
+  <PaginaIntranet
+    :titulo="t('RAMON.PAINEL_TIME.TITLE')"
+    :subtitulo="t('RAMON.PAINEL_TIME.SUBTITLE')"
+  >
+    <div class="flex flex-wrap items-center gap-2">
       <div
-        v-if="loading && !dados"
-        class="h-32 animate-pulse rounded-xl bg-n-alpha-2"
-      />
-      <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
-        <p class="m-0 text-n-ruby-11">
-          {{ t('RAMON.PAINEL_TIME.LOAD_ERROR') }}
-        </p>
-        <Button
-          link
-          xs
-          :label="t('RAMON.PAINEL_TIME.RETRY')"
-          @click="carregar"
-        />
-      </div>
-      <p
-        v-else-if="vazio"
-        data-testid="painel-vazio"
-        class="m-0 text-sm text-n-slate-10"
+        class="flex items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
       >
-        {{
-          t(
-            isAdmin
-              ? 'RAMON.PAINEL_TIME.VAZIO'
-              : 'RAMON.PAINEL_TIME.VAZIO_AGENTE',
-            { papel: t(`RAMON.PAINEL_TIME.PAPEL.${papel}`) }
-          )
-        }}
+        <button
+          v-for="p in PAPEIS"
+          :key="p"
+          type="button"
+          :data-testid="`painel-papel-${p}`"
+          :class="segmento(papel === p)"
+          @click="trocarPapel(p)"
+        >
+          {{ t(`RAMON.PAINEL_TIME.PAPEL.${p}`) }}
+        </button>
+      </div>
+      <div
+        class="flex items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
+      >
+        <button
+          v-for="p in PERIODOS"
+          :key="p"
+          type="button"
+          :data-testid="`painel-periodo-${p}`"
+          :class="segmento(periodo === p)"
+          @click="periodo = p"
+        >
+          {{ t(`RAMON.PERIODO.${p}`) }}
+        </button>
+      </div>
+      <div
+        v-if="isAdmin && pessoas.length"
+        data-testid="painel-alvo"
+        class="flex flex-wrap items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
+      >
+        <button
+          type="button"
+          data-testid="painel-alvo-time"
+          :class="segmento(alvo === 'time')"
+          @click="alvo = 'time'"
+        >
+          {{ t('RAMON.PAINEL_TIME.TIME_TODO') }}
+        </button>
+        <button
+          v-for="pessoa in pessoas"
+          :key="pessoa.user.id"
+          type="button"
+          data-testid="painel-alvo-pessoa"
+          :class="segmento(alvo === pessoa.user.id)"
+          @click="alvo = pessoa.user.id"
+        >
+          {{ pessoa.user.name }}
+        </button>
+      </div>
+    </div>
+
+    <div
+      v-if="loading && !dados"
+      class="h-32 animate-pulse rounded-xl bg-n-alpha-2"
+    />
+    <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
+      <p class="m-0 text-n-ruby-11">
+        {{ t('RAMON.PAINEL_TIME.LOAD_ERROR') }}
       </p>
-      <template v-else-if="linha">
-        <section class="flex flex-col gap-2">
-          <h2 class="m-0" :class="TITULO">
-            {{ t('RAMON.PAINEL_TIME.BLOCO.META') }}
-          </h2>
-          <div data-testid="painel-meta" :class="CARTAO" class="max-w-xl !px-4">
-            <p class="m-0 text-xs text-n-slate-11">
-              {{ t(`RAMON.PAINEL_TIME.META.${papel}`) }}
-            </p>
-            <p
-              class="m-0 mt-0.5 font-mono tabular-nums text-n-slate-12"
+      <Button link xs :label="t('RAMON.PAINEL_TIME.RETRY')" @click="carregar" />
+    </div>
+    <p
+      v-else-if="vazio"
+      data-testid="painel-vazio"
+      class="m-0 text-sm text-n-slate-10"
+    >
+      {{
+        t(
+          isAdmin
+            ? 'RAMON.PAINEL_TIME.VAZIO'
+            : 'RAMON.PAINEL_TIME.VAZIO_AGENTE',
+          { papel: t(`RAMON.PAINEL_TIME.PAPEL.${papel}`) }
+        )
+      }}
+    </p>
+    <template v-else-if="linha">
+      <section class="flex flex-col gap-2">
+        <h2 class="m-0" :class="TITULO">
+          {{ t('RAMON.PAINEL_TIME.BLOCO.META') }}
+        </h2>
+        <div data-testid="painel-meta" :class="CARTAO" class="max-w-xl !px-4">
+          <p class="m-0 text-xs text-n-slate-11">
+            {{ t(`RAMON.PAINEL_TIME.META.${papel}`) }}
+          </p>
+          <p
+            class="m-0 mt-0.5 font-mono tabular-nums text-n-slate-12"
+            :class="TEXTO_DESTAQUE"
+          >
+            {{ metaMes.realizado }}
+            <span v-if="metaMes.meta" class="text-base text-n-slate-10">
+              {{ `/ ${metaMes.meta}` }}
+            </span>
+          </p>
+          <span
+            class="mt-2 block h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
+          >
+            <span
+              class="block h-full rounded-full bg-n-blue-9"
+              :style="{ width: `${metaPct}%` }"
+            />
+          </span>
+          <p class="m-0 mt-1.5 text-[11.5px] text-n-slate-10">
+            {{ metaLinha }}
+          </p>
+          <p
+            v-if="metaMes.aguardando"
+            data-testid="painel-aguardando"
+            class="m-0 text-[11.5px] text-n-slate-10"
+          >
+            {{
+              t('RAMON.PAINEL_TIME.META.AGUARDANDO', {
+                n: metaMes.aguardando,
+              })
+            }}
+          </p>
+        </div>
+      </section>
+
+      <section
+        v-for="bloco in cartoes"
+        :key="bloco.titulo"
+        class="flex flex-col gap-2"
+      >
+        <h2 class="m-0" :class="TITULO">
+          {{ t(`RAMON.PAINEL_TIME.BLOCO.${bloco.titulo}`) }}
+        </h2>
+        <div
+          class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(210px,1fr))]"
+        >
+          <component
+            :is="FILTRO_KPI[item.chave] ? 'button' : 'div'"
+            v-for="item in bloco.itens"
+            :key="item.chave"
+            :type="FILTRO_KPI[item.chave] ? 'button' : undefined"
+            :data-testid="`painel-kpi-${item.chave}`"
+            :data-status="item.status || 'sem_dado'"
+            :class="[
+              item.status ? CARTAO_STATUS : CARTAO,
+              filete(item.status),
+              FILTRO_KPI[item.chave]
+                ? `relative w-full text-left hover:border-n-strong ${FOCO_ANEL}`
+                : '',
+            ]"
+            class="!px-3"
+            @click="FILTRO_KPI[item.chave] && abrirFunil(item.chave)"
+          >
+            <span
+              v-if="FILTRO_KPI[item.chave]"
+              class="i-lucide-arrow-up-right absolute right-2.5 top-2.5 size-3.5 text-n-slate-10"
+              aria-hidden="true"
+            />
+            <span v-if="FILTRO_KPI[item.chave]" class="sr-only">
+              {{ t('RAMON.PAINEL_TIME.ABRIR_NO_FUNIL') }}
+            </span>
+            <span class="block pe-4 text-xs text-n-slate-11">
+              {{ t(`RAMON.PAINEL_TIME.KPI.${item.chave}`) }}
+              <span
+                v-if="item.periodo"
+                data-testid="painel-kpi-periodo"
+                class="text-n-slate-10"
+              >
+                {{ `· ${item.periodo}` }}
+              </span>
+            </span>
+            <span
+              data-testid="painel-kpi-valor"
+              class="mt-0.5 block font-mono tabular-nums text-n-slate-12"
               :class="TEXTO_DESTAQUE"
             >
-              {{ metaMes.realizado }}
-              <span v-if="metaMes.meta" class="text-base text-n-slate-10">
-                {{ `/ ${metaMes.meta}` }}
-              </span>
-            </p>
-            <span
-              class="mt-2 block h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
-            >
-              <span
-                class="block h-full rounded-full bg-n-blue-9"
-                :style="{ width: `${metaPct}%` }"
-              />
+              {{ item.valor }}
             </span>
-            <p class="m-0 mt-1.5 text-[11.5px] text-n-slate-10">
-              {{ metaLinha }}
-            </p>
-            <p
-              v-if="metaMes.aguardando"
-              data-testid="painel-aguardando"
-              class="m-0 text-[11.5px] text-n-slate-10"
-            >
-              {{
-                t('RAMON.PAINEL_TIME.META.AGUARDANDO', {
-                  n: metaMes.aguardando,
-                })
-              }}
-            </p>
-          </div>
-        </section>
-
-        <section
-          v-for="bloco in cartoes"
-          :key="bloco.titulo"
-          class="flex flex-col gap-2"
-        >
-          <h2 class="m-0" :class="TITULO">
-            {{ t(`RAMON.PAINEL_TIME.BLOCO.${bloco.titulo}`) }}
-          </h2>
-          <div
-            class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(210px,1fr))]"
-          >
-            <component
-              :is="FILTRO_KPI[item.chave] ? 'button' : 'div'"
-              v-for="item in bloco.itens"
-              :key="item.chave"
-              :type="FILTRO_KPI[item.chave] ? 'button' : undefined"
-              :data-testid="`painel-kpi-${item.chave}`"
-              :data-status="item.status || 'sem_dado'"
-              :class="[
-                item.status ? CARTAO_STATUS : CARTAO,
-                filete(item.status),
-                FILTRO_KPI[item.chave]
-                  ? `relative w-full text-left hover:border-n-strong ${FOCO_ANEL}`
-                  : '',
-              ]"
-              class="!px-3"
-              @click="FILTRO_KPI[item.chave] && abrirFunil(item.chave)"
-            >
-              <span
-                v-if="FILTRO_KPI[item.chave]"
-                class="i-lucide-arrow-up-right absolute right-2.5 top-2.5 size-3.5 text-n-slate-10"
-                aria-hidden="true"
-              />
-              <span v-if="FILTRO_KPI[item.chave]" class="sr-only">
-                {{ t('RAMON.PAINEL_TIME.ABRIR_NO_FUNIL') }}
-              </span>
-              <span class="block pe-4 text-xs text-n-slate-11">
-                {{ t(`RAMON.PAINEL_TIME.KPI.${item.chave}`) }}
-                <span
-                  v-if="item.periodo"
-                  data-testid="painel-kpi-periodo"
-                  class="text-n-slate-10"
-                >
-                  {{ `· ${item.periodo}` }}
-                </span>
-              </span>
-              <span
-                data-testid="painel-kpi-valor"
-                class="mt-0.5 block font-mono tabular-nums text-n-slate-12"
-                :class="TEXTO_DESTAQUE"
-              >
-                {{ item.valor }}
-              </span>
-              <Variacao
-                :atual="item.atual"
-                :anterior="item.anterior"
-                :unidade="item.meta.unidade"
-                :sentido="item.meta.sentido"
-                :periodo="dados?.anterior"
-              />
-              <span
-                class="flex flex-wrap items-center gap-1.5 text-xs text-n-slate-10"
-              >
-                <span>{{ item.alvo }}</span>
-                <span v-if="item.detalhe" class="font-mono tabular-nums">
-                  {{ `· ${item.detalhe}` }}
-                </span>
-                <span
-                  :class="[
-                    CHIP,
-                    item.status ? TOM[COR_STATUS[item.status]] : TOM.slate,
-                  ]"
-                >
-                  {{
-                    item.status
-                      ? t(`RAMON.PAINEL_TIME.STATUS.${item.status}`)
-                      : t('RAMON.PAINEL_TIME.STATUS.SEM_DADO')
-                  }}
-                </span>
-              </span>
-            </component>
-          </div>
-        </section>
-
-        <section class="flex flex-col gap-2">
-          <h2 class="m-0" :class="TITULO">
-            {{ t('RAMON.PAINEL_TIME.BLOCO.VOLUME') }}
-          </h2>
-          <div
-            data-testid="painel-volume"
-            :class="CARTAO"
-            class="max-w-xl !px-4"
-          >
-            <p class="m-0 text-xs text-n-slate-11">
-              {{ t(`RAMON.PAINEL_TIME.VOLUME.${papel}`) }}
-            </p>
-            <div
-              data-testid="painel-volume-grafico"
-              role="img"
-              :aria-label="resumoVolume"
-              class="mt-1.5 flex h-11 items-end gap-[3px]"
-            >
-              <span
-                v-for="ponto in serie"
-                :key="ponto.inicio"
-                class="block flex-1 rounded-sm"
-                :class="
-                  ponto.inicio === hojeVolume ? 'bg-n-blue-9' : 'bg-n-blue-9/35'
-                "
-                :title="`${ponto.inicio}: ${ponto.n}`"
-                :style="{ height: alturaBarra(ponto.n) }"
-              />
-            </div>
-            <p
-              v-if="serie.length"
-              data-testid="painel-volume-datas"
-              class="m-0 mt-1 flex justify-between font-mono tabular-nums text-n-slate-10"
-              :class="TEXTO_META"
-            >
-              <span>{{ diaCurto(serie[0].inicio) }}</span>
-              <span>{{ diaCurto(serie[serie.length - 1].inicio) }}</span>
-            </p>
-            <p
-              data-testid="painel-volume-total"
-              class="m-0 mt-1.5 font-mono text-[11.5px] tabular-nums text-n-slate-10"
-            >
-              {{ volumeLinha }}
-            </p>
             <Variacao
-              :atual="linha?.volume?.total ?? null"
-              :anterior="linha?.anterior?.volume_total ?? null"
+              :atual="item.atual"
+              :anterior="item.anterior"
+              :unidade="item.meta.unidade"
+              :sentido="item.meta.sentido"
               :periodo="dados?.anterior"
             />
-          </div>
-        </section>
+            <span
+              class="flex flex-wrap items-center gap-1.5 text-xs text-n-slate-10"
+            >
+              <span>{{ item.alvo }}</span>
+              <span v-if="item.detalhe" class="font-mono tabular-nums">
+                {{ `· ${item.detalhe}` }}
+              </span>
+              <span
+                :class="[
+                  CHIP,
+                  item.status ? TOM[COR_STATUS[item.status]] : TOM.slate,
+                ]"
+              >
+                {{
+                  item.status
+                    ? t(`RAMON.PAINEL_TIME.STATUS.${item.status}`)
+                    : t('RAMON.PAINEL_TIME.STATUS.SEM_DADO')
+                }}
+              </span>
+            </span>
+          </component>
+        </div>
+      </section>
 
-        <section
-          v-if="dados.time"
-          data-testid="painel-tabela"
-          class="flex flex-col gap-2"
-        >
-          <h2 class="m-0" :class="TITULO">
-            {{ t('RAMON.PAINEL_TIME.BLOCO.POR_PESSOA') }}
-          </h2>
-          <div :class="CARTAO" class="overflow-x-auto !p-0">
-            <table class="w-full text-[13px]">
-              <thead>
-                <tr>
-                  <th class="px-3 py-2 text-left" :class="TITULO">
-                    {{ t(`RAMON.PAINEL_TIME.PAPEL.${papel}`) }}
-                  </th>
-                  <th class="px-3 py-2 text-right" :class="TITULO">
-                    {{ t('RAMON.PAINEL_TIME.COLUNA.META') }}
-                  </th>
-                  <th
-                    v-for="chave in COLUNAS[papel]"
-                    :key="chave"
-                    class="px-3 py-2 text-right"
-                    :class="TITULO"
-                  >
-                    {{ t(`RAMON.PAINEL_TIME.COLUNA.${chave}`) }}
-                  </th>
-                  <th class="px-3 py-2 text-right" :class="TITULO">
-                    {{
-                      t(
-                        papel === 'sdr'
-                          ? 'RAMON.PAINEL_TIME.COLUNA.LEADS'
-                          : 'RAMON.PAINEL_TIME.COLUNA.CONTRATOS'
-                      )
-                    }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="pessoa in pessoas"
-                  :key="pessoa.user.id"
-                  data-testid="painel-linha-pessoa"
-                  class="border-t border-n-weak"
+      <section class="flex flex-col gap-2">
+        <h2 class="m-0" :class="TITULO">
+          {{ t('RAMON.PAINEL_TIME.BLOCO.VOLUME') }}
+        </h2>
+        <div data-testid="painel-volume" :class="CARTAO" class="max-w-xl !px-4">
+          <p class="m-0 text-xs text-n-slate-11">
+            {{ t(`RAMON.PAINEL_TIME.VOLUME.${papel}`) }}
+          </p>
+          <div
+            data-testid="painel-volume-grafico"
+            role="img"
+            :aria-label="resumoVolume"
+            class="mt-1.5 flex h-11 items-end gap-[3px]"
+          >
+            <span
+              v-for="ponto in serie"
+              :key="ponto.inicio"
+              class="block flex-1 rounded-sm"
+              :class="
+                ponto.inicio === hojeVolume ? 'bg-n-blue-9' : 'bg-n-blue-9/35'
+              "
+              :title="`${ponto.inicio}: ${ponto.n}`"
+              :style="{ height: alturaBarra(ponto.n) }"
+            />
+          </div>
+          <p
+            v-if="serie.length"
+            data-testid="painel-volume-datas"
+            class="m-0 mt-1 flex justify-between font-mono tabular-nums text-n-slate-10"
+            :class="TEXTO_META"
+          >
+            <span>{{ diaCurto(serie[0].inicio) }}</span>
+            <span>{{ diaCurto(serie[serie.length - 1].inicio) }}</span>
+          </p>
+          <p
+            data-testid="painel-volume-total"
+            class="m-0 mt-1.5 font-mono text-[11.5px] tabular-nums text-n-slate-10"
+          >
+            {{ volumeLinha }}
+          </p>
+          <Variacao
+            :atual="linha?.volume?.total ?? null"
+            :anterior="linha?.anterior?.volume_total ?? null"
+            :periodo="dados?.anterior"
+          />
+        </div>
+      </section>
+
+      <section
+        v-if="dados.time"
+        data-testid="painel-tabela"
+        class="flex flex-col gap-2"
+      >
+        <h2 class="m-0" :class="TITULO">
+          {{ t('RAMON.PAINEL_TIME.BLOCO.POR_PESSOA') }}
+        </h2>
+        <div :class="CARTAO" class="overflow-x-auto !p-0">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr>
+                <th class="px-3 py-2 text-left" :class="TITULO">
+                  {{ t(`RAMON.PAINEL_TIME.PAPEL.${papel}`) }}
+                </th>
+                <th class="px-3 py-2 text-right" :class="TITULO">
+                  {{ t('RAMON.PAINEL_TIME.COLUNA.META') }}
+                </th>
+                <th
+                  v-for="chave in COLUNAS[papel]"
+                  :key="chave"
+                  class="px-3 py-2 text-right"
+                  :class="TITULO"
                 >
-                  <td class="px-3 py-2 text-n-slate-12">
-                    {{ pessoa.user.name }}
-                  </td>
-                  <td
-                    class="px-3 py-2 text-right font-mono tabular-nums text-n-slate-12"
-                  >
-                    {{ pessoa.meta_mes.realizado }}
-                    {{ `/ ${pessoa.meta_mes.meta ?? '—'}` }}
-                  </td>
-                  <td
-                    v-for="chave in COLUNAS[papel]"
-                    :key="chave"
-                    class="px-3 py-2 text-right font-mono tabular-nums"
-                    :class="celula(pessoa, chave).cor"
-                  >
-                    {{ celula(pessoa, chave).texto }}
-                  </td>
-                  <td
-                    class="px-3 py-2 text-right font-mono tabular-nums text-n-slate-12"
-                  >
-                    {{ pessoa.volume.total }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+                  {{ t(`RAMON.PAINEL_TIME.COLUNA.${chave}`) }}
+                </th>
+                <th class="px-3 py-2 text-right" :class="TITULO">
+                  {{
+                    t(
+                      papel === 'sdr'
+                        ? 'RAMON.PAINEL_TIME.COLUNA.LEADS'
+                        : 'RAMON.PAINEL_TIME.COLUNA.CONTRATOS'
+                    )
+                  }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="pessoa in pessoas"
+                :key="pessoa.user.id"
+                data-testid="painel-linha-pessoa"
+                class="border-t border-n-weak"
+              >
+                <td class="px-3 py-2 text-n-slate-12">
+                  {{ pessoa.user.name }}
+                </td>
+                <td
+                  class="px-3 py-2 text-right font-mono tabular-nums text-n-slate-12"
+                >
+                  {{ pessoa.meta_mes.realizado }}
+                  {{ `/ ${pessoa.meta_mes.meta ?? '—'}` }}
+                </td>
+                <td
+                  v-for="chave in COLUNAS[papel]"
+                  :key="chave"
+                  class="px-3 py-2 text-right font-mono tabular-nums"
+                  :class="celula(pessoa, chave).cor"
+                >
+                  {{ celula(pessoa, chave).texto }}
+                </td>
+                <td
+                  class="px-3 py-2 text-right font-mono tabular-nums text-n-slate-12"
+                >
+                  {{ pessoa.volume.total }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-        <p :class="[AVISO, TOM.blue]" class="m-0">
-          {{ t('RAMON.PAINEL_TIME.NOTA') }}
-        </p>
-      </template>
-    </div>
-  </div>
+      <p :class="[AVISO, TOM.blue]" class="m-0">
+        {{ t('RAMON.PAINEL_TIME.NOTA') }}
+      </p>
+    </template>
+  </PaginaIntranet>
 </template>

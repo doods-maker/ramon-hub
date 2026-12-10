@@ -10,7 +10,7 @@ import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import RamonExtratoAPI from 'dashboard/api/ramonExtrato';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   CAMPO,
@@ -318,456 +318,451 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <RamonPageHeader
-        class="!mb-0"
-        :title="t('RAMON.EXTRATO.TITLE')"
-        :subtitle="t('RAMON.EXTRATO.SUBTITLE')"
-        compact
-      />
-      <div class="flex flex-wrap items-end gap-3">
-        <label :class="ROTULO">
-          {{ t('RAMON.EXTRATO.MES') }}
-          <input
-            v-model="mes"
-            type="month"
-            data-testid="extrato-mes"
-            :class="CAMPO"
-            class="w-44"
-          />
-        </label>
-        <Button
-          v-if="pessoas.length"
-          data-testid="extrato-csv"
-          sm
-          faded
-          slate
-          icon="i-lucide-download"
-          :label="t('RAMON.EXTRATO.EXPORTAR')"
-          @click="exportarCsv"
+  <PaginaIntranet
+    :titulo="t('RAMON.EXTRATO.TITLE')"
+    :subtitulo="t('RAMON.EXTRATO.SUBTITLE')"
+  >
+    <div class="flex flex-wrap items-end gap-3">
+      <label :class="ROTULO">
+        {{ t('RAMON.EXTRATO.MES') }}
+        <input
+          v-model="mes"
+          type="month"
+          data-testid="extrato-mes"
+          :class="CAMPO"
+          class="w-44"
         />
-        <span
-          v-if="fechadoEm"
-          data-testid="extrato-fechado"
-          class="mb-1.5"
-          :class="[CHIP, TOM.slate]"
-        >
-          <span class="i-lucide-lock size-3" />
-          {{ t('RAMON.EXTRATO.FECHADO', { data: diaCurto(diaSp(fechadoEm)) }) }}
-        </span>
-      </div>
-
-      <div
-        v-if="loading && !pessoas.length"
-        class="h-32 animate-pulse rounded-xl bg-n-alpha-2"
+      </label>
+      <Button
+        v-if="pessoas.length"
+        data-testid="extrato-csv"
+        sm
+        faded
+        slate
+        icon="i-lucide-download"
+        :label="t('RAMON.EXTRATO.EXPORTAR')"
+        @click="exportarCsv"
       />
-      <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
-        <p class="m-0 text-n-ruby-11">{{ t('RAMON.EXTRATO.LOAD_ERROR') }}</p>
-        <Button link xs :label="t('RAMON.EXTRATO.RETRY')" @click="carregar" />
-      </div>
-      <p
-        v-else-if="!pessoas.length"
-        data-testid="extrato-vazio"
-        class="m-0 text-sm text-n-slate-10"
+      <span
+        v-if="fechadoEm"
+        data-testid="extrato-fechado"
+        class="mb-1.5"
+        :class="[CHIP, TOM.slate]"
       >
-        {{ t(isAdmin ? 'RAMON.EXTRATO.VAZIO_GESTOR' : 'RAMON.EXTRATO.VAZIO') }}
-      </p>
-      <div
-        v-else
-        data-testid="extrato-lista"
-        :aria-busy="String(loading)"
-        class="grid gap-4 transition-opacity xl:grid-cols-2"
-        :class="{ 'opacity-60': loading }"
-      >
-        <section
-          v-for="p in pessoas"
-          :key="`${p.user.id}-${p.papel}`"
-          data-testid="extrato-pessoa"
-          :class="CARTAO"
-          class="flex flex-col gap-3"
-        >
-          <header class="flex flex-wrap items-center justify-between gap-2">
-            <h3
-              class="m-0 flex items-center gap-2 text-base font-semibold text-n-slate-12"
-            >
-              {{ p.user.name }}
-              <span :class="[CHIP, TOM.slate]">
-                {{ t(`RAMON.EXTRATO.PAPEL.${p.papel}`) }}
-              </span>
-            </h3>
-          </header>
+        <span class="i-lucide-lock size-3" />
+        {{ t('RAMON.EXTRATO.FECHADO', { data: diaCurto(diaSp(fechadoEm)) }) }}
+      </span>
+    </div>
 
-          <div>
-            <p
-              data-testid="extrato-total-rotulo"
-              class="m-0 text-xs text-n-slate-11"
-            >
-              {{ t('RAMON.EXTRATO.TOTAL_MES', { mes: mesNome }) }}
-            </p>
-            <p
-              data-testid="extrato-total"
-              class="m-0 font-mono tabular-nums text-n-slate-12"
-              :class="TEXTO_DESTAQUE"
-            >
-              {{ brl(p.total) }}
-            </p>
-          </div>
-
-          <div data-testid="extrato-progresso" class="flex flex-col gap-1.5">
-            <p
-              class="m-0 flex flex-wrap items-baseline justify-between gap-2 text-xs text-n-slate-11"
-            >
-              <span>
-                {{
-                  p.meta
-                    ? t('RAMON.EXTRATO.DE_META', {
-                        n: p.contagem,
-                        meta: p.meta,
-                        oque: t(`RAMON.EXTRATO.CONTAGEM.${p.papel}`),
-                      })
-                    : t('RAMON.EXTRATO.CONTAGEM_N', {
-                        n: p.contagem,
-                        oque: t(`RAMON.EXTRATO.CONTAGEM.${p.papel}`),
-                      })
-                }}
-              </span>
-              <span v-if="p.faltam_meta > 0" data-testid="extrato-faltam">
-                {{ t('RAMON.EXTRATO.FALTAM_META', { count: p.faltam_meta }) }}
-              </span>
-              <span
-                v-else-if="p.faltam_meta === 0"
-                data-testid="extrato-faltam"
-                class="text-n-teal-11"
-              >
-                {{ t('RAMON.EXTRATO.META_BATIDA') }}
-              </span>
-            </p>
-            <span
-              v-if="p.meta"
-              class="block h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
-            >
-              <span
-                data-testid="extrato-barra"
-                class="block h-full rounded-full bg-n-blue-9"
-                :style="{ width: `${pctMeta(p)}%` }"
-              />
-            </span>
-          </div>
-
-          <div class="flex flex-wrap items-end gap-3 text-sm">
-            <template v-if="podeEditar">
-              <label :class="ROTULO">
-                {{ t('RAMON.EXTRATO.PAPEL_ROTULO') }}
-                <select
-                  v-model="edicao[p.user.id].papel"
-                  data-testid="extrato-papel"
-                  :class="CAMPO"
-                  class="w-32"
-                >
-                  <option v-for="papel in PAPEIS" :key="papel" :value="papel">
-                    {{ t(`RAMON.EXTRATO.PAPEL.${papel}`) }}
-                  </option>
-                </select>
-              </label>
-              <template v-if="edicao[p.user.id].papel !== 'hibrido'">
-                <label :class="ROTULO">
-                  {{ t('RAMON.EXTRATO.META') }}
-                  <input
-                    v-model="edicao[p.user.id].meta"
-                    type="number"
-                    min="0"
-                    data-testid="extrato-meta"
-                    :class="CAMPO"
-                    class="w-24 font-mono tabular-nums"
-                  />
-                </label>
-                <label :class="ROTULO" :title="t('RAMON.EXTRATO.FATOR_AJUDA')">
-                  {{ t('RAMON.EXTRATO.FATOR') }}
-                  <input
-                    v-model="edicao[p.user.id].fator"
-                    type="number"
-                    min="0.1"
-                    max="2"
-                    step="0.1"
-                    data-testid="extrato-fator"
-                    :class="CAMPO"
-                    class="w-28 font-mono tabular-nums"
-                  />
-                </label>
-              </template>
-              <Button
-                data-testid="extrato-salvar-meta"
-                sm
-                :label="t('RAMON.EXTRATO.SALVAR')"
-                @click="salvarMeta(p)"
-              />
-            </template>
-            <span v-else class="text-n-slate-11">
-              {{ t('RAMON.EXTRATO.META') }}:
-              <span class="font-mono tabular-nums text-n-slate-12">
-                {{ p.meta ?? '—' }}
-              </span>
-              <template v-if="p.fator && p.fator !== 1">
-                · {{ t('RAMON.EXTRATO.FATOR') }}
-                <span class="font-mono tabular-nums">{{ p.fator }}</span>
-              </template>
-            </span>
-          </div>
-
-          <!-- A cenoura: quanto falta, a conta do fator, reuniões da IA, constância -->
-          <ul class="m-0 flex flex-col gap-1 p-0 text-xs text-n-slate-11">
-            <li v-if="p.fator_base?.tipo" data-testid="extrato-fator-base">
-              {{
-                t(`RAMON.EXTRATO.FATOR_BASE.${p.fator_base.tipo}`, {
-                  num: p.fator_base.numerador,
-                  den: p.fator_base.denominador,
-                  taxa: Math.round((p.fator_base.taxa || 0) * 100),
-                  fator: p.fator_base.calculado ?? p.fator,
-                })
-              }}
-            </li>
-            <li
-              v-if="p.fator_base?.realizadas_ia || p.fator_base?.faltas_ia"
-              data-testid="extrato-fator-ia"
-            >
-              {{
-                t('RAMON.EXTRATO.FATOR_BASE.da_ia', {
-                  realizadas: p.fator_base.realizadas_ia || 0,
-                  faltas: p.fator_base.faltas_ia || 0,
-                })
-              }}
-            </li>
-            <li
-              v-else-if="p.fator_base?.primeiro"
-              data-testid="extrato-fator-base"
-            >
-              {{ t('RAMON.EXTRATO.FATOR_BASE.primeiro') }}
-            </li>
-            <li v-if="p.fator_base?.manual" data-testid="extrato-fator-manual">
-              {{
-                t('RAMON.EXTRATO.FATOR_BASE.manual', {
-                  fator: p.fator,
-                  calculado: p.fator_base.calculado,
-                })
-              }}
-            </li>
-            <li
-              v-if="p.sem_valor"
-              data-testid="extrato-sem-valor"
-              class="text-n-amber-11"
-            >
-              {{ t('RAMON.EXTRATO.SEM_VALOR', { count: p.sem_valor }) }}
-            </li>
-            <li v-if="p.reunioes_ia" data-testid="extrato-reunioes-ia">
-              {{ t('RAMON.EXTRATO.REUNIOES_IA', { count: p.reunioes_ia }) }}
-            </li>
-            <li v-if="p.proxima_faixa" data-testid="extrato-proxima-faixa">
-              {{
-                t(
-                  p.proxima_faixa.gas
-                    ? 'RAMON.EXTRATO.PROXIMO_GAS'
-                    : 'RAMON.EXTRATO.PROXIMA_FAIXA',
-                  {
-                    faltam: p.proxima_faixa.faltam,
-                    valor: brl(p.proxima_faixa.valor),
-                  }
-                )
-              }}
-            </li>
-            <li v-if="p.constancia" class="flex flex-wrap items-center gap-2">
-              {{ t('RAMON.EXTRATO.CONSTANCIA', { min: p.constancia.min_mes }) }}
-              <span
-                v-for="m in p.constancia.meses"
-                :key="m.mes"
-                data-testid="extrato-constancia-mes"
-                :class="[CHIP, m.ok ? TOM.teal : TOM.amber]"
-              >
-                <span
-                  :class="m.ok ? 'i-lucide-check' : 'i-lucide-triangle-alert'"
-                  class="size-3"
-                  aria-hidden="true"
-                />
-                {{ m.mes }} · {{ m.contagem }}
-              </span>
-              <span
-                v-if="
-                  p.constancia.taxa !== null && p.constancia.taxa !== undefined
-                "
-                data-testid="extrato-constancia-taxa"
-                :class="[
-                  CHIP,
-                  p.constancia.taxa <= p.constancia.max_problemas
-                    ? TOM.teal
-                    : TOM.amber,
-                ]"
-              >
-                {{
-                  t('RAMON.EXTRATO.CONSTANCIA_TAXA', {
-                    taxa: Math.round(p.constancia.taxa * 100),
-                    max: Math.round(p.constancia.max_problemas * 100),
-                  })
-                }}
-              </span>
-            </li>
-          </ul>
-
-          <table v-if="p.unidades.length" class="w-full text-sm">
-            <thead>
-              <tr class="text-left">
-                <th class="py-1.5 pe-3" :class="TITULO">
-                  {{ t('RAMON.EXTRATO.COL.DATA') }}
-                </th>
-                <th class="py-1.5 pe-3" :class="TITULO">
-                  {{ t('RAMON.EXTRATO.COL.LEAD') }}
-                </th>
-                <th class="py-1.5 pe-3" :class="TITULO">
-                  {{ t('RAMON.EXTRATO.COL.EVENTO') }}
-                </th>
-                <th class="py-1.5 text-right" :class="TITULO">
-                  {{ t('RAMON.EXTRATO.COL.VALOR') }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="u in p.unidades"
-                :key="`${u.evento}-${u.lead_id}`"
-                data-testid="extrato-unidade"
-                class="border-t border-n-weak"
-              >
-                <td class="py-1.5 pe-3 font-mono tabular-nums text-n-slate-11">
-                  {{ dataBr(u.data) }}
-                </td>
-                <td class="max-w-48 truncate py-1.5 pe-3 text-n-slate-12">
-                  {{ u.lead_nome }}
-                </td>
-                <td class="py-1.5 pe-3 text-n-slate-11">
-                  {{ t(`RAMON.EXTRATO.EVENTO.${u.evento}`) }}
-                </td>
-                <td
-                  class="whitespace-nowrap py-1.5 text-right font-mono tabular-nums"
-                  :class="u.valor < 0 ? 'text-n-ruby-11' : 'text-n-slate-12'"
-                >
-                  {{ brl(u.valor) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p v-else class="m-0 text-sm text-n-slate-10">
-            {{ t('RAMON.EXTRATO.SEM_UNIDADES') }}
-          </p>
-
-          <!-- A conta que a pessoa confere, na ordem de leitura -->
-          <table data-testid="extrato-conta" class="w-full text-[13px]">
-            <tbody>
-              <tr
-                v-for="(linha, i) in conta(p)"
-                :key="`${linha.chave}-${i}`"
-                data-testid="extrato-conta-linha"
-                :data-chave="linha.chave"
-                :class="
-                  linha.chave === 'total'
-                    ? 'border-t border-n-strong font-semibold text-n-slate-12'
-                    : 'border-t border-dashed border-n-weak text-n-slate-11'
-                "
-              >
-                <td class="w-6 py-1.5 font-mono text-n-slate-10">
-                  {{ linha.op }}
-                </td>
-                <td class="py-1.5">{{ linha.rotulo }}</td>
-                <td
-                  class="whitespace-nowrap py-1.5 text-right font-mono tabular-nums text-n-slate-12"
-                >
-                  {{ linha.valor }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
-
+    <div
+      v-if="loading && !pessoas.length"
+      class="h-32 animate-pulse rounded-xl bg-n-alpha-2"
+    />
+    <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
+      <p class="m-0 text-n-ruby-11">{{ t('RAMON.EXTRATO.LOAD_ERROR') }}</p>
+      <Button link xs :label="t('RAMON.EXTRATO.RETRY')" @click="carregar" />
+    </div>
+    <p
+      v-else-if="!pessoas.length"
+      data-testid="extrato-vazio"
+      class="m-0 text-sm text-n-slate-10"
+    >
+      {{ t(isAdmin ? 'RAMON.EXTRATO.VAZIO_GESTOR' : 'RAMON.EXTRATO.VAZIO') }}
+    </p>
+    <div
+      v-else
+      data-testid="extrato-lista"
+      :aria-busy="String(loading)"
+      class="grid gap-4 transition-opacity xl:grid-cols-2"
+      :class="{ 'opacity-60': loading }"
+    >
       <section
-        v-if="isAdmin"
-        data-testid="extrato-programa"
+        v-for="p in pessoas"
+        :key="`${p.user.id}-${p.papel}`"
+        data-testid="extrato-pessoa"
         :class="CARTAO"
-        class="flex flex-col gap-4"
+        class="flex flex-col gap-3"
       >
-        <h3 class="m-0 text-base font-semibold text-n-slate-12">
-          {{ t('RAMON.EXTRATO.PROGRAMA.TITULO') }}
-        </h3>
-        <p class="m-0 text-xs text-n-slate-10">
-          {{ t('RAMON.EXTRATO.PROGRAMA.AJUDA') }}
-        </p>
-        <ul v-if="programas.length" class="m-0 flex flex-col gap-1 p-0">
-          <li
-            v-for="item in programas"
-            :key="item.id"
-            class="flex items-center gap-2 text-sm text-n-slate-12"
+        <header class="flex flex-wrap items-center justify-between gap-2">
+          <h3
+            class="m-0 flex items-center gap-2 text-base font-semibold text-n-slate-12"
           >
-            <span class="font-mono tabular-nums">
+            {{ p.user.name }}
+            <span :class="[CHIP, TOM.slate]">
+              {{ t(`RAMON.EXTRATO.PAPEL.${p.papel}`) }}
+            </span>
+          </h3>
+        </header>
+
+        <div>
+          <p
+            data-testid="extrato-total-rotulo"
+            class="m-0 text-xs text-n-slate-11"
+          >
+            {{ t('RAMON.EXTRATO.TOTAL_MES', { mes: mesNome }) }}
+          </p>
+          <p
+            data-testid="extrato-total"
+            class="m-0 font-mono tabular-nums text-n-slate-12"
+            :class="TEXTO_DESTAQUE"
+          >
+            {{ brl(p.total) }}
+          </p>
+        </div>
+
+        <div data-testid="extrato-progresso" class="flex flex-col gap-1.5">
+          <p
+            class="m-0 flex flex-wrap items-baseline justify-between gap-2 text-xs text-n-slate-11"
+          >
+            <span>
               {{
-                t('RAMON.EXTRATO.PROGRAMA.VIGENCIA', {
-                  inicio: dataBr(`${item.inicio}T12:00:00`),
-                  fim: dataBr(`${item.fim}T12:00:00`),
+                p.meta
+                  ? t('RAMON.EXTRATO.DE_META', {
+                      n: p.contagem,
+                      meta: p.meta,
+                      oque: t(`RAMON.EXTRATO.CONTAGEM.${p.papel}`),
+                    })
+                  : t('RAMON.EXTRATO.CONTAGEM_N', {
+                      n: p.contagem,
+                      oque: t(`RAMON.EXTRATO.CONTAGEM.${p.papel}`),
+                    })
+              }}
+            </span>
+            <span v-if="p.faltam_meta > 0" data-testid="extrato-faltam">
+              {{ t('RAMON.EXTRATO.FALTAM_META', { count: p.faltam_meta }) }}
+            </span>
+            <span
+              v-else-if="p.faltam_meta === 0"
+              data-testid="extrato-faltam"
+              class="text-n-teal-11"
+            >
+              {{ t('RAMON.EXTRATO.META_BATIDA') }}
+            </span>
+          </p>
+          <span
+            v-if="p.meta"
+            class="block h-1.5 overflow-hidden rounded-full bg-n-alpha-2"
+          >
+            <span
+              data-testid="extrato-barra"
+              class="block h-full rounded-full bg-n-blue-9"
+              :style="{ width: `${pctMeta(p)}%` }"
+            />
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-3 text-sm">
+          <template v-if="podeEditar">
+            <label :class="ROTULO">
+              {{ t('RAMON.EXTRATO.PAPEL_ROTULO') }}
+              <select
+                v-model="edicao[p.user.id].papel"
+                data-testid="extrato-papel"
+                :class="CAMPO"
+                class="w-32"
+              >
+                <option v-for="papel in PAPEIS" :key="papel" :value="papel">
+                  {{ t(`RAMON.EXTRATO.PAPEL.${papel}`) }}
+                </option>
+              </select>
+            </label>
+            <template v-if="edicao[p.user.id].papel !== 'hibrido'">
+              <label :class="ROTULO">
+                {{ t('RAMON.EXTRATO.META') }}
+                <input
+                  v-model="edicao[p.user.id].meta"
+                  type="number"
+                  min="0"
+                  data-testid="extrato-meta"
+                  :class="CAMPO"
+                  class="w-24 font-mono tabular-nums"
+                />
+              </label>
+              <label :class="ROTULO" :title="t('RAMON.EXTRATO.FATOR_AJUDA')">
+                {{ t('RAMON.EXTRATO.FATOR') }}
+                <input
+                  v-model="edicao[p.user.id].fator"
+                  type="number"
+                  min="0.1"
+                  max="2"
+                  step="0.1"
+                  data-testid="extrato-fator"
+                  :class="CAMPO"
+                  class="w-28 font-mono tabular-nums"
+                />
+              </label>
+            </template>
+            <Button
+              data-testid="extrato-salvar-meta"
+              sm
+              :label="t('RAMON.EXTRATO.SALVAR')"
+              @click="salvarMeta(p)"
+            />
+          </template>
+          <span v-else class="text-n-slate-11">
+            {{ t('RAMON.EXTRATO.META') }}:
+            <span class="font-mono tabular-nums text-n-slate-12">
+              {{ p.meta ?? '—' }}
+            </span>
+            <template v-if="p.fator && p.fator !== 1">
+              · {{ t('RAMON.EXTRATO.FATOR') }}
+              <span class="font-mono tabular-nums">{{ p.fator }}</span>
+            </template>
+          </span>
+        </div>
+
+        <!-- A cenoura: quanto falta, a conta do fator, reuniões da IA, constância -->
+        <ul class="m-0 flex flex-col gap-1 p-0 text-xs text-n-slate-11">
+          <li v-if="p.fator_base?.tipo" data-testid="extrato-fator-base">
+            {{
+              t(`RAMON.EXTRATO.FATOR_BASE.${p.fator_base.tipo}`, {
+                num: p.fator_base.numerador,
+                den: p.fator_base.denominador,
+                taxa: Math.round((p.fator_base.taxa || 0) * 100),
+                fator: p.fator_base.calculado ?? p.fator,
+              })
+            }}
+          </li>
+          <li
+            v-if="p.fator_base?.realizadas_ia || p.fator_base?.faltas_ia"
+            data-testid="extrato-fator-ia"
+          >
+            {{
+              t('RAMON.EXTRATO.FATOR_BASE.da_ia', {
+                realizadas: p.fator_base.realizadas_ia || 0,
+                faltas: p.fator_base.faltas_ia || 0,
+              })
+            }}
+          </li>
+          <li
+            v-else-if="p.fator_base?.primeiro"
+            data-testid="extrato-fator-base"
+          >
+            {{ t('RAMON.EXTRATO.FATOR_BASE.primeiro') }}
+          </li>
+          <li v-if="p.fator_base?.manual" data-testid="extrato-fator-manual">
+            {{
+              t('RAMON.EXTRATO.FATOR_BASE.manual', {
+                fator: p.fator,
+                calculado: p.fator_base.calculado,
+              })
+            }}
+          </li>
+          <li
+            v-if="p.sem_valor"
+            data-testid="extrato-sem-valor"
+            class="text-n-amber-11"
+          >
+            {{ t('RAMON.EXTRATO.SEM_VALOR', { count: p.sem_valor }) }}
+          </li>
+          <li v-if="p.reunioes_ia" data-testid="extrato-reunioes-ia">
+            {{ t('RAMON.EXTRATO.REUNIOES_IA', { count: p.reunioes_ia }) }}
+          </li>
+          <li v-if="p.proxima_faixa" data-testid="extrato-proxima-faixa">
+            {{
+              t(
+                p.proxima_faixa.gas
+                  ? 'RAMON.EXTRATO.PROXIMO_GAS'
+                  : 'RAMON.EXTRATO.PROXIMA_FAIXA',
+                {
+                  faltam: p.proxima_faixa.faltam,
+                  valor: brl(p.proxima_faixa.valor),
+                }
+              )
+            }}
+          </li>
+          <li v-if="p.constancia" class="flex flex-wrap items-center gap-2">
+            {{ t('RAMON.EXTRATO.CONSTANCIA', { min: p.constancia.min_mes }) }}
+            <span
+              v-for="m in p.constancia.meses"
+              :key="m.mes"
+              data-testid="extrato-constancia-mes"
+              :class="[CHIP, m.ok ? TOM.teal : TOM.amber]"
+            >
+              <span
+                :class="m.ok ? 'i-lucide-check' : 'i-lucide-triangle-alert'"
+                class="size-3"
+                aria-hidden="true"
+              />
+              {{ m.mes }} · {{ m.contagem }}
+            </span>
+            <span
+              v-if="
+                p.constancia.taxa !== null && p.constancia.taxa !== undefined
+              "
+              data-testid="extrato-constancia-taxa"
+              :class="[
+                CHIP,
+                p.constancia.taxa <= p.constancia.max_problemas
+                  ? TOM.teal
+                  : TOM.amber,
+              ]"
+            >
+              {{
+                t('RAMON.EXTRATO.CONSTANCIA_TAXA', {
+                  taxa: Math.round(p.constancia.taxa * 100),
+                  max: Math.round(p.constancia.max_problemas * 100),
                 })
               }}
             </span>
-            <Button
-              link
-              xs
-              :label="t('RAMON.EXTRATO.PROGRAMA.EDITAR')"
-              @click="editarPrograma(item)"
-            />
           </li>
         </ul>
-        <div class="flex flex-wrap items-end gap-4 text-sm">
-          <label :class="ROTULO">
-            {{ t('RAMON.EXTRATO.PROGRAMA.INICIO') }}
-            <input
-              v-model="programa.inicio"
-              type="date"
-              data-testid="programa-inicio"
-              :class="CAMPO"
-            />
-          </label>
-          <label :class="ROTULO">
-            {{ t('RAMON.EXTRATO.PROGRAMA.FIM') }}
-            <input
-              v-model="programa.fim"
-              type="date"
-              data-testid="programa-fim"
-              :class="CAMPO"
-            />
-          </label>
-        </div>
-        <div class="grid gap-4 text-sm sm:grid-cols-3">
-          <label
-            v-for="[campo, rotulo, testid] in CAMPOS_PROGRAMA"
-            :key="campo"
-            :class="ROTULO"
-          >
-            {{ t(`RAMON.EXTRATO.PROGRAMA.${rotulo}`) }}
-            <input
-              v-model="programa[campo]"
-              type="number"
-              min="0"
-              :data-testid="`programa-${testid}`"
-              :class="CAMPO"
-              class="font-mono tabular-nums"
-            />
-          </label>
-        </div>
-        <div>
-          <Button
-            data-testid="programa-salvar"
-            sm
-            :disabled="!programa.inicio || !programa.fim"
-            :label="t('RAMON.EXTRATO.PROGRAMA.SALVAR')"
-            @click="salvarPrograma"
-          />
-        </div>
+
+        <table v-if="p.unidades.length" class="w-full text-sm">
+          <thead>
+            <tr class="text-left">
+              <th class="py-1.5 pe-3" :class="TITULO">
+                {{ t('RAMON.EXTRATO.COL.DATA') }}
+              </th>
+              <th class="py-1.5 pe-3" :class="TITULO">
+                {{ t('RAMON.EXTRATO.COL.LEAD') }}
+              </th>
+              <th class="py-1.5 pe-3" :class="TITULO">
+                {{ t('RAMON.EXTRATO.COL.EVENTO') }}
+              </th>
+              <th class="py-1.5 text-right" :class="TITULO">
+                {{ t('RAMON.EXTRATO.COL.VALOR') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="u in p.unidades"
+              :key="`${u.evento}-${u.lead_id}`"
+              data-testid="extrato-unidade"
+              class="border-t border-n-weak"
+            >
+              <td class="py-1.5 pe-3 font-mono tabular-nums text-n-slate-11">
+                {{ dataBr(u.data) }}
+              </td>
+              <td class="max-w-48 truncate py-1.5 pe-3 text-n-slate-12">
+                {{ u.lead_nome }}
+              </td>
+              <td class="py-1.5 pe-3 text-n-slate-11">
+                {{ t(`RAMON.EXTRATO.EVENTO.${u.evento}`) }}
+              </td>
+              <td
+                class="whitespace-nowrap py-1.5 text-right font-mono tabular-nums"
+                :class="u.valor < 0 ? 'text-n-ruby-11' : 'text-n-slate-12'"
+              >
+                {{ brl(u.valor) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-else class="m-0 text-sm text-n-slate-10">
+          {{ t('RAMON.EXTRATO.SEM_UNIDADES') }}
+        </p>
+
+        <!-- A conta que a pessoa confere, na ordem de leitura -->
+        <table data-testid="extrato-conta" class="w-full text-[13px]">
+          <tbody>
+            <tr
+              v-for="(linha, i) in conta(p)"
+              :key="`${linha.chave}-${i}`"
+              data-testid="extrato-conta-linha"
+              :data-chave="linha.chave"
+              :class="
+                linha.chave === 'total'
+                  ? 'border-t border-n-strong font-semibold text-n-slate-12'
+                  : 'border-t border-dashed border-n-weak text-n-slate-11'
+              "
+            >
+              <td class="w-6 py-1.5 font-mono text-n-slate-10">
+                {{ linha.op }}
+              </td>
+              <td class="py-1.5">{{ linha.rotulo }}</td>
+              <td
+                class="whitespace-nowrap py-1.5 text-right font-mono tabular-nums text-n-slate-12"
+              >
+                {{ linha.valor }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </section>
     </div>
-  </div>
+
+    <section
+      v-if="isAdmin"
+      data-testid="extrato-programa"
+      :class="CARTAO"
+      class="flex flex-col gap-4"
+    >
+      <h3 class="m-0 text-base font-semibold text-n-slate-12">
+        {{ t('RAMON.EXTRATO.PROGRAMA.TITULO') }}
+      </h3>
+      <p class="m-0 text-xs text-n-slate-10">
+        {{ t('RAMON.EXTRATO.PROGRAMA.AJUDA') }}
+      </p>
+      <ul v-if="programas.length" class="m-0 flex flex-col gap-1 p-0">
+        <li
+          v-for="item in programas"
+          :key="item.id"
+          class="flex items-center gap-2 text-sm text-n-slate-12"
+        >
+          <span class="font-mono tabular-nums">
+            {{
+              t('RAMON.EXTRATO.PROGRAMA.VIGENCIA', {
+                inicio: dataBr(`${item.inicio}T12:00:00`),
+                fim: dataBr(`${item.fim}T12:00:00`),
+              })
+            }}
+          </span>
+          <Button
+            link
+            xs
+            :label="t('RAMON.EXTRATO.PROGRAMA.EDITAR')"
+            @click="editarPrograma(item)"
+          />
+        </li>
+      </ul>
+      <div class="flex flex-wrap items-end gap-4 text-sm">
+        <label :class="ROTULO">
+          {{ t('RAMON.EXTRATO.PROGRAMA.INICIO') }}
+          <input
+            v-model="programa.inicio"
+            type="date"
+            data-testid="programa-inicio"
+            :class="CAMPO"
+          />
+        </label>
+        <label :class="ROTULO">
+          {{ t('RAMON.EXTRATO.PROGRAMA.FIM') }}
+          <input
+            v-model="programa.fim"
+            type="date"
+            data-testid="programa-fim"
+            :class="CAMPO"
+          />
+        </label>
+      </div>
+      <div class="grid gap-4 text-sm sm:grid-cols-3">
+        <label
+          v-for="[campo, rotulo, testid] in CAMPOS_PROGRAMA"
+          :key="campo"
+          :class="ROTULO"
+        >
+          {{ t(`RAMON.EXTRATO.PROGRAMA.${rotulo}`) }}
+          <input
+            v-model="programa[campo]"
+            type="number"
+            min="0"
+            :data-testid="`programa-${testid}`"
+            :class="CAMPO"
+            class="font-mono tabular-nums"
+          />
+        </label>
+      </div>
+      <div>
+        <Button
+          data-testid="programa-salvar"
+          sm
+          :disabled="!programa.inicio || !programa.fim"
+          :label="t('RAMON.EXTRATO.PROGRAMA.SALVAR')"
+          @click="salvarPrograma"
+        />
+      </div>
+    </section>
+  </PaginaIntranet>
 </template>
