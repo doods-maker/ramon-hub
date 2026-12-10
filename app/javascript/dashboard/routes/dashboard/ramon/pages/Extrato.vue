@@ -21,6 +21,7 @@ import {
   TITULO,
   TOM,
 } from '../helpers/ui';
+import { diaCurto, diaSp } from '../helpers/dataLocal';
 
 defineOptions({ name: 'RamonExtrato' });
 
@@ -53,11 +54,6 @@ const dataBr = iso => new Date(iso).toLocaleDateString('pt-BR');
 // fechado_em — só leitura, meta não muda mais.
 const fechadoEm = computed(() => pessoas.value[0]?.fechado_em);
 const podeEditar = computed(() => isAdmin.value && !fechadoEm.value);
-const ddmm = iso =>
-  new Date(iso).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-  });
 
 // RS-33: a resposta de um mês que já saiu da tela é descartada; a recarga
 // (ex.: depois de "Salvar meta") mantém os cartões, esmaecidos.
@@ -358,7 +354,7 @@ onMounted(() => {
           :class="[CHIP, TOM.slate]"
         >
           <span class="i-lucide-lock size-3" />
-          {{ t('RAMON.EXTRATO.FECHADO', { data: ddmm(fechadoEm) }) }}
+          {{ t('RAMON.EXTRATO.FECHADO', { data: diaCurto(diaSp(fechadoEm)) }) }}
         </span>
       </div>
 

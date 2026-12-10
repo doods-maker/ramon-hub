@@ -70,6 +70,14 @@ const falhaCarga = e => {
       : 'RAMON.PETICOES.LOAD_ERROR';
 };
 
+// HJ-20: a lista (e as pastas do Drive) fica guardada entre a lista e o
+// detalhe; o que muda a lista (salvar, excluir, reler, registrar, pasta nova)
+// a marca como velha e a próxima volta busca de novo.
+let listaEmDia = false;
+const listaMudou = () => {
+  listaEmDia = false;
+};
+
 // Trocar de filtro com uma busca no ar: só a resposta do último pedido vale.
 const pedidos = useUltimoPedido();
 const carregarLista = async () => {
@@ -86,6 +94,7 @@ const carregarLista = async () => {
     tribunais.value = data.tribunais;
     tipos.value = data.tipos;
     pastas.value = prontas;
+    listaEmDia = true;
   } catch (e) {
     if (vale()) throw e;
   }
@@ -96,7 +105,7 @@ const carregar = async () => {
   loading.value = true;
   erro.value = '';
   try {
-    await carregarLista();
+    if (!listaEmDia) await carregarLista();
     peticao.value = peticaoId.value
       ? (await RamonPeticoesAPI.show(peticaoId.value)).data
       : null;
@@ -119,6 +128,10 @@ watch(
   { immediate: true }
 );
 watch(peticaoId, carregar, { immediate: true });
+const recarregar = () => {
+  listaMudou();
+  carregar();
+};
 watch(status, () => carregarLista().catch(falhaCarga));
 
 const abrir = id =>
@@ -126,6 +139,7 @@ const abrir = id =>
 const voltar = () => router.push({ name: 'ramon_protocolos' });
 
 const salvo = data => {
+  listaMudou();
   const nova = form.value === 'nova';
   form.value = null;
   if (nova) abrir(data.id);
@@ -136,6 +150,7 @@ const salvo = data => {
 const excluir = async () => {
   try {
     await RamonPeticoesAPI.delete(peticao.value.id);
+    listaMudou();
     voltar();
   } catch (e) {
     useAlert(erroPeticao(e, t));
@@ -151,6 +166,7 @@ const baixarPacote = () =>
 const pastaEscolhida = async pastaId => {
   try {
     const { data } = await RamonPeticoesAPI.pelaPasta(pastaId);
+    listaMudou();
     apontando.value = false;
     abrir(data.id);
   } catch (e) {
@@ -167,12 +183,14 @@ const pastaEscolhida = async pastaId => {
 const relerPasta = async () => {
   try {
     peticao.value = (await RamonPeticoesAPI.relerPasta(peticao.value.id)).data;
+    listaMudou();
   } catch (e) {
     useAlert(erroPeticao(e, t));
   }
 };
 
 const registrado = data => {
+  listaMudou();
   registrando.value = false;
   peticao.value = data;
 };
@@ -263,7 +281,7 @@ const segmento = ativo => [
           link
           xs
           :label="t('RAMON.PETICOES.RETRY')"
-          @click="carregar"
+          @click="recarregar"
         />
       </div>
 

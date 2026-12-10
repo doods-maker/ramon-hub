@@ -96,8 +96,8 @@ defineExpose({ validate });
         </label>
       </div>
       <Button
-        v-tooltip.top="$t('RAMON.BOTAO_ICONE.REMOVER')"
-        :aria-label="$t('RAMON.BOTAO_ICONE.REMOVER')"
+        v-tooltip.top="$t('RAMON.BOTAO_ICONE.REMOVER_PARAMETRO')"
+        :aria-label="$t('RAMON.BOTAO_ICONE.REMOVER_PARAMETRO')"
         solid
         slate
         icon="i-lucide-trash"

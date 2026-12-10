@@ -27,12 +27,11 @@ import { rotuloFormato } from '../helpers/calendario';
 import {
   TOM_FORMATO,
   VISOES,
-  ddmm,
   deslocar,
   periodoDaVisao,
   visaoInicial,
 } from '../helpers/planner';
-import { hojeBr } from '../helpers/dataLocal';
+import { diaCurto, hojeBr } from '../helpers/dataLocal';
 
 // `hojeFixo` só para a story/prints congelarem o dia.
 const props = defineProps({ hojeFixo: { type: String, default: '' } });
@@ -94,7 +93,7 @@ watch(visao, v => v === 'grid' && carregarInstagram(), { immediate: true });
 const periodo = computed(() => periodoDaVisao(visao.value, ancora.value));
 const titulo = computed(() => {
   if (visao.value === 'semana') {
-    return `${ddmm(periodo.value.de)} – ${ddmm(periodo.value.ate)}`;
+    return `${diaCurto(periodo.value.de)} – ${diaCurto(periodo.value.ate)}`;
   }
   const [a, m] = ancora.value.split('-').map(Number);
   const mes = new Date(Date.UTC(a, m - 1, 15, 12)).toLocaleDateString('pt-BR', {
@@ -226,13 +225,16 @@ onMounted(() => {
         class="flex w-full items-center justify-between gap-2 sm:ms-auto sm:w-auto sm:justify-start"
       >
         <Button
+          v-tooltip.top="
+            t(`RAMON.PLANNER.${visao === 'semana' ? 'SEMANA' : 'MES'}_ANTERIOR`)
+          "
           data-testid="mes-anterior"
           ghost
           slate
           sm
           class="max-sm:!size-11"
           icon="i-lucide-chevron-left"
-          :title="
+          :aria-label="
             t(`RAMON.PLANNER.${visao === 'semana' ? 'SEMANA' : 'MES'}_ANTERIOR`)
           "
           @click="mudar(-1)"
@@ -241,13 +243,18 @@ onMounted(() => {
           {{ titulo }}
         </h2>
         <Button
+          v-tooltip.top="
+            t(
+              `RAMON.PLANNER.${visao === 'semana' ? 'SEMANA_PROXIMA' : 'MES_PROXIMO'}`
+            )
+          "
           data-testid="mes-proximo"
           ghost
           slate
           sm
           class="max-sm:!size-11"
           icon="i-lucide-chevron-right"
-          :title="
+          :aria-label="
             t(
               `RAMON.PLANNER.${visao === 'semana' ? 'SEMANA_PROXIMA' : 'MES_PROXIMO'}`
             )

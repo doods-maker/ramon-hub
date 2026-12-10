@@ -7,19 +7,23 @@ import Hotkey from 'dashboard/components/base/Hotkey.vue';
 // commandbar) muda aqui também. Mesma grade e tecla da lista nativa.
 const { t } = useI18n();
 
+// As teclas vêm das mesmas chaves que as telas imprimem (KANBAN.TECLA, ESTEIRA.KEY).
+const T = 'RAMON.ATALHOS_HUB.';
+const E = 'RAMON.ESTEIRA.KEY.';
+const K = 'RAMON.KANBAN.TECLA.';
 const ATALHOS = [
-  { nome: 'BUSCA', teclas: ['Ctrl', 'K'] },
-  { nome: 'LISTA_BUSCAR', teclas: ['/'] },
-  { nome: 'FUNIL_NAVEGAR', teclas: ['J', 'K'] },
-  { nome: 'FUNIL_FICHA', teclas: ['E'] },
-  { nome: 'FUNIL_CONVERSA', teclas: ['C'] },
-  { nome: 'ESTEIRA_CONVERSA', teclas: ['C'] },
-  { nome: 'ESTEIRA_FEITO', teclas: ['F'] },
-  { nome: 'ESTEIRA_ADIAR', teclas: ['A'] },
-  { nome: 'ESTEIRA_PULAR', teclas: [t('RAMON.ESTEIRA.KEY.SKIP')] },
-  { nome: 'ESTEIRA_SAIR', teclas: [t('RAMON.ESTEIRA.KEY.EXIT')] },
-  { nome: 'CENTRO_FEITO', teclas: ['F'] },
-  { nome: 'CENTRO_PULAR', teclas: [t('RAMON.ESTEIRA.KEY.SKIP')] },
+  { nome: 'BUSCA', teclas: [`${T}TECLA.CTRL`, `${T}TECLA.K`] },
+  { nome: 'LISTA_BUSCAR', teclas: ['RAMON.LISTA.ATALHO_BUSCA'] },
+  { nome: 'FUNIL_NAVEGAR', teclas: [`${K}PROXIMO`, `${K}ANTERIOR`] },
+  { nome: 'FUNIL_FICHA', teclas: [`${K}FICHA`] },
+  { nome: 'FUNIL_CONVERSA', teclas: [`${K}CONVERSA`] },
+  { nome: 'ESTEIRA_CONVERSA', teclas: [`${E}OPEN`] },
+  { nome: 'ESTEIRA_FEITO', teclas: [`${E}DONE`] },
+  { nome: 'ESTEIRA_ADIAR', teclas: [`${E}SNOOZE`] },
+  { nome: 'ESTEIRA_PULAR', teclas: [`${E}SKIP`] },
+  { nome: 'ESTEIRA_SAIR', teclas: [`${E}EXIT`] },
+  { nome: 'CENTRO_FEITO', teclas: [`${E}DONE`] },
+  { nome: 'CENTRO_PULAR', teclas: [`${E}SKIP`] },
 ];
 
 const TECLA =
@@ -47,7 +51,7 @@ const TECLA =
             :key="tecla"
             :custom-class="TECLA"
           >
-            {{ tecla }}
+            {{ t(tecla) }}
           </Hotkey>
         </div>
       </div>

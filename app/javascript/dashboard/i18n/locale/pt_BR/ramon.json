@@ -288,7 +288,6 @@
         "TITULO": "Selecione uma conversa",
         "TEXTO": "Escolha uma conversa na lista para ver as mensagens e responder."
       },
-      "NAO_LIDAS_ROTULO": "{n} não lida(s)",
       "SELECIONAR_CONVERSA": "Selecionar a conversa de {nome}"
     },
     "EQUIPE": {
@@ -932,7 +931,9 @@
       },
       "TECLA": {
         "FICHA": "E",
-        "CONVERSA": "C"
+        "CONVERSA": "C",
+        "PROXIMO": "J",
+        "ANTERIOR": "K"
       }
     },
     "TASKS": {
@@ -1075,7 +1076,7 @@
       "HIST_SEM_NOME": "Sem nome",
       "HIST_APAGAR": "Apagar",
       "RASCUNHO_HINT": "Anexe o CNIS, informe a DER e calcule — sem precisar de cadastro.",
-      "NOME_PLACEHOLDER": "Nome (opcional) — fica no histórico pra reencontrar depois",
+      "NOME_PLACEHOLDER": "Fica no histórico para reencontrar depois",
       "RASCUNHO_ERROR": "Não foi possível abrir a calculadora",
       "OPEN_SEARCH": "Calcular para um cliente",
       "OPEN_RASCUNHO": "Cálculo rápido",
@@ -1114,7 +1115,8 @@
       "DO_CLIENTE_VAZIO": "Nenhum cálculo anterior deste cliente. O que você calcular abaixo fica guardado aqui.",
       "DO_CLIENTE_TODOS": "Ver todos ({count})",
       "VOLTAR_LEAD": "Voltar ao lead",
-      "CALCULO_RAPIDO_SEM_CLIENTE": "Cálculo rápido (sem cliente)"
+      "CALCULO_RAPIDO_SEM_CLIENTE": "Cálculo rápido (sem cliente)",
+      "NOME_ROTULO": "Nome do segurado (opcional)"
     },
     "TEMAS": {
       "TITLE": "Temas",
@@ -1454,7 +1456,8 @@
       "REACTIVATE_TITLE": "Reativar o acesso de {nome}?",
       "REACTIVATE_CONFIRM": "O acesso volta com uma senha nova — a anterior deixa de valer.",
       "REACTIVATE_CONFIRM_EMAIL": "O acesso volta com uma senha nova — a anterior deixa de valer e ela vai por e-mail para {email}.",
-      "MANTER_DOCUMENTO": "Manter documento"
+      "MANTER_DOCUMENTO": "Manter documento",
+      "EMAIL_EXEMPLO": "nome@exemplo.com"
     },
     "DOSSIE": {
       "OPEN": "Dossiê",
@@ -4165,19 +4168,30 @@
       "ESTEIRA_PULAR": "Esteira: pular",
       "ESTEIRA_SAIR": "Esteira: sair do Modo Foco",
       "CENTRO_FEITO": "Centro: marcar feito",
-      "CENTRO_PULAR": "Centro: pular"
+      "CENTRO_PULAR": "Centro: pular",
+      "TECLA": {
+        "CTRL": "Ctrl",
+        "K": "K"
+      }
     },
     "BOTAO_ICONE": {
-      "EDITAR": "Editar",
-      "EXCLUIR": "Excluir",
-      "MAIS": "Mais ações",
-      "FECHAR": "Fechar",
-      "RECOMECAR": "Recomeçar a conversa",
-      "ENVIAR": "Enviar",
-      "ABRIR": "Abrir",
+      "MAIS_ASSISTENTE": "Mais ações do assistente",
+      "MAIS_DOCUMENTO": "Mais ações do documento",
+      "MAIS_CAIXA": "Mais ações da caixa",
+      "MAIS_FAQ": "Mais ações da FAQ",
+      "MAIS_FERRAMENTA": "Mais ações da ferramenta",
+      "EDITAR_REGRA": "Editar regra",
+      "EXCLUIR_REGRA": "Excluir regra",
+      "EDITAR_SKILL": "Editar skill",
+      "EXCLUIR_SKILL": "Excluir skill",
+      "FECHAR_SUGESTOES": "Fechar sugestões",
+      "ABRIR_CONFIGURACAO": "Abrir configuração",
+      "REMOVER_PARAMETRO": "Remover parâmetro",
+      "RECOMECAR": "Recomeçar a conversa de teste",
+      "ENVIAR_MENSAGEM": "Enviar mensagem",
       "ANTERIOR": "Imagem anterior",
       "PROXIMA": "Próxima imagem",
-      "REMOVER": "Remover"
+      "TROCAR_ASSISTENTE": "Trocar de assistente"
     }
   },
   "CAPTAIN_RAMON": {

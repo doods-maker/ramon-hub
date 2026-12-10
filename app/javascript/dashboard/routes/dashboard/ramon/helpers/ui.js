@@ -76,8 +76,19 @@ export const AVISO = 'rounded-lg px-3 py-2 text-xs';
 
 // Linha clicável de lista (documento, opção de menu).
 // Linha que não é clicável (compromisso do Google, tarefa feita na Agenda): o desenho da LINHA, sem hover.
+// Foco por teclado (7.6, Padrões Astryx): contorno de 2 px afastado 2 px, azul 9 no claro e
+// azul 11 no escuro (--ramon-foco). É o mesmo da regra global do _ramon-brand.scss; aqui por
+// extenso para valer também em div/span com tabindex e vencer o outline-transparent do Button.
+export const FOCO_ANEL =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--ramon-foco))]';
+// O mesmo anel por dentro: peça encostada na borda de um contêiner que rola (aba da página,
+// linha da lista, segmento), onde o afastamento para fora seria cortado.
+export const FOCO_ANEL_DENTRO = `${FOCO_ANEL} focus-visible:!outline-offset-[-2px]`;
+// Celular (7.9): abaixo da largura de tablet, alvo de toque de 44 px (seção Celular das regras).
+export const TOQUE_CELULAR = 'max-md:min-h-11 max-md:min-w-11';
+
 export const LINHA_FIXA = 'w-full rounded-lg px-2 py-1.5 text-left text-sm';
-export const LINHA = `${LINHA_FIXA} hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:opacity-60`;
+export const LINHA = `${LINHA_FIXA} hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:opacity-60 ${FOCO_ANEL_DENTRO}`;
 
 // Botão xs compacto (ações rápidas do card do funil): cabe 2 por linha na
 // célula das raias (240px) como cabia antes.
@@ -166,16 +177,6 @@ export const ANEL =
 // o Tailwind só gera classe que aparece literal no código.
 export const ANEL_DENTRO =
   'focus-within:ring-[1.5px] focus-within:ring-n-brand focus-within:shadow-[0_0_0_4px_rgba(37,99,235,.18)] dark:focus-within:ring-n-blue-11 dark:focus-within:shadow-[0_0_0_4px_rgba(96,165,250,.25)]';
-// Foco por teclado (7.6, Padrões Astryx): contorno de 2 px afastado 2 px, azul 9 no claro e
-// azul 11 no escuro (--ramon-foco). É o mesmo da regra global do _ramon-brand.scss; aqui por
-// extenso para valer também em div/span com tabindex e vencer o outline-transparent do Button.
-export const FOCO_ANEL =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--ramon-foco))]';
-// O mesmo anel por dentro: peça encostada na borda de um contêiner que rola (aba da página,
-// linha da lista, segmento), onde o afastamento para fora seria cortado.
-export const FOCO_ANEL_DENTRO = `${FOCO_ANEL} focus-visible:!outline-offset-[-2px]`;
-// Celular (7.9): abaixo da largura de tablet, alvo de toque de 44 px (seção Celular das regras).
-export const TOQUE_CELULAR = 'max-md:min-h-11 max-md:min-w-11';
 
 // Link no meio do texto: cor e sublinhado (regra "Link com cor e sublinhado") + anel de foco. Depois de FOCO_ANEL.
 export const LINK = `rounded-sm text-n-blue-11 underline underline-offset-2 ${FOCO_ANEL}`;
@@ -201,7 +202,7 @@ export const ITEM_LATERAL_INATIVO = 'text-n-slate-11 hover:bg-n-hover';
 export const ITEM_LATERAL_ATIVO = 'active bg-n-alpha-2 text-n-slate-12';
 export const ICONE_LATERAL =
   'grid size-4 shrink-0 place-content-center text-n-slate-10 group-[.active]:text-n-slate-12';
-export const TITULO_GRUPO_LATERAL = `mt-4 mb-1 flex h-6 w-full min-w-0 items-center gap-1 rounded-md px-2 text-xs font-medium leading-4 text-n-slate-10 ${FOCO_ANEL}`;
+export const TITULO_GRUPO_LATERAL = `mt-4 mb-1 flex h-6 w-full min-w-0 items-center gap-1 rounded-md px-2 text-xs font-medium leading-4 text-n-slate-10 ${FOCO_ANEL_DENTRO}`;
 // Chevron do título recolhível (gira -rotate-90 quando recolhido).
 export const CHEVRON_GRUPO =
   'i-lucide-chevron-down size-3 shrink-0 transition-transform duration-100';
@@ -237,7 +238,7 @@ export const CHIP_NEUTRO = `${CHIP_20} bg-n-sunken text-n-slate-11`;
 // Etiqueta com a cor do banco (--stage em style) + bolinha .ramon-stage-dot: o .tag do mockup (painel do lead).
 export const CHIP_TAG = `ramon-stage-pill ${CHIP_20}`;
 // Item de menu ⋯ (nó do quadro e lista de fluxos); ITEM_PERIGO = o "Excluir".
-const ITEM_BASE = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} hover:bg-n-hover ${FOCO_ANEL}`;
+const ITEM_BASE = `flex h-8 w-full items-center rounded-lg px-2 text-left ${TEXTO_UI} hover:bg-n-hover ${FOCO_ANEL_DENTRO}`;
 export const ITEM_MENU = `${ITEM_BASE} text-n-slate-12`;
 export const ITEM_PERIGO = `${ITEM_BASE} text-[rgb(var(--ramon-perigo-texto))]`;
 // Botão só de ícone de 28 numa linha de tabela (subir, descer, renomear, ⋯); quem usa põe aria-label e title.
@@ -266,7 +267,7 @@ export const LINHA_DADO = `${LINHA_DADO_BASE} h-8 items-center`;
 // Linha "alta" (Etiquetas): cresce com o valor, que quebra.
 export const LINHA_DADO_ALTA = `${LINHA_DADO_BASE} h-auto min-h-8 items-start py-1.5`;
 // Título recolhível de seção do painel do lead (ATENDIMENTO, CASO).
-export const SECAO_TITULO = `${SOBRESCRITO} mt-6 flex h-7 w-full items-center gap-1 rounded-md px-3 text-n-slate-10 hover:text-n-slate-11 ${FOCO_ANEL}`;
+export const SECAO_TITULO = `${SOBRESCRITO} mt-6 flex h-7 w-full items-center gap-1 rounded-md px-3 text-n-slate-10 hover:text-n-slate-11 ${FOCO_ANEL_DENTRO}`;
 export const ICONE_DADO = 'size-4 text-n-slate-10';
 export const ROTULO_DADO = 'truncate text-n-slate-11';
 const VALOR_BASE = 'flex min-w-0 items-center gap-1.5 overflow-hidden';
@@ -282,7 +283,7 @@ export const CONTROLE_NU =
 // Cabeçalho do painel do lead: botão secundário de 28 (.btn-sec do mockup) e
 // controle de 40 de ETAPA/VALOR (D4). Sobrescrito do controle = TITULO + mb-1.5.
 export const BOTAO_SEC_28 = `inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-solid border-n-weak bg-n-surface-1 px-2.5 text-xs font-medium text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-black2 disabled:opacity-50 ${FOCO_ANEL}`;
-export const CONTROLE_40 = `flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-solid border-n-weak bg-n-alpha-black2 px-2.5 text-left text-[13px] font-medium text-n-slate-12 hover:border-n-strong ${FOCO_ANEL}`;
+export const CONTROLE_40 = `flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-solid border-n-weak bg-n-alpha-black2 px-2.5 text-left text-[13px] font-medium text-n-slate-12 hover:border-n-strong ${FOCO_ANEL_DENTRO}`;
 
 // Avatar da IA: forma e cor do quadrado; tamanho e robô (i-lucide-bot) por
 // quem usa. Usado por AvatarIniciais tipo="ia", sino/notificações e Assistente.
@@ -338,7 +339,7 @@ export const ABERTO_DIVIDIDO = 'border-n-strong';
 export const ABERTO_SEGMENTO = 'bg-n-hover';
 
 export const MENU_FLUTUANTE = `z-50 rounded-xl bg-n-solid-2 p-1 ${SOMBRA_POP}`;
-const ITEM_POP_BASE = `flex w-full gap-2 rounded-md px-2 text-left ${TEXTO_UI} text-n-slate-12 hover:bg-n-hover ${FOCO_ANEL}`;
+const ITEM_POP_BASE = `flex w-full gap-2 rounded-md px-2 text-left ${TEXTO_UI} text-n-slate-12 hover:bg-n-hover ${FOCO_ANEL_DENTRO}`;
 export const ITEM_POP = `${ITEM_POP_BASE} h-8 items-center`;
 export const ITEM_POP_ALTO = `${ITEM_POP_BASE} min-h-11 items-start py-1.5`;
 // Linha alta do menu da IA sem as 3 opções (Assumir, Devolver, Perfil): centrada.
@@ -347,7 +348,7 @@ export const DIVISOR_MENU = '-mx-1 my-1 h-px bg-n-weak';
 export const TITULO_MENU = `px-2 pb-1 pt-2 ${TITULO}`;
 // Campo de busca do menu (o <input>; a lupa de 16 fica absoluta ao lado, a 11).
 // 11 e 34 vêm do mockup (base.css .busca: lupa left 11px, input padding 34px).
-export const BUSCA_MENU = `reset-base !mb-0 block h-8 w-full rounded-lg border border-n-weak bg-n-alpha-black2 pl-[34px] pr-2.5 text-n-slate-12 placeholder:text-n-slate-11 hover:border-n-strong focus:!border-n-brand ${TEXTO_UI} ${FOCO_ANEL}`;
+export const BUSCA_MENU = `reset-base !mb-0 block h-8 w-full rounded-lg border border-n-weak bg-n-alpha-black2 pl-[34px] pr-2.5 text-n-slate-12 placeholder:text-n-slate-11 hover:border-n-strong focus:!border-n-brand ${TEXTO_UI} ${FOCO_ANEL_DENTRO}`;
 // Pílula de status da conversa (.pil-st); ícone e cor vêm de aparenciaDoStatus.
 export const PILULA_STATUS = `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-n-sunken pl-2 pr-2.5 font-medium text-n-slate-11 ${TEXTO_META}`;
 

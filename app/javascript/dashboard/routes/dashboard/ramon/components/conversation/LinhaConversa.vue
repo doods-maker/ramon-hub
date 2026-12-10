@@ -100,25 +100,9 @@ const corTese = computed(() =>
 );
 
 // Seleção em lote pelo avatar (checkbox sobre o avatar, como o cartão antigo).
-// CV-17: aparece também com o foco na linha (teclado), não só com o mouse.
+// CV-17: aparece também no foco por teclado (group-has-[:focus-visible], só CSS:
+// o clique do mouse também foca, mas não é focus-visible, e a caixinha não borra).
 const sobAvatar = ref(false);
-const comFoco = ref(false);
-const linhaEl = ref(null);
-const saiuFoco = e => {
-  if (!linhaEl.value?.contains(e.relatedTarget)) comFoco.value = false;
-};
-// CV-17: o leitor de tela ouve nome, etapa (ou assunto) e não lidas.
-const rotulo = computed(() =>
-  [
-    nomeFinal.value,
-    assunto.value?.rotulo || lead.value?.stage_name,
-    naoLidas.value > 0
-      ? t('RAMON.LISTA.NAO_LIDAS_ROTULO', { n: naoLidas.value })
-      : null,
-  ]
-    .filter(Boolean)
-    .join(', ')
-);
 const selecionada = computed({
   get: () => props.marcada,
   set: marcar => {
@@ -130,27 +114,16 @@ const selecionada = computed({
 
 <template>
   <div
-    ref="linhaEl"
     data-testid="linha-conversa"
-    tabindex="0"
-    role="button"
-    :aria-label="rotulo"
-    class="conversation relative grid h-[88px] cursor-pointer grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3 border-b border-n-weak px-3"
-    :class="[
-      FOCO_ANEL_DENTRO,
-      {
-        'active bg-n-selected': ativa,
-        selected: marcada,
-        'bg-n-slate-2': marcada && !ativa,
-        'hover:bg-n-hover': !ativa && !marcada,
-      },
-    ]"
+    class="conversation group relative grid h-[88px] cursor-pointer grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3 border-b border-n-weak px-3"
+    :class="{
+      'active bg-n-selected': ativa,
+      selected: marcada,
+      'bg-n-slate-2': marcada && !ativa,
+      'hover:bg-n-hover': !ativa && !marcada,
+    }"
     @click="emit('click', $event)"
     @contextmenu="emit('contextmenu', $event)"
-    @keydown.enter.self="emit('click', $event)"
-    @keydown.space.self.prevent="emit('click', $event)"
-    @focusin="comFoco = true"
-    @focusout="saiuFoco"
   >
     <div
       data-testid="linha-avatar"
@@ -160,10 +133,14 @@ const selecionada = computed({
     >
       <AvatarIniciais :nome="nomeFinal" :tamanho="40" tipo="pessoa" />
       <label
-        v-if="sobAvatar || comFoco || marcada"
-        class="absolute inset-0 z-10 flex cursor-pointer items-center justify-center rounded-full backdrop-blur-[2px]"
+        data-testid="linha-caixinha"
+        class="absolute inset-0 z-10 cursor-pointer items-center justify-center rounded-full backdrop-blur-[2px]"
+        :class="
+          sobAvatar || marcada
+            ? 'flex'
+            : 'hidden group-has-[:focus-visible]:flex'
+        "
         @click.stop
-        @keydown.enter.stop
       >
         <Checkbox v-model="selecionada" />
         <span class="sr-only">
@@ -177,7 +154,16 @@ const selecionada = computed({
       />
     </div>
 
-    <div class="flex min-w-0 flex-col gap-0.5">
+    <!-- CV-17: a linha não tem papel (tem a caixinha dentro); o botão é o conteúdo, lido como está -->
+    <div
+      data-testid="linha-abrir"
+      role="button"
+      tabindex="0"
+      class="flex min-w-0 flex-col gap-0.5 rounded-md"
+      :class="FOCO_ANEL_DENTRO"
+      @keydown.enter.self="emit('click', $event)"
+      @keydown.space.self.prevent="emit('click', $event)"
+    >
       <div class="flex min-w-0 items-center gap-2">
         <span
           data-testid="linha-nome"

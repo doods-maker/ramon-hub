@@ -80,8 +80,8 @@ const saveEdit = () => {
     </span>
     <div class="flex items-center gap-2">
       <Button
-        v-tooltip.top="$t('RAMON.BOTAO_ICONE.EDITAR')"
-        :aria-label="$t('RAMON.BOTAO_ICONE.EDITAR')"
+        v-tooltip.top="$t('RAMON.BOTAO_ICONE.EDITAR_REGRA')"
+        :aria-label="$t('RAMON.BOTAO_ICONE.EDITAR_REGRA')"
         icon="i-lucide-pen"
         slate
         xs
@@ -90,8 +90,8 @@ const saveEdit = () => {
       />
       <span class="w-px h-4 bg-n-weak" />
       <Button
-        v-tooltip.top="$t('RAMON.BOTAO_ICONE.EXCLUIR')"
-        :aria-label="$t('RAMON.BOTAO_ICONE.EXCLUIR')"
+        v-tooltip.top="$t('RAMON.BOTAO_ICONE.EXCLUIR_REGRA')"
+        :aria-label="$t('RAMON.BOTAO_ICONE.EXCLUIR_REGRA')"
         icon="i-lucide-trash"
         slate
         xs

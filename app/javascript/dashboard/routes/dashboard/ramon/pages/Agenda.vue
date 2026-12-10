@@ -467,11 +467,12 @@ watch(
       <RamonPageHeader :title="t('RAMON.AGENDA.TITLE')" :subtitle="rangeLabel">
         <template #actions>
           <Button
+            v-tooltip.top="t('RAMON.AGENDA.PREV')"
             sm
             faded
             slate
             icon="i-lucide-chevron-left"
-            :title="t('RAMON.AGENDA.PREV')"
+            :aria-label="t('RAMON.AGENDA.PREV')"
             @click="shift(-1)"
           />
           <Button
@@ -482,11 +483,12 @@ watch(
             @click="goToday"
           />
           <Button
+            v-tooltip.top="t('RAMON.AGENDA.NEXT')"
             sm
             faded
             slate
             icon="i-lucide-chevron-right"
-            :title="t('RAMON.AGENDA.NEXT')"
+            :aria-label="t('RAMON.AGENDA.NEXT')"
             @click="shift(1)"
           />
           <ConexaoGoogle compacto />

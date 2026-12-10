@@ -159,8 +159,8 @@ defineExpose({ escrever, anexar });
         @keydown.enter.exact="handleEnterKey"
       />
       <NextButton
-        v-tooltip.top="$t('RAMON.BOTAO_ICONE.ENVIAR')"
-        :aria-label="$t('RAMON.BOTAO_ICONE.ENVIAR')"
+        v-tooltip.top="$t('RAMON.BOTAO_ICONE.ENVIAR_MENSAGEM')"
+        :aria-label="$t('RAMON.BOTAO_ICONE.ENVIAR_MENSAGEM')"
         ghost
         sm
         :disabled="!newMessage.trim()"

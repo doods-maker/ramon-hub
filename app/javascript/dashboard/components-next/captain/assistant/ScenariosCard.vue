@@ -243,8 +243,8 @@ const renderInstruction = instruction => () =>
           />
           <span v-if="podeLigar" class="w-px h-4 bg-n-weak" />
           <Button
-            v-tooltip.top="$t('RAMON.BOTAO_ICONE.EDITAR')"
-            :aria-label="$t('RAMON.BOTAO_ICONE.EDITAR')"
+            v-tooltip.top="$t('RAMON.BOTAO_ICONE.EDITAR_SKILL')"
+            :aria-label="$t('RAMON.BOTAO_ICONE.EDITAR_SKILL')"
             icon="i-lucide-pen"
             slate
             xs
@@ -253,8 +253,8 @@ const renderInstruction = instruction => () =>
           />
           <span class="w-px h-4 bg-n-weak" />
           <Button
-            v-tooltip.top="$t('RAMON.BOTAO_ICONE.EXCLUIR')"
-            :aria-label="$t('RAMON.BOTAO_ICONE.EXCLUIR')"
+            v-tooltip.top="$t('RAMON.BOTAO_ICONE.EXCLUIR_SKILL')"
+            :aria-label="$t('RAMON.BOTAO_ICONE.EXCLUIR_SKILL')"
             icon="i-lucide-trash"
             slate
             xs

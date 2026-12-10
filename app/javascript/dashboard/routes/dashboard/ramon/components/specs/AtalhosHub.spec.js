@@ -19,31 +19,23 @@ describe('AtalhosHub.vue', () => {
     );
   });
 
-  it('lista as teclas que as telas do hub escutam de verdade', () => {
-    expect(linhas()).toEqual(
-      expect.arrayContaining([
-        { nome: 'RAMON.ATALHOS_HUB.BUSCA', teclas: ['Ctrl', 'K'] },
-        { nome: 'RAMON.ATALHOS_HUB.FUNIL_NAVEGAR', teclas: ['J', 'K'] },
-        { nome: 'RAMON.ATALHOS_HUB.FUNIL_FICHA', teclas: ['E'] },
-        { nome: 'RAMON.ATALHOS_HUB.FUNIL_CONVERSA', teclas: ['C'] },
-        { nome: 'RAMON.ATALHOS_HUB.ESTEIRA_CONVERSA', teclas: ['C'] },
-        { nome: 'RAMON.ATALHOS_HUB.ESTEIRA_FEITO', teclas: ['F'] },
-        { nome: 'RAMON.ATALHOS_HUB.ESTEIRA_ADIAR', teclas: ['A'] },
-        {
-          nome: 'RAMON.ATALHOS_HUB.ESTEIRA_PULAR',
-          teclas: ['RAMON.ESTEIRA.KEY.SKIP'],
-        },
-        {
-          nome: 'RAMON.ATALHOS_HUB.ESTEIRA_SAIR',
-          teclas: ['RAMON.ESTEIRA.KEY.EXIT'],
-        },
-        { nome: 'RAMON.ATALHOS_HUB.CENTRO_FEITO', teclas: ['F'] },
-        {
-          nome: 'RAMON.ATALHOS_HUB.CENTRO_PULAR',
-          teclas: ['RAMON.ESTEIRA.KEY.SKIP'],
-        },
-        { nome: 'RAMON.ATALHOS_HUB.LISTA_BUSCAR', teclas: ['/'] },
-      ])
-    );
+  it('lista as teclas que as telas do hub escutam, lidas das chaves de tecla das telas', () => {
+    const T = 'RAMON.ATALHOS_HUB.';
+    const E = 'RAMON.ESTEIRA.KEY.';
+    const K = 'RAMON.KANBAN.TECLA.';
+    expect(linhas()).toEqual([
+      { nome: `${T}BUSCA`, teclas: [`${T}TECLA.CTRL`, `${T}TECLA.K`] },
+      { nome: `${T}LISTA_BUSCAR`, teclas: ['RAMON.LISTA.ATALHO_BUSCA'] },
+      { nome: `${T}FUNIL_NAVEGAR`, teclas: [`${K}PROXIMO`, `${K}ANTERIOR`] },
+      { nome: `${T}FUNIL_FICHA`, teclas: [`${K}FICHA`] },
+      { nome: `${T}FUNIL_CONVERSA`, teclas: [`${K}CONVERSA`] },
+      { nome: `${T}ESTEIRA_CONVERSA`, teclas: [`${E}OPEN`] },
+      { nome: `${T}ESTEIRA_FEITO`, teclas: [`${E}DONE`] },
+      { nome: `${T}ESTEIRA_ADIAR`, teclas: [`${E}SNOOZE`] },
+      { nome: `${T}ESTEIRA_PULAR`, teclas: [`${E}SKIP`] },
+      { nome: `${T}ESTEIRA_SAIR`, teclas: [`${E}EXIT`] },
+      { nome: `${T}CENTRO_FEITO`, teclas: [`${E}DONE`] },
+      { nome: `${T}CENTRO_PULAR`, teclas: [`${E}SKIP`] },
+    ]);
   });
 });

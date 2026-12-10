@@ -206,6 +206,7 @@ const perguntar = async item => {
         data-testid="qualificacao-criterio"
       >
         <Button
+          v-tooltip.top="$t('RAMON.QUALIFICACAO.CYCLE_HINT')"
           data-testid="qualificacao-toggle"
           xs
           faded
@@ -213,7 +214,7 @@ const perguntar = async item => {
           :color="statusUi(item).color"
           :icon="statusUi(item).icon"
           :disabled="pendingIds.has(item.id)"
-          :title="$t('RAMON.QUALIFICACAO.CYCLE_HINT')"
+          :aria-label="$t('RAMON.QUALIFICACAO.CYCLE_HINT')"
           @click="cycle(item)"
         />
         <span

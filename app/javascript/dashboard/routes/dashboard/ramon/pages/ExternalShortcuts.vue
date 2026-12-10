@@ -129,13 +129,14 @@ const confirmRemove = () => {
             @input="urlErro = null"
           />
           <Button
+            v-tooltip.top="t('RAMON.FUNIL_CONFIG.REMOVE')"
             data-testid="shortcut-remove"
             ghost
             slate
             sm
             icon="i-lucide-trash-2"
             class="shrink-0"
-            :title="t('RAMON.FUNIL_CONFIG.REMOVE')"
+            :aria-label="t('RAMON.FUNIL_CONFIG.REMOVE')"
             @click="remove(i)"
           />
           <span

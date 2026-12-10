@@ -25,7 +25,10 @@ export function useAbrirNoFunil() {
       accountScopedRoute('inbox_conversation', { conversation_id: displayId })
     );
   const abrirConversa = conversationId => {
-    // ponytail: largura lida no clique (como o Dashboard); o id do lead é o da caixa (conta única, id == display_id)
+    // ponytail: largura lida no clique (como o Dashboard). O conversation_id do lead é a PK da conversa;
+    // a rota da caixa (e o dock do Funil) pedem o display_id. São iguais só enquanto houver uma conta
+    // (bug latente registrado no FORK-PONTOS-DE-REGISTRO, "for_conversation"); com a 2ª conta, o
+    // serializador do lead passa a mandar o display_id e quem abre conversa usa esse campo.
     if (window.innerWidth < wootConstants.SMALL_SCREEN_BREAKPOINT) {
       abrirNaCaixa(conversationId);
       return;

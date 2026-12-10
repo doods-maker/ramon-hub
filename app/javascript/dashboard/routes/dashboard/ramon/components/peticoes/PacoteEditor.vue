@@ -186,21 +186,23 @@ const adicionadoDoDrive = data => {
             />
             <template v-if="!pacoteFechado">
               <Button
+                v-tooltip.top="t('RAMON.PETICOES.SUBIR')"
                 xs
                 faded
                 slate
                 icon="i-lucide-arrow-up"
                 :disabled="i === 0"
-                :title="t('RAMON.PETICOES.SUBIR')"
+                :aria-label="t('RAMON.PETICOES.SUBIR')"
                 @click="mover(i, -1)"
               />
               <Button
+                v-tooltip.top="t('RAMON.PETICOES.DESCER')"
                 xs
                 faded
                 slate
                 icon="i-lucide-arrow-down"
                 :disabled="i === peticao.arquivos.length - 1"
-                :title="t('RAMON.PETICOES.DESCER')"
+                :aria-label="t('RAMON.PETICOES.DESCER')"
                 @click="mover(i, 1)"
               />
               <Button

@@ -65,9 +65,10 @@ const color = stage => stage.color || DEFAULT_STAGE_COLOR;
       <button
         v-for="stage in segments"
         :key="stage.stage_id"
+        v-tooltip.top="`${stage.name} · ${stage.count}`"
         type="button"
         data-testid="funnel-bar-segment"
-        :title="`${stage.name} · ${stage.count}`"
+        :aria-label="`${stage.name} · ${stage.count}`"
         :style="{
           flex: `${stage.count} 1 0%`,
           backgroundColor: color(stage),

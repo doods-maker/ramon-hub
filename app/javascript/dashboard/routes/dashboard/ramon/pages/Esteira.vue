@@ -389,8 +389,9 @@ useKeyboardEvents({
         {{ t('RAMON.ESTEIRA.AT_STAKE', { value: brlCompact(valueSum) }) }}
       </span>
       <Button
+        v-tooltip.top="t('RAMON.ESTEIRA.RELOAD')"
         data-testid="esteira-reload"
-        :title="t('RAMON.ESTEIRA.RELOAD')"
+        :aria-label="t('RAMON.ESTEIRA.RELOAD')"
         icon="i-lucide-refresh-cw"
         xs
         ghost

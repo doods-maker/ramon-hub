@@ -112,7 +112,9 @@ onUnmounted(() => clearTimeout(renovacao));
       v-else
       class="flex flex-1 overflow-hidden rounded-xl border border-n-weak bg-n-solid-1"
     >
+      <!-- só o #theme muda: o navegador não recarrega o iframe; a key troca e ele monta de novo -->
       <iframe
+        :key="escuro ? 'noite' : 'dia'"
         :src="iframeSrc"
         class="border-0 w-full flex-1"
         :title="t(`${textos}.TITLE`)"

@@ -23,12 +23,13 @@ onKeyStroke('Escape', () => emit('fechar'));
           {{ t('CAPTAIN_RAMON.FLUXOS.NOVO') }}
         </h2>
         <Button
+          v-tooltip.top="t('CAPTAIN_RAMON.FLUXOS.FECHAR')"
           class="ml-auto"
           ghost
           slate
           xs
           icon="i-lucide-x"
-          :title="t('CAPTAIN_RAMON.FLUXOS.FECHAR')"
+          :aria-label="t('CAPTAIN_RAMON.FLUXOS.FECHAR')"
           @click="emit('fechar')"
         />
       </div>

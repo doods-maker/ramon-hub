@@ -88,7 +88,7 @@ const buildStore = ({
           getLeadsByStage: () => porEtapa,
           getLeads: () => estado.leads,
           getSelectedIds: () => [],
-          getDockConversationId: () => null,
+          getDockConversationId: () => estado.dockId ?? null,
           getSelectedLead: () => leadSelecionado,
           getWonRequest: () => wonRequest,
           getUIFlags: () => ({ isFetching: estado.isFetching }),
@@ -1005,6 +1005,18 @@ describe('KanbanBoard.vue', () => {
         await tecla('e');
         expect(foco(wrapper)).toBeNull();
         expect(dispatch).not.toHaveBeenCalledWith('leads/select', 930);
+      });
+
+      it('GL-16: com a conversa aberta no dock, J/K/C não agem por trás', async () => {
+        const { wrapper } = montarComEstado({ leads: tres(940), dockId: 77 });
+        await escutando();
+        await tecla('j');
+        await tecla('c');
+        expect(foco(wrapper)).toBeNull();
+        expect(dispatch).not.toHaveBeenCalledWith(
+          'leads/openDock',
+          expect.anything()
+        );
       });
     });
 

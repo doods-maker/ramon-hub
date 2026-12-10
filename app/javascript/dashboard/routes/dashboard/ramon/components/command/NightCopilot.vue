@@ -247,13 +247,18 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
           @click="applyAll"
         />
         <Button
+          v-tooltip.top="
+            expanded
+              ? t('RAMON.NIGHT_COPILOT.COLLAPSE')
+              : t('RAMON.NIGHT_COPILOT.EXPAND')
+          "
           :class="TOQUE_CELULAR"
           data-testid="night-copilot-toggle"
           sm
           ghost
           slate
           :icon="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-          :title="
+          :aria-label="
             expanded
               ? t('RAMON.NIGHT_COPILOT.COLLAPSE')
               : t('RAMON.NIGHT_COPILOT.EXPAND')

@@ -288,7 +288,6 @@
         "TITULO": "Select a conversation",
         "TEXTO": "Pick a conversation in the list to see the messages and reply."
       },
-      "NAO_LIDAS_ROTULO": "{n} unread",
       "SELECIONAR_CONVERSA": "Select the conversation with {nome}"
     },
     "EQUIPE": {
@@ -932,7 +931,9 @@
       },
       "TECLA": {
         "FICHA": "E",
-        "CONVERSA": "C"
+        "CONVERSA": "C",
+        "PROXIMO": "J",
+        "ANTERIOR": "K"
       }
     },
     "TASKS": {
@@ -1075,7 +1076,7 @@
       "HIST_SEM_NOME": "No name",
       "HIST_APAGAR": "Delete",
       "RASCUNHO_HINT": "Attach the CNIS, set the DER and calculate — no client record needed.",
-      "NOME_PLACEHOLDER": "Name (optional) — saved in the history so you can find it later",
+      "NOME_PLACEHOLDER": "Kept in the history to find it later",
       "RASCUNHO_ERROR": "Could not open the calculator",
       "OPEN_SEARCH": "Calculate for a client",
       "OPEN_RASCUNHO": "Quick calculation",
@@ -1114,7 +1115,8 @@
       "DO_CLIENTE_VAZIO": "No previous calculation for this client. What you calculate below is kept here.",
       "DO_CLIENTE_TODOS": "See all ({count})",
       "VOLTAR_LEAD": "Back to lead",
-      "CALCULO_RAPIDO_SEM_CLIENTE": "Quick calculation (no client)"
+      "CALCULO_RAPIDO_SEM_CLIENTE": "Quick calculation (no client)",
+      "NOME_ROTULO": "Insured person name (optional)"
     },
     "TEMAS": {
       "TITLE": "Topics",
@@ -1454,7 +1456,8 @@
       "REACTIVATE_TITLE": "Reactivate {nome}'s access?",
       "REACTIVATE_CONFIRM": "Access comes back with a new password — the previous one stops working.",
       "REACTIVATE_CONFIRM_EMAIL": "Access comes back with a new password — the previous one stops working and the new one goes by e-mail to {email}.",
-      "MANTER_DOCUMENTO": "Keep document"
+      "MANTER_DOCUMENTO": "Keep document",
+      "EMAIL_EXEMPLO": "name@example.com"
     },
     "DOSSIE": {
       "OPEN": "Dossier",
@@ -4165,19 +4168,30 @@
       "ESTEIRA_PULAR": "Queue: skip",
       "ESTEIRA_SAIR": "Queue: leave Focus Mode",
       "CENTRO_FEITO": "Command center: mark done",
-      "CENTRO_PULAR": "Command center: skip"
+      "CENTRO_PULAR": "Command center: skip",
+      "TECLA": {
+        "CTRL": "Ctrl",
+        "K": "K"
+      }
     },
     "BOTAO_ICONE": {
-      "EDITAR": "Edit",
-      "EXCLUIR": "Delete",
-      "MAIS": "More actions",
-      "FECHAR": "Close",
-      "RECOMECAR": "Restart the conversation",
-      "ENVIAR": "Send",
-      "ABRIR": "Open",
+      "MAIS_ASSISTENTE": "More assistant actions",
+      "MAIS_DOCUMENTO": "More document actions",
+      "MAIS_CAIXA": "More inbox actions",
+      "MAIS_FAQ": "More FAQ actions",
+      "MAIS_FERRAMENTA": "More tool actions",
+      "EDITAR_REGRA": "Edit rule",
+      "EXCLUIR_REGRA": "Delete rule",
+      "EDITAR_SKILL": "Edit skill",
+      "EXCLUIR_SKILL": "Delete skill",
+      "FECHAR_SUGESTOES": "Close suggestions",
+      "ABRIR_CONFIGURACAO": "Open setting",
+      "REMOVER_PARAMETRO": "Remove parameter",
+      "RECOMECAR": "Restart the test conversation",
+      "ENVIAR_MENSAGEM": "Send message",
       "ANTERIOR": "Previous image",
       "PROXIMA": "Next image",
-      "REMOVER": "Remove"
+      "TROCAR_ASSISTENTE": "Switch assistant"
     }
   },
   "CAPTAIN_RAMON": {

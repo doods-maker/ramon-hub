@@ -264,8 +264,9 @@ const remove = () => {
               <button
                 v-for="color in PALETTE"
                 :key="color"
+                v-tooltip.top="color"
                 data-testid="stage-color"
-                :title="color"
+                :aria-label="color"
                 class="p-0 rounded-full size-5 border border-solid border-n-weak"
                 :class="{
                   'ring-2 ring-n-blue-9 ring-offset-1 ring-offset-n-solid-2':

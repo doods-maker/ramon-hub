@@ -18,6 +18,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import {
   AVISO,
   CAMPO,
+  ROTULO,
   CARTAO,
   CHIP,
   ESQUELETO,
@@ -436,22 +437,24 @@ onMounted(async () => {
             />
           </li>
         </ul>
-        <div
-          v-if="candidato"
-          class="mt-3 flex items-center gap-2"
-          :class="SECAO"
-        >
+        <div v-if="candidato" class="mt-3 flex items-end gap-2" :class="SECAO">
           <span class="text-sm font-medium text-n-slate-12">{{
             candidato.name
           }}</span>
-          <input
-            v-model="emailConvite"
-            type="email"
-            :class="CAMPO"
+          <!-- CL-19: rótulo visível acima do campo; o exemplo fica no placeholder -->
+          <label
+            data-testid="portal-email-rotulo"
             class="flex-1"
-            :aria-label="t('RAMON.PORTAL_CLIENTES.EMAIL')"
-            :placeholder="t('RAMON.PORTAL_CLIENTES.EMAIL')"
-          />
+            :class="ROTULO"
+          >
+            {{ t('RAMON.PORTAL_CLIENTES.EMAIL') }}
+            <input
+              v-model="emailConvite"
+              type="email"
+              :class="CAMPO"
+              :placeholder="t('RAMON.PORTAL_CLIENTES.EMAIL_EXEMPLO')"
+            />
+          </label>
           <Button
             sm
             icon="i-lucide-send"

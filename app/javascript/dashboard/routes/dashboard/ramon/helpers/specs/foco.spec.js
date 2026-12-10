@@ -1,6 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { FOCO_ANEL, FOCO_ANEL_DENTRO, TOQUE_CELULAR } from '../ui';
+import {
+  BUSCA_MENU,
+  CONTROLE_40,
+  FOCO_ANEL,
+  FOCO_ANEL_DENTRO,
+  ITEM_POP,
+  LINHA,
+  ITEM_MENU,
+  SECAO_TITULO,
+  TITULO_GRUPO_LATERAL,
+  TOQUE_CELULAR,
+} from '../ui';
 
 // 7.6 (Padrões Astryx, "Teclado, foco e leitor de tela"): anel de 2 px com
 // afastamento em tudo que é clicável, no kit e nos botões nativos.
@@ -29,6 +40,20 @@ describe('anel de foco', () => {
   it('FOCO_ANEL_DENTRO: o mesmo anel, por dentro (aba, linha e segmento encostados na borda)', () => {
     expect(FOCO_ANEL_DENTRO).toContain(FOCO_ANEL);
     expect(FOCO_ANEL_DENTRO).toContain('focus-visible:!outline-offset-[-2px]');
+  });
+
+  it('peça de largura total (dentro de lista ou menu que rola) usa o anel por dentro', () => {
+    [
+      LINHA,
+      ITEM_POP,
+      ITEM_MENU,
+      SECAO_TITULO,
+      TITULO_GRUPO_LATERAL,
+      CONTROLE_40,
+      BUSCA_MENU,
+    ].forEach(peca =>
+      expect(peca).toContain('focus-visible:!outline-offset-[-2px]')
+    );
   });
 
   it('--ramon-foco existe no claro (azul 9) e no escuro (azul 11)', () => {

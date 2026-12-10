@@ -27,7 +27,7 @@ import {
   TOM,
 } from '../helpers/ui';
 import { COR_STATUS, formatarKpi, statusKpi } from '../helpers/painelTime';
-import { hojeBr } from '../helpers/dataLocal';
+import { diaCurto, hojeBr } from '../helpers/dataLocal';
 import { montarPeriodo } from '../helpers/periodoFiltro';
 
 defineOptions({ name: 'RamonPainelTime' });
@@ -288,7 +288,6 @@ const volumeLinha = computed(() => {
 
 // RS-35: o gráfico fala (resumo para o leitor de tela), hoje em destaque e as datas das pontas.
 const hojeVolume = computed(() => hojeBr());
-const diaCurto = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const resumoVolume = computed(
   () => `${t(`RAMON.PAINEL_TIME.VOLUME.${papel.value}`)}: ${volumeLinha.value}`
 );

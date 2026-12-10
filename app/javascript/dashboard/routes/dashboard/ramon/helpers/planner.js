@@ -1,6 +1,6 @@
 // Regras puras do Planner. Datas ISO (YYYY-MM-DD) via Date.UTC, sem fuso nem lib.
 import { TOM } from './ui';
-import { diaSp, hojeBr } from './dataLocal';
+import { diaCurto, diaSp, hojeBr } from './dataLocal';
 
 export const VISOES = ['mes', 'semana', 'lista', 'quadro', 'grid'];
 
@@ -47,13 +47,11 @@ export const semanas = (de, ate) => {
   return linhas;
 };
 
-export const ddmm = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-
 export const textoFila = (t, fila, rotuloFormato = f => f) => {
   if (!fila || !fila.aviso) return null;
   if (fila.sem_plano) {
     return fila.proximo
-      ? t('RAMON.PLANNER.FILA.SEM_PAUTA_ATE', { ate: ddmm(fila.proximo) })
+      ? t('RAMON.PLANNER.FILA.SEM_PAUTA_ATE', { ate: diaCurto(fila.proximo) })
       : t('RAMON.PLANNER.FILA.SEM_PLANO');
   }
   if (!fila.dias_cobertos || !fila.ate) {
@@ -61,7 +59,7 @@ export const textoFila = (t, fila, rotuloFormato = f => f) => {
   }
   const acabando = t('RAMON.PLANNER.FILA.ACABANDO', {
     n: fila.dias_cobertos,
-    ate: ddmm(fila.ate),
+    ate: diaCurto(fila.ate),
   });
   const lista = Object.entries(fila.faltam || {})
     .filter(([, n]) => n > 0)
@@ -329,6 +327,6 @@ export const prazosParaAprovar = (dias, agora = new Date()) => {
 
 // "seg 11/01" e "12h" / "12h30" (São Paulo).
 export const diaSemanaBr = iso =>
-  `${new Date(toMs(iso)).toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '')} ${ddmm(iso)}`;
+  `${new Date(toMs(iso)).toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '')} ${diaCurto(iso)}`;
 export const horaCurta = iso =>
   horaBr(iso).replace(':00', 'h').replace(':', 'h');

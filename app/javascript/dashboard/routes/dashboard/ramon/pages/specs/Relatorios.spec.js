@@ -74,11 +74,14 @@ describe('Relatorios', () => {
       embed();
       const wrapper = mountPage();
       await flushPromises();
+      const antes = wrapper.find('iframe').element;
       document.body.classList.add('dark');
       await flushPromises();
       expect(wrapper.find('iframe').attributes('src')).toContain(
         '&theme=night'
       );
+      // trocar só o #hash não recarrega o iframe: ele é montado de novo
+      expect(wrapper.find('iframe').element).not.toBe(antes);
       document.body.classList.remove('dark');
       await flushPromises();
       expect(wrapper.find('iframe').attributes('src')).not.toContain('theme');

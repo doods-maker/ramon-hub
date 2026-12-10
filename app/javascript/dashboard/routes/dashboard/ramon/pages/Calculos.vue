@@ -24,6 +24,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import {
   CAMPO,
   CAMPO_GRANDE,
+  ROTULO,
   CARTAO,
   ESQUELETO,
   LINHA,
@@ -612,15 +613,20 @@ const metaDe = item => {
           @tentar="abrirCalculadora"
         />
         <template v-else-if="rascunho">
-          <div class="px-1 mb-3">
+          <!-- CL-19: rótulo visível acima do campo -->
+          <label
+            data-testid="calculos-segurado-rotulo"
+            class="px-1 mb-3"
+            :class="ROTULO"
+          >
+            {{ $t('RAMON.CALCULOS.NOME_ROTULO') }}
             <input
               v-model="seguradoNome"
               data-testid="calculos-segurado-nome"
               :class="CAMPO_GRANDE"
-              :aria-label="$t('RAMON.CALCULOS.NOME_PLACEHOLDER')"
               :placeholder="$t('RAMON.CALCULOS.NOME_PLACEHOLDER')"
             />
-          </div>
+          </label>
           <LeadSimulador
             :key="simuladorKey"
             :lead="rascunho"

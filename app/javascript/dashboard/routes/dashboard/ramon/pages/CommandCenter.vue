@@ -13,6 +13,7 @@ import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import RamonCopilotAPI from 'dashboard/api/ramonCopilot';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import { brlCompact } from '../helpers/currency';
+import { diaCurto } from '../helpers/dataLocal';
 import {
   manterNaFrente,
   reasonLabel,
@@ -150,7 +151,6 @@ const historyDelta = computed(() => {
   };
 });
 const signed = (number, text) => (number > 0 ? `+${text}` : text);
-const dayMonth = date => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
 // ---- KPI strip ------------------------------------------------------------
 // filter = o que o clique liga no Funil (mesma regra da contagem).
@@ -446,9 +446,10 @@ useKeyboardEvents({
         />
         <Button
           v-if="painelComercial || ehRecepcao"
+          v-tooltip.top="t('RAMON.COMMAND.RELOAD')"
           :class="TOQUE_CELULAR"
           data-testid="reload"
-          :title="t('RAMON.COMMAND.RELOAD')"
+          :aria-label="t('RAMON.COMMAND.RELOAD')"
           icon="i-lucide-refresh-cw"
           sm
           ghost
@@ -814,7 +815,7 @@ useKeyboardEvents({
               data-testid="history-point"
             >
               <p class="font-mono text-[11px] text-n-slate-10">
-                {{ dayMonth(point.date) }}
+                {{ diaCurto(point.date) }}
               </p>
               <p
                 class="font-mono text-[13px] font-medium tabular-nums text-n-slate-12"

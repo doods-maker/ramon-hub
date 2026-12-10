@@ -28,8 +28,8 @@ const onClick = name => {
       </span>
       <div class="flex items-center gap-2">
         <Button
-          v-tooltip.top="$t('RAMON.BOTAO_ICONE.ABRIR')"
-          :aria-label="$t('RAMON.BOTAO_ICONE.ABRIR')"
+          v-tooltip.top="$t('RAMON.BOTAO_ICONE.ABRIR_CONFIGURACAO')"
+          :aria-label="$t('RAMON.BOTAO_ICONE.ABRIR_CONFIGURACAO')"
           icon="i-lucide-chevron-right"
           slate
           ghost
