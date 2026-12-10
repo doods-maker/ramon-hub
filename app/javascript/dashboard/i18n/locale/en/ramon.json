@@ -671,7 +671,7 @@
         "CONFIRM": "Mark as lost",
         "CANCEL": "Cancel",
         "NO_REASONS": "No lost reasons configured yet.",
-        "CONFIG_LINK": "Set up reasons in Funnel Settings"
+        "CONFIG_LINK": "Set up reasons in Settings → Lost reasons"
       },
       "WON": {
         "TITLE": "Deal won! Closed value?",
@@ -3536,7 +3536,8 @@
       "REL_TIMES": "Teams",
       "PLANNER": "Planner",
       "CONFIGURACOES_TODAS": "All settings",
-      "QUEM_VE": "Who sees what"
+      "QUEM_VE": "Who sees what",
+      "MOTIVOS_PERDA": "Lost reasons"
     },
     "RAIL": {
       "INTERNOS": "Internal",
@@ -4024,6 +4025,10 @@
           "TITULO": "Theses and fees",
           "FRASE": "Each thesis: script, questions, documents and fee."
         },
+        "MOTIVOS": {
+          "TITULO": "Lost reasons",
+          "FRASE": "Reasons offered when a lead is lost. They group the losses report."
+        },
         "REGISTRO": {
           "TITULO": "Action log",
           "FRASE": "Who changed what and when, including settings and sign-ins."
@@ -4040,6 +4045,51 @@
           "TITULO": "SLA",
           "FRASE": "First contact and next reply on time, the overruns and each inbox's minutes."
         }
+      }
+    },
+    "MOTIVOS_PERDA": {
+      "TITLE": "Lost reasons",
+      "SUBTITLE": "Offered in the \"Lost reason\" window and used to group the losses report. Renaming updates leads already lost.",
+      "NOVO": "New reason",
+      "NOVO_EXEMPLO": "E.g. Already has a lawyer",
+      "CRIAR": "Create reason",
+      "ERRO": "Could not load the reasons.",
+      "TENTAR": "Try again",
+      "ERRO_SALVAR": "Could not save. Try again.",
+      "VAZIO_TITULO": "No lost reasons yet",
+      "VAZIO_TEXTO": "Without reasons, a lost lead only gets \"Other\" and the report has nothing to group by.",
+      "COL": {
+        "MOTIVO": "Reason",
+        "LEADS": "Lost leads",
+        "ACOES": "Actions"
+      },
+      "BUSCA": "Find a reason",
+      "BUSCA_EXEMPLO": "E.g. lawyer",
+      "ARQUIVADOS": "Archived ({n})",
+      "FUNDIR": {
+        "AVISO": "1 lead from \"{origem}\" moves to \"{destino}\"; \"{origem}\" disappears. | {n} leads from \"{origem}\" move to \"{destino}\"; \"{origem}\" disappears.",
+        "BOTAO": "Merge with {destino}"
+      },
+      "ARQUIVADO_CHIP": "Archived",
+      "SISTEMA_CHIP": "System",
+      "SISTEMA_DICA": "Automations write this name, so it cannot be renamed or deleted.",
+      "SUBIR": "Move {nome} up",
+      "DESCER": "Move {nome} down",
+      "OPCOES": "Options for {nome}",
+      "ARQUIVAR": "Archive",
+      "REATIVAR": "Reactivate",
+      "ARQUIVADO": "\"{nome}\" archived",
+      "ARQUIVADO_EM_USO": "The reason is in use, so it was archived instead of deleted.",
+      "EXCLUIR": "Delete reason",
+      "EXCLUIR_TITULO": "Delete reason?",
+      "EXCLUIR_TEXTO": "\"{nome}\" is not used by any lead and will be deleted.",
+      "RENOMEAR": {
+        "BOTAO": "Rename {nome}",
+        "TITULO": "Rename reason",
+        "ROTULO": "New name",
+        "AVISO": "1 lead will show the new name. | {n} leads will show the new name.",
+        "AVISO_NENHUM": "No lead uses this reason yet.",
+        "CONFIRMAR": "Rename"
       }
     },
     "QUEM_VE": {

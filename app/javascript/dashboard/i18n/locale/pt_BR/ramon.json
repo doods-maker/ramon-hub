@@ -671,7 +671,7 @@
         "CONFIRM": "Marcar como perda",
         "CANCEL": "Cancelar",
         "NO_REASONS": "Nenhum motivo de perda cadastrado ainda.",
-        "CONFIG_LINK": "Cadastrar motivos na Config do Funil"
+        "CONFIG_LINK": "Cadastrar motivos em Configurações → Motivos de perda"
       },
       "WON": {
         "TITLE": "Negócio ganho! Valor fechado?",
@@ -3536,7 +3536,8 @@
       "REL_TIMES": "Times",
       "PLANNER": "Planner",
       "CONFIGURACOES_TODAS": "Todas as configurações",
-      "QUEM_VE": "Quem vê o quê"
+      "QUEM_VE": "Quem vê o quê",
+      "MOTIVOS_PERDA": "Motivos de perda"
     },
     "RAIL": {
       "INTERNOS": "Internos",
@@ -4024,6 +4025,10 @@
           "TITULO": "Teses e honorários",
           "FRASE": "Cada tese: roteiro, perguntas, documentos e honorário."
         },
+        "MOTIVOS": {
+          "TITULO": "Motivos de perda",
+          "FRASE": "Os motivos oferecidos ao perder um lead. Eles agrupam o relatório de perdas."
+        },
         "REGISTRO": {
           "TITULO": "Registro de ações",
           "FRASE": "Quem mudou o quê e quando, inclusive configurações e entradas no hub."
@@ -4040,6 +4045,51 @@
           "TITULO": "SLA",
           "FRASE": "1º contato e próxima resposta no prazo, os estourados e os minutos de cada caixa."
         }
+      }
+    },
+    "MOTIVOS_PERDA": {
+      "TITLE": "Motivos de perda",
+      "SUBTITLE": "Aparecem na janela \"Motivo da perda\" e agrupam o relatório de perdas. Renomear muda também os leads já perdidos.",
+      "NOVO": "Novo motivo",
+      "NOVO_EXEMPLO": "Ex.: Já tem advogado",
+      "CRIAR": "Criar motivo",
+      "ERRO": "Não deu para carregar os motivos.",
+      "TENTAR": "Tentar de novo",
+      "ERRO_SALVAR": "Não deu para salvar. Tente de novo.",
+      "VAZIO_TITULO": "Nenhum motivo de perda ainda",
+      "VAZIO_TEXTO": "Sem motivos, o lead perdido só tem \"Outro\" e o relatório não tem por onde agrupar.",
+      "COL": {
+        "MOTIVO": "Motivo",
+        "LEADS": "Leads perdidos",
+        "ACOES": "Ações"
+      },
+      "BUSCA": "Buscar motivo",
+      "BUSCA_EXEMPLO": "Ex.: advogado",
+      "ARQUIVADOS": "Arquivados ({n})",
+      "FUNDIR": {
+        "AVISO": "1 lead de \"{origem}\" passa para \"{destino}\"; \"{origem}\" some. | {n} leads de \"{origem}\" passam para \"{destino}\"; \"{origem}\" some.",
+        "BOTAO": "Fundir com {destino}"
+      },
+      "ARQUIVADO_CHIP": "Arquivado",
+      "SISTEMA_CHIP": "Do sistema",
+      "SISTEMA_DICA": "As automações gravam este nome: ele não pode ser renomeado nem excluído.",
+      "SUBIR": "Subir {nome}",
+      "DESCER": "Descer {nome}",
+      "OPCOES": "Opções de {nome}",
+      "ARQUIVAR": "Arquivar",
+      "REATIVAR": "Reativar",
+      "ARQUIVADO": "\"{nome}\" arquivado",
+      "ARQUIVADO_EM_USO": "O motivo está em uso: foi arquivado em vez de excluído.",
+      "EXCLUIR": "Excluir motivo",
+      "EXCLUIR_TITULO": "Excluir o motivo?",
+      "EXCLUIR_TEXTO": "Nenhum lead usa \"{nome}\". Ele será excluído.",
+      "RENOMEAR": {
+        "BOTAO": "Renomear {nome}",
+        "TITULO": "Renomear motivo",
+        "ROTULO": "Nome novo",
+        "AVISO": "1 lead passa a mostrar o nome novo. | {n} leads passam a mostrar o nome novo.",
+        "AVISO_NENHUM": "Nenhum lead usa este motivo ainda.",
+        "CONFIRMAR": "Renomear"
       }
     },
     "QUEM_VE": {

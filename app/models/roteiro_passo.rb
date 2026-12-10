@@ -23,7 +23,19 @@ class RoteiroPasso < ApplicationRecord
   validate :saidas_validas
 
   scope :comuns, -> { where(thesis_id: nil) }
+  scope :com_motivo_perda, ->(nome) { where('saidas @> ?', [{ motivo_perda: nome }].to_json) }
   default_scope { order(:position, :id) }
+
+  # Os motivos de perda que as saídas usam (o catálogo não exclui motivo em uso: LostReason#remover!).
+  def self.motivos_perda = pluck(:saidas).flatten.filter_map { |saida| saida['motivo_perda'].presence }.uniq
+
+  # Motivo renomeado ou fundido no catálogo (LostReason.trocar_nome!).
+  def self.trocar_motivo_perda!(antigo, novo)
+    com_motivo_perda(antigo).find_each do |passo|
+      saidas = passo.saidas.map { |saida| saida['motivo_perda'] == antigo ? saida.merge('motivo_perda' => novo) : saida }
+      passo.update_column(:saidas, saidas) # rubocop:disable Rails/SkipsModelValidations
+    end
+  end
 
   private
 

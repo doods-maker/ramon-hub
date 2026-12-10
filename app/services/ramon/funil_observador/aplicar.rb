@@ -57,7 +57,7 @@ class Ramon::FunilObservador::Aplicar
   end
 
   def perder(recusa, perdido)
-    motivo = recusa['motivo'].presence_in(account.lost_reasons.pluck(:name))
+    motivo = recusa['motivo'].presence_in(account.lost_reasons.ativos.pluck(:name))
     Ramon::FunilAutomatico.executar(@lead, peca: 'perdido_recusa', acao: 'perdido', motivo: recusa['frase'].presence || 'recusa clara',
                                            alvo: motivo || 'recusa', desfazer: desfazer_perdido(perdido)) do
       Ramon::Roteiro::Efeitos.perder(@lead, motivo)

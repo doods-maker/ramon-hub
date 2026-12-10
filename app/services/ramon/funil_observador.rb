@@ -87,7 +87,7 @@ class Ramon::FunilObservador
      "Etapa atual: #{@lead.lead_stage&.name || 'não informada'}.",
      "Tese: #{@lead.thesis&.name || 'não informada'}.",
      "Documentos pendentes: #{lista(docs_pendentes, ', ', 'nenhum')}.",
-     "Motivos de perda (use o nome exato): #{account.lost_reasons.pluck(:name).join('; ')}.",
+     "Motivos de perda (use o nome exato): #{account.lost_reasons.ativos.pluck(:name).join('; ')}.",
      "Tarefas \"Cobrar:\" abertas (id — título): #{lista(cobrancas, '; ', 'nenhuma')}.", *desfeitas].join("\n")
   end
 

@@ -561,6 +561,10 @@ Rails.application.routes.draw do
           resources :lead_priorities, only: [:create, :update, :destroy] do
             collection { post :reorder }
           end
+          resources :lost_reasons, only: [:index, :create, :update, :destroy] do
+            collection { post :reorder }
+            member { post :fundir }
+          end
 
           resources :notifications, only: [:index, :update, :destroy] do
             collection do

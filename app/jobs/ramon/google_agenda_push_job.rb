@@ -4,8 +4,8 @@
 class Ramon::GoogleAgendaPushJob < ApplicationJob
   queue_as :default
 
-  Cliente = Ramon::GoogleAgenda::Cliente
-
+  # Cliente sempre pelo nome completo: um apelido aqui guardaria a classe de antes da recarga de código e o
+  # stub do spec (Cliente.new) não pegaria.
   Convite = Ramon::Agenda::Convite
 
   retry_on Ramon::GoogleAgenda::Token::Transitorio, wait: 1.minute, attempts: 3 do |job, erro|
@@ -16,7 +16,7 @@ class Ramon::GoogleAgendaPushJob < ApplicationJob
   def perform(acao, dados)
     @dados = dados
     acao == 'cancelar' ? cancelar : empurrar(acao)
-  rescue Cliente::SemConexao
+  rescue Ramon::GoogleAgenda::Cliente::SemConexao
     rascunho_sem_meet
   rescue Ramon::GoogleAgenda::Token::Transitorio
     raise # o retry_on cuida
@@ -36,7 +36,7 @@ class Ramon::GoogleAgendaPushJob < ApplicationJob
 
   def cancelar
     conta = conta_de(User.find_by(id: @dados['agenda_user_id']))
-    Cliente.new(conta).cancelar(@dados['google_event_id']) if conta && @dados['google_event_id'].present?
+    Ramon::GoogleAgenda::Cliente.new(conta).cancelar(@dados['google_event_id']) if conta && @dados['google_event_id'].present?
   end
 
   def empurrar(acao)
@@ -44,7 +44,7 @@ class Ramon::GoogleAgendaPushJob < ApplicationJob
     conta = task && conta_de(task.agenda_user)
     return rascunho_sem_meet if conta.nil?
 
-    cliente = Cliente.new(conta)
+    cliente = Ramon::GoogleAgenda::Cliente.new(conta)
     return criar(cliente, task) if acao == 'criar' && task.google_event_id.blank? && task.completed_at.nil?
 
     atualizar(cliente, task) if acao == 'atualizar'
@@ -70,7 +70,7 @@ class Ramon::GoogleAgendaPushJob < ApplicationJob
                            convidado_email: task.lead.contact&.email.presence, hub_task_id: task.id,
                            id: "hubtask#{task.id}") # base32hex (0-9a-v, 5+): repetir a criação não duplica o evento
     gravar_evento(task, evento)
-  rescue Cliente::Erro => e
+  rescue Ramon::GoogleAgenda::Cliente::Erro => e
     raise unless e.code == 409 # já existe (tentativa anterior chegou ao Google): busca e grava
 
     gravar_evento(task, cliente.evento("hubtask#{task.id}"))

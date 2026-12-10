@@ -80,6 +80,7 @@ const montar = ({
         getters: {
           getStages: () => etapas,
           getLostReasons: () => [{ id: 1, name: 'Preço' }],
+          getLostReasonFormato: () => ({ outro: 'Outro', separador: ' — ' }),
           getEtapaDocumentos: () => true,
         },
         actions: { get: getConfig },

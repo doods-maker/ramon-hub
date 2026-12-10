@@ -112,6 +112,7 @@ describe('secoesIntranet', () => {
             [
               'ramon_configuracoes',
               'ramon_funil_config',
+              'ramon_motivos_perda',
               'ramon_registro_acoes',
               'ramon_quem_ve',
             ],

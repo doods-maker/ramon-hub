@@ -80,7 +80,7 @@ class Ramon::CockpitMetrics
 
   def losses_by_thesis
     totals = lost_leads_90d.group(:thesis_id).count
-    reasons = lost_leads_90d.group(:thesis_id, :lost_reason).count
+    reasons = lost_leads_90d.group(:thesis_id, LostReason::MOTIVO_SQL).count
     prev_totals = leads_funil.where(lost_at: 180.days.ago...90.days.ago).reorder(nil).group(:thesis_id).count
     { window_days: 90, theses: losses_theses(totals, prev_totals, reasons) }
   end

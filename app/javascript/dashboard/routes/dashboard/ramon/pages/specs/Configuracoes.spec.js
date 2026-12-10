@@ -73,6 +73,7 @@ describe('Configuracoes.vue', () => {
         'captain_como_ia_atende_index',
         'ramon_funil_config',
         'ramon_playbooks',
+        'ramon_motivos_perda',
         'ramon_registro_acoes',
         'ramon_quem_ve',
         'general_settings_index',
@@ -99,7 +100,7 @@ describe('Configuracoes.vue', () => {
   });
 
   it('cartão some se a rota não existe ou se a regra nativa não deixa abrir; grupo vazio some', () => {
-    rotas.fora = ['ramon_funil_config'];
+    rotas.fora = ['ramon_funil_config', 'ramon_motivos_perda'];
     rotas.bloqueadas = ['macros_wrapper', 'ramon_playbooks'];
     const wrapper = montar();
     const nomes = destinos(wrapper).map(d => d['data-to']);

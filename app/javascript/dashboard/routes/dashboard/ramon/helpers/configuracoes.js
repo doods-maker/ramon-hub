@@ -55,11 +55,11 @@ export const GRUPOS_CONFIGURACAO = [
     ],
   },
   {
-    // Motivos de perda não têm tela própria (vêm das saídas do roteiro da tese).
     chave: 'FUNIL',
     cartoes: [
       cartao('ramon_funil_config', 'ETAPAS', 'i-lucide-filter'),
       cartao('ramon_playbooks', 'TESES', 'i-lucide-book-open'),
+      cartao('ramon_motivos_perda', 'MOTIVOS', 'i-lucide-circle-x'),
     ],
   },
   {

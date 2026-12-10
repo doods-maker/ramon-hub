@@ -1252,6 +1252,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_600001) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "archived", default: false, null: false
     t.index ["account_id", "name"], name: "index_lost_reasons_on_account_id_and_name", unique: true
     t.index ["account_id"], name: "index_lost_reasons_on_account_id"
   end
