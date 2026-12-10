@@ -10,7 +10,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useStore } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
-import { CAMPO } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import { CAMPO, TEXTO_UI } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const mudancas = defineModel({ type: Object, default: () => ({}) });
 
@@ -59,7 +59,9 @@ const escolher = (stage, raw) => {
       <h3 class="text-sm font-semibold text-n-slate-12">
         {{ t(`${K}.TITULO`) }}
       </h3>
-      <span class="text-[12.5px] text-n-slate-10">{{ t(`${K}.DICA`) }}</span>
+      <span class="text-n-slate-10" :class="TEXTO_UI">{{
+        t(`${K}.DICA`)
+      }}</span>
     </div>
     <div
       class="flex flex-col gap-2 p-4 border border-solid rounded-xl border-n-weak"

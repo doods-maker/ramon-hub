@@ -13,16 +13,17 @@ import PaginaIntranet from '../components/PaginaIntranet.vue';
 import Segmentado from '../components/Segmentado.vue';
 import PortalClienteDetalhe from '../components/portal/PortalClienteDetalhe.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
+  BOTAO_CABECALHO,
   AVISO,
   CAMPO,
   ROTULO,
   CARTAO,
   CHIP,
-  ESQUELETO,
   ICONE_CABECALHO,
   ITEM_MENU,
   ITEM_PERIGO,
@@ -337,6 +338,11 @@ const dataCurta = iso =>
 // Lista: busca por nome/CPF + um filtro rápido por vez.
 const filtroBusca = ref('');
 const filtro = ref(null);
+const campoBusca = ref(null);
+const limparFiltros = () => {
+  filtroBusca.value = '';
+  filtro.value = null;
+};
 const visiveis = computed(() =>
   filtrarClientes(clientes.value, {
     busca: filtroBusca.value,
@@ -373,6 +379,7 @@ onMounted(async () => {
     <div :class="CARTAO">
       <div class="flex gap-2">
         <input
+          ref="campoBusca"
           v-model="busca"
           type="search"
           :class="CAMPO"
@@ -384,6 +391,8 @@ onMounted(async () => {
         <Button
           data-testid="portal-buscar"
           sm
+          faded
+          slate
           icon="i-lucide-search"
           :label="t('RAMON.PORTAL_CLIENTES.SEARCH_BTN')"
           :is-loading="buscando"
@@ -478,12 +487,14 @@ onMounted(async () => {
               nome: senhaGerada.nome,
             })
           }}
-          <strong class="ms-1 font-mono text-lg tracking-widest">{{
+          <strong class="ms-1 font-mono text-base tracking-widest">{{
             senhaGerada.senha_provisoria
           }}</strong>
         </span>
         <Button
           xs
+          faded
+          slate
           icon="i-lucide-copy"
           :label="t('RAMON.PORTAL_CLIENTES.COPY')"
           @click="
@@ -567,7 +578,9 @@ onMounted(async () => {
       class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7"
     >
       <div v-for="chave in METRICAS" :key="chave" :class="CARTAO">
-        <p class="font-mono text-xl font-medium tabular-nums text-n-slate-12">
+        <p
+          class="font-mono text-2xl leading-8 font-medium tabular-nums text-n-slate-12"
+        >
           {{ metricas[chave] }}
         </p>
         <p class="mt-0.5 text-[11px] leading-snug text-n-slate-10">
@@ -581,21 +594,38 @@ onMounted(async () => {
       :frase="t('RAMON.PORTAL_CLIENTES.LOAD_ERROR')"
       @tentar="carregar"
     />
-    <div
+    <!-- Carregando: esqueleto com a forma das linhas da lista (7.2) -->
+    <EsqueletoLinhas
       v-if="isLoading && !clientes.length"
-      aria-busy="true"
-      class="h-32 !rounded-xl"
-      :class="ESQUELETO"
-    />
-    <template v-else-if="hasError && !clientes.length" />
-    <p
-      v-else-if="!clientes.length"
+      data-testid="portal-carregando"
       :class="CARTAO"
-      class="py-6 text-center text-sm text-n-slate-10"
+      class="!p-2"
+      acao
+    />
+    <!-- vazio só sem erro: com erro, o aviso de cima basta -->
+    <div
+      v-else-if="!hasError && !clientes.length"
+      data-testid="portal-vazio"
+      :class="CARTAO"
     >
-      {{ t('RAMON.PORTAL_CLIENTES.EMPTY') }}
-    </p>
-    <template v-else>
+      <EstadoVazio
+        icone="i-lucide-users"
+        :titulo="t('RAMON.PORTAL_CLIENTES.EMPTY')"
+        :texto="t('RAMON.PORTAL_CLIENTES.EMPTY_TEXTO')"
+        largo
+      >
+        <button
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="campoBusca?.focus()"
+        >
+          <span class="i-lucide-search size-4" />
+          {{ t('RAMON.PORTAL_CLIENTES.BUSCAR_CLIENTE') }}
+        </button>
+      </EstadoVazio>
+    </div>
+    <template v-else-if="clientes.length">
       <!-- Busca + filtros rápidos (um por vez) -->
       <div
         class="flex flex-wrap items-center gap-2"
@@ -628,13 +658,26 @@ onMounted(async () => {
           </template>
         </Segmentado>
       </div>
-      <p
+      <div
         v-if="!visiveis.length"
+        data-testid="portal-filtro-vazio"
         :class="CARTAO"
-        class="m-0 py-6 text-center text-sm text-n-slate-10"
       >
-        {{ t('RAMON.PORTAL_CLIENTES.FILTER_EMPTY') }}
-      </p>
+        <EstadoVazio
+          icone="i-lucide-search"
+          :titulo="t('RAMON.PORTAL_CLIENTES.FILTER_EMPTY')"
+        >
+          <button
+            type="button"
+            :class="BOTAO_CABECALHO"
+            class="mt-3"
+            @click="limparFiltros"
+          >
+            <span class="i-lucide-filter-x size-4" />
+            {{ t('RAMON.FILTROS_ATIVOS.LIMPAR') }}
+          </button>
+        </EstadoVazio>
+      </div>
       <ul
         v-else
         class="m-0 flex list-none flex-col divide-y divide-n-weak !p-0"
@@ -697,7 +740,7 @@ onMounted(async () => {
             </button>
             <!-- Último acesso em coluna própria -->
             <span class="flex w-24 shrink-0 flex-col items-end">
-              <span class="text-[10px] text-n-slate-10">{{
+              <span class="text-[11px] text-n-slate-10">{{
                 t('RAMON.PORTAL_CLIENTES.LAST_ACCESS')
               }}</span>
               <span class="font-mono text-xs text-n-slate-12">{{
@@ -803,16 +846,11 @@ onMounted(async () => {
           <div
             v-if="erroDetalhe === c.id"
             data-testid="portal-detalhe-erro"
-            class="mt-3 flex items-center gap-3 ps-5 text-xs"
+            class="mt-3 ps-5"
           >
-            <span class="text-n-ruby-11">{{
-              t('RAMON.PORTAL_CLIENTES.DETAIL_ERROR')
-            }}</span>
-            <Button
-              link
-              xs
-              :label="t('RAMON.LEAD_PANEL.RETRY')"
-              @click="carregarDetalhe(c.id)"
+            <AvisoFalha
+              :frase="t('RAMON.PORTAL_CLIENTES.DETAIL_ERROR')"
+              @tentar="carregarDetalhe(c.id)"
             />
           </div>
           <PortalClienteDetalhe

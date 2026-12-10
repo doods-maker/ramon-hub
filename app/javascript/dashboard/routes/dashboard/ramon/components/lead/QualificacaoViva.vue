@@ -9,7 +9,7 @@ import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import LeadsAPI from 'dashboard/api/leads';
-import { CARTAO, SOMBRA_XS, TITULO } from '../../helpers/ui';
+import { CARTAO, SOMBRA_XS, TITULO, TEXTO_UI } from '../../helpers/ui';
 import RoteiroDoLead from './RoteiroDoLead.vue';
 
 const props = defineProps({
@@ -201,8 +201,8 @@ const perguntar = async item => {
       <div
         v-for="item in visiveis"
         :key="item.id"
-        class="flex items-center gap-2 py-1 text-[12.5px]"
-        :class="statusOf(item) === 'ok' ? 'order-3' : 'order-1'"
+        class="flex items-center gap-2 py-1"
+        :class="[TEXTO_UI, statusOf(item) === 'ok' ? 'order-3' : 'order-1']"
         data-testid="qualificacao-criterio"
       >
         <Button

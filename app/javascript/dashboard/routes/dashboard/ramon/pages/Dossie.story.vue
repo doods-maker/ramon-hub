@@ -620,7 +620,7 @@ const ComRota = {
       <div class="min-h-screen p-8 bg-n-background">
         <pre
           :class="CARTAO"
-          class="max-w-3xl mx-auto !p-6 whitespace-pre-wrap font-mono text-[12.5px] leading-relaxed text-n-slate-12"
+          class="max-w-3xl mx-auto !p-6 whitespace-pre-wrap font-mono text-[13px] leading-relaxed text-n-slate-12"
           >{{ TEXTO_PASSAGEM }}</pre
         >
       </div>

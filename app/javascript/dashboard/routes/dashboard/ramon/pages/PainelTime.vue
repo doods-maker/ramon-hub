@@ -10,17 +10,23 @@ import { useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import RamonPainelTimeAPI from 'dashboard/api/ramonPainelTime';
-import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import Segmentado from '../components/Segmentado.vue';
 import Variacao from '../components/Variacao.vue';
 import { useUltimoPedido } from '../composables/useUltimoPedido';
 import {
   AVISO,
+  BOTAO_CABECALHO,
   CARTAO,
   CARTAO_STATUS,
   CHIP,
+  ESQUELETO,
   FILETE,
   FOCO_ANEL,
+  ROTULO,
+  SELECT,
   TEXTO_DESTAQUE,
   TEXTO_META,
   TITULO,
@@ -301,10 +307,25 @@ const celula = (pessoa, chave) => {
   };
 };
 
-const segmento = ativo => [
-  CHIP,
-  ativo ? TOM.blue : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-];
+// Papel, período e pessoa: o seletor segmentado do kit (7.4), no lugar do segmento() feito à mão.
+const opcoesPapel = computed(() =>
+  PAPEIS.map(p => ({
+    valor: p,
+    rotulo: t(`RAMON.PAINEL_TIME.PAPEL.${p}`),
+    testid: `painel-papel-${p}`,
+  }))
+);
+const opcoesPeriodo = computed(() =>
+  PERIODOS.map(p => ({
+    valor: p,
+    rotulo: t(`RAMON.PERIODO.${p}`),
+    testid: `painel-periodo-${p}`,
+  }))
+);
+// Pessoa: N pessoas (não 2 a 5 modos), então select; o valor volta a número (o id).
+const escolherAlvo = valor => {
+  alvo.value = valor === 'time' ? 'time' : Number(valor);
+};
 
 watch([papel, periodo], carregar);
 onMounted(carregar);
@@ -316,84 +337,105 @@ onMounted(carregar);
     :subtitulo="t('RAMON.PAINEL_TIME.SUBTITLE')"
   >
     <div class="flex flex-wrap items-center gap-2">
-      <div
-        class="flex items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
-      >
-        <button
-          v-for="p in PAPEIS"
-          :key="p"
-          type="button"
-          :data-testid="`painel-papel-${p}`"
-          :class="segmento(papel === p)"
-          @click="trocarPapel(p)"
-        >
-          {{ t(`RAMON.PAINEL_TIME.PAPEL.${p}`) }}
-        </button>
-      </div>
-      <div
-        class="flex items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
-      >
-        <button
-          v-for="p in PERIODOS"
-          :key="p"
-          type="button"
-          :data-testid="`painel-periodo-${p}`"
-          :class="segmento(periodo === p)"
-          @click="periodo = p"
-        >
-          {{ t(`RAMON.PERIODO.${p}`) }}
-        </button>
-      </div>
-      <div
+      <Segmentado
+        :model-value="papel"
+        data-testid="painel-papel"
+        :rotulo="t('RAMON.PAINEL_TIME.GRUPO.PAPEL')"
+        :opcoes="opcoesPapel"
+        @update:model-value="trocarPapel"
+      />
+      <Segmentado
+        v-model="periodo"
+        data-testid="painel-periodo"
+        :rotulo="t('RAMON.PAINEL_TIME.GRUPO.PERIODO')"
+        :opcoes="opcoesPeriodo"
+      />
+      <label
         v-if="isAdmin && pessoas.length"
-        data-testid="painel-alvo"
-        class="flex flex-wrap items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
+        :class="ROTULO"
+        class="!flex-row items-center"
       >
-        <button
-          type="button"
-          data-testid="painel-alvo-time"
-          :class="segmento(alvo === 'time')"
-          @click="alvo = 'time'"
+        {{ t('RAMON.PAINEL_TIME.GRUPO.PESSOA') }}
+        <select
+          data-testid="painel-alvo"
+          :class="SELECT"
+          class="!w-48"
+          :value="alvo"
+          @change="escolherAlvo($event.target.value)"
         >
-          {{ t('RAMON.PAINEL_TIME.TIME_TODO') }}
-        </button>
-        <button
-          v-for="pessoa in pessoas"
-          :key="pessoa.user.id"
-          type="button"
-          data-testid="painel-alvo-pessoa"
-          :class="segmento(alvo === pessoa.user.id)"
-          @click="alvo = pessoa.user.id"
-        >
-          {{ pessoa.user.name }}
-        </button>
-      </div>
+          <option value="time">{{ t('RAMON.PAINEL_TIME.TIME_TODO') }}</option>
+          <option
+            v-for="pessoa in pessoas"
+            :key="pessoa.user.id"
+            :value="pessoa.user.id"
+          >
+            {{ pessoa.user.name }}
+          </option>
+        </select>
+      </label>
     </div>
 
+    <!-- Carregando: esqueleto com a forma da meta e dos cartões (7.2) -->
     <div
       v-if="loading && !dados"
-      class="h-32 animate-pulse rounded-xl bg-n-alpha-2"
-    />
-    <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
-      <p class="m-0 text-n-ruby-11">
-        {{ t('RAMON.PAINEL_TIME.LOAD_ERROR') }}
-      </p>
-      <Button link xs :label="t('RAMON.PAINEL_TIME.RETRY')" @click="carregar" />
-    </div>
-    <p
-      v-else-if="vazio"
-      data-testid="painel-vazio"
-      class="m-0 text-sm text-n-slate-10"
+      data-testid="painel-carregando"
+      aria-busy="true"
+      class="flex flex-col gap-5"
     >
-      {{
-        t(
-          isAdmin
-            ? 'RAMON.PAINEL_TIME.VAZIO'
-            : 'RAMON.PAINEL_TIME.VAZIO_AGENTE',
-          { papel: t(`RAMON.PAINEL_TIME.PAPEL.${papel}`) }
-        )
-      }}
-    </p>
+      <div :class="CARTAO" class="flex max-w-xl flex-col gap-2">
+        <span :class="ESQUELETO" class="h-3 w-40" />
+        <span :class="ESQUELETO" class="h-8 w-24" />
+        <span :class="ESQUELETO" class="h-1.5 w-full !rounded-full" />
+      </div>
+      <div class="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(210px,1fr))]">
+        <div
+          v-for="n in 4"
+          :key="n"
+          :class="CARTAO"
+          class="flex flex-col gap-2 !px-3"
+        >
+          <span :class="ESQUELETO" class="h-3 w-32" />
+          <span :class="ESQUELETO" class="h-8 w-16" />
+        </div>
+      </div>
+    </div>
+    <AvisoFalha
+      v-else-if="error"
+      :frase="t('RAMON.PAINEL_TIME.LOAD_ERROR')"
+      @tentar="carregar"
+    />
+    <div v-else-if="vazio" data-testid="painel-vazio" :class="CARTAO">
+      <EstadoVazio
+        icone="i-lucide-users"
+        :titulo="
+          t(
+            isAdmin
+              ? 'RAMON.PAINEL_TIME.VAZIO_TITULO'
+              : 'RAMON.PAINEL_TIME.VAZIO_AGENTE',
+            { papel: t(`RAMON.PAINEL_TIME.PAPEL.${papel}`) }
+          )
+        "
+        :texto="
+          t(
+            isAdmin
+              ? 'RAMON.PAINEL_TIME.VAZIO_TEXTO'
+              : 'RAMON.PAINEL_TIME.VAZIO_AGENTE_TEXTO'
+          )
+        "
+        largo
+      >
+        <button
+          v-if="isAdmin"
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="router.push(accountScopedRoute('ramon_configuracoes'))"
+        >
+          <span class="i-lucide-settings size-4" />
+          {{ t('RAMON.PAINEL_TIME.ABRIR_CONFIG') }}
+        </button>
+      </EstadoVazio>
+    </div>
     <template v-else-if="linha">
       <section class="flex flex-col gap-2">
         <h2 class="m-0" :class="TITULO">
@@ -420,13 +462,14 @@ onMounted(carregar);
               :style="{ width: `${metaPct}%` }"
             />
           </span>
-          <p class="m-0 mt-1.5 text-[11.5px] text-n-slate-10">
+          <p class="m-0 mt-1.5 text-n-slate-10" :class="TEXTO_META">
             {{ metaLinha }}
           </p>
           <p
             v-if="metaMes.aguardando"
             data-testid="painel-aguardando"
-            class="m-0 text-[11.5px] text-n-slate-10"
+            class="m-0 text-n-slate-10"
+            :class="TEXTO_META"
           >
             {{
               t('RAMON.PAINEL_TIME.META.AGUARDANDO', {
@@ -557,7 +600,8 @@ onMounted(carregar);
           </p>
           <p
             data-testid="painel-volume-total"
-            class="m-0 mt-1.5 font-mono text-[11.5px] tabular-nums text-n-slate-10"
+            class="m-0 mt-1.5 font-mono tabular-nums text-n-slate-10"
+            :class="TEXTO_META"
           >
             {{ volumeLinha }}
           </p>

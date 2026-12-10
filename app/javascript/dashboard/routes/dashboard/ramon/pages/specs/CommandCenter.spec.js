@@ -797,8 +797,58 @@ describe('CommandCenter.vue', () => {
     const wrapper = await mountPage(null);
     expect(wrapper.find('[data-testid="command-error"]').exists()).toBe(true);
     dispatchSpy.mockClear();
-    await wrapper.find('[data-testid="command-retry"]').trigger('click');
+    await wrapper
+      .find('[data-testid="command-error"] [data-testid="aviso-falha-tentar"]')
+      .trigger('click');
     expect(dispatchSpy).toHaveBeenCalledWith('ramonDashboard/fetch');
+  });
+
+  // 7.5: "parado" tem uma cor só (TOM_DO_MOTIVO.parado): o número do Centro sai da mesma tabela.
+  it('o número de parados usa a cor de "parado" da tabela de motivos', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="kpi-stalled"] p').classes()).toContain(
+      'text-[rgb(var(--ramon-atencao-texto))]'
+    );
+  });
+
+  // HJ-13 (7.5): um botão principal por tela. "Abrir conversa" da fila é o único cheio;
+  // "Começar o dia" vira o secundário do cabeçalho.
+  it('um botão principal só: Abrir conversa da fila', async () => {
+    const wrapper = await mountPage();
+    const cheios = wrapper
+      .findAll('button')
+      .filter(b => b.classes().includes('text-white'));
+    expect(cheios.map(b => b.attributes('data-testid'))).toEqual([
+      'queue-open-conversation',
+    ]);
+    expect(wrapper.find('[data-testid="start-day"]').exists()).toBe(true);
+  });
+
+  it('fila vazia: "Começar o dia" volta a ser o principal (a tela não fica sem um)', async () => {
+    const wrapper = await mountPage(payload(), {
+      ...esteira(),
+      items: [],
+    });
+    const cheios = wrapper
+      .findAll('button')
+      .filter(b => b.classes().includes('text-white'));
+    expect(cheios.map(b => b.attributes('data-testid'))).toEqual(['start-day']);
+  });
+
+  it('"Feito" da fila é faded azul, como o da Esteira (HJ-13)', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find('[data-testid="queue-done"]').classes()).toContain(
+      'text-n-blue-11'
+    );
+  });
+
+  // 7.2: carregando = esqueleto com a forma do conteúdo, sem pulsar o bloco inteiro.
+  it('carregando: esqueleto com a forma dos números e da fila, sem animate-pulse', async () => {
+    flagsRef.value = { isFetching: true, hasError: false };
+    const wrapper = await mountPage(null);
+    expect(wrapper.html()).not.toContain('animate-pulse');
+    const esq = wrapper.find('[data-testid="command-skeleton"]');
+    expect(esq.findAll('.animate-ramon-pulso').length).toBeGreaterThan(6);
   });
 
   it('passes ?sugestoes from the Visão geral to the night copilot block', async () => {

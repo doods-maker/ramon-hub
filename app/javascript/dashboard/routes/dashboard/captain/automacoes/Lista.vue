@@ -356,7 +356,7 @@ const NUMEROS = [
             />
             <span
               v-else
-              class="mt-1 block font-mono text-xl font-medium leading-7 tabular-nums"
+              class="mt-1 block font-mono text-2xl font-medium leading-8 tabular-nums"
               :class="
                 campo === 'falharam_24h' && resumo[campo]
                   ? 'text-[rgb(var(--ramon-perigo-texto))]'

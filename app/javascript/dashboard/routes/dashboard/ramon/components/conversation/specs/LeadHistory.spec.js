@@ -132,7 +132,7 @@ it.each([
   expect(icon.find('span').classes()).toContain(icone);
 });
 
-it('etapa: "Etapa: A → B" com B na cor da etapa', async () => {
+it('etapa: "Etapa: A → B" com a bolinha na cor da etapa e o texto legível (CL-20)', async () => {
   const [linha] = await linhas([
     atividade(1, 'stage_changed', {
       from_value: 'Novo',
@@ -143,9 +143,22 @@ it('etapa: "Etapa: A → B" com B na cor da etapa', async () => {
   expect(detalhe.text()).toBe(
     'RAMON.LEAD_PANEL.HISTORY.DETAIL.STAGE: Novo → Qualificação'
   );
+  // a cor crua da etapa como cor de texto some no claro: vai para a bolinha
   expect(
     linha.find('[data-testid="activity-para"]').attributes('style')
-  ).toContain('color: rgb(139, 92, 246)');
+  ).toBeUndefined();
+  expect(
+    linha.find('[data-testid="activity-para-cor"]').attributes('style')
+  ).toContain('rgb(139, 92, 246)');
+});
+
+it('nota inteira, sem corte numa linha (CL-20)', async () => {
+  const [linha] = await linhas([
+    atividade(1, 'note_added', { to_value: 'Verificar documentos' }),
+  ]);
+  expect(linha.find('[data-testid="activity-detail"]').classes()).not.toContain(
+    'truncate'
+  );
 });
 
 it('nota: trecho em itálico, entre aspas', async () => {

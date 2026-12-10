@@ -3,6 +3,11 @@ import MeuDiaAdvbox from '../MeuDiaAdvbox.vue';
 import ChegadasAPI from 'dashboard/api/ramonChegadas';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+const push = vi.fn();
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
 vi.mock('dashboard/api/ramonChegadas', () => ({
   default: { meuDia: vi.fn() },
 }));
@@ -134,5 +139,48 @@ describe('MeuDiaAdvbox.vue', () => {
     const semAgenda = mount(MeuDiaAdvbox, { props: { comAgenda: false } });
     await flushPromises();
     expect(semAgenda.html()).not.toContain('section');
+  });
+
+  // HJ-15 (7.2): "nenhuma tarefa" só depois da resposta; ADVBOX fora não diz também "sem tarefas".
+  it('carregando: esqueleto nos dois blocos, nunca "nenhuma tarefa"', async () => {
+    ChegadasAPI.meuDia.mockReturnValue(new Promise(() => {}));
+    const wrapper = mount(MeuDiaAdvbox, { props: { comAgenda: true } });
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="meu-dia-carregando"]')).toHaveLength(
+      2
+    );
+    expect(wrapper.text()).not.toContain('RAMON.MEU_DIA.SEM_HOJE');
+    expect(wrapper.text()).not.toContain('RAMON.MEU_DIA.SEM_SEMANA');
+  });
+
+  it('ADVBOX fora: um aviso com Tentar de novo, sem o "sem tarefas na semana" junto', async () => {
+    ChegadasAPI.meuDia.mockRejectedValueOnce(new Error('503'));
+    const wrapper = mount(MeuDiaAdvbox, { props: { comAgenda: true } });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('RAMON.MEU_DIA.SEM_SEMANA');
+    ChegadasAPI.meuDia.mockResolvedValue({ data: { payload: payload() } });
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="meu-dia-hoje"]')).toHaveLength(2);
+  });
+
+  it('concluída: riscada no cinza da escala, sem transparência', async () => {
+    const wrapper = await montar();
+    const feita = wrapper.findAll('[data-testid="meu-dia-hoje"]')[1];
+    expect(feita.classes()).not.toContain('opacity-60');
+    expect(feita.find('p').classes()).toContain('text-n-slate-10');
+  });
+
+  // 7.2: vazio completo (título + porquê + ação).
+  it('sem tarefa hoje: o porquê e "Abrir a Agenda"', async () => {
+    const wrapper = await montar(
+      { comAgenda: true },
+      { hoje: [], semana: [], esteira: [] }
+    );
+    const vazio = wrapper.find('[data-testid="meu-dia-vazio"]');
+    expect(vazio.text()).toContain('RAMON.MEU_DIA.SEM_HOJE_TEXTO');
+    await vazio.find('button').trigger('click');
+    expect(push).toHaveBeenCalledWith({ name: 'ramon_agenda' });
   });
 });

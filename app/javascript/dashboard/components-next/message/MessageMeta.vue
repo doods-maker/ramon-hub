@@ -188,7 +188,7 @@ const statusToShow = computed(() => {
     class="flex items-center"
     :class="
       isEquipe
-        ? 'text-[10px] font-mono gap-1.5'
+        ? 'text-[11px] font-mono gap-1.5'
         : 'gap-1 text-xs font-mono tabular-nums text-n-slate-10'
     "
   >

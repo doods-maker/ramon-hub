@@ -1736,8 +1736,63 @@ describe('LeadPanelBody', () => {
       const wrapper = mountBody({
         props: { lead: { ...lead, stalled: true } },
       });
-      expect(wrapper.find('[data-testid="panel-card-risco"]').exists()).toBe(
+      const risco = wrapper.find('[data-testid="panel-card-risco"]');
+      expect(risco.exists()).toBe(true);
+      // Risco de esfriar = lead parado: a mesma cor de "parado" da Esteira e do Centro (âmbar)
+      expect(risco.classes()).toContain('border-l-n-amber-9');
+      expect(risco.html()).not.toMatch(/ruby/);
+    });
+
+    // CV-12 (7.5): Temperatura, Risco e Quiz numa seção "Sinais", recolhível.
+    it('Risco mora na seção Sinais, que recolhe e abre', async () => {
+      const wrapper = mountBody({
+        props: { lead: { ...lead, stalled: true } },
+      });
+      const botao = wrapper.find('[data-testid="sinais-toggle"]');
+      expect(botao.attributes('aria-expanded')).toBe('true');
+      const secao = botao.element.parentElement;
+      expect(
+        secao.querySelector('[data-testid="panel-card-risco"]')
+      ).not.toBeNull();
+      await botao.trigger('click');
+      expect(botao.attributes('aria-expanded')).toBe('false');
+      // recolhido, o Risco não some: o título avisa com o selo
+      expect(wrapper.find('[data-testid="sinais-selo-risco"]').exists()).toBe(
         true
+      );
+    });
+
+    it('trocar de lead reabre os Sinais', async () => {
+      const wrapper = mountBody({
+        props: { lead: { ...lead, stalled: true } },
+      });
+      await wrapper.find('[data-testid="sinais-toggle"]').trigger('click');
+      await wrapper.setProps({
+        lead: { ...lead, id: lead.id + 1, stalled: true },
+      });
+      expect(
+        wrapper
+          .find('[data-testid="sinais-toggle"]')
+          .attributes('aria-expanded')
+      ).toBe('true');
+    });
+
+    it('sem nenhum sinal (sem temperatura, risco ou quiz), a seção Sinais não existe', () => {
+      const wrapper = mountBody({
+        props: {
+          lead: {
+            ...lead,
+            stalled: false,
+            temperatura: null,
+            custom_attributes: {},
+          },
+        },
+      });
+      expect(
+        wrapper.find('[data-testid="panel-card-termometro"]').exists()
+      ).toBe(false);
+      expect(wrapper.find('[data-testid="sinais-toggle"]').exists()).toBe(
+        false
       );
     });
 

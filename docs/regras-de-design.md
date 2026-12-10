@@ -44,6 +44,8 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 - [ ] Tamanhos só da escala 11 · 12 · 13 · 14 · 16 · 24 (`SOBRESCRITO`, `TEXTO_META`, `TEXTO_UI`, `TEXTO_NOME`/`TEXTO_CORPO`, `TEXTO_TITULO`, `TEXTO_DESTAQUE`); hierarquia por peso 400/500/600 e cinza; nada de `text-[10.5px]`, `[12.5px]`, `[15px]`.
 - [ ] Exceção: 10 px no contador do sino, no rótulo do trilho (`ROTULO_TRILHO`) e no monograma de time (`MONOGRAMA_LATERAL`), como o mockup.
 - [ ] Exceção: a letra do avatar é % do lado (`AvatarIniciais`, ×0,36 pessoa / ×0,42 integração), fora da escala.
+- [ ] Exceção: o placar da TV da recepção (`TvBoard`, lido de longe) e a capa prevista do post (`CapaPrevista`, miniatura da arte).
+- [ ] O spec `escalaDeTexto.spec.js` (7.5) barra `text-[Npx]`, `[font-size:Npx]`, `fontSize` em `:style` e `text-lg`/`text-xl`/`text-3xl`+ fora da escala em `ramon/`, `captain/` e `components-next/message/` (comentário não conta); as exceções acima estão numa lista explícita dele (uma a mais quebra o spec). Tamanho de texto vem do kit (`TEXTO_UI`, `TEXTO_META`…), não de `text-[13px]`/`text-xs` soltos; item feito usa `textoFeito()`.
 - [ ] Vazio escrito em cinza por extenso ("Sem valor", "Sem atendente"), nunca "—".
 - [ ] Título claramente maior ou mais forte que o corpo.
 - [ ] Espaço entre linhas de 1,4 a 1,6 no corpo.
@@ -124,7 +126,7 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 - [ ] Vermelho de botão com contraste de 4,5:1 nos dois temas.
 
 ### Uma peça por função
-- [ ] Antes de criar chip, menu, item de menu, aba, rótulo, link ou esqueleto, usar a peça do kit (`ui.js`). Peça nova só se nenhuma serve, e aí ela entra no kit, não fica local. Uma de cada (7.4): chip `CHIP` (pílula) ou `CHIP_NEUTRO`/`CHIP_TAG` (20 px); menu `MENU` com `ITEM_MENU`/`ITEM_PERIGO`/`ITEM_MENU_ALTO`; rótulo `ROTULO`; aba `ABA_PAGINA_ALINHADA` numa `FILA_ABAS` (no cabeçalho, `AbasIntranet`); botão secundário `BOTAO_CABECALHO` (32) ou `BOTAO_SEC_28`; link `LINK` (`LINK_AVISO` só dentro de aviso); esqueleto `ESQUELETO`; filtro ligado `FiltrosAtivos` (pele `ETIQUETA_FILTRO`). O spec `kitEnxuto.spec.js` barra a volta das peças apagadas e das cópias locais.
+- [ ] Antes de criar chip, menu, item de menu, aba, rótulo, link ou esqueleto, usar a peça do kit (`ui.js`). Peça nova só se nenhuma serve, e aí ela entra no kit, não fica local. Uma de cada (7.4): chip `CHIP` (pílula) ou `CHIP_NEUTRO`/`CHIP_TAG` (20 px); menu `MENU` com `ITEM_MENU`/`ITEM_PERIGO`/`ITEM_MENU_ALTO`; rótulo `ROTULO`; aba `ABA_PAGINA_ALINHADA` numa `FILA_ABAS` (no cabeçalho, `AbasIntranet`); botão secundário `BOTAO_CABECALHO` (32) ou `BOTAO_SEC_28`; link `LINK` (`LINK_AVISO` só dentro de aviso); esqueleto `ESQUELETO` (lista que carrega = `components/EsqueletoLinhas.vue`, com `n`, `avatar`, `acao`, `apoio`); filtro ligado `FiltrosAtivos` (pele `ETIQUETA_FILTRO`). O spec `kitEnxuto.spec.js` barra a volta das peças apagadas e das cópias locais.
 - [ ] 2 a 5 modos excludentes = seletor segmentado do kit (`components/Segmentado.vue`: `role="group"` com nome e `aria-pressed` dizendo qual está ligado). Aba é para trocar de conteúdo; segmentado, para ver a mesma coisa de outro jeito (período, visão, grupo, status).
 - [ ] Filtro ligado aparece como etiqueta removível.
 - [ ] Item selecionado (cartão, linha) muda de cara: fundo + anel (`SELECIONADO`: o anel mora num `::before`, então aparece junto com o anel de foco e pinta também em `<tr>`). Item de menu indisponível segue focável (`aria-disabled`) e diz o motivo no próprio item, não só no `title`.
@@ -132,8 +134,9 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 ### Densidade e hierarquia
 - [ ] Muitos itens do mesmo formato = tabela densa com linha que expande, não pilha de cartões idênticos.
 - [ ] Detalhe de um item = propriedades em lista + o resto em seções recolhíveis. A mesma informação não aparece duas vezes na tela.
-- [ ] Cor de status só para status; metadado não vira etiqueta colorida. O mesmo motivo tem a mesma cor em todo o hub.
-- [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida").
+- [ ] Cor de status só para status; metadado não vira etiqueta colorida (no Dossiê, tese · canal · cidade numa linha de texto). O mesmo motivo tem a mesma cor em todo o hub: `TOM_DO_MOTIVO` (`helpers/esteira.js`) manda no chip, no filete e no ponto da Esteira e do Centro, no número de parados do Centro e no Risco de esfriar do painel do lead (risco = lead parado = âmbar); o mesmo tom em outra peça sai de `TOM`/`FILETE`/`PONTO`/`TEXTO_TOM` do kit.
+- [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida"). Agenda: etiqueta neutra com `AvatarIniciais` de 16.
+- [ ] Um botão cheio por tela: na Esteira e no Centro é o "Abrir conversa"; "Feito", "Subir na esteira" e "Chegou" são `faded` azul, "Aprovar todas" é `faded slate`, e "Começar o dia" é o `BOTAO_CABECALHO` com lead na fila e volta a ser o principal sem lead (fila vazia, carregando ou com erro): a tela nunca fica sem um.
 - [ ] Nada de texto esmaecido por transparência; usar o cinza da escala.
 
 ### Teclado, foco e leitor de tela

@@ -541,13 +541,12 @@ const metaDe = item => {
         <p v-if="historicoLoading" class="mb-0 text-sm text-n-slate-10">
           {{ $t('RAMON.CALCULOS.SEARCHING') }}
         </p>
-        <p
-          v-else-if="historicoError"
-          class="mb-0 text-sm text-n-ruby-11"
-          data-testid="calculos-historico-error"
-        >
-          {{ $t('RAMON.CALCULOS.HIST_ERROR') }}
-        </p>
+        <div v-else-if="historicoError" data-testid="calculos-historico-error">
+          <AvisoFalha
+            :frase="$t('RAMON.CALCULOS.HIST_ERROR')"
+            @tentar="carregarHistorico"
+          />
+        </div>
         <ul
           v-else-if="historico.length"
           class="flex flex-col list-none reset-base ms-0"
@@ -710,13 +709,12 @@ const metaDe = item => {
           <p v-else class="mt-4 mb-0 text-sm text-n-slate-10">
             {{ $t('RAMON.CALCULOS.SEARCHING') }}
           </p>
-          <p
-            v-if="advboxError"
-            class="mt-2 mb-0 text-sm text-n-ruby-11"
-            data-testid="advbox-error"
-          >
-            {{ $t('RAMON.CALCULOS.ADVBOX_ERROR') }}
-          </p>
+          <div v-if="advboxError" class="mt-2" data-testid="advbox-error">
+            <AvisoFalha
+              :frase="$t('RAMON.CALCULOS.ADVBOX_ERROR')"
+              @tentar="searchAdvbox"
+            />
+          </div>
           <template v-if="advboxSearched">
             <p class="mt-4 mb-0" :class="TITULO">
               {{ $t('RAMON.CALCULOS.ADVBOX_TITLE') }}
@@ -768,13 +766,16 @@ const metaDe = item => {
           {{ $t('RAMON.CALCULOS.LOADING_LEADS') }}
         </p>
 
-        <p
+        <div
           v-else-if="leadsError"
-          class="mt-4 mb-0 text-sm text-n-ruby-11"
+          class="mt-4"
           data-testid="calculos-leads-error"
         >
-          {{ $t('RAMON.CALCULOS.ERROR') }}
-        </p>
+          <AvisoFalha
+            :frase="$t('RAMON.CALCULOS.ERROR')"
+            @tentar="openPessoa(selectedContact)"
+          />
+        </div>
 
         <template v-else-if="selectedContact">
           <ul

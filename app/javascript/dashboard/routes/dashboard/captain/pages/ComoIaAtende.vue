@@ -10,17 +10,20 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
+import EsqueletoLinhas from 'dashboard/routes/dashboard/ramon/components/EsqueletoLinhas.vue';
 import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import { useConfirmarSaida } from 'dashboard/routes/dashboard/ramon/composables/useConfirmarSaida';
 import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
 import {
   AVISO,
-  CARTAO,
   CHIP,
+  ESQUELETO,
   ITEM_MENU,
   ITEM_MENU_ALTO,
   TEXTO_META,
   TOM,
+  TEXTO_UI,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
   COR_DO_ESTADO,
@@ -427,19 +430,32 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
       </button>
     </template>
 
-    <div v-if="erro" data-testid="erro" class="m-4 text-sm" :class="CARTAO">
-      <p class="text-n-ruby-11">{{ t(`${K}.ERRO`) }}</p>
-      <button
-        type="button"
-        class="mt-1 text-xs text-n-blue-11 hover:underline"
-        @click="carregar"
-      >
-        {{ t(`${K}.TENTAR`) }}
-      </button>
+    <AvisoFalha
+      v-if="erro"
+      class="m-4"
+      :frase="t(`${K}.ERRO`)"
+      @tentar="carregar"
+    />
+    <!-- Carregando: esqueleto com a forma da lista de alvos e do detalhe (7.2) -->
+    <div
+      v-else-if="!dados"
+      data-testid="como-ia-carregando"
+      aria-busy="true"
+      class="flex flex-1 min-h-0 flex-col md:flex-row"
+    >
+      <div class="flex flex-col gap-2 border-n-weak p-3 md:w-64 md:border-e">
+        <EsqueletoLinhas :n="5" :apoio="false" />
+      </div>
+      <div class="flex flex-1 flex-col gap-3 px-6 pt-6">
+        <span :class="ESQUELETO" class="h-3 w-24" />
+        <span :class="ESQUELETO" class="h-6 w-56" />
+        <span
+          :class="ESQUELETO"
+          class="mt-4 h-20 w-full max-w-4xl !rounded-xl"
+        />
+        <span :class="ESQUELETO" class="h-40 w-full max-w-4xl !rounded-xl" />
+      </div>
     </div>
-    <p v-else-if="!dados" class="m-4 text-sm text-n-slate-10">
-      {{ t(`${K}.CARREGANDO`) }}
-    </p>
 
     <!-- lista de alvos + detalhe de borda a borda (largura="quadro") -->
     <div
@@ -457,12 +473,13 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
               </p>
               <h2
                 data-testid="alvo-nome"
-                class="text-xl font-semibold leading-tight text-n-slate-12"
+                class="text-base font-semibold leading-6 text-n-slate-12"
               >
                 {{ atual.nome }}
               </h2>
               <div
-                class="flex flex-wrap items-center gap-2 mt-2 text-[12.5px] text-n-slate-11"
+                class="flex flex-wrap items-center gap-2 mt-2 text-n-slate-11"
+                :class="TEXTO_UI"
               >
                 <span v-if="atual.tipo === 'padrao'">
                   {{ t(`${K}.VALE_TUDO`) }}
@@ -554,7 +571,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
               <h3 class="text-sm font-semibold text-n-slate-12">
                 {{ t(`${K}.PERFIL.TITULO`) }}
               </h3>
-              <span class="text-[12.5px] text-n-slate-10">
+              <span class="text-n-slate-10" :class="TEXTO_UI">
                 {{ t(`${K}.PERFIL.DICA`) }}
               </span>
             </div>
@@ -575,7 +592,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
                 @click="escolherPerfil(k)"
               >
                 <span
-                  class="flex items-center gap-2 text-[13.5px] font-semibold text-n-slate-12"
+                  class="flex items-center gap-2 text-sm font-semibold text-n-slate-12"
                 >
                   {{ nomePerfil(k) }}
                   <span
@@ -586,7 +603,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
                     {{ t(`${K}.PERFIL.RECOMENDADO`) }}
                   </span>
                 </span>
-                <span class="text-[12.5px] leading-snug text-n-slate-11">
+                <span class="text-n-slate-11" :class="TEXTO_UI">
                   {{ t(`${K}.PERFIS.${k}.DESCRICAO`) }}
                 </span>
                 <span class="flex gap-0.5 mt-1" aria-hidden="true">
@@ -606,7 +623,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
               <h3 class="text-sm font-semibold text-n-slate-12">
                 {{ t(`${K}.TRILHA.TITULO`) }}
               </h3>
-              <span class="text-[12.5px] text-n-slate-10">
+              <span class="text-n-slate-10" :class="TEXTO_UI">
                 {{ t(`${K}.TRILHA.DICA`) }}
               </span>
             </div>

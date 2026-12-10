@@ -144,7 +144,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
     <div class="flex flex-wrap items-center gap-2">
       <div
         v-if="estado !== 'parado'"
-        class="flex items-center gap-2 me-2 font-mono text-lg font-medium tabular-nums text-n-slate-12"
+        class="flex items-center gap-2 me-2 font-mono text-base font-medium tabular-nums text-n-slate-12"
         data-testid="recorder-timer"
       >
         {{ formatoTempo(segundos) }}

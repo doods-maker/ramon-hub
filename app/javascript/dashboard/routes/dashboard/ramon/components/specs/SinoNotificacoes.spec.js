@@ -18,9 +18,14 @@ vi.mock('dashboard/api/notifications', () => ({
 const dispatch = vi.fn(() => Promise.resolve());
 const metaRef = ref({ unreadCount: 0 });
 const listaRef = ref([]);
+const flagsRef = ref({ isFetching: false });
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch }),
-  useMapGetter: key => (key === 'notifications/getMeta' ? metaRef : listaRef),
+  useMapGetter: key =>
+    ({
+      'notifications/getMeta': metaRef,
+      'notifications/getUIFlags': flagsRef,
+    })[key] || listaRef,
 }));
 
 const avisoDoHub = {
@@ -46,6 +51,7 @@ describe('SinoNotificacoes.vue', () => {
     vi.clearAllMocks();
     metaRef.value = { unreadCount: 0 };
     listaRef.value = [];
+    flagsRef.value = { isFetching: false };
   });
 
   it('busca a contagem ao montar e mostra o número de não lidas', async () => {
@@ -72,6 +78,24 @@ describe('SinoNotificacoes.vue', () => {
     const itens = wrapper.findAll('[data-testid="sino-item"]');
     expect(itens).toHaveLength(1);
     expect(itens[0].text()).toContain('Lead parado há 3 dias (Maria)');
+  });
+
+  // HJ-15 (7.2): "Nenhuma notificação" só depois da resposta; enquanto o store busca
+  // (uiFlags.isFetching), esqueleto. O vazio é o do kit.
+  it('abrindo, enquanto o store busca mostra o esqueleto; depois, o vazio do kit', async () => {
+    flagsRef.value = { isFetching: true };
+    const wrapper = montar();
+    await wrapper.find('[data-testid="sino"]').trigger('click');
+    expect(wrapper.find('[data-testid="sino-carregando"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('RAMON.SINO.VAZIO');
+    flagsRef.value = { isFetching: false };
+    await flushPromises();
+    expect(wrapper.find('[data-testid="sino-carregando"]').exists()).toBe(
+      false
+    );
+    const vazio = wrapper.find('[data-testid="sino-vazio"]');
+    expect(vazio.text()).toContain('RAMON.SINO.VAZIO');
+    expect(vazio.text()).toContain('RAMON.SINO.VAZIO_TEXTO');
   });
 
   it('usa o label do meta quando não vem título', async () => {

@@ -119,7 +119,7 @@ const signal = th => {
             v-for="(reason, index) in th.reasons"
             :key="reason.reason"
             data-testid="losses-segment"
-            class="flex items-center min-w-0 px-1.5 overflow-hidden text-[10px] whitespace-nowrap"
+            class="flex items-center min-w-0 px-1.5 overflow-hidden text-[11px] whitespace-nowrap"
             :class="segmentClass(index)"
             :style="{ flex: `${reason.count} 1 0%` }"
           >

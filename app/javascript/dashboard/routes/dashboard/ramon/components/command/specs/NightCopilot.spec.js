@@ -227,4 +227,20 @@ describe('NightCopilot.vue', () => {
     expect(botoes.length).toBeGreaterThan(0);
     botoes.forEach(b => expect(b.classes()).toContain('max-md:min-h-11'));
   });
+
+  // HJ-13 (7.5): no Centro o principal é o "Abrir conversa" da fila; aqui nada é botão cheio.
+  it('Aprovar todas e Subir na esteira são secundários (nenhum botão cheio)', async () => {
+    const wrapper = await mountBlock();
+    const cheios = wrapper
+      .findAll('button')
+      .filter(b => b.classes().includes('text-white'));
+    expect(cheios.map(b => b.attributes('data-testid'))).toEqual([]);
+  });
+
+  it('Subir na esteira é faded azul (a ação da linha), não ghost', async () => {
+    const wrapper = await mountBlock();
+    expect(
+      wrapper.find('[data-testid="night-copilot-escalate"]').classes()
+    ).toContain('bg-n-brand/10');
+  });
 });

@@ -5,7 +5,17 @@ import { useAlert } from 'dashboard/composables';
 import { useChegadasStore } from 'dashboard/stores/chegadas';
 import ChegadasAPI from 'dashboard/api/ramonChegadas';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CARTAO, CHIP, TITULO, TOM } from '../../helpers/ui';
+import AvisoFalha from '../AvisoFalha.vue';
+import EsqueletoLinhas from '../EsqueletoLinhas.vue';
+import EstadoVazio from '../EstadoVazio.vue';
+import {
+  BOTAO_CABECALHO,
+  CARTAO,
+  CHIP,
+  TITULO,
+  TOM,
+  TEXTO_UI,
+} from '../../helpers/ui';
 
 // Opção A (Eduardo, 20/10): na tela Hoje da recepção, os atendimentos do dia
 // no ADVBOX com "Chegou" de 1 clique (avisa direto quem atende) e, em cima,
@@ -16,6 +26,8 @@ const chegadas = useChegadasStore();
 
 const agenda = ref([]);
 const advboxFora = ref(false);
+// O vazio só depois da resposta do ADVBOX (HJ-15): até lá, esqueleto.
+const carregando = ref(true);
 const enviando = ref(null);
 
 // Mesmos rótulos e tons do painel "Avisar chegada".
@@ -53,14 +65,22 @@ const chegou = async item => {
   }
 };
 
-onMounted(async () => {
-  chegadas.carregar().catch(() => {});
+const carregarAgenda = async () => {
+  carregando.value = true;
   try {
     const { data } = await ChegadasAPI.agenda();
     agenda.value = data.payload;
+    advboxFora.value = false;
   } catch {
     advboxFora.value = true;
+  } finally {
+    carregando.value = false;
   }
+};
+
+onMounted(() => {
+  chegadas.carregar().catch(() => {});
+  carregarAgenda();
 });
 </script>
 
@@ -78,12 +98,34 @@ onMounted(async () => {
       />
     </div>
     <div :class="CARTAO" class="flex flex-col gap-1">
-      <p v-if="advboxFora" class="text-sm text-n-ruby-11">
-        {{ t('RAMON.CHEGADA.ADVBOX_FORA') }}
-      </p>
-      <p v-else-if="!agenda.length" class="text-xs text-n-slate-10">
-        {{ t('RAMON.CHEGADA.SEM_ATENDIMENTOS') }}
-      </p>
+      <EsqueletoLinhas
+        v-if="carregando && !agenda.length"
+        data-testid="atendimentos-carregando"
+        acao
+      />
+      <AvisoFalha
+        v-else-if="advboxFora"
+        :frase="t('RAMON.CHEGADA.ADVBOX_FORA')"
+        @tentar="carregarAgenda"
+      />
+      <EstadoVazio
+        v-else-if="!agenda.length"
+        data-testid="atendimentos-vazio"
+        icone="i-lucide-calendar-check"
+        :titulo="t('RAMON.CHEGADA.SEM_ATENDIMENTOS')"
+        :texto="t('RAMON.CHEGADA.SEM_ATENDIMENTOS_TEXTO')"
+        largo
+      >
+        <button
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="chegadas.pedirPainel()"
+        >
+          <span class="i-lucide-plus size-4" />
+          {{ t('RAMON.CHEGADA.SEM_HORARIO') }}
+        </button>
+      </EstadoVazio>
       <div
         v-for="item in agenda"
         :key="item.advbox_post_id"
@@ -91,7 +133,7 @@ onMounted(async () => {
         class="flex items-center gap-3 rounded-lg px-2 py-2"
       >
         <div class="min-w-0 flex-1">
-          <p class="truncate text-[13.5px] font-medium text-n-slate-12">
+          <p class="truncate font-medium text-n-slate-12" :class="TEXTO_UI">
             {{ item.cliente_nome }}
           </p>
           <p
@@ -112,6 +154,7 @@ onMounted(async () => {
           v-else
           data-testid="atendimento-chegou"
           sm
+          faded
           :label="t('RAMON.CHEGADA.CHEGOU_BOTAO')"
           :is-loading="enviando === item.advbox_post_id"
           @click="chegou(item)"

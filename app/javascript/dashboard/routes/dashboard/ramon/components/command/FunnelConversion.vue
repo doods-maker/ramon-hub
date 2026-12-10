@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { brlCompact } from '../../helpers/currency';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
-import { CARTAO, LINHA } from '../../helpers/ui';
+import { CARTAO, LINHA, TEXTO_UI } from '../../helpers/ui';
 
 // "Funil · conversão" (mock 1b): barra segmentada por etapa aberta +
 // "↳ N% avançam" entre etapas, usando o bloco `conversion` do payload.
@@ -90,7 +90,7 @@ const color = stage => stage.color || DEFAULT_STAGE_COLOR;
             class="flex-none rounded-full size-2"
             :style="{ backgroundColor: color(stage) }"
           />
-          <span class="text-[12.5px] truncate text-n-slate-12">
+          <span class="truncate text-n-slate-12" :class="TEXTO_UI">
             {{ stage.name }}
           </span>
           <span class="ml-auto font-mono text-xs tabular-nums text-n-slate-10">
@@ -117,7 +117,7 @@ const color = stage => stage.color || DEFAULT_STAGE_COLOR;
           class="flex-none rounded-full size-2"
           :style="{ backgroundColor: color(wonStage) }"
         />
-        <span class="text-[12.5px] truncate text-n-slate-12">
+        <span class="truncate text-n-slate-12" :class="TEXTO_UI">
           {{ wonStage.name }}
         </span>
         <span class="ml-auto font-mono text-xs tabular-nums text-n-teal-11">

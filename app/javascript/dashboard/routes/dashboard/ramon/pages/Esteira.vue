@@ -13,6 +13,9 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import RamonEsteiraAPI from 'dashboard/api/ramonEsteira';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
 import ConversationDock from '../components/kanban/ConversationDock.vue';
@@ -34,6 +37,7 @@ import {
   FOCO_ANEL,
   ITEM_MENU,
   LINHA,
+  ESQUELETO,
   RECARREGANDO,
   SECAO,
   SEGMENTADO,
@@ -412,32 +416,38 @@ useKeyboardEvents({
       </span>
     </div>
 
-    <div v-if="isLoading && !current" class="flex flex-col gap-5 animate-pulse">
-      <div class="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5">
-        <div class="h-96 rounded-xl bg-n-alpha-2" />
-        <div class="flex flex-col gap-3">
-          <div v-for="n in 3" :key="n" class="h-28 rounded-xl bg-n-alpha-2" />
-        </div>
+    <!-- Carregando: esqueleto com a forma do cartão do lead e da lista "Depois desta" (7.2) -->
+    <div
+      v-if="isLoading && !current"
+      data-testid="esteira-skeleton"
+      aria-busy="true"
+      class="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5"
+    >
+      <div :class="CARTAO" class="flex flex-col gap-3 !p-6">
+        <span :class="ESQUELETO" class="h-3 w-40" />
+        <span :class="ESQUELETO" class="h-7 w-56" />
+        <span class="flex gap-2">
+          <span :class="ESQUELETO" class="h-5 w-24 !rounded-full" />
+          <span :class="ESQUELETO" class="h-5 w-20 !rounded-full" />
+        </span>
+        <span :class="ESQUELETO" class="mt-3 h-4 w-full" />
+        <span :class="ESQUELETO" class="h-4 w-4/5" />
+        <span class="mt-4 flex gap-2">
+          <span :class="ESQUELETO" class="h-8 w-36 !rounded-lg" />
+          <span :class="ESQUELETO" class="h-8 w-20 !rounded-lg" />
+        </span>
+      </div>
+      <div :class="CARTAO" class="flex flex-col gap-3 self-start">
+        <span :class="ESQUELETO" class="h-3 w-24" />
+        <EsqueletoLinhas class="-mx-2" :apoio="false" />
       </div>
     </div>
 
     <!-- Erro de carga: distinto do estado "esteira zerada" -->
-    <div
-      v-else-if="hasError"
-      data-testid="esteira-error"
-      :class="CARTAO"
-      class="py-10 text-center max-w-2xl"
-    >
-      <p class="text-sm text-n-ruby-11">
-        {{ t('RAMON.ESTEIRA.LOAD_ERROR') }}
-      </p>
-      <Button
-        data-testid="esteira-retry"
-        link
-        xs
-        class="mt-2"
-        :label="t('RAMON.LEAD_PANEL.RETRY')"
-        @click="fetchEsteira"
+    <div v-else-if="hasError" data-testid="esteira-error" class="max-w-2xl">
+      <AvisoFalha
+        :frase="t('RAMON.ESTEIRA.LOAD_ERROR')"
+        @tentar="fetchEsteira"
       />
     </div>
 
@@ -446,26 +456,22 @@ useKeyboardEvents({
       v-else-if="!current"
       data-testid="esteira-empty"
       :class="CARTAO"
-      class="py-10 text-center max-w-2xl"
+      class="max-w-2xl"
     >
-      <span
-        class="inline-flex items-center justify-center mb-3 rounded-full size-12"
-        :class="TOM.teal"
+      <EstadoVazio
+        icone="i-lucide-check-check"
+        :titulo="t('RAMON.ESTEIRA.EMPTY_TITLE')"
+        :texto="t('RAMON.ESTEIRA.EMPTY_BODY')"
+        largo
       >
-        <span class="i-lucide-check-check size-6" />
-      </span>
-      <p class="text-lg font-medium text-n-slate-12">
-        {{ t('RAMON.ESTEIRA.EMPTY_TITLE') }}
-      </p>
-      <p class="mt-1 text-sm text-n-slate-10">
-        {{ t('RAMON.ESTEIRA.EMPTY_BODY') }}
-      </p>
-      <Button
-        data-testid="esteira-empty-cta"
-        class="mt-5"
-        :label="t('RAMON.ESTEIRA.EMPTY_CTA')"
-        @click="openFunnel"
-      />
+        <Button
+          data-testid="esteira-empty-cta"
+          class="mt-4"
+          sm
+          :label="t('RAMON.ESTEIRA.EMPTY_CTA')"
+          @click="openFunnel"
+        />
+      </EstadoVazio>
     </div>
 
     <!-- Recarregando (botão, volta à aba): a fila fica na tela, esmaecida -->
@@ -493,7 +499,7 @@ useKeyboardEvents({
               }}
             </p>
             <p
-              class="mt-1 text-[30px] font-semibold leading-[1.1] text-n-slate-12"
+              class="mt-1 text-2xl font-semibold leading-8 tracking-[-0.01em] text-n-slate-12"
             >
               {{ current.name }}
             </p>
@@ -601,7 +607,7 @@ useKeyboardEvents({
           </Button>
           <Button
             data-testid="esteira-done"
-            teal
+            faded
             :disabled="isActing"
             @click="markDone"
           >
@@ -684,7 +690,7 @@ useKeyboardEvents({
               lastMessage.incoming ? 'rounded-tl-sm' : 'rounded-tr-sm ml-auto'
             "
           >
-            <p class="text-[12.5px] leading-relaxed text-n-slate-11">
+            <p class="text-n-slate-11" :class="TEXTO_UI">
               {{ lastMessage.content }}
             </p>
           </div>
@@ -748,7 +754,7 @@ useKeyboardEvents({
                 class="flex-none rounded-full size-1.5"
                 :class="severityDotClass(item)"
               />
-              <span class="text-[12.5px] truncate text-n-slate-11">
+              <span class="truncate text-n-slate-11" :class="TEXTO_UI">
                 {{ item.name }}
               </span>
               <span

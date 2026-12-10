@@ -100,9 +100,7 @@ describe('PainelTime.vue', () => {
       semResposta: true,
     });
 
-    await wrapper
-      .findAll('[data-testid="painel-alvo-pessoa"]')[1]
-      .trigger('click');
+    await wrapper.find('[data-testid="painel-alvo"]').setValue('12');
     await cartao().trigger('click');
     expect(dispatch).toHaveBeenLastCalledWith('leads/setFilters', {
       agentId: null,
@@ -224,9 +222,7 @@ describe('PainelTime.vue', () => {
 
   it('gestor escolhe a pessoa: os cartões passam a ser dela', async () => {
     const wrapper = await montar();
-    await wrapper
-      .findAll('[data-testid="painel-alvo-pessoa"]')[1]
-      .trigger('click');
+    await wrapper.find('[data-testid="painel-alvo"]').setValue('12');
     expect(status(wrapper, 'show')).toBe('ok');
   });
 
@@ -355,5 +351,63 @@ describe('PainelTime.vue', () => {
   it('time vazio mostra o aviso', async () => {
     const wrapper = await montar(resposta({ pessoas: [] }));
     expect(wrapper.find('[data-testid="painel-vazio"]').exists()).toBe(true);
+  });
+
+  // 7.4/7.5 (achado da revisão do #459): papel e período são o seletor segmentado do kit; a
+  // pessoa (N pessoas, não 2 a 5 modos) é um select com rótulo visível.
+  it('papel e período: grupo com nome e o ligado com aria-pressed; pessoa: select rotulado', async () => {
+    const wrapper = await montar();
+    const pessoa = wrapper.find('[data-testid="painel-alvo"]');
+    expect(pessoa.element.tagName).toBe('SELECT');
+    expect(pessoa.element.closest('label').textContent).toContain(
+      'RAMON.PAINEL_TIME.GRUPO.PESSOA'
+    );
+    expect(pessoa.findAll('option')).toHaveLength(3);
+    ['painel-papel', 'painel-periodo'].forEach(id => {
+      const grupo = wrapper.find(`[data-testid="${id}"]`);
+      expect(grupo.attributes('role')).toBe('group');
+      expect(grupo.attributes('aria-label')).toBeTruthy();
+    });
+    expect(
+      wrapper
+        .find('[data-testid="painel-papel-sdr"]')
+        .attributes('aria-pressed')
+    ).toBe('true');
+    expect(
+      wrapper
+        .find('[data-testid="painel-papel-closer"]')
+        .attributes('aria-pressed')
+    ).toBe('false');
+  });
+
+  // RS-31 (7.2): vazio com o kit; erro no aviso do kit; carregando com a forma dos cartões.
+  it('time vazio: o porquê e "Abrir Configurações" (gestor)', async () => {
+    const wrapper = await montar(resposta({ pessoas: [] }));
+    const vazio = wrapper.find('[data-testid="painel-vazio"]');
+    expect(vazio.text()).toContain('RAMON.PAINEL_TIME.VAZIO_TEXTO');
+    await vazio.find('button').trigger('click');
+    expect(push).toHaveBeenCalledWith({ name: 'ramon_configuracoes' });
+  });
+
+  it('erro: aviso do kit, e Tentar de novo pede de novo', async () => {
+    RamonPainelTimeAPI.get.mockRejectedValueOnce(new Error('x'));
+    const wrapper = mount(PainelTime);
+    await flushPromises();
+    RamonPainelTimeAPI.get.mockResolvedValue(resposta());
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="painel-meta"]').exists()).toBe(true);
+  });
+
+  it('carregando: esqueleto com a forma dos cartões, sem animate-pulse', async () => {
+    RamonPainelTimeAPI.get.mockReturnValue(new Promise(() => {}));
+    const wrapper = mount(PainelTime);
+    await flushPromises();
+    expect(wrapper.html()).not.toContain('animate-pulse');
+    expect(
+      wrapper
+        .find('[data-testid="painel-carregando"]')
+        .findAll('.animate-ramon-pulso').length
+    ).toBeGreaterThan(3);
   });
 });

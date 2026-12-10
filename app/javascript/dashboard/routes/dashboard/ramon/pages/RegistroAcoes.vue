@@ -12,13 +12,18 @@ import RamonRegistroAcoesAPI from 'dashboard/api/ramonRegistroAcoes';
 import RamonIaAtendimentoAPI from 'dashboard/api/ramonIaAtendimento';
 import { mensagemErro } from '../helpers/erro';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import FiltrosAtivos from '../components/FiltrosAtivos.vue';
 import {
+  BOTAO_CABECALHO,
   CAMPO,
   CARTAO,
   CHIP,
+  RECARREGANDO,
   ROTULO,
   SELECT,
   TEXTO_UI,
@@ -121,6 +126,16 @@ const params = extra =>
     Object.entries({ ...filtros.value, ...extra }).filter(([, v]) => v !== '')
   );
 
+// Falha ao recarregar com o mesmo filtro (outra página, Tentar de novo): o aviso vai em cima e as
+// linhas ficam, esmaecidas. Falha com filtro novo: as linhas do filtro anterior saem (7.2).
+const chaveDoFiltro = () => JSON.stringify(params());
+const filtroCarregado = ref(null);
+const listaNaTela = computed(
+  () =>
+    registros.value.length > 0 &&
+    (!error.value || filtroCarregado.value === chaveDoFiltro())
+);
+
 const carregar = async () => {
   loading.value = true;
   error.value = false;
@@ -128,6 +143,7 @@ const carregar = async () => {
     const { data } = await RamonRegistroAcoesAPI.listar(
       params({ page: pagina.value })
     );
+    filtroCarregado.value = chaveDoFiltro();
     registros.value = data.registros;
     pessoas.value = data.pessoas;
     tipos.value = data.tipos || [];
@@ -307,19 +323,64 @@ onMounted(carregar);
       {{ t('RAMON.REGISTRO.CONFIG_NAO_REGISTRA') }}
     </p>
 
-    <div v-if="loading" class="h-64 animate-pulse rounded-xl bg-n-alpha-2" />
-    <div v-else-if="error" class="flex flex-col items-start gap-1 text-sm">
-      <p class="m-0 text-n-ruby-11">{{ t('RAMON.REGISTRO.LOAD_ERROR') }}</p>
-      <Button link xs :label="t('RAMON.REGISTRO.RETRY')" @click="carregar" />
-    </div>
-    <p
-      v-else-if="!registros.length"
+    <AvisoFalha
+      v-if="error"
+      :frase="t('RAMON.REGISTRO.LOAD_ERROR')"
+      @tentar="carregar"
+    />
+    <!-- Carregando: esqueleto com a forma das linhas; recarregar mantém a lista esmaecida (7.2) -->
+    <EsqueletoLinhas
+      v-if="loading && !registros.length"
+      :class="CARTAO"
+      class="!p-2"
+      :n="5"
+    />
+    <!-- vazio só sem erro: com erro, o aviso de cima basta -->
+    <div
+      v-else-if="!error && !registros.length"
       data-testid="registro-vazio"
-      class="m-0 text-sm text-n-slate-10"
+      :class="CARTAO"
     >
-      {{ t('RAMON.REGISTRO.VAZIO') }}
-    </p>
-    <section v-else :class="CARTAO" class="!p-0">
+      <EstadoVazio
+        :icone="etiquetas.length ? 'i-lucide-search' : 'i-lucide-history'"
+        :titulo="t('RAMON.REGISTRO.VAZIO')"
+        :texto="
+          t(
+            etiquetas.length
+              ? 'RAMON.REGISTRO.VAZIO_FILTRO_TEXTO'
+              : 'RAMON.REGISTRO.VAZIO_TEXTO'
+          )
+        "
+        largo
+      >
+        <button
+          type="button"
+          :class="BOTAO_CABECALHO"
+          class="mt-3"
+          @click="etiquetas.length ? limparFiltros() : carregar()"
+        >
+          <span
+            class="size-4"
+            :class="
+              etiquetas.length ? 'i-lucide-filter-x' : 'i-lucide-refresh-cw'
+            "
+          />
+          {{
+            t(
+              etiquetas.length
+                ? 'RAMON.FILTROS_ATIVOS.LIMPAR'
+                : 'RAMON.REGISTRO.ATUALIZAR'
+            )
+          }}
+        </button>
+      </EstadoVazio>
+    </div>
+    <section
+      v-else-if="listaNaTela"
+      :class="[CARTAO, loading && RECARREGANDO]"
+      :aria-busy="loading"
+      class="!p-0"
+    >
       <div
         class="hidden grid-cols-[9.5rem_10rem_minmax(0,1fr)_minmax(0,17rem)_2rem] gap-4 border-b border-n-weak px-4 py-2.5 md:grid"
         :class="TITULO"

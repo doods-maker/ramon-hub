@@ -2,7 +2,11 @@
 // Coluna da esquerda: busca + Escritório / Teses / Caixas sem tese, cada alvo com o estado e a trilha em miniatura.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CAMPO, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import {
+  CAMPO,
+  TOM,
+  TEXTO_META,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { COR_DO_ESTADO } from 'dashboard/routes/dashboard/ramon/helpers/perfilIa';
 
 const props = defineProps({
@@ -50,7 +54,10 @@ const grupos = computed(() => {
       {{ t(`${K}.VAZIO`) }}
     </p>
     <section v-for="grupo in grupos" :key="grupo.tipo">
-      <h2 class="px-2 pb-1.5 pt-3 text-[11.5px] font-medium text-n-slate-10">
+      <h2
+        class="px-2 pb-1.5 pt-3 font-medium text-n-slate-10"
+        :class="TEXTO_META"
+      >
         {{ t(`${K}.GRUPO.${grupo.tipo}`) }}
       </h2>
       <button
@@ -73,12 +80,13 @@ const grupos = computed(() => {
         </span>
         <span class="mt-1.5 flex items-center gap-2">
           <span
-            class="whitespace-nowrap text-[11.5px]"
-            :class="
+            class="whitespace-nowrap"
+            :class="[
+              TEXTO_META,
               alvo.personalizado
                 ? 'font-medium text-n-blue-11'
-                : 'text-n-slate-10'
-            "
+                : 'text-n-slate-10',
+            ]"
           >
             {{ alvo.estado }}
           </span>

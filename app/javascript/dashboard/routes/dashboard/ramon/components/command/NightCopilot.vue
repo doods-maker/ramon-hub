@@ -242,6 +242,8 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
           :class="TOQUE_CELULAR"
           data-testid="night-copilot-apply-all"
           sm
+          faded
+          slate
           :label="t('RAMON.NIGHT_COPILOT.APPROVE_ALL', { count: bulkCount })"
           :disabled="isBulkActing"
           @click="applyAll"
@@ -305,7 +307,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
           </p>
           <span
             v-if="suggestion.payload.days_stalled"
-            class="ml-auto text-[10.5px] text-n-slate-10 flex-none"
+            class="ml-auto text-[11px] text-n-slate-10 flex-none"
           >
             {{
               t('RAMON.NIGHT_COPILOT.STALLED_FOR', {
@@ -369,6 +371,7 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
               :class="TOQUE_CELULAR"
               data-testid="night-copilot-escalate"
               xs
+              faded
               :label="t('RAMON.NIGHT_COPILOT.ESCALATE')"
               :disabled="actingId === suggestion.id"
               @click="escalate(suggestion)"

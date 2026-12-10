@@ -103,4 +103,33 @@ describe('MarketingCustos', () => {
     await w.find('form').trigger('submit');
     expect(RamonMarketingAPI.criarCusto).not.toHaveBeenCalled();
   });
+
+  // RS-31 (7.2): carregando com esqueleto; erro no aviso do kit; sem custo, vazio do kit.
+  it('carregando: esqueleto com a forma dos cartões', async () => {
+    RamonMarketingAPI.get.mockReturnValue(new Promise(() => {}));
+    const w = await montar();
+    expect(w.find('[data-testid="custos-carregando"]').exists()).toBe(true);
+  });
+
+  it('erro: aviso do kit e Tentar de novo carrega', async () => {
+    RamonMarketingAPI.get.mockRejectedValueOnce(new Error('x'));
+    const w = await montar();
+    RamonMarketingAPI.get.mockResolvedValue(resposta());
+    await w.find('[data-testid="aviso-falha-tentar"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="aviso-falha"]').exists()).toBe(false);
+  });
+
+  it('sem custo lançado: o porquê e "Lançar custo", que leva ao campo de valor', async () => {
+    RamonMarketingAPI.get.mockResolvedValue(resposta({ custos: [] }));
+    const w = await montar();
+    const vazio = w.find('[data-testid="custos-vazio"]');
+    expect(vazio.text()).toContain('RAMON.MARKETING.CUSTO.VAZIO_TEXTO');
+    const foco = vi.spyOn(
+      w.find('[data-testid="custo-valor"]').element,
+      'focus'
+    );
+    await vazio.find('button').trigger('click');
+    expect(foco).toHaveBeenCalled();
+  });
 });

@@ -3,9 +3,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useMutationObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import RamonRelatoriosAPI from 'dashboard/api/ramonRelatorios';
-import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
-import { AVISO, TOM } from '../helpers/ui';
+import { AVISO, ESQUELETO, TOM } from '../helpers/ui';
 
 // Reaproveitada pela aba Tráfego da área Marketing (rota passa painel e textos).
 const props = defineProps({
@@ -96,15 +96,21 @@ onUnmounted(() => clearTimeout(renovacao));
     largura="quadro"
   >
     <!-- quadro (7.1): o iframe vai de borda a borda; avisos com o recuo de 16 da linha do título -->
-    <div v-if="loading" class="flex-1" />
+    <!-- carregando: o painel em esqueleto, do tamanho do iframe (7.2) -->
     <div
-      v-else-if="error"
-      :class="[AVISO, TOM.ruby]"
-      class="m-4 flex items-center gap-3 self-start"
+      v-if="loading"
+      data-testid="relatorios-carregando"
+      aria-busy="true"
+      class="flex flex-1 p-4"
     >
-      {{ t(`${textos}.LOAD_ERROR`) }}
-      <Button link xs :label="t(`${textos}.RETRY`)" @click="fetchEmbed()" />
+      <span :class="ESQUELETO" class="flex-1 !rounded-xl" />
     </div>
+    <AvisoFalha
+      v-else-if="error"
+      class="m-4 self-start"
+      :frase="t(`${textos}.LOAD_ERROR`)"
+      @tentar="fetchEmbed()"
+    />
     <p
       v-else-if="!configured"
       :class="[AVISO, TOM.slate]"

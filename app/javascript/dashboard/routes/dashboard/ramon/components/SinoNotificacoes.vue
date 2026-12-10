@@ -10,6 +10,8 @@ import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import NotificationsAPI from 'dashboard/api/notifications';
 import AvatarIniciais from './AvatarIniciais.vue';
+import EsqueletoLinhas from './EsqueletoLinhas.vue';
+import EstadoVazio from './EstadoVazio.vue';
 import {
   agruparNotificacoes,
   tituloDaNotificacao as titulo,
@@ -95,6 +97,10 @@ useEventListener(document, 'keydown', e => {
     botao.value?.focus();
   }
 });
+// O vazio só depois da resposta (HJ-15): enquanto o store busca, esqueleto. O store nativo não
+// guarda erro (a action engole a falha), então o sino ainda não diz "não deu para carregar".
+const uiFlags = useMapGetter('notifications/getUIFlags');
+const carregando = computed(() => Boolean(uiFlags.value?.isFetching));
 const alternar = () => {
   aberto.value = !aberto.value;
   if (aberto.value) store.dispatch('notifications/get');
@@ -190,12 +196,19 @@ onMounted(() => store.dispatch('notifications/unReadCount'));
         </button>
       </div>
       <div class="min-h-0 flex-1 overflow-y-auto py-1">
-        <p
-          v-if="!notificacoes.length"
-          class="px-3 py-6 text-center text-xs text-n-slate-10"
-        >
-          {{ t('RAMON.SINO.VAZIO') }}
-        </p>
+        <EsqueletoLinhas
+          v-if="carregando && !notificacoes.length"
+          data-testid="sino-carregando"
+          class="px-2"
+          avatar
+        />
+        <EstadoVazio
+          v-else-if="!notificacoes.length"
+          data-testid="sino-vazio"
+          icone="i-lucide-bell"
+          :titulo="t('RAMON.SINO.VAZIO')"
+          :texto="t('RAMON.SINO.VAZIO_TEXTO')"
+        />
         <template v-for="grupo in agrupados" :key="grupo.chave">
           <p class="px-4 pt-3 pb-1 text-n-slate-10" :class="[SOBRESCRITO]">
             {{ t(TITULO_GRUPO[grupo.chave]) }}

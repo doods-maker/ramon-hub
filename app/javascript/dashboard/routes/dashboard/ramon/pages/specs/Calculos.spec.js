@@ -691,6 +691,24 @@ describe('Calculos.vue', () => {
     expect(wrapper.find('[data-testid="advbox-empty"]').exists()).toBe(true);
   });
 
+  // CL-15 (7.2): o erro do ADVBOX é o aviso do kit, com "Tentar de novo" ali mesmo.
+  it('erro do AdvBox é o aviso do kit, e o Tentar de novo busca de novo', async () => {
+    ContactAPI.search.mockResolvedValue({ data: { payload: [] } });
+    RamonCalculosAPI.advboxCustomers.mockRejectedValueOnce(new Error('down'));
+    const wrapper = await mountBusca();
+    await search(wrapper, 'José');
+    await wrapper.find('[data-testid="advbox-search"]').trigger('click');
+    await flushPromises();
+    RamonCalculosAPI.advboxCustomers.mockResolvedValueOnce({
+      data: { payload: [] },
+    });
+    await wrapper
+      .find('[data-testid="advbox-error"] [data-testid="aviso-falha-tentar"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="advbox-empty"]').exists()).toBe(true);
+  });
+
   // CL-01: o cálculo reaberto de uma pessoa não pode nascer no lead de outra.
   describe('trocar de lead não leva o cálculo reaberto (CL-01)', () => {
     const reabrirDoRascunho = async () => {

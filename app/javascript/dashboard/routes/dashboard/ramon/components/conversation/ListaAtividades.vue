@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { formatBrl } from 'dashboard/routes/dashboard/ramon/helpers/currency';
-import { TOM } from '../../helpers/ui';
+import { TOM, TEXTO_UI } from '../../helpers/ui';
 
 // Linhas da "Atividade recente": cada evento com um ícone colorido pelo tipo,
 // quem fez + o quê + quando, e o detalhe embaixo. Usada pelo painel do lead
@@ -145,7 +145,7 @@ const itens = computed(() =>
           </strong>
           <span class="truncate text-n-slate-10">{{ item.acao }}</span>
           <span
-            class="flex items-center gap-0.5 ml-auto shrink-0 text-n-slate-9"
+            class="flex items-center gap-0.5 ml-auto shrink-0 text-n-slate-10"
             :class="{ 'font-mono tabular-nums': absoluta }"
           >
             <span class="i-lucide-clock size-3" />
@@ -155,7 +155,11 @@ const itens = computed(() =>
         <p
           v-if="item.para"
           data-testid="activity-detail"
-          class="mt-0.5 truncate text-[12.5px] text-n-slate-11"
+          class="mt-0.5 text-n-slate-11"
+          :class="[
+            TEXTO_UI,
+            item.grupo === 'nota' ? 'whitespace-pre-line' : 'truncate',
+          ]"
         >
           <span v-if="item.rotulo">{{ `${item.rotulo}: ` }}</span>
           <template v-if="item.grupo === 'nota'">
@@ -163,14 +167,22 @@ const itens = computed(() =>
           </template>
           <template v-else>
             <span v-if="item.de">{{ `${item.de} → ` }}</span>
+            <!-- a cor crua da etapa vai na bolinha; como cor de texto, o amarelo e o verde somem
+                 no claro (CL-20) -->
+            <span
+              v-if="item.corPara"
+              data-testid="activity-para-cor"
+              class="me-1 inline-block size-2 rounded-full align-middle"
+              :style="{ backgroundColor: item.corPara }"
+            />
             <span
               data-testid="activity-para"
               class="font-medium"
               :class="{
                 'text-n-iris-11': item.grupo === 'dono',
+                'text-n-slate-12': item.corPara,
                 'font-mono': item.kind === 'value_changed',
               }"
-              :style="item.corPara ? { color: item.corPara } : null"
             >
               {{ item.para }}
             </span>

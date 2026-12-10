@@ -141,7 +141,7 @@ const gridStyle = computed(() => ({
             <span
               v-if="lane.prescribingMonthly > 0"
               data-testid="swimlane-alert-prescribing"
-              class="text-[10.5px] text-n-ruby-11"
+              class="text-[11px] text-n-ruby-11"
             >
               {{
                 $t('RAMON.KANBAN.COLUMN.PRESCRIBING', {
@@ -152,7 +152,7 @@ const gridStyle = computed(() => ({
             <span
               v-else-if="lane.stalledCount > 0"
               data-testid="swimlane-alert-stalled"
-              class="text-[10.5px] text-n-amber-11"
+              class="text-[11px] text-n-amber-11"
             >
               {{
                 $t('RAMON.KANBAN.COLUMN.STALLED', { count: lane.stalledCount })

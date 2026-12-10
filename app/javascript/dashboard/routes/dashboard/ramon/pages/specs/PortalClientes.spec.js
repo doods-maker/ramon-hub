@@ -265,3 +265,50 @@ describe('Painel do cliente: filtro rápido segmentado (CL-18, 7.4)', () => {
     expect(ligado('todos')).toBe('true');
   });
 });
+
+// CL-17 (7.5): azul cheio só no que conclui (Convidar); buscar e copiar são secundários.
+describe('Painel do cliente: um botão principal (CL-17, 7.5)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('Buscar não é botão cheio', async () => {
+    const w = await montar();
+    expect(w.find('[data-testid="portal-buscar"]').classes()).not.toContain(
+      'text-white'
+    );
+  });
+});
+
+// CL-15 (7.2): vazio do kit; filtro sem resultado = lupa + "Limpar filtros".
+describe('Painel do cliente: vazio e filtro sem resultado (CL-15, 7.2)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('filtro sem ninguém: vazio com lupa e Limpar filtros, que volta a lista', async () => {
+    const w = await montar([CLIENTE]);
+    await w.find('[data-testid="portal-filtro-suspensos"]').trigger('click');
+    const vazio = w.find('[data-testid="portal-filtro-vazio"]');
+    expect(vazio.find('.i-lucide-search').exists()).toBe(true);
+    await vazio.find('button').trigger('click');
+    expect(w.find('[data-testid="portal-filtro-vazio"]').exists()).toBe(false);
+  });
+
+  it('carregando: esqueleto com a forma das linhas', async () => {
+    PortalClientesAPI.get.mockReturnValue(new Promise(() => {}));
+    const w = mount(PortalClientes, {
+      global: { stubs: { PortalClienteDetalhe: true }, mocks: { $t: k => k } },
+    });
+    montados.push(w);
+    await flushPromises();
+    const esq = w.find('[data-testid="portal-carregando"]');
+    expect(esq.findAll('.animate-ramon-pulso').length).toBeGreaterThan(3);
+  });
+});
+
+describe('Painel do cliente: vazio completo (7.2)', () => {
+  it('ninguém convidado: o porquê e "Buscar cliente", que leva à busca', async () => {
+    const w = await montar([]);
+    const vazio = w.find('[data-testid="portal-vazio"]');
+    expect(vazio.text()).toContain('RAMON.PORTAL_CLIENTES.EMPTY_TEXTO');
+    await vazio.find('button').trigger('click');
+    expect(document.activeElement?.getAttribute('type')).toBe('search');
+  });
+});

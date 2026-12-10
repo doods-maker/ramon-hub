@@ -22,6 +22,8 @@ import {
   TITULO,
   TOM,
   LINK,
+  TEXTO_META,
+  TEXTO_UI,
 } from '../helpers/ui';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
@@ -71,6 +73,13 @@ const docs = computed(
 );
 const calculos = computed(() => data.value?.calculos ?? []);
 const reunioes = computed(() => data.value?.reunioes ?? []);
+
+// Linha de apoio do cabeçalho: tese · canal · cidade (CL-16).
+const apoioDaFicha = computed(() =>
+  [pessoa.value.thesis_name, origem.value.channel_label, pessoa.value.cidade]
+    .filter(Boolean)
+    .join(' · ')
+);
 
 const utmEntries = computed(() => Object.entries(origem.value.utm || {}));
 
@@ -250,10 +259,13 @@ const { abrirLead } = useAbrirNoFunil();
       <section :class="CARTAO" data-testid="ficha-header">
         <div class="flex flex-wrap items-start gap-4">
           <div class="min-w-0">
-            <div class="flex flex-wrap gap-1.5">
-              <span v-if="pessoa.thesis_name" :class="[CHIP, TOM.blue]">
-                {{ pessoa.thesis_name }}
-              </span>
+            <!-- CL-16 (7.5): metadado em texto (tese · canal · cidade), telefone como link; etiqueta
+                 colorida só para status (a etapa, quando a esteira não tem a atual) -->
+            <p
+              data-testid="ficha-apoio"
+              class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-n-slate-11"
+              :class="TEXTO_UI"
+            >
               <span
                 v-if="esteiraSemAtual && pessoa.stage_name"
                 data-testid="ficha-stage-chip-fallback"
@@ -266,23 +278,25 @@ const { abrirLead } = useAbrirNoFunil();
                 <span class="size-1.5 rounded-full ramon-stage-dot" />
                 {{ pessoa.stage_name }}
               </span>
-              <span v-if="origem.channel_label" :class="[CHIP, TOM.slate]">
-                {{ origem.channel_label }}
-              </span>
-              <a
+              <span>{{ apoioDaFicha }}</span>
+              <span
                 v-if="pessoa.phone_number"
-                :href="waMeUrl(pessoa.phone_number)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="font-mono hover:underline"
-                :class="[CHIP, TOM.blue]"
+                :class="
+                  apoioDaFicha &&
+                  `before:me-1.5 before:text-n-slate-11 before:content-['·']`
+                "
               >
-                <span class="i-lucide-phone size-3" />{{ pessoa.phone_number }}
-              </a>
-              <span v-if="pessoa.cidade" :class="[CHIP, TOM.slate]">
-                {{ pessoa.cidade }}
+                <a
+                  :href="waMeUrl(pessoa.phone_number)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-mono"
+                  :class="LINK"
+                >
+                  {{ pessoa.phone_number }}
+                </a>
               </span>
-            </div>
+            </p>
             <!-- de volta ao lead: funil (painel aberto) e Linha da Vida da pessoa -->
             <div class="flex flex-wrap items-center gap-4 mt-2">
               <Button
@@ -322,7 +336,7 @@ const { abrirLead } = useAbrirNoFunil();
               data-testid="ficha-valor"
             >
               <p
-                class="font-mono text-xl font-medium tabular-nums text-n-blue-11"
+                class="font-mono text-2xl leading-8 font-medium tabular-nums text-n-slate-12"
               >
                 {{ formatBrl(pessoa.value) }}
               </p>
@@ -337,9 +351,9 @@ const { abrirLead } = useAbrirNoFunil();
                 </span>
                 <span
                   v-if="pessoa.valor_estimado_origem === 'auto'"
-                  :class="[CHIP, TOM.blue]"
+                  class="inline-flex items-center gap-1"
                 >
-                  <span class="i-lucide-sparkles size-2.5" />
+                  <span class="i-lucide-sparkles size-3" />
                   {{ $t('RAMON.FICHA.ESTIMATED') }}
                 </span>
               </p>
@@ -466,7 +480,11 @@ const { abrirLead } = useAbrirNoFunil();
               <span class="i-lucide-activity size-4 text-n-slate-10" />
               {{ $t('RAMON.DOSSIE.TIMELINE') }}
             </h2>
-            <p v-if="!timeline.length" class="mt-3 text-xs text-n-slate-9">
+            <p
+              v-if="!timeline.length"
+              class="mt-3 text-n-slate-10"
+              :class="TEXTO_META"
+            >
               {{ $t('RAMON.DOSSIE.TIMELINE_EMPTY') }}
             </p>
             <template v-else>

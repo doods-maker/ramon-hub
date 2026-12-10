@@ -2,9 +2,7 @@
   "IA_USO": {
     "TITULO": "Uso e custo",
     "SUBTITULO": "Quanto a IA do hub gastou, em quê e com qual modelo. O custo vem da tabela de preços do provedor no momento da chamada.",
-    "CARREGANDO": "Carregando...",
     "ERRO": "Não consegui carregar agora.",
-    "TENTAR": "Tentar de novo",
     "PERIODO": {
       "hoje": "Hoje",
       "7d": "7 dias",

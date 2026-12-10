@@ -64,6 +64,24 @@ export const TOM = {
   verde:
     'bg-[rgb(var(--ramon-nao-lida)/0.16)] text-[rgb(var(--ramon-nao-lida-texto))]',
 };
+// O mesmo tom em outras peças (7.5, uma cor por motivo): bolinha de status (PONTO) e texto solto,
+// como o número de um cartão (TEXTO_TOM, o texto escurecido do TOM). Classes literais (Tailwind).
+export const PONTO = {
+  slate: 'bg-n-slate-9',
+  blue: 'bg-n-blue-9',
+  teal: 'bg-n-teal-9',
+  amber: 'bg-n-amber-9',
+  ruby: 'bg-n-ruby-9',
+};
+export const TEXTO_TOM = {
+  slate: 'text-n-slate-12',
+  teal: 'text-[rgb(var(--ramon-sucesso-texto))]',
+  amber: 'text-[rgb(var(--ramon-atencao-texto))]',
+  ruby: 'text-[rgb(var(--ramon-perigo-texto))]',
+};
+// Item feito (tarefa concluída, compromisso passado): o cinza da escala, nunca opacity (7.5).
+export const textoFeito = feito =>
+  feito ? 'text-n-slate-10' : 'text-n-slate-12';
 // Aviso em bloco (dentro ou fora de cartão): fundo translúcido, sem borda.
 export const AVISO = 'rounded-lg px-3 py-2 text-xs';
 
@@ -90,7 +108,7 @@ export const BOTAO_COMPACTO = '!gap-1 !px-1.5';
 // Tecla de atalho dentro de botão (Esteira, fila do Centro): herda a cor do
 // botão, então serve no primário e no secundário.
 export const ATALHO =
-  'rounded border border-current px-1 font-mono text-[10px] leading-4 opacity-60';
+  'rounded border border-current px-1 font-mono text-[11px] leading-4';
 
 // Janela (modal): casca única. JANELA é a caixa, largura-base w-80 (form
 // maior: !w-96). Janela nova = componente `components/Janela.vue` (<dialog>

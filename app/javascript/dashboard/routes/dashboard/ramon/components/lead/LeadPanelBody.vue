@@ -77,7 +77,10 @@ import {
   TEXTO_META,
   TITULO_CARTAO,
   FOCO_ANEL,
+  CHIP_20,
+  TEXTO_TOM,
 } from '../../helpers/ui';
+import { TOM_DO_MOTIVO } from '../../helpers/esteira';
 
 const props = defineProps({
   lead: { type: Object, required: true },
@@ -384,6 +387,21 @@ const docsPct = computed(() => {
   return Math.round(((Number(props.lead?.docs_received) || 0) / total) * 100);
 });
 const contactOpen = ref(false);
+// Sinais abertos de saída e a cada lead: o risco de esfriar é aviso e não pode sumir sozinho
+// (recolhido, o título leva o selo "Risco").
+const sinaisAbertos = ref(true);
+watch(
+  () => props.lead?.id,
+  () => {
+    sinaisAbertos.value = true;
+  }
+);
+const temSinais = computed(
+  () =>
+    Boolean(temperatura.value) ||
+    risco.value ||
+    Boolean(props.lead?.custom_attributes?.quiz)
+);
 
 const onStageChange = async targetId => {
   troca.cancelar();
@@ -844,7 +862,7 @@ const discard = async () => {
           <span
             v-if="item.count"
             :data-testid="`lead-nav-count-${item.id}`"
-            class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[10px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2"
+            class="absolute right-px top-0.5 min-w-[14px] rounded-full bg-n-sunken px-[3px] text-center font-mono text-[11px] font-semibold leading-[14px] tabular-nums text-n-slate-12 ring-2"
             :class="inConversation ? 'ring-n-surface-2' : 'ring-n-solid-1'"
           >
             {{ item.count }}
@@ -1449,95 +1467,119 @@ const discard = async () => {
           <LeadApto :lead="lead" />
         </div>
 
-        <!-- Temperatura: a da IA, igual à do Funil; sem ela, a conta local de reserva (CV-11) -->
-        <div
-          v-if="temperatura"
-          :class="[CARTAO, SOMBRA_XS]"
-          class="mx-3 mt-3"
-          data-testid="panel-card-termometro"
+        <!-- Sinais (CV-12, 7.5): temperatura, risco de esfriar e quiz numa seção recolhível -->
+        <SecaoRecolhivel
+          v-if="temSinais"
+          v-model:aberta="sinaisAbertos"
+          :titulo="$t('RAMON.LEAD_PANEL.SINAIS')"
+          botao-testid="sinais-toggle"
         >
-          <p :class="TITULO">
-            {{ $t('RAMON.TERMOMETRO.TITLE') }}
-          </p>
-          <div class="mt-2 flex items-center gap-2">
-            <div
-              class="relative h-1.5 flex-1 rounded-full bg-gradient-to-r from-n-ruby-9 via-n-amber-9 to-n-teal-9 opacity-80"
+          <template #selo>
+            <span
+              v-if="risco && !sinaisAbertos"
+              data-testid="sinais-selo-risco"
+              class="ms-1 normal-case tracking-normal"
+              :class="[CHIP_20, TOM[TOM_DO_MOTIVO.parado]]"
             >
-              <span
-                class="absolute -top-1 h-3.5 w-1 rounded bg-n-slate-12"
-                :style="{ left: TERMOMETRO[temperatura.nivel].posicao }"
-              />
-            </div>
-            <span :class="[SOBRESCRITO, TERMOMETRO[temperatura.nivel].cor]">
-              {{
-                $t(
-                  `RAMON.FUNIL_AUTO.TEMPERATURA.${temperatura.nivel.toUpperCase()}`
-                )
-              }}
+              {{ $t('RAMON.RISCO.SELO') }}
             </span>
+          </template>
+          <!-- Temperatura: a da IA, igual à do Funil; sem ela, a conta local de reserva (CV-11) -->
+          <div
+            v-if="temperatura"
+            :class="[CARTAO, SOMBRA_XS]"
+            class="mx-3 mt-3"
+            data-testid="panel-card-termometro"
+          >
+            <p :class="TITULO">
+              {{ $t('RAMON.TERMOMETRO.TITLE') }}
+            </p>
+            <div class="mt-2 flex items-center gap-2">
+              <div
+                class="relative h-1.5 flex-1 rounded-full bg-gradient-to-r from-n-ruby-9 via-n-amber-9 to-n-teal-9 opacity-80"
+              >
+                <span
+                  class="absolute -top-1 h-3.5 w-1 rounded bg-n-slate-12"
+                  :style="{ left: TERMOMETRO[temperatura.nivel].posicao }"
+                />
+              </div>
+              <span :class="[SOBRESCRITO, TERMOMETRO[temperatura.nivel].cor]">
+                {{
+                  $t(
+                    `RAMON.FUNIL_AUTO.TEMPERATURA.${temperatura.nivel.toUpperCase()}`
+                  )
+                }}
+              </span>
+            </div>
+            <p
+              v-if="temperatura.motivo || temperatura.avaliadaEm"
+              class="mt-1.5 text-n-slate-11"
+              :class="TEXTO_META"
+            >
+              {{
+                [
+                  temperatura.motivo,
+                  temperatura.avaliadaEm &&
+                    $t('RAMON.TERMOMETRO.AVALIADA_EM', {
+                      data: temperatura.avaliadaEm,
+                    }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              }}
+            </p>
+            <p
+              v-if="temperatura.fonte === 'local' && hesitando"
+              class="mt-1.5 text-n-slate-11"
+              :class="TEXTO_META"
+            >
+              {{ $t('RAMON.TERMOMETRO.HESITANDO') }}
+            </p>
           </div>
-          <p
-            v-if="temperatura.motivo || temperatura.avaliadaEm"
-            class="mt-1.5 text-n-slate-11"
-            :class="TEXTO_META"
-          >
-            {{
-              [
-                temperatura.motivo,
-                temperatura.avaliadaEm &&
-                  $t('RAMON.TERMOMETRO.AVALIADA_EM', {
-                    data: temperatura.avaliadaEm,
-                  }),
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            }}
-          </p>
-          <p
-            v-if="temperatura.fonte === 'local' && hesitando"
-            class="mt-1.5 text-n-slate-11"
-            :class="TEXTO_META"
-          >
-            {{ $t('RAMON.TERMOMETRO.HESITANDO') }}
-          </p>
-        </div>
 
-        <!-- Risco de esfriar (stalled) -->
-        <div
-          v-if="risco"
-          :class="[CARTAO_STATUS, FILETE.ruby, SOMBRA_XS]"
-          class="mx-3 mt-3"
-          data-testid="panel-card-risco"
-        >
-          <p class="text-[12.5px] font-bold text-n-ruby-11">
-            {{ $t('RAMON.RISCO.TITLE') }}
-          </p>
-          <p class="mt-0.5 text-xs text-n-slate-11">
-            {{
-              $t('RAMON.RISCO.APOIO', {
-                days: daysInStage ?? 0,
-                count: Number(lead.follow_up_count) || 0,
-              })
-            }}
-          </p>
-          <Button
-            v-if="lead.conversation_id"
-            data-testid="risco-preparar-retomada"
-            link
-            xs
-            class="mt-2"
-            :label="$t('RAMON.RISCO.PREPARAR')"
-            :disabled="followUpPending"
-            @click="prepararRetomada"
-          />
-          <p
-            v-else
-            data-testid="risco-sem-conversa"
-            class="mt-2 text-xs text-n-slate-10"
+          <!-- Risco de esfriar (stalled) -->
+          <div
+            v-if="risco"
+            :class="[CARTAO_STATUS, FILETE[TOM_DO_MOTIVO.parado], SOMBRA_XS]"
+            class="mx-3 mt-3"
+            data-testid="panel-card-risco"
           >
-            {{ $t('RAMON.RISCO.RECUSA.NO_CONVERSATION') }}
-          </p>
-        </div>
+            <p
+              class="font-semibold"
+              :class="[TEXTO_UI, TEXTO_TOM[TOM_DO_MOTIVO.parado]]"
+            >
+              {{ $t('RAMON.RISCO.TITLE') }}
+            </p>
+            <p class="mt-0.5 text-n-slate-11" :class="TEXTO_META">
+              {{
+                $t('RAMON.RISCO.APOIO', {
+                  days: daysInStage ?? 0,
+                  count: Number(lead.follow_up_count) || 0,
+                })
+              }}
+            </p>
+            <Button
+              v-if="lead.conversation_id"
+              data-testid="risco-preparar-retomada"
+              link
+              xs
+              class="mt-2"
+              :label="$t('RAMON.RISCO.PREPARAR')"
+              :disabled="followUpPending"
+              @click="prepararRetomada"
+            />
+            <p
+              v-else
+              data-testid="risco-sem-conversa"
+              class="mt-2 text-n-slate-10"
+              :class="TEXTO_META"
+            >
+              {{ $t('RAMON.RISCO.RECUSA.NO_CONVERSATION') }}
+            </p>
+          </div>
+
+          <LeadQuizResumo class="mx-3 mt-3" :lead="lead" />
+        </SecaoRecolhivel>
 
         <QualificacaoViva
           v-if="!qualificacaoNoTopo"
@@ -1545,8 +1587,6 @@ const discard = async () => {
           :lead="lead"
           :context="context"
         />
-
-        <LeadQuizResumo class="mx-3 mt-3" :lead="lead" />
 
         <!-- só a última nota, numa linha; a lista inteira mora no item Notas -->
         <button

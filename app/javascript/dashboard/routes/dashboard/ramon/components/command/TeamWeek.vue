@@ -43,7 +43,7 @@ const npsMedia = media =>
       />
       <span
         v-else
-        class="flex items-center justify-center flex-none rounded-full size-[26px] text-[10px] font-semibold"
+        class="flex items-center justify-center flex-none rounded-full size-[26px] text-[11px] font-semibold"
         :class="TOM.blue"
       >
         {{ initials(row.name) }}

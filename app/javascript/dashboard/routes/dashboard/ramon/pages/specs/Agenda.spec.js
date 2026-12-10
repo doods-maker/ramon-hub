@@ -31,10 +31,13 @@ vi.mock('dashboard/composables/useAccount', () => ({
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 const googleEventos = [];
+const membrosGoogle = [];
 vi.mock('dashboard/api/ramonAgenda', () => ({
   default: {
     google: vi.fn(() =>
-      Promise.resolve({ data: { payload: googleEventos, membros: [] } })
+      Promise.resolve({
+        data: { payload: googleEventos, membros: membrosGoogle },
+      })
     ),
   },
 }));
@@ -243,5 +246,67 @@ describe('Agenda.vue — filtros dizem qual está ligado (HJ-18, 7.4)', () => {
     );
     expect(ligado(wrapper, 'agenda-pessoas-todas')).toBe('true');
     expect(ligado(wrapper, 'agenda-pessoas-minhas')).toBe('false');
+  });
+});
+
+// HJ-17 (7.5): pessoa por iniciais em etiqueta neutra; a cor de status (vermelho de "vencida")
+// não identifica ninguém. Nada de texto esmaecido por transparência.
+describe('Agenda.vue — pessoa sem cor de status e sem transparência (HJ-17)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    googleEventos.length = 0;
+    membrosGoogle.length = 0;
+    // a 5ª pessoa era a que saía no vermelho de "vencida"
+    [1, 2, 3, 4, 5].forEach(id =>
+      membrosGoogle.push({ id, name: `Pessoa Fictícia ${id}` })
+    );
+    tasksRef.value = [
+      {
+        ...reuniao(),
+        agenda_user_id: 5,
+        agenda_user_name: 'Pessoa Fictícia 5',
+      },
+      { ...reuniao(), id: 12, completed_at: hojeAs(9) },
+    ];
+  });
+
+  it('a etiqueta da pessoa é neutra, com as iniciais', async () => {
+    const wrapper = await mountAgenda();
+    const chip = wrapper.find('[data-testid="agenda-pessoa-chip"]');
+    expect(chip.classes().some(c => c.includes('ruby'))).toBe(false);
+    expect(chip.classes()).toContain('bg-n-slate-9/10');
+    expect(chip.find('.ramon-avatar-iniciais').exists()).toBe(true);
+  });
+
+  it('tarefa feita: o texto vai para o cinza da escala, sem opacity', async () => {
+    const wrapper = await mountAgenda();
+    expect(wrapper.html()).not.toMatch(/(?<!:)opacity-(50|60)/);
+    const feita = wrapper.findAll('[data-testid="agenda-item"]').at(-1);
+    expect(feita.find('[data-testid="agenda-titulo"]').classes()).toContain(
+      'text-n-slate-10'
+    );
+  });
+});
+
+// 7.2: vazio completo (título + porquê + ação).
+describe('Agenda.vue — semana sem compromisso', () => {
+  it('mostra o porquê e "Abrir o Funil"', async () => {
+    tasksRef.value = [];
+    googleEventos.length = 0;
+    localStorage.setItem('ramon_agenda_view', 'week');
+    const wrapper = mount(Agenda, {
+      global: {
+        mocks: { $t: k => k },
+        stubs: { ConexaoGoogle: true, teleport: true },
+      },
+    });
+    await flushPromises();
+    const vazio = wrapper.find('[data-testid="agenda-vazio"]');
+    expect(vazio.text()).toContain('RAMON.AGENDA.EMPTY_TEXTO');
+    await vazio.find('button').trigger('click');
+    expect(routerPush).toHaveBeenCalledWith({
+      name: 'ramon_funil',
+      params: undefined,
+    });
   });
 });
