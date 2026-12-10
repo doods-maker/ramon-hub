@@ -598,7 +598,7 @@ describe('LeadPanelBody', () => {
       );
     });
 
-    it('6 ícones na fase de contrato (com tese): todos na navegação', async () => {
+    it('na fase de contrato (com tese), todas as abas na navegação', async () => {
       LeadsAPI.getNotes.mockResolvedValue(notesPayload([]));
       const wrapper = mountBody({
         props: { lead: { ...lead, thesis_id: 3, lead_stage_id: 5 } },
@@ -715,7 +715,7 @@ describe('LeadPanelBody', () => {
 
     // Eduardo 10/12: sem a aba Simular — ela saía do painel para Cálculos e
     // um clique sem querer tirava a pessoa da conversa.
-    it('as 6 abas na ordem, sem Simular', () => {
+    it('as abas na ordem, sem Simular', () => {
       const abas = mountBody().findAll('nav [data-testid^="lead-nav-"]');
       expect(abas.map(b => b.attributes('data-testid'))).toEqual([
         'lead-nav-resumo',
@@ -863,20 +863,15 @@ describe('LeadPanelBody', () => {
   });
 
   // Eduardo 08/12: a calculadora saiu do painel (quebrava a página).
-  // Eduardo 10/12: a aba Simular também saiu; só a linha "Última simulação"
-  // (clique deliberado, com os números) ainda leva a Cálculos — coberta em
-  // "temperatura e risco de esfriar".
+  // Eduardo 10/12: a aba Simular também saiu e a linha "Última simulação"
+  // virou só texto. Do painel, nada leva a Cálculos.
   describe('Cálculos a partir do painel', () => {
-    it('não há aba Simular nem ícone de calculadora na navegação', () => {
-      const wrapper = mountBody({
-        props: {
-          lead: { ...lead, custom_attributes: { ultima_simulacao: { x: 1 } } },
-        },
-      });
-      expect(wrapper.find('[data-testid="lead-nav-simulador"]').exists()).toBe(
-        false
-      );
-      expect(wrapper.find('nav .i-lucide-calculator').exists()).toBe(false);
+    it('nenhum ícone da navegação leva a Cálculos', async () => {
+      routerPush.mockClear();
+      const wrapper = mountBody();
+      const abas = wrapper.findAll('nav [data-testid^="lead-nav-"]');
+      await Promise.all(abas.map(aba => aba.trigger('click')));
+      expect(routerPush).not.toHaveBeenCalled();
     });
   });
 
@@ -1897,7 +1892,8 @@ describe('LeadPanelBody', () => {
       expect(LeadsAPI.getNotes).toHaveBeenLastCalledWith(7);
     });
 
-    it('Andamento mostra a última simulação e leva a Cálculos', async () => {
+    // Eduardo 10/12: a linha é só informação — clicar não sai do painel.
+    it('Andamento mostra a última simulação só como texto, sem levar a Cálculos', async () => {
       const ultima = {
         mensal: 706,
         atrasados: 25416,
@@ -1914,12 +1910,11 @@ describe('LeadPanelBody', () => {
       expect(linha.text()).toContain(`~${formatBrl(25416)}`);
       expect(linha.text()).toContain(`~${formatBrl(706)}`);
       expect(linha.text()).toContain('02/10');
+      expect(linha.element.tagName).toBe('P');
       routerPush.mockClear();
       await linha.trigger('click');
-      expect(routerPush).toHaveBeenCalledWith({
-        name: 'ramon_calculos_lead',
-        params: { leadId: lead.id },
-      });
+      expect(routerPush).not.toHaveBeenCalled();
+      expect(wrapper.emitted('navigate')).toBeUndefined();
     });
 
     it('sem simulação, nenhuma linha no Andamento', () => {

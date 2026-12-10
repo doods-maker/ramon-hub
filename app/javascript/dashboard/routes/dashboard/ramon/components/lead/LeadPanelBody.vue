@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, useId } from 'vue';
 import { onClickOutside } from '@vueuse/core';
-import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -303,8 +302,8 @@ const andamentoApoio = computed(() =>
       : null,
   ].filter(Boolean)
 );
-// Última simulação (gravada pelo Simulador em custom_attributes): linha no
-// Andamento + form do Simulador pré-preenchido. Sem simulação, nada aparece.
+// Última simulação (gravada pela tela de Cálculos em custom_attributes): linha
+// de texto no Andamento, sem link (Eduardo 10/12). Sem simulação, nada aparece.
 const ultimaSim = computed(
   () => props.lead?.custom_attributes?.ultima_simulacao || null
 );
@@ -635,7 +634,7 @@ const docsDot = computed(() =>
     ? 'bg-[rgb(var(--ramon-atencao-texto))]'
     : null
 );
-// As 6 abas ficam sempre (Simular saiu em 10/12: levava a Cálculos e um
+// As abas ficam sempre (Simular saiu em 10/12: levava a Cálculos e um
 // clique sem querer tirava a pessoa da conversa); a que não vale fica no lugar, apagada, com a dica (D23).
 const NAV = computed(() => [
   {
@@ -700,16 +699,6 @@ const shownTab = computed(() => {
   return activeTab.value;
 });
 
-// Calculadora fora do painel (decisão do Eduardo 08/12: quebrava a página):
-// só a linha "última simulação" leva à tela de Cálculos do lead.
-const router = useRouter();
-const abrirCalculos = () => {
-  router.push({
-    name: 'ramon_calculos_lead',
-    params: { leadId: props.lead.id },
-  });
-  emit('navigate');
-};
 const onNav = id => {
   if (!NAV.value.find(item => item.id === id)?.disponivel) return;
   setTab(id);
@@ -806,7 +795,7 @@ const discard = async () => {
 
 <template>
   <div class="flex flex-col flex-1 h-full min-w-0 overflow-hidden">
-    <!-- barra de ícones de 48: 6 abas, espaçador e o X (slot #fechar) -->
+    <!-- barra de ícones de 48: abas, espaçador e o X (slot #fechar) -->
     <nav
       class="flex h-12 shrink-0 items-center gap-1 border-b border-n-weak px-2"
     >
@@ -1435,12 +1424,10 @@ const discard = async () => {
               }}</span>
             </template>
           </p>
-          <button
+          <p
             v-if="ultimaSimPartes.length"
-            type="button"
             data-testid="panel-ultima-simulacao"
-            class="block w-full p-0 mt-1.5 text-left text-xs text-n-slate-11 hover:text-n-slate-12"
-            @click="abrirCalculos"
+            class="mt-1.5 text-xs text-n-slate-11"
           >
             {{ $t('RAMON.LEAD_PANEL.ANDAMENTO.LAST_SIM') }}
             <template v-for="(parte, i) in ultimaSimPartes" :key="i">
@@ -1450,7 +1437,7 @@ const discard = async () => {
                 <span class="font-mono">{{ parte.valor }}</span>
               </span>
             </template>
-          </button>
+          </p>
           <LeadReuniao v-if="showReuniao" :lead="lead" />
           <LeadApto :lead="lead" />
         </div>
