@@ -22,12 +22,16 @@ const hasError = ref(false);
 const reuniaoId = computed(() => route.params.reuniaoId);
 // Cabeçalho da página (7.1): na reunião aberta, o título dela e quem gravou (vêm do detalhe).
 const reuniaoAberta = ref(null);
+const reuniaoFalhou = ref(false);
 watch(reuniaoId, () => {
   reuniaoAberta.value = null;
+  reuniaoFalhou.value = false;
 });
 const tituloPagina = computed(() => {
   if (!reuniaoId.value) return t('RAMON.REUNIOES.TITLE');
-  return reuniaoAberta.value?.titulo || '';
+  if (reuniaoAberta.value) return reuniaoAberta.value.titulo;
+  // a carga falhou: "Reunião" de título de reserva, com o aviso embaixo
+  return reuniaoFalhou.value ? t('RAMON.REUNIOES.REUNIAO') : '';
 });
 const subtituloPagina = computed(() =>
   reuniaoId.value && reuniaoAberta.value?.user_name
@@ -194,6 +198,7 @@ watch(reuniaoId, id => {
       <ReuniaoDetalhe
         :reuniao-id="reuniaoId"
         @carregou="r => (reuniaoAberta = r)"
+        @falhou="reuniaoFalhou = true"
         @deleted="router.push({ name: 'ramon_reunioes' })"
       />
     </div>

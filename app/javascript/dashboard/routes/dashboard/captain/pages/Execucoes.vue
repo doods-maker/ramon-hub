@@ -10,9 +10,9 @@ import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
+  ABA_PAGINA_ALINHADA,
+  ABA_PAGINA_ATIVA,
+  ABA_PAGINA_INATIVA,
   CARTAO,
   CHIP,
   ESQUELETO,
@@ -129,13 +129,16 @@ const COLUNAS = 7;
 <template>
   <PaginaIntranet :titulo="t('CAPTAIN_RAMON.EXECUCOES.TITLE')">
     <div>
-      <nav class="flex gap-1 border-b border-n-weak">
+      <nav class="flex h-9 gap-5 border-b border-n-weak">
         <button
           v-for="item in ABAS"
           :key="item"
           type="button"
           :data-testid="`execucoes-aba-${item}`"
-          :class="[ABA, aba === item ? ABA_ATIVA : ABA_INATIVA]"
+          :class="[
+            ABA_PAGINA_ALINHADA,
+            aba === item ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+          ]"
           @click="aba = item"
         >
           {{ rotuloAba(item) }}

@@ -463,7 +463,8 @@ watch(
 
 <template>
   <PaginaIntranet :titulo="t('RAMON.AGENDA.TITLE')" :subtitulo="rangeLabel">
-    <template #acoes>
+    <!-- navegar no período é filtro, não ação (7.1) -->
+    <template #filtros>
       <Button
         v-tooltip.top="t('RAMON.AGENDA.PREV')"
         sm
@@ -489,6 +490,8 @@ watch(
         :aria-label="t('RAMON.AGENDA.NEXT')"
         @click="shift(1)"
       />
+    </template>
+    <template #acoes>
       <ConexaoGoogle compacto />
     </template>
 

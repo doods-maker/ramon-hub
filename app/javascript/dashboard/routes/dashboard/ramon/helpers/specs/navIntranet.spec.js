@@ -3,6 +3,7 @@ import {
   grupoDaRota,
   linkDaAba,
   telasDaPessoa,
+  abasNoCabecalho,
 } from '../navIntranet';
 
 const mapa = secoes =>
@@ -392,5 +393,47 @@ describe('telasDaPessoa (o mesmo filtro do menu da Intranet)', () => {
         { name: 'ramon_esteira', label: 'RAMON.NAV.ESTEIRA' },
       ],
     });
+  });
+});
+
+// 7.1: onde moram as abas do item. Item só com telas nossas (todas com a PaginaIntranet):
+// no cabeçalho da página. Item com qualquer tela nativa: na faixa do topo, em todas as telas
+// dele, para as abas não pularem de lugar dentro do mesmo item. Decide pela rota, sem estado.
+describe('abasNoCabecalho', () => {
+  it.each([
+    ['ramon_funil'],
+    ['ramon_radar'],
+    ['ramon_lead_dossie'],
+    ['ramon_esteira'],
+    ['ramon_extrato'],
+    ['captain_execucoes_index'],
+  ])('%s: item só com telas nossas, abas no cabeçalho', rota => {
+    expect(abasNoCabecalho(rota)).toBe(true);
+  });
+
+  it.each([
+    // Marketing tem Campanhas WhatsApp (nativa)
+    ['ramon_marketing_planner'],
+    ['campaigns_whatsapp_index'],
+    // Configurações abre as telas nativas pelos cartões
+    ['ramon_funil_config'],
+    ['agent_list'],
+    // Teses tem FAQs (Captain nativo); Ações tem as telas do assistente
+    ['ramon_playbooks'],
+    ['captain_ferramentas_index'],
+    // Atendimento: relatórios nativos
+    ['conversation_reports'],
+  ])('%s: item com tela nativa, abas na faixa do topo', rota => {
+    expect(abasNoCabecalho(rota)).toBe(false);
+  });
+
+  it('Registro com tipo=ia é do Histórico da IA (só telas nossas); sem query, de Configurações', () => {
+    expect(abasNoCabecalho('ramon_registro_acoes', { tipo: 'ia' })).toBe(true);
+    expect(abasNoCabecalho('ramon_registro_acoes', {})).toBe(false);
+  });
+
+  it('rota fora do menu da Intranet (Funil das Conversas) não leva abas', () => {
+    expect(abasNoCabecalho('kanban_board')).toBe(false);
+    expect(abasNoCabecalho(undefined)).toBe(false);
   });
 });

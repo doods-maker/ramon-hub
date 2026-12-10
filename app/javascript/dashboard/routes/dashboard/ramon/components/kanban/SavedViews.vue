@@ -20,7 +20,6 @@ import {
   MENU_FLUTUANTE,
   TITULO_MENU,
 } from '../../helpers/ui';
-import Button from 'dashboard/components-next/button/Button.vue';
 import NamePromptModal from '../NamePromptModal.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 
@@ -183,6 +182,15 @@ const confirmRename = name => {
 };
 
 const boardToRemove = ref(null);
+// 7.1: Renomear e Excluir o quadro ativo moram no "⋯" da página do Funil (mockup); as janelas
+// continuam aqui.
+const renomearAtivo = () => {
+  boardToRename.value = activeBoard.value;
+};
+const excluirAtivo = () => {
+  boardToRemove.value = activeBoard.value;
+};
+defineExpose({ renomearAtivo, excluirAtivo });
 const confirmRemove = () => {
   const removedId = boardToRemove.value.id;
   persistBoards(boards.value.filter(board => board.id !== removedId));
@@ -256,42 +264,7 @@ const confirmRemove = () => {
       >
         {{ $t('RAMON.FUNIL.BOARDS.SAVE_TO_BOARD') }}
       </button>
-      <div
-        v-for="board in boards"
-        :key="board.id"
-        class="flex items-center gap-1 pe-1"
-      >
-        <span class="flex-1 truncate px-2 text-[13px] text-n-slate-11">
-          {{ board.name }}
-        </span>
-        <Button
-          data-testid="board-rename"
-          xs
-          ghost
-          slate
-          icon="i-lucide-pencil"
-          :aria-label="$t('RAMON.FUNIL.BOARDS.RENAME')"
-          :title="$t('RAMON.FUNIL.BOARDS.RENAME')"
-          @click="
-            boardToRename = board;
-            close();
-          "
-        />
-        <Button
-          data-testid="board-remove"
-          xs
-          ghost
-          ruby
-          icon="i-lucide-trash-2"
-          :aria-label="$t('RAMON.FUNIL.BOARDS.DELETE')"
-          :title="$t('RAMON.FUNIL.BOARDS.DELETE')"
-          @click="
-            boardToRemove = board;
-            close();
-          "
-        />
-      </div>
-      <div v-if="boards.length" :class="DIVISOR_MENU" />
+      <div v-if="isDirty" :class="DIVISOR_MENU" />
       <button
         data-testid="board-new"
         :class="ITEM_POP"

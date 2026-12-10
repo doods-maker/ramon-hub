@@ -32,6 +32,7 @@ import {
   CHIP,
   FILETE,
   FOCO_ANEL,
+  ITEM_POP,
   LINHA,
   RECARREGANDO,
   SECAO,
@@ -333,29 +334,8 @@ useKeyboardEvents({
 
 <template>
   <PaginaIntranet :titulo="t('RAMON.ESTEIRA.FOCUS_TITLE')" largura="cheia">
-    <template #acoes>
-      <Button
-        v-tooltip.top="t('RAMON.ESTEIRA.RELOAD')"
-        data-testid="esteira-reload"
-        :aria-label="t('RAMON.ESTEIRA.RELOAD')"
-        icon="i-lucide-refresh-cw"
-        xs
-        ghost
-        slate
-        :disabled="isLoading"
-        @click="fetchEsteira"
-      />
-      <Button
-        data-testid="esteira-exit"
-        xs
-        faded
-        slate
-        :label="t('RAMON.ESTEIRA.FOCUS_EXIT')"
-        @click="exitFocus"
-      />
-    </template>
-    <!-- Topo: fila, progresso do dia e valor em jogo -->
-    <div class="flex flex-wrap items-center gap-4">
+    <!-- 7.1: a fila é filtro; "Sair do foco" é a ação; Recarregar vai para o "⋯" -->
+    <template #filtros>
       <div
         v-if="fila"
         data-testid="esteira-fila"
@@ -381,6 +361,33 @@ useKeyboardEvents({
           {{ t(`RAMON.ESTEIRA.FILA.${opcao.toUpperCase()}`) }}
         </button>
       </div>
+    </template>
+    <template #acoes>
+      <Button
+        data-testid="esteira-exit"
+        xs
+        faded
+        slate
+        :label="t('RAMON.ESTEIRA.FOCUS_EXIT')"
+        @click="exitFocus"
+      />
+    </template>
+    <template #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="esteira-reload"
+        class="disabled:cursor-not-allowed disabled:opacity-50"
+        :class="ITEM_POP"
+        :disabled="isLoading"
+        @click="fetchEsteira"
+      >
+        <span class="i-lucide-refresh-cw size-4 shrink-0 text-n-slate-11" />
+        {{ t('RAMON.ESTEIRA.RELOAD') }}
+      </button>
+    </template>
+    <!-- Topo: progresso do dia e valor em jogo -->
+    <div class="flex flex-wrap items-center gap-4">
       <div
         class="flex items-center flex-1 min-w-[160px] gap-2.5"
         data-testid="esteira-progress"

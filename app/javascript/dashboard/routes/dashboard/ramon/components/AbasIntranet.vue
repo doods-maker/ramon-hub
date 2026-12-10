@@ -4,19 +4,31 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
-import { grupoDaRota, abaBate, linkDaAba } from '../helpers/navIntranet';
+import {
+  grupoDaRota,
+  abaBate,
+  linkDaAba,
+  abasNoCabecalho,
+} from '../helpers/navIntranet';
 import { usePainelAgentes } from '../composables/usePainelAgentes';
 import { useJuridico } from '../composables/useJuridico';
-import { abasNaPagina } from '../composables/useAbasNaPagina';
 import {
   ABA_PAGINA,
+  ABA_PAGINA_ALINHADA,
   ABA_PAGINA_ATIVA,
   ABA_PAGINA_INATIVA,
 } from '../helpers/ui';
 
-// naPagina: as abas dentro do cabeçalho da PaginaIntranet, logo abaixo do título e alinhadas
-// com ele (7.1). Sem ele, é a faixa do topo (Dashboard), que só aparece nas telas sem a peça.
-const props = defineProps({ naPagina: { type: Boolean, default: false } });
+// lugar (7.1): faixa = a do topo (Dashboard); pagina = no cabeçalho da PaginaIntranet, abaixo do
+// título; linha = na mesma linha do título (PaginaIntranet largura="quadro"). Quem decide se as
+// abas do item moram na página ou na faixa é a rota (abasNoCabecalho), não quem montou.
+const props = defineProps({
+  lugar: {
+    type: String,
+    default: 'faixa',
+    validator: v => ['faixa', 'pagina', 'linha'].includes(v),
+  },
+});
 
 const { t } = useI18n();
 const route = useRoute();
@@ -35,7 +47,8 @@ const abas = computed(() => {
       route.query,
       juridico.value
     )?.abas || [];
-  if (!props.naPagina && abasNaPagina.value) return [];
+  const naPagina = abasNoCabecalho(route.name, route.query);
+  if ((props.lugar === 'faixa') === naPagina) return [];
   return lista.length > 1 ? lista : [];
 });
 
@@ -46,6 +59,13 @@ const abasComEstado = computed(() =>
     ativa: abaBate(aba, route.name, route.query),
   }))
 );
+
+const FILA = {
+  faixa: 'h-11 gap-1 border-b border-n-weak bg-n-background px-4',
+  pagina: 'h-9 gap-5 border-b border-n-weak',
+  // a borda é a do cabeçalho; o trilho da ativa (-mb-px) assenta nela
+  linha: 'gap-5 self-stretch',
+};
 
 const destino = aba => {
   const { name, params, query } = linkDaAba(aba);
@@ -59,17 +79,16 @@ const destino = aba => {
        Na página: sem recuo, o texto da 1ª aba cai na linha do título. -->
   <nav
     v-if="abasComEstado.length"
-    class="flex shrink-0 items-stretch overflow-x-auto border-b border-n-weak"
-    :class="naPagina ? 'gap-5' : 'h-11 gap-1 bg-n-background px-4'"
+    class="flex shrink-0 items-stretch overflow-x-auto"
+    :class="FILA[lugar]"
   >
     <router-link
       v-for="{ aba, ativa } in abasComEstado"
       :key="aba.name"
       :to="destino(aba)"
       :class="[
-        ABA_PAGINA,
+        lugar === 'faixa' ? ABA_PAGINA : ABA_PAGINA_ALINHADA,
         ativa ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
-        naPagina && 'h-9 !px-0',
       ]"
       :aria-current="ativa ? 'page' : undefined"
     >

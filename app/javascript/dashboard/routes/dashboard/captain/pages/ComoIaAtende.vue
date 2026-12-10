@@ -17,6 +17,7 @@ import {
   AVISO,
   CARTAO,
   CHIP,
+  ITEM_POP,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
@@ -355,8 +356,7 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
   <PaginaIntranet
     :titulo="t(`${K}.TITULO`)"
     :sobrescrito="t(`${K}.INTELIGENCIA`)"
-    largura="cheia"
-    preenche
+    largura="quadro"
   >
     <template #acoes>
       <span
@@ -365,28 +365,6 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
         class="text-xs text-n-slate-10"
       >
         {{ naoSalvas }}
-      </span>
-      <Button
-        v-if="dados"
-        size="sm"
-        variant="outline"
-        color="slate"
-        icon="i-lucide-history"
-        :label="t(`${K}.HISTORICO`)"
-        data-testid="historico"
-        @click="abrirHistorico"
-      />
-      <span v-if="dados" :title="dicaTestar">
-        <Button
-          size="sm"
-          variant="outline"
-          color="slate"
-          icon="i-lucide-flask-conical"
-          :label="t(`${K}.TESTAR.BOTAO`)"
-          :disabled="!assistenteDoTeste"
-          data-testid="testar-perfil"
-          @click="testar"
-        />
       </span>
       <Button
         size="sm"
@@ -398,8 +376,34 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
         @click="salvar"
       />
     </template>
+    <!-- 7.1: Salvar é a ação; Histórico e Testar vão para o "⋯" -->
+    <template v-if="dados" #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="historico"
+        :class="ITEM_POP"
+        @click="abrirHistorico"
+      >
+        <span class="i-lucide-history size-4 shrink-0 text-n-slate-11" />
+        {{ t(`${K}.HISTORICO`) }}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="testar-perfil"
+        class="disabled:cursor-not-allowed disabled:opacity-50"
+        :class="ITEM_POP"
+        :disabled="!assistenteDoTeste"
+        :title="dicaTestar"
+        @click="testar"
+      >
+        <span class="i-lucide-flask-conical size-4 shrink-0 text-n-slate-11" />
+        {{ t(`${K}.TESTAR.BOTAO`) }}
+      </button>
+    </template>
 
-    <div v-if="erro" data-testid="erro" class="text-sm" :class="CARTAO">
+    <div v-if="erro" data-testid="erro" class="m-4 text-sm" :class="CARTAO">
       <p class="text-n-ruby-11">{{ t(`${K}.ERRO`) }}</p>
       <button
         type="button"
@@ -409,14 +413,14 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
         {{ t(`${K}.TENTAR`) }}
       </button>
     </div>
-    <p v-else-if="!dados" class="m-0 text-sm text-n-slate-10">
+    <p v-else-if="!dados" class="m-4 text-sm text-n-slate-10">
       {{ t(`${K}.CARREGANDO`) }}
     </p>
 
-    <!-- lista de alvos + detalhe vão até a borda da moldura, como antes -->
+    <!-- lista de alvos + detalhe de borda a borda (largura="quadro") -->
     <div
       v-else
-      class="-mx-4 -mb-4 flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-n-weak sm:-mx-8 sm:-mb-8 md:flex-row md:overflow-hidden"
+      class="flex flex-col flex-1 min-h-0 overflow-y-auto md:flex-row md:overflow-hidden"
     >
       <ListaAlvos v-model="alvoId" :alvos="alvos" />
 

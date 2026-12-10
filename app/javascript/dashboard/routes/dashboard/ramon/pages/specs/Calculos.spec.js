@@ -116,6 +116,14 @@ beforeEach(() => {
   CalculosAPI.historico.mockResolvedValue({ data: { payload: [] } });
 });
 
+// Histórico liga e desliga pelo "⋯" da página (7.1): abre o menu e clica no item.
+const ligarHistorico = async wrapper => {
+  await wrapper.find('[data-testid="pagina-mais-acoes"]').trigger('click');
+  await wrapper
+    .find('[data-testid="calculos-historico-toggle"]')
+    .trigger('click');
+};
+
 describe('Calculos.vue', () => {
   it('abre na calculadora, sem pedir nome', async () => {
     const wrapper = mount(Calculos, mountOptions);
@@ -145,9 +153,7 @@ describe('Calculos.vue', () => {
     const wrapper = mount(Calculos, mountOptions);
     await flushPromises();
 
-    await wrapper
-      .find('[data-testid="calculos-historico-toggle"]')
-      .trigger('click');
+    await ligarHistorico(wrapper);
     await flushPromises();
 
     expect(CalculosAPI.historico).toHaveBeenCalledWith('');
@@ -189,9 +195,7 @@ describe('Calculos.vue', () => {
     });
     const wrapper = mount(Calculos, mountOptions);
     await flushPromises();
-    await wrapper
-      .find('[data-testid="calculos-historico-toggle"]')
-      .trigger('click');
+    await ligarHistorico(wrapper);
     await flushPromises();
 
     await wrapper
@@ -248,9 +252,7 @@ describe('Calculos.vue', () => {
     });
     const wrapper = mount(Calculos, mountOptions);
     await flushPromises();
-    await wrapper
-      .find('[data-testid="calculos-historico-toggle"]')
-      .trigger('click');
+    await ligarHistorico(wrapper);
     await flushPromises();
     await wrapper
       .find('[data-testid="calculos-historico-item"]')
@@ -267,9 +269,7 @@ describe('Calculos.vue', () => {
       CalculosAPI.historico.mockResolvedValue({ data: { payload: [item] } });
       const wrapper = mount(Calculos, mountOptions);
       await flushPromises();
-      await wrapper
-        .find('[data-testid="calculos-historico-toggle"]')
-        .trigger('click');
+      await ligarHistorico(wrapper);
       await flushPromises();
       await wrapper
         .find('[data-testid="calculos-historico-item"]')
@@ -352,9 +352,7 @@ describe('Calculos.vue', () => {
     });
     const wrapper = mount(Calculos, mountOptions);
     await flushPromises();
-    await wrapper
-      .find('[data-testid="calculos-historico-toggle"]')
-      .trigger('click');
+    await ligarHistorico(wrapper);
     await flushPromises();
     await wrapper
       .find('[data-testid="calculos-historico-vincular-5"]')
@@ -369,9 +367,7 @@ describe('Calculos.vue', () => {
       CalculosAPI.historico.mockResolvedValue({ data: { payload: [item] } });
       const wrapper = mount(Calculos, mountOptions);
       await flushPromises();
-      await wrapper
-        .find('[data-testid="calculos-historico-toggle"]')
-        .trigger('click');
+      await ligarHistorico(wrapper);
       await flushPromises();
       return wrapper;
     };
@@ -724,9 +720,7 @@ describe('Calculos.vue', () => {
       });
       const wrapper = mount(Calculos, mountOptions);
       await flushPromises();
-      await wrapper
-        .find('[data-testid="calculos-historico-toggle"]')
-        .trigger('click');
+      await ligarHistorico(wrapper);
       await flushPromises();
       await wrapper
         .find('[data-testid="calculos-historico-item"]')
@@ -815,9 +809,7 @@ describe('Calculos.vue', () => {
       LeadsAPI.show.mockResolvedValue({ data: { id: 40, name: 'Lead 40' } });
       const wrapper = mount(Calculos, mountOptions);
       await flushPromises();
-      await wrapper
-        .find('[data-testid="calculos-historico-toggle"]')
-        .trigger('click');
+      await ligarHistorico(wrapper);
       await flushPromises();
       await wrapper
         .find('[data-testid="calculos-historico-item"]')
@@ -922,6 +914,8 @@ describe('Calculos.vue', () => {
       expect(
         wrapper.find('[data-testid="calculos-error"]').attributes('role')
       ).toBe('alert');
+      // título de reserva (7.1): a página não fica sem título
+      expect(wrapper.find('h1').text()).toBe('RAMON.CALCULOS.TITLE');
     });
 
     it('trocou de lead antes do reabrir responder: a resposta é descartada', async () => {

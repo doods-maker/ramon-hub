@@ -25,7 +25,15 @@ import {
   erroPeticao,
   mensagemProblema,
 } from '../components/peticoes/helpers';
-import { AVISO, CARTAO, CHIP, FOCO_ANEL, TITULO, TOM } from '../helpers/ui';
+import {
+  AVISO,
+  CARTAO,
+  CHIP,
+  FOCO_ANEL,
+  ITEM_POP,
+  TITULO,
+  TOM,
+} from '../helpers/ui';
 
 defineOptions({ name: 'RamonProtocolos' });
 
@@ -247,16 +255,6 @@ const segmento = ativo => [
         @click="voltar"
       />
       <Button
-        v-else-if="pastaLiberada"
-        sm
-        faded
-        slate
-        icon="i-lucide-folder-search"
-        data-testid="protocolos-apontar"
-        :label="t('RAMON.PETICOES.PASTA.APONTAR')"
-        @click="apontando = true"
-      />
-      <Button
         v-if="!peticaoId"
         sm
         icon="i-lucide-plus"
@@ -264,6 +262,19 @@ const segmento = ativo => [
         :label="t('RAMON.PETICOES.NOVA')"
         @click="form = 'nova'"
       />
+    </template>
+    <!-- 7.1: "Nova" é a ação; apontar a pasta vai para o "⋯" -->
+    <template v-if="!erro && !peticaoId && pastaLiberada" #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="protocolos-apontar"
+        :class="ITEM_POP"
+        @click="apontando = true"
+      >
+        <span class="i-lucide-folder-search size-4 shrink-0 text-n-slate-11" />
+        {{ t('RAMON.PETICOES.PASTA.APONTAR') }}
+      </button>
     </template>
 
     <div v-if="loading" class="h-64 animate-pulse rounded-xl bg-n-alpha-2" />

@@ -1321,6 +1321,7 @@
       "DELETE": "Delete",
       "DELETE_CONFIRM": "Delete this meeting and its audio? This can't be undone.",
       "DELETE_ERROR": "Could not delete the meeting. Try again.",
+      "REUNIAO": "Meeting",
       "RECORDED_BY": "Recorded by {name}",
       "BACK": "Back",
       "SEARCH_PLACEHOLDER": "Search by title or lead name",

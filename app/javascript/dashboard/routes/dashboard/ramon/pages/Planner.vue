@@ -21,7 +21,15 @@ import FaixaPrazo from '../components/planner/FaixaPrazo.vue';
 import PainelLateral from '../components/planner/PainelLateral.vue';
 import GavetaPeca from '../components/planner/GavetaPeca.vue';
 import { useConteudoIndice } from '../components/planner/useConteudoIndice';
-import { ABA, ABA_ATIVA, ABA_INATIVA, AVISO, CHIP, TOM } from '../helpers/ui';
+import {
+  ABA,
+  ABA_ATIVA,
+  ABA_INATIVA,
+  AVISO,
+  CHIP,
+  ITEM_POP,
+  TOM,
+} from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 import { rotuloFormato } from '../helpers/calendario';
 import {
@@ -55,6 +63,7 @@ const filtro = ref('');
 const alvo = ref(null);
 const eventoAberto = ref(null); // { data, evento | null }
 const ideiaAberta = ref(false);
+const subirPlano = ref(null);
 const quadro = ref(null);
 const noQuadro = computed(() => visao.value === 'quadro');
 // Quadro e Grid têm período próprio: sem navegação de mês, filtro nem faixa da fila.
@@ -189,7 +198,6 @@ onMounted(() => {
 <template>
   <PaginaIntranet :titulo="t('RAMON.PLANNER.TITLE')" largura="cheia">
     <template v-if="dados?.pode_editar" #acoes>
-      <SubirPlano @changed="carregar" />
       <Button
         data-testid="peca-nova"
         sm
@@ -198,6 +206,25 @@ onMounted(() => {
         @click="ideiaAberta = true"
       />
     </template>
+    <!-- 7.1: "+ Peça" é a ação; "Subir plano" vai para o "⋯" (o seletor fica fora do menu) -->
+    <template v-if="dados?.pode_editar" #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="subir-plano-botao"
+        :class="ITEM_POP"
+        @click="subirPlano?.abrir()"
+      >
+        <span class="i-lucide-upload size-4 shrink-0 text-n-slate-11" />
+        {{ t('RAMON.PLANNER.PLANO.SUBIR') }}
+      </button>
+    </template>
+    <SubirPlano
+      v-if="dados?.pode_editar"
+      ref="subirPlano"
+      sem-botao
+      @changed="carregar"
+    />
 
     <p v-if="hasError" :class="[AVISO, TOM.ruby]" class="self-start">
       {{ t('RAMON.PLANNER.LOAD_ERROR') }}

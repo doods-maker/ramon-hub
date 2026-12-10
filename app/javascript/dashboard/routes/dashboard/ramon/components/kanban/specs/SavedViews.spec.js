@@ -153,7 +153,7 @@ describe('SavedViews (quadros salvos)', () => {
     expect(localStorage.getItem('ramon_lead_board_active')).toBe('null');
   });
 
-  it('novo/renomear/excluir ficam no menu "Meus quadros"', async () => {
+  it('"Novo quadro" fica no menu "Meus quadros"; renomear/excluir foram para o "⋯" da página', async () => {
     settings.current = { ramon_lead_boards: [BOARD_7] };
     const wrapper = mountViews();
     const toggle = wrapper.find('[data-testid="board-dropdown-toggle"]');
@@ -162,9 +162,9 @@ describe('SavedViews (quadros salvos)', () => {
     expect(menu.attributes('style')).toContain('display: none');
     await toggle.trigger('click');
     expect(menu.attributes('style') ?? '').not.toContain('display: none');
-    ['board-new', 'board-rename', 'board-remove'].forEach(id =>
-      expect(menu.find(`[data-testid="${id}"]`).exists()).toBe(true)
-    );
+    expect(menu.find('[data-testid="board-new"]').exists()).toBe(true);
+    expect(menu.find('[data-testid="board-rename"]').exists()).toBe(false);
+    expect(menu.find('[data-testid="board-remove"]').exists()).toBe(false);
   });
 
   it('com filtro diferente do quadro ativo, "Salvar no quadro" fica no menu', async () => {
@@ -205,6 +205,17 @@ describe('SavedViews (quadros salvos)', () => {
     expect(wrapper.emitted().apply).toBeTruthy();
   });
 
+  it('"Renomear quadro" do ⋯ da página abre o nome do quadro ativo', async () => {
+    settings.current = { ramon_lead_boards: [BOARD_7] };
+    localStorage.setItem('ramon_lead_board_active', '7');
+    const wrapper = mountViews();
+    wrapper.vm.renomearAtivo();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.findComponent({ name: 'NamePromptModal' }).exists()).toBe(
+      true
+    );
+  });
+
   it('excluir quadro remove da lista e volta para Todos quando era o ativo', async () => {
     settings.current = {
       ramon_lead_boards: [
@@ -213,10 +224,9 @@ describe('SavedViews (quadros salvos)', () => {
     };
     localStorage.setItem('ramon_lead_board_active', '7');
     const wrapper = mountViews();
-    await wrapper
-      .find('[data-testid="board-dropdown-toggle"]')
-      .trigger('click');
-    await wrapper.find('[data-testid="board-remove"]').trigger('click');
+    // o "Excluir quadro" do ⋯ da página chama o exposto
+    wrapper.vm.excluirAtivo();
+    await wrapper.vm.$nextTick();
     await wrapper.findComponent({ name: 'ConfirmModal' }).vm.$emit('confirm');
     await wrapper.vm.$nextTick();
 

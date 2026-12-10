@@ -93,25 +93,26 @@ onUnmounted(() => clearTimeout(renovacao));
   <PaginaIntranet
     :titulo="t(`${textos}.TITLE`)"
     :subtitulo="t(`${textos}.SUBTITLE`)"
-    largura="cheia"
-    preenche
+    largura="quadro"
   >
+    <!-- quadro (7.1): o iframe vai de borda a borda; avisos com o recuo de 16 da linha do título -->
     <div v-if="loading" class="flex-1" />
     <div
       v-else-if="error"
       :class="[AVISO, TOM.ruby]"
-      class="flex items-center gap-3 self-start"
+      class="m-4 flex items-center gap-3 self-start"
     >
       {{ t(`${textos}.LOAD_ERROR`) }}
       <Button link xs :label="t(`${textos}.RETRY`)" @click="fetchEmbed()" />
     </div>
-    <p v-else-if="!configured" :class="[AVISO, TOM.slate]" class="self-start">
+    <p
+      v-else-if="!configured"
+      :class="[AVISO, TOM.slate]"
+      class="m-4 self-start"
+    >
       {{ t(`${textos}.NOT_CONFIGURED`) }}
     </p>
-    <div
-      v-else
-      class="flex flex-1 overflow-hidden rounded-xl border border-n-weak bg-n-solid-1"
-    >
+    <div v-else class="flex flex-1 overflow-hidden bg-n-solid-1">
       <!-- só o #theme muda: o navegador não recarrega o iframe; a key troca e ele monta de novo -->
       <iframe
         :key="escuro ? 'noite' : 'dia'"

@@ -20,24 +20,23 @@ usePonteAprovacoes(painel, url);
 
 <template>
   <PaginaIntranet
-    class="max-sm:!p-2"
     :titulo="t('RAMON.AGENTES.TITLE')"
     :subtitulo="t('RAMON.AGENTES.SUBTITLE')"
-    largura="cheia"
-    preenche
+    largura="quadro"
   >
-    <!-- celular (7.9): moldura de 8 no celular; os botões dos aceites moram no painel (iframe) -->
+    <!-- quadro (7.1): o painel vai de borda a borda, também no celular (7.9); os botões dos
+         aceites moram no painel (iframe) -->
     <iframe
       v-if="url"
       ref="painel"
       :src="url"
       :title="t('RAMON.AGENTES.TITLE')"
       referrerpolicy="no-referrer"
-      class="flex-1 w-full min-h-0 border rounded-xl border-n-weak"
+      class="flex-1 w-full min-h-0"
     />
     <AvisoFalha
       v-else-if="erro"
-      class="self-start"
+      class="m-4 self-start"
       :frase="t('RAMON.AGENTES.ERRO_CARGA')"
       @tentar="tentar"
     />
@@ -46,10 +45,10 @@ usePonteAprovacoes(painel, url);
       data-testid="agentes-carregando"
       aria-busy="true"
       :aria-label="t('RAMON.AGENTES.CARREGANDO')"
-      class="flex-1 w-full min-h-0 rounded-xl"
+      class="flex-1 w-full min-h-0"
       :class="ESQUELETO"
     />
-    <p v-else class="text-sm text-n-slate-11">
+    <p v-else class="m-4 text-sm text-n-slate-11">
       {{ t('RAMON.AGENTES.SEM_ACESSO') }}
     </p>
   </PaginaIntranet>

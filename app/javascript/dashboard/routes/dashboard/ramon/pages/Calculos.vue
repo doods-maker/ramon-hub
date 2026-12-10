@@ -27,6 +27,7 @@ import {
   ROTULO,
   CARTAO,
   ESQUELETO,
+  ITEM_POP,
   LINHA,
   LINK,
   TITULO,
@@ -51,6 +52,7 @@ const modo = ref('calculadora');
 // Cabeçalho da página (7.1): com lead, o nome dele; na entrada do menu, "Cálculos".
 const tituloPagina = computed(() => {
   if (!route.params.leadId) return t('RAMON.CALCULOS.TITLE');
+  if (errorLead.value) return t('RAMON.CALCULOS.TITLE'); // reserva: a carga falhou
   return lead.value ? lead.value.contact_name || lead.value.name : '';
 });
 const subtituloPagina = computed(() => {
@@ -400,15 +402,6 @@ const metaDe = item => {
       </template>
       <template v-else>
         <Button
-          data-testid="calculos-historico-toggle"
-          sm
-          faded
-          :color="historicoOpen ? 'blue' : 'slate'"
-          icon="i-lucide-history"
-          :label="$t('RAMON.CALCULOS.HIST_TOGGLE')"
-          @click="toggleHistorico"
-        />
-        <Button
           v-if="modo === 'calculadora'"
           data-testid="calculos-modo-busca"
           sm
@@ -429,6 +422,24 @@ const metaDe = item => {
           @click="abrirCalculadora"
         />
       </template>
+    </template>
+    <!-- 7.1: o Histórico (liga e desliga o painel) vai para o "⋯" -->
+    <template v-if="!route.params.leadId" #menu>
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        data-testid="calculos-historico-toggle"
+        :aria-checked="historicoOpen ? 'true' : 'false'"
+        :class="ITEM_POP"
+        @click="toggleHistorico"
+      >
+        <span class="i-lucide-history size-4 shrink-0 text-n-slate-11" />
+        {{ $t('RAMON.CALCULOS.HIST_TOGGLE') }}
+        <span
+          v-if="historicoOpen"
+          class="i-lucide-check ms-auto size-4 shrink-0 text-n-slate-11"
+        />
+      </button>
     </template>
     <!-- Deep-link: rota com leadId -->
     <template v-if="route.params.leadId">

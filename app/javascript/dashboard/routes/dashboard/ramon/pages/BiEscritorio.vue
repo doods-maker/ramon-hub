@@ -73,8 +73,7 @@ onMounted(carregar);
           })
         : ''
     "
-    largura="cheia"
-    preenche
+    largura="quadro"
   >
     <template #acoes>
       <input
@@ -97,12 +96,13 @@ onMounted(carregar);
       />
     </template>
 
-    <p v-if="erro" :class="[AVISO, TOM.ruby]" class="self-start">
+    <!-- quadro (7.1): o iframe vai de borda a borda; avisos com o recuo de 16 da linha do título -->
+    <p v-if="erro" :class="[AVISO, TOM.ruby]" class="m-4 self-start">
       {{ erro }}
     </p>
     <AvisoFalha
       v-if="erroCarga"
-      class="self-start"
+      class="m-4 self-start"
       :frase="t('RAMON.BI_CARGA.ERRO')"
       @tentar="carregar"
     />
@@ -111,13 +111,10 @@ onMounted(carregar);
       data-testid="bi-carregando"
       aria-busy="true"
       :aria-label="t('RAMON.BI_CARGA.CARREGANDO')"
-      class="flex-1 w-full rounded-xl"
+      class="flex-1 w-full"
       :class="ESQUELETO"
     />
-    <div
-      v-else-if="versao"
-      class="flex flex-1 overflow-hidden rounded-xl border border-n-weak bg-n-solid-1"
-    >
+    <div v-else-if="versao" class="flex flex-1 overflow-hidden bg-n-solid-1">
       <!-- allow-scripts SEM allow-same-origin: o HTML roda isolado do hub. -->
       <iframe
         :srcdoc="versao.html"
@@ -126,7 +123,11 @@ onMounted(carregar);
         :title="t('RAMON.BI_ESCRITORIO.TITULO')"
       />
     </div>
-    <p v-else-if="!erroCarga" :class="[AVISO, TOM.slate]" class="self-start">
+    <p
+      v-else-if="!erroCarga"
+      :class="[AVISO, TOM.slate]"
+      class="m-4 self-start"
+    >
       {{ t('RAMON.BI_ESCRITORIO.VAZIO') }}
     </p>
   </PaginaIntranet>

@@ -161,7 +161,8 @@ const ir = (name, params = {}, query = {}) =>
     :titulo="t('CAPTAIN_RAMON.VISAO_GERAL.TITLE')"
     :subtitulo="t('CAPTAIN_RAMON.VISAO_GERAL.SUBTITLE')"
   >
-    <template #acoes>
+    <!-- o período é filtro, não ação (7.1) -->
+    <template #filtros>
       <!-- IA-09: um período só para a tela toda (o do Uso e custo) -->
       <div
         role="group"

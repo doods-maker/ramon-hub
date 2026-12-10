@@ -16,6 +16,7 @@ import {
   CHIP,
   ESQUELETO,
   FILETE,
+  ITEM_POP,
   LINHA,
   SECAO,
   TITULO,
@@ -190,20 +191,12 @@ const { abrirLead } = useAbrirNoFunil();
 </script>
 
 <template>
+  <!-- carga que falha: "Ficha" de título de reserva, com o aviso embaixo (7.1) -->
   <PaginaIntranet
-    :titulo="pessoa.lead_name || ''"
-    :sobrescrito="$t('RAMON.FICHA.TITLE')"
+    :titulo="error ? $t('RAMON.FICHA.TITLE') : pessoa.lead_name || ''"
+    :sobrescrito="error ? '' : $t('RAMON.FICHA.TITLE')"
   >
     <template v-if="data" #acoes>
-      <Button
-        data-testid="dossie-copy"
-        sm
-        faded
-        slate
-        icon="i-lucide-clipboard-copy"
-        :label="$t('RAMON.DOSSIE.COPY')"
-        @click="copyDossie"
-      />
       <router-link
         v-if="pessoa.conversation_id"
         v-slot="{ navigate }"
@@ -221,6 +214,18 @@ const { abrirLead } = useAbrirNoFunil();
           @click="navigate"
         />
       </router-link>
+    </template>
+    <template v-if="data" #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="dossie-copy"
+        :class="ITEM_POP"
+        @click="copyDossie"
+      >
+        <span class="i-lucide-clipboard-copy size-4 shrink-0 text-n-slate-11" />
+        {{ $t('RAMON.DOSSIE.COPY') }}
+      </button>
     </template>
     <div
       v-if="loading"

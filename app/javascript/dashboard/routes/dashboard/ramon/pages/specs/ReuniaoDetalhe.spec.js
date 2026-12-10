@@ -74,6 +74,16 @@ describe('ReuniaoDetalhe', () => {
     expect(wrapper.find('h1').exists()).toBe(false);
   });
 
+  it('7.1: carga que falha mostra o aviso do kit e avisa a página (título de reserva)', async () => {
+    ReunioesAPI.show.mockRejectedValue(new Error('rede'));
+    const wrapper = mount(ReuniaoDetalhe, { props: { reuniaoId: 1 } });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="aviso-falha-tentar"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.emitted('falhou')).toBeTruthy();
+  });
+
   it('shows processing hint while transcrevendo', async () => {
     ReunioesAPI.show.mockResolvedValue({
       data: detalhe({ status: 'transcrevendo', ata: null }),

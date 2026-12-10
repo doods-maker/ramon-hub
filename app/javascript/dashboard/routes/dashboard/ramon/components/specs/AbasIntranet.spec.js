@@ -2,7 +2,8 @@ import { mount } from '@vue/test-utils';
 import { reactive } from 'vue';
 import AbasIntranet from '../AbasIntranet.vue';
 
-const rota = reactive({ name: 'ramon_funil', query: {} });
+// Marketing tem tela nativa (Campanhas): as abas moram na faixa do topo (7.1)
+const rota = reactive({ name: 'ramon_marketing_planner', query: {} });
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('vue-router', () => ({ useRoute: () => rota }));
@@ -36,7 +37,7 @@ const montar = () =>
 
 describe('AbasIntranet.vue', () => {
   beforeEach(() => {
-    rota.name = 'ramon_funil';
+    rota.name = 'ramon_marketing_planner';
   });
 
   it('faixa de 44 com a aba ativa sublinhada em slate-12 (não azul)', () => {
@@ -45,7 +46,7 @@ describe('AbasIntranet.vue', () => {
       expect.arrayContaining(['h-11', 'bg-n-background', 'border-b'])
     );
     const ativa = wrapper.find('a[aria-current="page"]');
-    expect(ativa.text()).toBe('RAMON.NAV.FUNIL');
+    expect(ativa.text()).toBe('RAMON.NAV.PLANNER');
     expect(ativa.classes()).toEqual(
       expect.arrayContaining([
         'border-n-slate-12',

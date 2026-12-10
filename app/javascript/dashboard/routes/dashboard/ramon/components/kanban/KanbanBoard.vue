@@ -24,6 +24,8 @@ import {
   SEGMENTADO_ATIVO,
   SEGMENTADO_BOTAO,
   SOMBRA_XS,
+  DIVISOR_MENU,
+  ITEM_PERIGO,
   ITEM_POP,
 } from '../../helpers/ui';
 import { brlInteiro } from '../../helpers/currency';
@@ -338,6 +340,8 @@ const flatLeads = () => allLeads.value;
 // contado pelo servidor a cada carga, mesmo com a página aberta já filtrada
 // (FU-03); nunca o funnel do dashboard (que conta todos os perdidos da história).
 const quadro = ref(null);
+// Renomear/Excluir o quadro ativo saem do "⋯" da página e abrem as janelas do SavedViews (7.1)
+const quadrosRef = ref(null);
 const totalSemFiltro = computed(() => getters['leads/getTotalQuadro']?.value);
 const filtrado = computed(() => temFiltro(filters.value) || !!quadro.value);
 // "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
@@ -525,7 +529,7 @@ const exportCsv = () => {
 </script>
 
 <template>
-  <PaginaIntranet :titulo="$t('RAMON.FUNIL.TITLE')" largura="cheia" preenche>
+  <PaginaIntranet :titulo="$t('RAMON.FUNIL.TITLE')" largura="quadro">
     <template #subtitulo>
       <span data-testid="pipeline-summary">
         <template v-if="initialLoading">
@@ -581,105 +585,127 @@ const exportCsv = () => {
         <span class="i-lucide-download size-4 text-n-slate-11" />
         {{ $t('RAMON.FUNIL.EXPORT_CSV') }}
       </button>
+      <template v-if="quadro">
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="board-rename"
+          :class="ITEM_POP"
+          @click="quadrosRef?.renomearAtivo()"
+        >
+          <span class="i-lucide-pencil size-4 text-n-slate-11" />
+          {{ $t('RAMON.FUNIL.BOARDS.RENAME') }}
+        </button>
+        <div :class="DIVISOR_MENU" />
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="board-remove"
+          :class="ITEM_PERIGO"
+          @click="quadrosRef?.excluirAtivo()"
+        >
+          <span class="i-lucide-trash-2 me-2 size-4" />
+          {{ $t('RAMON.FUNIL.BOARDS.DELETE') }}
+        </button>
+      </template>
     </template>
-    <!-- -mx-4: o quadro vai até a borda da moldura; as faixas de dentro (px-4) voltam o texto
-         para a linha do título -->
-    <div ref="area" class="-mx-4 -mb-4 flex min-h-0 flex-1 flex-col sm:-mb-8">
-      <header
-        class="flex items-center gap-2 h-[52px] px-4 border-b border-n-weak shrink-0"
+    <!-- busca, filtros, visão e período: na faixa de 44 sob o cabeçalho (com as abas da
+         Intranet) ou na linha do título (Funil das Conversas, sem abas) -->
+    <template #filtros>
+      <label
+        v-if="mostrarCampo"
+        class="relative flex items-center mb-0 basis-[224px] shrink min-w-[160px]"
       >
-        <label
-          v-if="mostrarCampo"
-          class="relative flex items-center mb-0 basis-[224px] shrink min-w-[160px]"
-        >
-          <span
-            class="absolute i-lucide-search size-4 text-n-slate-10 start-[11px] pointer-events-none"
-          />
-          <input
-            ref="campoBusca"
-            v-model="search"
-            data-testid="funil-search"
-            class="!ps-[34px] !text-[13px]"
-            :class="CAMPO"
-            :title="$t('RAMON.FUNIL.HOTKEYS_HINT')"
-            :placeholder="$t('RAMON.FUNIL.BUSCA')"
-            :aria-label="$t('RAMON.FUNIL.BUSCA_ROTULO')"
-            @blur="sairDaBusca"
-          />
-        </label>
-        <button
-          v-else
-          type="button"
-          data-testid="funil-search-open"
-          class="w-8 justify-center !px-0"
-          :class="BOTAO_CABECALHO"
+        <span
+          class="absolute i-lucide-search size-4 text-n-slate-10 start-[11px] pointer-events-none"
+        />
+        <input
+          ref="campoBusca"
+          v-model="search"
+          data-testid="funil-search"
+          class="!ps-[34px] !text-[13px]"
+          :class="CAMPO"
+          :title="$t('RAMON.FUNIL.HOTKEYS_HINT')"
+          :placeholder="$t('RAMON.FUNIL.BUSCA')"
           :aria-label="$t('RAMON.FUNIL.BUSCA_ROTULO')"
-          :title="$t('RAMON.FUNIL.BUSCA_CURTA')"
-          @click="abrirBusca"
+          @blur="sairDaBusca"
+        />
+      </label>
+      <button
+        v-else
+        type="button"
+        data-testid="funil-search-open"
+        class="w-8 justify-center !px-0"
+        :class="BOTAO_CABECALHO"
+        :aria-label="$t('RAMON.FUNIL.BUSCA_ROTULO')"
+        :title="$t('RAMON.FUNIL.BUSCA_CURTA')"
+        @click="abrirBusca"
+      >
+        <span class="i-lucide-search size-4" />
+      </button>
+      <button
+        type="button"
+        data-testid="filters-toggle"
+        :class="BOTAO_CABECALHO"
+        :aria-expanded="filtersOpen"
+        @click="filtersOpen = !filtersOpen"
+      >
+        <span class="i-lucide-list-filter size-4" />
+        {{ $t('RAMON.FUNIL.FILTERS.TOGGLE') }}
+        <span
+          v-if="activeFilterCount"
+          data-testid="filters-active-count"
+          class="inline-grid place-items-center min-w-[18px] h-[18px] px-[5px] ms-0.5 rounded-full bg-n-brand text-white text-[11px] font-semibold font-mono leading-none"
+          :aria-label="
+            $t(
+              'RAMON.FUNIL.FILTROS_ATIVOS',
+              { n: activeFilterCount },
+              activeFilterCount
+            )
+          "
         >
-          <span class="i-lucide-search size-4" />
-        </button>
+          {{ activeFilterCount }}
+        </span>
+      </button>
+      <div
+        data-testid="view-toggle"
+        role="group"
+        :class="SEGMENTADO"
+        :aria-label="$t('RAMON.FUNIL.VISAO')"
+      >
         <button
+          v-for="mode in VIEW_MODES"
+          :key="mode"
           type="button"
-          data-testid="filters-toggle"
-          :class="BOTAO_CABECALHO"
-          :aria-expanded="filtersOpen"
-          @click="filtersOpen = !filtersOpen"
+          :data-testid="`view-toggle-${mode}`"
+          class="px-3"
+          :class="[
+            SEGMENTADO_BOTAO,
+            FOCO_ANEL,
+            viewMode === mode && [SEGMENTADO_ATIVO, SOMBRA_XS],
+          ]"
+          :aria-pressed="viewMode === mode"
+          @click="viewMode = mode"
         >
-          <span class="i-lucide-list-filter size-4" />
-          {{ $t('RAMON.FUNIL.FILTERS.TOGGLE') }}
-          <span
-            v-if="activeFilterCount"
-            data-testid="filters-active-count"
-            class="inline-grid place-items-center min-w-[18px] h-[18px] px-[5px] ms-0.5 rounded-full bg-n-brand text-white text-[11px] font-semibold font-mono leading-none"
-            :aria-label="
-              $t(
-                'RAMON.FUNIL.FILTROS_ATIVOS',
-                { n: activeFilterCount },
-                activeFilterCount
-              )
-            "
-          >
-            {{ activeFilterCount }}
-          </span>
+          {{ $t(`RAMON.KANBAN.VIEW.${mode.toUpperCase()}`) }}
         </button>
-        <div
-          data-testid="view-toggle"
-          role="group"
-          :class="SEGMENTADO"
-          :aria-label="$t('RAMON.FUNIL.VISAO')"
-        >
-          <button
-            v-for="mode in VIEW_MODES"
-            :key="mode"
-            type="button"
-            :data-testid="`view-toggle-${mode}`"
-            class="px-3"
-            :class="[
-              SEGMENTADO_BOTAO,
-              FOCO_ANEL,
-              viewMode === mode && [SEGMENTADO_ATIVO, SOMBRA_XS],
-            ]"
-            :aria-pressed="viewMode === mode"
-            @click="viewMode = mode"
-          >
-            {{ $t(`RAMON.KANBAN.VIEW.${mode.toUpperCase()}`) }}
-          </button>
-        </div>
-        <button
-          type="button"
-          data-testid="period-chip"
-          :class="BOTAO_CABECALHO"
-          :aria-expanded="filtersOpen"
-          @click="filtersOpen = !filtersOpen"
-        >
-          <span class="i-lucide-calendar size-4" />
-          {{ $t(`RAMON.FUNIL.${periodo.chave}`, periodo.params) }}
-        </button>
-      </header>
+      </div>
+      <button
+        type="button"
+        data-testid="period-chip"
+        :class="BOTAO_CABECALHO"
+        :aria-expanded="filtersOpen"
+        @click="filtersOpen = !filtersOpen"
+      >
+        <span class="i-lucide-calendar size-4" />
+        {{ $t(`RAMON.FUNIL.${periodo.chave}`, periodo.params) }}
+      </button>
+    </template>
+    <div ref="area" class="flex min-h-0 flex-1 flex-col">
       <!-- faixa de quadros: abas + "Agrupar por" (só nas Raias) + atalho para a Fila do dia (Esteira) -->
       <div class="flex items-center gap-1 h-11 px-4 shrink-0">
         <SavedViews
+          ref="quadrosRef"
           v-model:quadro="quadro"
           :view="viewMode"
           :group-by="groupBy"

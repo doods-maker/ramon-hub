@@ -9,6 +9,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 import ReuniaoVincularLead from './ReuniaoVincularLead.vue';
+import AvisoFalha from '../AvisoFalha.vue';
 import { AVISO, CARTAO, CHIP, TITULO, TOM } from '../../helpers/ui';
 
 const props = defineProps({
@@ -16,7 +17,7 @@ const props = defineProps({
 });
 
 // carregou: o título, quem gravou etc. vão para o cabeçalho da página (PaginaIntranet, 7.1).
-const emit = defineEmits(['deleted', 'carregou']);
+const emit = defineEmits(['deleted', 'carregou', 'falhou']);
 
 defineOptions({ name: 'ReuniaoDetalhe' });
 
@@ -55,6 +56,7 @@ const carregar = async () => {
     hasError.value = false;
   } catch {
     hasError.value = true;
+    emit('falhou');
   }
   clearInterval(poll);
   if (reuniao.value?.status === 'transcrevendo') {
@@ -227,11 +229,10 @@ onBeforeUnmount(() => clearInterval(poll));
       @cancel="showDeleteConfirm = false"
     />
   </div>
-  <div
+  <AvisoFalha
     v-else-if="hasError"
-    class="flex items-center gap-2 text-sm text-n-ruby-11"
-  >
-    {{ t('RAMON.REUNIOES.LOAD_ERROR') }}
-    <Button link xs :label="t('RAMON.LEAD_PANEL.RETRY')" @click="carregar" />
-  </div>
+    class="self-start"
+    :frase="t('RAMON.REUNIOES.LOAD_ERROR')"
+    @tentar="carregar"
+  />
 </template>

@@ -24,6 +24,8 @@ vi.mock('../../composables/useJuridico', async () => {
 });
 
 const global = {
+  // a peça lê a rota pelo $route global (o que o vue-router instala no app)
+  config: { globalProperties: { $route: rota } },
   stubs: {
     // o vitest.setup.js troca as abas por stub em todo spec de página; aqui são o assunto
     AbasIntranet: false,
@@ -32,7 +34,6 @@ const global = {
       template: '<a :data-to="to.name"><slot /></a>',
     },
   },
-  directives: { tooltip: {} },
 };
 
 const montar = (props = {}, slots = {}) =>
@@ -127,15 +128,127 @@ describe('PaginaIntranet.vue', () => {
     wrapper.unmount();
   });
 
-  it('com a página montada, a faixa de abas do topo some (e volta quando ela sai)', async () => {
-    const faixa = mount(AbasIntranet, { global });
-    expect(faixa.find('nav').exists()).toBe(true);
-    const pagina = montar();
-    await faixa.vm.$nextTick();
-    expect(faixa.find('nav').exists()).toBe(false);
-    pagina.unmount();
-    await faixa.vm.$nextTick();
-    expect(faixa.find('nav').exists()).toBe(true);
-    faixa.unmount();
+  it('setas andam entre os itens do "⋯" (navegarMenu)', async () => {
+    const wrapper = montar(
+      {},
+      {
+        menu: () => [
+          h('button', { role: 'menuitem', 'data-testid': 'um' }, 'Um'),
+          h('button', { role: 'menuitem', 'data-testid': 'dois' }, 'Dois'),
+        ],
+      }
+    );
+    await wrapper.find('[data-testid="pagina-mais-acoes"]').trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-testid="um"]').trigger('keydown', {
+      key: 'ArrowDown',
+    });
+    expect(document.activeElement.dataset.testid).toBe('dois');
+    wrapper.unmount();
+  });
+
+  it('#filtros fica à esquerda das ações, no cabeçalho', () => {
+    const wrapper = montar(
+      {},
+      {
+        filtros: () => h('div', { 'data-testid': 'periodo' }, '30 dias'),
+        acoes: () => h('button', { 'data-testid': 'novo' }, 'Novo'),
+      }
+    );
+    const html = wrapper.find('header').html();
+    expect(html.indexOf('periodo')).toBeGreaterThan(-1);
+    expect(html.indexOf('periodo')).toBeLessThan(html.indexOf('novo'));
+    wrapper.unmount();
+  });
+
+  describe('as abas não pulam: a rota decide onde elas moram', () => {
+    it('item só com telas nossas: na página, e a faixa do topo fica vazia', () => {
+      rota.name = 'ramon_radar';
+      const faixa = mount(AbasIntranet, { global });
+      const pagina = montar();
+      expect(faixa.find('nav').exists()).toBe(false);
+      expect(pagina.find('header nav').exists()).toBe(true);
+      faixa.unmount();
+      pagina.unmount();
+    });
+
+    it('item com tela nativa (Marketing → Campanhas): na faixa, e a página só com o título', () => {
+      rota.name = 'ramon_marketing_planner';
+      const faixa = mount(AbasIntranet, { global });
+      const pagina = montar({ titulo: 'Planner' });
+      expect(faixa.find('nav').text()).toContain(
+        'RAMON.NAV.CAMPANHAS_WHATSAPP'
+      );
+      expect(pagina.find('header nav').exists()).toBe(false);
+      faixa.unmount();
+      pagina.unmount();
+    });
+  });
+
+  describe('largura="quadro" (Funil, Como a IA atende, iframe)', () => {
+    const montarQuadro = slots =>
+      montar({ titulo: 'Funil', largura: 'quadro' }, slots);
+
+    it('cabeçalho de uma linha de 52: título, abas e ações juntos, sem a margem da página', () => {
+      rota.name = 'ramon_funil';
+      const wrapper = montarQuadro({
+        acoes: () => h('button', { 'data-testid': 'novo' }, 'Novo'),
+      });
+      expect(wrapper.classes()).not.toContain('sm:p-8');
+      expect(wrapper.classes()).toEqual(
+        expect.arrayContaining(['flex', 'flex-col', 'overflow-hidden'])
+      );
+      const cab = wrapper.find('[data-testid="pagina-cabecalho"]');
+      expect(cab.classes()).toEqual(
+        expect.arrayContaining(['flex', 'h-[52px]', 'items-center', 'px-4'])
+      );
+      expect(cab.classes()).not.toContain('mb-6');
+      // título 24, abas e a ação na mesma linha (filhos do mesmo cabeçalho flex)
+      expect(cab.find('h1').classes()).toContain('text-2xl');
+      expect(cab.find('nav a[aria-current="page"]').text()).toBe(
+        'RAMON.NAV.FUNIL'
+      );
+      expect(cab.find('[data-testid="novo"]').exists()).toBe(true);
+      // o miolo vai de borda a borda e ocupa a altura que sobra
+      const miolo = wrapper.find('[data-testid="pagina-miolo"]');
+      expect(miolo.classes()).toEqual(
+        expect.arrayContaining(['min-h-0', 'flex-1'])
+      );
+      expect(miolo.classes()).not.toContain('mx-auto');
+      wrapper.unmount();
+    });
+
+    it('com as abas na linha, os filtros descem para uma faixa de 44', () => {
+      rota.name = 'ramon_funil';
+      const wrapper = montarQuadro({
+        filtros: () => h('input', { 'data-testid': 'busca' }),
+      });
+      const faixa = wrapper.find('[data-testid="pagina-filtros"]');
+      expect(faixa.classes()).toEqual(expect.arrayContaining(['h-11', 'px-4']));
+      expect(faixa.find('[data-testid="busca"]').exists()).toBe(true);
+      expect(
+        wrapper
+          .find('[data-testid="pagina-cabecalho"] [data-testid="busca"]')
+          .exists()
+      ).toBe(false);
+      wrapper.unmount();
+    });
+
+    it('sem abas (Funil das Conversas), os filtros ficam na linha do título', () => {
+      rota.name = 'kanban_board';
+      const wrapper = montarQuadro({
+        filtros: () => h('input', { 'data-testid': 'busca' }),
+      });
+      expect(wrapper.find('nav').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="pagina-filtros"]').exists()).toBe(
+        false
+      );
+      expect(
+        wrapper
+          .find('[data-testid="pagina-cabecalho"] [data-testid="busca"]')
+          .exists()
+      ).toBe(true);
+      wrapper.unmount();
+    });
   });
 });

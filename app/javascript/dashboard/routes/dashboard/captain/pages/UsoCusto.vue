@@ -231,7 +231,8 @@ const pedirTroca = escolha => {
     :titulo="t('IA_USO.TITULO')"
     :subtitulo="t('IA_USO.SUBTITULO')"
   >
-    <template #acoes>
+    <!-- o período é filtro, não ação (7.1) -->
+    <template #filtros>
       <nav class="flex border-b border-n-weak" data-testid="uso-periodos">
         <button
           v-for="valor in PERIODOS"

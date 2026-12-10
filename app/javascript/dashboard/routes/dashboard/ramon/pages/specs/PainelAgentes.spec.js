@@ -41,10 +41,9 @@ describe('PainelAgentes', () => {
 
   it('celular (7.9): moldura enxuta, o painel ganha a largura da tela', async () => {
     const { tela } = await montar('https://painel.example.com/');
-    // a moldura é a da PaginaIntranet (7.1); no celular ela encolhe para 8
-    expect(tela.classes()).toEqual(
-      expect.arrayContaining(['max-sm:!p-2', 'sm:p-8'])
-    );
+    // PaginaIntranet largura="quadro" (7.1): sem margem na moldura, o painel vai de borda a borda
+    expect(tela.classes()).not.toContain('p-4');
+    expect(tela.find('iframe').classes()).not.toContain('rounded-xl');
   });
 
   it('a ponte das aprovações fala com o iframe do painel, no endereço dele', async () => {

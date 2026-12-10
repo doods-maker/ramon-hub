@@ -1321,6 +1321,7 @@
       "DELETE": "Apagar",
       "DELETE_CONFIRM": "Apagar esta reunião e o áudio? Não dá pra desfazer.",
       "DELETE_ERROR": "Não foi possível apagar a reunião. Tente de novo.",
+      "REUNIAO": "Reunião",
       "RECORDED_BY": "Gravada por {name}",
       "BACK": "Voltar",
       "SEARCH_PLACEHOLDER": "Buscar por título ou nome do lead",

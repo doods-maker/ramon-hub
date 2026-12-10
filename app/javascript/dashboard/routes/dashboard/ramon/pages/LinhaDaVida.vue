@@ -65,6 +65,12 @@ const openPessoa = contact =>
 const contact = computed(() => data.value?.contact ?? null);
 // Cabeçalho da página (7.1): sem contactId é a busca; com ele, o nome da pessoa é o título.
 const modoBusca = computed(() => !route.params.contactId);
+// a carga da pessoa falhou: "Linha da Vida" de título de reserva, com o aviso embaixo
+const tituloPagina = computed(() =>
+  modoBusca.value || error.value
+    ? t('RAMON.LINHA_DA_VIDA.TITLE')
+    : contact.value?.name || ''
+);
 const leads = computed(() => data.value?.leads ?? []);
 
 const fmtDate = value => {
@@ -151,8 +157,8 @@ const conversationUrl = lead =>
 
 <template>
   <PaginaIntranet
-    :titulo="modoBusca ? $t('RAMON.LINHA_DA_VIDA.TITLE') : contact?.name || ''"
-    :sobrescrito="modoBusca ? '' : $t('RAMON.LINHA_DA_VIDA.TITLE')"
+    :titulo="tituloPagina"
+    :sobrescrito="modoBusca || error ? '' : $t('RAMON.LINHA_DA_VIDA.TITLE')"
     :subtitulo="modoBusca ? $t('RAMON.LINHA_DA_VIDA.SEARCH_HINT') : ''"
     :largura="modoBusca ? 'estreita' : 'padrao'"
   >

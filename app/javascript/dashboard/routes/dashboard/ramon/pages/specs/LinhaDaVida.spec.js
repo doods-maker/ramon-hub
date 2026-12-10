@@ -62,6 +62,8 @@ describe('LinhaDaVida.vue', () => {
     const aviso = wrapper.find('[data-testid="lifeline-error"]');
     expect(aviso.attributes('role')).toBe('alert');
     expect(aviso.text()).toContain('RAMON.LINHA_DA_VIDA.ERROR');
+    // título de reserva (7.1): a página não fica sem título
+    expect(wrapper.find('h1').text()).toBe('RAMON.LINHA_DA_VIDA.TITLE');
 
     LinhaDaVidaAPI.show.mockResolvedValueOnce({
       data: { contact: { id: 9, name: 'João' }, marcos: [], leads: [] },

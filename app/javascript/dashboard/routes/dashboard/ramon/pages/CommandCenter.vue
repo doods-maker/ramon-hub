@@ -39,6 +39,7 @@ import {
   CARTAO_STATUS,
   CHIP,
   FILETE,
+  ITEM_POP,
   LINHA,
   RECARREGANDO,
   TITULO,
@@ -429,30 +430,6 @@ useKeyboardEvents({
           </p>
         </div>
         <Button
-          v-if="isAdmin"
-          :class="TOQUE_CELULAR"
-          data-testid="abrir-placar"
-          icon="i-lucide-tv"
-          :label="t('RAMON.COMMAND.PLACAR')"
-          sm
-          ghost
-          slate
-          @click="router.push(accountScopedRoute('ramon_tv'))"
-        />
-        <Button
-          v-if="painelComercial || ehRecepcao"
-          v-tooltip.top="t('RAMON.COMMAND.RELOAD')"
-          :class="TOQUE_CELULAR"
-          data-testid="reload"
-          :aria-label="t('RAMON.COMMAND.RELOAD')"
-          icon="i-lucide-refresh-cw"
-          sm
-          ghost
-          slate
-          :disabled="isFetching"
-          @click="reload"
-        />
-        <Button
           v-if="painelComercial"
           :class="TOQUE_CELULAR"
           data-testid="start-day"
@@ -461,6 +438,33 @@ useKeyboardEvents({
           @click="startDay"
         />
       </div>
+    </template>
+    <!-- 7.1: "Começar o dia" é a ação; Placar e Recarregar vão para o "⋯" -->
+    <template v-if="isAdmin || painelComercial || ehRecepcao" #menu>
+      <button
+        v-if="isAdmin"
+        type="button"
+        role="menuitem"
+        data-testid="abrir-placar"
+        :class="[ITEM_POP, TOQUE_CELULAR]"
+        @click="router.push(accountScopedRoute('ramon_tv'))"
+      >
+        <span class="i-lucide-tv size-4 shrink-0 text-n-slate-11" />
+        {{ t('RAMON.COMMAND.PLACAR') }}
+      </button>
+      <button
+        v-if="painelComercial || ehRecepcao"
+        type="button"
+        role="menuitem"
+        data-testid="reload"
+        class="disabled:cursor-not-allowed disabled:opacity-50"
+        :class="[ITEM_POP, TOQUE_CELULAR]"
+        :disabled="isFetching"
+        @click="reload"
+      >
+        <span class="i-lucide-refresh-cw size-4 shrink-0 text-n-slate-11" />
+        {{ t('RAMON.COMMAND.RELOAD') }}
+      </button>
     </template>
 
     <!-- Recepção: atendimentos de hoje com "Chegou" (opção A, 20/10) -->

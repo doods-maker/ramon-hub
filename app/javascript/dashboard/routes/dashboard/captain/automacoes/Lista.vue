@@ -16,7 +16,7 @@ import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmMod
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import {
-  ABA_PAGINA,
+  ABA_PAGINA_ALINHADA,
   ABA_PAGINA_ATIVA,
   ABA_PAGINA_INATIVA,
   AVISO,
@@ -269,7 +269,7 @@ const NUMEROS = [
 
 <template>
   <PaginaIntranet :titulo="t(`${K}.TITULO`)" :subtitulo="t(`${K}.DICA`)">
-    <template #acoes>
+    <template #filtros>
       <label class="relative mb-0 w-56 shrink">
         <i
           class="i-lucide-search absolute left-[11px] top-1/2 size-4 -translate-y-1/2 text-n-slate-10"
@@ -284,6 +284,8 @@ const NUMEROS = [
           :placeholder="t(`${K}.BUSCAR`)"
         />
       </label>
+    </template>
+    <template #acoes>
       <Button
         sm
         trailing-icon
@@ -299,9 +301,8 @@ const NUMEROS = [
         :key="chave"
         type="button"
         :data-testid="testid"
-        class="!px-0"
         :class="[
-          ABA_PAGINA,
+          ABA_PAGINA_ALINHADA,
           aba === chave ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
         ]"
         @click="trocarAba(chave)"
