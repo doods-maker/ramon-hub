@@ -79,7 +79,7 @@ const destino = aba => {
        Na página: sem recuo, o texto da 1ª aba cai na linha do título. -->
   <nav
     v-if="abasComEstado.length"
-    class="flex shrink-0 items-stretch overflow-x-auto"
+    class="flex shrink-0 items-stretch overflow-x-auto overflow-y-hidden"
     :class="FILA[lugar]"
   >
     <router-link

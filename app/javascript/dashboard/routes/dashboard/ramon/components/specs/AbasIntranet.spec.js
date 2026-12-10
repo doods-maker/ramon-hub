@@ -69,6 +69,12 @@ describe('AbasIntranet.vue', () => {
     expect(peso(inativa)).toEqual(['font-medium']);
   });
 
+  it('rola só na horizontal: sem barra vertical quando a aba passa 1px da faixa', () => {
+    const nav = montar().find('nav');
+    expect(nav.classes()).toContain('overflow-x-auto');
+    expect(nav.classes()).toContain('overflow-y-hidden');
+  });
+
   it('some com uma aba só', () => {
     rota.name = 'captain_automacoes_index';
     expect(montar().find('nav').exists()).toBe(false);
