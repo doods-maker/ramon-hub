@@ -8,7 +8,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import RamonTvLinkAPI from 'dashboard/api/ramonTvLink';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import {
@@ -95,102 +95,97 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <RamonPageHeader
-        class="!mb-0"
-        :title="t('RAMON.TV_LINK.TITULO')"
-        :subtitle="t('RAMON.TV_LINK.SUBTITULO')"
-        compact
+  <PaginaIntranet
+    :titulo="t('RAMON.TV_LINK.TITULO')"
+    :subtitulo="t('RAMON.TV_LINK.SUBTITULO')"
+    largura="estreita"
+  >
+    <template #acoes>
+      <router-link
+        :to="accountScopedRoute('ramon_tv')"
+        data-testid="tv-link-abrir"
+        class="text-[13px] font-medium"
+        :class="LINK"
       >
-        <template #actions>
-          <router-link
-            :to="accountScopedRoute('ramon_tv')"
-            data-testid="tv-link-abrir"
-            class="text-[13px] font-medium"
-            :class="LINK"
-          >
-            {{ t('RAMON.TV_LINK.ABRIR_AQUI') }}
-          </router-link>
-        </template>
-      </RamonPageHeader>
+        {{ t('RAMON.TV_LINK.ABRIR_AQUI') }}
+      </router-link>
+    </template>
 
-      <AvisoFalha
-        v-if="erroCarga"
-        class="self-start"
-        :frase="t('RAMON.TV_LINK.ERRO_CARGA')"
-        @tentar="carregar"
-      />
-      <span
-        v-else-if="carregando"
-        aria-busy="true"
-        class="h-32 w-full rounded-xl"
-        :class="ESQUELETO"
-      />
-      <section
-        v-else
-        data-testid="tv-link"
-        :class="CARTAO"
-        class="flex flex-col gap-3"
-      >
-        <p data-testid="tv-link-estado" class="m-0 text-sm text-n-slate-12">
-          {{
-            desde
-              ? t('RAMON.TV_LINK.ATIVO', { data: formatarData(desde) })
-              : t('RAMON.TV_LINK.SEM_LINK')
-          }}
-        </p>
-        <label v-if="url" :class="ROTULO">
-          {{ t('RAMON.TV_LINK.LINK') }}
-          <span class="flex gap-2">
-            <input
-              data-testid="tv-link-url"
-              :value="url"
-              readonly
-              :class="CAMPO"
-              class="flex-1 font-mono text-xs"
-              @focus="$event.target.select()"
-            />
-            <Button
-              sm
-              faded
-              slate
-              icon="i-lucide-copy"
-              :label="t('RAMON.TV_LINK.COPIAR')"
-              @click="copiar"
-            />
-          </span>
-        </label>
-        <p v-if="url" :class="[AVISO, TOM.amber]" class="m-0">
-          {{ t('RAMON.TV_LINK.SO_AGORA') }}
-        </p>
-        <p class="m-0 text-xs text-n-slate-10">
-          {{ t('RAMON.TV_LINK.AJUDA') }}
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <Button
-            data-testid="tv-link-gerar"
-            sm
-            :label="
-              desde ? t('RAMON.TV_LINK.GERAR_NOVO') : t('RAMON.TV_LINK.GERAR')
-            "
-            :is-loading="ocupado"
-            :disabled="ocupado"
-            @click="pedirGerar"
+    <AvisoFalha
+      v-if="erroCarga"
+      class="self-start"
+      :frase="t('RAMON.TV_LINK.ERRO_CARGA')"
+      @tentar="carregar"
+    />
+    <span
+      v-else-if="carregando"
+      aria-busy="true"
+      class="h-32 w-full rounded-xl"
+      :class="ESQUELETO"
+    />
+    <section
+      v-else
+      data-testid="tv-link"
+      :class="CARTAO"
+      class="flex flex-col gap-3"
+    >
+      <p data-testid="tv-link-estado" class="m-0 text-sm text-n-slate-12">
+        {{
+          desde
+            ? t('RAMON.TV_LINK.ATIVO', { data: formatarData(desde) })
+            : t('RAMON.TV_LINK.SEM_LINK')
+        }}
+      </p>
+      <label v-if="url" :class="ROTULO">
+        {{ t('RAMON.TV_LINK.LINK') }}
+        <span class="flex gap-2">
+          <input
+            data-testid="tv-link-url"
+            :value="url"
+            readonly
+            :class="CAMPO"
+            class="flex-1 font-mono text-xs"
+            @focus="$event.target.select()"
           />
           <Button
-            v-if="desde"
-            data-testid="tv-link-revogar"
             sm
             faded
-            ruby
-            :label="t('RAMON.TV_LINK.REVOGAR')"
-            :disabled="ocupado"
-            @click="confirmar = 'revogar'"
+            slate
+            icon="i-lucide-copy"
+            :label="t('RAMON.TV_LINK.COPIAR')"
+            @click="copiar"
           />
-        </div>
-      </section>
-    </div>
+        </span>
+      </label>
+      <p v-if="url" :class="[AVISO, TOM.amber]" class="m-0">
+        {{ t('RAMON.TV_LINK.SO_AGORA') }}
+      </p>
+      <p class="m-0 text-xs text-n-slate-10">
+        {{ t('RAMON.TV_LINK.AJUDA') }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          data-testid="tv-link-gerar"
+          sm
+          :label="
+            desde ? t('RAMON.TV_LINK.GERAR_NOVO') : t('RAMON.TV_LINK.GERAR')
+          "
+          :is-loading="ocupado"
+          :disabled="ocupado"
+          @click="pedirGerar"
+        />
+        <Button
+          v-if="desde"
+          data-testid="tv-link-revogar"
+          sm
+          faded
+          ruby
+          :label="t('RAMON.TV_LINK.REVOGAR')"
+          :disabled="ocupado"
+          @click="confirmar = 'revogar'"
+        />
+      </div>
+    </section>
     <ConfirmModal
       v-if="confirmar"
       :title="
@@ -207,5 +202,5 @@ onMounted(carregar);
       @confirm="confirmar === 'revogar' ? revogar() : gerar()"
       @cancel="confirmar = ''"
     />
-  </div>
+  </PaginaIntranet>
 </template>

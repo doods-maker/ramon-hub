@@ -636,3 +636,11 @@ Do fork, sem tocar no core: `Ramon::Expediente` (calendário único dos avisos: 
 | `app/javascript/dashboard/routes/dashboard/settings/profile/AudioAlertTone.vue` | `outline-none` → `focus-visible:outline-none` + `:aria-label` no botão de tocar | um anel só (o ring dele, sem o contorno global) e nome | 7.6 |
 
 Do fork, sem tocar no core: regra global de foco e tokens `--ramon-foco`/`--ramon-status-msg` no `_ramon-brand.scss` (`button`/`a[href]`/`summary` com 0,1,1 para vencer o `outline-transparent` do `Button` do kit next; papéis e `tabindex` dentro de `:where()`, especificidade zero); `FOCO_ANEL` virou contorno de 2 px afastado 2 px (+`FOCO_ANEL_DENTRO`, `TOQUE_CELULAR`); `navegarAbas` no `navegarMenu.js`; `AtalhosHub.vue`. **Abrir conversa no celular (`useAbrirNoFunil`):** usa o `conversation_id` do lead (PK) na rota `inbox_conversation`, que pede `display_id` — a mesma premissa do dock do Funil e do `for_conversation` (linha acima, "bug latente enquanto id==display_id por conta única"). Com a 2ª conta: o serializador do lead manda o `display_id` e dock e celular usam esse campo. **Conferir no rebase:** se o `Button.vue` do core trocar o `outline-transparent` por um foco próprio com `focus-visible:outline-*`, ele vence a regra global (de propósito).
+
+## Tema 7.1 (uma peça de página e um título só, 10/12/2026)
+
+| Arquivo | Linhas/trecho | Motivo | Fase |
+|---|---|---|---|
+| `vitest.setup.js` | +`AbasIntranet: true` em `config.global.stubs` | a `PaginaIntranet` monta as abas do item (rota, store e pedido do painel dos agentes); o spec de cada página testa a página, e os specs da `PaginaIntranet`/`AbasIntranet` ligam o componente de volta | 7.1 |
+
+Do fork, sem tocar no core: peça `ramon/components/PaginaIntranet.vue` (moldura, título de 24, ações, "⋯", filtros, variante `quadro` e abas no cabeçalho), `abasNoCabecalho` + marca `nativa` no `ramon/helpers/navIntranet.js` (a faixa de abas do `Dashboard.vue` fica vazia quando a rota leva as abas para a página; item com tela nativa mantém a faixa), `RamonPageHeader.vue` apagado e o guarda `ramon/helpers/specs/paginasDaIntranet.spec.js`. As telas do Captain no `PageLayout` nativo ficam como estão (abas `nativa`).

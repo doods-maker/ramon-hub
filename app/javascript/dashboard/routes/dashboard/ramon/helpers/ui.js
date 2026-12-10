@@ -48,12 +48,12 @@ export const ABA_ATIVA = 'border-n-blue-9 font-semibold text-n-blue-11';
 export const ABA_INATIVA =
   'border-transparent text-n-slate-10 hover:text-n-slate-12';
 
-// Abas da página da Intranet (faixa de 44 de AbasIntranet): sublinhado slate-12.
+// Abas da página da Intranet (AbasIntranet): sublinhado slate-12. 7.1 (Padrões Astryx): a ativa
+// se marca por cor e trilho, sem mudar o peso (o 500 fica na base), e a aba não alarga ao clicar.
 // ABA_PAGINA (base) fica mais abaixo, depois do FOCO_ANEL.
-export const ABA_PAGINA_ATIVA =
-  'border-n-slate-12 font-semibold text-n-slate-12';
+export const ABA_PAGINA_ATIVA = 'border-n-slate-12 text-n-slate-12';
 export const ABA_PAGINA_INATIVA =
-  'border-transparent font-medium text-n-slate-11 hover:text-n-slate-12';
+  'border-transparent text-n-slate-11 hover:text-n-slate-12';
 
 // Chip/etiqueta: fundo SEMPRE translúcido. Etapa usa .ramon-stage-pill.
 export const CHIP =
@@ -183,8 +183,12 @@ export const LINK = `rounded-sm text-n-blue-11 underline underline-offset-2 ${FO
 // Cartão que é link (Padrões Astryx, "Números": o cartão leva à tela): CARTAO + hover + anel de foco. Depois de FOCO_ANEL.
 export const CARTAO_LINK = `${CARTAO} flex h-full items-start gap-3 text-n-slate-12 hover:border-n-strong hover:bg-n-alpha-1 ${FOCO_ANEL}`;
 
-// Aba da página da Intranet (declarada aqui por causa do FOCO_ANEL, acima).
-export const ABA_PAGINA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid px-2.5 text-[13px] leading-5 ${FOCO_ANEL_DENTRO}`;
+// Aba da página da Intranet (declarada aqui por causa do FOCO_ANEL, acima). Duas peles, um
+// desenho: ABA_PAGINA na faixa do topo (recuo de 10); ABA_PAGINA_ALINHADA sem recuo, numa fila
+// com gap-5, para o texto da 1ª aba cair na linha do título (PaginaIntranet, Meus × Sistema das
+// Automações, Execuções). Somar ABA_PAGINA_ATIVA ou ABA_PAGINA_INATIVA.
+export const ABA_PAGINA_ALINHADA = `-mb-px flex items-center gap-1.5 self-stretch whitespace-nowrap border-b-2 border-solid text-[13px] font-medium leading-5 ${FOCO_ANEL_DENTRO}`;
+export const ABA_PAGINA = `${ABA_PAGINA_ALINHADA} px-2.5`;
 
 // Barra de ícones do painel do lead (48): aba 32, ativa rebaixada, "fora" apagada
 // no lugar (aria-disabled, sem hover). Depois de FOCO_ANEL (template string).

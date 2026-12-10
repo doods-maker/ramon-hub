@@ -96,7 +96,8 @@ pasta do repo). Antes × depois desenhado: `..\..\docs\mockups\2026-12-09-astryx
 As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astryx acrescenta.
 
 ### Página e título
-- [ ] Toda página da Intranet usa a moldura única: margens, largura máxima e cabeçalho iguais (peça `PaginaIntranet` assim que existir; até lá, copiar a moldura de uma página já migrada, nunca inventar uma nova).
+- [ ] Toda página da Intranet usa a moldura única: margens, largura máxima e cabeçalho iguais. Peça do kit: `PaginaIntranet` (`titulo`, `subtitulo`/`#subtitulo`, `sobrescrito`; `#acoes` = a ação principal, uma só; `#menu` = as secundárias no "⋯"; `#filtros` = período, busca e visão, que não são ação). `largura`: padrao, estreita, cheia, ou quadro (Funil, iframe, mestre-detalhe: cabeçalho de uma linha de 52 com título e abas juntos, miolo de borda a borda sem rolar a página, sem margem negativa). O spec `paginasDaIntranet.spec.js` quebra se uma rota nossa do menu não montar a peça.
+- [ ] As abas do item moram num lugar só por item: no cabeçalho da página se todas as telas do item são nossas; na faixa do topo, em todas as telas do item, se alguma é nativa (marca `nativa` no `navIntranet`, decisão `abasNoCabecalho`).
 - [ ] Um título por tela, sempre `TEXTO_DESTAQUE` (24). Trocar de aba no mesmo item não muda o título de tamanho nem de lugar.
 - [ ] Ação principal à direita do título; secundárias no "⋯"; abas logo abaixo, alinhadas ao título.
 - [ ] Aba ativa marcada por cor e trilho, sem mudar o peso da letra (a aba não muda de largura ao clicar).

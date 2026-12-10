@@ -24,8 +24,9 @@ import {
   SEGMENTADO_ATIVO,
   SEGMENTADO_BOTAO,
   SOMBRA_XS,
-  TEXTO_TITULO,
-  TEXTO_UI,
+  DIVISOR_MENU,
+  ITEM_PERIGO,
+  ITEM_POP,
 } from '../../helpers/ui';
 import { brlInteiro } from '../../helpers/currency';
 import {
@@ -57,6 +58,7 @@ import ConfirmModal from '../ConfirmModal.vue';
 import { haJanelaAberta } from '../Janela.vue';
 import FilterChips from './FilterChips.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import PaginaIntranet from '../PaginaIntranet.vue';
 
 const emit = defineEmits(['newLead']);
 const store = useStore();
@@ -338,6 +340,8 @@ const flatLeads = () => allLeads.value;
 // contado pelo servidor a cada carga, mesmo com a página aberta já filtrada
 // (FU-03); nunca o funnel do dashboard (que conta todos os perdidos da história).
 const quadro = ref(null);
+// Renomear/Excluir o quadro ativo saem do "⋯" da página e abrem as janelas do SavedViews (7.1)
+const quadrosRef = ref(null);
 const totalSemFiltro = computed(() => getters['leads/getTotalQuadro']?.value);
 const filtrado = computed(() => temFiltro(filters.value) || !!quadro.value);
 // "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
@@ -525,18 +529,9 @@ const exportCsv = () => {
 </script>
 
 <template>
-  <div ref="area" class="flex flex-col h-full">
-    <header
-      class="flex items-center gap-2 h-[52px] px-4 border-b border-n-weak shrink-0"
-    >
-      <h1 class="mb-0 text-n-slate-12" :class="TEXTO_TITULO">
-        {{ $t('RAMON.FUNIL.TITLE') }}
-      </h1>
-      <span
-        data-testid="pipeline-summary"
-        class="text-n-slate-10 whitespace-nowrap"
-        :class="TEXTO_UI"
-      >
+  <PaginaIntranet :titulo="$t('RAMON.FUNIL.TITLE')" largura="quadro">
+    <template #subtitulo>
+      <span data-testid="pipeline-summary">
         <template v-if="initialLoading">
           <span
             class="!inline-block h-2.5 w-[132px] align-middle"
@@ -567,7 +562,56 @@ const exportCsv = () => {
           </template>
         </I18nT>
       </span>
-      <div class="flex-1" />
+    </template>
+    <template #acoes>
+      <Button
+        data-testid="new-lead"
+        size="sm"
+        class="!text-[13px] !font-medium"
+        icon="i-lucide-plus"
+        trailing-icon
+        :label="$t('RAMON.FUNIL.NEW_LEAD')"
+        @click="emit('newLead', null)"
+      />
+    </template>
+    <template #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="export-csv"
+        :class="ITEM_POP"
+        @click="exportCsv"
+      >
+        <span class="i-lucide-download size-4 text-n-slate-11" />
+        {{ $t('RAMON.FUNIL.EXPORT_CSV') }}
+      </button>
+      <template v-if="quadro">
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="board-rename"
+          :class="ITEM_POP"
+          @click="quadrosRef?.renomearAtivo()"
+        >
+          <span class="i-lucide-pencil size-4 text-n-slate-11" />
+          {{ $t('RAMON.FUNIL.BOARDS.RENAME') }}
+        </button>
+        <div :class="DIVISOR_MENU" />
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="board-remove"
+          :class="ITEM_PERIGO"
+          @click="quadrosRef?.excluirAtivo()"
+        >
+          <span class="i-lucide-trash-2 me-2 size-4" />
+          {{ $t('RAMON.FUNIL.BOARDS.DELETE') }}
+        </button>
+      </template>
+    </template>
+    <!-- busca, filtros, visão e período: na faixa de 44 sob o cabeçalho (com as abas da
+         Intranet) ou na linha do título (Funil das Conversas, sem abas) -->
+    <template #filtros>
       <label
         v-if="mostrarCampo"
         class="relative flex items-center mb-0 basis-[224px] shrink min-w-[160px]"
@@ -656,191 +700,184 @@ const exportCsv = () => {
         <span class="i-lucide-calendar size-4" />
         {{ $t(`RAMON.FUNIL.${periodo.chave}`, periodo.params) }}
       </button>
-      <Button
-        data-testid="export-csv"
-        size="sm"
-        color="slate"
-        variant="ghost"
-        class="!text-[13px] !font-medium"
-        icon="i-lucide-download"
-        :label="$t('RAMON.FUNIL.CSV')"
-        :title="$t('RAMON.FUNIL.EXPORT_CSV')"
-        @click="exportCsv"
-      />
-      <Button
-        data-testid="new-lead"
-        size="sm"
-        class="!text-[13px] !font-medium"
-        icon="i-lucide-plus"
-        trailing-icon
-        :label="$t('RAMON.FUNIL.NEW_LEAD')"
-        @click="emit('newLead', null)"
-      />
-    </header>
-    <!-- faixa de quadros: abas + "Agrupar por" (só nas Raias) + atalho para a Fila do dia (Esteira) -->
-    <div class="flex items-center gap-1 h-11 px-4 shrink-0">
-      <SavedViews
-        v-model:quadro="quadro"
-        :view="viewMode"
-        :group-by="groupBy"
-        @apply="onApplyBoard"
-      />
-      <div
-        v-show="viewMode === 'lanes'"
-        data-testid="lanes-group-by"
-        class="flex items-center gap-1 text-[13px] text-n-slate-11"
-      >
-        <span class="mx-1">{{ $t('RAMON.KANBAN.VIEW.GROUP_BY') }}</span>
-        <button
-          v-for="group in GROUP_BYS"
-          :key="group"
-          type="button"
-          :data-testid="`lanes-group-${group}`"
-          :class="[
-            ABA_QUADRO,
-            groupBy === group ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
-          ]"
-          :aria-pressed="groupBy === group"
-          @click="groupBy = group"
+    </template>
+    <div ref="area" class="flex min-h-0 flex-1 flex-col">
+      <!-- faixa de quadros: abas + "Agrupar por" (só nas Raias) + atalho para a Fila do dia (Esteira) -->
+      <div class="flex items-center gap-1 h-11 px-4 shrink-0">
+        <SavedViews
+          ref="quadrosRef"
+          v-model:quadro="quadro"
+          :view="viewMode"
+          :group-by="groupBy"
+          @apply="onApplyBoard"
+        />
+        <div
+          v-show="viewMode === 'lanes'"
+          data-testid="lanes-group-by"
+          class="flex items-center gap-1 text-[13px] text-n-slate-11"
         >
-          {{ $t(`RAMON.KANBAN.VIEW.GROUP.${group.toUpperCase()}`) }}
+          <span class="mx-1">{{ $t('RAMON.KANBAN.VIEW.GROUP_BY') }}</span>
+          <button
+            v-for="group in GROUP_BYS"
+            :key="group"
+            type="button"
+            :data-testid="`lanes-group-${group}`"
+            :class="[
+              ABA_QUADRO,
+              groupBy === group ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
+            ]"
+            :aria-pressed="groupBy === group"
+            @click="groupBy = group"
+          >
+            {{ $t(`RAMON.KANBAN.VIEW.GROUP.${group.toUpperCase()}`) }}
+          </button>
+        </div>
+        <div class="flex-1" />
+        <Button
+          data-testid="fila-do-dia"
+          sm
+          ghost
+          slate
+          icon="i-lucide-list-todo"
+          :label="$t('RAMON.FUNIL_AUTO.FILA_DO_DIA')"
+          @click="abrirFilaDoDia"
+        />
+      </div>
+      <div
+        v-if="mostrarFiltrosAtivos"
+        data-testid="filtros-ativos"
+        class="flex items-center gap-2 px-4 pb-2 shrink-0"
+      >
+        <FilterChips
+          :filters="filters"
+          :quadro="quadro"
+          @update="onFilterUpdate"
+          @remover-quadro="quadro = null"
+        />
+        <button
+          type="button"
+          data-testid="filtros-ativos-limpar"
+          class="text-xs font-medium"
+          :class="LINK"
+          @click="limparFiltros"
+        >
+          {{ $t('RAMON.FUNIL.SEM_RESULTADO.LIMPAR') }}
         </button>
       </div>
-      <div class="flex-1" />
-      <Button
-        data-testid="fila-do-dia"
-        sm
-        ghost
-        slate
-        icon="i-lucide-list-todo"
-        :label="$t('RAMON.FUNIL_AUTO.FILA_DO_DIA')"
-        @click="abrirFilaDoDia"
-      />
-    </div>
-    <div
-      v-if="mostrarFiltrosAtivos"
-      data-testid="filtros-ativos"
-      class="flex items-center gap-2 px-4 pb-2 shrink-0"
-    >
-      <FilterChips
-        :filters="filters"
-        :quadro="quadro"
-        @update="onFilterUpdate"
-        @remover-quadro="quadro = null"
-      />
-      <button
-        type="button"
-        data-testid="filtros-ativos-limpar"
-        class="text-xs font-medium"
-        :class="LINK"
-        @click="limparFiltros"
-      >
-        {{ $t('RAMON.FUNIL.SEM_RESULTADO.LIMPAR') }}
-      </button>
-    </div>
-    <!-- v-show (não v-if): o board reage ao evento update do KanbanFilters
+      <!-- v-show (não v-if): o board reage ao evento update do KanbanFilters
          mesmo com o painel fechado, e abrir/fechar não perde o estado da busca -->
-    <div v-show="filtersOpen" class="pb-1 border-b border-n-weak">
-      <KanbanFilters
-        :filters="filters"
-        @update="onFilterUpdate"
-        @limpar="limparFiltros"
-      />
-    </div>
-    <!-- fetch inicial falhou: mensagem + retry no lugar de um board vazio -->
-    <div
-      v-if="loadError"
-      data-testid="board-load-error"
-      class="flex flex-col items-center justify-center flex-1 gap-3 px-4 pb-4"
-    >
-      <p class="text-sm text-n-slate-11">
-        {{ $t('RAMON.FUNIL.LOAD_ERROR') }}
-      </p>
-      <Button
-        data-testid="board-load-retry"
-        sm
-        faded
-        slate
-        :label="$t('RAMON.LEAD_PANEL.RETRY')"
-        @click="loadLeads"
-      />
-    </div>
-    <!-- primeiro fetch: as colunas reais com esqueleto; sem etapas ainda, colunas-esqueleto -->
-    <div
-      v-else-if="initialLoading"
-      data-testid="board-skeleton"
-      aria-busy="true"
-      class="flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-hidden"
-    >
-      <KanbanColumn
-        v-for="(element, indice) in colunasDoCarregando(orderedStages)"
-        :key="element.id"
-        :stage="element"
-        :indice="indice"
-        carregando
-        :modo-soma="modoSoma"
-      />
-    </div>
-    <!-- min-h-0 permite a faixa encolher dentro do flex pai; sem isso a coluna
-         cresce além da viewport e os cards abaixo da dobra ficam inacessíveis -->
-    <div
-      v-else-if="viewMode === 'columns'"
-      class="relative flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-auto"
-    >
-      <Draggable
-        :key="columnsKey"
-        v-model="orderedStages"
-        group="stages"
-        item-key="id"
-        :disabled="!isAdmin"
-        ghost-class="ramon-drag-vaga"
-        class="flex h-full gap-3"
-        handle=".stage-drag-handle"
-        @change="onColumnsReorder"
+      <div v-show="filtersOpen" class="pb-1 border-b border-n-weak">
+        <KanbanFilters
+          :filters="filters"
+          @update="onFilterUpdate"
+          @limpar="limparFiltros"
+        />
+      </div>
+      <!-- fetch inicial falhou: mensagem + retry no lugar de um board vazio -->
+      <div
+        v-if="loadError"
+        data-testid="board-load-error"
+        class="flex flex-col items-center justify-center flex-1 gap-3 px-4 pb-4"
       >
-        <template #item="{ element }">
-          <KanbanColumn
-            :stage="element"
-            :leads="stageLeads(element.id)"
-            :focused-lead-id="focusedLeadId"
-            selectable
-            :selected-lead-ids="selectedIds"
-            :conversion-rate="rateFor(element.id)"
-            :editable="isAdmin"
-            :quadro-tem-leads="allLeads.length > 0"
-            :filtrado="filtrado"
-            :modo-soma="modoSoma"
-            :lote="selectedIds.length > 0"
-            @novo-lead="stageId => emit('newLead', stageId)"
-            @trocar-soma="modo => (modoSoma = modo)"
-            @limpar-filtros="limparFiltros"
-            @move="onMove"
-            @open-conversation="onOpenConversation"
-            @open-lead="onOpenLead"
-            @open-dossie="onOpenDossie"
-            @toggle-select="onToggleSelect"
-            @rename-stage="onRenameStage"
-            @recolor-stage="onRecolorStage"
-            @set-stage-type="onSetStageType"
-            @set-stage-client-name="onSetStageClientName"
-            @remove-stage="onRemoveStage"
-          />
-        </template>
-      </Draggable>
-      <Button
-        v-if="isAdmin"
-        data-testid="add-stage"
-        sm
-        faded
-        slate
-        icon="i-lucide-plus"
-        class="self-start shrink-0"
-        :label="$t('RAMON.FUNIL.STAGE.ADD')"
-        @click="addStage"
-      />
+        <p class="text-sm text-n-slate-11">
+          {{ $t('RAMON.FUNIL.LOAD_ERROR') }}
+        </p>
+        <Button
+          data-testid="board-load-retry"
+          sm
+          faded
+          slate
+          :label="$t('RAMON.LEAD_PANEL.RETRY')"
+          @click="loadLeads"
+        />
+      </div>
+      <!-- primeiro fetch: as colunas reais com esqueleto; sem etapas ainda, colunas-esqueleto -->
+      <div
+        v-else-if="initialLoading"
+        data-testid="board-skeleton"
+        aria-busy="true"
+        class="flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-hidden"
+      >
+        <KanbanColumn
+          v-for="(element, indice) in colunasDoCarregando(orderedStages)"
+          :key="element.id"
+          :stage="element"
+          :indice="indice"
+          carregando
+          :modo-soma="modoSoma"
+        />
+      </div>
+      <!-- min-h-0 permite a faixa encolher dentro do flex pai; sem isso a coluna
+         cresce além da viewport e os cards abaixo da dobra ficam inacessíveis -->
+      <div
+        v-else-if="viewMode === 'columns'"
+        class="relative flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-auto"
+      >
+        <Draggable
+          :key="columnsKey"
+          v-model="orderedStages"
+          group="stages"
+          item-key="id"
+          :disabled="!isAdmin"
+          ghost-class="ramon-drag-vaga"
+          class="flex h-full gap-3"
+          handle=".stage-drag-handle"
+          @change="onColumnsReorder"
+        >
+          <template #item="{ element }">
+            <KanbanColumn
+              :stage="element"
+              :leads="stageLeads(element.id)"
+              :focused-lead-id="focusedLeadId"
+              selectable
+              :selected-lead-ids="selectedIds"
+              :conversion-rate="rateFor(element.id)"
+              :editable="isAdmin"
+              :quadro-tem-leads="allLeads.length > 0"
+              :filtrado="filtrado"
+              :modo-soma="modoSoma"
+              :lote="selectedIds.length > 0"
+              @novo-lead="stageId => emit('newLead', stageId)"
+              @trocar-soma="modo => (modoSoma = modo)"
+              @limpar-filtros="limparFiltros"
+              @move="onMove"
+              @open-conversation="onOpenConversation"
+              @open-lead="onOpenLead"
+              @open-dossie="onOpenDossie"
+              @toggle-select="onToggleSelect"
+              @rename-stage="onRenameStage"
+              @recolor-stage="onRecolorStage"
+              @set-stage-type="onSetStageType"
+              @set-stage-client-name="onSetStageClientName"
+              @remove-stage="onRemoveStage"
+            />
+          </template>
+        </Draggable>
+        <Button
+          v-if="isAdmin"
+          data-testid="add-stage"
+          sm
+          faded
+          slate
+          icon="i-lucide-plus"
+          class="self-start shrink-0"
+          :label="$t('RAMON.FUNIL.STAGE.ADD')"
+          @click="addStage"
+        />
+        <FunilSemResultado
+          v-if="semResultado"
+          class="absolute left-1/2 top-[42%] z-10 w-[400px] -translate-x-1/2 -translate-y-1/2"
+          :total="totalSemFiltro"
+          :filters="filters"
+          :quadro="quadro"
+          @update="onFilterUpdate"
+          @remover-quadro="quadro = null"
+          @limpar="limparFiltros"
+        />
+      </div>
       <FunilSemResultado
-        v-if="semResultado"
-        class="absolute left-1/2 top-[42%] z-10 w-[400px] -translate-x-1/2 -translate-y-1/2"
+        v-else-if="semResultado"
+        class="mx-auto mt-24 w-[400px]"
         :total="totalSemFiltro"
         :filters="filters"
         :quadro="quadro"
@@ -848,114 +885,107 @@ const exportCsv = () => {
         @remover-quadro="quadro = null"
         @limpar="limparFiltros"
       />
+      <SwimlaneBoard
+        v-else-if="viewMode === 'lanes'"
+        :stages="orderedStages"
+        :leads="allLeads"
+        :group-by="groupBy"
+        :selected-lead-ids="selectedIds"
+        :lote="selectedIds.length > 0"
+        @move="onMove"
+        @open-conversation="onOpenConversation"
+        @open-lead="onOpenLead"
+        @open-dossie="onOpenDossie"
+        @toggle-select="onToggleSelect"
+      />
+      <LeadListView
+        v-else
+        :leads="allLeads"
+        :stages="orderedStages"
+        :selected-lead-ids="selectedIds"
+        @open-lead="onOpenLead"
+        @toggle-select="onToggleSelect"
+        @open-conversation="onOpenConversation"
+        @select-many="ids => store.dispatch('leads/selectMany', ids)"
+        @clear-selection="store.dispatch('leads/clearSelection')"
+      />
+      <BulkActionsBar v-if="selectedIds.length" :suspend-esc="anyModalOpen()" />
+      <LeadDrawer @open-conversation="onOpenConversation" />
+      <ConversationDock
+        :suspend-esc="anyModalOpen()"
+        :com-ficha="fichaAberta"
+      />
+      <Transition
+        enter-active-class="transition-opacity duration-150"
+        leave-active-class="transition-opacity duration-150"
+        enter-from-class="opacity-0"
+        leave-to-class="opacity-0"
+      >
+        <RemoveStageModal
+          v-if="stageToRemove"
+          :stage="stageToRemove"
+          :stages="stages"
+          :leads-count="stageLeads(stageToRemove.id).length"
+          @confirm="confirmRemove"
+          @cancel="stageToRemove = null"
+        />
+      </Transition>
+      <Transition
+        enter-active-class="transition-opacity duration-150"
+        leave-active-class="transition-opacity duration-150"
+        enter-from-class="opacity-0"
+        leave-to-class="opacity-0"
+      >
+        <LostReasonModal
+          v-if="troca.pedido.value?.tipo === 'perda'"
+          :lost-reasons="lostReasons"
+          @confirm-move="troca.confirmarPerda"
+          @cancel-move="cancelarTroca"
+        />
+      </Transition>
+      <Transition
+        enter-active-class="transition-opacity duration-150"
+        leave-active-class="transition-opacity duration-150"
+        enter-from-class="opacity-0"
+        leave-to-class="opacity-0"
+      >
+        <WonValueModal
+          v-if="troca.pedido.value?.tipo === 'ganho'"
+          :initial-value="troca.pedido.value.valorInicial"
+          :pede-motivo="troca.pedido.value.pedeMotivo"
+          @confirm-value="troca.confirmarGanho"
+          @cancel-value="cancelarTroca"
+        />
+      </Transition>
+      <Transition
+        enter-active-class="transition-opacity duration-150"
+        leave-active-class="transition-opacity duration-150"
+        enter-from-class="opacity-0"
+        leave-to-class="opacity-0"
+      >
+        <NamePromptModal
+          v-if="newStageModalOpen"
+          :title="$t('RAMON.FUNIL.STAGE.NEW_PROMPT')"
+          :placeholder="$t('RAMON.FUNIL.STAGE.NEW_PROMPT')"
+          :confirm-label="$t('RAMON.FUNIL.STAGE.ADD')"
+          @confirm="confirmAddStage"
+          @cancel="newStageModalOpen = false"
+        />
+      </Transition>
+      <ConfirmModal
+        v-if="stageTypeToConfirm"
+        data-testid="stage-type-confirm"
+        :title="stageTypeTitle"
+        :message="stageTypeMessage"
+        :confirm-label="
+          stageTypeWon
+            ? $t('RAMON.FUNIL.STAGE.TYPE_WON')
+            : $t('RAMON.FUNIL.STAGE.TYPE_LOST')
+        "
+        :confirm-color="stageTypeWon ? 'blue' : 'ruby'"
+        @confirm="confirmStageType"
+        @cancel="stageTypeToConfirm = null"
+      />
     </div>
-    <FunilSemResultado
-      v-else-if="semResultado"
-      class="mx-auto mt-24 w-[400px]"
-      :total="totalSemFiltro"
-      :filters="filters"
-      :quadro="quadro"
-      @update="onFilterUpdate"
-      @remover-quadro="quadro = null"
-      @limpar="limparFiltros"
-    />
-    <SwimlaneBoard
-      v-else-if="viewMode === 'lanes'"
-      :stages="orderedStages"
-      :leads="allLeads"
-      :group-by="groupBy"
-      :selected-lead-ids="selectedIds"
-      :lote="selectedIds.length > 0"
-      @move="onMove"
-      @open-conversation="onOpenConversation"
-      @open-lead="onOpenLead"
-      @open-dossie="onOpenDossie"
-      @toggle-select="onToggleSelect"
-    />
-    <LeadListView
-      v-else
-      :leads="allLeads"
-      :stages="orderedStages"
-      :selected-lead-ids="selectedIds"
-      @open-lead="onOpenLead"
-      @toggle-select="onToggleSelect"
-      @open-conversation="onOpenConversation"
-      @select-many="ids => store.dispatch('leads/selectMany', ids)"
-      @clear-selection="store.dispatch('leads/clearSelection')"
-    />
-    <BulkActionsBar v-if="selectedIds.length" :suspend-esc="anyModalOpen()" />
-    <LeadDrawer @open-conversation="onOpenConversation" />
-    <ConversationDock :suspend-esc="anyModalOpen()" :com-ficha="fichaAberta" />
-    <Transition
-      enter-active-class="transition-opacity duration-150"
-      leave-active-class="transition-opacity duration-150"
-      enter-from-class="opacity-0"
-      leave-to-class="opacity-0"
-    >
-      <RemoveStageModal
-        v-if="stageToRemove"
-        :stage="stageToRemove"
-        :stages="stages"
-        :leads-count="stageLeads(stageToRemove.id).length"
-        @confirm="confirmRemove"
-        @cancel="stageToRemove = null"
-      />
-    </Transition>
-    <Transition
-      enter-active-class="transition-opacity duration-150"
-      leave-active-class="transition-opacity duration-150"
-      enter-from-class="opacity-0"
-      leave-to-class="opacity-0"
-    >
-      <LostReasonModal
-        v-if="troca.pedido.value?.tipo === 'perda'"
-        :lost-reasons="lostReasons"
-        @confirm-move="troca.confirmarPerda"
-        @cancel-move="cancelarTroca"
-      />
-    </Transition>
-    <Transition
-      enter-active-class="transition-opacity duration-150"
-      leave-active-class="transition-opacity duration-150"
-      enter-from-class="opacity-0"
-      leave-to-class="opacity-0"
-    >
-      <WonValueModal
-        v-if="troca.pedido.value?.tipo === 'ganho'"
-        :initial-value="troca.pedido.value.valorInicial"
-        :pede-motivo="troca.pedido.value.pedeMotivo"
-        @confirm-value="troca.confirmarGanho"
-        @cancel-value="cancelarTroca"
-      />
-    </Transition>
-    <Transition
-      enter-active-class="transition-opacity duration-150"
-      leave-active-class="transition-opacity duration-150"
-      enter-from-class="opacity-0"
-      leave-to-class="opacity-0"
-    >
-      <NamePromptModal
-        v-if="newStageModalOpen"
-        :title="$t('RAMON.FUNIL.STAGE.NEW_PROMPT')"
-        :placeholder="$t('RAMON.FUNIL.STAGE.NEW_PROMPT')"
-        :confirm-label="$t('RAMON.FUNIL.STAGE.ADD')"
-        @confirm="confirmAddStage"
-        @cancel="newStageModalOpen = false"
-      />
-    </Transition>
-    <ConfirmModal
-      v-if="stageTypeToConfirm"
-      data-testid="stage-type-confirm"
-      :title="stageTypeTitle"
-      :message="stageTypeMessage"
-      :confirm-label="
-        stageTypeWon
-          ? $t('RAMON.FUNIL.STAGE.TYPE_WON')
-          : $t('RAMON.FUNIL.STAGE.TYPE_LOST')
-      "
-      :confirm-color="stageTypeWon ? 'blue' : 'ruby'"
-      @confirm="confirmStageType"
-      @cancel="stageTypeToConfirm = null"
-    />
-  </div>
+  </PaginaIntranet>
 </template>

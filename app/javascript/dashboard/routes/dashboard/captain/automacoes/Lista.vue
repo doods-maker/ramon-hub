@@ -16,7 +16,7 @@ import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmMod
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import {
-  ABA_PAGINA,
+  ABA_PAGINA_ALINHADA,
   ABA_PAGINA_ATIVA,
   ABA_PAGINA_INATIVA,
   AVISO,
@@ -32,7 +32,6 @@ import {
   SOMBRA_XS,
   TABELA_TH,
   TEXTO_META,
-  TEXTO_TITULO,
   TEXTO_UI,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -40,6 +39,7 @@ import { formatoUltima, GRUPOS_SISTEMA, statusDoFluxo } from './fluxo';
 import Chave from './Chave.vue';
 import GatilhoCelula from './GatilhoCelula.vue';
 import NovoFluxo from './NovoFluxo.vue';
+import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 
 defineOptions({ name: 'CaptainAutomacoes' });
 
@@ -268,18 +268,9 @@ const NUMEROS = [
 </script>
 
 <template>
-  <section class="flex h-full w-full flex-col overflow-hidden bg-n-canvas">
-    <div
-      class="flex h-[52px] shrink-0 items-center gap-2 border-b border-n-weak px-4"
-    >
-      <h1 :class="TEXTO_TITULO" class="shrink-0 text-n-slate-12">
-        {{ t(`${K}.TITULO`) }}
-      </h1>
-      <span class="min-w-0 truncate text-[13px] text-n-slate-10">
-        {{ t(`${K}.DICA`) }}
-      </span>
-      <span class="grow" />
-      <label class="relative w-56 shrink">
+  <PaginaIntranet :titulo="t(`${K}.TITULO`)" :subtitulo="t(`${K}.DICA`)">
+    <template #filtros>
+      <label class="relative mb-0 w-56 shrink">
         <i
           class="i-lucide-search absolute left-[11px] top-1/2 size-4 -translate-y-1/2 text-n-slate-10"
         />
@@ -293,6 +284,8 @@ const NUMEROS = [
           :placeholder="t(`${K}.BUSCAR`)"
         />
       </label>
+    </template>
+    <template #acoes>
       <Button
         sm
         trailing-icon
@@ -300,17 +293,16 @@ const NUMEROS = [
         :label="t(`${K}.NOVO`)"
         @click="novo = true"
       />
-    </div>
-    <div
-      class="flex h-11 shrink-0 items-stretch gap-1 border-b border-n-weak px-4"
-    >
+    </template>
+    <!-- Meus × Sistema: o mesmo desenho das abas da página, o texto na linha do título -->
+    <div class="flex h-9 shrink-0 items-stretch gap-5 border-b border-n-weak">
       <button
         v-for="[chave, rotulo, testid] in ABAS"
         :key="chave"
         type="button"
         :data-testid="testid"
         :class="[
-          ABA_PAGINA,
+          ABA_PAGINA_ALINHADA,
           aba === chave ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
         ]"
         @click="trocarAba(chave)"
@@ -325,7 +317,7 @@ const NUMEROS = [
       </button>
     </div>
 
-    <div class="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+    <div class="flex flex-col gap-4">
       <AvisoFalha
         v-if="erro"
         :frase="t('CAPTAIN_RAMON.LOAD_ERROR')"
@@ -677,5 +669,5 @@ const NUMEROS = [
       @criar="criar"
       @fechar="novo = false"
     />
-  </section>
+  </PaginaIntranet>
 </template>

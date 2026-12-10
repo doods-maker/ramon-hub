@@ -47,7 +47,7 @@ const resposta = (extra = {}) => ({
 const montar = async extra => {
   RamonIgComentariosAPI.listar.mockResolvedValue(resposta(extra));
   const w = mount(MarketingComentarios, {
-    global: { stubs: { RamonPageHeader: true }, mocks: { $t: k => k } },
+    global: { mocks: { $t: k => k } },
     attachTo: document.body,
   });
   await flushPromises();
@@ -144,7 +144,7 @@ describe('MarketingComentarios', () => {
       })
     );
     const w = mount(MarketingComentarios, {
-      global: { stubs: { RamonPageHeader: true }, mocks: { $t: k => k } },
+      global: { mocks: { $t: k => k } },
     });
     await flushPromises();
     expect(w.text()).not.toContain(`${C}.VAZIO`);

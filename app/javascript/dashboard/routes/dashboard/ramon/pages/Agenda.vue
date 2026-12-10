@@ -13,7 +13,7 @@ import ConexaoGoogle from '../components/agenda/ConexaoGoogle.vue';
 import ConversationDock from '../components/kanban/ConversationDock.vue';
 import Janela from '../components/Janela.vue';
 import LeadNextAction from '../components/lead/LeadNextAction.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import {
   ABA,
   ABA_ATIVA,
@@ -462,187 +462,309 @@ watch(
 </script>
 
 <template>
-  <div class="w-full h-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="flex flex-col w-full max-w-6xl mx-auto">
-      <RamonPageHeader :title="t('RAMON.AGENDA.TITLE')" :subtitle="rangeLabel">
-        <template #actions>
-          <Button
-            v-tooltip.top="t('RAMON.AGENDA.PREV')"
-            sm
-            faded
-            slate
-            icon="i-lucide-chevron-left"
-            :aria-label="t('RAMON.AGENDA.PREV')"
-            @click="shift(-1)"
-          />
-          <Button
-            sm
-            faded
-            slate
-            :label="t('RAMON.AGENDA.TODAY')"
-            @click="goToday"
-          />
-          <Button
-            v-tooltip.top="t('RAMON.AGENDA.NEXT')"
-            sm
-            faded
-            slate
-            icon="i-lucide-chevron-right"
-            :aria-label="t('RAMON.AGENDA.NEXT')"
-            @click="shift(1)"
-          />
-          <ConexaoGoogle compacto />
-        </template>
-      </RamonPageHeader>
+  <PaginaIntranet :titulo="t('RAMON.AGENDA.TITLE')" :subtitulo="rangeLabel">
+    <!-- navegar no período é filtro, não ação (7.1) -->
+    <template #filtros>
+      <Button
+        v-tooltip.top="t('RAMON.AGENDA.PREV')"
+        sm
+        faded
+        slate
+        icon="i-lucide-chevron-left"
+        :aria-label="t('RAMON.AGENDA.PREV')"
+        @click="shift(-1)"
+      />
+      <Button
+        sm
+        faded
+        slate
+        :label="t('RAMON.AGENDA.TODAY')"
+        @click="goToday"
+      />
+      <Button
+        v-tooltip.top="t('RAMON.AGENDA.NEXT')"
+        sm
+        faded
+        slate
+        icon="i-lucide-chevron-right"
+        :aria-label="t('RAMON.AGENDA.NEXT')"
+        @click="shift(1)"
+      />
+    </template>
+    <template #acoes>
+      <ConexaoGoogle compacto />
+    </template>
 
-      <!-- Barra de controles: visão + filtro de tipo à esquerda, mês à direita -->
-      <div
-        class="flex flex-wrap items-end justify-between gap-3 mb-4 border-b border-n-weak"
-      >
-        <div class="flex flex-wrap items-center gap-4">
-          <div class="flex" data-testid="agenda-view-switch">
-            <button
-              v-for="v in VIEWS"
-              :key="v"
-              type="button"
-              :data-testid="`agenda-view-${v}`"
-              :class="[ABA, view === v ? ABA_ATIVA : ABA_INATIVA]"
-              class="border-solid"
-              @click="view = v"
-            >
-              {{ t(`RAMON.AGENDA.VIEW_${v.toUpperCase()}`) }}
-            </button>
-          </div>
-          <div class="flex items-center gap-1 pb-1.5">
-            <button
-              v-for="k in KIND_FILTERS"
-              :key="k"
-              type="button"
-              :data-testid="`agenda-filter-${k}`"
-              :class="[
-                CHIP,
-                kindFilter === k
-                  ? TOM.blue
-                  : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-              ]"
-              @click="kindFilter = k"
-            >
-              {{ t(`RAMON.AGENDA.FILTER_${k.toUpperCase()}`) }}
-            </button>
-          </div>
-          <div
-            class="flex flex-wrap items-center gap-1 pb-1.5"
-            data-testid="agenda-pessoas"
+    <!-- Barra de controles: visão + filtro de tipo à esquerda, mês à direita -->
+    <div
+      class="flex flex-wrap items-end justify-between gap-3 border-b border-n-weak"
+    >
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="flex" data-testid="agenda-view-switch">
+          <button
+            v-for="v in VIEWS"
+            :key="v"
+            type="button"
+            :data-testid="`agenda-view-${v}`"
+            :class="[ABA, view === v ? ABA_ATIVA : ABA_INATIVA]"
+            class="border-solid"
+            @click="view = v"
           >
-            <button
-              type="button"
-              data-testid="agenda-pessoas-minhas"
-              :class="[
-                CHIP,
-                apenasMinhas
-                  ? TOM.blue
-                  : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-              ]"
-              @click="soMinhas"
-            >
-              {{ t('RAMON.AGENDA.OWNER_MINE') }}
-            </button>
-            <button
-              type="button"
-              data-testid="agenda-pessoas-todas"
-              :class="[
-                CHIP,
-                !pessoas.length
-                  ? TOM.blue
-                  : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-              ]"
-              @click="pessoas = []"
-            >
-              {{ t('RAMON.AGENDA.TODAS_PESSOAS') }}
-            </button>
-            <button
-              v-for="m in membros"
-              :key="m.id"
-              type="button"
-              data-testid="agenda-pessoa"
-              :title="t('RAMON.AGENDA.PESSOAS')"
-              :class="[
-                CHIP,
-                pessoas.includes(m.id)
-                  ? tomDe(m.id)
-                  : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-              ]"
-              @click="togglePessoa(m.id)"
-            >
-              {{ primeiroNome(m.name) }}
-            </button>
-          </div>
+            {{ t(`RAMON.AGENDA.VIEW_${v.toUpperCase()}`) }}
+          </button>
         </div>
-        <label :class="ROTULO" class="!flex-row items-center pb-1.5">
-          {{ t('RAMON.AGENDA.PICK_MONTH') }}
-          <input
-            type="month"
-            data-testid="agenda-month-pick"
-            :class="CAMPO"
-            class="!w-44"
-            :value="monthValue"
-            @change="onMonthPick"
-          />
-        </label>
-      </div>
-
-      <p
-        v-if="googleErro"
-        data-testid="agenda-google-erro"
-        class="mb-3 text-xs text-n-amber-11"
-      >
-        {{ t('RAMON.AGENDA.GOOGLE_ERRO') }}
-      </p>
-
-      <!-- Skeleton enquanto carrega sem nada em cache -->
-      <div
-        v-if="isFetching && !hasVisibleTasks"
-        data-testid="agenda-skeleton"
-        class="flex flex-col gap-3 animate-pulse"
-      >
-        <div class="h-24 rounded-xl bg-n-alpha-2" />
-        <div class="h-24 rounded-xl bg-n-alpha-2" />
-        <div class="h-24 rounded-xl bg-n-alpha-2" />
-      </div>
-
-      <!-- Erro de carga: retry em vez de fingir agenda vazia -->
-      <div
-        v-else-if="hasError && !hasVisibleTasks"
-        data-testid="agenda-error"
-        class="text-sm"
-      >
-        <p class="text-n-ruby-11">{{ t('RAMON.AGENDA.LOAD_ERROR') }}</p>
-        <Button
-          data-testid="agenda-retry"
-          link
-          xs
-          class="mt-2"
-          :label="t('RAMON.LEAD_PANEL.RETRY')"
-          @click="reload"
-        />
-      </div>
-
-      <!-- VISÃO DIA -->
-      <div v-else-if="view === 'day'" class="w-full max-w-2xl mx-auto">
+        <div class="flex items-center gap-1 pb-1.5">
+          <button
+            v-for="k in KIND_FILTERS"
+            :key="k"
+            type="button"
+            :data-testid="`agenda-filter-${k}`"
+            :class="[
+              CHIP,
+              kindFilter === k
+                ? TOM.blue
+                : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
+            ]"
+            @click="kindFilter = k"
+          >
+            {{ t(`RAMON.AGENDA.FILTER_${k.toUpperCase()}`) }}
+          </button>
+        </div>
         <div
-          :class="[CARTAO, isToday(anchor) ? '!border-n-blue-8' : '']"
-          class="flex flex-col !p-0"
+          class="flex flex-wrap items-center gap-1 pb-1.5"
+          data-testid="agenda-pessoas"
+        >
+          <button
+            type="button"
+            data-testid="agenda-pessoas-minhas"
+            :class="[
+              CHIP,
+              apenasMinhas
+                ? TOM.blue
+                : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
+            ]"
+            @click="soMinhas"
+          >
+            {{ t('RAMON.AGENDA.OWNER_MINE') }}
+          </button>
+          <button
+            type="button"
+            data-testid="agenda-pessoas-todas"
+            :class="[
+              CHIP,
+              !pessoas.length
+                ? TOM.blue
+                : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
+            ]"
+            @click="pessoas = []"
+          >
+            {{ t('RAMON.AGENDA.TODAS_PESSOAS') }}
+          </button>
+          <button
+            v-for="m in membros"
+            :key="m.id"
+            type="button"
+            data-testid="agenda-pessoa"
+            :title="t('RAMON.AGENDA.PESSOAS')"
+            :class="[
+              CHIP,
+              pessoas.includes(m.id)
+                ? tomDe(m.id)
+                : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
+            ]"
+            @click="togglePessoa(m.id)"
+          >
+            {{ primeiroNome(m.name) }}
+          </button>
+        </div>
+      </div>
+      <label :class="ROTULO" class="!flex-row items-center pb-1.5">
+        {{ t('RAMON.AGENDA.PICK_MONTH') }}
+        <input
+          type="month"
+          data-testid="agenda-month-pick"
+          :class="CAMPO"
+          class="!w-44"
+          :value="monthValue"
+          @change="onMonthPick"
+        />
+      </label>
+    </div>
+
+    <p
+      v-if="googleErro"
+      data-testid="agenda-google-erro"
+      class="text-xs text-n-amber-11"
+    >
+      {{ t('RAMON.AGENDA.GOOGLE_ERRO') }}
+    </p>
+
+    <!-- Skeleton enquanto carrega sem nada em cache -->
+    <div
+      v-if="isFetching && !hasVisibleTasks"
+      data-testid="agenda-skeleton"
+      class="flex flex-col gap-3 animate-pulse"
+    >
+      <div class="h-24 rounded-xl bg-n-alpha-2" />
+      <div class="h-24 rounded-xl bg-n-alpha-2" />
+      <div class="h-24 rounded-xl bg-n-alpha-2" />
+    </div>
+
+    <!-- Erro de carga: retry em vez de fingir agenda vazia -->
+    <div
+      v-else-if="hasError && !hasVisibleTasks"
+      data-testid="agenda-error"
+      class="text-sm"
+    >
+      <p class="text-n-ruby-11">{{ t('RAMON.AGENDA.LOAD_ERROR') }}</p>
+      <Button
+        data-testid="agenda-retry"
+        link
+        xs
+        class="mt-2"
+        :label="t('RAMON.LEAD_PANEL.RETRY')"
+        @click="reload"
+      />
+    </div>
+
+    <!-- VISÃO DIA -->
+    <div v-else-if="view === 'day'" class="w-full max-w-2xl mx-auto">
+      <div
+        :class="[CARTAO, isToday(anchor) ? '!border-n-blue-8' : '']"
+        class="flex flex-col !p-0"
+      >
+        <div
+          :class="[TITULO, isToday(anchor) ? '!text-n-blue-11' : '']"
+          class="px-4 py-3 border-b border-n-weak"
+        >
+          {{ fullDayLabel(anchor) }}
+        </div>
+        <div class="flex flex-col p-2">
+          <component
+            :is="linha(task).is"
+            v-for="(task, index) in tasksByDay[dayKey(anchor)] || []"
+            v-bind="linha(task).attrs"
+            :key="task.id"
+            :class="[
+              index > 0
+                ? 'border-t border-solid border-n-weak !rounded-none'
+                : '',
+              { 'opacity-60': task.completed_at },
+            ]"
+            class="flex items-start gap-3 !py-2.5"
+          >
+            <span
+              :class="[CHIP, chipTom(task)]"
+              class="flex-none mt-0.5 font-mono tabular-nums"
+            >
+              <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
+              {{ horaDe(task) }}
+            </span>
+            <span
+              v-if="isOverdue(task)"
+              :class="[CHIP, TOM.ruby]"
+              class="flex-none mt-0.5"
+              data-testid="agenda-overdue"
+            >
+              {{ t('RAMON.AGENDA.OVERDUE') }}
+            </span>
+            <span class="flex flex-col flex-1 min-w-0">
+              <span class="text-sm font-medium text-n-slate-12">
+                {{ task.title }}
+              </span>
+              <span
+                v-if="task.lead_name"
+                class="text-xs truncate text-n-slate-10"
+              >
+                {{ task.lead_name }}
+              </span>
+              <a
+                v-if="task.google && task.link"
+                :href="task.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="agenda-google-link"
+                :class="LINK"
+                class="self-start text-xs"
+              >
+                {{ t('RAMON.AGENDA.COMPROMISSO.ABRIR_GOOGLE') }}
+              </a>
+            </span>
+            <span class="flex flex-wrap items-center flex-none gap-1 mt-0.5">
+              <span
+                v-if="pessoaDaReuniao(task)"
+                :class="[CHIP, tomDe(task.agenda_user_id)]"
+                data-testid="agenda-pessoa-chip"
+              >
+                {{ pessoaDaReuniao(task) }}
+              </span>
+              <span
+                v-if="task.google && nomeDe(task.user_id)"
+                :class="[CHIP, tomDe(task.user_id)]"
+              >
+                {{ primeiroNome(nomeDe(task.user_id)) }}
+              </span>
+              <span
+                v-if="task.kind === 'meeting' && task.formato === 'whatsapp'"
+                :class="[CHIP, TOM.teal]"
+              >
+                {{ t('RAMON.AGENDA.WHATSAPP') }}
+              </span>
+              <span
+                v-else-if="task.kind === 'meeting' && task.meet_url"
+                :class="[CHIP, TOM.blue]"
+                class="cursor-pointer"
+                role="link"
+                tabindex="0"
+                data-testid="agenda-meet"
+                @click.stop="abrirMeet(task)"
+                @keydown.enter.stop="abrirMeet(task)"
+              >
+                {{ t('RAMON.AGENDA.MEET') }}
+              </span>
+            </span>
+          </component>
+          <p
+            v-if="!(tasksByDay[dayKey(anchor)] || []).length"
+            class="p-2 text-sm text-n-slate-10"
+          >
+            {{ t('RAMON.AGENDA.EMPTY_DAY') }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISÃO SEMANA (só a grade rola na horizontal; header/filtros ficam fixos) -->
+    <div v-else-if="view === 'week'" class="overflow-x-auto flex-1 min-h-0">
+      <div class="grid grid-cols-7 gap-2 min-w-[840px]">
+        <div
+          v-for="day in days"
+          :key="dayKey(day)"
+          :class="[CARTAO, isToday(day) ? '!border-n-blue-8' : '']"
+          class="flex flex-col !p-0 min-h-[320px]"
         >
           <div
-            :class="[TITULO, isToday(anchor) ? '!text-n-blue-11' : '']"
-            class="px-4 py-3 border-b border-n-weak"
+            class="flex items-center justify-between gap-1 px-3 py-2 border-b border-n-weak"
+            :class="{ 'opacity-60': isWeekend(day) && !isToday(day) }"
           >
-            {{ fullDayLabel(anchor) }}
+            <span :class="[TITULO, isToday(day) ? '!text-n-blue-11' : '']">
+              {{ dayLabel(day) }}
+            </span>
+            <span
+              class="font-mono text-[13px] font-medium tabular-nums"
+              :class="
+                isToday(day)
+                  ? [CHIP, TOM.blue, '!px-2 !text-[13px]']
+                  : 'text-n-slate-12'
+              "
+            >
+              {{ dateLabel(day) }}
+            </span>
           </div>
-          <div class="flex flex-col p-2">
+          <div class="flex flex-col p-1.5">
             <component
               :is="linha(task).is"
-              v-for="(task, index) in tasksByDay[dayKey(anchor)] || []"
+              v-for="(task, index) in tasksByDay[dayKey(day)] || []"
               v-bind="linha(task).attrs"
               :key="task.id"
               :class="[
@@ -651,46 +773,47 @@ watch(
                   : '',
                 { 'opacity-60': task.completed_at },
               ]"
-              class="flex items-start gap-3 !py-2.5"
+              class="flex flex-col items-start gap-1 !py-2"
             >
-              <span
-                :class="[CHIP, chipTom(task)]"
-                class="flex-none mt-0.5 font-mono tabular-nums"
-              >
-                <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
-                {{ horaDe(task) }}
-              </span>
-              <span
-                v-if="isOverdue(task)"
-                :class="[CHIP, TOM.ruby]"
-                class="flex-none mt-0.5"
-                data-testid="agenda-overdue"
-              >
-                {{ t('RAMON.AGENDA.OVERDUE') }}
-              </span>
-              <span class="flex flex-col flex-1 min-w-0">
-                <span class="text-sm font-medium text-n-slate-12">
-                  {{ task.title }}
+              <span class="flex flex-wrap items-center gap-1">
+                <span
+                  :class="[CHIP, chipTom(task)]"
+                  class="font-mono tabular-nums"
+                >
+                  <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
+                  {{ horaDe(task) }}
                 </span>
                 <span
-                  v-if="task.lead_name"
-                  class="text-xs truncate text-n-slate-10"
+                  v-if="isOverdue(task)"
+                  :class="[CHIP, TOM.ruby]"
+                  data-testid="agenda-overdue"
                 >
-                  {{ task.lead_name }}
+                  {{ t('RAMON.AGENDA.OVERDUE') }}
                 </span>
-                <a
-                  v-if="task.google && task.link"
-                  :href="task.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="agenda-google-link"
-                  :class="LINK"
-                  class="self-start text-xs"
-                >
-                  {{ t('RAMON.AGENDA.COMPROMISSO.ABRIR_GOOGLE') }}
-                </a>
               </span>
-              <span class="flex flex-wrap items-center flex-none gap-1 mt-0.5">
+              <span
+                class="text-[13px] font-medium leading-snug text-n-slate-12 line-clamp-2"
+              >
+                {{ task.title }}
+              </span>
+              <span
+                v-if="task.lead_name"
+                class="w-full text-[11px] truncate text-n-slate-10"
+              >
+                {{ task.lead_name }}
+              </span>
+              <a
+                v-if="task.google && task.link"
+                :href="task.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="agenda-google-link"
+                :class="LINK"
+                class="text-[11px]"
+              >
+                {{ t('RAMON.AGENDA.COMPROMISSO.ABRIR_GOOGLE') }}
+              </a>
+              <span class="flex flex-wrap items-center gap-1">
                 <span
                   v-if="pessoaDaReuniao(task)"
                   :class="[CHIP, tomDe(task.agenda_user_id)]"
@@ -724,215 +847,86 @@ watch(
                 </span>
               </span>
             </component>
-            <p
-              v-if="!(tasksByDay[dayKey(anchor)] || []).length"
-              class="p-2 text-sm text-n-slate-10"
-            >
-              {{ t('RAMON.AGENDA.EMPTY_DAY') }}
-            </p>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- VISÃO SEMANA (só a grade rola na horizontal; header/filtros ficam fixos) -->
-      <div v-else-if="view === 'week'" class="overflow-x-auto flex-1 min-h-0">
-        <div class="grid grid-cols-7 gap-2 min-w-[840px]">
+    <!-- VISÃO MÊS (mesma regra: overflow-x só na grade) -->
+    <div v-else class="overflow-x-auto flex-1 min-h-0">
+      <div class="flex flex-col min-w-[840px]">
+        <div class="grid grid-cols-7 gap-2 mb-1.5">
           <div
+            v-for="(label, i) in weekdayHeaders"
+            :key="i"
+            :class="TITULO"
+            class="px-2"
+          >
+            {{ label }}
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-2">
+          <button
             v-for="day in days"
             :key="dayKey(day)"
-            :class="[CARTAO, isToday(day) ? '!border-n-blue-8' : '']"
-            class="flex flex-col !p-0 min-h-[320px]"
+            type="button"
+            data-testid="agenda-month-day"
+            :class="[
+              CARTAO,
+              isToday(day) ? '!border-n-blue-8' : '',
+              { 'opacity-50': !inAnchorMonth(day) },
+            ]"
+            class="flex flex-col items-stretch gap-1 !p-2 min-h-[96px] text-left border-solid hover:bg-n-alpha-2"
+            @click="openDay(day)"
           >
-            <div
-              class="flex items-center justify-between gap-1 px-3 py-2 border-b border-n-weak"
-              :class="{ 'opacity-60': isWeekend(day) && !isToday(day) }"
+            <span
+              class="self-end font-mono text-xs tabular-nums"
+              :class="
+                isToday(day)
+                  ? [CHIP, TOM.blue, '!px-1.5 font-semibold']
+                  : 'text-n-slate-10'
+              "
             >
-              <span :class="[TITULO, isToday(day) ? '!text-n-blue-11' : '']">
-                {{ dayLabel(day) }}
-              </span>
-              <span
-                class="font-mono text-[13px] font-medium tabular-nums"
-                :class="
-                  isToday(day)
-                    ? [CHIP, TOM.blue, '!px-2 !text-[13px]']
-                    : 'text-n-slate-12'
-                "
-              >
-                {{ dateLabel(day) }}
-              </span>
-            </div>
-            <div class="flex flex-col p-1.5">
-              <component
-                :is="linha(task).is"
-                v-for="(task, index) in tasksByDay[dayKey(day)] || []"
-                v-bind="linha(task).attrs"
-                :key="task.id"
-                :class="[
-                  index > 0
-                    ? 'border-t border-solid border-n-weak !rounded-none'
-                    : '',
-                  { 'opacity-60': task.completed_at },
-                ]"
-                class="flex flex-col items-start gap-1 !py-2"
-              >
-                <span class="flex flex-wrap items-center gap-1">
-                  <span
-                    :class="[CHIP, chipTom(task)]"
-                    class="font-mono tabular-nums"
-                  >
-                    <span
-                      :class="chipIcone(task)"
-                      class="size-3 flex-shrink-0"
-                    />
-                    {{ horaDe(task) }}
-                  </span>
-                  <span
-                    v-if="isOverdue(task)"
-                    :class="[CHIP, TOM.ruby]"
-                    data-testid="agenda-overdue"
-                  >
-                    {{ t('RAMON.AGENDA.OVERDUE') }}
-                  </span>
-                </span>
-                <span
-                  class="text-[13px] font-medium leading-snug text-n-slate-12 line-clamp-2"
-                >
-                  {{ task.title }}
-                </span>
-                <span
-                  v-if="task.lead_name"
-                  class="w-full text-[11px] truncate text-n-slate-10"
-                >
-                  {{ task.lead_name }}
-                </span>
-                <a
-                  v-if="task.google && task.link"
-                  :href="task.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="agenda-google-link"
-                  :class="LINK"
-                  class="text-[11px]"
-                >
-                  {{ t('RAMON.AGENDA.COMPROMISSO.ABRIR_GOOGLE') }}
-                </a>
-                <span class="flex flex-wrap items-center gap-1">
-                  <span
-                    v-if="pessoaDaReuniao(task)"
-                    :class="[CHIP, tomDe(task.agenda_user_id)]"
-                    data-testid="agenda-pessoa-chip"
-                  >
-                    {{ pessoaDaReuniao(task) }}
-                  </span>
-                  <span
-                    v-if="task.google && nomeDe(task.user_id)"
-                    :class="[CHIP, tomDe(task.user_id)]"
-                  >
-                    {{ primeiroNome(nomeDe(task.user_id)) }}
-                  </span>
-                  <span
-                    v-if="
-                      task.kind === 'meeting' && task.formato === 'whatsapp'
-                    "
-                    :class="[CHIP, TOM.teal]"
-                  >
-                    {{ t('RAMON.AGENDA.WHATSAPP') }}
-                  </span>
-                  <span
-                    v-else-if="task.kind === 'meeting' && task.meet_url"
-                    :class="[CHIP, TOM.blue]"
-                    class="cursor-pointer"
-                    role="link"
-                    tabindex="0"
-                    data-testid="agenda-meet"
-                    @click.stop="abrirMeet(task)"
-                    @keydown.enter.stop="abrirMeet(task)"
-                  >
-                    {{ t('RAMON.AGENDA.MEET') }}
-                  </span>
-                </span>
-              </component>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- VISÃO MÊS (mesma regra: overflow-x só na grade) -->
-      <div v-else class="overflow-x-auto flex-1 min-h-0">
-        <div class="flex flex-col min-w-[840px]">
-          <div class="grid grid-cols-7 gap-2 mb-1.5">
-            <div
-              v-for="(label, i) in weekdayHeaders"
-              :key="i"
-              :class="TITULO"
-              class="px-2"
-            >
-              {{ label }}
-            </div>
-          </div>
-          <div class="grid grid-cols-7 gap-2">
-            <button
-              v-for="day in days"
-              :key="dayKey(day)"
-              type="button"
-              data-testid="agenda-month-day"
+              {{ day.getDate() }}
+            </span>
+            <span
+              v-for="task in (tasksByDay[dayKey(day)] || []).slice(0, 3)"
+              :key="task.id"
+              class="flex items-center gap-1 px-1.5 py-0.5 text-[11px] rounded-md truncate"
               :class="[
-                CARTAO,
-                isToday(day) ? '!border-n-blue-8' : '',
-                { 'opacity-50': !inAnchorMonth(day) },
+                isOverdue(task) ? TOM.ruby : chipTom(task),
+                { 'opacity-60': task.completed_at },
               ]"
-              class="flex flex-col items-stretch gap-1 !p-2 min-h-[96px] text-left border-solid hover:bg-n-alpha-2"
-              @click="openDay(day)"
             >
-              <span
-                class="self-end font-mono text-xs tabular-nums"
-                :class="
-                  isToday(day)
-                    ? [CHIP, TOM.blue, '!px-1.5 font-semibold']
-                    : 'text-n-slate-10'
-                "
-              >
-                {{ day.getDate() }}
-              </span>
-              <span
-                v-for="task in (tasksByDay[dayKey(day)] || []).slice(0, 3)"
-                :key="task.id"
-                class="flex items-center gap-1 px-1.5 py-0.5 text-[11px] rounded-md truncate"
-                :class="[
-                  isOverdue(task) ? TOM.ruby : chipTom(task),
-                  { 'opacity-60': task.completed_at },
-                ]"
-              >
-                <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
-                <span class="truncate">{{ task.title }}</span>
-              </span>
-              <span
-                v-if="(tasksByDay[dayKey(day)] || []).length > 3"
-                class="px-1.5 text-[11px] text-n-slate-10"
-              >
-                {{
-                  t('RAMON.AGENDA.MORE', {
-                    count: (tasksByDay[dayKey(day)] || []).length - 3,
-                  })
-                }}
-              </span>
-            </button>
-          </div>
+              <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
+              <span class="truncate">{{ task.title }}</span>
+            </span>
+            <span
+              v-if="(tasksByDay[dayKey(day)] || []).length > 3"
+              class="px-1.5 text-[11px] text-n-slate-10"
+            >
+              {{
+                t('RAMON.AGENDA.MORE', {
+                  count: (tasksByDay[dayKey(day)] || []).length - 3,
+                })
+              }}
+            </span>
+          </button>
         </div>
       </div>
-
-      <!-- Visão dia já tem o próprio EMPTY_DAY dentro do card -->
-      <p
-        v-if="!isFetching && !hasError && !hasVisibleTasks && view !== 'day'"
-        class="mt-4 text-sm text-center text-n-slate-10"
-      >
-        {{
-          view === 'week'
-            ? t('RAMON.AGENDA.EMPTY')
-            : t('RAMON.AGENDA.EMPTY_MONTH')
-        }}
-      </p>
     </div>
+
+    <!-- Visão dia já tem o próprio EMPTY_DAY dentro do card -->
+    <p
+      v-if="!isFetching && !hasError && !hasVisibleTasks && view !== 'day'"
+      class="text-sm text-center text-n-slate-10"
+    >
+      {{
+        view === 'week'
+          ? t('RAMON.AGENDA.EMPTY')
+          : t('RAMON.AGENDA.EMPTY_MONTH')
+      }}
+    </p>
 
     <Janela
       v-if="compromisso"
@@ -993,5 +987,5 @@ watch(
       </div>
     </Janela>
     <ConversationDock :com-ficha="false" />
-  </div>
+  </PaginaIntranet>
 </template>

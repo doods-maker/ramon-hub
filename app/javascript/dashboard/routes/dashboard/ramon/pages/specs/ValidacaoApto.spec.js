@@ -56,7 +56,6 @@ const montar = (role = 'agent') =>
       ],
       mocks: { $t: k => k },
       stubs: {
-        RamonPageHeader: true,
         RouterLink: { template: '<a><slot /></a>' },
       },
     },

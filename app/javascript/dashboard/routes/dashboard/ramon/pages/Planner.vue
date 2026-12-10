@@ -7,7 +7,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonPlannerAPI from 'dashboard/api/ramonPlanner';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import VisaoMes from '../components/planner/VisaoMes.vue';
 import VisaoSemana from '../components/planner/VisaoSemana.vue';
 import VisaoLista from '../components/planner/VisaoLista.vue';
@@ -21,7 +21,15 @@ import FaixaPrazo from '../components/planner/FaixaPrazo.vue';
 import PainelLateral from '../components/planner/PainelLateral.vue';
 import GavetaPeca from '../components/planner/GavetaPeca.vue';
 import { useConteudoIndice } from '../components/planner/useConteudoIndice';
-import { ABA, ABA_ATIVA, ABA_INATIVA, AVISO, CHIP, TOM } from '../helpers/ui';
+import {
+  ABA,
+  ABA_ATIVA,
+  ABA_INATIVA,
+  AVISO,
+  CHIP,
+  ITEM_POP,
+  TOM,
+} from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 import { rotuloFormato } from '../helpers/calendario';
 import {
@@ -55,6 +63,7 @@ const filtro = ref('');
 const alvo = ref(null);
 const eventoAberto = ref(null); // { data, evento | null }
 const ideiaAberta = ref(false);
+const subirPlano = ref(null);
 const quadro = ref(null);
 const noQuadro = computed(() => visao.value === 'quadro');
 // Quadro e Grid têm período próprio: sem navegação de mês, filtro nem faixa da fila.
@@ -187,21 +196,36 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
-    class="flex h-full w-full flex-col gap-4 overflow-y-auto bg-n-background p-4 sm:p-8"
-  >
-    <RamonPageHeader class="!mb-0" :title="t('RAMON.PLANNER.TITLE')">
-      <template v-if="dados?.pode_editar" #actions>
-        <SubirPlano @changed="carregar" />
-        <Button
-          data-testid="peca-nova"
-          sm
-          class="max-sm:!h-11"
-          :label="t('RAMON.PLANNER.PECA_NOVA')"
-          @click="ideiaAberta = true"
-        />
-      </template>
-    </RamonPageHeader>
+  <PaginaIntranet :titulo="t('RAMON.PLANNER.TITLE')" largura="cheia">
+    <template v-if="dados?.pode_editar" #acoes>
+      <Button
+        data-testid="peca-nova"
+        sm
+        class="max-sm:!h-11"
+        :label="t('RAMON.PLANNER.PECA_NOVA')"
+        @click="ideiaAberta = true"
+      />
+    </template>
+    <!-- 7.1: "+ Peça" é a ação; "Subir plano" vai para o "⋯" (o seletor fica fora do menu) -->
+    <template v-if="dados?.pode_editar" #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="subir-plano-botao"
+        :class="ITEM_POP"
+        @click="subirPlano?.abrir()"
+      >
+        <span class="i-lucide-upload size-4 shrink-0 text-n-slate-11" />
+        {{ t('RAMON.PLANNER.PLANO.SUBIR') }}
+      </button>
+    </template>
+    <SubirPlano
+      v-if="dados?.pode_editar"
+      ref="subirPlano"
+      sem-botao
+      @changed="carregar"
+    />
+
     <p v-if="hasError" :class="[AVISO, TOM.ruby]" class="self-start">
       {{ t('RAMON.PLANNER.LOAD_ERROR') }}
     </p>
@@ -372,5 +396,5 @@ onMounted(() => {
       @close="alvo = null"
       @trocar="alvo = { tipo: 'peca', id: $event }"
     />
-  </div>
+  </PaginaIntranet>
 </template>

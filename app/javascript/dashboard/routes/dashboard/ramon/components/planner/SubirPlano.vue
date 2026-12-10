@@ -9,10 +9,14 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 import { mensagemErro } from '../../helpers/erro';
 
+// semBotao: o "Subir plano" mora no "⋯" da página (7.1) e chama abrir(); o seletor e a
+// janela ficam aqui, fora do menu (que some ao clicar).
+defineProps({ semBotao: { type: Boolean, default: false } });
 const emit = defineEmits(['changed']);
 const { t } = useI18n();
 const pendente = ref(null);
 const input = ref(null);
+defineExpose({ abrir: () => input.value?.click() });
 
 const enviar = async (texto, confirmar = false) => {
   try {
@@ -41,6 +45,7 @@ const sobrescrever = () => {
 
 <template>
   <Button
+    v-if="!semBotao"
     data-testid="subir-plano-botao"
     slate
     faded

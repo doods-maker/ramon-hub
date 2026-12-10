@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import RamonConferenciaFasesAPI from 'dashboard/api/ramonConferenciaFases';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import ConferenciaCard from '../components/conferencia/ConferenciaCard.vue';
@@ -162,157 +162,146 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <RamonPageHeader
-        class="!mb-0"
-        :title="t('RAMON.CONFERENCIA.TITLE')"
-        :subtitle="subtitulo"
-        compact
-      >
-        <template v-if="podeAplicar" #actions>
-          <Button
-            sm
-            icon="i-lucide-send"
-            data-testid="conferencia-aplicar"
-            :disabled="!resumo.para_aplicar || aplicando"
-            :title="
-              enviados !== null ? t('RAMON.CONFERENCIA.JA_ENVIADO') : undefined
-            "
-            :label="t('RAMON.CONFERENCIA.APLICAR', { n: resumo.para_aplicar })"
-            @click="confirmando = true"
-          />
-        </template>
-      </RamonPageHeader>
+  <PaginaIntranet :titulo="t('RAMON.CONFERENCIA.TITLE')" :subtitulo="subtitulo">
+    <template v-if="podeAplicar" #acoes>
+      <Button
+        sm
+        icon="i-lucide-send"
+        data-testid="conferencia-aplicar"
+        :disabled="!resumo.para_aplicar || aplicando"
+        :title="
+          enviados !== null ? t('RAMON.CONFERENCIA.JA_ENVIADO') : undefined
+        "
+        :label="t('RAMON.CONFERENCIA.APLICAR', { n: resumo.para_aplicar })"
+        @click="confirmando = true"
+      />
+    </template>
 
+    <p
+      v-if="enviados !== null"
+      data-testid="conferencia-enviados"
+      :class="[AVISO, TOM.teal]"
+      class="m-0"
+    >
+      {{ t('RAMON.CONFERENCIA.ENVIADOS', { n: enviados }) }}
+    </p>
+
+    <div class="flex flex-wrap gap-1.5" data-testid="conferencia-resumo">
+      <span v-for="c in chips" :key="c.chave" :class="[CHIP, TOM[c.tom]]">
+        {{ t(`RAMON.CONFERENCIA.RESUMO.${c.chave}`, { n: c.n }, c.n) }}
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-end gap-3">
+      <div
+        class="flex flex-wrap items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
+      >
+        <button
+          v-for="g in [...GRUPOS, '']"
+          :key="g"
+          type="button"
+          :data-testid="`conferencia-grupo-${g || 'todos'}`"
+          :class="segmento(filtros.grupo === g)"
+          @click="filtros.grupo = g"
+        >
+          {{
+            g ? t(`RAMON.CONFERENCIA.GRUPO.${g}`) : t('RAMON.CONFERENCIA.TODOS')
+          }}
+        </button>
+      </div>
+      <label :class="ROTULO">
+        {{ t('RAMON.CONFERENCIA.RESPONSAVEL') }}
+        <select
+          v-model="filtros.responsavel"
+          data-testid="conferencia-responsavel"
+          :class="SELECT"
+          class="w-52"
+        >
+          <option value="">
+            {{ t('RAMON.CONFERENCIA.TODOS_RESPONSAVEIS') }}
+          </option>
+          <option v-for="r in resumo.responsaveis" :key="r" :value="r">
+            {{ r }}
+          </option>
+        </select>
+      </label>
+      <label :class="ROTULO" class="min-w-[12rem] flex-1">
+        {{ t('RAMON.CONFERENCIA.BUSCA') }}
+        <input
+          v-model.trim="filtros.q"
+          type="search"
+          data-testid="conferencia-busca"
+          :class="CAMPO"
+          :placeholder="t('RAMON.CONFERENCIA.BUSCA_PLACEHOLDER')"
+        />
+      </label>
+    </div>
+
+    <span v-if="loading" class="h-64 !rounded-xl" :class="ESQUELETO" />
+    <AvisoFalha
+      v-else-if="error"
+      :frase="t('RAMON.CONFERENCIA.LOAD_ERROR')"
+      @tentar="carregar"
+    />
+    <p
+      v-else-if="!linhas.length"
+      data-testid="conferencia-vazio"
+      class="m-0 text-sm text-n-slate-10"
+    >
+      {{
+        montada
+          ? t('RAMON.CONFERENCIA.NENHUM')
+          : t('RAMON.CONFERENCIA.NAO_MONTADA')
+      }}
+    </p>
+    <template v-else>
       <p
-        v-if="enviados !== null"
-        data-testid="conferencia-enviados"
-        :class="[AVISO, TOM.teal]"
+        v-if="!etapas.length"
+        data-testid="conferencia-sem-etapas"
+        :class="[AVISO, TOM.amber]"
         class="m-0"
       >
-        {{ t('RAMON.CONFERENCIA.ENVIADOS', { n: enviados }) }}
+        {{ t('RAMON.CONFERENCIA.ETAPAS_INDISPONIVEIS') }}
       </p>
-
-      <div class="flex flex-wrap gap-1.5" data-testid="conferencia-resumo">
-        <span v-for="c in chips" :key="c.chave" :class="[CHIP, TOM[c.tom]]">
-          {{ t(`RAMON.CONFERENCIA.RESUMO.${c.chave}`, { n: c.n }, c.n) }}
-        </span>
-      </div>
-
-      <div class="flex flex-wrap items-end gap-3">
-        <div
-          class="flex flex-wrap items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
-        >
-          <button
-            v-for="g in [...GRUPOS, '']"
-            :key="g"
-            type="button"
-            :data-testid="`conferencia-grupo-${g || 'todos'}`"
-            :class="segmento(filtros.grupo === g)"
-            @click="filtros.grupo = g"
-          >
-            {{
-              g
-                ? t(`RAMON.CONFERENCIA.GRUPO.${g}`)
-                : t('RAMON.CONFERENCIA.TODOS')
-            }}
-          </button>
-        </div>
-        <label :class="ROTULO">
-          {{ t('RAMON.CONFERENCIA.RESPONSAVEL') }}
-          <select
-            v-model="filtros.responsavel"
-            data-testid="conferencia-responsavel"
-            :class="SELECT"
-            class="w-52"
-          >
-            <option value="">
-              {{ t('RAMON.CONFERENCIA.TODOS_RESPONSAVEIS') }}
-            </option>
-            <option v-for="r in resumo.responsaveis" :key="r" :value="r">
-              {{ r }}
-            </option>
-          </select>
-        </label>
-        <label :class="ROTULO" class="min-w-[12rem] flex-1">
-          {{ t('RAMON.CONFERENCIA.BUSCA') }}
-          <input
-            v-model.trim="filtros.q"
-            type="search"
-            data-testid="conferencia-busca"
-            :class="CAMPO"
-            :placeholder="t('RAMON.CONFERENCIA.BUSCA_PLACEHOLDER')"
-          />
-        </label>
-      </div>
-
-      <span v-if="loading" class="h-64 !rounded-xl" :class="ESQUELETO" />
-      <AvisoFalha
-        v-else-if="error"
-        :frase="t('RAMON.CONFERENCIA.LOAD_ERROR')"
-        @tentar="carregar"
+      <ConferenciaCard
+        v-for="l in linhas"
+        :key="l.id"
+        :linha="l"
+        :etapas="etapas"
+        @salvar="body => salvar(l, body)"
       />
-      <p
-        v-else-if="!linhas.length"
-        data-testid="conferencia-vazio"
-        class="m-0 text-sm text-n-slate-10"
-      >
-        {{
-          montada
-            ? t('RAMON.CONFERENCIA.NENHUM')
-            : t('RAMON.CONFERENCIA.NAO_MONTADA')
-        }}
-      </p>
-      <template v-else>
-        <p
-          v-if="!etapas.length"
-          data-testid="conferencia-sem-etapas"
-          :class="[AVISO, TOM.amber]"
-          class="m-0"
+      <footer class="flex items-center justify-between gap-3">
+        <span
+          data-testid="conferencia-paginacao"
+          class="font-mono text-xs tabular-nums text-n-slate-10"
         >
-          {{ t('RAMON.CONFERENCIA.ETAPAS_INDISPONIVEIS') }}
-        </p>
-        <ConferenciaCard
-          v-for="l in linhas"
-          :key="l.id"
-          :linha="l"
-          :etapas="etapas"
-          @salvar="body => salvar(l, body)"
-        />
-        <footer class="flex items-center justify-between gap-3">
-          <span
-            data-testid="conferencia-paginacao"
-            class="font-mono text-xs tabular-nums text-n-slate-10"
-          >
-            {{ t('RAMON.CONFERENCIA.PAGINACAO', { pagina, paginas }) }}
-          </span>
-          <div class="flex gap-2">
-            <Button
-              xs
-              faded
-              slate
-              icon="i-lucide-chevron-left"
-              data-testid="conferencia-anterior"
-              :disabled="pagina === 1"
-              :label="t('RAMON.CONFERENCIA.ANTERIOR')"
-              @click="irPara(pagina - 1)"
-            />
-            <Button
-              xs
-              faded
-              slate
-              trailing-icon
-              icon="i-lucide-chevron-right"
-              data-testid="conferencia-proxima"
-              :disabled="pagina >= paginas"
-              :label="t('RAMON.CONFERENCIA.PROXIMA')"
-              @click="irPara(pagina + 1)"
-            />
-          </div>
-        </footer>
-      </template>
-    </div>
+          {{ t('RAMON.CONFERENCIA.PAGINACAO', { pagina, paginas }) }}
+        </span>
+        <div class="flex gap-2">
+          <Button
+            xs
+            faded
+            slate
+            icon="i-lucide-chevron-left"
+            data-testid="conferencia-anterior"
+            :disabled="pagina === 1"
+            :label="t('RAMON.CONFERENCIA.ANTERIOR')"
+            @click="irPara(pagina - 1)"
+          />
+          <Button
+            xs
+            faded
+            slate
+            trailing-icon
+            icon="i-lucide-chevron-right"
+            data-testid="conferencia-proxima"
+            :disabled="pagina >= paginas"
+            :label="t('RAMON.CONFERENCIA.PROXIMA')"
+            @click="irPara(pagina + 1)"
+          />
+        </div>
+      </footer>
+    </template>
 
     <ConfirmModal
       v-if="confirmando"
@@ -323,5 +312,5 @@ onMounted(carregar);
       @confirm="aplicar"
       @cancel="confirmando = false"
     />
-  </div>
+  </PaginaIntranet>
 </template>

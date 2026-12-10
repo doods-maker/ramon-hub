@@ -12,7 +12,7 @@ import types from 'dashboard/store/mutation-types';
 import WorldRail from './WorldRail.vue';
 import IntranetSidebar from './IntranetSidebar.vue';
 import AbasIntranet from './AbasIntranet.vue';
-import RamonPageHeader from './RamonPageHeader.vue';
+import PaginaIntranet from './PaginaIntranet.vue';
 import Agenda from '../pages/Agenda.vue';
 import Calculos from '../pages/Calculos.vue';
 import { CARTAO } from '../helpers/ui';
@@ -103,21 +103,17 @@ const LINHAS = Array.from({ length: 30 }, (_, i) => i + 1);
             <div class="flex flex-1 min-h-0">
               <Agenda v-if="['Agenda', 'agenda'].includes(v[0])" />
               <Calculos v-else-if="v[0] === 'Clientes'" />
-              <div
+              <PaginaIntranet
                 v-else
-                class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8"
+                sobrescrito="Página de exemplo"
+                titulo="Conteúdo da tela"
+                subtitulo="A tela real entra aqui; a rota não muda."
+                largura="estreita"
               >
-                <div class="mx-auto flex w-full max-w-3xl flex-col gap-3">
-                  <RamonPageHeader
-                    eyebrow="Página de exemplo"
-                    title="Conteúdo da tela"
-                    subtitle="A tela real entra aqui; a rota não muda."
-                  />
-                  <div v-for="n in LINHAS" :key="n" :class="CARTAO">
-                    {{ `Linha ${n}` }}
-                  </div>
+                <div v-for="n in LINHAS" :key="n" :class="CARTAO">
+                  {{ `Linha ${n}` }}
                 </div>
-              </div>
+              </PaginaIntranet>
             </div>
           </div>
         </main>

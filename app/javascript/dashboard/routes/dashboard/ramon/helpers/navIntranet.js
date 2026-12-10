@@ -7,6 +7,9 @@
 // decide o que ele pode: só leitura no Marketing, tudo em Protocolos).
 // `assistente`: rota com :assistantId (Captain). `query`: a aba só acende quando
 // a query bate (ex.: Registro com tipo=ia = "Mudanças da IA").
+// `nativa`: alguma tela da aba (a rota ou uma que acende) não monta a PaginaIntranet (tela do
+// Chatwoot, PageLayout do Captain, editor de fluxo). Item com aba nativa mostra as abas na faixa
+// do topo em todas as telas dele (7.1, abasNoCabecalho); o spec paginasDaIntranet confere.
 const aba = (name, label, extra = {}) => ({
   name,
   label: `RAMON.NAV.${label}`,
@@ -16,11 +19,13 @@ const aba = (name, label, extra = {}) => ({
   soJuridico: !!extra.soJuridico,
   assistente: !!extra.assistente,
   query: extra.query || null,
+  nativa: !!extra.nativa,
 });
 // ponytail: o flag CAPTAIN da conta não é checado aqui (instalação de 1 conta, ligado);
 // o guard da rota segue barrando se um dia desligar.
 const doAssistente = (name, label, extra = {}) =>
   aba(name, label, { ...extra, assistente: true });
+const NATIVA_ADMIN = { adminOnly: true, nativa: true };
 
 // Telas nativas que os cartões de Intranet → Configurações abrem: estão no mundo Intranet
 // (settings.routes.js, CONFIG_NA_INTRANET) e acendem a aba "Todas as configurações". O spec
@@ -139,6 +144,7 @@ const SECOES = [
           // não têm canal aqui e saíram do menu (2026-11-22). Precisa do número oficial.
           aba('campaigns_whatsapp_index', 'CAMPANHAS_WHATSAPP', {
             adminOnly: true,
+            nativa: true,
           }),
         ],
       },
@@ -164,27 +170,27 @@ const SECOES = [
         label: 'RAMON.NAV.ATENDIMENTO',
         icon: 'i-lucide-headset',
         abas: [
-          aba('account_overview_reports', 'REL_AO_VIVO', { adminOnly: true }),
-          aba('conversation_reports', 'REL_CONVERSAS', { adminOnly: true }),
+          aba('account_overview_reports', 'REL_AO_VIVO', NATIVA_ADMIN),
+          aba('conversation_reports', 'REL_CONVERSAS', NATIVA_ADMIN),
           aba('agent_reports_index', 'REL_ATENDENTES', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: ['agent_reports', 'agent_reports_show'],
           }),
           aba('label_reports_index', 'REL_ETIQUETAS', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: ['label_reports', 'label_reports_show'],
           }),
           aba('inbox_reports_index', 'REL_CAIXAS', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: ['inbox_reports', 'inbox_reports_show'],
           }),
           aba('team_reports_index', 'REL_TIMES', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: ['team_reports', 'team_reports_show'],
           }),
-          aba('csat_reports', 'REL_CSAT', { adminOnly: true }),
+          aba('csat_reports', 'REL_CSAT', NATIVA_ADMIN),
           // SLA nativo (plano pago) saiu: o nosso é Resultados → SLA (decisão 12, parte B).
-          aba('bot_reports', 'REL_BOT', { adminOnly: true }),
+          aba('bot_reports', 'REL_BOT', NATIVA_ADMIN),
         ],
       },
       {
@@ -205,7 +211,7 @@ const SECOES = [
         // GL-17 (decisão 12): a 1ª aba é a página com um cartão por tela de configuração.
         abas: [
           aba('ramon_configuracoes', 'CONFIGURACOES_TODAS', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: NATIVAS_CONFIG,
           }),
           aba('ramon_funil_config', 'FUNIL_CONFIG', { adminOnly: true }),
@@ -243,6 +249,7 @@ const SECOES = [
         abas: [
           aba('ramon_playbooks', 'IA_TESES', { adminOnly: true }),
           doAssistente('captain_assistants_responses_index', 'IA_FAQS', {
+            nativa: true,
             acende: [
               'captain_assistants_responses_pending',
               'captain_assistants_documents_index',
@@ -258,21 +265,23 @@ const SECOES = [
         abas: [
           // IA-20: Caixas saiu do menu; abre pelo "Gerenciar caixas" do cartão, com o assistente certo.
           aba('captain_assistants_create_index', 'IA_ASSISTENTES', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: ['captain_assistants_inboxes_index'],
           }),
           doAssistente('captain_assistants_settings_index', 'IA_REGRAS', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: [
               'captain_assistants_guidelines_index',
               'captain_assistants_guardrails_index',
             ],
           }),
-          doAssistente('captain_assistants_scenarios_index', 'IA_SKILLS', {
-            adminOnly: true,
-          }),
+          doAssistente(
+            'captain_assistants_scenarios_index',
+            'IA_SKILLS',
+            NATIVA_ADMIN
+          ),
           aba('captain_ferramentas_index', 'IA_ACOES', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: ['captain_tools_index'],
           }),
         ],
@@ -283,7 +292,7 @@ const SECOES = [
         icon: 'i-lucide-workflow',
         abas: [
           aba('captain_automacoes_index', 'IA_AUTOMACOES', {
-            adminOnly: true,
+            ...NATIVA_ADMIN,
             acende: [
               'captain_automacoes_editor',
               'captain_automacoes_execucao',
@@ -296,10 +305,14 @@ const SECOES = [
         label: 'RAMON.NAV.IA_TESTAR',
         icon: 'i-lucide-flask-conical',
         abas: [
-          doAssistente('captain_assistants_playground_index', 'IA_TESTAR'),
-          doAssistente('captain_assistants_casos_teste_index', 'IA_CASOS', {
-            adminOnly: true,
+          doAssistente('captain_assistants_playground_index', 'IA_TESTAR', {
+            nativa: true,
           }),
+          doAssistente(
+            'captain_assistants_casos_teste_index',
+            'IA_CASOS',
+            NATIVA_ADMIN
+          ),
         ],
       },
       {
@@ -355,6 +368,15 @@ export const abaBate = (a, routeName, query = {}) =>
   a.names.includes(routeName) &&
   Object.entries(a.query || {}).every(([k, v]) => query[k] === v);
 
+// Aba com query bate primeiro: Registro com tipo=ia é do Histórico da IA.
+const grupoNaLista = (grupos, routeName, query) => {
+  const grupoCom = exigeQuery =>
+    grupos.find(g =>
+      g.abas.some(a => !!a.query === exigeQuery && abaBate(a, routeName, query))
+    );
+  return grupoCom(true) || grupoCom(false);
+};
+
 // Grupo (já filtrado pelo papel) que contém a rota atual; undefined se nenhum.
 // Aba com query bate primeiro: Registro com tipo=ia é do Histórico da IA.
 export const grupoDaRota = (
@@ -367,11 +389,20 @@ export const grupoDaRota = (
   const grupos = secoesIntranet(isAdmin, painel, juridico).flatMap(
     s => s.grupos
   );
-  const grupoCom = exigeQuery =>
-    grupos.find(g =>
-      g.abas.some(a => !!a.query === exigeQuery && abaBate(a, routeName, query))
-    );
-  return grupoCom(true) || grupoCom(false);
+  return grupoNaLista(grupos, routeName, query);
+};
+
+// 7.1: as abas do item da rota moram no cabeçalho da PaginaIntranet (true) ou na faixa do
+// topo (false). Item com qualquer aba nativa fica na faixa em todas as telas dele, para as abas
+// não pularem dentro do mesmo item. Pela rota e pelo item inteiro, sem papel: a mesma resposta
+// para a faixa e para a página, sem depender de quem montou primeiro.
+export const abasNoCabecalho = (routeName, query = {}) => {
+  const grupo = grupoNaLista(
+    SECOES.flatMap(s => s.grupos),
+    routeName,
+    query || {}
+  );
+  return !!grupo && !grupo.abas.some(a => a.nativa);
 };
 
 // Destino da aba (o componente põe o accountId). Aba de assistente passa pelo

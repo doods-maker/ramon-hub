@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { DEFAULT_EXTERNAL_SHORTCUTS } from '../externalShortcutsDefaults';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CAMPO, CARTAO, ROTULO, TOM } from '../helpers/ui';
@@ -96,119 +96,115 @@ const confirmRemove = () => {
 </script>
 
 <template>
-  <div class="h-full w-full overflow-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <RamonPageHeader class="!mb-0" :title="t('RAMON.SHORTCUTS.TITLE')" />
-
-      <ul class="m-0 flex list-none flex-col gap-2 p-0">
-        <li
-          v-for="(s, i) in shortcuts"
-          :key="i"
-          :class="CARTAO"
-          class="flex flex-wrap items-center gap-3"
-        >
-          <span
-            :class="s.icon || 'i-lucide-external-link'"
-            class="size-4 shrink-0 text-n-slate-11"
-          />
-          <input
-            v-model="s.label"
-            data-testid="shortcut-label-input"
-            :class="CAMPO"
-            class="!w-32 font-medium"
-            :placeholder="t('RAMON.SHORTCUTS.LABEL')"
-            @blur="persist"
-          />
-          <input
-            v-model="s.url"
-            data-testid="shortcut-url-input"
-            :class="[CAMPO, urlErro === i && CAMPO_ERRO]"
-            class="min-w-0 flex-1"
-            :placeholder="t('RAMON.SHORTCUTS.URL')"
-            @blur="persistUrl(s, i)"
-            @input="urlErro = null"
-          />
-          <Button
-            v-tooltip.top="t('RAMON.FUNIL_CONFIG.REMOVE')"
-            data-testid="shortcut-remove"
-            ghost
-            slate
-            sm
-            icon="i-lucide-trash-2"
-            class="shrink-0"
-            :aria-label="t('RAMON.FUNIL_CONFIG.REMOVE')"
-            @click="remove(i)"
-          />
-          <span
-            v-if="urlErro === i"
-            data-testid="shortcut-url-error"
-            class="basis-full text-xs text-n-ruby-11"
-          >
-            {{ t('RAMON.SHORTCUTS.URL_INVALID') }}
-          </span>
-        </li>
-      </ul>
-
-      <div :class="CARTAO" class="flex flex-col gap-3">
-        <label :class="ROTULO">
-          {{ t('RAMON.SHORTCUTS.LABEL') }}
-          <input
-            v-model="draft.label"
-            data-testid="shortcut-new-label"
-            :class="CAMPO"
-            :placeholder="t('RAMON.SHORTCUTS.LABEL_PH')"
-          />
-        </label>
-        <label :class="ROTULO">
-          {{ t('RAMON.SHORTCUTS.URL') }}
-          <input
-            v-model="draft.url"
-            data-testid="shortcut-new-url"
-            :class="[CAMPO, urlErro === 'novo' && CAMPO_ERRO]"
-            :placeholder="t('RAMON.SHORTCUTS.URL_PH')"
-            @input="urlErro = null"
-          />
-          <span
-            v-if="urlErro === 'novo'"
-            data-testid="shortcut-url-error"
-            class="text-xs text-n-ruby-11"
-          >
-            {{ t('RAMON.SHORTCUTS.URL_INVALID') }}
-          </span>
-        </label>
-        <div :class="ROTULO">
-          {{ t('RAMON.SHORTCUTS.ICON') }}
-          <div class="flex flex-wrap gap-1" role="radiogroup">
-            <button
-              v-for="icone in ICONES"
-              :key="icone"
-              type="button"
-              role="radio"
-              data-testid="shortcut-new-icon"
-              :aria-checked="draft.icon === icone"
-              :aria-label="icone"
-              :title="icone"
-              class="flex size-8 items-center justify-center rounded-lg p-0"
-              :class="
-                draft.icon === icone
-                  ? TOM.blue
-                  : 'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12'
-              "
-              @click="draft.icon = icone"
-            >
-              <span :class="icone" class="size-4" />
-            </button>
-          </div>
-        </div>
-        <Button
-          data-testid="shortcut-add"
-          sm
-          class="self-start"
-          :label="t('RAMON.SHORTCUTS.ADD')"
-          :disabled="!draft.label || !draft.url"
-          @click="add"
+  <PaginaIntranet :titulo="t('RAMON.SHORTCUTS.TITLE')" largura="estreita">
+    <ul class="m-0 flex list-none flex-col gap-2 p-0">
+      <li
+        v-for="(s, i) in shortcuts"
+        :key="i"
+        :class="CARTAO"
+        class="flex flex-wrap items-center gap-3"
+      >
+        <span
+          :class="s.icon || 'i-lucide-external-link'"
+          class="size-4 shrink-0 text-n-slate-11"
         />
+        <input
+          v-model="s.label"
+          data-testid="shortcut-label-input"
+          :class="CAMPO"
+          class="!w-32 font-medium"
+          :placeholder="t('RAMON.SHORTCUTS.LABEL')"
+          @blur="persist"
+        />
+        <input
+          v-model="s.url"
+          data-testid="shortcut-url-input"
+          :class="[CAMPO, urlErro === i && CAMPO_ERRO]"
+          class="min-w-0 flex-1"
+          :placeholder="t('RAMON.SHORTCUTS.URL')"
+          @blur="persistUrl(s, i)"
+          @input="urlErro = null"
+        />
+        <Button
+          v-tooltip.top="t('RAMON.FUNIL_CONFIG.REMOVE')"
+          data-testid="shortcut-remove"
+          ghost
+          slate
+          sm
+          icon="i-lucide-trash-2"
+          class="shrink-0"
+          :aria-label="t('RAMON.FUNIL_CONFIG.REMOVE')"
+          @click="remove(i)"
+        />
+        <span
+          v-if="urlErro === i"
+          data-testid="shortcut-url-error"
+          class="basis-full text-xs text-n-ruby-11"
+        >
+          {{ t('RAMON.SHORTCUTS.URL_INVALID') }}
+        </span>
+      </li>
+    </ul>
+
+    <div :class="CARTAO" class="flex flex-col gap-3">
+      <label :class="ROTULO">
+        {{ t('RAMON.SHORTCUTS.LABEL') }}
+        <input
+          v-model="draft.label"
+          data-testid="shortcut-new-label"
+          :class="CAMPO"
+          :placeholder="t('RAMON.SHORTCUTS.LABEL_PH')"
+        />
+      </label>
+      <label :class="ROTULO">
+        {{ t('RAMON.SHORTCUTS.URL') }}
+        <input
+          v-model="draft.url"
+          data-testid="shortcut-new-url"
+          :class="[CAMPO, urlErro === 'novo' && CAMPO_ERRO]"
+          :placeholder="t('RAMON.SHORTCUTS.URL_PH')"
+          @input="urlErro = null"
+        />
+        <span
+          v-if="urlErro === 'novo'"
+          data-testid="shortcut-url-error"
+          class="text-xs text-n-ruby-11"
+        >
+          {{ t('RAMON.SHORTCUTS.URL_INVALID') }}
+        </span>
+      </label>
+      <div :class="ROTULO">
+        {{ t('RAMON.SHORTCUTS.ICON') }}
+        <div class="flex flex-wrap gap-1" role="radiogroup">
+          <button
+            v-for="icone in ICONES"
+            :key="icone"
+            type="button"
+            role="radio"
+            data-testid="shortcut-new-icon"
+            :aria-checked="draft.icon === icone"
+            :aria-label="icone"
+            :title="icone"
+            class="flex size-8 items-center justify-center rounded-lg p-0"
+            :class="
+              draft.icon === icone
+                ? TOM.blue
+                : 'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12'
+            "
+            @click="draft.icon = icone"
+          >
+            <span :class="icone" class="size-4" />
+          </button>
+        </div>
       </div>
+      <Button
+        data-testid="shortcut-add"
+        sm
+        class="self-start"
+        :label="t('RAMON.SHORTCUTS.ADD')"
+        :disabled="!draft.label || !draft.url"
+        @click="add"
+      />
     </div>
     <ConfirmModal
       v-if="toRemove !== null"
@@ -218,5 +214,5 @@ const confirmRemove = () => {
       @confirm="confirmRemove"
       @cancel="toRemove = null"
     />
-  </div>
+  </PaginaIntranet>
 </template>

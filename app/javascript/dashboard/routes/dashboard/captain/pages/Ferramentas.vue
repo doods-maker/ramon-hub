@@ -28,6 +28,7 @@ import {
   agruparPorSistema,
 } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
 import { fmtHora } from './execucoes';
+import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 
 defineOptions({ name: 'CaptainFerramentas' });
 
@@ -70,15 +71,12 @@ const abrirHttp = () =>
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full overflow-auto bg-n-surface-1">
-    <div class="w-full max-w-5xl px-6 py-6 mx-auto">
-      <h1 class="text-xl font-medium text-n-slate-12">
-        {{ t('CAPTAIN_RAMON.FERRAMENTAS.TITLE') }}
-      </h1>
-      <p class="mt-1 text-sm text-n-slate-10">
-        {{ t('CAPTAIN_RAMON.FERRAMENTAS.SUBTITLE') }}
-      </p>
-      <div class="flex flex-wrap gap-1.5 mt-3">
+  <PaginaIntranet
+    :titulo="t('CAPTAIN_RAMON.FERRAMENTAS.TITLE')"
+    :subtitulo="t('CAPTAIN_RAMON.FERRAMENTAS.SUBTITLE')"
+  >
+    <div>
+      <div class="flex flex-wrap gap-1.5">
         <span
           v-for="(tom, nivel) in NIVEL_TOM"
           :key="nivel"
@@ -235,5 +233,5 @@ const abrirHttp = () =>
         </Policy>
       </template>
     </div>
-  </section>
+  </PaginaIntranet>
 </template>

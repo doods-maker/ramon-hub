@@ -313,6 +313,8 @@ describe('Esteira.vue', () => {
         responder = r;
       })
     );
+    // Recarregar mora no "⋯" da página (7.1)
+    await wrapper.find('[data-testid="pagina-mais-acoes"]').trigger('click');
     await wrapper.find('[data-testid="esteira-reload"]').trigger('click');
     const grade = wrapper.find('[data-testid="esteira-grade"]');
     expect(grade.classes()).toContain('opacity-50');

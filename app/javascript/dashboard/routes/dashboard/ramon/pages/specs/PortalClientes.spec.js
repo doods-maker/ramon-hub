@@ -51,7 +51,7 @@ const montar = async (
   });
   const w = mount(PortalClientes, {
     global: {
-      stubs: { RamonPageHeader: true, PortalClienteDetalhe: true },
+      stubs: { PortalClienteDetalhe: true },
       mocks: { $t: k => k },
     },
     attachTo: document.body,

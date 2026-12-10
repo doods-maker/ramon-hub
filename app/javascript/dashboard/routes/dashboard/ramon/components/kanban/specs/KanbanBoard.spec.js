@@ -27,7 +27,12 @@ vi.mock('@vueuse/core', async importOriginal => {
   };
 });
 
+vi.mock('dashboard/helper/downloadHelper', () => ({
+  downloadCsvFile: vi.fn(),
+}));
+
 import { useAlert } from 'dashboard/composables';
+import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
 import { haJanelaAberta } from '../../Janela.vue';
 
 // Os quadros de outros testes deixam Janelas abertas (nenhum desmonta): o
@@ -523,6 +528,23 @@ describe('KanbanBoard.vue', () => {
   });
 
   describe('cabeçalho de página e faixa de quadros', () => {
+    it('7.1: "Exportar CSV" mora no "⋯" da página e baixa o funil', async () => {
+      const wrapper = mountBoard();
+      expect(wrapper.find('[data-testid="export-csv"]').exists()).toBe(false);
+      await wrapper.find('[data-testid="pagina-mais-acoes"]').trigger('click');
+      await flushPromises();
+      const item = wrapper.find('[role="menu"] [data-testid="export-csv"]');
+      expect(item.attributes('role')).toBe('menuitem');
+      await item.trigger('click');
+      expect(downloadCsvFile).toHaveBeenCalledWith(
+        expect.stringMatching(/^funil-.+\.csv$/),
+        expect.any(String)
+      );
+      // sem quadro ativo, não há Renomear/Excluir quadro
+      await wrapper.find('[data-testid="pagina-mais-acoes"]').trigger('click');
+      expect(wrapper.find('[data-testid="board-rename"]').exists()).toBe(false);
+    });
+
     const SEM_ESPACOS = txt => txt.replace(/\s+/g, ' ').trim();
     // 22 leads na 1ª etapa somando R$ 110.400
     const leads22 = () =>

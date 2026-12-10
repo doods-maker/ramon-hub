@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
 import RamonTemasAPI from 'dashboard/api/ramonTemas';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import TesesConteudo from '../components/temas/TesesConteudo.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
@@ -143,10 +143,7 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div
-    class="flex h-full w-full flex-col gap-4 overflow-y-auto bg-n-background p-4 sm:p-8"
-  >
-    <RamonPageHeader class="!mb-0" :title="t('RAMON.TEMAS.TITLE')" />
+  <PaginaIntranet :titulo="t('RAMON.TEMAS.TITLE')" largura="cheia">
     <AvisoFalha
       v-if="hasError"
       class="self-start"
@@ -366,5 +363,5 @@ onMounted(carregar);
       @confirm="confirmarRemocao"
       @cancel="removendo = null"
     />
-  </div>
+  </PaginaIntranet>
 </template>

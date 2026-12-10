@@ -17,6 +17,7 @@ import {
   AVISO,
   CARTAO,
   CHIP,
+  ITEM_POP,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
@@ -40,6 +41,7 @@ import LimitesDaEtapa from './comoIaAtende/LimitesDaEtapa.vue';
 import LimitesGerais from './comoIaAtende/LimitesGerais.vue';
 import AssistentePorEtapa from './comoIaAtende/AssistentePorEtapa.vue';
 import NumerosDaEtapa from './comoIaAtende/NumerosDaEtapa.vue';
+import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 
 defineOptions({ name: 'CaptainComoIaAtende' });
 
@@ -351,59 +353,57 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full overflow-hidden bg-n-surface-1">
-    <header
-      class="flex items-center h-14 gap-2.5 px-6 border-b shrink-0 border-n-weak"
-    >
-      <span class="text-[13px] text-n-slate-10">
-        {{ t(`${K}.INTELIGENCIA`) }}
+  <PaginaIntranet
+    :titulo="t(`${K}.TITULO`)"
+    :sobrescrito="t(`${K}.INTELIGENCIA`)"
+    largura="quadro"
+  >
+    <template #acoes>
+      <span
+        v-if="nMudancas"
+        data-testid="nao-salvas"
+        class="text-xs text-n-slate-10"
+      >
+        {{ naoSalvas }}
       </span>
-      <h1 class="text-[15px] font-semibold text-n-slate-12">
-        {{ t(`${K}.TITULO`) }}
-      </h1>
-      <div class="flex items-center gap-3 ml-auto">
-        <span
-          v-if="nMudancas"
-          data-testid="nao-salvas"
-          class="text-xs text-n-slate-10"
-        >
-          {{ naoSalvas }}
-        </span>
-        <Button
-          v-if="dados"
-          size="sm"
-          variant="outline"
-          color="slate"
-          icon="i-lucide-history"
-          :label="t(`${K}.HISTORICO`)"
-          data-testid="historico"
-          @click="abrirHistorico"
-        />
-        <span v-if="dados" :title="dicaTestar">
-          <Button
-            size="sm"
-            variant="outline"
-            color="slate"
-            icon="i-lucide-flask-conical"
-            :label="t(`${K}.TESTAR.BOTAO`)"
-            :disabled="!assistenteDoTeste"
-            data-testid="testar-perfil"
-            @click="testar"
-          />
-        </span>
-        <Button
-          size="sm"
-          icon="i-lucide-check"
-          :label="t(`${K}.SALVAR`)"
-          :disabled="!nMudancas || salvando"
-          :is-loading="salvando"
-          data-testid="salvar"
-          @click="salvar"
-        />
-      </div>
-    </header>
+      <Button
+        size="sm"
+        icon="i-lucide-check"
+        :label="t(`${K}.SALVAR`)"
+        :disabled="!nMudancas || salvando"
+        :is-loading="salvando"
+        data-testid="salvar"
+        @click="salvar"
+      />
+    </template>
+    <!-- 7.1: Salvar é a ação; Histórico e Testar vão para o "⋯" -->
+    <template v-if="dados" #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="historico"
+        :class="ITEM_POP"
+        @click="abrirHistorico"
+      >
+        <span class="i-lucide-history size-4 shrink-0 text-n-slate-11" />
+        {{ t(`${K}.HISTORICO`) }}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="testar-perfil"
+        class="disabled:cursor-not-allowed disabled:opacity-50"
+        :class="ITEM_POP"
+        :disabled="!assistenteDoTeste"
+        :title="dicaTestar"
+        @click="testar"
+      >
+        <span class="i-lucide-flask-conical size-4 shrink-0 text-n-slate-11" />
+        {{ t(`${K}.TESTAR.BOTAO`) }}
+      </button>
+    </template>
 
-    <div v-if="erro" data-testid="erro" class="m-6 text-sm" :class="CARTAO">
+    <div v-if="erro" data-testid="erro" class="m-4 text-sm" :class="CARTAO">
       <p class="text-n-ruby-11">{{ t(`${K}.ERRO`) }}</p>
       <button
         type="button"
@@ -413,10 +413,11 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
         {{ t(`${K}.TENTAR`) }}
       </button>
     </div>
-    <p v-else-if="!dados" class="m-6 text-sm text-n-slate-10">
+    <p v-else-if="!dados" class="m-4 text-sm text-n-slate-10">
       {{ t(`${K}.CARREGANDO`) }}
     </p>
 
+    <!-- lista de alvos + detalhe de borda a borda (largura="quadro") -->
     <div
       v-else
       class="flex flex-col flex-1 min-h-0 overflow-y-auto md:flex-row md:overflow-hidden"
@@ -663,5 +664,5 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
       @confirm="responderSaida(true)"
       @cancel="responderSaida(false)"
     />
-  </section>
+  </PaginaIntranet>
 </template>

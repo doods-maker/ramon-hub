@@ -78,7 +78,6 @@ const montar = (role = 'administrator') =>
     global: {
       plugins: [createStore({ getters: { getCurrentRole: () => role } })],
       mocks: { $t: k => k },
-      stubs: { RamonPageHeader: true },
     },
   });
 

@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RamonBiAPI from 'dashboard/api/ramonBi';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import { AVISO, ESQUELETO, TOM } from '../helpers/ui';
 
@@ -63,46 +63,46 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div class="flex flex-col w-full h-full bg-n-background p-4 sm:p-8">
-    <RamonPageHeader
-      :title="t('RAMON.BI_ESCRITORIO.TITULO')"
-      :subtitle="
-        versao
-          ? t('RAMON.BI_ESCRITORIO.ENVIADO_EM', {
-              data: formatarData(versao.enviado_em),
-              nome: versao.enviado_por,
-            })
-          : ''
-      "
-      compact
-    >
-      <template #actions>
-        <input
-          ref="input"
-          type="file"
-          accept=".html,text/html"
-          class="hidden"
-          @change="escolherArquivo"
-        />
-        <Button
-          sm
-          :label="
-            enviando
-              ? t('RAMON.BI_ESCRITORIO.ENVIANDO')
-              : t('RAMON.BI_ESCRITORIO.ENVIAR')
-          "
-          :is-loading="enviando"
-          :disabled="enviando"
-          @click="input.click()"
-        />
-      </template>
-    </RamonPageHeader>
-    <p v-if="erro" :class="[AVISO, TOM.ruby]" class="self-start mb-3">
+  <PaginaIntranet
+    :titulo="t('RAMON.BI_ESCRITORIO.TITULO')"
+    :subtitulo="
+      versao
+        ? t('RAMON.BI_ESCRITORIO.ENVIADO_EM', {
+            data: formatarData(versao.enviado_em),
+            nome: versao.enviado_por,
+          })
+        : ''
+    "
+    largura="quadro"
+  >
+    <template #acoes>
+      <input
+        ref="input"
+        type="file"
+        accept=".html,text/html"
+        class="hidden"
+        @change="escolherArquivo"
+      />
+      <Button
+        sm
+        :label="
+          enviando
+            ? t('RAMON.BI_ESCRITORIO.ENVIANDO')
+            : t('RAMON.BI_ESCRITORIO.ENVIAR')
+        "
+        :is-loading="enviando"
+        :disabled="enviando"
+        @click="input.click()"
+      />
+    </template>
+
+    <!-- quadro (7.1): o iframe vai de borda a borda; avisos com o recuo de 16 da linha do título -->
+    <p v-if="erro" :class="[AVISO, TOM.ruby]" class="m-4 self-start">
       {{ erro }}
     </p>
     <AvisoFalha
       v-if="erroCarga"
-      class="self-start mb-3"
+      class="m-4 self-start"
       :frase="t('RAMON.BI_CARGA.ERRO')"
       @tentar="carregar"
     />
@@ -111,13 +111,10 @@ onMounted(carregar);
       data-testid="bi-carregando"
       aria-busy="true"
       :aria-label="t('RAMON.BI_CARGA.CARREGANDO')"
-      class="flex-1 w-full rounded-xl"
+      class="flex-1 w-full"
       :class="ESQUELETO"
     />
-    <div
-      v-else-if="versao"
-      class="flex flex-1 overflow-hidden rounded-xl border border-n-weak bg-n-solid-1"
-    >
+    <div v-else-if="versao" class="flex flex-1 overflow-hidden bg-n-solid-1">
       <!-- allow-scripts SEM allow-same-origin: o HTML roda isolado do hub. -->
       <iframe
         :srcdoc="versao.html"
@@ -126,8 +123,12 @@ onMounted(carregar);
         :title="t('RAMON.BI_ESCRITORIO.TITULO')"
       />
     </div>
-    <p v-else-if="!erroCarga" :class="[AVISO, TOM.slate]" class="self-start">
+    <p
+      v-else-if="!erroCarga"
+      :class="[AVISO, TOM.slate]"
+      class="m-4 self-start"
+    >
       {{ t('RAMON.BI_ESCRITORIO.VAZIO') }}
     </p>
-  </div>
+  </PaginaIntranet>
 </template>

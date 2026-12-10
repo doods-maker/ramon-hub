@@ -4,7 +4,7 @@
 // As aprovações moram numa aba do painel; esta página é a ponte (ADR 0016).
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import { ESQUELETO } from '../helpers/ui';
 import { usePainelAgentes } from '../composables/usePainelAgentes';
@@ -19,24 +19,24 @@ usePonteAprovacoes(painel, url);
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full min-h-0 p-2 sm:p-6">
-    <!-- celular (7.9): moldura de 8 no celular; os botões dos aceites moram no painel (iframe) -->
-    <RamonPageHeader
-      compact
-      :title="t('RAMON.AGENTES.TITLE')"
-      :subtitle="t('RAMON.AGENTES.SUBTITLE')"
-    />
+  <PaginaIntranet
+    :titulo="t('RAMON.AGENTES.TITLE')"
+    :subtitulo="t('RAMON.AGENTES.SUBTITLE')"
+    largura="quadro"
+  >
+    <!-- quadro (7.1): o painel vai de borda a borda, também no celular (7.9); os botões dos
+         aceites moram no painel (iframe) -->
     <iframe
       v-if="url"
       ref="painel"
       :src="url"
       :title="t('RAMON.AGENTES.TITLE')"
       referrerpolicy="no-referrer"
-      class="flex-1 w-full min-h-0 border rounded-xl border-n-weak"
+      class="flex-1 w-full min-h-0"
     />
     <AvisoFalha
       v-else-if="erro"
-      class="self-start"
+      class="m-4 self-start"
       :frase="t('RAMON.AGENTES.ERRO_CARGA')"
       @tentar="tentar"
     />
@@ -45,11 +45,11 @@ usePonteAprovacoes(painel, url);
       data-testid="agentes-carregando"
       aria-busy="true"
       :aria-label="t('RAMON.AGENTES.CARREGANDO')"
-      class="flex-1 w-full min-h-0 rounded-xl"
+      class="flex-1 w-full min-h-0"
       :class="ESQUELETO"
     />
-    <p v-else class="text-sm text-n-slate-11">
+    <p v-else class="m-4 text-sm text-n-slate-11">
       {{ t('RAMON.AGENTES.SEM_ACESSO') }}
     </p>
-  </section>
+  </PaginaIntranet>
 </template>

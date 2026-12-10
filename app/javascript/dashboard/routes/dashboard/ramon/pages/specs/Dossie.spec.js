@@ -119,6 +119,8 @@ describe('Dossie.vue', () => {
 
   it('copia o texto único de passagem gerado no servidor', async () => {
     const wrapper = await mountDossie();
+    // "Copiar dossiê" mora no "⋯" da página (7.1); "Abrir conversa" é a ação
+    await wrapper.find('[data-testid="pagina-mais-acoes"]').trigger('click');
     await wrapper.find('[data-testid="dossie-copy"]').trigger('click');
     expect(copyTextToClipboard).toHaveBeenCalledWith(
       'DOSSIÊ DE PASSAGEM — Maria das Dores'
@@ -315,7 +317,14 @@ describe('Dossie.vue', () => {
 
     const aviso = wrapper.find('[data-testid="dossie-error"]');
     expect(aviso.attributes('role')).toBe('alert');
-    expect(aviso.classes()).toContain('max-w-5xl');
+    // título de reserva: a página não fica sem título quando a carga falha
+    expect(wrapper.find('h1').text()).toBe('RAMON.FICHA.TITLE');
+    // a coluna da ficha agora é o miolo da PaginaIntranet (7.1)
+    expect(
+      wrapper
+        .find('[data-testid="pagina-miolo"] [data-testid="dossie-error"]')
+        .exists()
+    ).toBe(true);
     LeadsAPI.getDossie.mockResolvedValueOnce({ data: payload });
     await aviso.find('[data-testid="aviso-falha-tentar"]').trigger('click');
     await flushPromises();

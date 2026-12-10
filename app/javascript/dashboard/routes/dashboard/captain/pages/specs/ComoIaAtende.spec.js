@@ -44,8 +44,18 @@ const montar = async () => {
   await flushPromises();
   return wrapper;
 };
+// Histórico e Testar moram no "⋯" da página (7.1): abre o menu antes de achar.
+const NO_MENU = ['historico', 'testar-perfil'];
 const achar = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
-const clicar = (wrapper, id) => achar(wrapper, id).trigger('click');
+const abrirMais = async wrapper => {
+  if (!wrapper.find('[role="menu"]').exists()) {
+    await wrapper.find('[data-testid="pagina-mais-acoes"]').trigger('click');
+  }
+};
+const clicar = async (wrapper, id) => {
+  if (NO_MENU.includes(id)) await abrirMais(wrapper);
+  return achar(wrapper, id).trigger('click');
+};
 const permissao = (wrapper, acao) =>
   wrapper.find(`[data-testid="limite-${acao}"] [data-testid="permissao"]`);
 
@@ -544,6 +554,7 @@ describe('Como a IA atende', () => {
 
   it('"Testar este perfil": sem IA fica desligado; com IA abre o Testar com o cfg da tela (não salvo) e a tese', async () => {
     let wrapper = await montar();
+    await abrirMais(wrapper);
     expect(
       achar(wrapper, 'testar-perfil').attributes('disabled')
     ).toBeDefined();

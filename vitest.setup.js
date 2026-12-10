@@ -32,4 +32,7 @@ config.global.stubs = {
   WootModal: { template: '<div><slot/></div>' },
   WootModalHeader: { template: '<div><slot/></div>' },
   NextButton: { template: '<button><slot/></button>' },
+  // Abas do item na PaginaIntranet (7.1): dependem de rota, store e do pedido do painel dos
+  // agentes. O spec da página testa a página; quem testa as abas é AbasIntranet/PaginaIntranet.
+  AbasIntranet: true,
 };

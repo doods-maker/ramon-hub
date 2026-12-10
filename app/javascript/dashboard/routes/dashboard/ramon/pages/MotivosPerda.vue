@@ -10,7 +10,7 @@ import { onClickOutside } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import LostReasonsAPI from 'dashboard/api/lostReasons';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import Janela from '../components/Janela.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
@@ -205,246 +205,222 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <RamonPageHeader
-        class="!mb-0"
-        :title="t(`${P}.TITLE`)"
-        :subtitle="t(`${P}.SUBTITLE`)"
-        compact
-      >
-        <template #actions>
-          <Button
-            data-testid="motivos-novo"
-            sm
-            icon="i-lucide-plus"
-            :label="t(`${P}.NOVO`)"
-            @click="criando = true"
-          />
-        </template>
-      </RamonPageHeader>
+  <PaginaIntranet :titulo="t(`${P}.TITLE`)" :subtitulo="t(`${P}.SUBTITLE`)">
+    <template #acoes>
+      <Button
+        data-testid="motivos-novo"
+        sm
+        icon="i-lucide-plus"
+        :label="t(`${P}.NOVO`)"
+        @click="criando = true"
+      />
+    </template>
 
-      <div
-        v-if="carregando && !motivos.length && !erro"
-        data-testid="motivos-carregando"
-        :class="CARTAO"
-        class="flex flex-col gap-3"
-      >
-        <span v-for="n in 5" :key="n" :class="ESQUELETO" class="h-8" />
-      </div>
-      <div
-        v-else-if="erro"
-        :class="[AVISO, TOM.ruby]"
-        class="flex items-center gap-2 self-start"
-      >
-        <span>{{ t(`${P}.ERRO`) }}</span>
-        <Button
-          link
-          xs
-          data-testid="motivos-tentar"
-          :label="t(`${P}.TENTAR`)"
-          @click="carregar"
-        />
-      </div>
-      <EstadoVazio
-        v-else-if="!motivos.length"
-        data-testid="motivos-vazio"
-        :class="CARTAO"
-        icone="i-lucide-circle-x"
-        :titulo="t(`${P}.VAZIO_TITULO`)"
-        :texto="t(`${P}.VAZIO_TEXTO`)"
-      >
-        <Button
-          class="mt-3"
-          sm
-          :label="t(`${P}.NOVO`)"
-          @click="criando = true"
-        />
-      </EstadoVazio>
-      <label v-if="motivos.length" :class="ROTULO" class="w-full max-w-xs">
-        {{ t(`${P}.BUSCA`) }}
-        <input
-          v-model="busca"
-          data-testid="motivos-busca"
-          type="search"
-          :class="CAMPO"
-          :placeholder="t(`${P}.BUSCA_EXEMPLO`)"
-        />
-      </label>
-      <section
-        v-if="motivos.length && !erro"
-        :class="[CARTAO, carregando ? RECARREGANDO : '']"
-        class="!p-0"
-      >
-        <table class="w-full border-collapse text-left">
-          <thead>
-            <tr class="border-b border-n-weak" :class="TITULO">
-              <th scope="col" class="px-4 py-2.5 font-semibold">
-                {{ t(`${P}.COL.MOTIVO`) }}
-              </th>
-              <th scope="col" class="px-4 py-2.5 text-right font-semibold">
-                {{ t(`${P}.COL.LEADS`) }}
-              </th>
-              <th scope="col" class="w-px px-4 py-2.5">
-                <span class="sr-only">{{ t(`${P}.COL.ACOES`) }}</span>
+    <div
+      v-if="carregando && !motivos.length && !erro"
+      data-testid="motivos-carregando"
+      :class="CARTAO"
+      class="flex flex-col gap-3"
+    >
+      <span v-for="n in 5" :key="n" :class="ESQUELETO" class="h-8" />
+    </div>
+    <div
+      v-else-if="erro"
+      :class="[AVISO, TOM.ruby]"
+      class="flex items-center gap-2 self-start"
+    >
+      <span>{{ t(`${P}.ERRO`) }}</span>
+      <Button
+        link
+        xs
+        data-testid="motivos-tentar"
+        :label="t(`${P}.TENTAR`)"
+        @click="carregar"
+      />
+    </div>
+    <EstadoVazio
+      v-else-if="!motivos.length"
+      data-testid="motivos-vazio"
+      :class="CARTAO"
+      icone="i-lucide-circle-x"
+      :titulo="t(`${P}.VAZIO_TITULO`)"
+      :texto="t(`${P}.VAZIO_TEXTO`)"
+    >
+      <Button class="mt-3" sm :label="t(`${P}.NOVO`)" @click="criando = true" />
+    </EstadoVazio>
+    <label v-if="motivos.length" :class="ROTULO" class="w-full max-w-xs">
+      {{ t(`${P}.BUSCA`) }}
+      <input
+        v-model="busca"
+        data-testid="motivos-busca"
+        type="search"
+        :class="CAMPO"
+        :placeholder="t(`${P}.BUSCA_EXEMPLO`)"
+      />
+    </label>
+    <section
+      v-if="motivos.length && !erro"
+      :class="[CARTAO, carregando ? RECARREGANDO : '']"
+      class="!p-0"
+    >
+      <table class="w-full border-collapse text-left">
+        <thead>
+          <tr class="border-b border-n-weak" :class="TITULO">
+            <th scope="col" class="px-4 py-2.5 font-semibold">
+              {{ t(`${P}.COL.MOTIVO`) }}
+            </th>
+            <th scope="col" class="px-4 py-2.5 text-right font-semibold">
+              {{ t(`${P}.COL.LEADS`) }}
+            </th>
+            <th scope="col" class="w-px px-4 py-2.5">
+              <span class="sr-only">{{ t(`${P}.COL.ACOES`) }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-n-weak">
+          <template v-for="m in linhas" :key="m.id">
+            <tr v-if="m.divisor" :class="TEXTO_UI">
+              <th
+                scope="rowgroup"
+                colspan="3"
+                class="px-4 py-2 text-left font-normal"
+              >
+                <button
+                  type="button"
+                  data-testid="motivos-arquivados"
+                  class="flex items-center gap-1.5 rounded-md font-medium text-n-slate-11 hover:text-n-slate-12"
+                  :class="FOCO_ANEL"
+                  :aria-expanded="mostraArquivados"
+                  @click="abertos = !abertos"
+                >
+                  <span
+                    class="size-4"
+                    :class="
+                      mostraArquivados
+                        ? 'i-lucide-chevron-down'
+                        : 'i-lucide-chevron-right'
+                    "
+                    aria-hidden="true"
+                  />
+                  {{ t(`${P}.ARQUIVADOS`, { n: arquivadosVistos.length }) }}
+                </button>
               </th>
             </tr>
-          </thead>
-          <tbody class="divide-y divide-n-weak">
-            <template v-for="m in linhas" :key="m.id">
-              <tr v-if="m.divisor" :class="TEXTO_UI">
-                <th
-                  scope="rowgroup"
-                  colspan="3"
-                  class="px-4 py-2 text-left font-normal"
-                >
+            <tr v-else data-testid="motivo-linha" :class="TEXTO_UI">
+              <th scope="row" class="px-4 py-3 text-left font-normal">
+                <span class="flex flex-wrap items-center gap-2">
+                  <span
+                    :class="m.archived ? 'text-n-slate-11' : 'text-n-slate-12'"
+                  >
+                    {{ m.name }}
+                  </span>
+                  <span v-if="m.archived" :class="CHIP_NEUTRO">
+                    {{ t(`${P}.ARQUIVADO_CHIP`) }}
+                  </span>
+                  <span
+                    v-if="m.do_sistema"
+                    :class="CHIP_NEUTRO"
+                    :title="t(`${P}.SISTEMA_DICA`)"
+                  >
+                    {{ t(`${P}.SISTEMA_CHIP`) }}
+                  </span>
+                </span>
+              </th>
+              <td
+                class="px-4 py-3 text-right font-mono tabular-nums text-n-slate-12"
+              >
+                {{ m.leads_count }}
+              </td>
+              <td class="px-4 py-3">
+                <div class="relative flex items-center justify-end gap-1">
                   <button
                     type="button"
-                    data-testid="motivos-arquivados"
-                    class="flex items-center gap-1.5 rounded-md font-medium text-n-slate-11 hover:text-n-slate-12"
-                    :class="FOCO_ANEL"
-                    :aria-expanded="mostraArquivados"
-                    @click="abertos = !abertos"
+                    data-testid="motivo-subir"
+                    :class="BOTAO_ICONE"
+                    :disabled="!podeMover(m, -1)"
+                    :aria-label="t(`${P}.SUBIR`, { nome: m.name })"
+                    :title="t(`${P}.SUBIR`, { nome: m.name })"
+                    @click="mover(m, -1)"
+                  >
+                    <span class="i-lucide-arrow-up size-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="motivo-descer"
+                    :class="BOTAO_ICONE"
+                    :disabled="!podeMover(m, 1)"
+                    :aria-label="t(`${P}.DESCER`, { nome: m.name })"
+                    :title="t(`${P}.DESCER`, { nome: m.name })"
+                    @click="mover(m, 1)"
                   >
                     <span
-                      class="size-4"
-                      :class="
-                        mostraArquivados
-                          ? 'i-lucide-chevron-down'
-                          : 'i-lucide-chevron-right'
-                      "
+                      class="i-lucide-arrow-down size-4"
                       aria-hidden="true"
                     />
-                    {{ t(`${P}.ARQUIVADOS`, { n: arquivadosVistos.length }) }}
                   </button>
-                </th>
-              </tr>
-              <tr v-else data-testid="motivo-linha" :class="TEXTO_UI">
-                <th scope="row" class="px-4 py-3 text-left font-normal">
-                  <span class="flex flex-wrap items-center gap-2">
-                    <span
-                      :class="
-                        m.archived ? 'text-n-slate-11' : 'text-n-slate-12'
+                  <button
+                    type="button"
+                    data-testid="motivo-renomear"
+                    :class="BOTAO_ICONE"
+                    :disabled="m.do_sistema"
+                    :aria-label="t(`${P}.RENOMEAR.BOTAO`, { nome: m.name })"
+                    :title="
+                      m.do_sistema
+                        ? t(`${P}.SISTEMA_DICA`)
+                        : t(`${P}.RENOMEAR.BOTAO`, { nome: m.name })
+                    "
+                    @click="abrirRenomear(m)"
+                  >
+                    <span class="i-lucide-pencil size-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="motivo-opcoes"
+                    :class="BOTAO_ICONE"
+                    :aria-label="t(`${P}.OPCOES`, { nome: m.name })"
+                    :title="t(`${P}.OPCOES`, { nome: m.name })"
+                    :aria-expanded="menuDe === m.id"
+                    @click.stop="alternarMenu(m.id)"
+                  >
+                    <span class="i-lucide-ellipsis size-4" aria-hidden="true" />
+                  </button>
+                  <div
+                    v-if="menuDe === m.id"
+                    :ref="el => (menuEl = el)"
+                    role="menu"
+                    :class="MENU_FLUTUANTE"
+                    class="absolute right-0 top-full mt-1 w-48"
+                    @keydown.esc="menuDe = null"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      :data-testid="
+                        m.archived ? 'motivo-reativar' : 'motivo-arquivar'
                       "
+                      :class="ITEM_MENU"
+                      @click="arquivar(m, !m.archived)"
                     >
-                      {{ m.name }}
-                    </span>
-                    <span v-if="m.archived" :class="CHIP_NEUTRO">
-                      {{ t(`${P}.ARQUIVADO_CHIP`) }}
-                    </span>
-                    <span
-                      v-if="m.do_sistema"
-                      :class="CHIP_NEUTRO"
-                      :title="t(`${P}.SISTEMA_DICA`)"
-                    >
-                      {{ t(`${P}.SISTEMA_CHIP`) }}
-                    </span>
-                  </span>
-                </th>
-                <td
-                  class="px-4 py-3 text-right font-mono tabular-nums text-n-slate-12"
-                >
-                  {{ m.leads_count }}
-                </td>
-                <td class="px-4 py-3">
-                  <div class="relative flex items-center justify-end gap-1">
-                    <button
-                      type="button"
-                      data-testid="motivo-subir"
-                      :class="BOTAO_ICONE"
-                      :disabled="!podeMover(m, -1)"
-                      :aria-label="t(`${P}.SUBIR`, { nome: m.name })"
-                      :title="t(`${P}.SUBIR`, { nome: m.name })"
-                      @click="mover(m, -1)"
-                    >
-                      <span
-                        class="i-lucide-arrow-up size-4"
-                        aria-hidden="true"
-                      />
+                      {{ m.archived ? t(`${P}.REATIVAR`) : t(`${P}.ARQUIVAR`) }}
                     </button>
                     <button
+                      v-if="!m.em_uso"
                       type="button"
-                      data-testid="motivo-descer"
-                      :class="BOTAO_ICONE"
-                      :disabled="!podeMover(m, 1)"
-                      :aria-label="t(`${P}.DESCER`, { nome: m.name })"
-                      :title="t(`${P}.DESCER`, { nome: m.name })"
-                      @click="mover(m, 1)"
+                      role="menuitem"
+                      data-testid="motivo-excluir"
+                      :class="ITEM_PERIGO"
+                      @click="pedirExclusao(m)"
                     >
-                      <span
-                        class="i-lucide-arrow-down size-4"
-                        aria-hidden="true"
-                      />
+                      {{ t(`${P}.EXCLUIR`) }}
                     </button>
-                    <button
-                      type="button"
-                      data-testid="motivo-renomear"
-                      :class="BOTAO_ICONE"
-                      :disabled="m.do_sistema"
-                      :aria-label="t(`${P}.RENOMEAR.BOTAO`, { nome: m.name })"
-                      :title="
-                        m.do_sistema
-                          ? t(`${P}.SISTEMA_DICA`)
-                          : t(`${P}.RENOMEAR.BOTAO`, { nome: m.name })
-                      "
-                      @click="abrirRenomear(m)"
-                    >
-                      <span class="i-lucide-pencil size-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="motivo-opcoes"
-                      :class="BOTAO_ICONE"
-                      :aria-label="t(`${P}.OPCOES`, { nome: m.name })"
-                      :title="t(`${P}.OPCOES`, { nome: m.name })"
-                      :aria-expanded="menuDe === m.id"
-                      @click.stop="alternarMenu(m.id)"
-                    >
-                      <span
-                        class="i-lucide-ellipsis size-4"
-                        aria-hidden="true"
-                      />
-                    </button>
-                    <div
-                      v-if="menuDe === m.id"
-                      :ref="el => (menuEl = el)"
-                      role="menu"
-                      :class="MENU_FLUTUANTE"
-                      class="absolute right-0 top-full mt-1 w-48"
-                      @keydown.esc="menuDe = null"
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        :data-testid="
-                          m.archived ? 'motivo-reativar' : 'motivo-arquivar'
-                        "
-                        :class="ITEM_MENU"
-                        @click="arquivar(m, !m.archived)"
-                      >
-                        {{
-                          m.archived ? t(`${P}.REATIVAR`) : t(`${P}.ARQUIVAR`)
-                        }}
-                      </button>
-                      <button
-                        v-if="!m.em_uso"
-                        type="button"
-                        role="menuitem"
-                        data-testid="motivo-excluir"
-                        :class="ITEM_PERIGO"
-                        @click="pedirExclusao(m)"
-                      >
-                        {{ t(`${P}.EXCLUIR`) }}
-                      </button>
-                    </div>
                   </div>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
-      </section>
-    </div>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </section>
 
     <NamePromptModal
       v-if="criando"
@@ -509,5 +485,5 @@ onMounted(carregar);
       @confirm="excluir"
       @cancel="excluindo = null"
     />
-  </div>
+  </PaginaIntranet>
 </template>

@@ -393,6 +393,8 @@ describe('CommandCenter.vue', () => {
         responder = r;
       })
     );
+    // Recarregar mora no "⋯" da página (7.1)
+    await tela.find('[data-testid="pagina-mais-acoes"]').trigger('click');
     await tela.find('[data-testid="reload"]').trigger('click');
     expect(tela.find('[data-testid="queue-coluna"]').classes()).toContain(
       'opacity-50'

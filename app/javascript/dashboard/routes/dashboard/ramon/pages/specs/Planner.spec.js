@@ -515,11 +515,14 @@ describe('Planner', () => {
     await flushPromises();
   });
 
-  it('botão "Subir plano" abre o seletor de arquivo escondido', async () => {
+  it('"Subir plano" (no "⋯" da página, 7.1) abre o seletor de arquivo escondido', async () => {
     const w = await montar();
     const input = w.get('[data-testid="subir-plano"]');
     const click = vi.spyOn(input.element, 'click');
+    await w.get('[data-testid="pagina-mais-acoes"]').trigger('click');
     await w.get('[data-testid="subir-plano-botao"]').trigger('click');
+    // o seletor e a janela ficam fora do menu, que fecha ao clicar
+    expect(w.find('[data-testid="subir-plano"]').exists()).toBe(true);
     expect(click).toHaveBeenCalled();
     expect(input.classes()).toContain('hidden');
   });

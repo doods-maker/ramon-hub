@@ -49,7 +49,6 @@ const montar = async () => {
   const w = mount(Protocolos, {
     global: {
       stubs: {
-        RamonPageHeader: true,
         PeticaoForm: true,
         PacoteEditor: true,
         ConferenciaPasta: { template: '<div data-testid="conferencia" />' },

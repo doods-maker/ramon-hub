@@ -26,9 +26,7 @@ const montar = async (url, { falha = false, pendente = false } = {}) => {
     '../../composables/usePonteAprovacoes'
   );
   const { default: PainelAgentes } = await import('../PainelAgentes.vue');
-  const tela = mount(PainelAgentes, {
-    global: { stubs: { RamonPageHeader: true } },
-  });
+  const tela = mount(PainelAgentes);
   await flushPromises();
   return { tela, API, ponte: usePonteAprovacoes.mock.calls[0] };
 };
@@ -43,9 +41,9 @@ describe('PainelAgentes', () => {
 
   it('celular (7.9): moldura enxuta, o painel ganha a largura da tela', async () => {
     const { tela } = await montar('https://painel.example.com/');
-    expect(tela.find('section').classes()).toEqual(
-      expect.arrayContaining(['p-2', 'sm:p-6'])
-    );
+    // PaginaIntranet largura="quadro" (7.1): sem margem na moldura, o painel vai de borda a borda
+    expect(tela.classes()).not.toContain('p-4');
+    expect(tela.find('iframe').classes()).not.toContain('rounded-xl');
   });
 
   it('a ponte das aprovações fala com o iframe do painel, no endereço dele', async () => {

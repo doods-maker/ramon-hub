@@ -10,9 +10,9 @@ import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
+  ABA_PAGINA_ALINHADA,
+  ABA_PAGINA_ATIVA,
+  ABA_PAGINA_INATIVA,
   CARTAO,
   CHIP,
   ESQUELETO,
@@ -31,6 +31,7 @@ import { LINK, STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
 import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
 import { useListaFiltrada } from 'dashboard/routes/dashboard/ramon/composables/useListaFiltrada';
 import ExecucoesAgente from './ExecucoesAgente.vue';
+import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 
 defineOptions({ name: 'CaptainExecucoes' });
 
@@ -126,18 +127,18 @@ const COLUNAS = 7;
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full overflow-auto bg-n-surface-1">
-    <div class="w-full max-w-5xl px-6 py-6 mx-auto">
-      <h1 class="text-xl font-medium text-n-slate-12">
-        {{ t('CAPTAIN_RAMON.EXECUCOES.TITLE') }}
-      </h1>
-      <nav class="flex gap-1 mt-3 border-b border-n-weak">
+  <PaginaIntranet :titulo="t('CAPTAIN_RAMON.EXECUCOES.TITLE')">
+    <div>
+      <nav class="flex h-9 gap-5 border-b border-n-weak">
         <button
           v-for="item in ABAS"
           :key="item"
           type="button"
           :data-testid="`execucoes-aba-${item}`"
-          :class="[ABA, aba === item ? ABA_ATIVA : ABA_INATIVA]"
+          :class="[
+            ABA_PAGINA_ALINHADA,
+            aba === item ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+          ]"
           @click="aba = item"
         >
           {{ rotuloAba(item) }}
@@ -458,5 +459,5 @@ const COLUNAS = 7;
         </button>
       </template>
     </div>
-  </section>
+  </PaginaIntranet>
 </template>

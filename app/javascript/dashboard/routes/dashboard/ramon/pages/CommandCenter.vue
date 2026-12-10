@@ -31,6 +31,7 @@ import LossesByThesis from '../components/command/LossesByThesis.vue';
 import Sparkline from '../components/command/Sparkline.vue';
 import Variacao from '../components/Variacao.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { oferecerDesfazerNaEsteira } from '../helpers/desfazerEsteira';
 import {
   ATALHO,
@@ -38,6 +39,7 @@ import {
   CARTAO_STATUS,
   CHIP,
   FILETE,
+  ITEM_POP,
   LINHA,
   RECARREGANDO,
   TITULO,
@@ -378,19 +380,13 @@ useKeyboardEvents({
 </script>
 
 <template>
-  <div
-    class="flex flex-col w-full h-full gap-5 overflow-auto bg-n-background p-4 sm:p-8"
+  <PaginaIntranet
+    :titulo="t(greetingKey, { name: firstName })"
+    :sobrescrito="dateLine"
+    largura="cheia"
   >
-    <!-- Header: saudação + data + meta do dia + CTA -->
-    <header class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <p :class="TITULO">{{ dateLine }}</p>
-        <h1
-          class="mt-1 text-[28px] font-semibold leading-tight text-n-slate-12"
-        >
-          {{ t(greetingKey, { name: firstName }) }}
-        </h1>
-      </div>
+    <!-- saudação + data; à direita, a meta do dia e o CTA -->
+    <template #acoes>
       <div class="flex flex-wrap items-center gap-4">
         <div v-if="painelComercial" data-testid="daily-goal" class="text-right">
           <p :class="TITULO">
@@ -434,30 +430,6 @@ useKeyboardEvents({
           </p>
         </div>
         <Button
-          v-if="isAdmin"
-          :class="TOQUE_CELULAR"
-          data-testid="abrir-placar"
-          icon="i-lucide-tv"
-          :label="t('RAMON.COMMAND.PLACAR')"
-          sm
-          ghost
-          slate
-          @click="router.push(accountScopedRoute('ramon_tv'))"
-        />
-        <Button
-          v-if="painelComercial || ehRecepcao"
-          v-tooltip.top="t('RAMON.COMMAND.RELOAD')"
-          :class="TOQUE_CELULAR"
-          data-testid="reload"
-          :aria-label="t('RAMON.COMMAND.RELOAD')"
-          icon="i-lucide-refresh-cw"
-          sm
-          ghost
-          slate
-          :disabled="isFetching"
-          @click="reload"
-        />
-        <Button
           v-if="painelComercial"
           :class="TOQUE_CELULAR"
           data-testid="start-day"
@@ -466,7 +438,34 @@ useKeyboardEvents({
           @click="startDay"
         />
       </div>
-    </header>
+    </template>
+    <!-- 7.1: "Começar o dia" é a ação; Placar e Recarregar vão para o "⋯" -->
+    <template v-if="isAdmin || painelComercial || ehRecepcao" #menu>
+      <button
+        v-if="isAdmin"
+        type="button"
+        role="menuitem"
+        data-testid="abrir-placar"
+        :class="[ITEM_POP, TOQUE_CELULAR]"
+        @click="router.push(accountScopedRoute('ramon_tv'))"
+      >
+        <span class="i-lucide-tv size-4 shrink-0 text-n-slate-11" />
+        {{ t('RAMON.COMMAND.PLACAR') }}
+      </button>
+      <button
+        v-if="painelComercial || ehRecepcao"
+        type="button"
+        role="menuitem"
+        data-testid="reload"
+        class="disabled:cursor-not-allowed disabled:opacity-50"
+        :class="[ITEM_POP, TOQUE_CELULAR]"
+        :disabled="isFetching"
+        @click="reload"
+      >
+        <span class="i-lucide-refresh-cw size-4 shrink-0 text-n-slate-11" />
+        {{ t('RAMON.COMMAND.RELOAD') }}
+      </button>
+    </template>
 
     <!-- Recepção: atendimentos de hoje com "Chegou" (opção A, 20/10) -->
     <AvisoFalha
@@ -864,5 +863,5 @@ useKeyboardEvents({
         </div>
       </section>
     </div>
-  </div>
+  </PaginaIntranet>
 </template>

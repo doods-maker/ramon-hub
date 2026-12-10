@@ -9,7 +9,7 @@ import { useAlert } from 'dashboard/composables';
 import PortalClientesAPI from 'dashboard/api/portalClientes';
 import RamonCalculosAPI from 'dashboard/api/ramonCalculos';
 import LeadsAPI from 'dashboard/api/leads';
-import RamonPageHeader from '../components/RamonPageHeader.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
 import PortalClienteDetalhe from '../components/portal/PortalClienteDetalhe.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
@@ -357,478 +357,466 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="h-full w-full overflow-y-auto bg-n-background p-4 sm:p-8">
-    <div class="mx-auto flex w-full max-w-5xl flex-col gap-5">
-      <RamonPageHeader
-        class="!mb-0"
-        :title="t('RAMON.PORTAL_CLIENTES.TITLE')"
-        :subtitle="t('RAMON.PORTAL_CLIENTES.SUBTITLE')"
-      />
-
-      <!-- Convidar: busca no ADVBOX → escolhe → e-mail → convida -->
-      <div :class="CARTAO">
-        <div class="flex gap-2">
-          <input
-            v-model="busca"
-            type="search"
-            :class="CAMPO"
-            class="flex-1"
-            :aria-label="t('RAMON.PORTAL_CLIENTES.SEARCH')"
-            :placeholder="t('RAMON.PORTAL_CLIENTES.SEARCH')"
-            @keyup.enter="buscar"
-          />
-          <Button
-            data-testid="portal-buscar"
-            sm
-            icon="i-lucide-search"
-            :label="t('RAMON.PORTAL_CLIENTES.SEARCH_BTN')"
-            :is-loading="buscando"
-            :disabled="buscando"
-            @click="buscar"
-          />
-        </div>
-        <p
-          v-if="buscaCurta && busca.trim().length < 3"
-          data-testid="portal-busca-dica"
-          class="mt-2 text-xs text-n-slate-11"
-        >
-          {{ t('RAMON.PORTAL_CLIENTES.BUSCA_CURTA') }}
-        </p>
-        <EstadoVazio
-          v-if="semNinguem"
-          data-testid="portal-busca-vazia"
-          class="mt-3 border-t border-n-weak"
-          icone="i-lucide-search"
-          :titulo="t('RAMON.PORTAL_CLIENTES.BUSCA_VAZIA')"
-          :texto="t('RAMON.PORTAL_CLIENTES.BUSCA_VAZIA_TEXTO')"
-          largo
+  <PaginaIntranet
+    :titulo="t('RAMON.PORTAL_CLIENTES.TITLE')"
+    :subtitulo="t('RAMON.PORTAL_CLIENTES.SUBTITLE')"
+  >
+    <!-- Convidar: busca no ADVBOX → escolhe → e-mail → convida -->
+    <div :class="CARTAO">
+      <div class="flex gap-2">
+        <input
+          v-model="busca"
+          type="search"
+          :class="CAMPO"
+          class="flex-1"
+          :aria-label="t('RAMON.PORTAL_CLIENTES.SEARCH')"
+          :placeholder="t('RAMON.PORTAL_CLIENTES.SEARCH')"
+          @keyup.enter="buscar"
         />
-        <ul
-          v-if="resultados.length"
-          class="m-0 mt-3 flex list-none flex-col divide-y divide-n-weak border-t border-n-weak p-0"
-        >
-          <li
-            v-for="c in resultados"
-            :key="c.id"
-            class="flex items-center justify-between gap-3 py-1.5 text-sm"
-          >
-            <span class="min-w-0 truncate text-n-slate-12">
-              {{ c.name }}
-              <span class="ms-1 font-mono text-xs text-n-slate-10">{{
-                c.identification
-              }}</span>
-              <span v-if="comAcesso(c)" class="ms-2" :class="[CHIP, TOM.blue]">
-                {{ t('RAMON.PORTAL_CLIENTES.HAS_ACCESS') }}
-              </span>
-            </span>
-            <Button
-              v-if="comAcesso(c)"
-              link
-              xs
-              :label="t('RAMON.PORTAL_CLIENTES.NEW_PASSWORD')"
-              @click="reenviar(comAcesso(c))"
-            />
-            <Button
-              v-else
-              link
-              xs
-              :label="t('RAMON.PORTAL_CLIENTES.INVITE')"
-              @click="escolher(c)"
-            />
-          </li>
-        </ul>
-        <div v-if="candidato" class="mt-3 flex items-end gap-2" :class="SECAO">
-          <span class="text-sm font-medium text-n-slate-12">{{
-            candidato.name
-          }}</span>
-          <!-- CL-19: rótulo visível acima do campo; o exemplo fica no placeholder -->
-          <label
-            data-testid="portal-email-rotulo"
-            class="flex-1"
-            :class="ROTULO"
-          >
-            {{ t('RAMON.PORTAL_CLIENTES.EMAIL') }}
-            <input
-              v-model="emailConvite"
-              type="email"
-              :class="CAMPO"
-              :placeholder="t('RAMON.PORTAL_CLIENTES.EMAIL_EXEMPLO')"
-            />
-          </label>
-          <Button
-            sm
-            icon="i-lucide-send"
-            :label="t('RAMON.PORTAL_CLIENTES.INVITE')"
-            @click="convidar"
-          />
-        </div>
+        <Button
+          data-testid="portal-buscar"
+          sm
+          icon="i-lucide-search"
+          :label="t('RAMON.PORTAL_CLIENTES.SEARCH_BTN')"
+          :is-loading="buscando"
+          :disabled="buscando"
+          @click="buscar"
+        />
       </div>
-
-      <!-- Senha provisória: aparece uma vez, com o caminho de entrega -->
-      <div
-        v-if="senhaGerada"
-        data-testid="portal-senha"
-        class="flex flex-col gap-2 !py-3"
-        :class="[AVISO, TOM.amber]"
+      <p
+        v-if="buscaCurta && busca.trim().length < 3"
+        data-testid="portal-busca-dica"
+        class="mt-2 text-xs text-n-slate-11"
       >
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="text-sm text-n-slate-12">
-            {{
-              t('RAMON.PORTAL_CLIENTES.TEMP_PASSWORD', {
-                nome: senhaGerada.nome,
-              })
-            }}
-            <strong class="ms-1 font-mono text-lg tracking-widest">{{
-              senhaGerada.senha_provisoria
-            }}</strong>
+        {{ t('RAMON.PORTAL_CLIENTES.BUSCA_CURTA') }}
+      </p>
+      <EstadoVazio
+        v-if="semNinguem"
+        data-testid="portal-busca-vazia"
+        class="mt-3 border-t border-n-weak"
+        icone="i-lucide-search"
+        :titulo="t('RAMON.PORTAL_CLIENTES.BUSCA_VAZIA')"
+        :texto="t('RAMON.PORTAL_CLIENTES.BUSCA_VAZIA_TEXTO')"
+        largo
+      />
+      <ul
+        v-if="resultados.length"
+        class="m-0 mt-3 flex list-none flex-col divide-y divide-n-weak border-t border-n-weak p-0"
+      >
+        <li
+          v-for="c in resultados"
+          :key="c.id"
+          class="flex items-center justify-between gap-3 py-1.5 text-sm"
+        >
+          <span class="min-w-0 truncate text-n-slate-12">
+            {{ c.name }}
+            <span class="ms-1 font-mono text-xs text-n-slate-10">{{
+              c.identification
+            }}</span>
+            <span v-if="comAcesso(c)" class="ms-2" :class="[CHIP, TOM.blue]">
+              {{ t('RAMON.PORTAL_CLIENTES.HAS_ACCESS') }}
+            </span>
           </span>
           <Button
+            v-if="comAcesso(c)"
+            link
             xs
+            :label="t('RAMON.PORTAL_CLIENTES.NEW_PASSWORD')"
+            @click="reenviar(comAcesso(c))"
+          />
+          <Button
+            v-else
+            link
+            xs
+            :label="t('RAMON.PORTAL_CLIENTES.INVITE')"
+            @click="escolher(c)"
+          />
+        </li>
+      </ul>
+      <div v-if="candidato" class="mt-3 flex items-end gap-2" :class="SECAO">
+        <span class="text-sm font-medium text-n-slate-12">{{
+          candidato.name
+        }}</span>
+        <!-- CL-19: rótulo visível acima do campo; o exemplo fica no placeholder -->
+        <label data-testid="portal-email-rotulo" class="flex-1" :class="ROTULO">
+          {{ t('RAMON.PORTAL_CLIENTES.EMAIL') }}
+          <input
+            v-model="emailConvite"
+            type="email"
+            :class="CAMPO"
+            :placeholder="t('RAMON.PORTAL_CLIENTES.EMAIL_EXEMPLO')"
+          />
+        </label>
+        <Button
+          sm
+          icon="i-lucide-send"
+          :label="t('RAMON.PORTAL_CLIENTES.INVITE')"
+          @click="convidar"
+        />
+      </div>
+    </div>
+
+    <!-- Senha provisória: aparece uma vez, com o caminho de entrega -->
+    <div
+      v-if="senhaGerada"
+      data-testid="portal-senha"
+      class="flex flex-col gap-2 !py-3"
+      :class="[AVISO, TOM.amber]"
+    >
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-sm text-n-slate-12">
+          {{
+            t('RAMON.PORTAL_CLIENTES.TEMP_PASSWORD', {
+              nome: senhaGerada.nome,
+            })
+          }}
+          <strong class="ms-1 font-mono text-lg tracking-widest">{{
+            senhaGerada.senha_provisoria
+          }}</strong>
+        </span>
+        <Button
+          xs
+          icon="i-lucide-copy"
+          :label="t('RAMON.PORTAL_CLIENTES.COPY')"
+          @click="
+            copiar(senhaGerada.senha_provisoria, 'RAMON.PORTAL_CLIENTES.COPIED')
+          "
+        />
+        <span>{{ t('RAMON.PORTAL_CLIENTES.TEMP_PASSWORD_HINT') }}</span>
+        <Button
+          link
+          xs
+          slate
+          class="ms-auto"
+          :label="t('RAMON.PORTAL_CLIENTES.DISMISS')"
+          @click="senhaGerada = null"
+        />
+      </div>
+      <p
+        v-if="senhaGerada.email"
+        data-testid="portal-email-status"
+        class="m-0 flex items-center gap-1.5"
+        :class="
+          senhaGerada.email.status === 'enviado'
+            ? 'text-n-teal-11'
+            : 'font-medium text-n-ruby-11'
+        "
+      >
+        <span
+          class="size-3.5 shrink-0"
+          :class="
+            senhaGerada.email.status === 'enviado'
+              ? 'i-lucide-mail-check'
+              : 'i-lucide-mail-x'
+          "
+        />
+        {{
+          t(EMAIL_STATUS[senhaGerada.email.status], {
+            email: senhaGerada.email.para,
+          })
+        }}
+      </p>
+      <template v-if="senhaGerada.mensagem">
+        <p class="m-0 mt-1 text-n-slate-11" :class="TITULO">
+          {{ t('RAMON.PORTAL_CLIENTES.READY_MESSAGE') }}
+        </p>
+        <p
+          data-testid="portal-mensagem"
+          class="m-0 whitespace-pre-line border-s-2 border-n-amber-9/40 ps-3 text-n-slate-12"
+        >
+          {{ senhaGerada.mensagem }}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            xs
+            faded
+            slate
             icon="i-lucide-copy"
-            :label="t('RAMON.PORTAL_CLIENTES.COPY')"
+            :label="t('RAMON.PORTAL_CLIENTES.COPY_MESSAGE')"
             @click="
               copiar(
-                senhaGerada.senha_provisoria,
-                'RAMON.PORTAL_CLIENTES.COPIED'
+                senhaGerada.mensagem,
+                'RAMON.PORTAL_CLIENTES.MESSAGE_COPIED'
               )
             "
           />
-          <span>{{ t('RAMON.PORTAL_CLIENTES.TEMP_PASSWORD_HINT') }}</span>
           <Button
-            link
+            v-if="senhaGerada.whatsapp_url"
             xs
-            slate
-            class="ms-auto"
-            :label="t('RAMON.PORTAL_CLIENTES.DISMISS')"
-            @click="senhaGerada = null"
+            faded
+            teal
+            icon="i-ri-whatsapp-line"
+            :label="t('RAMON.PORTAL_CLIENTES.OPEN_WHATSAPP')"
+            @click="abrirWhatsapp"
           />
         </div>
-        <p
-          v-if="senhaGerada.email"
-          data-testid="portal-email-status"
-          class="m-0 flex items-center gap-1.5"
-          :class="
-            senhaGerada.email.status === 'enviado'
-              ? 'text-n-teal-11'
-              : 'font-medium text-n-ruby-11'
-          "
-        >
-          <span
-            class="size-3.5 shrink-0"
-            :class="
-              senhaGerada.email.status === 'enviado'
-                ? 'i-lucide-mail-check'
-                : 'i-lucide-mail-x'
-            "
-          />
-          {{
-            t(EMAIL_STATUS[senhaGerada.email.status], {
-              email: senhaGerada.email.para,
-            })
-          }}
+      </template>
+    </div>
+
+    <!-- Funil do piloto + documentos -->
+    <div
+      v-if="metricas"
+      class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7"
+    >
+      <div v-for="chave in METRICAS" :key="chave" :class="CARTAO">
+        <p class="font-mono text-xl font-medium tabular-nums text-n-slate-12">
+          {{ metricas[chave] }}
         </p>
-        <template v-if="senhaGerada.mensagem">
-          <p class="m-0 mt-1 text-n-slate-11" :class="TITULO">
-            {{ t('RAMON.PORTAL_CLIENTES.READY_MESSAGE') }}
-          </p>
-          <p
-            data-testid="portal-mensagem"
-            class="m-0 whitespace-pre-line border-s-2 border-n-amber-9/40 ps-3 text-n-slate-12"
-          >
-            {{ senhaGerada.mensagem }}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <Button
-              xs
-              faded
-              slate
-              icon="i-lucide-copy"
-              :label="t('RAMON.PORTAL_CLIENTES.COPY_MESSAGE')"
-              @click="
-                copiar(
-                  senhaGerada.mensagem,
-                  'RAMON.PORTAL_CLIENTES.MESSAGE_COPIED'
-                )
-              "
-            />
-            <Button
-              v-if="senhaGerada.whatsapp_url"
-              xs
-              faded
-              teal
-              icon="i-ri-whatsapp-line"
-              :label="t('RAMON.PORTAL_CLIENTES.OPEN_WHATSAPP')"
-              @click="abrirWhatsapp"
-            />
-          </div>
-        </template>
+        <p class="mt-0.5 text-[11px] leading-snug text-n-slate-10">
+          {{ t(`RAMON.PORTAL_CLIENTES.METRICS.${chave.toUpperCase()}`) }}
+        </p>
       </div>
+    </div>
 
-      <!-- Funil do piloto + documentos -->
+    <AvisoFalha
+      v-if="hasError"
+      :frase="t('RAMON.PORTAL_CLIENTES.LOAD_ERROR')"
+      @tentar="carregar"
+    />
+    <div
+      v-if="isLoading && !clientes.length"
+      aria-busy="true"
+      class="h-32 !rounded-xl"
+      :class="ESQUELETO"
+    />
+    <template v-else-if="hasError && !clientes.length" />
+    <p
+      v-else-if="!clientes.length"
+      :class="CARTAO"
+      class="py-6 text-center text-sm text-n-slate-10"
+    >
+      {{ t('RAMON.PORTAL_CLIENTES.EMPTY') }}
+    </p>
+    <template v-else>
+      <!-- Busca + filtros rápidos (um por vez) -->
       <div
-        v-if="metricas"
-        class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7"
+        class="flex flex-wrap items-center gap-2"
+        data-testid="portal-filtros"
       >
-        <div v-for="chave in METRICAS" :key="chave" :class="CARTAO">
-          <p class="font-mono text-xl font-medium tabular-nums text-n-slate-12">
-            {{ metricas[chave] }}
-          </p>
-          <p class="mt-0.5 text-[11px] leading-snug text-n-slate-10">
-            {{ t(`RAMON.PORTAL_CLIENTES.METRICS.${chave.toUpperCase()}`) }}
-          </p>
-        </div>
+        <input
+          v-model="filtroBusca"
+          type="search"
+          :class="CAMPO"
+          class="!w-64"
+          :aria-label="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
+          :placeholder="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
+        />
+        <button
+          v-for="chave in Object.keys(FILTROS)"
+          :key="chave"
+          type="button"
+          class="transition-none"
+          :class="[
+            CHIP,
+            filtro === chave
+              ? `${TOM.blue} ring-1 ring-n-blue-9/40`
+              : TOM.slate,
+          ]"
+          @click="alternarFiltro(chave)"
+        >
+          {{ t(`RAMON.PORTAL_CLIENTES.FILTERS.${chave.toUpperCase()}`) }}
+          <span class="font-mono">{{ contagem(chave) }}</span>
+        </button>
       </div>
-
-      <AvisoFalha
-        v-if="hasError"
-        :frase="t('RAMON.PORTAL_CLIENTES.LOAD_ERROR')"
-        @tentar="carregar"
-      />
-      <div
-        v-if="isLoading && !clientes.length"
-        aria-busy="true"
-        class="h-32 !rounded-xl"
-        :class="ESQUELETO"
-      />
-      <template v-else-if="hasError && !clientes.length" />
       <p
-        v-else-if="!clientes.length"
+        v-if="!visiveis.length"
         :class="CARTAO"
-        class="py-6 text-center text-sm text-n-slate-10"
+        class="m-0 py-6 text-center text-sm text-n-slate-10"
       >
-        {{ t('RAMON.PORTAL_CLIENTES.EMPTY') }}
+        {{ t('RAMON.PORTAL_CLIENTES.FILTER_EMPTY') }}
       </p>
-      <template v-else>
-        <!-- Busca + filtros rápidos (um por vez) -->
-        <div
-          class="flex flex-wrap items-center gap-2"
-          data-testid="portal-filtros"
-        >
-          <input
-            v-model="filtroBusca"
-            type="search"
-            :class="CAMPO"
-            class="!w-64"
-            :aria-label="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
-            :placeholder="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
-          />
-          <button
-            v-for="chave in Object.keys(FILTROS)"
-            :key="chave"
-            type="button"
-            class="transition-none"
-            :class="[
-              CHIP,
-              filtro === chave
-                ? `${TOM.blue} ring-1 ring-n-blue-9/40`
-                : TOM.slate,
-            ]"
-            @click="alternarFiltro(chave)"
-          >
-            {{ t(`RAMON.PORTAL_CLIENTES.FILTERS.${chave.toUpperCase()}`) }}
-            <span class="font-mono">{{ contagem(chave) }}</span>
-          </button>
-        </div>
-        <p
-          v-if="!visiveis.length"
-          :class="CARTAO"
-          class="m-0 py-6 text-center text-sm text-n-slate-10"
-        >
-          {{ t('RAMON.PORTAL_CLIENTES.FILTER_EMPTY') }}
-        </p>
-        <ul
-          v-else
-          class="m-0 flex list-none flex-col divide-y divide-n-weak !p-0"
-          :class="[CARTAO, isLoading && RECARREGANDO]"
-          :aria-busy="isLoading"
-        >
-          <li v-for="c in visiveis" :key="c.id" class="px-4 py-3 text-sm">
-            <div class="flex items-center gap-4">
-              <button
-                type="button"
-                class="flex min-w-0 flex-1 flex-col items-start gap-1 text-start"
-                :aria-expanded="aberto?.id === c.id"
-                @click="abrir(c.id)"
-              >
-                <span class="flex min-w-0 max-w-full items-center gap-2">
-                  <span
-                    class="size-3.5 shrink-0 text-n-slate-10"
-                    :class="
-                      aberto && aberto.id === c.id
-                        ? 'i-lucide-chevron-down'
-                        : 'i-lucide-chevron-right'
-                    "
-                  />
-                  <span class="truncate font-medium text-n-slate-12">{{
-                    c.nome
-                  }}</span>
-                  <span v-if="c.suspenso_em" :class="[CHIP, TOM.ruby]">
-                    {{ t('RAMON.PORTAL_CLIENTES.SUSPENDED') }}
-                  </span>
-                  <span
-                    v-else
-                    :class="[CHIP, c.convidado_em ? TOM.blue : TOM.slate]"
-                  >
-                    {{
-                      c.convidado_em
-                        ? t('RAMON.PORTAL_CLIENTES.INVITED')
-                        : t('RAMON.PORTAL_CLIENTES.NOT_INVITED')
-                    }}
-                  </span>
-                  <span v-if="c.termos_aceitos_em" :class="[CHIP, TOM.teal]">
-                    {{ t('RAMON.PORTAL_CLIENTES.TERMS_OK') }}
-                  </span>
-                </span>
-                <!-- cada trecho "rótulo valor" não quebra no meio -->
-                <span class="ps-5 text-xs text-n-slate-10">
-                  <span class="font-mono">{{ c.cpf }}</span>
-                  <template v-if="c.email"> · {{ c.email }}</template>
-                  ·
-                  <span class="whitespace-nowrap">{{
-                    t('RAMON.PORTAL_CLIENTES.ACCESS_DAYS', { n: c.dias_acesso })
-                  }}</span>
-                  ·
-                  <span class="whitespace-nowrap">
-                    {{ t('RAMON.PORTAL_CLIENTES.SYNCED') }}
-                    <span class="font-mono">{{
-                      dataCurta(c.sincronizado_em)
-                    }}</span>
-                  </span>
-                </span>
-              </button>
-              <!-- Último acesso em coluna própria -->
-              <span class="flex w-24 shrink-0 flex-col items-end">
-                <span class="text-[10px] text-n-slate-10">{{
-                  t('RAMON.PORTAL_CLIENTES.LAST_ACCESS')
+      <ul
+        v-else
+        class="m-0 flex list-none flex-col divide-y divide-n-weak !p-0"
+        :class="[CARTAO, isLoading && RECARREGANDO]"
+        :aria-busy="isLoading"
+      >
+        <li v-for="c in visiveis" :key="c.id" class="px-4 py-3 text-sm">
+          <div class="flex items-center gap-4">
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 flex-col items-start gap-1 text-start"
+              :aria-expanded="aberto?.id === c.id"
+              @click="abrir(c.id)"
+            >
+              <span class="flex min-w-0 max-w-full items-center gap-2">
+                <span
+                  class="size-3.5 shrink-0 text-n-slate-10"
+                  :class="
+                    aberto && aberto.id === c.id
+                      ? 'i-lucide-chevron-down'
+                      : 'i-lucide-chevron-right'
+                  "
+                />
+                <span class="truncate font-medium text-n-slate-12">{{
+                  c.nome
                 }}</span>
-                <span class="font-mono text-xs text-n-slate-12">{{
-                  dataCurta(c.ultimo_acesso_em)
+                <span v-if="c.suspenso_em" :class="[CHIP, TOM.ruby]">
+                  {{ t('RAMON.PORTAL_CLIENTES.SUSPENDED') }}
+                </span>
+                <span
+                  v-else
+                  :class="[CHIP, c.convidado_em ? TOM.blue : TOM.slate]"
+                >
+                  {{
+                    c.convidado_em
+                      ? t('RAMON.PORTAL_CLIENTES.INVITED')
+                      : t('RAMON.PORTAL_CLIENTES.NOT_INVITED')
+                  }}
+                </span>
+                <span v-if="c.termos_aceitos_em" :class="[CHIP, TOM.teal]">
+                  {{ t('RAMON.PORTAL_CLIENTES.TERMS_OK') }}
+                </span>
+              </span>
+              <!-- cada trecho "rótulo valor" não quebra no meio -->
+              <span class="ps-5 text-xs text-n-slate-10">
+                <span class="font-mono">{{ c.cpf }}</span>
+                <template v-if="c.email"> · {{ c.email }}</template>
+                ·
+                <span class="whitespace-nowrap">{{
+                  t('RAMON.PORTAL_CLIENTES.ACCESS_DAYS', { n: c.dias_acesso })
                 }}</span>
+                ·
+                <span class="whitespace-nowrap">
+                  {{ t('RAMON.PORTAL_CLIENTES.SYNCED') }}
+                  <span class="font-mono">{{
+                    dataCurta(c.sincronizado_em)
+                  }}</span>
+                </span>
               </span>
-              <span
-                class="w-16 shrink-0 whitespace-nowrap text-right text-xs text-n-slate-11"
-              >
-                <span class="font-mono">{{ c.envios_count }}</span>
-                {{ t('RAMON.PORTAL_CLIENTES.UPLOADS') }}
-              </span>
-              <!-- 1º convite à vista (todo agente); senha nova, reativar e suspender
+            </button>
+            <!-- Último acesso em coluna própria -->
+            <span class="flex w-24 shrink-0 flex-col items-end">
+              <span class="text-[10px] text-n-slate-10">{{
+                t('RAMON.PORTAL_CLIENTES.LAST_ACCESS')
+              }}</span>
+              <span class="font-mono text-xs text-n-slate-12">{{
+                dataCurta(c.ultimo_acesso_em)
+              }}</span>
+            </span>
+            <span
+              class="w-16 shrink-0 whitespace-nowrap text-right text-xs text-n-slate-11"
+            >
+              <span class="font-mono">{{ c.envios_count }}</span>
+              {{ t('RAMON.PORTAL_CLIENTES.UPLOADS') }}
+            </span>
+            <!-- 1º convite à vista (todo agente); senha nova, reativar e suspender
                    (gerir_acesso) e excluir (admin) no ⋯. Largura fixa: a coluna
                    "Último acesso" fica alinhada entre as linhas. -->
-              <div class="flex w-28 shrink-0 items-center justify-end gap-2">
-                <Button
-                  v-if="!c.convidado_em && !c.suspenso_em"
-                  data-testid="portal-convidar-linha"
-                  link
-                  xs
-                  :label="t('RAMON.PORTAL_CLIENTES.INVITE')"
-                  @click="reenviar(c)"
-                />
+            <div class="flex w-28 shrink-0 items-center justify-end gap-2">
+              <Button
+                v-if="!c.convidado_em && !c.suspenso_em"
+                data-testid="portal-convidar-linha"
+                link
+                xs
+                :label="t('RAMON.PORTAL_CLIENTES.INVITE')"
+                @click="reenviar(c)"
+              />
+              <div
+                v-if="temMenu(c)"
+                v-on-click-outside="() => fecharMenu(c.id)"
+                class="relative"
+                @keydown="navegarMenu"
+              >
+                <button
+                  :ref="el => (botoesMais[c.id] = el)"
+                  type="button"
+                  data-testid="portal-mais"
+                  aria-haspopup="menu"
+                  :aria-expanded="menuDe === c.id"
+                  :aria-label="
+                    t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
+                  "
+                  :title="
+                    t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
+                  "
+                  :class="ICONE_CABECALHO"
+                  @click="menuDe = menuDe === c.id ? null : c.id"
+                >
+                  <span class="i-lucide-ellipsis size-4" />
+                </button>
                 <div
-                  v-if="temMenu(c)"
-                  v-on-click-outside="() => fecharMenu(c.id)"
-                  class="relative"
-                  @keydown="navegarMenu"
+                  v-if="menuDe === c.id"
+                  role="menu"
+                  data-testid="portal-menu"
+                  :aria-label="
+                    t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
+                  "
+                  class="absolute right-0 top-full mt-1 w-56"
+                  :class="MENU_FLUTUANTE"
                 >
                   <button
-                    :ref="el => (botoesMais[c.id] = el)"
+                    v-if="gereAcessoAtivo(c)"
                     type="button"
-                    data-testid="portal-mais"
-                    aria-haspopup="menu"
-                    :aria-expanded="menuDe === c.id"
-                    :aria-label="
-                      t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
-                    "
-                    :title="
-                      t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
-                    "
-                    :class="ICONE_CABECALHO"
-                    @click="menuDe = menuDe === c.id ? null : c.id"
+                    role="menuitem"
+                    data-testid="portal-nova-senha"
+                    :class="ITEM_MENU"
+                    @click="escolherNoMenu(reenviar, c)"
                   >
-                    <span class="i-lucide-ellipsis size-4" />
+                    {{ t('RAMON.PORTAL_CLIENTES.REINVITE') }}
                   </button>
-                  <div
-                    v-if="menuDe === c.id"
-                    role="menu"
-                    data-testid="portal-menu"
-                    :aria-label="
-                      t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
-                    "
-                    class="absolute right-0 top-full mt-1 w-56"
-                    :class="MENU_FLUTUANTE"
+                  <button
+                    v-if="podeReativar(c)"
+                    type="button"
+                    role="menuitem"
+                    data-testid="portal-reativar"
+                    :class="ITEM_MENU"
+                    @click="escolherNoMenu(reativar, c)"
                   >
-                    <button
-                      v-if="gereAcessoAtivo(c)"
-                      type="button"
-                      role="menuitem"
-                      data-testid="portal-nova-senha"
-                      :class="ITEM_MENU"
-                      @click="escolherNoMenu(reenviar, c)"
-                    >
-                      {{ t('RAMON.PORTAL_CLIENTES.REINVITE') }}
-                    </button>
-                    <button
-                      v-if="podeReativar(c)"
-                      type="button"
-                      role="menuitem"
-                      data-testid="portal-reativar"
-                      :class="ITEM_MENU"
-                      @click="escolherNoMenu(reativar, c)"
-                    >
-                      {{ t('RAMON.PORTAL_CLIENTES.REACTIVATE') }}
-                    </button>
-                    <button
-                      v-if="gereAcessoAtivo(c)"
-                      type="button"
-                      role="menuitem"
-                      data-testid="portal-suspender"
-                      :class="ITEM_PERIGO"
-                      @click="escolherNoMenu(suspender, c)"
-                    >
-                      {{ t('RAMON.PORTAL_CLIENTES.SUSPEND') }}
-                    </button>
-                    <button
-                      v-if="permissoes.excluir"
-                      type="button"
-                      role="menuitem"
-                      data-testid="portal-excluir"
-                      :class="ITEM_PERIGO"
-                      @click="escolherNoMenu(excluir, c)"
-                    >
-                      {{ t('RAMON.PORTAL_CLIENTES.DELETE') }}
-                    </button>
-                  </div>
+                    {{ t('RAMON.PORTAL_CLIENTES.REACTIVATE') }}
+                  </button>
+                  <button
+                    v-if="gereAcessoAtivo(c)"
+                    type="button"
+                    role="menuitem"
+                    data-testid="portal-suspender"
+                    :class="ITEM_PERIGO"
+                    @click="escolherNoMenu(suspender, c)"
+                  >
+                    {{ t('RAMON.PORTAL_CLIENTES.SUSPEND') }}
+                  </button>
+                  <button
+                    v-if="permissoes.excluir"
+                    type="button"
+                    role="menuitem"
+                    data-testid="portal-excluir"
+                    :class="ITEM_PERIGO"
+                    @click="escolherNoMenu(excluir, c)"
+                  >
+                    {{ t('RAMON.PORTAL_CLIENTES.DELETE') }}
+                  </button>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div
-              v-if="erroDetalhe === c.id"
-              data-testid="portal-detalhe-erro"
-              class="mt-3 flex items-center gap-3 ps-5 text-xs"
-            >
-              <span class="text-n-ruby-11">{{
-                t('RAMON.PORTAL_CLIENTES.DETAIL_ERROR')
-              }}</span>
-              <Button
-                link
-                xs
-                :label="t('RAMON.LEAD_PANEL.RETRY')"
-                @click="carregarDetalhe(c.id)"
-              />
-            </div>
-            <PortalClienteDetalhe
-              v-if="aberto && aberto.id === c.id"
-              :key="aberto.id"
-              :cliente="aberto"
-              :templates="templates"
-              :pode-gerir-acesso="permissoes.gerir_acesso"
-              @atualizar="aberto = $event"
-              @recarregar="carregar"
+          <div
+            v-if="erroDetalhe === c.id"
+            data-testid="portal-detalhe-erro"
+            class="mt-3 flex items-center gap-3 ps-5 text-xs"
+          >
+            <span class="text-n-ruby-11">{{
+              t('RAMON.PORTAL_CLIENTES.DETAIL_ERROR')
+            }}</span>
+            <Button
+              link
+              xs
+              :label="t('RAMON.LEAD_PANEL.RETRY')"
+              @click="carregarDetalhe(c.id)"
             />
-          </li>
-        </ul>
-      </template>
-    </div>
+          </div>
+          <PortalClienteDetalhe
+            v-if="aberto && aberto.id === c.id"
+            :key="aberto.id"
+            :cliente="aberto"
+            :templates="templates"
+            :pode-gerir-acesso="permissoes.gerir_acesso"
+            @atualizar="aberto = $event"
+            @recarregar="carregar"
+          />
+        </li>
+      </ul>
+    </template>
 
     <ConfirmModal
       v-if="confirmacao"
@@ -840,5 +828,5 @@ onMounted(async () => {
       @confirm="confirmar"
       @cancel="confirmacao = null"
     />
-  </div>
+  </PaginaIntranet>
 </template>

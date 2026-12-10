@@ -24,6 +24,7 @@ import {
   TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
+import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 
 defineOptions({ name: 'CaptainUsoCusto' });
 
@@ -226,30 +227,25 @@ const pedirTroca = escolha => {
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full overflow-auto bg-n-surface-1">
-    <div class="w-full max-w-5xl px-6 py-6 mx-auto">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div class="min-w-0">
-          <h1 class="text-xl font-medium text-n-slate-12">
-            {{ t('IA_USO.TITULO') }}
-          </h1>
-          <p class="max-w-2xl mt-1 text-sm text-n-slate-10">
-            {{ t('IA_USO.SUBTITULO') }}
-          </p>
-        </div>
-        <nav class="flex border-b border-n-weak" data-testid="uso-periodos">
-          <button
-            v-for="valor in PERIODOS"
-            :key="valor"
-            type="button"
-            :class="[ABA, periodo === valor ? ABA_ATIVA : ABA_INATIVA]"
-            @click="trocarPeriodo(valor)"
-          >
-            {{ t(`IA_USO.PERIODO.${valor}`) }}
-          </button>
-        </nav>
-      </div>
-
+  <PaginaIntranet
+    :titulo="t('IA_USO.TITULO')"
+    :subtitulo="t('IA_USO.SUBTITULO')"
+  >
+    <!-- o período é filtro, não ação (7.1) -->
+    <template #filtros>
+      <nav class="flex border-b border-n-weak" data-testid="uso-periodos">
+        <button
+          v-for="valor in PERIODOS"
+          :key="valor"
+          type="button"
+          :class="[ABA, periodo === valor ? ABA_ATIVA : ABA_INATIVA]"
+          @click="trocarPeriodo(valor)"
+        >
+          {{ t(`IA_USO.PERIODO.${valor}`) }}
+        </button>
+      </nav>
+    </template>
+    <div>
       <div
         v-if="error"
         data-testid="uso-erro"
@@ -650,5 +646,5 @@ const pedirTroca = escolha => {
       @confirm="salvarModelo(aConfirmar)"
       @cancel="aConfirmar = null"
     />
-  </section>
+  </PaginaIntranet>
 </template>
