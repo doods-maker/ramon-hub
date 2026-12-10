@@ -6,7 +6,7 @@ import { DEFAULT_EXTERNAL_SHORTCUTS } from '../externalShortcutsDefaults';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CAMPO, CARTAO, ROTULO, TOM } from '../helpers/ui';
+import { CAMPO, CARTAO, ERRO_CAMPO, ROTULO, TOM } from '../helpers/ui';
 
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
@@ -41,7 +41,6 @@ const ICONES = [
   'i-lucide-phone',
   'i-lucide-message-circle',
 ];
-const CAMPO_ERRO = '!outline-n-ruby-9';
 
 const persist = () => updateUISettings({ external_shortcuts: shortcuts.value });
 
@@ -119,7 +118,7 @@ const confirmRemove = () => {
         <input
           v-model="s.url"
           data-testid="shortcut-url-input"
-          :class="[CAMPO, urlErro === i && CAMPO_ERRO]"
+          :class="[CAMPO, urlErro === i && ERRO_CAMPO]"
           class="min-w-0 flex-1"
           :placeholder="t('RAMON.SHORTCUTS.URL')"
           @blur="persistUrl(s, i)"
@@ -161,7 +160,7 @@ const confirmRemove = () => {
         <input
           v-model="draft.url"
           data-testid="shortcut-new-url"
-          :class="[CAMPO, urlErro === 'novo' && CAMPO_ERRO]"
+          :class="[CAMPO, urlErro === 'novo' && ERRO_CAMPO]"
           :placeholder="t('RAMON.SHORTCUTS.URL_PH')"
           @input="urlErro = null"
         />

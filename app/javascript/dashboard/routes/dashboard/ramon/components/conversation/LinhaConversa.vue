@@ -15,7 +15,7 @@ import {
   prazoDaConversa,
   quemAtendeNaLinha,
 } from '../../helpers/listaConversas';
-import { CHIP_ETAPA, FOCO_ANEL_DENTRO, SELO_NAO_LIDA } from '../../helpers/ui';
+import { CHIP_NEUTRO, FOCO_ANEL_DENTRO, SELO_NAO_LIDA } from '../../helpers/ui';
 import { ehEscritorio } from '../../helpers/escritorio';
 
 const props = defineProps({
@@ -221,12 +221,12 @@ const selecionada = computed({
       </div>
 
       <div data-testid="linha-3" class="flex h-5 min-w-0 items-center gap-1.5">
-        <span v-if="assunto" data-testid="chip-assunto" :class="CHIP_ETAPA">
+        <span v-if="assunto" data-testid="chip-assunto" :class="CHIP_NEUTRO">
           <span :class="assunto.icone" class="size-3" aria-hidden="true" />
           {{ assunto.rotulo }}
         </span>
         <template v-else-if="lead?.stage_name">
-          <span data-testid="chip-etapa" :class="CHIP_ETAPA">
+          <span data-testid="chip-etapa" :class="CHIP_NEUTRO">
             <span
               class="ramon-stage-dot size-1.5 shrink-0 rounded-full"
               :style="{ '--stage': lead.stage_color || DEFAULT_STAGE_COLOR }"

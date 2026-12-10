@@ -42,8 +42,9 @@ import {
   DIVISOR_MENU,
   ESQUELETO,
   FOCO_ANEL,
-  ITEM_POP,
-  MENU_FLUTUANTE,
+  ITEM_MENU,
+  LINK_AVISO,
+  MENU,
   NAV_ICONE,
   NAV_ICONE_ATIVO,
   NAV_ICONE_INATIVO,
@@ -339,9 +340,9 @@ const devolver = umaPorVez(async (conversationId, metaDe) => {
 
 const AVISO_NEUTRO = `mx-3 mt-3 ${AVISO} !px-2.5 bg-n-sunken text-n-slate-11`;
 const AVISO_ERRO = `mx-3 mt-3 ${AVISO} ${TOM.ruby}`;
-const LINK =
-  'inline p-0 align-baseline font-medium text-n-blue-11 hover:underline [font-size:inherit] leading-[inherit]';
-const MENU = `absolute top-8 min-w-[232px] ${MENU_FLUTUANTE}`;
+// Link de ação no meio do aviso: herda o tamanho e a linha do texto.
+const LINK_NO_TEXTO = `${LINK_AVISO} inline align-baseline [font-size:inherit] leading-[inherit]`;
+const MENU_ANCORADO = `absolute top-8 min-w-[232px] ${MENU}`;
 const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
 </script>
 
@@ -518,14 +519,14 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                     v-if="menu === 'mais'"
                     role="menu"
                     class="right-0"
-                    :class="MENU"
+                    :class="MENU_ANCORADO"
                   >
                     <button
                       type="button"
                       role="menuitem"
                       data-testid="lead-panel-encaminhar-comercial"
                       class="disabled:cursor-not-allowed disabled:opacity-50"
-                      :class="ITEM_POP"
+                      :class="ITEM_MENU"
                       :disabled="encaminhando"
                       @click="encaminhar"
                     >
@@ -576,7 +577,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
             <button
               type="button"
               data-testid="cliente-devolver"
-              :class="LINK"
+              :class="LINK_NO_TEXTO"
               @click="devolver"
             >
               {{ t('RAMON.CLIENTE_PANEL.DEVOLVER') }}
@@ -601,7 +602,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                 role="menu"
                 data-testid="cliente-menu-pessoas"
                 class="left-0"
-                :class="MENU"
+                :class="MENU_ANCORADO"
               >
                 <button
                   v-for="pessoa in pessoas"
@@ -609,7 +610,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                   type="button"
                   role="menuitem"
                   data-testid="cliente-pessoa"
-                  :class="ITEM_POP"
+                  :class="ITEM_MENU"
                   @click="atribuirPessoa(pessoa.id)"
                 >
                   <AvatarIniciais :nome="pessoa.name" :tamanho="20" />
@@ -628,7 +629,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                     type="button"
                     role="menuitem"
                     data-testid="cliente-controladoria"
-                    :class="ITEM_POP"
+                    :class="ITEM_MENU"
                     @click="atribuirTime(controladoria.id)"
                   >
                     <span
@@ -689,7 +690,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
                 <button
                   type="button"
                   data-testid="cliente-atribuir-sugestao"
-                  :class="LINK"
+                  :class="LINK_NO_TEXTO"
                   @click.stop="atribuirPessoa(sugestao.user_id)"
                 >
                   {{ t('RAMON.CLIENTE_PANEL.ATRIBUIR_SUGESTAO') }}
@@ -778,7 +779,7 @@ const SEGUNDA_LINHA = `block w-full ${TEXTO_META} text-n-slate-10`;
               :key="c.id"
               type="button"
               data-testid="cliente-resultado"
-              :class="ITEM_POP"
+              :class="ITEM_MENU"
               @click="escolher(c)"
             >
               <span class="min-w-0 truncate">

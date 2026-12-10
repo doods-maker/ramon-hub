@@ -17,8 +17,10 @@ import {
   CHIP,
   ESQUELETO,
   ROTULO,
+  SEGMENTADO,
   SELECT,
   TOM,
+  segmento,
 } from '../helpers/ui';
 import {
   GRUPOS,
@@ -153,11 +155,6 @@ const paginas = computed(() =>
   Math.max(1, Math.ceil(total.value / porPagina.value))
 );
 
-const segmento = ativo => [
-  CHIP,
-  ativo ? TOM.blue : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-];
-
 onMounted(carregar);
 </script>
 
@@ -194,13 +191,17 @@ onMounted(carregar);
 
     <div class="flex flex-wrap items-end gap-3">
       <div
-        class="flex flex-wrap items-center gap-0.5 rounded-lg border border-n-weak p-0.5"
+        role="group"
+        :aria-label="t('RAMON.CONFERENCIA.GRUPO_ROTULO')"
+        data-testid="conferencia-grupos"
+        :class="SEGMENTADO"
       >
         <button
           v-for="g in [...GRUPOS, '']"
           :key="g"
           type="button"
           :data-testid="`conferencia-grupo-${g || 'todos'}`"
+          :aria-pressed="filtros.grupo === g ? 'true' : 'false'"
           :class="segmento(filtros.grupo === g)"
           @click="filtros.grupo = g"
         >

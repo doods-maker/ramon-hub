@@ -188,3 +188,41 @@ describe('Agenda.vue — ações no clique (HJ-10)', () => {
     expect(wrapper.find('[data-testid="agenda-task"]').exists()).toBe(false);
   });
 });
+
+describe('Agenda.vue — filtros dizem qual está ligado (HJ-18, 7.4)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    tasksRef.value = [];
+  });
+
+  const ligado = (wrapper, id) =>
+    wrapper.find(`[data-testid="${id}"]`).attributes('aria-pressed');
+
+  it('visão e tipo são seletores segmentados com nome de grupo; o ligado tem aria-pressed', async () => {
+    const wrapper = await mountAgenda();
+    const visao = wrapper.find('[data-testid="agenda-view-switch"]');
+    expect(visao.attributes('role')).toBe('group');
+    expect(visao.attributes('aria-label')).toBe('RAMON.AGENDA.GRUPO_VISAO');
+    expect(ligado(wrapper, 'agenda-view-day')).toBe('true');
+    expect(ligado(wrapper, 'agenda-view-week')).toBe('false');
+
+    const tipo = wrapper.find('[data-testid="agenda-tipo"]');
+    expect(tipo.attributes('role')).toBe('group');
+    expect(tipo.text()).toContain('RAMON.AGENDA.GRUPO_TIPO');
+    expect(ligado(wrapper, 'agenda-filter-all')).toBe('true');
+    await wrapper
+      .find('[data-testid="agenda-filter-meeting"]')
+      .trigger('click');
+    expect(ligado(wrapper, 'agenda-filter-meeting')).toBe('true');
+    expect(ligado(wrapper, 'agenda-filter-all')).toBe('false');
+  });
+
+  it('pessoas: grupo com rótulo visível e cada chip diz se está ligado', async () => {
+    const wrapper = await mountAgenda();
+    const pessoas = wrapper.find('[data-testid="agenda-pessoas"]');
+    expect(pessoas.attributes('role')).toBe('group');
+    expect(pessoas.text()).toContain('RAMON.AGENDA.PESSOAS');
+    expect(ligado(wrapper, 'agenda-pessoas-todas')).toBe('true');
+    expect(ligado(wrapper, 'agenda-pessoas-minhas')).toBe('false');
+  });
+});

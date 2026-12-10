@@ -30,9 +30,11 @@ import {
   CARTAO,
   CHIP,
   FOCO_ANEL,
-  ITEM_POP,
+  ITEM_MENU,
+  SEGMENTADO,
   TITULO,
   TOM,
+  segmento,
 } from '../helpers/ui';
 
 defineOptions({ name: 'RamonProtocolos' });
@@ -232,11 +234,6 @@ const corPrazo = p =>
     : 'text-n-slate-11';
 const dia = d => (d ? d.split('-').reverse().join('/') : '—');
 const quando = iso => (iso ? new Date(iso).toLocaleString('pt-BR') : '—');
-
-const segmento = ativo => [
-  CHIP,
-  ativo ? TOM.blue : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-];
 </script>
 
 <template>
@@ -269,7 +266,7 @@ const segmento = ativo => [
         type="button"
         role="menuitem"
         data-testid="protocolos-apontar"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="apontando = true"
       >
         <span class="i-lucide-folder-search size-4 shrink-0 text-n-slate-11" />
@@ -470,13 +467,18 @@ const segmento = ativo => [
     <!-- Lista -->
     <template v-else>
       <div
-        class="flex flex-wrap items-center gap-0.5 self-start rounded-lg border border-n-weak p-0.5"
+        role="group"
+        :aria-label="t('RAMON.PETICOES.FILTRO.GRUPO')"
+        data-testid="protocolos-filtro"
+        class="self-start"
+        :class="SEGMENTADO"
       >
         <button
           v-for="s in STATUS"
           :key="s"
           type="button"
           :data-testid="`protocolos-filtro-${s}`"
+          :aria-pressed="status === s ? 'true' : 'false'"
           :class="segmento(status === s)"
           @click="status = s"
         >

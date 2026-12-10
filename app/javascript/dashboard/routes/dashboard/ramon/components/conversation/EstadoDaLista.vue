@@ -4,6 +4,10 @@
 import { I18nT } from 'vue-i18n';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
+import {
+  ESQUELETO,
+  LINK_AVISO,
+} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 defineProps({
   estado: {
@@ -28,12 +32,9 @@ const ESQUELETOS = [
   ['w-[116px]', 'w-[82%]', 'w-20'],
   ['w-[100px]', 'w-[88%]', 'w-[72px]'],
 ];
-const BARRA =
-  'block h-2.5 shrink-0 rounded bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';
-// p-0: o _base.scss dá px-2.5 py-1 a todo <button>; com ele o aviso quebrava em 3 linhas a 296 px (mockup: 2).
-// Sublinha só no hover, como o mockup (exceção registrada em docs/regras-de-design.md).
-const LINK =
-  'p-0 whitespace-nowrap text-xs font-medium leading-4 text-n-blue-11 hover:underline';
+const BARRA = `${ESQUELETO} h-2.5 shrink-0`;
+// Sem o p-0 do LINK_AVISO o aviso quebrava em 3 linhas a 296 px (mockup: 2).
+const LINK = `${LINK_AVISO} whitespace-nowrap text-xs leading-4`;
 </script>
 
 <template>
@@ -67,9 +68,7 @@ const LINK =
       :key="i"
       class="grid h-[88px] grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3 border-b border-n-weak px-3"
     >
-      <span
-        class="size-10 rounded-full bg-n-sunken animate-ramon-pulso motion-reduce:animate-none"
-      />
+      <span class="size-10 rounded-full" :class="ESQUELETO" />
       <span class="flex min-w-0 flex-col gap-2.5">
         <span class="flex items-center justify-between gap-2">
           <span :class="[BARRA, barras[0]]" />

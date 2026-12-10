@@ -17,7 +17,9 @@ import {
   AVISO,
   CARTAO,
   CHIP,
-  ITEM_POP,
+  ITEM_MENU,
+  ITEM_MENU_ALTO,
+  TEXTO_META,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import {
@@ -264,9 +266,6 @@ const assistenteDoTeste = computed(() => {
   const linha = lista.find(x => `${tipo}:${x.id}` === alvoId.value);
   return linha?.assistente_id ?? null;
 });
-const dicaTestar = computed(() =>
-  t(`${K}.TESTAR.${assistenteDoTeste.value ? 'DICA' : 'SEM_IA'}`)
-);
 let indoTestar = false;
 const testar = () => {
   // só o que mudou: o resto volta do servidor
@@ -382,24 +381,49 @@ const { perguntandoSaida, responderSaida } = useConfirmarSaida(
         type="button"
         role="menuitem"
         data-testid="historico"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="abrirHistorico"
       >
         <span class="i-lucide-history size-4 shrink-0 text-n-slate-11" />
         {{ t(`${K}.HISTORICO`) }}
       </button>
+      <!-- Sem IA: segue focável (aria-disabled) e o motivo fica escrito no item; dica no
+           :title nunca chega ao teclado. -->
       <button
+        v-if="assistenteDoTeste"
         type="button"
         role="menuitem"
         data-testid="testar-perfil"
-        class="disabled:cursor-not-allowed disabled:opacity-50"
-        :class="ITEM_POP"
-        :disabled="!assistenteDoTeste"
-        :title="dicaTestar"
+        :class="ITEM_MENU"
+        :title="t(`${K}.TESTAR.DICA`)"
         @click="testar"
       >
         <span class="i-lucide-flask-conical size-4 shrink-0 text-n-slate-11" />
         {{ t(`${K}.TESTAR.BOTAO`) }}
+      </button>
+      <button
+        v-else
+        type="button"
+        role="menuitem"
+        data-testid="testar-perfil"
+        aria-disabled="true"
+        aria-describedby="testar-perfil-motivo"
+        :class="ITEM_MENU_ALTO"
+        @click.stop
+      >
+        <span
+          class="i-lucide-flask-conical mt-0.5 size-4 shrink-0 text-n-slate-10"
+        />
+        <span class="flex min-w-0 flex-col">
+          {{ t(`${K}.TESTAR.BOTAO`) }}
+          <span
+            id="testar-perfil-motivo"
+            data-testid="testar-perfil-motivo"
+            :class="TEXTO_META"
+          >
+            {{ t(`${K}.TESTAR.SEM_IA`) }}
+          </span>
+        </span>
       </button>
     </template>
 

@@ -2,7 +2,7 @@
 // Moldura única das páginas da Intranet (7.1, Padrões Astryx "Página e título"): margens,
 // largura máxima e o cabeçalho com um título só, sempre TEXTO_DESTAQUE (24).
 // Slots: #acoes = a ação principal, à direita (uma só); #menu = as secundárias no "⋯" (itens
-// role="menuitem" com ITEM_POP/ITEM_PERIGO); #filtros = período, busca, visão (não são ação),
+// role="menuitem" com ITEM_MENU/ITEM_PERIGO); #filtros = período, busca, visão (não são ação),
 // à esquerda das ações; #subtitulo vence a prop. As abas do item entram sozinhas quando a rota
 // as leva para a página (abasNoCabecalho): abaixo do título, ou na linha dele no "quadro".
 // largura="quadro" (Funil, Como a IA atende, BI, iframe): cabeçalho de uma linha (52), miolo
@@ -16,7 +16,7 @@ import AbasIntranet from './AbasIntranet.vue';
 import { abasNoCabecalho } from '../helpers/navIntranet';
 import { navegarMenu } from '../helpers/navegarMenu';
 import {
-  MENU_FLUTUANTE,
+  MENU,
   TEXTO_DESTAQUE,
   TEXTO_UI,
   TITULO,
@@ -164,7 +164,7 @@ const aoTeclar = async evento => {
                 ref="caixaMenu"
                 role="menu"
                 class="absolute end-0 top-full mt-1 flex min-w-48 flex-col"
-                :class="MENU_FLUTUANTE"
+                :class="MENU"
                 @click="menuAberto = false"
               >
                 <slot name="menu" />

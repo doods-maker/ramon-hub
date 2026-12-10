@@ -10,8 +10,8 @@ import {
   ATALHO,
   DIVISOR_MENU,
   FOCO_ANEL,
-  ITEM_POP,
-  MENU_FLUTUANTE,
+  ITEM_MENU,
+  MENU,
   SOMBRA_XS,
   TITULO_MENU,
 } from '../../helpers/ui';
@@ -46,8 +46,6 @@ const LARGURA = 224; // w-56
 // <button> nativo: sem o FOCO_ANEL cai no outline do navegador (e a barra
 // também aparece no foco por teclado).
 const BASE_BOTAO = `relative size-7 grid place-items-center rounded-md p-0 ${FOCO_ANEL}`;
-// Desabilitado continua focável (a dica é lida), mas sem o hover que sugere clique.
-const ITEM_DESABILITADO = 'opacity-40 cursor-not-allowed hover:!bg-transparent';
 const BOTAO_VIVO = 'text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12';
 const BOTAO_OFF = `text-n-slate-10 opacity-40 cursor-not-allowed`;
 const BOTAO_ABERTO = 'bg-n-selected text-n-slate-12';
@@ -291,7 +289,7 @@ const sinoFechou = () => {
         v-on-click-outside="[() => fechar(), { ignore: [barraRef] }]"
         data-testid="card-menu"
         class="fixed w-56"
-        :class="MENU_FLUTUANTE"
+        :class="MENU"
         :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
         @keydown="onMenuKeydown"
         @pointerdown="viaTeclado = false"
@@ -325,7 +323,7 @@ const sinoFechou = () => {
                   agente.id === lead[`${secao.campo}_id`] ? 'true' : 'false'
                 "
                 :class="[
-                  ITEM_POP,
+                  ITEM_MENU,
                   agente.id === lead[`${secao.campo}_id`] && 'font-semibold',
                 ]"
                 @click="escolher(secao.campo, agente)"
@@ -347,7 +345,7 @@ const sinoFechou = () => {
             type="button"
             role="menuitem"
             data-testid="sla-respond-now"
-            :class="ITEM_POP"
+            :class="ITEM_MENU"
             @click="responder"
           >
             <span class="i-lucide-reply size-4 text-n-slate-10" />
@@ -357,7 +355,7 @@ const sinoFechou = () => {
             type="button"
             role="menuitem"
             data-testid="card-more-follow-up"
-            :class="ITEM_POP"
+            :class="ITEM_MENU"
             @click="agendar"
           >
             <span class="i-lucide-bell-plus size-4 text-n-slate-10" />
@@ -367,7 +365,7 @@ const sinoFechou = () => {
             type="button"
             role="menuitem"
             data-testid="open-dossie"
-            :class="ITEM_POP"
+            :class="ITEM_MENU"
             @click="dossie"
           >
             <span class="i-lucide-file-text size-4 text-n-slate-10" />
@@ -381,7 +379,7 @@ const sinoFechou = () => {
             :title="
               temTelefone ? null : t('RAMON.KANBAN.CARD_ACOES.SEM_TELEFONE')
             "
-            :class="[ITEM_POP, !temTelefone && ITEM_DESABILITADO]"
+            :class="ITEM_MENU"
             @click="copiar"
           >
             <span class="i-lucide-copy size-4 text-n-slate-10" />

@@ -28,6 +28,7 @@ import {
   CHECKBOX_NO_HOVER,
   FOLGA_BARRA,
   FOLGA_BARRA_NO_HOVER,
+  SELECIONADO,
   SOMBRA_XS,
   FILETE_RISCO,
   FOCO_ANEL,
@@ -161,10 +162,12 @@ const agendar = async ({ dueAt, title }) => {
 const risco = computed(() =>
   riscoDoCartao(props.lead, stages.value, agora.value)
 );
-// Um só entre anel (foco do j/k), filete e sombra: duas shadow-[…] não somam.
+// Um só entre anel (foco do j/k), filete e sombra: duas shadow-[…] não somam. A seleção
+// do lote (FU-13) é outline + fundo, então soma com qualquer um deles.
 const rootClass = computed(() => {
-  if (props.focused) return ANEL;
-  return risco.value ? FILETE_RISCO[risco.value] : SOMBRA_XS;
+  const fundo = props.selected ? SELECIONADO : 'bg-n-solid-1';
+  if (props.focused) return [fundo, ANEL];
+  return [fundo, risco.value ? FILETE_RISCO[risco.value] : SOMBRA_XS];
 });
 
 const TESTID_SINAL = {
@@ -211,7 +214,7 @@ const mostraCheckbox = computed(
     data-testid="lead-card"
     :data-lead-id="lead.id"
     tabindex="0"
-    class="group relative cursor-pointer rounded-xl border border-n-weak bg-n-solid-1 p-3 transition-colors hover:border-n-strong"
+    class="group relative cursor-pointer rounded-xl border border-n-weak p-3 transition-colors hover:border-n-strong"
     :class="[rootClass, FOCO_ANEL, menuAberto && '!border-n-strong']"
     @click="emit('openLead', lead)"
     @keydown.enter.self="emit('openLead', lead)"

@@ -505,7 +505,7 @@ const escolher = fn => {
       >
         <i class="i-lucide-ellipsis size-3.5" />
       </button>
-      <div v-if="aberto" class="absolute right-0 top-7 z-10 w-44" :class="MENU">
+      <div v-if="aberto" class="absolute right-0 top-7 w-44" :class="MENU">
         <button
           type="button"
           :class="ITEM_MENU"

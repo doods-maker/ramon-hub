@@ -9,7 +9,6 @@ export const STATUS_TOM = {
   limite: TOM.amber,
   cap: TOM.slate,
 };
-export const LINK = 'text-xs text-n-blue-11 hover:underline';
 
 export const fmtHora = value =>
   new Date(value).toLocaleString('pt-BR', {

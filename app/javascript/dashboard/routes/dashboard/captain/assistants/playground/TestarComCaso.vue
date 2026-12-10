@@ -7,7 +7,7 @@ import { useDebounceFn } from '@vueuse/core';
 import LeadsAPI from 'dashboard/api/leads';
 import {
   CAMPO,
-  LINHA,
+  ITEM_MENU,
   MENU,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
@@ -56,12 +56,12 @@ const escolher = lead => {
       :title="t('INTEL.TESTAR.CASO_AJUDA')"
       @input="buscar"
     />
-    <ul v-if="buscou" class="absolute z-10 w-full mt-1 list-none" :class="MENU">
+    <ul v-if="buscou" class="absolute w-full mt-1 list-none" :class="MENU">
       <li v-for="lead in leads" :key="lead.id">
         <button
           type="button"
           data-testid="testar-caso-opcao"
-          :class="LINHA"
+          :class="ITEM_MENU"
           @click="escolher(lead)"
         >
           {{ lead.name }}

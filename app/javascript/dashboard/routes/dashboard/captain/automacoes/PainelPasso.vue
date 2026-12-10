@@ -10,7 +10,7 @@ import {
   CAMPO,
   ERRO_CAMPO,
   RAIO_BOLHA,
-  ROTULO_CAMPO,
+  ROTULO,
   SELECT,
   TEXTO_META,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -219,7 +219,7 @@ const escolheMotivo = valor => {
         <span>{{ t(`${K}.PAINEL.AVISO_RASCUNHO`) }}</span>
       </div>
 
-      <label v-if="!gatilho" :class="ROTULO_CAMPO">
+      <label v-if="!gatilho" :class="ROTULO">
         {{ t(`${K}.PAINEL.ROTULO`) }}
         <input
           :class="CAMPO"
@@ -290,7 +290,7 @@ const escolheMotivo = valor => {
       </template>
 
       <template v-else-if="tipo === 'rascunho_texto'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.ONDE_RASCUNHO`) }}
           <select
             data-testid="rascunho-onde"
@@ -304,7 +304,7 @@ const escolheMotivo = valor => {
             </option>
           </select>
         </label>
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.TITULO_RASCUNHO`) }}
           <input
             data-testid="rascunho-titulo"
@@ -331,7 +331,7 @@ const escolheMotivo = valor => {
           data-testid="previa-rascunho"
           class="flex flex-col gap-1.5"
         >
-          <span :class="ROTULO_CAMPO">{{ t(`${K}.PAINEL.COMO_CHEGA`) }}</span>
+          <span :class="ROTULO">{{ t(`${K}.PAINEL.COMO_CHEGA`) }}</span>
           <div
             :title="t(`${K}.PAINEL.PREVIA_DICA`)"
             class="rounded-xl border border-n-weak bg-n-canvas px-3 pt-3"
@@ -371,7 +371,7 @@ const escolheMotivo = valor => {
       </template>
 
       <template v-else-if="tipo === 'registrar_atividade'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.TIPO_ATIVIDADE`) }}
           <select
             data-testid="atividade-tipo"
@@ -406,7 +406,7 @@ const escolheMotivo = valor => {
       </template>
 
       <template v-else-if="tipo === 'mover_etapa'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.ETAPA`) }}
           <select
             :class="[SELECT, invalido('etapa_id') ? ERRO_CAMPO : '']"
@@ -432,7 +432,7 @@ const escolheMotivo = valor => {
           />
         </label>
         <template v-if="etapaPerda">
-          <label :class="ROTULO_CAMPO">
+          <label :class="ROTULO">
             {{ t(`${K}.PAINEL.MOTIVO_PERDA`) }}
             <select
               data-testid="motivo-perda"
@@ -495,7 +495,7 @@ const escolheMotivo = valor => {
           {{ t(`${K}.PAINEL.TAREFA_DA_REUNIAO`) }}
         </label>
         <div class="grid grid-cols-2 gap-2">
-          <label :class="ROTULO_CAMPO">
+          <label :class="ROTULO">
             {{ t(`${K}.PAINEL.TIPO_TAREFA`) }}
             <select
               :class="SELECT"
@@ -507,7 +507,7 @@ const escolheMotivo = valor => {
               </option>
             </select>
           </label>
-          <label v-if="config.prazo !== 'reuniao'" :class="ROTULO_CAMPO">
+          <label v-if="config.prazo !== 'reuniao'" :class="ROTULO">
             {{ t(`${K}.PAINEL.PRAZO`) }}
             <input
               :class="CAMPO"
@@ -518,7 +518,7 @@ const escolheMotivo = valor => {
             />
           </label>
         </div>
-        <label v-if="config.prazo !== 'reuniao'" :class="ROTULO_CAMPO">
+        <label v-if="config.prazo !== 'reuniao'" :class="ROTULO">
           {{ t(`${K}.PAINEL.RESPONSAVEL`) }}
           <select
             :class="SELECT"
@@ -547,7 +547,7 @@ const escolheMotivo = valor => {
           :id="idAjuda('texto')"
           campo="texto"
         />
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.QUEM_RECEBE`) }}
           <select
             data-testid="sino-para"
@@ -560,7 +560,7 @@ const escolheMotivo = valor => {
             </option>
           </select>
         </label>
-        <div v-if="!config.para" :class="ROTULO_CAMPO">
+        <div v-if="!config.para" :class="ROTULO">
           <ListaMarcar
             :opcoes="opcoesPessoas"
             :model-value="config.user_ids || []"
@@ -573,7 +573,7 @@ const escolheMotivo = valor => {
       </template>
 
       <template v-else-if="tipo === 'avisar_push'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.TITULO_PUSH`) }}
           <input
             :class="CAMPO"
@@ -607,7 +607,7 @@ const escolheMotivo = valor => {
       </template>
 
       <template v-else-if="tipo === 'webhook'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.WEBHOOK_URL`) }}
           <input
             data-testid="webhook-url"
@@ -623,7 +623,7 @@ const escolheMotivo = valor => {
       </template>
 
       <template v-else-if="tipo === 'trocar_responsavel'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.PAPEL`) }}
           <select
             data-testid="papel"
@@ -655,7 +655,7 @@ const escolheMotivo = valor => {
           />
           {{ t(`${K}.PAINEL.SO_SE_VAZIO`) }}
         </label>
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.PESSOA`) }}
           <select
             :class="SELECT"
@@ -671,7 +671,7 @@ const escolheMotivo = valor => {
       </template>
 
       <template v-else-if="tipo === 'preencher_campo'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.CHAVE_CAMPO`) }}
           <input
             data-testid="campo-chave"
@@ -709,7 +709,7 @@ const escolheMotivo = valor => {
           </label>
         </div>
         <div v-if="pedeTempo" class="grid grid-cols-2 gap-2">
-          <label :class="ROTULO_CAMPO">
+          <label :class="ROTULO">
             {{ t(`${K}.PAINEL.QUANTIDADE`) }}
             <input
               :class="CAMPO"
@@ -719,7 +719,7 @@ const escolheMotivo = valor => {
               @change="muda('quantidade', Number($event.target.value))"
             />
           </label>
-          <label :class="ROTULO_CAMPO">
+          <label :class="ROTULO">
             {{ t(`${K}.PAINEL.UNIDADE`) }}
             <select
               :class="SELECT"
@@ -752,7 +752,7 @@ const escolheMotivo = valor => {
       </template>
 
       <template v-else-if="tipo === 'rotina'">
-        <label :class="ROTULO_CAMPO">
+        <label :class="ROTULO">
           {{ t(`${K}.PAINEL.ROTINA`) }}
           <select
             data-testid="rotina"

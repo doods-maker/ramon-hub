@@ -15,9 +15,6 @@ import Janela from '../components/Janela.vue';
 import LeadNextAction from '../components/lead/LeadNextAction.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
   CAMPO,
   CARTAO,
   CHIP,
@@ -27,9 +24,11 @@ import {
   LINK,
   RODAPE_JANELA,
   ROTULO,
+  SEGMENTADO,
   TEXTO_META,
   TITULO,
   TOM,
+  segmento,
 } from '../helpers/ui';
 
 const { t } = useI18n();
@@ -495,53 +494,70 @@ watch(
       <ConexaoGoogle compacto />
     </template>
 
-    <!-- Barra de controles: visão + filtro de tipo à esquerda, mês à direita -->
-    <div
-      class="flex flex-wrap items-end justify-between gap-3 border-b border-n-weak"
-    >
+    <!-- Barra de controles: visão, tipo e pessoas à esquerda, mês à direita. Visão e tipo são
+         seletores segmentados (7.4); as pessoas, multisseleção. Todos dizem qual está ligado. -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-4">
-        <div class="flex" data-testid="agenda-view-switch">
+        <div
+          role="group"
+          :aria-label="t('RAMON.AGENDA.GRUPO_VISAO')"
+          data-testid="agenda-view-switch"
+          :class="SEGMENTADO"
+        >
           <button
             v-for="v in VIEWS"
             :key="v"
             type="button"
             :data-testid="`agenda-view-${v}`"
-            :class="[ABA, view === v ? ABA_ATIVA : ABA_INATIVA]"
-            class="border-solid"
+            :aria-pressed="view === v ? 'true' : 'false'"
+            :class="segmento(view === v)"
             @click="view = v"
           >
             {{ t(`RAMON.AGENDA.VIEW_${v.toUpperCase()}`) }}
           </button>
         </div>
-        <div class="flex items-center gap-1 pb-1.5">
-          <button
-            v-for="k in KIND_FILTERS"
-            :key="k"
-            type="button"
-            :data-testid="`agenda-filter-${k}`"
-            :class="[
-              CHIP,
-              kindFilter === k
-                ? TOM.blue
-                : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
-            ]"
-            @click="kindFilter = k"
-          >
-            {{ t(`RAMON.AGENDA.FILTER_${k.toUpperCase()}`) }}
-          </button>
+        <div
+          role="group"
+          aria-labelledby="agenda-rotulo-tipo"
+          data-testid="agenda-tipo"
+          class="flex items-center gap-2"
+        >
+          <span id="agenda-rotulo-tipo" :class="ROTULO">
+            {{ t('RAMON.AGENDA.GRUPO_TIPO') }}
+          </span>
+          <div :class="SEGMENTADO">
+            <button
+              v-for="k in KIND_FILTERS"
+              :key="k"
+              type="button"
+              :data-testid="`agenda-filter-${k}`"
+              :aria-pressed="kindFilter === k ? 'true' : 'false'"
+              :class="segmento(kindFilter === k)"
+              @click="kindFilter = k"
+            >
+              {{ t(`RAMON.AGENDA.FILTER_${k.toUpperCase()}`) }}
+            </button>
+          </div>
         </div>
         <div
-          class="flex flex-wrap items-center gap-1 pb-1.5"
+          role="group"
+          aria-labelledby="agenda-rotulo-pessoas"
+          class="flex flex-wrap items-center gap-1"
           data-testid="agenda-pessoas"
         >
+          <span id="agenda-rotulo-pessoas" class="me-1" :class="ROTULO">
+            {{ t('RAMON.AGENDA.PESSOAS') }}
+          </span>
           <button
             type="button"
             data-testid="agenda-pessoas-minhas"
+            :aria-pressed="apenasMinhas ? 'true' : 'false'"
             :class="[
               CHIP,
+              FOCO_ANEL,
               apenasMinhas
                 ? TOM.blue
-                : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
+                : 'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12',
             ]"
             @click="soMinhas"
           >
@@ -550,11 +566,13 @@ watch(
           <button
             type="button"
             data-testid="agenda-pessoas-todas"
+            :aria-pressed="!pessoas.length ? 'true' : 'false'"
             :class="[
               CHIP,
+              FOCO_ANEL,
               !pessoas.length
                 ? TOM.blue
-                : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
+                : 'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12',
             ]"
             @click="pessoas = []"
           >
@@ -565,12 +583,13 @@ watch(
             :key="m.id"
             type="button"
             data-testid="agenda-pessoa"
-            :title="t('RAMON.AGENDA.PESSOAS')"
+            :aria-pressed="pessoas.includes(m.id) ? 'true' : 'false'"
             :class="[
               CHIP,
+              FOCO_ANEL,
               pessoas.includes(m.id)
                 ? tomDe(m.id)
-                : 'text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12',
+                : 'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12',
             ]"
             @click="togglePessoa(m.id)"
           >
@@ -578,7 +597,7 @@ watch(
           </button>
         </div>
       </div>
-      <label :class="ROTULO" class="!flex-row items-center pb-1.5">
+      <label :class="ROTULO" class="!flex-row items-center">
         {{ t('RAMON.AGENDA.PICK_MONTH') }}
         <input
           type="month"

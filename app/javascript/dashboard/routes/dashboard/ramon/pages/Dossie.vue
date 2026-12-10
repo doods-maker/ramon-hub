@@ -16,7 +16,7 @@ import {
   CHIP,
   ESQUELETO,
   FILETE,
-  ITEM_POP,
+  ITEM_MENU,
   LINHA,
   SECAO,
   TITULO,
@@ -220,7 +220,7 @@ const { abrirLead } = useAbrirNoFunil();
         type="button"
         role="menuitem"
         data-testid="dossie-copy"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="copyDossie"
       >
         <span class="i-lucide-clipboard-copy size-4 shrink-0 text-n-slate-11" />

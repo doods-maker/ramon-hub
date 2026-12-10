@@ -78,8 +78,8 @@ describe('BuscaDaLista', () => {
   it('foco dentro do campo acende o anel do kit; placeholder em slate-11', () => {
     expect(w.find('[data-testid="lista-busca-campo"]').classes()).toEqual(
       expect.arrayContaining([
-        'focus-within:ring-n-brand',
-        'dark:focus-within:ring-n-blue-11',
+        // azul 9 no claro e azul 11 no escuro, pelo token --ramon-foco
+        'focus-within:ring-[rgb(var(--ramon-foco))]',
       ])
     );
     expect(w.find('[data-testid="lista-busca"]').classes()).toContain(

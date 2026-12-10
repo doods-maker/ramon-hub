@@ -13,21 +13,24 @@ import {
   ABA_PAGINA_ALINHADA,
   ABA_PAGINA_ATIVA,
   ABA_PAGINA_INATIVA,
+  FILA_ABAS,
   CARTAO,
   CHIP,
   ESQUELETO,
   FOCO_ANEL,
+  LINK,
   RECARREGANDO,
   SELECT,
   TABELA,
   TABELA_NUMERO,
   TABELA_TD,
   TABELA_TH,
+  TEXTO_META,
   TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { ferramentaInfo } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
-import { LINK, STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
+import { STATUS_TOM, fmtHora, rotuloCaso } from './execucoes';
 import { useAbrirNoFunil } from 'dashboard/routes/dashboard/ramon/composables/useAbrirNoFunil';
 import { useListaFiltrada } from 'dashboard/routes/dashboard/ramon/composables/useListaFiltrada';
 import ExecucoesAgente from './ExecucoesAgente.vue';
@@ -129,7 +132,7 @@ const COLUNAS = 7;
 <template>
   <PaginaIntranet :titulo="t('CAPTAIN_RAMON.EXECUCOES.TITLE')">
     <div>
-      <nav class="flex h-9 gap-5 border-b border-n-weak">
+      <nav :class="FILA_ABAS">
         <button
           v-for="item in ABAS"
           :key="item"
@@ -272,7 +275,7 @@ const COLUNAS = 7;
             type="button"
             data-testid="execucoes-limpar"
             class="mt-3"
-            :class="LINK"
+            :class="[LINK, TEXTO_META]"
             @click="limparFiltros"
           >
             {{ t('INTEL.EXECUCOES.LIMPAR') }}
@@ -349,7 +352,7 @@ const COLUNAS = 7;
                         v-if="run.lead_id"
                         type="button"
                         data-testid="execucoes-caso"
-                        :class="LINK"
+                        :class="[LINK, TEXTO_META]"
                         @click="abrirLead(run.lead_id)"
                       >
                         {{ rotuloCaso(t, run) }}
@@ -358,7 +361,7 @@ const COLUNAS = 7;
                         v-if="run.conversa_display_id"
                         type="button"
                         data-testid="execucoes-conversa"
-                        :class="LINK"
+                        :class="[LINK, TEXTO_META]"
                         @click="abrirNaCaixa(run.conversa_display_id)"
                       >
                         {{
@@ -451,7 +454,7 @@ const COLUNAS = 7;
           type="button"
           data-testid="execucoes-mais"
           class="mt-3"
-          :class="LINK"
+          :class="[LINK, TEXTO_META]"
           :disabled="carregandoMais"
           @click="carregarMais"
         >

@@ -48,7 +48,8 @@
       "CUSTO": "Cost",
       "ERROS": "Errors",
       "VAZIO": "No calls in this period.",
-      "SEM_NOME": "Assistant #{id}"
+      "SEM_NOME": "Assistant #{id}",
+      "AGRUPAR": "Group by"
     },
     "ESCOLHA": {
       "TITULO": "Provider and model per function",

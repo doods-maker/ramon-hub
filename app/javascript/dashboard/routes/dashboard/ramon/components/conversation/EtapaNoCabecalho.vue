@@ -33,8 +33,8 @@ import {
   SEGMENTO_DIVIDIDO,
   ABERTO_DIVIDIDO,
   ABERTO_SEGMENTO,
-  MENU_FLUTUANTE,
-  ITEM_POP,
+  MENU,
+  ITEM_MENU,
   DIVISOR_MENU,
   TITULO_MENU,
   BUSCA_MENU,
@@ -222,7 +222,7 @@ onBeforeUnmount(() => clearTimeout(timer));
       role="menu"
       :aria-label="t('RAMON.CABECALHO.ETAPA.MENU_ARIA')"
       class="absolute left-0 top-full mt-1.5 w-[248px]"
-      :class="MENU_FLUTUANTE"
+      :class="MENU"
     >
       <div class="relative mb-1">
         <!-- lupa a 11 e texto a 34: base.css .busca do mockup -->
@@ -251,7 +251,7 @@ onBeforeUnmount(() => clearTimeout(timer));
           role="menuitemradio"
           data-testid="etapa-opcao"
           :aria-checked="e.id === atual.id"
-          :class="[ITEM_POP, e.id === atual.id && 'bg-n-alpha-2']"
+          :class="[ITEM_MENU, e.id === atual.id && 'bg-n-alpha-2']"
           @click="escolher(e)"
         >
           <span

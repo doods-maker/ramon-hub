@@ -19,6 +19,7 @@ import {
   ABA_PAGINA_ALINHADA,
   ABA_PAGINA_ATIVA,
   ABA_PAGINA_INATIVA,
+  FILA_ABAS,
   AVISO,
   CAMPO,
   CHIP_20,
@@ -295,7 +296,7 @@ const NUMEROS = [
       />
     </template>
     <!-- Meus × Sistema: o mesmo desenho das abas da página, o texto na linha do título -->
-    <div class="flex h-9 shrink-0 items-stretch gap-5 border-b border-n-weak">
+    <div :class="FILA_ABAS">
       <button
         v-for="[chave, rotulo, testid] in ABAS"
         :key="chave"
@@ -642,7 +643,7 @@ const NUMEROS = [
       v-if="menu"
       ref="menuEl"
       data-testid="fluxo-menu"
-      class="fixed z-20 w-48"
+      class="fixed w-48"
       :class="MENU"
       :style="{ top: `${menu.top}px`, right: `${menu.right}px` }"
     >

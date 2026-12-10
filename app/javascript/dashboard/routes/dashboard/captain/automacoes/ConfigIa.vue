@@ -9,7 +9,7 @@ import CaptainScenariosAPI from 'dashboard/api/captain/scenarios';
 import {
   AVISO,
   CAMPO,
-  ROTULO_CAMPO,
+  ROTULO,
   SELECT,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
         @update:model-value="v => muda('instrucao', v)"
       />
       <p class="text-xs text-n-slate-10">{{ t(`${K}.INSTRUCAO_AJUDA`) }}</p>
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.ONDE_RASCUNHO`) }}
         <select
           data-testid="ia-onde"
@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
           <option value="notas_do_lead">{{ t(`${K}.ONDE_NOTAS`) }}</option>
         </select>
       </label>
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.TITULO_RASCUNHO`) }}
         <input
           data-testid="ia-titulo"
@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
       >
         {{ t(`${K}.SEM_CAPTAIN`) }}
       </p>
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.ASSISTENTE`) }}
         <select
           data-testid="ia-assistente"
@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
           </option>
         </select>
       </label>
-      <label :class="ROTULO_CAMPO">
+      <label :class="ROTULO">
         {{ t(`${K}.SKILL`) }}
         <select
           data-testid="ia-skill"

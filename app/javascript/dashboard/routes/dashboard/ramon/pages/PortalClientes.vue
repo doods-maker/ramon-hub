@@ -25,11 +25,13 @@ import {
   ICONE_CABECALHO,
   ITEM_MENU,
   ITEM_PERIGO,
-  MENU_FLUTUANTE,
+  MENU,
   RECARREGANDO,
   SECAO,
+  SEGMENTADO,
   TITULO,
   TOM,
+  segmento,
 } from '../helpers/ui';
 import { FILTROS, filtrarClientes } from '../helpers/portalClientes';
 import { navegarMenu } from '../helpers/navegarMenu';
@@ -344,9 +346,6 @@ const visiveis = computed(() =>
 );
 const contagem = chave =>
   filtrarClientes(clientes.value, { filtro: chave }).length;
-const alternarFiltro = chave => {
-  filtro.value = filtro.value === chave ? null : chave;
-};
 
 // Deep link …/ramon/portal?cliente=<id> (painel do lead): já abre o cliente.
 onMounted(async () => {
@@ -601,22 +600,34 @@ onMounted(async () => {
           :aria-label="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
           :placeholder="t('RAMON.PORTAL_CLIENTES.FILTER_SEARCH')"
         />
-        <button
-          v-for="chave in Object.keys(FILTROS)"
-          :key="chave"
-          type="button"
-          class="transition-none"
-          :class="[
-            CHIP,
-            filtro === chave
-              ? `${TOM.blue} ring-1 ring-n-blue-9/40`
-              : TOM.slate,
-          ]"
-          @click="alternarFiltro(chave)"
+        <!-- Seletor segmentado (7.4): "Todos" + um filtro por vez, o ligado com aria-pressed -->
+        <div
+          role="group"
+          :aria-label="t('RAMON.PORTAL_CLIENTES.FILTERS.GRUPO')"
+          data-testid="portal-filtros-rapidos"
+          class="max-w-full overflow-x-auto"
+          :class="SEGMENTADO"
         >
-          {{ t(`RAMON.PORTAL_CLIENTES.FILTERS.${chave.toUpperCase()}`) }}
-          <span class="font-mono">{{ contagem(chave) }}</span>
-        </button>
+          <button
+            v-for="chave in [null, ...Object.keys(FILTROS)]"
+            :key="chave || 'todos'"
+            type="button"
+            :data-testid="`portal-filtro-${chave || 'todos'}`"
+            :aria-pressed="filtro === chave ? 'true' : 'false'"
+            class="shrink-0 gap-1.5 whitespace-nowrap"
+            :class="segmento(filtro === chave)"
+            @click="filtro = filtro === chave ? null : chave"
+          >
+            {{
+              t(
+                `RAMON.PORTAL_CLIENTES.FILTERS.${(chave || 'todos').toUpperCase()}`
+              )
+            }}
+            <span class="font-mono text-xs tabular-nums text-n-slate-11">{{
+              chave ? contagem(chave) : clientes.length
+            }}</span>
+          </button>
+        </div>
       </div>
       <p
         v-if="!visiveis.length"
@@ -743,7 +754,7 @@ onMounted(async () => {
                     t('RAMON.PORTAL_CLIENTES.MORE_ACTIONS', { nome: c.nome })
                   "
                   class="absolute right-0 top-full mt-1 w-56"
-                  :class="MENU_FLUTUANTE"
+                  :class="MENU"
                 >
                   <button
                     v-if="gereAcessoAtivo(c)"

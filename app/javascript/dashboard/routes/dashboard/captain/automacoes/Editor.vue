@@ -576,7 +576,7 @@ const resumoExec = ex => {
             <div
               v-if="versoesAbertas"
               :class="MENU"
-              class="absolute right-0 top-full z-20 mt-1 w-56"
+              class="absolute right-0 top-full mt-1 w-56"
             >
               <p
                 v-if="!fluxo.versoes?.length"

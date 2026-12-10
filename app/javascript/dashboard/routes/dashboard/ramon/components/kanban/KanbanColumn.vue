@@ -17,8 +17,8 @@ import {
   ESQUELETOS_POR_COLUNA,
 } from '../../helpers/quadroFunil';
 import {
-  MENU_FLUTUANTE,
-  ITEM_POP,
+  MENU,
+  ITEM_MENU,
   FOCO_ANEL,
   ESQUELETO,
   LINK,
@@ -451,7 +451,7 @@ const toggleCollapsed = () => {
         role="menu"
         data-testid="stage-soma-menu"
         class="absolute bottom-full mb-1 start-0 w-40"
-        :class="MENU_FLUTUANTE"
+        :class="MENU"
       >
         <button
           v-for="modo in ['soma', 'ponderado']"
@@ -459,7 +459,7 @@ const toggleCollapsed = () => {
           role="menuitem"
           :data-testid="`stage-soma-${modo}`"
           class="justify-between"
-          :class="ITEM_POP"
+          :class="ITEM_MENU"
           @click="trocarSoma(modo)"
         >
           {{ rotuloModo[modo] }}

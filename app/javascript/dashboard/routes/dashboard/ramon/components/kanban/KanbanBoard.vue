@@ -26,7 +26,7 @@ import {
   SOMBRA_XS,
   DIVISOR_MENU,
   ITEM_PERIGO,
-  ITEM_POP,
+  ITEM_MENU,
 } from '../../helpers/ui';
 import { brlInteiro } from '../../helpers/currency';
 import {
@@ -579,7 +579,7 @@ const exportCsv = () => {
         type="button"
         role="menuitem"
         data-testid="export-csv"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="exportCsv"
       >
         <span class="i-lucide-download size-4 text-n-slate-11" />
@@ -590,7 +590,7 @@ const exportCsv = () => {
           type="button"
           role="menuitem"
           data-testid="board-rename"
-          :class="ITEM_POP"
+          :class="ITEM_MENU"
           @click="quadrosRef?.renomearAtivo()"
         >
           <span class="i-lucide-pencil size-4 text-n-slate-11" />

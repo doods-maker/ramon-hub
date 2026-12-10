@@ -3,7 +3,13 @@ import { ref, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { BOTAO_COMPACTO, CAMPO, LINHA, MENU, SECAO } from '../../helpers/ui';
+import {
+  BOTAO_COMPACTO,
+  CAMPO,
+  ITEM_MENU,
+  MENU,
+  SECAO,
+} from '../../helpers/ui';
 import { posicaoDoMenu } from '../../helpers/menuFixo';
 
 const props = defineProps({
@@ -121,7 +127,7 @@ const confirmCustom = () => {
         v-if="open"
         v-on-click-outside="[close, { ignore: [bellRef] }]"
         data-testid="task-bell-menu"
-        class="fixed z-50 w-56"
+        class="fixed w-56"
         :class="MENU"
         :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
         @click.stop
@@ -136,21 +142,21 @@ const confirmCustom = () => {
         />
         <button
           data-testid="task-bell-tomorrow"
-          :class="LINHA"
+          :class="ITEM_MENU"
           @click.stop="inDaysAt9(1)"
         >
           {{ t('RAMON.KANBAN.BELL.TOMORROW') }}
         </button>
         <button
           data-testid="task-bell-3-days"
-          :class="LINHA"
+          :class="ITEM_MENU"
           @click.stop="inDaysAt9(3)"
         >
           {{ t('RAMON.KANBAN.BELL.IN_3_DAYS') }}
         </button>
         <button
           data-testid="task-bell-1-week"
-          :class="LINHA"
+          :class="ITEM_MENU"
           @click.stop="inDaysAt9(7)"
         >
           {{ t('RAMON.KANBAN.BELL.IN_1_WEEK') }}

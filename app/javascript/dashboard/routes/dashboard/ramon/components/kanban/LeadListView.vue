@@ -12,7 +12,12 @@ import {
   responsavelDoLead,
   riscoDoCartao,
 } from '../../helpers/cartaoLead';
-import { FILETE_CELULA, TEXTO_META, TEXTO_UI } from '../../helpers/ui';
+import {
+  FILETE_CELULA,
+  SELECIONADO,
+  TEXTO_META,
+  TEXTO_UI,
+} from '../../helpers/ui';
 import { useRelogio } from '../../composables/useRelogio';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import PilulaSla from './PilulaSla.vue';
@@ -248,7 +253,11 @@ const FOCO_LINHA =
           data-testid="list-row"
           tabindex="0"
           class="group h-10 cursor-pointer text-n-slate-11 hover:bg-n-hover [&:last-child>td]:border-b-0"
-          :class="[TEXTO_UI, FOCO_LINHA]"
+          :class="[
+            TEXTO_UI,
+            FOCO_LINHA,
+            selectedLeadIds.includes(lead.id) && SELECIONADO,
+          ]"
           @click="emit('openLead', lead)"
           @keydown.enter.self="emit('openLead', lead)"
         >

@@ -5,9 +5,8 @@ import {
   CONTROLE_40,
   FOCO_ANEL,
   FOCO_ANEL_DENTRO,
-  ITEM_POP,
-  LINHA,
   ITEM_MENU,
+  LINHA,
   SECAO_TITULO,
   TITULO_GRUPO_LATERAL,
   TOQUE_CELULAR,
@@ -45,7 +44,7 @@ describe('anel de foco', () => {
   it('peça de largura total (dentro de lista ou menu que rola) usa o anel por dentro', () => {
     [
       LINHA,
-      ITEM_POP,
+      ITEM_MENU,
       ITEM_MENU,
       SECAO_TITULO,
       TITULO_GRUPO_LATERAL,

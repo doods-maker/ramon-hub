@@ -1,6 +1,6 @@
 <script setup>
 // Cabeçalho de 48 em esqueleto (estado #carregando); o pulso para com reduced-motion.
-const BLOCO = 'bg-n-sunken animate-ramon-pulso motion-reduce:animate-none';
+import { ESQUELETO as BLOCO } from '../../helpers/ui';
 </script>
 
 <template>

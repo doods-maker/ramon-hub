@@ -22,13 +22,12 @@ import PainelLateral from '../components/planner/PainelLateral.vue';
 import GavetaPeca from '../components/planner/GavetaPeca.vue';
 import { useConteudoIndice } from '../components/planner/useConteudoIndice';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
   AVISO,
   CHIP,
-  ITEM_POP,
+  ITEM_MENU,
+  SEGMENTADO,
   TOM,
+  segmento,
 } from '../helpers/ui';
 import { mensagemErro } from '../helpers/erro';
 import { rotuloFormato } from '../helpers/calendario';
@@ -212,7 +211,7 @@ onMounted(() => {
         type="button"
         role="menuitem"
         data-testid="subir-plano-botao"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="subirPlano?.abrir()"
       >
         <span class="i-lucide-upload size-4 shrink-0 text-n-slate-11" />
@@ -231,19 +230,25 @@ onMounted(() => {
     </p>
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <nav class="flex w-full sm:w-auto">
+      <div
+        role="group"
+        :aria-label="t('RAMON.PLANNER.VISAO_ROTULO')"
+        class="max-sm:w-full"
+        :class="SEGMENTADO"
+      >
         <button
           v-for="v in VISOES"
           :key="v"
           type="button"
           :data-testid="`aba-${v}`"
-          :class="[ABA, v === visao ? ABA_ATIVA : ABA_INATIVA]"
-          class="max-sm:flex-1 max-sm:justify-center max-sm:!py-3"
+          :aria-pressed="v === visao ? 'true' : 'false'"
+          class="max-sm:flex-1 max-sm:justify-center"
+          :class="segmento(v === visao)"
           @click="trocarVisao(v)"
         >
           {{ t(`RAMON.PLANNER.VISAO.${v.toUpperCase()}`) }}
         </button>
-      </nav>
+      </div>
       <div
         v-if="!semNavegacao"
         class="flex w-full items-center justify-between gap-2 sm:ms-auto sm:w-auto sm:justify-start"

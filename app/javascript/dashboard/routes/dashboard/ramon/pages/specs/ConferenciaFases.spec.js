@@ -251,4 +251,24 @@ describe('ConferenciaFases.vue', () => {
       'RAMON.CONFERENCIA.NAO_MONTADA'
     );
   });
+
+  it('7.4: o grupo é um seletor segmentado que diz qual está ligado', async () => {
+    const wrapper = await mountPage();
+    const grupo = wrapper.find('[data-testid="conferencia-grupos"]');
+    expect(grupo.attributes('role')).toBe('group');
+    expect(grupo.attributes('aria-label')).toBe(
+      'RAMON.CONFERENCIA.GRUPO_ROTULO'
+    );
+    const ligado = id =>
+      wrapper
+        .find(`[data-testid="conferencia-grupo-${id}"]`)
+        .attributes('aria-pressed');
+    expect(ligado('atrasada')).toBe('true');
+    expect(ligado('todos')).toBe('false');
+    await wrapper
+      .find('[data-testid="conferencia-grupo-todos"]')
+      .trigger('click');
+    expect(ligado('todos')).toBe('true');
+    expect(ligado('atrasada')).toBe('false');
+  });
 });

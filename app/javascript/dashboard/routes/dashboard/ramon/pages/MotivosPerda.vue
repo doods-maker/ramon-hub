@@ -28,7 +28,7 @@ import {
   FOCO_ANEL,
   ITEM_MENU,
   ITEM_PERIGO,
-  MENU_FLUTUANTE,
+  MENU,
   RECARREGANDO,
   RODAPE_JANELA,
   ROTULO,
@@ -388,7 +388,7 @@ onMounted(carregar);
                     v-if="menuDe === m.id"
                     :ref="el => (menuEl = el)"
                     role="menu"
-                    :class="MENU_FLUTUANTE"
+                    :class="MENU"
                     class="absolute right-0 top-full mt-1 w-48"
                     @keydown.esc="menuDe = null"
                   >

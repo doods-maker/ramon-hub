@@ -5,7 +5,7 @@ import { useI18n, I18nT } from 'vue-i18n';
 import {
   AJUDA_CAMPO,
   CAMPO,
-  ROTULO_CAMPO,
+  ROTULO,
   TEXTO_META,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { valorDoLimite } from './fluxo';
@@ -28,7 +28,7 @@ const mudou = event => {
 
 <template>
   <div>
-    <label :for="id" :class="ROTULO_CAMPO">{{ t(`${K}.TITULO`) }}</label>
+    <label :for="id" :class="ROTULO">{{ t(`${K}.TITULO`) }}</label>
     <div class="mt-1.5 flex items-center gap-2 text-[13px] text-n-slate-11">
       <input
         :id="id"

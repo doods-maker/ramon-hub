@@ -9,10 +9,11 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
+  ABA_PAGINA_ALINHADA,
+  ABA_PAGINA_ATIVA,
+  ABA_PAGINA_INATIVA,
   AVISO,
+  FILA_ABAS,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
@@ -86,13 +87,16 @@ const handleSubmit = async () => {
 
 <template>
   <form class="flex flex-col gap-4" @submit.prevent="handleSubmit">
-    <nav class="flex gap-1 border-b border-n-weak">
+    <nav :class="FILA_ABAS">
       <button
         v-for="item in MODOS"
         :key="item"
         type="button"
         :data-testid="`documento-modo-${item}`"
-        :class="[ABA, modo === item ? ABA_ATIVA : ABA_INATIVA]"
+        :class="[
+          ABA_PAGINA_ALINHADA,
+          modo === item ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+        ]"
         @click="trocarModo(item)"
       >
         {{ rotuloModo(item) }}

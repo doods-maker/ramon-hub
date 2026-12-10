@@ -7,15 +7,16 @@ import ThesesAPI from 'dashboard/api/theses';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
+  ABA_PAGINA_ALINHADA,
+  ABA_PAGINA_ATIVA,
+  ABA_PAGINA_INATIVA,
   ARQUIVO,
   AVISO,
   CAMPO,
   CARTAO,
   CARTAO_STATUS,
   CHIP,
+  FILA_ABAS,
   FILETE,
   ROTULO,
   SECAO,
@@ -794,7 +795,8 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
     </div>
 
     <div
-      class="flex flex-wrap border-b border-n-weak"
+      class="flex-wrap"
+      :class="FILA_ABAS"
       role="tablist"
       data-testid="sim-abas"
     >
@@ -803,7 +805,10 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         role="tab"
         :aria-selected="aba === 'painel'"
         data-testid="sim-aba-painel"
-        :class="[ABA, aba === 'painel' ? ABA_ATIVA : ABA_INATIVA]"
+        :class="[
+          ABA_PAGINA_ALINHADA,
+          aba === 'painel' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+        ]"
         @click="aba = 'painel'"
       >
         {{ $t('RAMON.SIMULADOR.ABA_POSSIBILIDADES') }}
@@ -813,7 +818,10 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         role="tab"
         :aria-selected="aba === 'honorario'"
         data-testid="sim-aba-honorario"
-        :class="[ABA, aba === 'honorario' ? ABA_ATIVA : ABA_INATIVA]"
+        :class="[
+          ABA_PAGINA_ALINHADA,
+          aba === 'honorario' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+        ]"
         @click="aba = 'honorario'"
       >
         {{ $t('RAMON.SIMULADOR.ABA_HONORARIO') }}
@@ -823,7 +831,10 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         role="tab"
         :aria-selected="aba === 'elegibilidade'"
         data-testid="sim-aba-elegibilidade"
-        :class="[ABA, aba === 'elegibilidade' ? ABA_ATIVA : ABA_INATIVA]"
+        :class="[
+          ABA_PAGINA_ALINHADA,
+          aba === 'elegibilidade' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+        ]"
         @click="aba = 'elegibilidade'"
       >
         {{ $t('RAMON.SIMULADOR.ABA_ELEGIBILIDADE') }}
@@ -833,7 +844,10 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         role="tab"
         :aria-selected="aba === 'pensao'"
         data-testid="sim-aba-pensao"
-        :class="[ABA, aba === 'pensao' ? ABA_ATIVA : ABA_INATIVA]"
+        :class="[
+          ABA_PAGINA_ALINHADA,
+          aba === 'pensao' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+        ]"
         @click="aba = 'pensao'"
       >
         {{ $t('RAMON.SIMULADOR.ABA_PENSAO') }}
@@ -843,7 +857,10 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         role="tab"
         :aria-selected="aba === 'maternidade'"
         data-testid="sim-aba-maternidade"
-        :class="[ABA, aba === 'maternidade' ? ABA_ATIVA : ABA_INATIVA]"
+        :class="[
+          ABA_PAGINA_ALINHADA,
+          aba === 'maternidade' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+        ]"
         @click="aba = 'maternidade'"
       >
         {{ $t('RAMON.SIMULADOR.ABA_MATERNIDADE') }}
@@ -853,7 +870,10 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         role="tab"
         :aria-selected="aba === 'planejamento'"
         data-testid="sim-aba-planejamento"
-        :class="[ABA, aba === 'planejamento' ? ABA_ATIVA : ABA_INATIVA]"
+        :class="[
+          ABA_PAGINA_ALINHADA,
+          aba === 'planejamento' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+        ]"
         @click="aba = 'planejamento'"
       >
         {{ $t('RAMON.SIMULADOR.ABA_PLANEJAMENTO') }}
@@ -863,7 +883,10 @@ if (props.inicial?.tipo === 'honorario' && canSimulate.value)
         role="tab"
         :aria-selected="aba === 'liquidacao'"
         data-testid="sim-aba-liquidacao"
-        :class="[ABA, aba === 'liquidacao' ? ABA_ATIVA : ABA_INATIVA]"
+        :class="[
+          ABA_PAGINA_ALINHADA,
+          aba === 'liquidacao' ? ABA_PAGINA_ATIVA : ABA_PAGINA_INATIVA,
+        ]"
         @click="aba = 'liquidacao'"
       >
         {{ $t('RAMON.SIMULADOR.ABA_LIQUIDACAO') }}

@@ -27,7 +27,7 @@ import {
   ROTULO,
   CARTAO,
   ESQUELETO,
-  ITEM_POP,
+  ITEM_MENU,
   LINHA,
   LINK,
   TITULO,
@@ -430,7 +430,7 @@ const metaDe = item => {
         role="menuitemcheckbox"
         data-testid="calculos-historico-toggle"
         :aria-checked="historicoOpen ? 'true' : 'false'"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="toggleHistorico"
       >
         <span class="i-lucide-history size-4 shrink-0 text-n-slate-11" />

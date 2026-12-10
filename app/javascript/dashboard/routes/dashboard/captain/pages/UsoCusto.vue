@@ -11,18 +11,17 @@ import Variacao from 'dashboard/routes/dashboard/ramon/components/Variacao.vue';
 import CaptainPreferencesAPI from 'dashboard/api/captain/preferences';
 import ConfirmModal from 'dashboard/routes/dashboard/ramon/components/ConfirmModal.vue';
 import {
-  ABA,
-  ABA_ATIVA,
-  ABA_INATIVA,
   AVISO,
   CARTAO,
   CHIP,
   LINK,
   ROTULO,
+  SEGMENTADO,
   SELECT,
   TEXTO_META,
   TITULO,
   TOM,
+  segmento,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import PaginaIntranet from 'dashboard/routes/dashboard/ramon/components/PaginaIntranet.vue';
 
@@ -233,17 +232,23 @@ const pedirTroca = escolha => {
   >
     <!-- o período é filtro, não ação (7.1) -->
     <template #filtros>
-      <nav class="flex border-b border-n-weak" data-testid="uso-periodos">
+      <div
+        role="group"
+        data-testid="uso-periodos"
+        :aria-label="t('INTEL.VISAO_GERAL.PERIODO')"
+        :class="SEGMENTADO"
+      >
         <button
           v-for="valor in PERIODOS"
           :key="valor"
           type="button"
-          :class="[ABA, periodo === valor ? ABA_ATIVA : ABA_INATIVA]"
+          :aria-pressed="periodo === valor ? 'true' : 'false'"
+          :class="segmento(periodo === valor)"
           @click="trocarPeriodo(valor)"
         >
           {{ t(`IA_USO.PERIODO.${valor}`) }}
         </button>
-      </nav>
+      </div>
     </template>
     <div>
       <div
@@ -421,17 +426,22 @@ const pedirTroca = escolha => {
         <section data-testid="uso-tabela" :class="CARTAO">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 :class="TITULO">{{ t('IA_USO.TABELA.TITULO') }}</h2>
-            <nav class="flex border-b border-n-weak">
+            <div
+              role="group"
+              :aria-label="t('IA_USO.TABELA.AGRUPAR')"
+              :class="SEGMENTADO"
+            >
               <button
                 v-for="item in GRUPOS"
                 :key="item.chave"
                 type="button"
-                :class="[ABA, grupo === item.chave ? ABA_ATIVA : ABA_INATIVA]"
+                :aria-pressed="grupo === item.chave ? 'true' : 'false'"
+                :class="segmento(grupo === item.chave)"
                 @click="grupo = item.chave"
               >
                 {{ t(`IA_USO.TABELA.${item.chave}`) }}
               </button>
-            </nav>
+            </div>
           </div>
           <p v-if="!linhas.length" class="mt-3 text-sm text-n-slate-11">
             {{ t('IA_USO.TABELA.VAZIO') }}

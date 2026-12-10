@@ -405,7 +405,9 @@
         "ABRIR_CONVERSA": "Open conversation",
         "ENTRAR_MEET": "Join Meet",
         "ABRIR_GOOGLE": "Open in Google Calendar"
-      }
+      },
+      "GRUPO_VISAO": "Calendar view",
+      "GRUPO_TIPO": "Type"
     },
     "AUDIO": {
       "TRANSCRIBED": "transcribed"
@@ -1440,7 +1442,9 @@
         "NUNCA_ENTROU": "Never signed in",
         "SEM_ACESSO": "No access for 30+ days",
         "SUSPENSOS": "Suspended",
-        "DOC_PENDENTE": "Document pending"
+        "DOC_PENDENTE": "Document pending",
+        "TODOS": "All",
+        "GRUPO": "Quick filter"
       },
       "OPEN_PORTAL_CLIENT": "Client portal",
       "SIGNATURE_STATUS": {
@@ -3049,7 +3053,8 @@
       "PAGINACAO": "page {pagina} of {paginas}",
       "ANTERIOR": "Previous",
       "PROXIMA": "Next",
-      "JA_ENVIADO": "Already sent. Reload the page to apply again."
+      "JA_ENVIADO": "Already sent. Reload the page to apply again.",
+      "GRUPO_ROTULO": "Review group"
     },
     "REGISTRO": {
       "TITLE": "Action log",
@@ -3331,7 +3336,8 @@
       "FILTRO": {
         "conferencia": "In review",
         "rascunho": "Drafts",
-        "protocolada": "Filed"
+        "protocolada": "Filed",
+        "GRUPO": "Petition status"
       },
       "PACOTE": "Package",
       "PACOTE_VAZIO": "No files yet. Upload from your computer or pick from Drive.",
@@ -3936,7 +3942,8 @@
         "SOBRESCREVER_TITULO": "Overwrite slots?",
         "SOBRESCREVER_MSG": "{n} future slot(s) with work (hand-edited, with script or recorded) will change or leave with the plan.",
         "SOBRESCREVER": "Overwrite"
-      }
+      },
+      "VISAO_ROTULO": "Planner view"
     },
     "TV_LINK": {
       "TITULO": "Office TV",

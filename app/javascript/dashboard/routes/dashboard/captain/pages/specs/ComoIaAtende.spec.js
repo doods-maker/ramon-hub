@@ -555,9 +555,16 @@ describe('Como a IA atende', () => {
   it('"Testar este perfil": sem IA fica desligado; com IA abre o Testar com o cfg da tela (não salvo) e a tese', async () => {
     let wrapper = await montar();
     await abrirMais(wrapper);
-    expect(
-      achar(wrapper, 'testar-perfil').attributes('disabled')
-    ).toBeDefined();
+    // desligado, mas focável (aria-disabled): o teclado chega ao item e lê o motivo, escrito nele
+    const desligado = achar(wrapper, 'testar-perfil');
+    expect(desligado.attributes('disabled')).toBeUndefined();
+    expect(desligado.attributes('aria-disabled')).toBe('true');
+    expect(achar(wrapper, 'testar-perfil-motivo').exists()).toBe(true);
+    expect(desligado.attributes('aria-describedby')).toBe(
+      achar(wrapper, 'testar-perfil-motivo').attributes('id')
+    );
+    await desligado.trigger('click');
+    expect(useRouter().push).not.toHaveBeenCalled();
 
     // tese → o assistente da caixa dela (o servidor já cai no global); padrão → o global
     const corpo = { ...dados(), assistente_id: 7 };

@@ -16,8 +16,8 @@ import {
   ABA_QUADRO_INATIVA,
   DIVISOR_MENU,
   FOCO_ANEL,
-  ITEM_POP,
-  MENU_FLUTUANTE,
+  ITEM_MENU,
+  MENU,
   TITULO_MENU,
 } from '../../helpers/ui';
 import NamePromptModal from '../NamePromptModal.vue';
@@ -250,13 +250,13 @@ const confirmRemove = () => {
       v-show="open"
       data-testid="board-dropdown"
       class="absolute top-full start-0 mt-1 w-72"
-      :class="MENU_FLUTUANTE"
+      :class="MENU"
     >
       <p :class="TITULO_MENU">{{ $t('RAMON.FUNIL.BOARDS.TITLE') }}</p>
       <button
         v-if="isDirty"
         data-testid="board-save-current"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="
           saveToActiveBoard();
           close();
@@ -267,7 +267,7 @@ const confirmRemove = () => {
       <div v-if="isDirty" :class="DIVISOR_MENU" />
       <button
         data-testid="board-new"
-        :class="ITEM_POP"
+        :class="ITEM_MENU"
         @click="
           newModalOpen = true;
           close();

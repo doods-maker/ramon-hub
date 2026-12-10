@@ -219,4 +219,27 @@ describe('Protocolos.vue', () => {
     expect(w.text()).toContain('DA-CONFERENCIA');
     expect(w.text()).not.toContain('DOS-RASCUNHOS');
   });
+
+  it('7.4: o filtro de status é um seletor segmentado que diz qual está ligado', async () => {
+    rota.atual.params = {};
+    const w = await montar();
+    const grupo = w.find('[data-testid="protocolos-filtro"]');
+    expect(grupo.attributes('role')).toBe('group');
+    expect(grupo.attributes('aria-label')).toBe('RAMON.PETICOES.FILTRO.GRUPO');
+    const botoes = grupo.findAll('button');
+    expect(
+      botoes.filter(b => b.attributes('aria-pressed') === 'true')
+    ).toHaveLength(1);
+    await w
+      .find('[data-testid="protocolos-filtro-protocolada"]')
+      .trigger('click');
+    expect(
+      w
+        .find('[data-testid="protocolos-filtro-protocolada"]')
+        .attributes('aria-pressed')
+    ).toBe('true');
+    expect(
+      botoes.filter(b => b.attributes('aria-pressed') === 'true')
+    ).toHaveLength(1);
+  });
 });

@@ -12,7 +12,7 @@ import wootConstants from 'dashboard/constants/globals';
 import SubmenuAdiar from './SubmenuAdiar.vue';
 import { useQuemAtende } from '../../composables/useQuemAtende';
 import { porMundo } from '../../helpers/escritorio';
-import { ITEM_POP, ABERTO_SEGMENTO } from '../../helpers/ui';
+import { ITEM_MENU, ABERTO_SEGMENTO } from '../../helpers/ui';
 
 const props = defineProps({
   // prefixo dos data-testid: 'resolver' (⌄) ou 'mais' (⋯)
@@ -66,7 +66,7 @@ const pendente = () =>
       aria-haspopup="menu"
       :data-testid="`${prefixo}-adiar`"
       :aria-expanded="submenuAberto"
-      :class="[ITEM_POP, submenuAberto && ABERTO_SEGMENTO]"
+      :class="[ITEM_MENU, submenuAberto && ABERTO_SEGMENTO]"
       @click="submenuAberto = !submenuAberto"
     >
       <span class="i-lucide-alarm-clock size-4 shrink-0 text-n-slate-10" />
@@ -84,7 +84,7 @@ const pendente = () =>
     type="button"
     role="menuitem"
     :data-testid="`${prefixo}-pendente`"
-    :class="ITEM_POP"
+    :class="ITEM_MENU"
     :disabled="devolvendo"
     @click="pendente"
   >

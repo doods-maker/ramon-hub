@@ -4,12 +4,7 @@ import { vOnClickOutside } from '@vueuse/components';
 import { DEFAULT_STAGE_COLOR } from '../../helpers/stage';
 import { posicaoDoMenu } from '../../helpers/menuFixo';
 import Button from 'dashboard/components-next/button/Button.vue';
-import {
-  CAMPO,
-  MENU_FLUTUANTE,
-  ITEM_POP,
-  DIVISOR_MENU,
-} from '../../helpers/ui';
+import { CAMPO, MENU, ITEM_MENU, DIVISOR_MENU } from '../../helpers/ui';
 
 const props = defineProps({
   stage: { type: Object, required: true },
@@ -173,7 +168,7 @@ const remove = () => {
         v-on-click-outside="[close, { ignore: [toggleRef] }]"
         data-testid="stage-menu"
         class="fixed w-48"
-        :class="MENU_FLUTUANTE"
+        :class="MENU"
         :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
       >
         <template v-if="renaming">
@@ -224,7 +219,7 @@ const remove = () => {
         <template v-else>
           <button
             data-testid="stage-collapse-toggle"
-            :class="ITEM_POP"
+            :class="ITEM_MENU"
             @click="collapse"
           >
             <span
@@ -236,7 +231,7 @@ const remove = () => {
             <div :class="DIVISOR_MENU" />
             <button
               data-testid="stage-rename"
-              :class="ITEM_POP"
+              :class="ITEM_MENU"
               @click="startRename"
             >
               <span class="i-lucide-pencil size-4 shrink-0 text-n-slate-10" />
@@ -244,7 +239,7 @@ const remove = () => {
             </button>
             <button
               data-testid="stage-client-name"
-              :class="ITEM_POP"
+              :class="ITEM_MENU"
               @click="startClientName"
             >
               <span
@@ -278,7 +273,7 @@ const remove = () => {
             </div>
             <button
               data-testid="stage-type-normal"
-              :class="ITEM_POP"
+              :class="ITEM_MENU"
               @click="setType('normal')"
             >
               <span
@@ -292,7 +287,7 @@ const remove = () => {
             </button>
             <button
               data-testid="stage-type-won"
-              :class="ITEM_POP"
+              :class="ITEM_MENU"
               @click="setType('won')"
             >
               <span class="i-lucide-trophy size-4 shrink-0 text-n-slate-10" />
@@ -304,7 +299,7 @@ const remove = () => {
             </button>
             <button
               data-testid="stage-type-lost"
-              :class="ITEM_POP"
+              :class="ITEM_MENU"
               @click="setType('lost')"
             >
               <span class="i-lucide-circle-x size-4 shrink-0 text-n-slate-10" />
@@ -320,7 +315,7 @@ const remove = () => {
             <button
               data-testid="stage-remove"
               class="text-[rgb(var(--ramon-perigo-texto))] disabled:opacity-50"
-              :class="ITEM_POP"
+              :class="ITEM_MENU"
               :disabled="stage.automacao"
               @click="remove"
             >
