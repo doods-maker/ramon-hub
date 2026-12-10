@@ -2,13 +2,16 @@
 // Visão geral da Inteligência (I-VG1–3): a entrada da área. Junta o que o hub
 // já grava — aprovações, régua da D7, rascunhos, 1ª resposta, transferências,
 // ferramentas, agente Claude, base de conhecimento e o Vigia. Leitura pura;
-// cada bloco leva à tela onde se age.
+// cada bloco leva à tela onde se age. IA-09: um período só no topo, com a
+// variação contra o período anterior; IA-08: editados e descartados abrem a lista.
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
+import Variacao from 'dashboard/routes/dashboard/ramon/components/Variacao.vue';
 import RamonInteligenciaAPI from 'dashboard/api/ramonInteligencia';
 import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
 import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
@@ -16,12 +19,22 @@ import {
   CARTAO,
   CARTAO_STATUS,
   CHIP,
+  ESQUELETO,
   FILETE,
+  FOCO_ANEL,
+  RECARREGANDO,
+  SEGMENTADO,
+  SEGMENTADO_ATIVO,
+  SEGMENTADO_BOTAO,
+  TEXTO_DESTAQUE,
   TITULO,
   TOM,
 } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { ferramentaInfo } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
 import VigiaBloco from './VigiaBloco.vue';
+import RascunhosIa from './RascunhosIa.vue';
+import { aproveitamento, avaliados as contarAvaliados } from './rascunhos';
+import { fmtHora } from './execucoes';
 import { usePainelAgentes } from 'dashboard/routes/dashboard/ramon/composables/usePainelAgentes';
 
 defineOptions({ name: 'CaptainVisaoGeral' });
@@ -33,31 +46,48 @@ const router = useRouter();
 const { accountScopedRoute } = useAccount();
 const { isAdmin } = useAdmin();
 
+// IA-09: o mesmo seletor do Uso e custo; 30 dias era a janela fixa de antes.
+const PERIODOS = ['hoje', '7d', '30d', 'mes'];
+const periodo = ref('30d');
 const visao = ref(null);
 const assistentes = ref([]);
 const execucoes = ref(null);
 const loading = ref(true);
 const error = ref(false);
+const erroAssistentes = ref(false);
+const erroExecucoes = ref(false);
+// IA-08: desfecho cuja lista está aberta ('' = nenhuma)
+const listaDesfecho = ref('');
 
+// Cada pedido cai sozinho (Astryx: uma parte que falha não derruba a tela): sem a visão, aviso no topo
+// (e o que já estava fica); sem ações ou assistentes, só o bloco deles avisa.
 const fetchData = async () => {
   loading.value = true;
   error.value = false;
-  try {
-    const [respVisao, respAssistentes, respExecucoes] = await Promise.all([
-      RamonInteligenciaAPI.get(),
-      CaptainAssistantAPI.stats(),
-      CaptainToolRunsAPI.list(),
-    ]);
-    visao.value = respVisao.data;
-    assistentes.value = respAssistentes.data.payload;
-    execucoes.value = respExecucoes.data;
-  } catch (e) {
-    error.value = true;
-  } finally {
-    loading.value = false;
-  }
+  const [respVisao, respAssistentes, respExecucoes] = await Promise.allSettled([
+    RamonInteligenciaAPI.visao({ periodo: periodo.value }),
+    CaptainAssistantAPI.stats(),
+    CaptainToolRunsAPI.list({ periodo: periodo.value }),
+  ]);
+  if (respVisao.status === 'fulfilled') visao.value = respVisao.value.data;
+  else error.value = true;
+  erroAssistentes.value = respAssistentes.status === 'rejected';
+  if (!erroAssistentes.value)
+    assistentes.value = respAssistentes.value.data.payload;
+  erroExecucoes.value = respExecucoes.status === 'rejected';
+  execucoes.value = erroExecucoes.value ? null : respExecucoes.value.data;
+  loading.value = false;
 };
 onMounted(fetchData);
+
+const trocarPeriodo = valor => {
+  if (valor === periodo.value) return;
+  periodo.value = valor;
+  fetchData();
+};
+const alternarLista = chave => {
+  listaDesfecho.value = listaDesfecho.value === chave ? '' : chave;
+};
 
 // <progress> nativo pintado só com Tailwind (sem style).
 const BARRA =
@@ -70,11 +100,20 @@ const DESFECHOS = [
   { chave: 'pendente', tom: TOM.slate },
 ];
 const LADOS = ['com_ia', 'sem_ia'];
+// IA-08: só o que a equipe corrigiu leva à lista
+const CLICAVEIS = ['editado', 'descartado'];
 
 const rascunhos = computed(() => visao.value.rascunhos);
 const totalRascunhos = computed(() =>
   Object.values(rascunhos.value).reduce((soma, n) => soma + n, 0)
 );
+const anterior = computed(() => visao.value.anterior ?? null);
+// IA-09: enviados sem edição ÷ avaliados, agora e no período anterior (Variacao em pontos)
+const taxa = computed(() => aproveitamento(rascunhos.value));
+const taxaAnterior = computed(() =>
+  anterior.value ? aproveitamento(anterior.value.rascunhos) : null
+);
+const avaliados = computed(() => contarAvaliados(rascunhos.value));
 const resposta = computed(() => visao.value.primeira_resposta);
 const transferencias = computed(() => visao.value.transferencias);
 const aprovacoes = computed(() => visao.value.aprovacoes);
@@ -94,24 +133,23 @@ const temAprovacao = computed(
   () => aprovacoes.value.sugestoes > 0 || faqsPendentes.value > 0
 );
 
-const resumoTools = computed(() => execucoes.value.resumo);
+const resumoTools = computed(() => execucoes.value?.resumo ?? {});
 const topTools = computed(() =>
-  Object.entries(resumoTools.value.por_tool)
+  Object.entries(resumoTools.value.por_tool || {})
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([id, total]) => ({
-      ...ferramentaInfo(id, execucoes.value.catalogo),
+      ...ferramentaInfo(id, execucoes.value?.catalogo),
       total,
     }))
 );
 
-const fmtHora = value =>
-  new Date(value).toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const linkExecucoes = status =>
+  accountScopedRoute(
+    'captain_execucoes_index',
+    {},
+    status ? { periodo: periodo.value, status } : { periodo: periodo.value }
+  );
 
 const ir = (name, params = {}, query = {}) =>
   router.push(accountScopedRoute(name, params, query));
@@ -120,42 +158,71 @@ const ir = (name, params = {}, query = {}) =>
 <template>
   <section class="flex flex-col w-full h-full overflow-auto bg-n-surface-1">
     <div class="w-full max-w-5xl px-6 py-6 mx-auto">
-      <h1 class="text-xl font-medium text-n-slate-12">
-        {{ t('CAPTAIN_RAMON.VISAO_GERAL.TITLE') }}
-      </h1>
-      <p class="mt-1 text-sm text-n-slate-10">
-        {{ t('CAPTAIN_RAMON.VISAO_GERAL.SUBTITLE') }}
-      </p>
-      <router-link
-        v-if="painelAgentes"
-        data-testid="vg-painel-agentes"
-        :to="accountScopedRoute('ramon_agentes')"
-        class="inline-flex items-center gap-1 mt-2 text-xs underline text-n-blue-11"
-      >
-        <span class="i-lucide-bot size-3.5" />
-        {{ t('CAPTAIN_RAMON.VISAO_GERAL.PAINEL_AGENTES') }}
-      </router-link>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-n-slate-12" :class="TEXTO_DESTAQUE">
+            {{ t('CAPTAIN_RAMON.VISAO_GERAL.TITLE') }}
+          </h1>
+          <p class="mt-1 text-sm text-n-slate-10">
+            {{ t('CAPTAIN_RAMON.VISAO_GERAL.SUBTITLE') }}
+          </p>
+          <router-link
+            v-if="painelAgentes"
+            data-testid="vg-painel-agentes"
+            :to="accountScopedRoute('ramon_agentes')"
+            class="inline-flex items-center gap-1 mt-2 text-xs underline text-n-blue-11"
+          >
+            <span class="i-lucide-bot size-3.5" />
+            {{ t('CAPTAIN_RAMON.VISAO_GERAL.PAINEL_AGENTES') }}
+          </router-link>
+        </div>
+        <!-- IA-09: um período só para a tela toda (o do Uso e custo) -->
+        <div
+          role="group"
+          data-testid="vg-periodos"
+          :aria-label="t('INTEL.VISAO_GERAL.PERIODO')"
+          :class="SEGMENTADO"
+        >
+          <button
+            v-for="valor in PERIODOS"
+            :key="valor"
+            type="button"
+            :data-testid="`vg-periodo-${valor}`"
+            :aria-pressed="periodo === valor"
+            class="px-3"
+            :class="[
+              SEGMENTADO_BOTAO,
+              FOCO_ANEL,
+              periodo === valor && SEGMENTADO_ATIVO,
+            ]"
+            @click="trocarPeriodo(valor)"
+          >
+            {{ t(`IA_USO.PERIODO.${valor}`) }}
+          </button>
+        </div>
+      </div>
 
-      <div
+      <AvisoFalha
         v-if="error"
         data-testid="visao-geral-error"
-        class="mt-4 text-sm"
-        :class="[CARTAO]"
+        class="mt-4"
+        :frase="t('CAPTAIN_RAMON.LOAD_ERROR')"
+        @tentar="fetchData"
+      />
+      <div
+        v-if="!visao && !error"
+        aria-busy="true"
+        data-testid="vg-carregando"
+        class="grid gap-3 mt-5 lg:grid-cols-2"
       >
-        <p class="text-n-ruby-11">{{ t('CAPTAIN_RAMON.LOAD_ERROR') }}</p>
-        <button
-          type="button"
-          class="mt-1 text-xs text-n-blue-11 hover:underline"
-          @click="fetchData"
-        >
-          {{ t('CAPTAIN_RAMON.RETRY') }}
-        </button>
+        <span v-for="n in 4" :key="n" class="h-36" :class="ESQUELETO" />
       </div>
-      <p v-else-if="loading" class="mt-6 text-sm text-n-slate-10">
-        {{ t('CAPTAIN_RAMON.LOADING') }}
-      </p>
 
-      <div v-else class="grid gap-3 mt-5 lg:grid-cols-2">
+      <div
+        v-if="visao"
+        class="grid gap-3 mt-5 lg:grid-cols-2"
+        :class="{ [RECARREGANDO]: loading }"
+      >
         <!-- I-VG3: aprovações esperando você -->
         <section
           data-testid="vg-aprovacoes"
@@ -229,33 +296,103 @@ const ir = (name, params = {}, query = {}) =>
           </div>
         </section>
 
-        <!-- rascunhos da IA -->
+        <!-- rascunhos da IA: IA-09 o aproveitamento é o número grande (decide a IA sozinha numa etapa) -->
         <section data-testid="vg-rascunhos" :class="CARTAO">
           <h2 :class="TITULO">
-            {{ t('CAPTAIN_RAMON.VISAO_GERAL.RASCUNHOS.TITULO') }}
+            {{ t('INTEL.VISAO_GERAL.APROVEITAMENTO') }}
           </h2>
-          <p class="mt-2 text-2xl font-semibold text-n-slate-12">
-            {{ totalRascunhos }}
+          <p
+            data-testid="vg-aproveitamento"
+            class="mt-2 font-mono tabular-nums text-n-slate-12"
+            :class="TEXTO_DESTAQUE"
+          >
+            {{
+              taxa == null
+                ? t('INTEL.VISAO_GERAL.SEM_AVALIADOS')
+                : t('INTEL.VISAO_GERAL.PORCENTO', { n: taxa })
+            }}
           </p>
-          <p class="text-xs text-n-slate-10">
-            {{ t('CAPTAIN_RAMON.VISAO_GERAL.RASCUNHOS.GERADOS') }}
+          <Variacao
+            :atual="taxa"
+            :anterior="taxaAnterior"
+            unidade="%"
+            :periodo="anterior"
+            class="mt-1"
+          />
+          <p class="mt-1 text-xs text-n-slate-10">
+            {{
+              t('INTEL.VISAO_GERAL.APROVEITAMENTO_AJUDA', {
+                n: avaliados,
+                total: totalRascunhos,
+              })
+            }}
           </p>
           <div class="flex flex-wrap gap-1.5 mt-2">
-            <span
-              v-for="desfecho in DESFECHOS"
-              :key="desfecho.chave"
-              :class="[CHIP, desfecho.tom]"
-            >
-              {{
-                t('CAPTAIN_RAMON.VISAO_GERAL.RASCUNHOS.DESFECHO_N', {
-                  desfecho: t(
-                    `CAPTAIN_RAMON.VISAO_GERAL.RASCUNHOS.${desfecho.chave}`
-                  ),
-                  n: rascunhos[desfecho.chave] ?? 0,
-                })
-              }}
-            </span>
+            <template v-for="desfecho in DESFECHOS" :key="desfecho.chave">
+              <!-- IA-08: editados e descartados abrem a lista para virar correção -->
+              <button
+                v-if="CLICAVEIS.includes(desfecho.chave)"
+                type="button"
+                :data-testid="`vg-desfecho-${desfecho.chave}`"
+                :aria-expanded="listaDesfecho === desfecho.chave"
+                class="underline-offset-2 hover:underline"
+                :class="[
+                  CHIP,
+                  desfecho.tom,
+                  FOCO_ANEL,
+                  listaDesfecho === desfecho.chave && 'underline',
+                ]"
+                @click="alternarLista(desfecho.chave)"
+              >
+                {{
+                  t('CAPTAIN_RAMON.VISAO_GERAL.RASCUNHOS.DESFECHO_N', {
+                    desfecho: t(
+                      `CAPTAIN_RAMON.VISAO_GERAL.RASCUNHOS.${desfecho.chave}`
+                    ),
+                    n: rascunhos[desfecho.chave] ?? 0,
+                  })
+                }}
+              </button>
+              <span v-else :class="[CHIP, desfecho.tom]">
+                {{
+                  t('CAPTAIN_RAMON.VISAO_GERAL.RASCUNHOS.DESFECHO_N', {
+                    desfecho: t(
+                      `CAPTAIN_RAMON.VISAO_GERAL.RASCUNHOS.${desfecho.chave}`
+                    ),
+                    n: rascunhos[desfecho.chave] ?? 0,
+                  })
+                }}
+              </span>
+            </template>
           </div>
+        </section>
+
+        <!-- IA-08: a lista do desfecho escolhido, largura cheia logo abaixo -->
+        <section
+          v-if="listaDesfecho"
+          data-testid="vg-lista-rascunhos"
+          class="lg:col-span-2"
+          :class="CARTAO"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h2 :class="TITULO">
+              {{ t(`INTEL.RASCUNHOS.TITULO.${listaDesfecho}`) }}
+            </h2>
+            <Button
+              size="xs"
+              variant="ghost"
+              color="slate"
+              icon="i-lucide-x"
+              :aria-label="t('INTEL.RASCUNHOS.FECHAR')"
+              :title="t('INTEL.RASCUNHOS.FECHAR')"
+              @click="listaDesfecho = ''"
+            />
+          </div>
+          <RascunhosIa
+            class="mt-3"
+            :desfecho="listaDesfecho"
+            :periodo="periodo"
+          />
         </section>
 
         <!-- tempo até a 1ª resposta -->
@@ -268,7 +405,9 @@ const ir = (name, params = {}, query = {}) =>
               <p class="text-xs text-n-slate-10">
                 {{ t(`CAPTAIN_RAMON.VISAO_GERAL.RESPOSTA.${lado}`) }}
               </p>
-              <p class="text-2xl font-semibold text-n-slate-12">
+              <p
+                class="text-2xl font-semibold font-mono tabular-nums text-n-slate-12"
+              >
                 {{
                   resposta[lado]
                     ? t('CAPTAIN_RAMON.VISAO_GERAL.RESPOSTA.MEDIANA', {
@@ -277,6 +416,15 @@ const ir = (name, params = {}, query = {}) =>
                     : t('CAPTAIN_RAMON.VISAO_GERAL.RESPOSTA.SEM_DADOS')
                 }}
               </p>
+              <!-- 1ª resposta: menor é melhor -->
+              <Variacao
+                :atual="resposta[lado]?.mediana_min ?? null"
+                :anterior="
+                  anterior?.primeira_resposta?.[lado]?.mediana_min ?? null
+                "
+                :periodo="anterior"
+                sentido="max"
+              />
               <p class="text-xs text-n-slate-10">
                 {{
                   t('CAPTAIN_RAMON.VISAO_GERAL.RESPOSTA.CONVERSAS', {
@@ -296,9 +444,18 @@ const ir = (name, params = {}, query = {}) =>
           <h2 :class="TITULO">
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.TRANSFERENCIAS.TITULO') }}
           </h2>
-          <p class="mt-2 text-2xl font-semibold text-n-slate-12">
+          <p
+            class="mt-2 text-2xl font-semibold font-mono tabular-nums text-n-slate-12"
+          >
             {{ transferencias.total }}
           </p>
+          <Variacao
+            :atual="transferencias.total"
+            :anterior="anterior?.transferencias ?? null"
+            :periodo="anterior"
+            unidade="n"
+            sentido="max"
+          />
           <p class="text-xs text-n-slate-10">
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.TRANSFERENCIAS.TOTAL') }}
           </p>
@@ -326,21 +483,42 @@ const ir = (name, params = {}, query = {}) =>
           <h2 :class="TITULO">
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.FERRAMENTAS.TITULO') }}
           </h2>
-          <div class="flex flex-wrap gap-1.5 mt-2">
-            <span :class="[CHIP, TOM.slate]">
+          <AvisoFalha
+            v-if="erroExecucoes"
+            class="mt-2"
+            :frase="t('INTEL.VISAO_GERAL.FALHA_BLOCO')"
+            @tentar="fetchData"
+          />
+          <!-- Astryx "Números": cada chip leva às Execuções no mesmo período (e só os erros) -->
+          <div v-else class="flex flex-wrap gap-1.5 mt-2">
+            <router-link
+              data-testid="vg-ferramentas-total"
+              :to="linkExecucoes()"
+              class="hover:underline"
+              :class="[CHIP, TOM.slate, FOCO_ANEL]"
+            >
               {{
                 t('CAPTAIN_RAMON.VISAO_GERAL.FERRAMENTAS.EXECUCOES', {
-                  n: resumoTools.total_24h,
+                  n: resumoTools.total ?? 0,
                 })
               }}
-            </span>
-            <span :class="[CHIP, resumoTools.erros_24h ? TOM.ruby : TOM.slate]">
+            </router-link>
+            <router-link
+              data-testid="vg-ferramentas-erros"
+              :to="linkExecucoes('erro')"
+              class="hover:underline"
+              :class="[
+                CHIP,
+                resumoTools.erros ? TOM.ruby : TOM.slate,
+                FOCO_ANEL,
+              ]"
+            >
               {{
                 t('CAPTAIN_RAMON.VISAO_GERAL.FERRAMENTAS.ERROS', {
-                  n: resumoTools.erros_24h,
+                  n: resumoTools.erros ?? 0,
                 })
               }}
-            </span>
+            </router-link>
           </div>
           <ul v-if="topTools.length" class="flex flex-col gap-1 mt-2">
             <li
@@ -352,12 +530,14 @@ const ir = (name, params = {}, query = {}) =>
               <span v-if="tool.nivel" :class="[CHIP, tool.tom]">
                 {{ t(`CAPTAIN_RAMON.NIVEL.${tool.nivel}`) }}
               </span>
-              <span class="ml-auto text-xs text-n-slate-10">
+              <span
+                class="ml-auto font-mono text-xs tabular-nums text-n-slate-10"
+              >
                 {{ tool.total }}
               </span>
             </li>
           </ul>
-          <p v-else class="mt-2 text-sm text-n-slate-11">
+          <p v-else-if="!erroExecucoes" class="mt-2 text-sm text-n-slate-11">
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.FERRAMENTAS.NADA') }}
           </p>
           <Button
@@ -422,7 +602,13 @@ const ir = (name, params = {}, query = {}) =>
           <h2 :class="TITULO">
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.BASE.TITULO') }}
           </h2>
-          <ul class="flex flex-col gap-2 mt-2 list-none">
+          <AvisoFalha
+            v-if="erroAssistentes"
+            class="mt-2"
+            :frase="t('INTEL.VISAO_GERAL.FALHA_BLOCO')"
+            @tentar="fetchData"
+          />
+          <ul v-else class="flex flex-col gap-2 mt-2 list-none">
             <li v-for="assistente in assistentes" :key="assistente.id">
               <p class="text-sm font-medium text-n-slate-12">
                 {{ assistente.name }}

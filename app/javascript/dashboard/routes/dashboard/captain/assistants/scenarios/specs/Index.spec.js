@@ -11,12 +11,6 @@ vi.mock('vue-router', async importOriginal => ({
   useRoute: () => ({ params: { assistantId: '1' } }),
   useRouter: () => ({ push }),
 }));
-vi.mock('dashboard/composables/useUISettings', () => ({
-  useUISettings: () => ({
-    uiSettings: { value: { show_scenarios_suggestions: false } },
-    updateUISettings: vi.fn(),
-  }),
-}));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: true }),
 }));

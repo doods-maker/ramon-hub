@@ -198,6 +198,24 @@ describe Ramon::ContactAnonymizer do
       expect(feita.reload).to have_attributes(status: 'concluida', contexto: {})
     end
 
+    # LGPD (IA-08): caso de teste que nasceu de um rascunho da conversa do titular sai; o de outra conversa fica.
+    # ramon_ia_casos e captain_assistants são do enterprise: as linhas entram por SQL (roda no CI FOSS).
+    it 'apaga os casos de teste que vieram da conversa do titular', :aggregate_failures do
+      sql = lambda do |texto, *binds|
+        ActiveRecord::Base.connection.select_value(ActiveRecord::Base.sanitize_sql_array([texto, *binds]))
+      end
+      assistente = sql.call('INSERT INTO captain_assistants (name, account_id, created_at, updated_at) VALUES (?, ?, now(), now()) RETURNING id',
+                            'Atendimento', account.id)
+      caso_sql = 'INSERT INTO ramon_ia_casos (account_id, assistant_id, titulo, mensagens, conversation_id, created_at, updated_at) ' \
+                 "VALUES (?, ?, ?, '[]', ?, now(), now()) RETURNING id"
+      do_titular = sql.call(caso_sql, account.id, assistente, 'Rascunho corrigido', conversation.id)
+      de_outro = sql.call(caso_sql, account.id, assistente, 'Outro caso', create(:conversation, account: account).id)
+
+      perform
+      expect(sql.call('SELECT COUNT(*) FROM ramon_ia_casos WHERE id = ?', do_titular)).to eq(0)
+      expect(sql.call('SELECT COUNT(*) FROM ramon_ia_casos WHERE id = ?', de_outro)).to eq(1)
+    end
+
     it 'não toca no lead de outro contato, nem no que aponta para a conversa do titular' do
       outro_contato = create(:contact, account: account, name: 'Pedro Alves')
       outro = create(:lead, account: account, lead_stage: open_stage, contact: outro_contato, conversation: conversation,

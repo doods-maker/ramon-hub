@@ -84,4 +84,24 @@ describe('FAQs aprovadas', () => {
     });
     expect(w.find('[data-testid="faq-filtro-tese"]').element.value).toBe('');
   });
+
+  // IA-23: ordenar pelas mais usadas ou ver só as que a IA nunca usou.
+  it('ordenar vai na API; "nunca usadas" sem resultado é filtro (lupa), não base vazia', async () => {
+    const w = await montar({ ordem: 'nunca' });
+    expect(dispatch).toHaveBeenCalledWith('captainResponses/get', {
+      page: 1,
+      status: 'approved',
+      assistantId: 1,
+      ordem: 'nunca',
+    });
+    expect(w.find('[data-testid="faq-busca-vazia"]').exists()).toBe(true);
+
+    await w.find('[data-testid="faq-ordem"]').setValue('usadas');
+    expect(dispatch).toHaveBeenLastCalledWith('captainResponses/get', {
+      page: 1,
+      status: 'approved',
+      assistantId: 1,
+      ordem: 'usadas',
+    });
+  });
 });

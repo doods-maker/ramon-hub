@@ -19,6 +19,7 @@ import SettingsIndex from '../assistants/settings/Settings.vue';
 import GuardrailsIndex from '../assistants/guardrails/Index.vue';
 import GuidelinesIndex from '../assistants/guidelines/Index.vue';
 import Execucoes from './Execucoes.vue';
+import ExecucoesAutomacoes from './ExecucoesAutomacoes.vue';
 import VisaoGeral from './VisaoGeral.vue';
 import FerramentasPage from './Ferramentas.vue';
 import TOOLS_YML from '../../../../../../../config/agents/tools.yml';
@@ -406,8 +407,8 @@ const API = {
   'captain/ferramentas': FERRAMENTAS,
   captain_tool_runs: {
     resumo: {
-      total_24h: 4,
-      erros_24h: 1,
+      total: 4,
+      erros: 1,
       por_tool: { consultar_dossie_advbox: 1, mover_etapa: 1 },
       tools: RUNS.map(run => run.tool_name).sort(),
     },
@@ -415,7 +416,61 @@ const API = {
     catalogo: CATALOGO,
     mais: true,
   },
+  // IA-08: rascunhos editados/descartados (dados fictícios)
+  ramon_ia_rascunhos: {
+    items: [
+      {
+        nota_id: 901,
+        desfecho: 'editado',
+        criado_em: unix(0.2),
+        conversa_display_id: 482,
+        contato_nome: 'Cliente Fictício',
+        assistant_id: 1,
+        rascunho: 'Pode me mandar o laudo do acidente?',
+        enviada: 'Pode me mandar o laudo do acidente e a CTPS?',
+        fala_cliente: 'Quero saber se tenho direito ao auxílio',
+      },
+    ],
+  },
+  // IA-10: Histórico → Automações (dados fictícios)
+  ramon_automacoes_execucoes: {
+    payload: [
+      {
+        id: 31,
+        fluxo_id: 4,
+        fluxo_nome: 'Lembrete de reunião',
+        status: 'falhou',
+        erro: 'ADVBOX fora do ar',
+        alvo_nome: 'Lead Fictício',
+        created_at: diasAtras(0.1),
+        updated_at: diasAtras(0.09),
+      },
+      {
+        id: 30,
+        fluxo_id: 5,
+        fluxo_nome: 'Cadência',
+        status: 'concluida',
+        erro: null,
+        alvo_nome: 'Outro Lead',
+        created_at: diasAtras(0.3),
+        updated_at: diasAtras(0.3),
+      },
+    ],
+    fluxos: [
+      { id: 5, nome: 'Cadência' },
+      { id: 4, nome: 'Lembrete de reunião' },
+    ],
+    mais: false,
+  },
   ramon_inteligencia: {
+    periodo: '30d',
+    anterior: {
+      inicio: diasAtras(60),
+      fim: diasAtras(30),
+      rascunhos: { igual: 6, editado: 6, descartado: 3 },
+      primeira_resposta: { com_ia: { conversas: 10, mediana_min: 4 } },
+      transferencias: 5,
+    },
     rascunhos: {
       igual: 9,
       editado: 6,
@@ -710,6 +765,9 @@ const abrirZona = () =>
     </Variant>
     <Variant title="Execucoes agente" :init-state="abaAgente">
       <div class="h-screen"><Execucoes /></div>
+    </Variant>
+    <Variant title="Historico das automacoes">
+      <div class="h-screen"><ExecucoesAutomacoes /></div>
     </Variant>
     <Variant title="Visao geral">
       <div class="h-screen"><VisaoGeral /></div>

@@ -34,9 +34,9 @@ const ITEM = {
   conversa_display_id: 482,
   created_at: '2026-10-07T12:00:00Z',
 };
-const montar = async (items = [ITEM]) => {
+const montar = async (items = [ITEM], extra = {}) => {
   RamonAgenteExecucoesAPI.list.mockResolvedValue({
-    data: { resumo: { hoje: 4, teto: 30, problemas_hoje: 1 }, items },
+    data: { resumo: { hoje: 4, teto: 30, problemas_hoje: 1 }, items, ...extra },
   });
   const wrapper = mount(ExecucoesAgente);
   await flushPromises();
@@ -73,5 +73,40 @@ describe('ExecucoesAgente.vue', () => {
   it('sem pedidos: aviso', async () => {
     const wrapper = await montar([]);
     expect(wrapper.find('[data-testid="agente-vazio"]').exists()).toBe(true);
+  });
+
+  // IA-19: os mesmos filtros da aba Ferramentas, e "carregar mais" a partir da última linha.
+  it('status, período e só problemas vão na API', async () => {
+    const wrapper = await montar();
+    await wrapper.find('[data-testid="agente-status"]').setValue('problema');
+    expect(RamonAgenteExecucoesAPI.list).toHaveBeenLastCalledWith({
+      status: 'problema',
+    });
+    await wrapper.find('[data-testid="agente-periodo"]').setValue('7d');
+    expect(RamonAgenteExecucoesAPI.list).toHaveBeenLastCalledWith({
+      status: 'problema',
+      periodo: '7d',
+    });
+  });
+
+  it('carregar mais pede antes_de e soma as linhas', async () => {
+    const wrapper = await montar([ITEM], { mais: true });
+    RamonAgenteExecucoesAPI.list.mockResolvedValueOnce({
+      data: { resumo: {}, items: [{ ...ITEM, id: 2 }], mais: false },
+    });
+    await wrapper.find('[data-testid="agente-mais"]').trigger('click');
+    await flushPromises();
+    expect(RamonAgenteExecucoesAPI.list).toHaveBeenLastCalledWith({
+      antes_de: 5,
+    });
+    expect(wrapper.findAll('[data-testid="agente-linha"]')).toHaveLength(2);
+    expect(wrapper.find('[data-testid="agente-mais"]').exists()).toBe(false);
+  });
+
+  it('cada pedido é uma linha de tabela', async () => {
+    const wrapper = await montar();
+    expect(wrapper.get('[data-testid="agente-linha"]').element.tagName).toBe(
+      'TR'
+    );
   });
 });

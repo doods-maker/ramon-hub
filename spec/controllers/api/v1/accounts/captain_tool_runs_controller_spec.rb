@@ -13,7 +13,7 @@ RSpec.describe 'Captain Tool Runs API', type: :request do
                              params: { 'lead' => '1' }, resultado: 'resultado', duration_ms: 12)
   end
 
-  it 'lista as execucoes mais recentes primeiro, com resumo de 24h' do
+  it 'lista as execucoes mais recentes primeiro, com o resumo de tudo quando nao ha periodo' do
     registrar('checar_prescricao')
     ultima = registrar('calcular_beneficio', status: 'erro')
 
@@ -22,8 +22,20 @@ RSpec.describe 'Captain Tool Runs API', type: :request do
     expect(response).to have_http_status(:success)
     body = response.parsed_body
     expect(body['items'].first).to include('id' => ultima.id, 'tool_name' => 'calcular_beneficio', 'status' => 'erro')
-    expect(body['resumo']).to include('total_24h' => 2, 'erros_24h' => 1)
+    expect(body['resumo']).to include('total' => 2, 'erros' => 1, 'por_tool' => { 'checar_prescricao' => 1, 'calcular_beneficio' => 1 })
     expect(body['resumo']['tools']).to eq(%w[calcular_beneficio checar_prescricao])
+  end
+
+  # IA-09: os números de cima seguem o período escolhido (antes ficavam sempre em 24h).
+  it 'o resumo segue o periodo da lista', :aggregate_failures do
+    registrar('checar_prescricao')
+    Captain::ToolRun.create!(account_id: account.id, tool_name: 'mover_etapa', status: 'erro', created_at: 10.days.ago)
+
+    get url, params: { periodo: '7d' }, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['resumo']).to include('total' => 1, 'erros' => 0, 'por_tool' => { 'checar_prescricao' => 1 })
+
+    get url, params: { periodo: 'mes' }, headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['resumo']['tools']).to eq(%w[checar_prescricao mover_etapa])
   end
 
   it 'filtra por tool e por status' do

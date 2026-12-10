@@ -256,8 +256,10 @@ const SECOES = [
         icon: 'i-lucide-bot-message-square',
         // IA-03 (decisão 7a): configuração só do admin, como as rotas.
         abas: [
+          // IA-20: Caixas saiu do menu; abre pelo "Gerenciar caixas" do cartão, com o assistente certo.
           aba('captain_assistants_create_index', 'IA_ASSISTENTES', {
             adminOnly: true,
+            acende: ['captain_assistants_inboxes_index'],
           }),
           doAssistente('captain_assistants_settings_index', 'IA_REGRAS', {
             adminOnly: true,
@@ -272,9 +274,6 @@ const SECOES = [
           aba('captain_ferramentas_index', 'IA_ACOES', {
             adminOnly: true,
             acende: ['captain_tools_index'],
-          }),
-          doAssistente('captain_assistants_inboxes_index', 'IA_CAIXAS', {
-            adminOnly: true,
           }),
         ],
       },
@@ -309,6 +308,10 @@ const SECOES = [
         icon: 'i-lucide-history',
         abas: [
           aba('captain_execucoes_index', 'IA_EXECUCOES'),
+          // IA-10: o que todas as automações fizeram e o que falhou (como as automações, só admin)
+          aba('captain_execucoes_automacoes', 'IA_HIST_AUTOMACOES', {
+            adminOnly: true,
+          }),
           aba('captain_ia_uso_index', 'IA_USO', { adminOnly: true }),
           aba('ramon_registro_acoes', 'IA_MUDANCAS', {
             adminOnly: true,

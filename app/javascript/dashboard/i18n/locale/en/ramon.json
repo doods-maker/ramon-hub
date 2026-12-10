@@ -3516,7 +3516,6 @@
       "IA_REGRAS": "General rules",
       "IA_SKILLS": "Skills",
       "IA_ACOES": "AI actions",
-      "IA_CAIXAS": "Inboxes",
       "IA_AUTOMACOES": "Automations",
       "IA_TESTAR": "Test",
       "IA_CASOS": "Test cases",
@@ -3537,7 +3536,8 @@
       "PLANNER": "Planner",
       "CONFIGURACOES_TODAS": "All settings",
       "QUEM_VE": "Who sees what",
-      "MOTIVOS_PERDA": "Lost reasons"
+      "MOTIVOS_PERDA": "Lost reasons",
+      "IA_HIST_AUTOMACOES": "Automations"
     },
     "RAIL": {
       "INTERNOS": "Internal",
@@ -4154,7 +4154,6 @@
     "RETRY": "Try again",
     "CASOS": {
       "TITLE": "Test cases",
-      "ABA_CONVERSA": "Conversation",
       "SUBTITLE": "Model conversations with what a good answer looks like. Run them all after each change: nothing is written in test mode — actions become “[TESTE] faria…”.",
       "NOVO": "New case",
       "RODAR": "Run all",
@@ -4250,8 +4249,6 @@
     "EXECUCOES": {
       "TITLE": "Executions",
       "SUBTITLE": "Everything the agent ran: which action, with which data, and what came back.",
-      "TOTAL_24H": "Runs 24h",
-      "ERROS_24H": "Errors 24h",
       "TOOLS_USADAS": "Actions used",
       "ALL_TOOLS": "All actions",
       "ALL_STATUS": "All statuses",
@@ -4295,7 +4292,6 @@
       "SEM_SKILL": "no active skill",
       "ULTIMA": "Last run: {quando} · {n} in 7 days",
       "NUNCA": "Never ran",
-      "ERROS_7D": "Errors in 7 days: {n}",
       "AVANCADO_TITULO": "Advanced",
       "AVANCADO_TEXTO": "Custom HTTP tools: they call an external address. Not used by the firm today.",
       "AVANCADO_BOTAO": "Open HTTP tools"
@@ -4323,7 +4319,7 @@
     },
     "VISAO_GERAL": {
       "TITLE": "Overview",
-      "SUBTITLE": "What the AI did in the last 30 days and what is waiting for you.",
+      "SUBTITLE": "What the AI did in the period and what is waiting for you.",
       "APROVACOES": {
         "TITULO": "Approvals waiting for you",
         "NADA": "Nothing waiting for you right now.",
@@ -4344,8 +4340,6 @@
         "ABRIR_FAQS": "Review pending FAQs"
       },
       "RASCUNHOS": {
-        "TITULO": "AI drafts · 30 days",
-        "GERADOS": "drafts generated",
         "DESFECHO_N": "{desfecho}: {n}",
         "igual": "sent unchanged",
         "editado": "edited",
@@ -4354,7 +4348,7 @@
         "pendente": "waiting"
       },
       "RESPOSTA": {
-        "TITULO": "Time to first reply · 30 days",
+        "TITULO": "Time to first reply",
         "com_ia": "With AI",
         "sem_ia": "Without AI",
         "MEDIANA": "{min} min",
@@ -4363,15 +4357,15 @@
         "NOTA": "Median: half of the conversations got the first reply faster than this."
       },
       "TRANSFERENCIAS": {
-        "TITULO": "Handoffs to a human · 30 days",
+        "TITULO": "Handoffs to a human",
         "TOTAL": "conversations where the AI called someone from the team",
         "CONVERSA": "Conversation #{id}"
       },
       "FERRAMENTAS": {
-        "TITULO": "AI actions · 24h",
+        "TITULO": "AI actions",
         "EXECUCOES": "Runs: {n}",
         "ERROS": "Errors: {n}",
-        "NADA": "No action ran in the last 24h.",
+        "NADA": "No action ran in the period.",
         "VER": "See executions"
       },
       "AGENTE": {

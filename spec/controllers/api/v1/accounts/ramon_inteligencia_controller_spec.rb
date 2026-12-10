@@ -6,7 +6,12 @@ RSpec.describe 'Ramon Inteligencia API', type: :request do
   let(:account) { create(:account) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:inbox) { create(:inbox, account: account) }
+  # quem responde no lugar do rascunho: admin, para responder não dar ao agente acesso à conversa
+  let(:equipe) { create(:user, account: account, role: :administrator) }
   let(:url) { "/api/v1/accounts/#{account.id}/ramon_inteligencia" }
+
+  # o agente vê as conversas da caixa de que participa (os números contam só o que ele vê)
+  before { create(:inbox_member, user: agent, inbox: inbox) }
 
   def visao
     get url, headers: agent.create_new_auth_token, as: :json
@@ -14,17 +19,17 @@ RSpec.describe 'Ramon Inteligencia API', type: :request do
   end
 
   # O cliente fala, o Assistente deixa a nota-rascunho e o humano responde `resposta`.
-  def rascunho_respondido(resposta)
-    conversa = create(:conversation, account: account, inbox: inbox)
-    create(:message, conversation: conversa, account: account, inbox: inbox, message_type: :incoming, content: 'oi',
+  def rascunho_respondido(resposta, caixa: inbox)
+    conversa = create(:conversation, account: account, inbox: caixa)
+    create(:message, conversation: conversa, account: account, inbox: caixa, message_type: :incoming, content: 'oi',
                      created_at: 10.minutes.ago)
     # rubocop:disable Rails/SkipsModelValidations
-    Message.insert_all([{ account_id: account.id, inbox_id: inbox.id, conversation_id: conversa.id, message_type: 1,
+    Message.insert_all([{ account_id: account.id, inbox_id: caixa.id, conversation_id: conversa.id, message_type: 1,
                           private: true, sender_type: 'Captain::Assistant', sender_id: 1,
                           content: "RASCUNHO (revisar antes de enviar):\nOla, tudo bem?", content_attributes: {},
                           created_at: 5.minutes.ago, updated_at: 5.minutes.ago }])
     # rubocop:enable Rails/SkipsModelValidations
-    create(:message, conversation: conversa, account: account, inbox: inbox, message_type: :outgoing, sender: agent,
+    create(:message, conversation: conversa, account: account, inbox: caixa, message_type: :outgoing, sender: equipe,
                      content: resposta)
     conversa
   end
@@ -40,6 +45,36 @@ RSpec.describe 'Ramon Inteligencia API', type: :request do
     expect(body['rascunhos']).to include('igual' => 1, 'editado' => 1, 'descartado' => 1)
     expect(body['primeira_resposta']['com_ia']['conversas']).to eq(3)
     expect(body['primeira_resposta']['com_ia']['mediana_min']).to be_between(9, 11)
+  end
+
+  # IA-09: o período escolhido recorta os números, e o anterior (mesmo trecho, um passo atrás) vai junto.
+  it 'recorta pelo periodo e manda o anterior para a variacao', :aggregate_failures do
+    travel_to(10.days.ago) { rascunho_respondido('Ola, tudo bem?') }
+    rascunho_respondido('Bom dia')
+
+    get url, params: { periodo: '7d' }, headers: agent.create_new_auth_token
+    body = response.parsed_body
+
+    expect(body['periodo']).to eq('7d')
+    expect(body['rascunhos']).to eq('descartado' => 1)
+    expect(body['anterior']['rascunhos']).to eq('igual' => 1)
+    expect(body['anterior']['primeira_resposta']['com_ia']['conversas']).to eq(1)
+    expect(body['anterior']).to include('inicio', 'fim', 'transferencias' => 0)
+  end
+
+  # IA-08: o chip conta o que a lista mostra — só conversas que a pessoa vê.
+  it 'conta so as conversas que o agente ve', :aggregate_failures do
+    rascunho_respondido('Bom dia')
+    rascunho_respondido('Boa tarde', caixa: create(:inbox, account: account))
+
+    body = visao
+
+    expect(body['rascunhos']).to eq('descartado' => 1)
+    expect(body['primeira_resposta']['com_ia']['conversas']).to eq(1)
+  end
+
+  it 'sem periodo fica nos 30 dias de sempre' do
+    expect(visao['periodo']).to eq('30d')
   end
 
   it 'conta transferencias, sugestoes pendentes por tipo e o agente de hoje no fuso de Brasilia' do

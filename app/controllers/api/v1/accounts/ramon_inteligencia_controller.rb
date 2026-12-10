@@ -5,24 +5,24 @@
 # captain_tool_runs, captain/assistants/stats) — este não toca Captain::* e
 # roda igual no CI FOSS.
 class Api::V1::Accounts::RamonInteligenciaController < Api::V1::Accounts::BaseController
-  JANELA = 30.days
   TETO_AGENTE = AgenteExecucao::TETO_DIA
 
   SQL_RASCUNHOS = <<~SQL.squish.freeze
     SELECT desfecho, COUNT(*) AS total FROM bi_ia_rascunhos
-    WHERE account_id = ? AND criado_em >= ? GROUP BY desfecho
+    WHERE account_id = ? AND criado_em >= ? AND criado_em < ? AND conversation_id IN (:visiveis) GROUP BY desfecho
   SQL
   # Mediana, não média: uma conversa que chegou de madrugada não distorce.
   SQL_RESPOSTA = <<~SQL.squish.freeze
     SELECT com_ia, COUNT(*) AS conversas,
            percentile_cont(0.5) WITHIN GROUP (ORDER BY minutos_primeira_resposta) AS mediana
     FROM bi_ia_conversas
-    WHERE account_id = ? AND iniciada_em >= ? AND minutos_primeira_resposta IS NOT NULL
+    WHERE account_id = ? AND iniciada_em >= ? AND iniciada_em < ? AND conversation_id IN (:visiveis)
+      AND minutos_primeira_resposta IS NOT NULL
     GROUP BY com_ia
   SQL
   SQL_TRANSFERENCIAS = <<~SQL.squish.freeze
     SELECT conversation_id FROM bi_ia_conversas
-    WHERE account_id = ? AND iniciada_em >= ? AND handoffs > 0
+    WHERE account_id = ? AND iniciada_em >= ? AND iniciada_em < ? AND conversation_id IN (:visiveis) AND handoffs > 0
     ORDER BY iniciada_em DESC
   SQL
   # I-X6: a última rodada concluída do caderno de provas, por assistente (SQL: ramon_ia_rodadas é do enterprise).
@@ -37,10 +37,12 @@ class Api::V1::Accounts::RamonInteligenciaController < Api::V1::Accounts::BaseCo
   before_action :current_account
   before_action :check_authorization
 
+  # IA-09: ?periodo=hoje|7d|30d|mes (padrão 30d) recorta rascunhos, 1ª resposta e transferências; `anterior` traz
+  # os mesmos números um passo atrás, para a variação. Aprovações, agente (hoje) e caderno não têm período.
   def show
     render json: {
-      rascunhos: rascunhos, primeira_resposta: primeira_resposta,
-      transferencias: transferencias, aprovacoes: aprovacoes, agente: agente, caderno: caderno
+      periodo: periodo, rascunhos: rascunhos(atual), primeira_resposta: primeira_resposta(atual),
+      transferencias: transferencias, aprovacoes: aprovacoes, agente: agente, caderno: caderno, anterior: anterior
     }
   end
 
@@ -51,24 +53,39 @@ class Api::V1::Accounts::RamonInteligenciaController < Api::V1::Accounts::BaseCo
     authorize(:ramon_dashboard, :show?)
   end
 
+  def periodo = @periodo ||= Ramon::Periodo.chave(params[:periodo], padrao: '30d')
+
+  def atual = Ramon::Periodo.intervalo(periodo)
+
+  def anterior
+    faixa = Ramon::Periodo.anterior(periodo)
+    { inicio: faixa.begin.iso8601, fim: faixa.end.iso8601, rascunhos: rascunhos(faixa),
+      primeira_resposta: primeira_resposta(faixa), transferencias: ids_transferidas(faixa).size }
+  end
+
+  # :visiveis = as conversas que a pessoa vê (Ramon::ConversasVisiveis): rascunhos, 1ª resposta e transferências
+  # contam só o que ela enxerga, como a lista dos rascunhos (IA-08).
   def linhas(sql, *binds)
-    ActiveRecord::Base.connection.select_all(ActiveRecord::Base.sanitize_sql_array([sql, *binds])).to_a
+    texto = ActiveRecord::Base.sanitize_sql_array([sql, *binds]).sub(':visiveis') { Ramon::ConversasVisiveis.sql }
+    ActiveRecord::Base.connection.select_all(texto).to_a
   end
 
   # desfecho => quantos: igual, editado, descartado, sem_resposta, pendente.
-  def rascunhos
-    linhas(SQL_RASCUNHOS, Current.account.id, JANELA.ago).to_h { |linha| [linha['desfecho'], linha['total'].to_i] }
+  def rascunhos(faixa)
+    linhas(SQL_RASCUNHOS, Current.account.id, faixa.begin, faixa.end).to_h { |linha| [linha['desfecho'], linha['total'].to_i] }
   end
 
-  def primeira_resposta
-    linhas(SQL_RESPOSTA, Current.account.id, JANELA.ago).to_h do |linha|
+  def primeira_resposta(faixa)
+    linhas(SQL_RESPOSTA, Current.account.id, faixa.begin, faixa.end).to_h do |linha|
       [linha['com_ia'] ? 'com_ia' : 'sem_ia', { conversas: linha['conversas'].to_i, mediana_min: linha['mediana'].to_f.round(1) }]
     end
   end
 
   # handoffs é 0/1 por conversa (bi_ia_conversas); a tela linka as 5 mais novas.
+  def ids_transferidas(faixa) = linhas(SQL_TRANSFERENCIAS, Current.account.id, faixa.begin, faixa.end).pluck('conversation_id')
+
   def transferencias
-    ids = linhas(SQL_TRANSFERENCIAS, Current.account.id, JANELA.ago).pluck('conversation_id')
+    ids = ids_transferidas(atual)
     { total: ids.size, conversas: Current.account.conversations.where(id: ids.first(5)).order(id: :desc).pluck(:display_id) }
   end
 

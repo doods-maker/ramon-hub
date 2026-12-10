@@ -114,6 +114,14 @@ const salvar = () => {
 
         <div :class="SECAO">
           <p :class="TITULO">{{ t('CAPTAIN_RAMON.CASOS.FORM.FALAS') }}</p>
+          <!-- LGPD: caso de teste não guarda dado de cliente -->
+          <p
+            data-testid="caso-aviso-lgpd"
+            class="mt-2"
+            :class="[AVISO, TOM.amber]"
+          >
+            {{ t('INTEL.CASOS.AVISO_LGPD') }}
+          </p>
           <div
             v-for="(fala, indice) in form.mensagens"
             :key="indice"

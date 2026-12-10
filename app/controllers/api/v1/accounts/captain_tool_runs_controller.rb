@@ -3,12 +3,6 @@
 class Api::V1::Accounts::CaptainToolRunsController < Api::V1::Accounts::BaseController
   LIST_LIMIT = 100
   FILTROS = %i[tool_name status lead_id].freeze
-  # I-EX3: período da lista ("hoje" no fuso de Brasília — o servidor roda em UTC)
-  PERIODOS = {
-    'hoje' => -> { Time.find_zone!('America/Sao_Paulo').now.all_day },
-    '7d' => -> { 7.days.ago..Time.current },
-    '30d' => -> { 30.days.ago..Time.current }
-  }.freeze
 
   before_action :current_account
   before_action :check_authorization
@@ -44,7 +38,11 @@ class Api::V1::Accounts::CaptainToolRunsController < Api::V1::Accounts::BaseCont
     runs.where(lead_id: policy_scope(Current.account.leads).select(:id)).or(runs.where(conversation_id: conversas.select(:id)))
   end
 
-  def periodo(runs) = PERIODOS.key?(params[:periodo]) ? runs.where(created_at: PERIODOS[params[:periodo]].call) : runs
+  # I-EX3/IA-09: a mesma janela da Visão geral (Ramon::Periodo: hoje|7d|30d|mes no fuso de Brasília); sem período, tudo.
+  def periodo(runs)
+    faixa = Ramon::Periodo.faixa(params[:periodo])
+    faixa ? runs.where(created_at: faixa) : runs
+  end
 
   def pagina(runs) = params[:antes_de].present? ? runs.where(id: ...params[:antes_de].to_i) : runs
 
@@ -64,12 +62,12 @@ class Api::V1::Accounts::CaptainToolRunsController < Api::V1::Accounts::BaseCont
     Captain::Assistant.for_account(Current.account.id).pluck(:id, :name).to_h
   end
 
+  # IA-09: os números seguem o período da lista (sem período = tudo); `tools` (o filtro) é sempre o histórico todo.
   def resumo
-    desde = 24.hours.ago
-    janela = Captain::ToolRun.fora_de_teste.where(account_id: Current.account.id, created_at: desde..)
+    janela = periodo(Captain::ToolRun.fora_de_teste.where(account_id: Current.account.id))
     {
-      total_24h: janela.count,
-      erros_24h: janela.where(status: 'erro').count,
+      total: janela.count,
+      erros: janela.where(status: 'erro').count,
       por_tool: janela.group(:tool_name).count,
       tools: Captain::ToolRun.fora_de_teste.where(account_id: Current.account.id).distinct.pluck(:tool_name).sort
     }

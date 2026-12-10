@@ -31,6 +31,7 @@ describe('captain.routes: telas de configuração só para admin', () => {
     'captain_ferramentas_index',
     'captain_tools_index',
     'captain_assistants_inboxes_index',
+    'captain_execucoes_automacoes',
   ])('%s exige administrador', nome => {
     expect(permissoes(nome)).toEqual(['administrator']);
   });

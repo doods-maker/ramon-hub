@@ -73,6 +73,13 @@ class Ramon::RastrosDoTitular
     AgenteExecucao.where(conversation_id: conversa_ids).or(AgenteExecucao.where(lead_id: lead_ids))
                   .update_all(pedido: '[anonimizado]', resumo: nil, acoes: [])
     mascarar_faqs if ChatwootApp.enterprise? # FAQ é modelo do enterprise
+    apagar_casos_de_teste
+  end
+
+  # Caso de teste que nasceu de um rascunho desta conversa (IA-08): é só um molde de teste, sai inteiro.
+  # SQL na tabela (o modelo Captain::IaCaso é do enterprise; a tabela existe nos dois).
+  def apagar_casos_de_teste
+    ActiveRecord::Base.connection.exec_delete("DELETE FROM ramon_ia_casos WHERE conversation_id IN (#{conversa_ids.to_sql})")
   end
 
   def mascarar_faqs

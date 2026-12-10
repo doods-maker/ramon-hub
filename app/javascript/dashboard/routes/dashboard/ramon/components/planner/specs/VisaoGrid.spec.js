@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import VisaoGrid from '../VisaoGrid.vue';
 
 vi.mock('vue-i18n', () => ({
@@ -42,6 +42,16 @@ const dias = [
 ];
 
 describe('VisaoGrid', () => {
+  // "Hoje" fixo em 08/12/2026 (antes da peça planejada de 09/12, depois da publicada de 01/12): sem isso o
+  // spec dependia do dia em que roda e quebrava a partir de 10/12.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-08T12:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('planejada tracejada, publicada com capa e link; clicar abre a peça', async () => {
     const w = mount(VisaoGrid, { props: { dias } });
     const [plan, pub] = w.findAll('[data-testid="grid-peca"]');

@@ -2,6 +2,12 @@ import { mount } from '@vue/test-utils';
 import CasoForm from '../CasoForm.vue';
 
 describe('Formulário do caso de teste', () => {
+  // LGPD: o formulário lembra de não colar dado pessoal nas falas.
+  it('avisa para não colar dado pessoal', () => {
+    const wrapper = mount(CasoForm);
+    expect(wrapper.find('[data-testid="caso-aviso-lgpd"]').exists()).toBe(true);
+  });
+
   it('não salva se a última fala não for da pessoa', async () => {
     const wrapper = mount(CasoForm, {
       props: {

@@ -37,7 +37,13 @@
       "USADA_AJUDA": "How many times the assistant used this FAQ in real conversations (Test does not count). Last time: {quando}.",
       "GERAR_DE_DOCUMENTO": "Generate FAQs from a text or page",
       "DOCUMENTOS_USADOS": "documents already used",
-      "GERAR_AJUDA": "The hub drafts FAQs from the text; the AI only uses the ones you approve."
+      "GERAR_AJUDA": "The hub drafts FAQs from the text; the AI only uses the ones you approve.",
+      "ORDEM": {
+        "ROTULO": "Sort FAQs",
+        "NOVAS": "Newest",
+        "USADAS": "Most used",
+        "NUNCA": "Never used"
+      }
     },
     "SKILLS": {
       "ABA_LIGADAS": "On ({n})",
@@ -85,7 +91,9 @@
         "ESCONDER": "hide",
         "SEM_RESUMO": "No answer recorded.",
         "ACOES": "What the agent did",
-        "NENHUMA_ACAO": "No writes (only answered in the note)."
+        "NENHUMA_ACAO": "No writes (only answered in the note).",
+        "TODOS_STATUS": "All statuses",
+        "PROBLEMA": "Only with problems"
       },
       "PERIODO": {
         "TUDO": "All time",
@@ -94,7 +102,24 @@
         "D30": "Last 30 days"
       },
       "SO_ERROS_HOJE": "Only today's errors",
-      "CARREGAR_MAIS": "Load more"
+      "CARREGAR_MAIS": "Load more",
+      "TOTAL": "Runs in the period",
+      "ERROS": "Errors in the period",
+      "DURACAO_MS": "{n} ms",
+      "DURACAO_S": "{n} s",
+      "COLUNA": {
+        "STATUS": "Status",
+        "ACAO": "Action",
+        "PEDIDO": "Request",
+        "CASO": "Case",
+        "QUANDO": "When",
+        "DURACAO": "Duration",
+        "DETALHE": "Detail"
+      },
+      "SEM_CASO": "No case",
+      "VAZIO_FILTRO": "No runs match these filters",
+      "VAZIO_FILTRO_TEXTO": "Change the period or the status to see more.",
+      "LIMPAR": "Clear filters"
     },
     "VISAO_GERAL": {
       "VER_TRILHA": "See the agent trail",
@@ -104,7 +129,13 @@
         "QUANDO": "Last run: {quando}",
         "NUNCA": "No finished run yet.",
         "ABRIR": "Open the test cases"
-      }
+      },
+      "PERIODO": "Period",
+      "APROVEITAMENTO": "Draft acceptance",
+      "PORCENTO": "{n}%",
+      "SEM_AVALIADOS": "No reviewed drafts",
+      "APROVEITAMENTO_AJUDA": "Sent without edits out of {n} drafts the team used or discarded ({total} generated in the period). This is the number that decides whether the AI can reply on its own at a stage.",
+      "FALHA_BLOCO": "Couldn't load this block."
     },
     "SUGESTOES": {
       "SO_TIPO": "Only: {tipo}",
@@ -186,6 +217,71 @@
       "NOTURNO_AJUDA": "Applies to every assistant. Runs the active cases when a skill, FAQ, setting or case changed since the last run, and skips the day spending passed the cap (Usage and cost). Estimate: {n} per run of this assistant.",
       "NOTURNO_LIGADO": "Dawn run on.",
       "NOTURNO_DESLIGADO": "Dawn run off."
+    },
+    "RASCUNHOS": {
+      "TITULO": {
+        "editado": "Drafts the team edited",
+        "descartado": "Drafts the team discarded"
+      },
+      "FECHAR": "Close the list",
+      "QUANDO": "When",
+      "CONTATO": "Contact",
+      "RASCUNHO": "What the AI wrote",
+      "ENVIADA": "What was sent",
+      "ACOES": "Actions",
+      "SEM_CONTATO": "No name",
+      "NADA_ENVIADO": "No message recorded",
+      "ABRIR_CONVERSA": "Open conversation",
+      "VIRAR_CASO": "Turn into test case",
+      "VAZIO_TITULO": {
+        "editado": "No edited drafts in the period",
+        "descartado": "No discarded drafts in the period"
+      },
+      "VAZIO_TEXTO": "When the team fixes or replaces an AI draft, it shows up here so it can become a test case.",
+      "ERRO": "Couldn't load the drafts.",
+      "CASO_TITULO": "Corrected draft from conversation #{id}",
+      "CASO_GRUPO": "corrected-drafts",
+      "CASO_RUBRICA": "The reply should follow what the team sent: \"{enviada}\". The draft the team corrected said: \"{rascunho}\".",
+      "VER_INTEIRO": "Show all",
+      "RECOLHER": "Collapse"
+    },
+    "AUTOMACOES_HIST": {
+      "TITULO": "Automation history",
+      "SUBTITULO": "What the automations did on their own, across all flows, without test runs. Click a row to see the path it took.",
+      "TODOS_FLUXOS": "All flows",
+      "TODOS_STATUS": "All statuses",
+      "PERIODO": {
+        "TUDO": "All time",
+        "24h": "Last 24 hours",
+        "hoje": "Today",
+        "7d": "Last 7 days",
+        "30d": "Last 30 days"
+      },
+      "BUSCA": "Search by case",
+      "COLUNA": {
+        "STATUS": "Status",
+        "FLUXO": "Automation",
+        "CASO": "Case",
+        "DETALHE": "Detail",
+        "INICIO": "Started",
+        "ATIVIDADE": "Last activity"
+      },
+      "SEM_CASO": "No case",
+      "SEM_DETALHE": "No detail",
+      "VAZIO": "No automation has run yet",
+      "VAZIO_TEXTO": "When an active flow runs, each pass shows up here.",
+      "ERRO": "Couldn't load the automation history.",
+      "ABRIR": "Open the path of run #{id}"
+    },
+    "FERRAMENTAS": {
+      "COLUNA": {
+        "ACAO": "Action",
+        "EXECUCOES": "Runs",
+        "ERROS": "Errors in 7 days"
+      }
+    },
+    "CASOS": {
+      "AVISO_LGPD": "Do not paste personal data in the lines (CPF, phone, email, address, full name). Use a placeholder instead: \"[cpf]\", \"Maria\"."
     }
   }
 }

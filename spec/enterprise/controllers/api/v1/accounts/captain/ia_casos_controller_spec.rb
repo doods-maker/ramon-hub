@@ -38,6 +38,19 @@ RSpec.describe 'Api::V1::Accounts::Captain::IaCasos', type: :request do
     expect(json_response[:estimativa]).to eq(casos: 1, custo_usd: 0.05, segundos: 20)
   end
 
+  # LGPD: o caso que nasceu de um rascunho guarda a conversa de origem (a eliminação do titular apaga o caso);
+  # conversa de outra conta não entra.
+  it 'guarda a conversa de origem so se for da conta', :aggregate_failures do
+    conversa = create(:conversation, account: account)
+    outra = create(:conversation)
+
+    post url, params: { caso: dados.merge(conversation_id: conversa.id) }, headers: admin.create_new_auth_token, as: :json
+    expect(Captain::IaCaso.last.conversation_id).to eq(conversa.id)
+
+    post url, params: { caso: dados.merge(conversation_id: outra.id) }, headers: admin.create_new_auth_token, as: :json
+    expect(Captain::IaCaso.last.conversation_id).to be_nil
+  end
+
   it 'recusa caso cuja ultima fala nao e do usuario' do
     dados[:mensagens] << { role: 'assistant', content: 'oi' }
 

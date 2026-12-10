@@ -3516,7 +3516,6 @@
       "IA_REGRAS": "Regras gerais",
       "IA_SKILLS": "Skills",
       "IA_ACOES": "Ações da IA",
-      "IA_CAIXAS": "Caixas",
       "IA_AUTOMACOES": "Automações",
       "IA_TESTAR": "Testar",
       "IA_CASOS": "Casos de teste",
@@ -3537,7 +3536,8 @@
       "PLANNER": "Planner",
       "CONFIGURACOES_TODAS": "Todas as configurações",
       "QUEM_VE": "Quem vê o quê",
-      "MOTIVOS_PERDA": "Motivos de perda"
+      "MOTIVOS_PERDA": "Motivos de perda",
+      "IA_HIST_AUTOMACOES": "Automações"
     },
     "RAIL": {
       "INTERNOS": "Internos",
@@ -4154,7 +4154,6 @@
     "RETRY": "Tentar de novo",
     "CASOS": {
       "TITLE": "Casos de teste",
-      "ABA_CONVERSA": "Conversa",
       "SUBTITLE": "Conversas-modelo com o que é resposta boa. Rode todos depois de cada ajuste: em teste nada é gravado — as ações viram “[TESTE] faria…”.",
       "NOVO": "Novo caso",
       "RODAR": "Rodar todos",
@@ -4250,8 +4249,6 @@
     "EXECUCOES": {
       "TITLE": "Execuções",
       "SUBTITLE": "Tudo que o agente executou: qual ação, com quais dados e o que voltou.",
-      "TOTAL_24H": "Execuções 24h",
-      "ERROS_24H": "Erros 24h",
       "TOOLS_USADAS": "Ações usadas",
       "ALL_TOOLS": "Todas as ações",
       "ALL_STATUS": "Todos os status",
@@ -4295,7 +4292,6 @@
       "SEM_SKILL": "nenhuma skill ativa",
       "ULTIMA": "Última vez: {quando} · {n} em 7 dias",
       "NUNCA": "Nunca rodou",
-      "ERROS_7D": "Erros em 7 dias: {n}",
       "AVANCADO_TITULO": "Avançado",
       "AVANCADO_TEXTO": "Ferramentas HTTP personalizadas: chamam um endereço externo. A banca não usa hoje.",
       "AVANCADO_BOTAO": "Abrir ferramentas HTTP"
@@ -4323,7 +4319,7 @@
     },
     "VISAO_GERAL": {
       "TITLE": "Visão geral",
-      "SUBTITLE": "O que a IA fez nos últimos 30 dias e o que está esperando você.",
+      "SUBTITLE": "O que a IA fez no período e o que está esperando você.",
       "APROVACOES": {
         "TITULO": "Aprovações esperando você",
         "NADA": "Nada esperando você agora.",
@@ -4344,8 +4340,6 @@
         "ABRIR_FAQS": "Revisar FAQs pendentes"
       },
       "RASCUNHOS": {
-        "TITULO": "Rascunhos da IA · 30 dias",
-        "GERADOS": "rascunhos gerados",
         "DESFECHO_N": "{desfecho}: {n}",
         "igual": "enviados sem edição",
         "editado": "editados",
@@ -4354,7 +4348,7 @@
         "pendente": "aguardando"
       },
       "RESPOSTA": {
-        "TITULO": "Tempo até a 1ª resposta · 30 dias",
+        "TITULO": "Tempo até a 1ª resposta",
         "com_ia": "Com IA",
         "sem_ia": "Sem IA",
         "MEDIANA": "{min} min",
@@ -4363,15 +4357,15 @@
         "NOTA": "Mediana: metade das conversas teve a 1ª resposta antes desse tempo."
       },
       "TRANSFERENCIAS": {
-        "TITULO": "Transferências para humano · 30 dias",
+        "TITULO": "Transferências para humano",
         "TOTAL": "conversas em que a IA chamou alguém da equipe",
         "CONVERSA": "Conversa #{id}"
       },
       "FERRAMENTAS": {
-        "TITULO": "Ações da IA · 24h",
+        "TITULO": "Ações da IA",
         "EXECUCOES": "Execuções: {n}",
         "ERROS": "Erros: {n}",
-        "NADA": "Nenhuma ação rodou nas últimas 24h.",
+        "NADA": "Nenhuma ação rodou no período.",
         "VER": "Ver execuções"
       },
       "AGENTE": {
