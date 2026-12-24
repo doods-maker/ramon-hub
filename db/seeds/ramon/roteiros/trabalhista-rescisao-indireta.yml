@@ -1,10 +1,11 @@
 # APROVADO pelo Eduardo 14/10. Fonte: comercial/docs/2026-10-14-teses-trabalhistas-rascunho.md §2.2
 # (itens [CONFERIR] lidos na fonte oficial antes de ativar). Mudar texto aqui depois do aprovado = novo aprovado dele.
+# Revisão geral APROVADA pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md).
 tese: "Trabalhista — rescisão indireta" # mesmo nome do theses_seed.yml (o seed acha a tese pelo nome)
 passos:
   - chave: processo_anterior
     titulo: "Já entrou na Justiça por isso"
-    orientacao: "Pergunte se já entrou com algum processo contra a empresa por causa disso. Processo sobre outro assunto não conta. Se o processo foi arquivado sem julgamento (ex.: faltou à audiência), escolha 'Sim, foi arquivado sem julgamento'."
+    orientacao: "Se a pessoa já disse, na pergunta do advogado, que não entrou com processo, registre \"Não\" sem perguntar de novo. Pergunte se já entrou com algum processo contra a empresa por causa disso. Processo sobre outro assunto não conta. Se o processo foi arquivado sem julgamento (ex.: faltou à audiência), escolha 'Sim, foi arquivado sem julgamento'."
     tipo_resposta: escolha
     opcoes: ["Não", "Sim, e perdeu", "Sim, foi arquivado sem julgamento", "Sim, em andamento, com acordo ou ganhou", "Não sabe"]
     saidas:
@@ -40,14 +41,18 @@ passos:
         acao: humano
         motivo: "não ficou claro se ainda trabalha na empresa"
 
-  - chave: funcao
-    titulo: "Função na empresa"
-    orientacao: "Pergunte em qual função trabalha na empresa."
-    tipo_resposta: texto
-
   - chave: queixa
     titulo: "O que está acontecendo na empresa"
-    orientacao: "Descubra o problema com a empresa. Pergunte uma coisa por vez, nesta ordem, e pare quando a pessoa contar uma queixa: qual a sua maior reclamação da empresa? · está recebendo o salário em dia? · teve acidente ou doença por causa do serviço? · já sofreu pressão demais, constrangimento ou humilhação de algum chefe? · colocaram você em função diferente da contratada ou mudaram seu local de trabalho? · trabalha exposto a risco sem receber adicional de insalubridade ou periculosidade? · faz muita hora extra, e pagam certo? · as últimas férias foram pagas no prazo, com o terço a mais? · a empresa cortou algum benefício de costume, como plano de saúde ou vale-refeição? Quando aparecer a queixa, peça: 'pode me contar um pouco mais sobre isso?'. Registre no valor um resumo da queixa com as palavras da pessoa."
+    orientacao: "Descubra o problema com a empresa. A pergunta aberta vai sozinha: \"Me conta o que está acontecendo aí: qual a sua maior reclamação da empresa? Se puder, me dá um exemplo.\" A função costuma sair daqui. Depois, uma mensagem só de checagem, que fecha a conversa: \"E o salário e o FGTS estão sendo pagos em dia? Tem mais alguma coisa acontecendo aí que te incomoda?\" Aceite o \"não\". Nunca leia para a pessoa a lista de queixas do passo Enquadramento: ela é só para você classificar. Registre no valor um resumo da queixa com as palavras da pessoa."
+    tipo_resposta: texto
+    saidas: # com saída, o motor não manda juntar o passo seguinte: a pergunta aberta vai sozinha (regra 11)
+      - id: contou
+        quando: "*"
+        acao: seguir
+
+  - chave: funcao
+    titulo: "Função na empresa"
+    orientacao: "Pergunte em qual função trabalha na empresa. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: texto
 
   - chave: hipotese

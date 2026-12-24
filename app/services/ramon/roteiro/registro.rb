@@ -21,7 +21,8 @@ class Ramon::Roteiro::Registro
 
     calc = calcular(normal)
     saida = saida_de(saida_id, normal, calc)
-    return { erro: "A saida #{saida_id} nao existe neste passo." } if saida.nil?
+    erro = recusa_da_saida(saida, saida_id)
+    return { erro: erro } if erro
 
     gravar(normal, calc, saida)
   end
@@ -39,6 +40,28 @@ class Ramon::Roteiro::Registro
     return "O roteiro ja terminou (#{@estado['desfecho']}). Nao registre mais passos." if @estado['desfecho']
 
     "Passo #{chave} nao existe. Passos: #{@passos.map(&:chave).join(', ')}." if @passo.nil?
+  end
+
+  def recusa_da_saida(saida, saida_id)
+    return "A saida #{saida_id} nao existe neste passo." if saida.nil?
+
+    fora_da_vez if pularia_passos?(saida)
+  end
+
+  # Uma mensagem do lead responde vários passos (regra 11, 24/12). Resposta adiantada que só segue é gravada, e a que
+  # desqualifica vale na hora (filtro). As outras ("vai para", concluir, equipe) deixariam sem pergunta os passos que
+  # faltam antes dela, ou fariam a conta sem o dado deles: esperam a vez.
+  def pularia_passos?(saida)
+    return false if passo_da_vez.nil? || %w[seguir desqualificar].include?(saida['acao'])
+
+    @passos.index(passo_da_vez) < @passos.index(@passo)
+  end
+
+  def passo_da_vez = Ramon::Roteiro.proximo(@passos, @estado)
+
+  def fora_da_vez
+    "Registre antes o passo #{passo_da_vez.chave}. Guarde esta resposta e registre #{@passo.chave} quando ele for o passo " \
+      'atual, sem perguntar de novo.'
   end
 
   # Campos da calculadora vêm das respostas; o do próprio passo, da resposta de agora.
@@ -105,9 +128,18 @@ class Ramon::Roteiro::Registro
   def guardar_resposta(valor, calc, saida)
     # Correção de um passo já respondido: vale a nova resposta e o roteiro volta a seguir dali (decisão 13/10) —
     # se o passo estiver antes do cursor; resposta adiantada corrigida não pula os anteriores.
-    Ramon::Roteiro.voltar_cursor(@passos, @estado, @passo.chave) if @estado['respostas'].key?(@passo.chave)
+    if (antiga = @estado['respostas'][@passo.chave])
+      Ramon::Roteiro.voltar_cursor(@passos, @estado, @passo.chave)
+      refazer_contas if antiga['valor'] != valor
+    end
     @estado['respostas'][@passo.chave] = { 'valor' => valor, 'calc' => calc&.stringify_keys, 'saida' => saida['id'],
                                            'em' => Time.zone.now.iso8601 }.compact
+  end
+
+  # A conta feita com a resposta antiga não vale mais: o passo dela volta a ser pedido (ex.: corrigir os moradores refaz a renda).
+  def refazer_contas
+    dependentes = @passos.select { |p| p != @passo && p.calculadora_campos.to_h.value?(@passo.chave) }
+    @estado['respostas'] = @estado['respostas'].except(*dependentes.map(&:chave))
   end
 
   # ir_para move o cursor; seguir/ir_para sem passo pela frente = concluir (qualificado) — menos numa tese sem

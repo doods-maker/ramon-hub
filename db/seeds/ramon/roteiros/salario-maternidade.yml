@@ -1,16 +1,17 @@
 # Conteúdo APROVADO pelo Eduardo em 14/10/2026 ("pode continuar") — fonte: comercial/docs/2026-10-13-roteiros-f4-rascunho.md §3,
 # corrigido pela conferência de citações (…-roteiros-f4-citacoes.md). Mudar texto aqui = novo aprovado dele.
+# Revisão geral APROVADA pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md).
 tese: "Salário-maternidade" # D32: o seed cria a tese
 passos:
   - chave: para_quem
     titulo: "É a mãe ou fala por ela"
-    orientacao: "Pergunte se quem está falando é a mãe ou alguém da família. Se for outra pessoa, faça as próximas perguntas sobre a mãe."
+    orientacao: "Pergunte se quem está falando é a mãe ou alguém da família. Se for outra pessoa, faça as próximas perguntas sobre a mãe. Só pergunte se não ficou claro (\"sou a mãe\", \"é para minha filha\" já respondem)."
     tipo_resposta: escolha
     opcoes: ["É a mãe", "Fala pela mãe"]
 
   - chave: situacao
     titulo: "Situação"
-    orientacao: "Pergunte se está grávida, se o bebê já nasceu, ou se é adoção ou guarda. Na guarda, confirme se é para fins de adoção." # D34: sem limite de idade da criança
+    orientacao: "Pergunte se está grávida, se o bebê já nasceu, ou se é adoção ou guarda. Na guarda, confirme se é para fins de adoção. Pergunte junto com a data, numa mensagem só: \"Você está grávida ou o bebê já nasceu? Se já nasceu, em que data? Se está grávida, de quantas semanas?\" Registre cada resposta no seu passo." # D34: sem limite de idade da criança
     tipo_resposta: escolha
     opcoes: ["Grávida", "Bebê já nasceu", "Bebê nasceu sem vida", "Adoção ou guarda para adoção", "Guarda que não é para adoção", "Perdeu o bebê (aborto)"]
     saidas:
@@ -21,7 +22,7 @@ passos:
         quando: "Guarda que não é para adoção"
         acao: desqualificar
         motivo: "guarda que não é para fins de adoção"
-        mensagem: "Entendi. O salário-maternidade vale para parto, adoção ou guarda para fins de adoção. Guarda com outra finalidade não dá direito a ele."
+        mensagem: "Entendi. O salário-maternidade vale para parto, adoção ou guarda para fins de adoção. Guarda com outra finalidade não dá direito a ele. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: aborto
         quando: "Perdeu o bebê (aborto)"
         acao: humano
@@ -33,7 +34,7 @@ passos:
 
   - chave: semanas
     titulo: "Semanas de gestação"
-    orientacao: "Pergunte de quantas semanas está."
+    orientacao: "Pergunte de quantas semanas está. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: numero
     calculadora: data_prevista_parto
     calculadora_campos: { semanas: semanas }
@@ -49,21 +50,21 @@ passos:
 
   - chave: ja_recebeu
     titulo: "Já recebeu por este parto"
-    orientacao: "Pergunte se já recebeu salário-maternidade por este parto (ou por esta criança, na adoção)."
+    orientacao: "Pergunte se já recebeu salário-maternidade por este parto (ou por esta criança, na adoção). Pergunte junto com o pedido, numa mensagem só: \"Você já pediu ou recebeu o salário-maternidade no INSS por esse bebê? Como ficou?\" Registre aqui só se já recebeu; guarde o resto para os passos do pedido."
     tipo_resposta: sim_nao
     saidas:
       - id: sim
         quando: "sim"
         acao: desqualificar
         motivo: "já recebeu salário-maternidade por este parto"
-        mensagem: "Entendi. Como você já recebeu o salário-maternidade por esse parto, não há o que pedir de novo."
+        mensagem: "Entendi. Como você já recebeu o salário-maternidade por esse parto, não há o que pedir de novo. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: nao
         quando: "nao"
         acao: seguir
 
   - chave: data_parto
     titulo: "Data do parto"
-    orientacao: "Grávida: NÃO pergunte — registre a data do 'parto previsto' que a conta das semanas devolveu (ou a data provável que o médico deu, se ela contou). Já nasceu: pergunte a data do parto. Adoção: a data da adoção ou da guarda." # D28
+    orientacao: "Grávida: NÃO pergunte — registre a data do 'parto previsto' que a conta das semanas devolveu (ou a data provável que o médico deu, se ela contou). Já nasceu: pergunte a data do parto. Adoção: a data da adoção ou da guarda. Se a pessoa já contou, registre sem perguntar de novo." # D28
     tipo_resposta: data
     calculadora: prescricao_5_anos
     calculadora_campos: { data: data_parto }
@@ -82,7 +83,7 @@ passos:
 
   - chave: pediu_antes_5_anos
     titulo: "Pediu no INSS dentro dos 5 anos"
-    orientacao: "Pergunte se ela já tinha pedido o salário-maternidade no INSS antes." # D35 (conferido 13/10)
+    orientacao: "Pergunte se ela já tinha pedido o salário-maternidade no INSS antes. Se a pessoa já contou, registre sem perguntar de novo. Se pediu, registre antes o mês e o ano no passo pedido_inss_data." # D35 (conferido 13/10)
     tipo_resposta: sim_nao
     saidas:
       - id: sim
@@ -93,7 +94,7 @@ passos:
         quando: "nao"
         acao: desqualificar
         motivo: "parto há mais de 5 anos, sem pedido anterior"
-        mensagem: "Entendi. O prazo para pedir o salário-maternidade é de 5 anos depois do parto, e esse prazo já passou."
+        mensagem: "Entendi. O prazo para pedir o salário-maternidade é de 5 anos depois do parto, e esse prazo já passou. Se tiver outra dúvida sobre o INSS, pode me chamar."
 
   - chave: trabalho
     titulo: "Como trabalhava na data do parto"
@@ -108,11 +109,11 @@ passos:
       - id: inss_paga
         quando: "Doméstica, empregada de MEI ou intermitente"
         acao: ir_para
-        alvo: ja_pediu_inss
+        alvo: pedido_inss_data
       - id: em_dia
         quando: "Paga o INSS por conta e está em dia"
         acao: ir_para
-        alvo: ja_pediu_inss
+        alvo: pedido_inss_data
       - id: desempregada
         quando: "Saiu do emprego e ficou desempregada"
         acao: ir_para
@@ -128,7 +129,7 @@ passos:
         quando: "Nunca pagou o INSS"
         acao: desqualificar
         motivo: "nunca contribuiu e não é rural"
-        mensagem: "Entendi. Pelo INSS, o salário-maternidade é para quem contribui (ou contribuiu há pouco tempo) ou trabalha na roça ou na pesca. Pelo que você contou, hoje o caso não se encaixa."
+        mensagem: "Entendi. Pelo INSS, o salário-maternidade é para quem contribui (ou contribuiu há pouco tempo) ou trabalha na roça ou na pesca. Pelo que você contou, hoje o caso não se encaixa. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: nao_sabe
         quando: "*"
         acao: humano
@@ -149,12 +150,12 @@ passos:
       - id: dentro
         quando: "dentro"
         acao: ir_para
-        alvo: ja_pediu_inss
+        alvo: pedido_inss_data
       - id: fora
         quando: "fora"
         acao: desqualificar
         motivo: "fora do período de graça na data do parto"
-        mensagem: "Pelo que você contou, na data do parto já tinha passado o prazo em que o INSS ainda protege quem parou de contribuir, então hoje o caso não se encaixa."
+        mensagem: "Pelo que você contou, na data do parto já tinha passado o prazo em que o INSS ainda protege quem parou de contribuir, então hoje o caso não se encaixa. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: depende
         quando: "depende"
         acao: seguir
@@ -170,12 +171,12 @@ passos:
       - id: dentro
         quando: "dentro"
         acao: ir_para
-        alvo: ja_pediu_inss
+        alvo: pedido_inss_data
       - id: fora
         quando: "fora"
         acao: desqualificar
         motivo: "fora do período de graça na data do parto"
-        mensagem: "Pelo que você contou, na data do parto já tinha passado o prazo em que o INSS ainda protege quem parou de contribuir, então hoje o caso não se encaixa."
+        mensagem: "Pelo que você contou, na data do parto já tinha passado o prazo em que o INSS ainda protege quem parou de contribuir, então hoje o caso não se encaixa. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: depende
         quando: "depende"
         acao: seguir
@@ -200,9 +201,14 @@ passos:
         acao: humano
         motivo: "período de graça depende dos 10 anos pagando o INSS ou da prova de desemprego"
 
+  - chave: pedido_inss_data
+    titulo: "Quando pediu no INSS"
+    orientacao: "Pergunte numa mensagem só, junto com o passo 'Já pediu': se já pediu o salário-maternidade no INSS, como está e em que mês e ano pediu. Registre aqui só o mês e o ano do pedido (ex.: 03/2026). Se não pediu, registre 'não pediu'; se não lembra, 'não lembra'. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: texto
+
   - chave: ja_pediu_inss
     titulo: "Já pediu no INSS"
-    orientacao: "Pergunte se ela já pediu o salário-maternidade no INSS e como está." # D30
+    orientacao: "Pergunte se ela já pediu o salário-maternidade no INSS e como está. Se a pessoa já contou, registre sem perguntar de novo." # D30
     tipo_resposta: escolha
     opcoes: ["Não pediu", "Pediu há menos de 30 dias e está em análise", "Pediu há mais de 30 dias e não saiu", "Pediu e foi negado", "Não sabe"]
     saidas:

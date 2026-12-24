@@ -1,5 +1,6 @@
 # Conteúdo APROVADO pelo Eduardo em 14/10/2026 ("pode continuar") — fonte: comercial/docs/2026-10-13-roteiros-f4-rascunho.md §3,
 # corrigido pela conferência de citações (…-roteiros-f4-citacoes.md). Mudar texto aqui = novo aprovado dele.
+# Revisão geral APROVADA pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md).
 tese: "Auxílio-acidente (B36)"
 passos:
   - chave: evento
@@ -11,7 +12,7 @@ passos:
       - id: acidente
         quando: "Acidente"
         acao: ir_para
-        alvo: data_evento
+        alvo: funcao
         efeitos: { etiqueta: "acidente" }
       - id: doenca_trabalho
         quando: "Doença ligada ao trabalho"
@@ -19,9 +20,9 @@ passos:
         efeitos: { etiqueta: "doenca" }
       - id: doenca_comum
         quando: "Doença sem ligação com o trabalho"
-        acao: desqualificar
-        motivo: "doença comum, sem ligação com o trabalho" # D15: Lei 8.213, arts. 20 e 21 (conferido 13/10)
-        mensagem: "Obrigado por explicar. O auxílio-acidente é para quem sofreu um acidente ou tem doença ligada ao trabalho; pelo que você contou, este caso não se encaixa."
+        acao: humano
+        motivo: "doença comum: ver auxílio-doença ou invalidez" # D15: Lei 8.213, arts. 20 e 21 (conferido 13/10)
+        mensagem: "Obrigado por explicar. O auxílio-acidente depende da ligação com o trabalho, mas pode haver outro benefício para o seu caso. Vou pedir para a equipe olhar com calma."
       - id: perda_auditiva
         quando: "Perda de audição"
         acao: humano
@@ -33,7 +34,7 @@ passos:
 
   - chave: nexo
     titulo: "Ligação da doença com o trabalho"
-    orientacao: "Só para doença. Pergunte que trabalho fazia e como a doença começou ou piorou. Escolha pela história contada (ex.: dor por movimento repetitivo no serviço = causou)."
+    orientacao: "Só para doença. Pergunte que trabalho fazia e como a doença começou ou piorou. Escolha pela história contada (ex.: dor por movimento repetitivo no serviço = causou). Não sugira que o trabalho causou a doença. Se ele não fizer a ligação sozinho, escolha \"Não tem certeza\"."
     tipo_resposta: escolha
     opcoes: ["O trabalho causou", "O trabalho piorou", "Não tem certeza", "Sem relação com o trabalho"]
     saidas:
@@ -47,11 +48,16 @@ passos:
         quando: "Sem relação com o trabalho"
         acao: desqualificar
         motivo: "doença sem ligação com o trabalho"
-        mensagem: "Obrigado por explicar. Pelo que você contou, a doença não tem ligação com o trabalho, e o auxílio-acidente depende disso."
+        mensagem: "Obrigado por explicar. Pelo que você contou, a doença não tem ligação com o trabalho, e o auxílio-acidente depende disso. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: duvidoso
         quando: "*"
         acao: humano
         motivo: "ligação da doença com o trabalho duvidosa"
+
+  - chave: funcao
+    titulo: "Função na época"
+    orientacao: "Pergunte o que ele fazia exatamente no serviço na época do acidente (ou quando a doença começou): a função e as tarefas do dia a dia. Se ele já contou, registre sem perguntar de novo. Registre com as palavras dele."
+    tipo_resposta: texto
 
   - chave: data_evento
     titulo: "Data do acidente ou da doença"
@@ -60,7 +66,7 @@ passos:
 
   - chave: auxilio_doenca
     titulo: "Recebeu auxílio-doença"
-    orientacao: "Pergunte se recebeu auxílio-doença do INSS por causa disso. Licença paga pela prefeitura ou pelo estado não conta."
+    orientacao: "Pergunte se recebeu auxílio-doença do INSS por causa disso. Licença paga pela prefeitura ou pelo estado não conta. Na mesma mensagem, pergunte também se hoje recebe alguma aposentadoria e registre cada resposta no seu passo."
     tipo_resposta: sim_nao
     saidas:
       - id: sim
@@ -119,7 +125,7 @@ passos:
         quando: "Concursado com regime próprio de previdência"
         acao: desqualificar
         motivo: "servidor com regime próprio: sem auxílio-acidente do INSS" # D14: Lei 8.213, art. 12
-        mensagem: "Entendi. Quem é concursado com regime próprio de previdência fica fora do INSS, então o auxílio-acidente do INSS não se aplica ao seu caso."
+        mensagem: "Entendi. Quem é concursado com regime próprio de previdência fica fora do INSS, então o auxílio-acidente do INSS não se aplica ao seu caso. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: nao_sabe
         quando: "*"
         acao: humano
@@ -139,7 +145,7 @@ passos:
         acao: desqualificar
         motivo: "autônomo/MEI sem carteira anterior: contribuinte individual não tem auxílio-acidente" # D10: Lei 8.213, art. 18 §1º
         motivo_perda: "Sem viabilidade"
-        mensagem: "Entendi. Pela lei, o auxílio-acidente do INSS é para quem trabalha de carteira, na roça ou na pesca; quem trabalha por conta própria não tem esse benefício. Pelo que você contou, este caso não se encaixa."
+        mensagem: "Entendi. Pela lei, o auxílio-acidente do INSS é para quem trabalha de carteira, na roça ou na pesca; quem trabalha por conta própria não tem esse benefício. Pelo que você contou, este caso não se encaixa. Se tiver outra dúvida sobre o INSS, pode me chamar."
 
   - chave: teve_carteira_antes
     titulo: "Desempregado: teve carteira assinada antes"
@@ -153,7 +159,7 @@ passos:
         quando: "nao"
         acao: desqualificar
         motivo: "desempregado sem carteira antes: sem vínculo que dê direito"
-        mensagem: "Entendi. O auxílio-acidente do INSS é para quem trabalha de carteira, na roça ou na pesca. Pelo que você contou, este caso não se encaixa."
+        mensagem: "Entendi. O auxílio-acidente do INSS é para quem trabalha de carteira, na roça ou na pesca. Pelo que você contou, este caso não se encaixa. Se tiver outra dúvida sobre o INSS, pode me chamar."
 
   - chave: ultimo_vinculo
     titulo: "Saída do último emprego de carteira"
@@ -170,7 +176,7 @@ passos:
         quando: "fora"
         acao: desqualificar
         motivo: "fora do período de graça na data do acidente"
-        mensagem: "Pelo que você contou, na data do acidente já fazia muito tempo que você estava sem contribuir para o INSS, e isso impede o auxílio-acidente."
+        mensagem: "Pelo que você contou, na data do acidente já fazia muito tempo que você estava sem contribuir para o INSS, e isso impede o auxílio-acidente. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: depende
         quando: "depende"
         acao: seguir
@@ -191,7 +197,7 @@ passos:
         quando: "fora"
         acao: desqualificar
         motivo: "fora do período de graça na data do acidente"
-        mensagem: "Pelo que você contou, na data do acidente já fazia muito tempo que você estava sem contribuir para o INSS, e isso impede o auxílio-acidente."
+        mensagem: "Pelo que você contou, na data do acidente já fazia muito tempo que você estava sem contribuir para o INSS, e isso impede o auxílio-acidente. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: depende
         quando: "depende"
         acao: seguir
@@ -219,7 +225,7 @@ passos:
 
   - chave: aposentado
     titulo: "Recebe aposentadoria"
-    orientacao: "Pergunte se recebe alguma aposentadoria hoje."
+    orientacao: "Pergunte se recebe alguma aposentadoria hoje. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: sim_nao
     saidas:
       - id: nao
@@ -240,7 +246,7 @@ passos:
         quando: "Antes do acidente"
         acao: desqualificar
         motivo: "aposentado antes do acidente"
-        mensagem: "Entendi. O auxílio-acidente não pode ser pago junto com uma aposentadoria que já existia antes do acidente, então neste caso não há o que pedir."
+        mensagem: "Entendi. O auxílio-acidente não pode ser pago junto com uma aposentadoria que já existia antes do acidente, então neste caso não há o que pedir. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: invalidez_do_acidente
         quando: "Aposentadoria por invalidez por causa deste acidente"
         acao: humano
@@ -274,7 +280,7 @@ passos:
 
   - chave: sequela
     titulo: "Sequela"
-    orientacao: "Pergunte se ficou alguma limitação depois do acidente ou da doença, mesmo pequena: dor, perda de força ou de movimento, dificuldade para fazer o serviço como antes. Antes de escolher 'recuperado', confirme: 'Então hoje você faz tudo como antes, sem nenhuma limitação?'"
+    orientacao: "Este passo decide o caso: registre só o que for verdade, com as palavras dele. Nunca sugira sintoma, nunca diga o que conta para o benefício e não insista depois de um \"não\" claro. 1) Comece com uma pergunta aberta, ligada ao serviço que ele fazia na época: \"Hoje, comparando com antes do acidente, mudou alguma coisa no seu serviço de [função] ou no seu dia a dia?\" 2) Se ele contar uma limitação, peça um exemplo concreto: o que ficou difícil, em que tarefa e desde quando. 3) Se disser que não mudou nada ou que \"trabalha normal\", faça uma pergunta só, neutra: \"Tem alguma tarefa que hoje você faz com mais cuidado, mais devagar ou de outro jeito do que antes?\" Se a resposta for não, aceite. 4) Pergunte também, como fato, se ficou com pino, placa, cirurgia, amputação ou alguma parte do corpo mais curta. Escolha \"limitação\" só quando ele der um exemplo concreto. Escolha \"recuperado\" quando ele disser que nada mudou, confirmar na pergunta neutra e não tiver pino, placa, cirurgia nem amputação. Se tiver uma dessas marcas mas disser que faz tudo igual, ou se a resposta for vaga (\"acho que sim\", \"às vezes\"), escolha \"ainda em tratamento ou não sabe dizer\": a equipe avalia. No registro, anote se a limitação apareceu na pergunta aberta ou só na pergunta neutra."
     tipo_resposta: texto
     saidas:
       - id: limitacao
@@ -290,15 +296,20 @@ passos:
         acao: humano
         motivo: "sequela incerta ou ainda em tratamento" # D13
 
+  - chave: pedido_inss_data
+    titulo: "Quando pediu no INSS"
+    orientacao: "Pergunte numa mensagem só, junto com o passo 'Já pediu': se já pediu o auxílio-acidente no INSS, como está e em que mês e ano pediu. Registre aqui só o mês e o ano do pedido (ex.: 03/2026). Se não pediu, registre 'não pediu'; se não lembra, 'não lembra'. Aproveite a mensagem para perguntar também se tem laudo, exame ou relatório médico (não precisa ter agora)."
+    tipo_resposta: texto
+
   - chave: ja_pediu_inss
     titulo: "Já pediu no INSS"
-    orientacao: "Pergunte se já pediu o auxílio-acidente no INSS e como está. É só para a reunião: não muda nada no roteiro."
+    orientacao: "Pergunte se já pediu o auxílio-acidente no INSS e como está. É só para a reunião: não muda nada no roteiro. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: escolha
     opcoes: ["Não pediu", "Pediu e foi negado", "Pediu e está em análise", "Não sabe"]
 
   - chave: laudo
     titulo: "Laudo ou exame"
-    orientacao: "Pergunte se tem laudo, exame ou relatório médico do acidente ou da doença. Diga que não precisa ter agora."
+    orientacao: "Pergunte se tem laudo, exame ou relatório médico do acidente ou da doença. Diga que não precisa ter agora. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: escolha
     opcoes: ["Tem", "Não tem", "Não sabe"]
     saidas:
