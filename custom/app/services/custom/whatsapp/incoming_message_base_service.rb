@@ -1,4 +1,4 @@
-# Recebimento de mensagens do WhatsApp: três proteções e a opção tocada pelo cliente.
+# Recebimento de mensagens do WhatsApp: mensagem e status que não se perdem, e a opção tocada pelo cliente.
 module Custom::Whatsapp::IncomingMessageBaseService
   private
 

@@ -1,19 +1,21 @@
 # Campanha em massa só sai para quem consentiu (LGPD). O gestor pode desligar o filtro na campanha (consentimento via
 # contrato/procuração): trigger_rules.only_with_marketing_consent = false. Quem recusou nunca recebe.
+#
+# ATENÇÃO no merge do 4.21.0: lá o enterprise envia por process_contacts e não chama process_contact, e process_audience
+# não existe. Sem mudar o filtro para process_contacts(contacts), a campanha sai para quem recusou, sem erro nenhum.
 module Custom::Whatsapp::OneoffCampaignService
   private
 
-  # Antes de qualquer outra checagem: no 4.21.0 a campanha alcança também contato sem telefone (BSUID).
   def process_contact(contact)
     return super if pode_receber?(contact)
 
-    @sem_consentimento = @sem_consentimento.to_i + 1
+    @pulados_sem_consentimento = @pulados_sem_consentimento.to_i + 1
     Rails.logger.info "Skipping contact #{contact.name} - no marketing consent (LGPD)"
   end
 
   def process_audience(audience_labels)
     super
-    Rails.logger.info "Campaign #{campaign.id}: #{@sem_consentimento.to_i} contact(s) skipped without marketing consent (LGPD)"
+    Rails.logger.info "Campaign #{campaign.id}: #{@pulados_sem_consentimento.to_i} contact(s) skipped without marketing consent (LGPD)"
   end
 
   def pode_receber?(contact)

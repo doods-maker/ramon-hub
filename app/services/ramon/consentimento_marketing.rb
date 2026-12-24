@@ -25,4 +25,5 @@ module Ramon::ConsentimentoMarketing
 
     'resposta' if message.incoming? && OPT_OUT.include?(I18n.transliterate(message.content.to_s.downcase).delete('^a-z'))
   end
+  private_class_method :origem_opt_out
 end

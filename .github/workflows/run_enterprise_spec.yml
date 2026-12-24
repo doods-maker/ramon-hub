@@ -66,9 +66,9 @@ jobs:
 
       - name: Run backend tests (parallelized)
         run: |
-          # spec/enterprise, os de acesso e todo spec que se pula sem a pasta enterprise
+          # spec/enterprise, os de acesso, os do WhatsApp (o enterprise também mexe na campanha) e todo spec que se pula sem a pasta enterprise
           SPEC_FILES=($({
-            find spec/enterprise spec/finders spec/listeners spec/policies spec/services/conversations -name '*_spec.rb'
+            find spec/enterprise spec/finders spec/listeners spec/policies spec/services/conversations spec/services/whatsapp spec/jobs/webhooks -name '*_spec.rb'
             grep -rl 'ChatwootApp.enterprise?' spec --include='*_spec.rb'
             echo spec/services/ramon/acesso_as_conversas_spec.rb
             echo spec/lib/chatwoot_app_spec.rb
