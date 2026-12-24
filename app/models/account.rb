@@ -22,7 +22,7 @@
 #  index_accounts_on_status  (status)
 #
 
-class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
+class Account < ApplicationRecord
   # used for single column multi flags
   include FlagShihTzu
   include Reportable
@@ -72,7 +72,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   has_many :conversations, dependent: :destroy_async
   has_many :csat_survey_responses, dependent: :destroy_async
   has_many :custom_attribute_definitions, dependent: :destroy_async
-  has_many :copilot_suggestions, dependent: :destroy_async
   has_many :custom_filters, dependent: :destroy_async
   has_many :dashboard_apps, dependent: :destroy_async
   has_many :data_imports, dependent: :destroy_async
@@ -83,34 +82,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   has_many :hooks, dependent: :destroy_async, class_name: 'Integrations::Hook'
   has_many :inboxes, dependent: :destroy_async
   has_many :labels, dependent: :destroy_async
-  has_many :agente_execucoes, class_name: 'AgenteExecucao', dependent: :destroy_async
-  has_many :calculos, dependent: :destroy_async
-  has_many :reunioes, class_name: 'Reuniao', dependent: :destroy_async
-  has_many :chegadas, class_name: 'Chegada', dependent: :destroy_async
-  has_many :peticoes, class_name: 'Peticao', dependent: :destroy_async
-  has_many :pastas_prontas, class_name: 'PastaPronta', dependent: :delete_all
-  has_many :fluxos, class_name: 'Fluxo', dependent: :destroy_async
-  has_many :pecas, class_name: 'Peca', dependent: :destroy_async
-  has_many :conteudo_slots, class_name: 'ConteudoSlot', dependent: :destroy_async
-  has_many :conteudo_temas, class_name: 'ConteudoTema', dependent: :destroy_async
-  has_many :conteudo_teses, class_name: 'ConteudoTese', dependent: :destroy_async
-  has_many :ig_comentarios, class_name: 'IgComentario', dependent: :destroy_async
-  has_many :ig_regras_dm, class_name: 'IgRegraDm', dependent: :destroy_async
-  has_many :ig_seguidores_dia, class_name: 'IgSeguidorDia', dependent: :delete_all
-  has_many :conteudo_eventos, class_name: 'ConteudoEvento', dependent: :destroy_async
-  has_many :portal_clientes, dependent: :destroy_async
-  has_many :ramon_conferencias_fase, class_name: 'RamonConferenciaFase', dependent: :delete_all
-  has_many :lead_activities, dependent: :destroy_async
-  has_many :lead_notes, dependent: :destroy_async
-  has_many :lead_priorities, dependent: :destroy_async
-  has_many :lead_stages, dependent: :destroy_async
-  has_many :lead_tasks, dependent: :destroy_async
-  has_many :leads, dependent: :destroy_async
-  has_many :lost_reasons, dependent: :destroy_async
-  has_many :roteiro_passos, dependent: :destroy_async
-  has_many :theses, dependent: :destroy_async
-  has_many :triage_agents, dependent: :destroy_async
-  has_many :lead_triages, dependent: :destroy_async
   has_many :line_channels, dependent: :destroy_async, class_name: '::Channel::Line'
   has_many :mentions, dependent: :destroy_async
   has_many :messages, dependent: :destroy_async
@@ -130,7 +101,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   has_many :working_hours, dependent: :destroy_async
 
   has_one_attached :contacts_export
-  has_one_attached :ramon_bi # BI do escritório (HTML único, só a versão mais nova)
 
   enum :locale, LANGUAGES_CONFIG.map { |key, val| [val[:iso_639_1_code], key] }.to_h, prefix: true
   enum :status, { active: 0, suspended: 1 }
@@ -139,9 +109,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   before_validation :validate_limit_keys
   after_create_commit :notify_creation
-  # fase2a: after_create (NÃO _commit) — semeia na mesma transação da conta (atômico)
-  # e dispara sob fixtures transacionais nos specs. Não trocar por after_create_commit.
-  after_create :seed_lead_config
   after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_feature_conversation_unread_counts?
   after_destroy :remove_account_sequences
 
@@ -211,10 +178,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   def notify_creation
     Rails.configuration.dispatcher.dispatch(ACCOUNT_CREATED, Time.zone.now, account: self)
-  end
-
-  def seed_lead_config
-    Leads::SeedDefaultConfigService.new(self).perform
   end
 
   def clear_unread_conversation_counts_cache

@@ -17,6 +17,11 @@
 ## Arquivos do core editados (manter mínimo)
 | Arquivo | Linhas/trecho | Motivo | Fase |
 |---|---|---|---|
+| **Mudança de lugar (24/12)** | as linhas abaixo que citam `account.rb`, `message.rb`, `notification.rb`, `routes.rb`, `en.yml` e `pt_BR.yml` são histórico: o conteúdo hoje está nos arquivos nossos listados nas três linhas seguintes | menos conflito no merge | limpeza 24/12 |
+| `app/models/account.rb`, `app/models/message.rb` | iguais ao oficial; o nosso está em `custom/app/models/custom/{message.rb,concerns/account.rb,concerns/message.rb}` | idem | limpeza 24/12 |
+| `app/models/notification.rb` | ficam só os tipos 9 a 19 em `NOTIFICATION_TYPES` (o número também é o bit da preferência) e o `prepend_mod_with` que o 4.21.0 já traz; textos em `custom/app/models/custom/notification.rb`. **No merge:** o oficial usa 9 em `voice_call_missed`; manter os nossos e dar 20 ao dele | idem | limpeza 24/12 |
+| `config/routes.rb`, `config/locales/{en,pt_BR}.yml` | três `draw(:ramon_*)` → `config/routes/ramon_{contas,api_publica,paginas}.rb`; textos em `config/locales/ramon.{en,pt_BR}.yml`. Ficam em `routes.rb` só as rotas nossas dentro de recursos do Chatwoot (captain, conversations, search, inboxes) | idem | limpeza 24/12 |
+| `.rubocop.yml` | `config/routes/ramon_*.rb` fora do `Metrics/BlockLength`, como o `routes.rb` | arquivos de rota | limpeza 24/12 |
 | `config/application.rb` | +1 linha: `custom/app/**` em `eager_load_paths` | carrega as nossas extensões | limpeza 24/12 |
 | `lib/chatwoot_app.rb` (`extensions`) | `custom` não puxa mais `enterprise` quando a pasta não existe | o CI apaga `enterprise/`; o original quebraria a carga | limpeza 24/12 |
 | `app/listeners/action_cable_listener.rb` | destinatários passam por `inbox_user_tokens(conversation)`, mesmo nome do 4.21.0 | ponto único para o `custom/`; no merge do 4.21.0, ficar com o arquivo do oficial | limpeza 24/12 |

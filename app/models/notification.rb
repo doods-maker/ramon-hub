@@ -96,7 +96,7 @@ class Notification < ApplicationRecord
     }
   end
 
-  # rubocop:disable Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+  # rubocop:disable Metrics/MethodLength
   def push_message_title
     notification_title_map = {
       'conversation_creation' => 'notifications.notification_title.conversation_creation',
@@ -106,42 +106,22 @@ class Notification < ApplicationRecord
       'conversation_mention' => 'notifications.notification_title.conversation_mention',
       'sla_missed_first_response' => 'notifications.notification_title.sla_missed_first_response',
       'sla_missed_next_response' => 'notifications.notification_title.sla_missed_next_response',
-      'sla_missed_resolution' => 'notifications.notification_title.sla_missed_resolution',
-      'ramon_lead_created' => 'notifications.notification_title.ramon_lead_created',
-      'ramon_meeting_scheduled' => 'notifications.notification_title.ramon_meeting_scheduled',
-      'ramon_meeting_reminder' => 'notifications.notification_title.ramon_meeting_reminder',
-      'ramon_meeting_cancelled' => 'notifications.notification_title.ramon_meeting_cancelled',
-      'ramon_sla_breach' => 'notifications.notification_title.ramon_sla_breach',
-      'ramon_contract_status' => 'notifications.notification_title.ramon_contract_status',
-      'ramon_fluxo_aviso' => 'notifications.notification_title.ramon_fluxo_aviso',
-      'ramon_fluxo_falhou' => 'notifications.notification_title.ramon_fluxo_falhou',
-      'ramon_ia_gasto' => 'notifications.notification_title.ramon_ia_gasto',
-      'ramon_pasta_pronta' => 'notifications.notification_title.ramon_pasta_pronta',
-      'ramon_sla_proxima' => 'notifications.notification_title.ramon_sla_proxima'
+      'sla_missed_resolution' => 'notifications.notification_title.sla_missed_resolution'
     }
 
     i18n_key = notification_title_map[notification_type]
     return '' unless i18n_key
 
-    if (equipe = Ramon::Equipe.titulo_marcacao(self)) # FORK(ramon): "Ana te marcou em Geral"
-      equipe
-    elsif notification_type == 'conversation_creation'
+    if notification_type == 'conversation_creation'
       I18n.t(i18n_key, display_id: conversation.display_id, inbox_name: primary_actor.inbox.name)
     elsif %w[conversation_assignment assigned_conversation_new_message participating_conversation_new_message
              conversation_mention].include?(notification_type)
       I18n.t(i18n_key, display_id: conversation.display_id)
-    elsif notification_type == 'ramon_lead_created'
-      I18n.t(i18n_key, name: primary_actor.name)
-    elsif notification_type == 'ramon_pasta_pronta'
-      I18n.t(i18n_key, label: meta['label'].to_s)
-    elsif notification_type.start_with?('ramon_meeting_', 'ramon_sla_', 'ramon_contract_', 'ramon_fluxo_', 'ramon_ia_')
-      nome = primary_actor.try(:name) || primary_actor.try(:contact)&.name # FORK(ramon): Conversation como ator (aviso do escritório)
-      I18n.t(i18n_key, name: nome, quando: meta['quando'].to_s, label: meta['label'].to_s, minutos: meta['minutos'].to_s)
     else
       I18n.t(i18n_key, display_id: primary_actor.display_id)
     end
   end
-  # rubocop:enable Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+  # rubocop:enable Metrics/MethodLength
 
   def push_message_body
     case notification_type
@@ -151,10 +131,6 @@ class Notification < ApplicationRecord
       message_body(secondary_actor)
     when 'conversation_assignment', 'sla_missed_next_response', 'sla_missed_resolution'
       message_body((conversation.messages.incoming.last || conversation.messages.outgoing.last))
-    when 'ramon_lead_created', 'ramon_meeting_scheduled', 'ramon_meeting_reminder', 'ramon_meeting_cancelled', 'ramon_sla_breach',
-         'ramon_contract_status', 'ramon_fluxo_aviso', 'ramon_fluxo_falhou', 'ramon_ia_gasto',
-         'ramon_pasta_pronta', 'ramon_sla_proxima'
-      push_message_title
     else
       ''
     end
@@ -236,9 +212,10 @@ class Notification < ApplicationRecord
     {
       primary_actor: primary_actor&.push_event_data,
       # TODO: Rename push_message_title to push_message_body
-      # FORK(ramon): o toast do sino usa este campo; na Equipe, "Ana te marcou em Geral"
-      push_message_title: Ramon::Equipe.titulo_marcacao(self) || push_message_body,
+      push_message_title: push_message_body,
       push_message_body: push_message_body
     }
   end
 end
+
+Notification.prepend_mod_with('Notification')

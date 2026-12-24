@@ -18,28 +18,6 @@
 #available at https://guides.rubyonrails.org/i18n.html.
 pt_BR:
   hello: 'Olá, mundo'
-  activerecord:
-    errors:
-      models:
-        lost_reason:
-          attributes:
-            name:
-              separador: 'não pode ter " — " (é o separador do detalhe da perda)'
-              do_sistema: 'é gravado pelas automações e não pode ser renomeado'
-              nao_funde: 'não pode ser fundido: é do sistema ou o destino é inválido'
-        peticao:
-          attributes:
-            base:
-              em_conferencia: 'Petição em conferência: confirme tribunal e número antes de protocolar'
-              ja_protocolada: 'Petição já protocolada'
-              pacote_com_problemas: 'Pacote com problemas: confira os avisos'
-              sem_comprovante: 'Informe o número do evento e anexe o comprovante do protocolo'
-              fora_da_conferencia: 'Só uma petição em conferência pode ser confirmada'
-              leitura_em_andamento: 'A leitura da pasta ainda está em andamento'
-              leitura_com_erro: 'A leitura da pasta falhou: leia a pasta de novo'
-              recusa_na_leitura: 'A pasta tem pendências que impedem a petição: corrija a pasta e leia de novo'
-              marcador_na_principal: 'A peça principal tem sobra de rascunho: troque o arquivo'
-              alertas_nao_confirmados: 'Há alertas na conferência: confirme que estão certos para seguir'
   inbox:
     reauthorization:
       success: 'Canal reautenticado com sucesso'
@@ -246,23 +224,9 @@ pt_BR:
       conversation_assignment: 'Uma conversa (#%{display_id}) foi atribuída a você'
       assigned_conversation_new_message: 'Uma nova mensagem foi criada na conversa (#%{display_id})'
       conversation_mention: 'Você foi mencionado em uma conversa (#%{display_id})'
-      equipe_mention: '%{quem} te marcou em %{canal}'
-      equipe_mention_1a1: '%{quem} te marcou'
       sla_missed_first_response: 'Meta de SLA de Primeira Resposta não alcançada para a conversa (#%{display_id})'
       sla_missed_next_response: 'Meta de SLA de Próxima Resposta não alcançada para a conversa (#%{display_id})'
       sla_missed_resolution: 'Meta de SLA de Resolução não alcançada para a conversa (#%{display_id})'
-      ramon_lead_created: 'Novo lead da landing page: %{name}'
-      ramon_meeting_scheduled: 'Reunião marcada com %{name}: %{quando}'
-      ramon_meeting_reminder: 'Reunião com %{name} em %{label} (%{quando}) — hora de confirmar com o cliente'
-      ramon_meeting_cancelled: 'Reunião com %{name} cancelada (%{quando})'
-      ramon_sla_breach: 'Lead sem 1ª resposta há %{minutos} min: %{name}'
-      ramon_sla_proxima: 'Lead esperando resposta há %{minutos} min: %{name}'
-      ramon_contract_status: 'Contrato de %{name} %{label} no ZapSign'
-      ramon_fluxo_aviso: 'Automação: %{label} (%{name})'
-      ramon_fluxo_falhou: 'Automação "%{label}" falhou para %{name}'
-      ramon_ia_gasto: 'Gasto de IA hoje passou do teto: %{label}'
-      ramon_pasta_pronta: 'Pasta pronta para revisar: %{label}'
-    pasta_sem_titulo: 'pasta sem título'
     attachment: 'Anexo'
     no_content: 'Sem conteúdo'
   conversations:
@@ -585,20 +549,3 @@ pt_BR:
       no_subscriptions_to_test: 'Selecione pelo menos uma assinatura para teste.'
       no_subscriptions_to_delete: 'Selecione pelo menos uma assinatura para excluir.'
       subscriptions_deleted: "Excluída(s) %{count} inscrição(ões). O(s) dispositivo(s) do usuário será(ão) registrado(s) novamente na próxima inicialização do aplicativo."
-  ramon_esteira:
-    snooze_task_title: 'Retomar contato (adiado na Esteira)'
-  ramon_bi:
-    errors:
-      missing_file: 'Envie o arquivo do BI.'
-      not_html: 'O arquivo precisa ser um .html.'
-      too_large: 'O arquivo passa de 5 MB.'
-  # Registro de ações: referência (etapa, pessoa, tese...) que não existe mais
-  ramon_registro:
-    removido:
-      lead_stage: 'etapa removida'
-      thesis: 'tese removida'
-      user: 'pessoa removida'
-      team: 'time removido'
-      contact: 'contato removido'
-      inbox: 'caixa removida'
-      captain_assistant: 'assistente removido'
