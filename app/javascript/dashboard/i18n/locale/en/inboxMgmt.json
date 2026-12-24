@@ -314,7 +314,6 @@
           "SUCCESS_TITLE": "WhatsApp Business Account Connected!",
           "WAITING_FOR_AUTH": "Waiting for authentication...",
           "INVALID_BUSINESS_DATA": "Invalid business data received from Facebook. Please try again.",
-          "UNSUPPORTED_COMPLETION": "The Meta setup finished without a WhatsApp phone number that can be connected. Please run the setup again and add a phone number.",
           "SIGNUP_ERROR": "Signup error occurred",
           "AUTH_NOT_COMPLETED": "Authentication not completed. Please restart the process.",
           "SUCCESS_FALLBACK": "WhatsApp Business Account has been successfully configured",
@@ -510,11 +509,7 @@
         "TITLE": "Agents",
         "DESC": "Here you can add agents to manage your newly created inbox. Only these selected agents will have access to your inbox. Agents which are not part of this inbox will not be able to see or respond to messages in this inbox when they login. <br> <b>PS:</b> As an administrator, if you need access to all inboxes, you should add yourself as agent to all inboxes that you create.",
         "VALIDATION_ERROR": "Add at least one agent to your new Inbox",
-        "PICK_AGENTS": "Pick agents for the inbox",
-        "ASSISTANT_TITLE": "AI assistant for this inbox",
-        "ASSISTANT_NONE": "None — humans only",
-        "ASSISTANT_HINT_ON": "The assistant joins every new conversation in this inbox. How much it does on its own is set in \"How the AI handles it\".",
-        "ASSISTANT_HINT_OFF": "AI is off for this inbox. You can enable it later under Intelligence → Assistant → Inboxes."
+        "PICK_AGENTS": "Pick agents for the inbox"
       },
       "DETAILS": {
         "TITLE": "Inbox Details",
@@ -809,25 +804,6 @@
       "FORWARD_EMAIL_NOT_CONFIGURED": "Forwarding emails to your inbox is currently disabled on this installation. To use this feature, it must be enabled by your administrator. Please get in touch with them to proceed.",
       "ALLOW_MESSAGES_AFTER_RESOLVED": "Allow messages after conversation resolved",
       "ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT": "Allow the end-users to send messages even after the conversation is resolved.",
-      "AUTO_CREATE_LEAD": {
-        "LABEL": "Auto-create lead in funnel",
-        "SUB_TEXT": "When a new conversation is created in this inbox, a lead is automatically created in the funnel.",
-        "SLA_LABEL": "First-response SLA (min)",
-        "SLA_PLACEHOLDER": "15",
-        "SLA_SUB_TEXT": "Minutes until the card timer breaches. Empty = system default."
-      },
-      "RAMON_TESE_PADRAO": {
-        "LABEL": "Default thesis for this inbox",
-        "SUB_TEXT": "A new lead without a thesis gets this one when the first message has no thesis keyword.",
-        "NENHUMA": "None (keywords only)"
-      },
-      "RAMON_IA_ATENDE": {
-        "LINK": "Configure in How the AI handles it"
-      },
-      "PORTARIA": {
-        "LABEL": "Office inbox (assignment-based)",
-        "SUB_TEXT": "Reception (inbox member) sees everything and assigns to a lawyer or to the Controladoria team. Non-members only see what is assigned to them or their team. Conversations never create a lead; reception forwards to sales with a button."
-      },
       "WHATSAPP_SECTION_SUBHEADER": "This API Key is used for the integration with the WhatsApp APIs.",
       "WHATSAPP_SECTION_UPDATE_SUBHEADER": "Enter the new API key to be used for the integration with the WhatsApp APIs.",
       "WHATSAPP_SECTION_TITLE": "API Key",

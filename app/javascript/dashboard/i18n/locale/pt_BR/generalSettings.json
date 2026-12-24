@@ -167,18 +167,7 @@
       "conversation_mention": "Menção",
       "sla_missed_first_response": "SLA não alcançado",
       "sla_missed_next_response": "SLA não alcançado",
-      "sla_missed_resolution": "SLA não alcançado",
-      "ramon_lead_created": "Lead novo (LP)",
-      "ramon_meeting_scheduled": "Reunião marcada",
-      "ramon_meeting_reminder": "Lembrete de reunião",
-      "ramon_meeting_cancelled": "Reunião cancelada",
-      "ramon_sla_breach": "1ª resposta atrasada",
-      "ramon_sla_proxima": "Resposta atrasada",
-      "ramon_contract_status": "Contrato assinado/recusado (ZapSign)",
-      "ramon_fluxo_aviso": "Aviso de automação",
-      "ramon_fluxo_falhou": "Automação falhou",
-      "ramon_ia_gasto": "Gasto de IA acima do teto",
-      "ramon_pasta_pronta": "Pasta pronta para revisar"
+      "sla_missed_resolution": "SLA não alcançado"
     }
   },
   "NETWORK": {

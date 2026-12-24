@@ -25,8 +25,8 @@
     "CAPTAIN": {
       "DISABLED": "O capitão não está ativado na sua conta.",
       "CLICK_HERE_TO_CONFIGURE": "Clique aqui para configurar",
-      "LOADING_CONSOLE": "Carregando console da Inteligência...",
-      "FAILED_TO_LOAD_CONSOLE": "Falha ao carregar o Console da Inteligência. Atualize e tente novamente."
+      "LOADING_CONSOLE": "Carregando console do Capitão...",
+      "FAILED_TO_LOAD_CONSOLE": "Falha ao carregar o Console do Capitão. Atualize e tente novamente."
     },
     "WEBHOOK": {
       "SUBSCRIBED_EVENTS": "Eventos Inscritos",
@@ -183,8 +183,7 @@
         "GRAMMAR": "Corrigir gramática e ortografia",
         "SUGGESTION": "Sugerir uma resposta",
         "SUMMARIZE": "Resumir a conversa",
-        "ASK_COPILOT": "Perguntar ao Copiloto",
-        "ASK_ADVBOX": "Perguntar ao AdvBox"
+        "ASK_COPILOT": "Perguntar ao Copiloto"
       },
       "ASSISTANCE_MODAL": {
         "DRAFT_TITLE": "Conteúdo do rascunho",
@@ -391,7 +390,8 @@
     }
   },
   "CAPTAIN": {
-    "NAME": "Inteligência",
+    "NAME": "Capitão",
+    "HEADER_KNOW_MORE": "Saiba mais",
     "ASSISTANT_SWITCHER": {
       "ASSISTANTS": "Assistentes",
       "SWITCH_ASSISTANT": "Alternar entre assistentes",
@@ -405,7 +405,7 @@
       "KICK_OFF_MESSAGE": "Precisa de um resumo rápido, quer verificar conversas passadas ou redigir uma resposta melhor? O Copiloto está aqui para acelerar as coisas.",
       "SEND_MESSAGE": "Enviar mensagem...",
       "EMPTY_MESSAGE": "Houve um erro ao gerar a resposta. Por favor, tente novamente.",
-      "LOADER": "Inteligência está pensando",
+      "LOADER": "Capitão está pensando",
       "YOU": "Você",
       "USE": "Use isto",
       "RESET": "Reiniciar",
@@ -439,19 +439,24 @@
       "ASSISTANT": "Assistente",
       "MESSAGE_PLACEHOLDER": "Digite sua mensagem...",
       "HEADER": "Área de testes",
-      "DESCRIPTION": "Converse com o assistente aqui para conferir se ele responde certo, rápido e no tom esperado."
+      "DESCRIPTION": "Use este playground para enviar mensagens para seu assistente e verificar se ele responde com precisão, rápido e no tom que você espera.",
+      "CREDIT_NOTE": "As mensagens enviadas aqui usam os créditos do seu Capitão."
     },
     "PAYWALL": {
-      "TITLE": "Atualize para usar o Inteligência",
-      "AVAILABLE_ON": "A Inteligência não está disponível no plano gratuito.",
+      "TITLE": "Atualize para usar o Capitão IA",
+      "AVAILABLE_ON": "O Capitão não está disponível no plano gratuito.",
       "UPGRADE_PROMPT": "Atualize seu plano para ter acesso aos nossos assistentes, copilotos e muito mais.",
       "UPGRADE_NOW": "Atualizar agora",
       "CANCEL_ANYTIME": "Você pode alterar ou cancelar seu plano a qualquer momento"
     },
     "ENTERPRISE_PAYWALL": {
-      "AVAILABLE_ON": "O Inteligência está disponível apenas nos planos Enterprise.",
+      "AVAILABLE_ON": "O Capitão IA está disponível apenas nos planos Enterprise.",
       "UPGRADE_PROMPT": "Atualize seu plano para ter acesso aos nossos assistentes, copilotos e muito mais.",
       "ASK_ADMIN": "Entre em contato com seu administrador para fazer a atualização."
+    },
+    "BANNER": {
+      "RESPONSES": "Você usou mais de 80% do seu limite de respostas. Para continuar usando o Capitão AI, faça o upgrade.",
+      "DOCUMENTS": "Limite de documentos atingido. Atualize para continuar usando o Capitão AI."
     },
     "FORM": {
       "CANCEL": "Cancelar",
@@ -490,8 +495,8 @@
           "ERROR": "O nome é obrigatório"
         },
         "TEMPERATURE": {
-          "LABEL": "Criatividade (baixa = mais previsível)",
-          "DESCRIPTION": "Mais baixa: respostas parecidas e presas às regras. Mais alta: textos mais variados. Para atendimento jurídico, prefira entre 0,2 e 0,4."
+          "LABEL": "Temperatura da resposta",
+          "DESCRIPTION": "Ajuste o quão criativo ou restritivo as respostas do assistente devem ser. Valores mais baixos produzem respostas mais focadas e deterministas, enquanto valores mais altos permitem resultados mais criativos e variados."
         },
         "DESCRIPTION": {
           "LABEL": "Descrição",
@@ -499,9 +504,9 @@
           "ERROR": "A descrição é obrigatória"
         },
         "PRODUCT_NAME": {
-          "LABEL": "Nome do escritório",
-          "PLACEHOLDER": "Ex.: Ramon Antonio Advogados",
-          "ERROR": "O nome do escritório é obrigatório"
+          "LABEL": "Nome do Produto",
+          "PLACEHOLDER": "Digite o nome do produto",
+          "ERROR": "O nome do produto é obrigatório"
         },
         "WELCOME_MESSAGE": {
           "LABEL": "Mensagem de boas-vindas",
@@ -521,39 +526,39 @@
         },
         "FEATURES": {
           "TITLE": "Funcionalidades",
-          "ALLOW_CONVERSATION_FAQS": "Gerar FAQs pendentes das conversas resolvidas (só valem depois que um administrador aprovar)",
-          "ALLOW_MEMORIES": "Memória do contato: ao resolver a conversa, anotar no lead o que a IA aprendeu",
+          "ALLOW_CONVERSATION_FAQS": "Gerar perguntas frequentes a partir de conversas resolvidas",
+          "ALLOW_MEMORIES": "Capture os principais detalhes como memórias de interações do cliente.",
           "ALLOW_CITATIONS": "Incluir fonte de citações nas respostas",
           "ALLOW_CONTACT_ATTRIBUTES": "Permitir acesso às informações do contato"
         }
       },
       "EDIT": {
         "TITLE": "Atualizar o assistente",
-        "SUCCESS_MESSAGE": "O assistente foi atualizado com sucesso",
-        "ERROR_MESSAGE": "Ocorreu um erro ao atualizar o assistente, por favor tente novamente.",
+        "SUCCESS_MESSAGE": "O assistente foi criado com sucesso",
+        "ERROR_MESSAGE": "Ocorreu um erro ao criar o assistente, por favor tente novamente.",
         "NOT_FOUND": "Não foi possível encontrar o assistente. Tente novamente."
       },
       "SETTINGS": {
         "HEADER": "Configurações",
         "BASIC_SETTINGS": {
           "TITLE": "Configurações básicas",
-          "DESCRIPTION": "Nome, descrição e o que o assistente pode usar nas respostas."
+          "DESCRIPTION": "Personalize o que o assistente diz quando termina uma conversa ou transfere para um humano."
         },
         "SYSTEM_SETTINGS": {
           "TITLE": "Configurações do sistema",
-          "DESCRIPTION": "Instruções gerais, mensagens de transferência e de encerramento e a temperatura das respostas."
+          "DESCRIPTION": "Personalize o que o assistente diz quando termina uma conversa ou transfere para um humano."
         },
         "CONTROL_ITEMS": {
-          "TITLE": "Regras do assistente",
-          "DESCRIPTION": "O que o assistente nunca pode fazer (Proteções) e como ele deve escrever (Diretrizes de resposta). Vale para todas as respostas.",
+          "TITLE": "As Coisas Divertidas",
+          "DESCRIPTION": "Adicione mais controle ao assistente. (algo mais visual como uma história: Consulta → cenários → saída) Força o usuário para realmente utilizá-los.",
           "OPTIONS": {
             "GUARDRAILS": {
               "TITLE": "Proteções",
-              "DESCRIPTION": "O que o assistente nunca pode fazer ou dizer — por exemplo, prometer resultado ou prazo do INSS."
+              "DESCRIPTION": "Mantém as coisas no caminho — apenas os tipos de perguntas que você quer que seu assistente responda, nada fora de limites ou fora do tópico."
             },
             "RESPONSE_GUIDELINES": {
               "TITLE": "Diretrizes de resposta",
-              "DESCRIPTION": "Como o assistente escreve: tom, tamanho das mensagens e o que dizer em cada assunto."
+              "DESCRIPTION": "O jeito e a estrutura das respostas do seu assistente — tranquilo e amigável? Curto e ágil? Detalhado e formal?"
             }
           }
         },
@@ -569,12 +574,16 @@
         "VIEW_CONNECTED_INBOXES": "Ver caixas de entrada conectadas"
       },
       "EMPTY_STATE": {
-        "TITLE": "Os assistentes abrem pelo seletor",
-        "SUBTITLE": "Escolha o Atendimento ou o Copiloto do Escritório no seletor que fica no topo das telas de Skills, Testar e Configurações. FAQs e Documentos são sempre do Atendimento."
+        "TITLE": "Não há assistentes disponíveis",
+        "SUBTITLE": "Crie um assistente para fornecer respostas rápidas e precisas aos seus usuários. Ele pode aprender com seus artigos de ajuda e conversas passadas.",
+        "FEATURE_SPOTLIGHT": {
+          "TITLE": "Assistente Capitão",
+          "NOTE": "O Assistente Capitão interage diretamente com os clientes, aprende com seus documentos de ajuda e conversas anteriores e fornece respostas instantâneas e precisas. Ele lida com as solicitações iniciais, oferecendo resoluções rápidas antes de transferir para um agente quando necessário."
+        }
       },
       "GUARDRAILS": {
         "TITLE": "Proteções",
-        "DESCRIPTION": "O que o assistente nunca pode fazer ou dizer — por exemplo, prometer resultado ou prazo do INSS.",
+        "DESCRIPTION": "Mantém as coisas no caminho — apenas os tipos de perguntas que você quer que seu assistente responda, nada fora de limites ou fora do tópico.",
         "BULK_ACTION": {
           "SELECTED": "{count} item selecionado | {count} itens selecionados",
           "SELECT_ALL": "Selecionar todos ({count})",
@@ -619,7 +628,7 @@
       },
       "RESPONSE_GUIDELINES": {
         "TITLE": "Diretrizes de Resposta",
-        "DESCRIPTION": "Como o assistente escreve: tom, tamanho das mensagens e o que dizer em cada assunto.",
+        "DESCRIPTION": "O jeito e a estrutura das respostas do seu assistente — tranquilo e amigável? Curto e ágil? Detalhado e formal?",
         "BULK_ACTION": {
           "SELECTED": "{count} item selecionado | {count} itens selecionados",
           "SELECT_ALL": "Selecionar todos ({count})",
@@ -663,8 +672,8 @@
         }
       },
       "SCENARIOS": {
-        "TITLE": "Skills",
-        "DESCRIPTION": "Situações que o assistente sabe conduzir: quando usar cada skill, como conduzir e quais ações da IA ela usa.",
+        "TITLE": "Cenários",
+        "DESCRIPTION": "Dê algum contexto ao seu assistente — como \"o que fazer quando um usuário estiver com problemas\", ou \"como agir durante uma solicitação de reembolso\".",
         "BULK_ACTION": {
           "SELECTED": "{count} item selecionado | {count} itens selecionados",
           "SELECT_ALL": "Selecionar todos ({count})",
@@ -673,29 +682,29 @@
         },
         "ADD": {
           "SUGGESTED": {
-            "TITLE": "Exemplos de skills",
+            "TITLE": "Exemplos de cenários",
             "ADD": "Adicionar todos",
             "ADD_SINGLE": "Adicionar este",
-            "TOOLS_USED": "Ações usadas:"
+            "TOOLS_USED": "Ferramentas usadas :"
           },
           "NEW": {
-            "CREATE": "Adicionar uma skill",
-            "TITLE": "Criar uma skill",
+            "CREATE": "Adicionar um cenário",
+            "TITLE": "Criar um cenário",
             "FORM": {
               "TITLE": {
-                "LABEL": "Nome da skill",
-                "PLACEHOLDER": "Ex.: Lead que sumiu depois da reunião",
-                "ERROR": "O nome da skill é obrigatório"
+                "LABEL": "Título",
+                "PLACEHOLDER": "Digite um nome para o cenário",
+                "ERROR": "O nome do cenário é obrigatório"
               },
               "DESCRIPTION": {
-                "LABEL": "Quando usar",
-                "PLACEHOLDER": "Em que situação o assistente deve seguir esta skill",
-                "ERROR": "Diga quando usar esta skill"
+                "LABEL": "Descrição",
+                "PLACEHOLDER": "Descreva como e onde este cenário será utilizado",
+                "ERROR": "Descrição do cenário é obrigatória"
               },
               "INSTRUCTION": {
-                "LABEL": "Como conduzir",
-                "PLACEHOLDER": "Passo a passo do que o assistente faz — digite {'@'} para chamar uma ação",
-                "ERROR": "Escreva como conduzir esta skill"
+                "LABEL": "Como lidar",
+                "PLACEHOLDER": "Descreva como e onde este cenário será utilizado",
+                "ERROR": "Conteúdo do cenário é obrigatório"
               },
               "CREATE": "Criar",
               "CANCEL": "Cancelar"
@@ -704,39 +713,32 @@
         },
         "UPDATE": {
           "CANCEL": "Cancelar",
-          "UPDATE": "Salvar alterações"
+          "UPDATE": "Atualizar alterações"
         },
         "LIST": {
           "SEARCH_PLACEHOLDER": "Pesquisar..."
         },
-        "EMPTY_MESSAGE": "Nenhuma skill ainda. Crie uma para começar.",
-        "SEARCH_EMPTY_MESSAGE": "Nenhuma skill encontrada para esta pesquisa.",
+        "EMPTY_MESSAGE": "Nenhum cenário encontrado. Crie ou adicione exemplos para começar.",
+        "SEARCH_EMPTY_MESSAGE": "Nenhum cenário encontrado para esta pesquisa.",
         "API": {
           "ADD": {
-            "SUCCESS": "Skills adicionadas com sucesso",
-            "ERROR": "Ocorreu um erro ao adicionar skills, por favor tente novamente."
+            "SUCCESS": "Cenários adicionados com sucesso",
+            "ERROR": "Ocorreu um erro ao adicionar cenários, por favor tente novamente."
           },
           "UPDATE": {
-            "SUCCESS": "Skill atualizada com sucesso",
-            "ERROR": "Ocorreu um erro ao atualizar a skill, por favor tente novamente."
+            "SUCCESS": "Cenários atualizados com sucesso",
+            "ERROR": "Ocorreu um erro ao atualizar cenários, por favor tente novamente."
           },
           "DELETE": {
-            "SUCCESS": "Skills excluídas com sucesso",
-            "ERROR": "Ocorreu um erro ao excluir as skills, por favor tente novamente."
+            "SUCCESS": "Cenários excluídos com sucesso",
+            "ERROR": "Ocorreu um erro ao excluir os cenários, por favor tente novamente."
           }
-        },
-        "EXAMPLE": {
-          "TITLE": "Lead que sumiu depois da reunião",
-          "DESCRIPTION": "Quando o lead não responde há dias depois da reunião de fechamento",
-          "INSTRUCTION": "Retome com gentileza, lembre o próximo passo combinado e ofereça novo horário; use [Playbook da tese](tool://playbook_da_tese) se precisar."
         }
       }
     },
     "DOCUMENTS": {
       "HEADER": "Documentos",
       "ADD_NEW": "Criar um novo documento",
-      "AVISO_FAQS": "O documento não é lido pelo assistente: ele vira FAQs pendentes, e só vale o que você aprovar.",
-      "VER_FAQS_GERADAS": "Ver FAQs geradas",
       "SELECTED": "{count} selecionado",
       "SELECT_ALL": "Selecionar todos ({count})",
       "UNSELECT_ALL": "Desmarcar todos ({count})",
@@ -763,8 +765,7 @@
         "SOURCE": {
           "ALL": "Todas as fontes",
           "WEB": "Páginas da web",
-          "PDF": "PDF's",
-          "TEXT": "Texto colado"
+          "PDF": "PDF's"
         },
         "STATUS": {
           "ANY": "Qualquer status",
@@ -799,17 +800,30 @@
         "TITLE": "FAQs Relacionadas",
         "DESCRIPTION": "Estes FAQs são gerados diretamente a partir do documento."
       },
-      "FORM_DESCRIPTION": "Cole o link de uma página ou um texto. A Inteligência lê e gera FAQs pendentes; o assistente só usa o que você aprovar.",
+      "FORM_DESCRIPTION": "Digite o URL do documento para adicioná-lo como fonte de conhecimento e escolha o assistente para associá-lo.",
       "CREATE": {
         "TITLE": "Adicionar um documento",
         "SUCCESS_MESSAGE": "O documento foi criado com sucesso",
         "ERROR_MESSAGE": "Ocorreu um erro ao criar o documento, por favor, tente novamente."
       },
       "FORM": {
+        "TYPE": {
+          "LABEL": "Tipo do documento",
+          "URL": "URL:",
+          "PDF": "Arquivo PDF"
+        },
         "URL": {
-          "LABEL": "Link da página",
-          "PLACEHOLDER": "Cole o link da página (https://...)",
+          "LABEL": "URL:",
+          "PLACEHOLDER": "Insira a URL do documento",
           "ERROR": "Por favor forneça uma URL válida para o documento"
+        },
+        "PDF_FILE": {
+          "LABEL": "Arquivo PDF",
+          "CHOOSE_FILE": "Escolher arquivo PDF",
+          "ERROR": "Por favor, selecione um arquivo PDF",
+          "HELP_TEXT": "Tamanho máximo do arquivo: 10 MB",
+          "INVALID_TYPE": "Por favor, selecione um arquivo PDF válido",
+          "TOO_LARGE": "O tamanho do arquivo excede o limite de 10 MB"
         },
         "NAME": {
           "LABEL": "Nome do documento (opcional)",
@@ -830,10 +844,14 @@
         "DELETE_DOCUMENT": "Excluir Documento"
       },
       "EMPTY_STATE": {
-        "TITLE": "Ainda não há documentos",
-        "SUBTITLE": "Cole o link de uma página e a Inteligência gera FAQs pendentes para você aprovar.",
+        "TITLE": "Nenhum documento disponível",
+        "SUBTITLE": "Os documentos são usados pelo seu assistente para gerar perguntas frequentes. Pode importar documentos para fornecer um contexto para seu assistente.",
         "FILTERED_TITLE": "Nenhum documento correspondente",
-        "FILTERED_SUBTITLE": "Tente alterar a origem, o status ou o termo de pesquisa."
+        "FILTERED_SUBTITLE": "Tente alterar a origem, o status ou o termo de pesquisa.",
+        "FEATURE_SPOTLIGHT": {
+          "TITLE": "Documento do Capitão",
+          "NOTE": "Um documento no Capitão serve como um recurso de conhecimento para o assistente. Ao conectar sua central de ajuda ou guias, o Capitão pode analisar o conteúdo e fornecer respostas precisas para as dúvidas dos clientes."
+        }
       }
     },
     "CUSTOM_TOOLS": {
@@ -841,8 +859,12 @@
       "ADD_NEW": "Criar ferramenta",
       "SOFT_LIMIT_WARNING": "Ter mais de 10 ferramentas pode reduzir a confiabilidade do assistente na seleção da ferramenta certa. Considere remover ferramentas não utilizadas para melhores resultados.",
       "EMPTY_STATE": {
-        "TITLE": "Não há ferramentas personalizadas",
-        "SUBTITLE": "Ferramentas personalizadas ligam o assistente a outros sistemas por HTTP. As ferramentas do hub (AdvBox, motor de cálculos, funil, agenda) já vêm prontas e não aparecem aqui."
+        "TITLE": "Não há ferramentas personalizadas disponíveis",
+        "SUBTITLE": "Crie ferramentas personalizadas para conectar com APIs e serviços externos, permitindo obter dados e agir por você.",
+        "FEATURE_SPOTLIGHT": {
+          "TITLE": "Ferramentas Personalizadas",
+          "NOTE": "Ferramentas personalizadas permitem seu assistente interagir com APIs e serviços externos. Crie ferramentas para obter dados, realizar ações ou integre com seus sistemas existentes para melhorar as capacidades do seu assistente."
+        }
       },
       "FORM_DESCRIPTION": "Configure sua ferramenta personalizada para se conectar a APIs externas",
       "OPTIONS": {
@@ -867,14 +889,14 @@
         "ERROR_MESSAGE": "Falha ao excluir a ferramenta personalizada"
       },
       "PAYWALL": {
-        "TITLE": "Atualize para usar ferramentas com a Inteligência",
-        "AVAILABLE_ON": "As ferramentas da Inteligência estão disponíveis apenas nos planos Business e Enterprise. Faça upgrade para o plano Business para utilizar esse recurso.",
+        "TITLE": "Atualize para usar ferramentas com o Capitão",
+        "AVAILABLE_ON": "As ferramentas do Capitão estão disponíveis apenas nos planos Business e Enterprise. Faça upgrade para o plano Business para utilizar esse recurso.",
         "UPGRADE_PROMPT": "",
         "UPGRADE_NOW": "Abrir faturamento",
         "CANCEL_ANYTIME": ""
       },
       "ENTERPRISE_PAYWALL": {
-        "AVAILABLE_ON": "Ferramentas da Inteligência estão disponíveis apenas nos planos pagos.",
+        "AVAILABLE_ON": "Ferramentas do Capitão estão disponíveis apenas nos planos pagos.",
         "UPGRADE_PROMPT": "Por favor, faça o upgrade para um plano pago para utilizar este recurso.",
         "ASK_ADMIN": "Entre em contato com seu administrador para fazer a atualização."
       },
@@ -966,7 +988,7 @@
       "PENDING_FAQS": "FAQs pendentes",
       "ADD_NEW": "Criar nova FAQ",
       "DOCUMENTABLE": {
-        "CONVERSATION": "Conversa #{id}"
+        "CONVERSATION": "Conversação #{id}"
       },
       "SELECTED": "{count} selecionado",
       "SELECT_ALL": "Selecionar todos ({count})",
@@ -982,7 +1004,7 @@
         "TITLE": "Excluir as Perguntas Frequentes?",
         "DESCRIPTION": "Tem certeza que deseja excluir as Perguntas Frequentes selecionadas? Esta ação não pode ser desfeita.",
         "CONFIRM": "Sim, excluir todas",
-        "SUCCESS_MESSAGE": "Perguntas Frequentes excluídas com sucesso",
+        "SUCCESS_MESSAGE": "Perguntas Frequentes excluídas com sucesso/",
         "ERROR_MESSAGE": "Ocorreu um erro ao excluir as Perguntas Frequentes, por favor tente novamente."
       },
       "DELETE": {
@@ -1000,11 +1022,11 @@
       "STATUS": {
         "TITLE": "Status",
         "PENDING": "Pendentes",
-        "APPROVED": "Aprovadas",
+        "APPROVED": "Aceito",
         "ALL": "Todos"
       },
       "PENDING_BANNER": {
-        "TITLE": "A Inteligência encontrou algumas FAQs que seus clientes estavam procurando.",
+        "TITLE": "O Capitão encontrou algumas FAQs que seus clientes estavam procurando.",
         "ACTION": "Clique aqui para revisar"
       },
       "FORM_DESCRIPTION": "Adicione uma pergunta e sua resposta correspondente à base de conhecimento e selecione o assistente ao qual deve estar associado.",
@@ -1020,7 +1042,7 @@
           "ERROR": "Por favor, forneça uma pergunta válida."
         },
         "ANSWER": {
-          "LABEL": "Resposta",
+          "LABEL": "Responder",
           "PLACEHOLDER": "Digite a resposta aqui",
           "ERROR": "Por favor, forneça uma resposta válida."
         }
@@ -1037,10 +1059,14 @@
         "DELETE_RESPONSE": "Excluir"
       },
       "EMPTY_STATE": {
-        "TITLE": "Ainda não há FAQs",
+        "TITLE": "Nenhuma FAQ encontrada",
         "NO_PENDING_TITLE": "Não há mais FAQs pendentes para revisão",
-        "SUBTITLE": "Clique em “Criar nova FAQ” para escrever uma, ou gere FAQs pendentes a partir de um documento.",
-        "CLEAR_SEARCH": "Limpar filtros ativos"
+        "SUBTITLE": "Perguntas Frequentes ajudam seu assistente a fornecer respostas rápidas e precisas para perguntas de seus clientes. Eles podem ser gerados automaticamente a partir do seu conteúdo ou podem ser adicionados manualmente.",
+        "CLEAR_SEARCH": "Limpar filtros ativos",
+        "FEATURE_SPOTLIGHT": {
+          "TITLE": "FAQ do Capitão",
+          "NOTE": "As FAQs do Capitão identificam as perguntas mais comuns dos clientes — tanto as que ainda não existem na sua base de conhecimento quanto as mais recorrentes — e gera FAQs relevantes para melhorar o atendimento. Você pode revisar cada sugestão e decidir se aprova ou rejeita."
+        }
       }
     },
     "INBOXES": {
@@ -1051,8 +1077,8 @@
       },
       "DELETE": {
         "TITLE": "Tem certeza que deseja desconectar a caixa de entrada?",
-        "DESCRIPTION": "O assistente para de agir nas conversas desta caixa. Dá para conectar de novo quando quiser.",
-        "CONFIRM": "Sim, desconectar",
+        "DESCRIPTION": "",
+        "CONFIRM": "Sim, excluir",
         "SUCCESS_MESSAGE": "A caixa de entrada foi desconectada com sucesso.",
         "ERROR_MESSAGE": "Ocorreu um erro ao desconectar a caixa de entrada, por favor, tente novamente."
       },
@@ -1065,14 +1091,13 @@
       "FORM": {
         "INBOX": {
           "LABEL": "Caixa de Entrada",
-          "PLACEHOLDER": "Escolha a caixa onde o assistente vai atuar.",
+          "PLACEHOLDER": "Selecione a caixa de entrada para implantar o assistente.",
           "ERROR": "É obrigatório selecionar uma caixa de entrada."
-        },
-        "AVISO_COMO_IA_ATENDE": "Ao conectar, o assistente passa a atuar nas conversas desta caixa. O quanto ele faz sozinho se decide em \"Como a IA atende\"."
+        }
       },
       "EMPTY_STATE": {
-        "TITLE": "Nenhuma caixa conectada",
-        "SUBTITLE": "Conecte uma caixa para o assistente começar a escrever rascunhos de resposta nas conversas dela."
+        "TITLE": "Caixa de entrada não conectada",
+        "SUBTITLE": "Conectar uma caixa de entrada permite ao assistente lidar com perguntas iniciais de seus clientes antes de transferi-las para você."
       }
     }
   }

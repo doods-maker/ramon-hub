@@ -167,18 +167,7 @@
       "conversation_mention": "Mention",
       "sla_missed_first_response": "SLA Missed",
       "sla_missed_next_response": "SLA Missed",
-      "sla_missed_resolution": "SLA Missed",
-      "ramon_lead_created": "New lead (LP)",
-      "ramon_meeting_scheduled": "Meeting booked",
-      "ramon_meeting_reminder": "Meeting reminder",
-      "ramon_meeting_cancelled": "Meeting cancelled",
-      "ramon_sla_breach": "First reply overdue",
-      "ramon_sla_proxima": "Reply overdue",
-      "ramon_contract_status": "Contract signed/refused (ZapSign)",
-      "ramon_fluxo_aviso": "Automation notice",
-      "ramon_fluxo_falhou": "Automation failed",
-      "ramon_ia_gasto": "AI spend over the cap",
-      "ramon_pasta_pronta": "Petition folder ready to review"
+      "sla_missed_resolution": "SLA Missed"
     }
   },
   "NETWORK": {

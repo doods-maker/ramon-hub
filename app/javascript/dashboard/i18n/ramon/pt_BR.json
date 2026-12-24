@@ -1,0 +1,349 @@
+{
+  "FILTER": {
+    "CONTACT_SEARCH_PLACEHOLDER": "Buscar contatos",
+    "CONTACT_FALLBACK": "Contato #{id}",
+    "ATTRIBUTES": {
+      "CONTACT": "Contato"
+    }
+  },
+  "CAMPAIGN": {
+    "WHATSAPP": {
+      "CREATE": {
+        "FORM": {
+          "CONSENT": {
+            "LABEL": "Enviar só para quem tem consentimento de marketing registrado",
+            "HINT": "Desligado: envia para todos os contatos da etiqueta."
+          }
+        }
+      }
+    }
+  },
+  "CHAT_LIST": {
+    "SORT_ORDER_ITEMS": {
+      "unread": {
+        "TEXT": "Não lidas: mais mensagens primeiro"
+      }
+    }
+  },
+  "CONTACTS_LAYOUT": {
+    "DETAILS": {
+      "DELETE_CONTACT_DESCRIPTION": "Anonimizar este contato (LGPD): os dados pessoais são apagados e redigidos nas mensagens; conversas e estatísticas são preservadas. Esta ação é irreversível",
+      "DELETE_CONTACT": "Excluir contato (anonimizar)",
+      "DELETE_DIALOG": {
+        "TITLE": "Confirmar anonimização",
+        "DESCRIPTION": "Tem certeza? Os dados pessoais do contato serão apagados e redigidos nas mensagens. As conversas são preservadas. Ação irreversível.",
+        "CONFIRM": "Sim, anonimizar",
+        "API": {
+          "SUCCESS_MESSAGE": "Contato anonimizado com sucesso",
+          "ERROR_MESSAGE": "Não foi possível anonimizar o contato. Por favor, tente novamente mais tarde."
+        }
+      },
+      "TITULAR_EXPORT": {
+        "TITLE": "Exportar dados do titular (LGPD)",
+        "DESCRIPTION": "Baixa o JSON completo com dados cadastrais, leads, notas e conversas do titular, para atender pedido de acesso (LGPD art. 18).",
+        "BUTTON": "Exportar dados do titular",
+        "SUCCESS_MESSAGE": "Dados do titular exportados com sucesso",
+        "ERROR_MESSAGE": "Não foi possível exportar os dados do titular. Tente novamente mais tarde."
+      },
+      "LIFELINE_BUTTON": "Linha da Vida"
+    }
+  },
+  "CONTACTS_BULK_ACTIONS": {
+    "DELETE_DIALOG": {
+      "DESCRIPTION": "Os {count} contatos selecionados serão anonimizados (LGPD): os dados pessoais são apagados e redigidos nas mensagens; conversas e estatísticas são preservadas. Esta ação é irreversível.",
+      "SINGULAR_DESCRIPTION": "O contato selecionado será anonimizado (LGPD): os dados pessoais são apagados e redigidos nas mensagens; conversas e estatísticas são preservadas. Esta ação é irreversível."
+    }
+  },
+  "CONVERSATION": {
+    "SIDEBAR": {
+      "CONTACT": "Painel do lead"
+    }
+  },
+  "NOTIFICATIONS_PAGE": {
+    "TYPE_LABEL": {
+      "ramon_lead_created": "Lead novo (LP)",
+      "ramon_meeting_scheduled": "Reunião marcada",
+      "ramon_meeting_reminder": "Lembrete de reunião",
+      "ramon_meeting_cancelled": "Reunião cancelada",
+      "ramon_sla_breach": "1ª resposta atrasada",
+      "ramon_sla_proxima": "Resposta atrasada",
+      "ramon_contract_status": "Contrato assinado/recusado (ZapSign)",
+      "ramon_fluxo_aviso": "Aviso de automação",
+      "ramon_fluxo_falhou": "Automação falhou",
+      "ramon_ia_gasto": "Gasto de IA acima do teto",
+      "ramon_pasta_pronta": "Pasta pronta para revisar"
+    }
+  },
+  "INBOX_MGMT": {
+    "ADD": {
+      "WHATSAPP": {
+        "EMBEDDED_SIGNUP": {
+          "UNSUPPORTED_COMPLETION": "A configuração da Meta terminou sem um número de WhatsApp que possa ser conectado. Refaça a configuração e adicione um número de telefone."
+        }
+      },
+      "AGENTS": {
+        "ASSISTANT_TITLE": "Assistente de IA nesta caixa",
+        "ASSISTANT_NONE": "Nenhum — só atendimento humano",
+        "ASSISTANT_HINT_ON": "O assistente entra em toda conversa nova desta caixa. O quanto ele faz sozinho se decide em \"Como a IA atende\".",
+        "ASSISTANT_HINT_OFF": "A IA não atua nesta caixa. Você pode ligar depois em Inteligência → Assistente → Caixas."
+      }
+    },
+    "SETTINGS_POPUP": {
+      "AUTO_CREATE_LEAD": {
+        "LABEL": "Auto-criar lead no funil",
+        "SUB_TEXT": "Ao criar uma nova conversa nesta caixa, um lead é criado automaticamente no funil.",
+        "SLA_LABEL": "SLA de 1ª resposta (min)",
+        "SLA_PLACEHOLDER": "15",
+        "SLA_SUB_TEXT": "Minutos até o timer do card estourar. Vazio = padrão do sistema."
+      },
+      "RAMON_TESE_PADRAO": {
+        "LABEL": "Tese padrão da caixa",
+        "SUB_TEXT": "Lead novo sem tese recebe esta tese quando a 1ª mensagem não traz palavra-chave de nenhuma tese.",
+        "NENHUMA": "Nenhuma (só palavra-chave)"
+      },
+      "RAMON_IA_ATENDE": {
+        "LINK": "Configurar em Como a IA atende"
+      },
+      "PORTARIA": {
+        "LABEL": "Caixa do escritório (atendimento por atribuição)",
+        "SUB_TEXT": "A Recepção (membro da caixa) vê tudo e distribui: atribui ao advogado ou ao time da Controladoria. Quem não é membro vê só o que foi atribuído a ele ou ao time dele. A conversa não cria lead; a Recepção encaminha ao comercial por botão."
+      }
+    }
+  },
+  "INTEGRATION_SETTINGS": {
+    "CAPTAIN": {
+      "LOADING_CONSOLE": "Carregando console da Inteligência...",
+      "FAILED_TO_LOAD_CONSOLE": "Falha ao carregar o Console da Inteligência. Atualize e tente novamente."
+    },
+    "OPEN_AI": {
+      "REPLY_OPTIONS": {
+        "ASK_ADVBOX": "Perguntar ao AdvBox"
+      }
+    }
+  },
+  "CAPTAIN": {
+    "NAME": "Inteligência",
+    "COPILOT": {
+      "LOADER": "Inteligência está pensando"
+    },
+    "PLAYGROUND": {
+      "DESCRIPTION": "Converse com o assistente aqui para conferir se ele responde certo, rápido e no tom esperado."
+    },
+    "PAYWALL": {
+      "TITLE": "Atualize para usar o Inteligência",
+      "AVAILABLE_ON": "A Inteligência não está disponível no plano gratuito."
+    },
+    "ENTERPRISE_PAYWALL": {
+      "AVAILABLE_ON": "O Inteligência está disponível apenas nos planos Enterprise."
+    },
+    "ASSISTANTS": {
+      "FORM": {
+        "TEMPERATURE": {
+          "LABEL": "Criatividade (baixa = mais previsível)",
+          "DESCRIPTION": "Mais baixa: respostas parecidas e presas às regras. Mais alta: textos mais variados. Para atendimento jurídico, prefira entre 0,2 e 0,4."
+        },
+        "PRODUCT_NAME": {
+          "LABEL": "Nome do escritório",
+          "PLACEHOLDER": "Ex.: Ramon Antonio Advogados",
+          "ERROR": "O nome do escritório é obrigatório"
+        },
+        "FEATURES": {
+          "ALLOW_CONVERSATION_FAQS": "Gerar FAQs pendentes das conversas resolvidas (só valem depois que um administrador aprovar)",
+          "ALLOW_MEMORIES": "Memória do contato: ao resolver a conversa, anotar no lead o que a IA aprendeu"
+        }
+      },
+      "EDIT": {
+        "SUCCESS_MESSAGE": "O assistente foi atualizado com sucesso",
+        "ERROR_MESSAGE": "Ocorreu um erro ao atualizar o assistente, por favor tente novamente."
+      },
+      "SETTINGS": {
+        "BASIC_SETTINGS": {
+          "DESCRIPTION": "Nome, descrição e o que o assistente pode usar nas respostas."
+        },
+        "SYSTEM_SETTINGS": {
+          "DESCRIPTION": "Instruções gerais, mensagens de transferência e de encerramento e a temperatura das respostas."
+        },
+        "CONTROL_ITEMS": {
+          "TITLE": "Regras do assistente",
+          "DESCRIPTION": "O que o assistente nunca pode fazer (Proteções) e como ele deve escrever (Diretrizes de resposta). Vale para todas as respostas.",
+          "OPTIONS": {
+            "GUARDRAILS": {
+              "DESCRIPTION": "O que o assistente nunca pode fazer ou dizer — por exemplo, prometer resultado ou prazo do INSS."
+            },
+            "RESPONSE_GUIDELINES": {
+              "DESCRIPTION": "Como o assistente escreve: tom, tamanho das mensagens e o que dizer em cada assunto."
+            }
+          }
+        }
+      },
+      "EMPTY_STATE": {
+        "TITLE": "Os assistentes abrem pelo seletor",
+        "SUBTITLE": "Escolha o Atendimento ou o Copiloto do Escritório no seletor que fica no topo das telas de Skills, Testar e Configurações. FAQs e Documentos são sempre do Atendimento."
+      },
+      "GUARDRAILS": {
+        "DESCRIPTION": "O que o assistente nunca pode fazer ou dizer — por exemplo, prometer resultado ou prazo do INSS."
+      },
+      "RESPONSE_GUIDELINES": {
+        "DESCRIPTION": "Como o assistente escreve: tom, tamanho das mensagens e o que dizer em cada assunto."
+      },
+      "SCENARIOS": {
+        "TITLE": "Skills",
+        "DESCRIPTION": "Situações que o assistente sabe conduzir: quando usar cada skill, como conduzir e quais ações da IA ela usa.",
+        "ADD": {
+          "SUGGESTED": {
+            "TITLE": "Exemplos de skills",
+            "TOOLS_USED": "Ações usadas:"
+          },
+          "NEW": {
+            "CREATE": "Adicionar uma skill",
+            "TITLE": "Criar uma skill",
+            "FORM": {
+              "TITLE": {
+                "LABEL": "Nome da skill",
+                "PLACEHOLDER": "Ex.: Lead que sumiu depois da reunião",
+                "ERROR": "O nome da skill é obrigatório"
+              },
+              "DESCRIPTION": {
+                "LABEL": "Quando usar",
+                "PLACEHOLDER": "Em que situação o assistente deve seguir esta skill",
+                "ERROR": "Diga quando usar esta skill"
+              },
+              "INSTRUCTION": {
+                "LABEL": "Como conduzir",
+                "PLACEHOLDER": "Passo a passo do que o assistente faz — digite {'@'} para chamar uma ação",
+                "ERROR": "Escreva como conduzir esta skill"
+              }
+            }
+          }
+        },
+        "UPDATE": {
+          "UPDATE": "Salvar alterações"
+        },
+        "EMPTY_MESSAGE": "Nenhuma skill ainda. Crie uma para começar.",
+        "SEARCH_EMPTY_MESSAGE": "Nenhuma skill encontrada para esta pesquisa.",
+        "API": {
+          "ADD": {
+            "SUCCESS": "Skills adicionadas com sucesso",
+            "ERROR": "Ocorreu um erro ao adicionar skills, por favor tente novamente."
+          },
+          "UPDATE": {
+            "SUCCESS": "Skill atualizada com sucesso",
+            "ERROR": "Ocorreu um erro ao atualizar a skill, por favor tente novamente."
+          },
+          "DELETE": {
+            "SUCCESS": "Skills excluídas com sucesso",
+            "ERROR": "Ocorreu um erro ao excluir as skills, por favor tente novamente."
+          }
+        },
+        "EXAMPLE": {
+          "TITLE": "Lead que sumiu depois da reunião",
+          "DESCRIPTION": "Quando o lead não responde há dias depois da reunião de fechamento",
+          "INSTRUCTION": "Retome com gentileza, lembre o próximo passo combinado e ofereça novo horário; use [Playbook da tese](tool://playbook_da_tese) se precisar."
+        }
+      }
+    },
+    "DOCUMENTS": {
+      "AVISO_FAQS": "O documento não é lido pelo assistente: ele vira FAQs pendentes, e só vale o que você aprovar.",
+      "VER_FAQS_GERADAS": "Ver FAQs geradas",
+      "FILTERS": {
+        "SOURCE": {
+          "TEXT": "Texto colado"
+        }
+      },
+      "FORM_DESCRIPTION": "Cole o link de uma página ou um texto. A Inteligência lê e gera FAQs pendentes; o assistente só usa o que você aprovar.",
+      "FORM": {
+        "URL": {
+          "LABEL": "Link da página",
+          "PLACEHOLDER": "Cole o link da página (https://...)"
+        }
+      },
+      "EMPTY_STATE": {
+        "TITLE": "Ainda não há documentos",
+        "SUBTITLE": "Cole o link de uma página e a Inteligência gera FAQs pendentes para você aprovar."
+      }
+    },
+    "CUSTOM_TOOLS": {
+      "EMPTY_STATE": {
+        "TITLE": "Não há ferramentas personalizadas",
+        "SUBTITLE": "Ferramentas personalizadas ligam o assistente a outros sistemas por HTTP. As ferramentas do hub (AdvBox, motor de cálculos, funil, agenda) já vêm prontas e não aparecem aqui."
+      },
+      "PAYWALL": {
+        "TITLE": "Atualize para usar ferramentas com a Inteligência",
+        "AVAILABLE_ON": "As ferramentas da Inteligência estão disponíveis apenas nos planos Business e Enterprise. Faça upgrade para o plano Business para utilizar esse recurso."
+      },
+      "ENTERPRISE_PAYWALL": {
+        "AVAILABLE_ON": "Ferramentas da Inteligência estão disponíveis apenas nos planos pagos."
+      }
+    },
+    "RESPONSES": {
+      "DOCUMENTABLE": {
+        "CONVERSATION": "Conversa #{id}"
+      },
+      "BULK_DELETE": {
+        "SUCCESS_MESSAGE": "Perguntas Frequentes excluídas com sucesso"
+      },
+      "STATUS": {
+        "APPROVED": "Aprovadas"
+      },
+      "PENDING_BANNER": {
+        "TITLE": "A Inteligência encontrou algumas FAQs que seus clientes estavam procurando."
+      },
+      "FORM": {
+        "ANSWER": {
+          "LABEL": "Resposta"
+        }
+      },
+      "EMPTY_STATE": {
+        "TITLE": "Ainda não há FAQs",
+        "SUBTITLE": "Clique em “Criar nova FAQ” para escrever uma, ou gere FAQs pendentes a partir de um documento."
+      }
+    },
+    "INBOXES": {
+      "DELETE": {
+        "DESCRIPTION": "O assistente para de agir nas conversas desta caixa. Dá para conectar de novo quando quiser.",
+        "CONFIRM": "Sim, desconectar"
+      },
+      "FORM": {
+        "INBOX": {
+          "PLACEHOLDER": "Escolha a caixa onde o assistente vai atuar."
+        },
+        "AVISO_COMO_IA_ATENDE": "Ao conectar, o assistente passa a atuar nas conversas desta caixa. O quanto ele faz sozinho se decide em \"Como a IA atende\"."
+      },
+      "EMPTY_STATE": {
+        "TITLE": "Nenhuma caixa conectada",
+        "SUBTITLE": "Conecte uma caixa para o assistente começar a escrever rascunhos de resposta nas conversas dela."
+      }
+    }
+  },
+  "SEARCH": {
+    "TABS": {
+      "LEADS": "Leads"
+    },
+    "SECTION": {
+      "LEADS": "Leads"
+    }
+  },
+  "SIDEBAR": {
+    "RAMON": "Intranet",
+    "KANBAN_BOARD": "Kanban Board"
+  },
+  "CAPTAIN_SETTINGS": {
+    "TITLE": "Configurações da Inteligência",
+    "DESCRIPTION": "Configure seus modelos e recursos de IA para a Inteligência. A Inteligência utiliza um modelo de cobrança baseado em créditos; você será cobrado em créditos por cada ação que a Inteligência realizar, dependendo do modelo selecionado.",
+    "LOADING": "Carregando configurações da Inteligência...",
+    "LINK_TEXT": "Saiba mais sobre os Créditos da Inteligência",
+    "NOT_ENABLED": "A Inteligência não está habilitada para a sua conta. Atualize seu plano para acessar os recursos da Inteligência.",
+    "API": {
+      "SUCCESS": "Configurações da Inteligência atualizadas com sucesso.",
+      "ERROR": "Falha ao atualizar as configurações da Inteligência. Por favor, tente novamente."
+    }
+  },
+  "BILLING_SETTINGS": {
+    "CAPTAIN": {
+      "TITLE": "Inteligência"
+    },
+    "TOPUP": {
+      "MODAL_DESCRIPTION": "Comprar créditos adicionais para a Inteligência."
+    }
+  }
+}
