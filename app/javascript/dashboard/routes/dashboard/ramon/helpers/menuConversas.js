@@ -1,3 +1,6 @@
+import { h } from 'vue';
+import { MONOGRAMA_LATERAL } from './ui';
+
 // Menu "Conversas" enxuto para quem atende (decisão Eduardo 06/10). Admin vê
 // tudo. SDR, Closer e atendentes ficam sem "Participando" (repete o Minhas)
 // e sem Times; Pastas só se existir alguma; Etiquetas sem as automáticas
@@ -118,4 +121,98 @@ export const estadoMenuConversas = ({
     recolhido:
       mostrarBotao && uiSettings.ramon_menu_conversas_recolhido === true,
   };
+};
+
+// O menu do mundo Conversas a partir do menu do Chatwoot (`menuItems` do Sidebar.vue). Só passam estes grupos: Caixa de
+// Entrada virou o sino do trilho; IA, relatórios, campanhas e configurações moram na Intranet. Grupo novo do Chatwoot
+// fica de fora até entrar nesta lista.
+const GRUPOS = ['Conversation', 'Contacts', 'Companies'];
+const ICONES = {
+  Participating: 'i-lucide-users-round',
+  Unattended: 'i-lucide-message-circle-dashed',
+};
+
+// O filho do menu só traz o nome `${rotulo}-${id}`.
+const porNome = (lista, rotulo) =>
+  Object.fromEntries(lista.map(x => [`${x[rotulo]}-${x.id}`, x]));
+
+// Aparência de cada filho, por seção.
+const filhosDaSecao = ({ inboxes, labels, naoLidasDaEquipe }) => {
+  const caixas = porNome(inboxes, 'name');
+  const etiquetas = porNome(labels, 'title');
+  return {
+    Folders: filhos =>
+      filhos.map(filho => ({ ...filho, icon: 'i-lucide-folder' })),
+    Teams: filhos => {
+      const monos = monogramasDosTimes(filhos.map(filho => filho.label));
+      return filhos.map(filho => ({
+        ...filho,
+        icon: h('span', { class: MONOGRAMA_LATERAL }, monos[filho.label]),
+      }));
+    },
+    Channels: filhos =>
+      filhos.map(filho => {
+        const caixa = caixas[filho.name];
+        return {
+          ...filho,
+          icon: iconeDoCanal(caixa),
+          // a Equipe conta por pessoa (ADR 0011)
+          ...(caixa.equipe && { badgeCount: naoLidasDaEquipe }),
+        };
+      }),
+    Labels: filhos =>
+      filhos.map(filho => ({
+        ...filho,
+        icon: h('span', {
+          class: '!size-1.5 rounded-full',
+          style: { backgroundColor: etiquetas[filho.name].color },
+        }),
+      })),
+  };
+};
+
+// Sem o recurso de contagem o número some; com ele, o zero aparece.
+const semContagem = item =>
+  'badgeCount' in item ? { ...item, badgeCount: null } : item;
+
+// O nosso submenu não tem a linha de árvore: a prop solta viraria atributo no HTML.
+const semLinhaDeArvore = ({ showTreeLine, ...item }) => item;
+
+const itemKanban = ({ rota, t }) => ({
+  name: 'KanbanBoard',
+  label: t('SIDEBAR.KANBAN_BOARD'),
+  icon: 'i-lucide-columns-3',
+  to: rota('kanban_board'),
+  activeOn: ['kanban_board'],
+});
+
+export const menuDoEscritorio = (menu, contexto) => {
+  const { conta, isAdmin, rota, t } = contexto;
+  const vestir = filhosDaSecao(contexto);
+  const contar = conta ? item => item : semContagem;
+
+  const conversas = secoes =>
+    secoes.map(secao => {
+      const item = contar(secao);
+      if (ICONES[item.name]) return { ...item, icon: ICONES[item.name] };
+      if (!vestir[item.name]) return item;
+      return {
+        ...item,
+        children: vestir[item.name](item.children.map(contar)),
+      };
+    });
+
+  const grupos = menu
+    .filter(grupo => GRUPOS.includes(grupo.name))
+    .flatMap(grupo => {
+      const children = grupo.children.map(semLinhaDeArvore);
+      return grupo.name === 'Conversation'
+        ? [{ ...grupo, children: conversas(children) }, itemKanban({ rota, t })]
+        : [{ ...grupo, children }];
+    });
+
+  return enxugarMenuConversas(
+    [...grupos, itemConfiguracoes({ isAdmin, rota, t })],
+    { isAdmin }
+  );
 };
