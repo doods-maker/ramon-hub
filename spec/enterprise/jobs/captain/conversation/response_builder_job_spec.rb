@@ -560,7 +560,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
           subject_id: conversation.id,
           subject_type: 'Conversation',
           result_id: nil, # FORK(ramon): quem liga a mensagem é o envio com atraso (resposta_ia_atrasada_job_spec)
-          llm_model: 'openai-gpt-5.2',
+          llm_model: 'openai-gpt-6-luna', # FORK(ramon): sem o padrão do V2 (Ramon::LlmEscolha)
           credits_consumed: 1.0,
           faq_ids: [7, 9],
           cited_document_ids: [],
