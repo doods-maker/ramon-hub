@@ -1,0 +1,267 @@
+{
+  "CAMPAIGN": {
+    "WHATSAPP": {
+      "CREATE": {
+        "FORM": {
+          "CONSENT": {
+            "LABEL": "Only send to contacts with recorded marketing consent",
+            "HINT": "Off: sends to every contact with the label."
+          }
+        }
+      }
+    }
+  },
+  "CONTACTS_LAYOUT": {
+    "DETAILS": {
+      "DELETE_CONTACT_DESCRIPTION": "Anonymize this contact (LGPD): personal data is erased and redacted from messages; conversations and statistics are kept. This action is irreversible",
+      "DELETE_CONTACT": "Delete contact (anonymize)",
+      "DELETE_DIALOG": {
+        "TITLE": "Confirm anonymization",
+        "DESCRIPTION": "Are you sure? The contact's personal data will be erased and redacted from messages. Conversations are kept. This is irreversible.",
+        "CONFIRM": "Yes, anonymize",
+        "API": {
+          "SUCCESS_MESSAGE": "Contact anonymized successfully",
+          "ERROR_MESSAGE": "Could not anonymize contact. Please try again later."
+        }
+      },
+      "TITULAR_EXPORT": {
+        "TITLE": "Export subject data (LGPD)",
+        "DESCRIPTION": "Download the full JSON with the contact's data, leads, notes and conversations, to answer a data subject access request (LGPD art. 18).",
+        "BUTTON": "Export subject data",
+        "SUCCESS_MESSAGE": "Subject data exported successfully",
+        "ERROR_MESSAGE": "Could not export subject data. Please try again later."
+      },
+      "LIFELINE_BUTTON": "Lifeline"
+    }
+  },
+  "CONTACTS_BULK_ACTIONS": {
+    "DELETE_DIALOG": {
+      "DESCRIPTION": "The {count} selected contacts will be anonymized (LGPD): personal data is erased and redacted from messages; conversations and statistics are kept. This action is irreversible.",
+      "SINGULAR_DESCRIPTION": "The selected contact will be anonymized (LGPD): personal data is erased and redacted from messages; conversations and statistics are kept. This action is irreversible."
+    }
+  },
+  "NOTIFICATIONS_PAGE": {
+    "TYPE_LABEL": {
+      "ramon_lead_created": "New lead (LP)",
+      "ramon_meeting_scheduled": "Meeting booked",
+      "ramon_meeting_reminder": "Meeting reminder",
+      "ramon_meeting_cancelled": "Meeting cancelled",
+      "ramon_sla_breach": "First reply overdue",
+      "ramon_sla_proxima": "Reply overdue",
+      "ramon_contract_status": "Contract signed/refused (ZapSign)",
+      "ramon_fluxo_aviso": "Automation notice",
+      "ramon_fluxo_falhou": "Automation failed",
+      "ramon_ia_gasto": "AI spend over the cap",
+      "ramon_pasta_pronta": "Petition folder ready to review"
+    }
+  },
+  "INBOX_MGMT": {
+    "ADD": {
+      "WHATSAPP": {
+        "EMBEDDED_SIGNUP": {
+          "UNSUPPORTED_COMPLETION": "The Meta setup finished without a WhatsApp phone number that can be connected. Please run the setup again and add a phone number."
+        }
+      },
+      "AGENTS": {
+        "ASSISTANT_TITLE": "AI assistant for this inbox",
+        "ASSISTANT_NONE": "None — humans only",
+        "ASSISTANT_HINT_ON": "The assistant joins every new conversation in this inbox. How much it does on its own is set in \"How the AI handles it\".",
+        "ASSISTANT_HINT_OFF": "AI is off for this inbox. You can enable it later under Intelligence → Assistant → Inboxes."
+      }
+    },
+    "SETTINGS_POPUP": {
+      "AUTO_CREATE_LEAD": {
+        "LABEL": "Auto-create lead in funnel",
+        "SUB_TEXT": "When a new conversation is created in this inbox, a lead is automatically created in the funnel.",
+        "SLA_LABEL": "First-response SLA (min)",
+        "SLA_PLACEHOLDER": "15",
+        "SLA_SUB_TEXT": "Minutes until the card timer breaches. Empty = system default."
+      },
+      "RAMON_TESE_PADRAO": {
+        "LABEL": "Default thesis for this inbox",
+        "SUB_TEXT": "A new lead without a thesis gets this one when the first message has no thesis keyword.",
+        "NENHUMA": "None (keywords only)"
+      },
+      "RAMON_IA_ATENDE": {
+        "LINK": "Configure in How the AI handles it"
+      },
+      "PORTARIA": {
+        "LABEL": "Office inbox (assignment-based)",
+        "SUB_TEXT": "Reception (inbox member) sees everything and assigns to a lawyer or to the Controladoria team. Non-members only see what is assigned to them or their team. Conversations never create a lead; reception forwards to sales with a button."
+      }
+    }
+  },
+  "INTEGRATION_SETTINGS": {
+    "OPEN_AI": {
+      "REPLY_OPTIONS": {
+        "ASK_ADVBOX": "Ask AdvBox"
+      }
+    }
+  },
+  "CAPTAIN": {
+    "PLAYGROUND": {
+      "DESCRIPTION": "Chat with your assistant here to check it answers accurately, quickly and in the expected tone."
+    },
+    "ASSISTANTS": {
+      "FORM": {
+        "TEMPERATURE": {
+          "LABEL": "Creativity (low = more predictable)",
+          "DESCRIPTION": "Lower: similar answers that stick to the rules. Higher: more varied text. For legal service, prefer 0.2 to 0.4."
+        },
+        "PRODUCT_NAME": {
+          "LABEL": "Firm name",
+          "PLACEHOLDER": "E.g.: Ramon Antonio Advogados",
+          "ERROR": "The firm name is required"
+        },
+        "FEATURES": {
+          "ALLOW_CONVERSATION_FAQS": "Generate pending FAQs from resolved conversations (they only count after an administrator approves them)",
+          "ALLOW_MEMORIES": "Contact memory: when the conversation is resolved, note on the lead what the AI learned"
+        }
+      },
+      "SETTINGS": {
+        "BASIC_SETTINGS": {
+          "DESCRIPTION": "Name, description and what the assistant can use in its replies."
+        },
+        "SYSTEM_SETTINGS": {
+          "DESCRIPTION": "General instructions, handoff and resolution messages and reply temperature."
+        },
+        "CONTROL_ITEMS": {
+          "TITLE": "Assistant rules",
+          "DESCRIPTION": "What the assistant must never do (Guardrails) and how it should write (Response guidelines). Applies to every reply.",
+          "OPTIONS": {
+            "GUARDRAILS": {
+              "DESCRIPTION": "What the assistant must never do or say — for example, promise an outcome or an INSS deadline."
+            },
+            "RESPONSE_GUIDELINES": {
+              "DESCRIPTION": "How the assistant writes: tone, message length and what to say on each topic."
+            }
+          }
+        }
+      },
+      "EMPTY_STATE": {
+        "TITLE": "Open assistants from the switcher",
+        "SUBTITLE": "Pick an assistant in the switcher at the top of the Skills, Test and Settings screens. FAQs and Documents always belong to Atendimento."
+      },
+      "GUARDRAILS": {
+        "DESCRIPTION": "What the assistant must never do or say — for example, promise an outcome or an INSS deadline."
+      },
+      "RESPONSE_GUIDELINES": {
+        "DESCRIPTION": "How the assistant writes: tone, message length and what to say on each topic."
+      },
+      "SCENARIOS": {
+        "TITLE": "Skills",
+        "DESCRIPTION": "Situations the assistant knows how to handle: when to use each skill, how to handle it and which AI actions it uses.",
+        "ADD": {
+          "SUGGESTED": {
+            "TITLE": "Example skills",
+            "TOOLS_USED": "Actions used:"
+          },
+          "NEW": {
+            "CREATE": "Add a skill",
+            "TITLE": "Create a skill",
+            "FORM": {
+              "TITLE": {
+                "LABEL": "Skill name",
+                "PLACEHOLDER": "E.g. Lead went silent after the meeting",
+                "ERROR": "Skill name is required"
+              },
+              "DESCRIPTION": {
+                "LABEL": "When to use",
+                "PLACEHOLDER": "In which situation the assistant should follow this skill",
+                "ERROR": "Say when to use this skill"
+              },
+              "INSTRUCTION": {
+                "PLACEHOLDER": "Step by step of what the assistant does — type {'@'} to call an action",
+                "ERROR": "Write how to handle this skill"
+              }
+            }
+          }
+        },
+        "UPDATE": {
+          "UPDATE": "Save changes"
+        },
+        "EMPTY_MESSAGE": "No skills yet. Create one to begin.",
+        "SEARCH_EMPTY_MESSAGE": "No skills found for this search.",
+        "API": {
+          "ADD": {
+            "SUCCESS": "Skills added successfully",
+            "ERROR": "There was an error adding skills, please try again."
+          },
+          "UPDATE": {
+            "SUCCESS": "Skill updated successfully",
+            "ERROR": "There was an error updating the skill, please try again."
+          },
+          "DELETE": {
+            "SUCCESS": "Skills deleted successfully",
+            "ERROR": "There was an error deleting skills, please try again."
+          }
+        },
+        "EXAMPLE": {
+          "TITLE": "Lead went silent after the meeting",
+          "DESCRIPTION": "When the lead has not replied for days after the closing meeting",
+          "INSTRUCTION": "Follow up kindly, recall the agreed next step and offer a new time slot; use [Thesis playbook](tool://playbook_da_tese) if needed."
+        }
+      }
+    },
+    "DOCUMENTS": {
+      "AVISO_FAQS": "The assistant does not read documents: each one becomes pending FAQs, and only what you approve is used.",
+      "VER_FAQS_GERADAS": "See generated FAQs",
+      "FILTERS": {
+        "SOURCE": {
+          "TEXT": "Pasted text"
+        }
+      },
+      "FORM_DESCRIPTION": "Paste a page link or some text. Captain reads it and generates pending FAQs; the assistant only uses what you approve.",
+      "FORM": {
+        "URL": {
+          "LABEL": "Page link",
+          "PLACEHOLDER": "Paste the page link (https://...)"
+        }
+      },
+      "EMPTY_STATE": {
+        "TITLE": "No documents yet",
+        "SUBTITLE": "Paste a page link and Captain turns it into pending FAQs for you to approve."
+      }
+    },
+    "CUSTOM_TOOLS": {
+      "EMPTY_STATE": {
+        "TITLE": "No custom tools",
+        "SUBTITLE": "Custom tools connect the assistant to other systems over HTTP. The hub's built-in tools (AdvBox, calculation engine, funnel, calendar) are ready and are not listed here."
+      }
+    },
+    "RESPONSES": {
+      "EMPTY_STATE": {
+        "TITLE": "No FAQs yet",
+        "SUBTITLE": "Click “Create new FAQ” to write one, or generate pending FAQs from a document."
+      }
+    },
+    "INBOXES": {
+      "DELETE": {
+        "DESCRIPTION": "The assistant stops acting on this inbox's conversations. You can connect it again anytime.",
+        "CONFIRM": "Yes, disconnect"
+      },
+      "FORM": {
+        "INBOX": {
+          "PLACEHOLDER": "Choose the inbox where the assistant will work."
+        },
+        "AVISO_COMO_IA_ATENDE": "Once connected, the assistant starts acting in this inbox. How much it does on its own is set in \"How the AI handles it\"."
+      },
+      "EMPTY_STATE": {
+        "TITLE": "No connected inboxes",
+        "SUBTITLE": "Connect an inbox so the assistant starts drafting replies in its conversations."
+      }
+    }
+  },
+  "SEARCH": {
+    "TABS": {
+      "LEADS": "Leads"
+    },
+    "SECTION": {
+      "LEADS": "Leads"
+    }
+  },
+  "SIDEBAR": {
+    "RAMON": "Intranet",
+    "KANBAN_BOARD": "Kanban Board"
+  }
+}

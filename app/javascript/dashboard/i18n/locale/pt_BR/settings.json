@@ -311,6 +311,15 @@
     "ACTIVE": "Ativo",
     "COMPANIES": "Empresas",
     "ALL_COMPANIES": "Todas as empresas",
+    "CAPTAIN": "Capitão",
+    "CAPTAIN_ASSISTANTS": "Assistentes",
+    "CAPTAIN_DOCUMENTS": "Documentos",
+    "CAPTAIN_RESPONSES": "FAQs",
+    "CAPTAIN_TOOLS": "Ferramentas",
+    "CAPTAIN_SCENARIOS": "Cenários",
+    "CAPTAIN_PLAYGROUND": "Playground",
+    "CAPTAIN_INBOXES": "Caixas de Entrada",
+    "CAPTAIN_SETTINGS": "Configurações",
     "HOME": "Principal",
     "AGENTS": "Agentes",
     "AGENT_BOTS": "Robôs",
@@ -372,16 +381,15 @@
     },
     "DOCS": "Ler documentos",
     "SECURITY": "Segurança",
-    "CONVERSATION_WORKFLOW": "Fluxo de Conversa",
-    "RAMON": "Intranet",
-    "KANBAN_BOARD": "Kanban Board"
+    "CAPTAIN_AI": "Capitão",
+    "CONVERSATION_WORKFLOW": "Fluxo de Conversa"
   },
   "CAPTAIN_SETTINGS": {
-    "TITLE": "Configurações da Inteligência",
-    "DESCRIPTION": "Configure seus modelos e recursos de IA para a Inteligência. A Inteligência utiliza um modelo de cobrança baseado em créditos; você será cobrado em créditos por cada ação que a Inteligência realizar, dependendo do modelo selecionado.",
-    "LOADING": "Carregando configurações da Inteligência...",
-    "LINK_TEXT": "Saiba mais sobre os Créditos da Inteligência",
-    "NOT_ENABLED": "A Inteligência não está habilitada para a sua conta. Atualize seu plano para acessar os recursos da Inteligência.",
+    "TITLE": "Configurações do Capitão",
+    "DESCRIPTION": "Configure seus modelos e recursos de IA para o Capitão. O Capitão utiliza um modelo de cobrança baseado em créditos; você será cobrado em créditos por cada ação que o Capitão realizar, dependendo do modelo selecionado.",
+    "LOADING": "Carregando configurações do Capitão...",
+    "LINK_TEXT": "Saiba mais sobre os Créditos do Capitão",
+    "NOT_ENABLED": "O Capitão não está habilitado para a sua conta. Atualize seu plano para acessar os recursos do Capitão.",
     "MODEL_CONFIG": {
       "TITLE": "Configuração do Modelo",
       "DESCRIPTION": "Selecione modelos de IA para diferentes recursos.",
@@ -420,8 +428,8 @@
       }
     },
     "API": {
-      "SUCCESS": "Configurações da Inteligência atualizadas com sucesso.",
-      "ERROR": "Falha ao atualizar as configurações da Inteligência. Por favor, tente novamente."
+      "SUCCESS": "Configurações do Capitão atualizadas com sucesso.",
+      "ERROR": "Falha ao atualizar as configurações do Capitão. Por favor, tente novamente."
     }
   },
   "BILLING_SETTINGS": {
@@ -440,7 +448,7 @@
       "BUTTON_TXT": "Ir para o portal de cobrança"
     },
     "CAPTAIN": {
-      "TITLE": "Inteligência",
+      "TITLE": "Capitão",
       "DESCRIPTION": "Gerenciar uso e créditos para o Captain AI.",
       "BUTTON_TXT": "Comprar mais créditos",
       "DOCUMENTS": "Documentos",
@@ -457,7 +465,7 @@
     "TOPUP": {
       "BUY_CREDITS": "Comprar mais créditos",
       "MODAL_TITLE": "Comprar Créditos de IA",
-      "MODAL_DESCRIPTION": "Comprar créditos adicionais para a Inteligência.",
+      "MODAL_DESCRIPTION": "Comprar créditos adicionais para o Capitão IA.",
       "CREDITS": "CRÉDITOS",
       "ONE_TIME": "único",
       "POPULAR": "Mais populares",
