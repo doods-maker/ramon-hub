@@ -11,7 +11,7 @@ class Ramon::RespostaIaAtrasadaJob < ApplicationJob
   # passo_a_passo: blob da imagem que a tool enviar_passo_a_passo preparou no turno; vai anexada a esta mensagem, que vira a
   # legenda (uma mensagem por resposta: Ramon::Documentos::PassoAPasso).
   def perform(conversation, message_params, apos_id, handoff: false, passo_a_passo: nil)
-    depois = conversation.messages.where('id > ?', apos_id)
+    depois = conversation.messages.where('messages.id > ?', apos_id)
     return if depois.outgoing.exists?(sender_type: 'User', private: false)
     return if !handoff && (cliente_escreveu?(depois) || !conversation.reload.pending?)
 

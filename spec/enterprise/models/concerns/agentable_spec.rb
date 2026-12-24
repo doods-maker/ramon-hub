@@ -57,7 +57,7 @@ RSpec.describe Concerns::Agentable do
         response_schema: Captain::HandoffResponseSchema
       )
 
-      dummy_instance.agent
+      with_modified_env(OPENAI_API_KEY: 'k') { dummy_instance.agent } # FORK(ramon): a escolha só vale com a chave do provedor
     end
 
     it 'uses default temperature when temperature is nil' do
