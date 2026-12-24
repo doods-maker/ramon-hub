@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import CaptainAssistant from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import AssistantPlayground from '../AssistantPlayground.vue';
 import {
   SEM_TESE,
@@ -10,7 +10,7 @@ import {
   testarPerfil,
 } from '../testarConversas';
 
-vi.mock('dashboard/api/captain/assistant', () => ({
+vi.mock('dashboard/api/captain/assistenteDaBanca', () => ({
   default: { playground: vi.fn() },
 }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
@@ -25,11 +25,11 @@ describe('AssistantPlayground', () => {
   beforeEach(() => {
     limparConversa(1);
     limparConversa(2);
-    CaptainAssistant.playground.mockReset();
+    AssistenteDaBancaAPI.playground.mockReset();
   });
 
   it('mostra as ferramentas usadas debaixo da resposta (I-PG2)', async () => {
-    CaptainAssistant.playground.mockResolvedValue({
+    AssistenteDaBancaAPI.playground.mockResolvedValue({
       data: {
         response: 'Pronto',
         ferramentas: [
@@ -59,7 +59,9 @@ describe('AssistantPlayground', () => {
   });
 
   it('trocar de assistente e voltar mantém a conversa (I-PG3)', async () => {
-    CaptainAssistant.playground.mockResolvedValue({ data: { response: 'Oi' } });
+    AssistenteDaBancaAPI.playground.mockResolvedValue({
+      data: { response: 'Oi' },
+    });
     const wrapper = mount(AssistantPlayground, { props: { assistantId: 1 } });
     await enviar(wrapper, 'olá');
     await flushPromises();
@@ -71,7 +73,7 @@ describe('AssistantPlayground', () => {
 
   it('resposta atrasada vai para a conversa de quem perguntou', async () => {
     let responder;
-    CaptainAssistant.playground.mockReturnValue(
+    AssistenteDaBancaAPI.playground.mockReturnValue(
       new Promise(resolve => {
         responder = resolve;
       })
@@ -93,11 +95,11 @@ describe('AssistantPlayground', () => {
     expect(wrapper.find('input').element.value).toBe(
       'Prepare a reunião deste caso. caso 12 (Maria)'
     );
-    expect(CaptainAssistant.playground).not.toHaveBeenCalled();
+    expect(AssistenteDaBancaAPI.playground).not.toHaveBeenCalled();
   });
 
   it('roteiro em teste: manda a tese e o estado, guarda o que volta', async () => {
-    CaptainAssistant.playground.mockResolvedValue({
+    AssistenteDaBancaAPI.playground.mockResolvedValue({
       data: {
         response: 'Você recebeu auxílio-doença?',
         roteiro: {
@@ -111,7 +113,7 @@ describe('AssistantPlayground', () => {
     escolherRoteiro(1, '3');
     await enviar(wrapper, 'não tenho advogado');
     await flushPromises();
-    expect(CaptainAssistant.playground).toHaveBeenCalledWith(
+    expect(AssistenteDaBancaAPI.playground).toHaveBeenCalledWith(
       expect.objectContaining({
         roteiro: { thesis_id: 3, estado: null },
       })
@@ -125,7 +127,7 @@ describe('AssistantPlayground', () => {
 
   it('roteiro em teste: resposta atrasada de outra tese não grava o estado', async () => {
     let responder;
-    CaptainAssistant.playground.mockReturnValue(
+    AssistenteDaBancaAPI.playground.mockReturnValue(
       new Promise(resolve => {
         responder = resolve;
       })
@@ -153,7 +155,7 @@ describe('AssistantPlayground', () => {
 
   it('roteiro em teste: resposta atrasada de antes do Limpar não regrava o estado', async () => {
     let responder;
-    CaptainAssistant.playground.mockReturnValue(
+    AssistenteDaBancaAPI.playground.mockReturnValue(
       new Promise(resolve => {
         responder = resolve;
       })
@@ -180,7 +182,7 @@ describe('AssistantPlayground', () => {
   });
 
   it('lead sem tese: manda thesis_id nulo e guarda a tese que o assunto escolheu', async () => {
-    CaptainAssistant.playground.mockResolvedValue({
+    AssistenteDaBancaAPI.playground.mockResolvedValue({
       data: {
         response: 'Entendi!',
         roteiro: {
@@ -194,7 +196,7 @@ describe('AssistantPlayground', () => {
     escolherRoteiro(1, SEM_TESE);
     await enviar(wrapper, 'sofri um acidente de trabalho');
     await flushPromises();
-    expect(CaptainAssistant.playground).toHaveBeenCalledWith(
+    expect(AssistenteDaBancaAPI.playground).toHaveBeenCalledWith(
       expect.objectContaining({
         roteiro: { thesis_id: null, estado: null },
       })
@@ -204,7 +206,7 @@ describe('AssistantPlayground', () => {
   });
 
   it('Testar este perfil: manda o cfg da tela e mostra a decisão e as Tools bloqueadas debaixo da resposta', async () => {
-    CaptainAssistant.playground.mockResolvedValue({
+    AssistenteDaBancaAPI.playground.mockResolvedValue({
       data: {
         response: 'Fica R$ 3.000',
         decisao: { valor: 'rascunho', motivo: 'acao:citar_honorario' },
@@ -215,7 +217,7 @@ describe('AssistantPlayground', () => {
     testarPerfil(1, { base: 'acelerada' }, 3);
     await enviar(wrapper, 'quanto custa?');
     await flushPromises();
-    expect(CaptainAssistant.playground).toHaveBeenCalledWith(
+    expect(AssistenteDaBancaAPI.playground).toHaveBeenCalledWith(
       expect.objectContaining({
         roteiro: { thesis_id: 3, estado: null, perfil: { base: 'acelerada' } },
       })

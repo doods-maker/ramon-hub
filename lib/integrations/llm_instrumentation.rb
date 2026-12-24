@@ -7,13 +7,7 @@ module Integrations::LlmInstrumentation
   include Integrations::LlmInstrumentationHelpers
   include Integrations::LlmInstrumentationSpans
 
-  # FORK-PONTO (ramon): toda chamada instrumentada também vira linha de uso/custo
-  # (Ramon::LlmUso — tela Uso e custo). A gravação nunca quebra a chamada.
-  def instrument_llm_call(params, &)
-    Ramon::LlmUso.medir(Ramon::LlmUso.de_instrumentacao(params)) { instrument_llm_call_traced(params, &) }
-  end
-
-  def instrument_llm_call_traced(params)
+  def instrument_llm_call(params)
     return yield unless ChatwootApp.otel_enabled?
 
     result = nil

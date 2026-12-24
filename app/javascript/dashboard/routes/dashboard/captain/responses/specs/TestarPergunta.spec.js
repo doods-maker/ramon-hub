@@ -1,8 +1,8 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import TestarPergunta from '../TestarPergunta.vue';
 
-vi.mock('dashboard/api/captain/assistant', () => ({
+vi.mock('dashboard/api/captain/assistenteDaBanca', () => ({
   default: { buscarFaq: vi.fn() },
 }));
 vi.mock('dashboard/composables/store', async () => {
@@ -25,7 +25,7 @@ const perguntar = async (wrapper, texto) => {
 
 describe('TestarPergunta.vue', () => {
   it('mostra as FAQs que o assistente acharia, na ordem da busca', async () => {
-    CaptainAssistantAPI.buscarFaq.mockResolvedValue({
+    AssistenteDaBancaAPI.buscarFaq.mockResolvedValue({
       data: {
         payload: [
           {
@@ -48,7 +48,7 @@ describe('TestarPergunta.vue', () => {
     const wrapper = montar();
     await perguntar(wrapper, '  posso trabalhar?  ');
 
-    expect(CaptainAssistantAPI.buscarFaq).toHaveBeenCalledWith(
+    expect(AssistenteDaBancaAPI.buscarFaq).toHaveBeenCalledWith(
       1,
       'posso trabalhar?',
       ''
@@ -61,11 +61,11 @@ describe('TestarPergunta.vue', () => {
   });
 
   it('busca como para um lead da tese escolhida', async () => {
-    CaptainAssistantAPI.buscarFaq.mockResolvedValue({ data: { payload: [] } });
+    AssistenteDaBancaAPI.buscarFaq.mockResolvedValue({ data: { payload: [] } });
     const wrapper = montar();
     await wrapper.find('[data-testid="testar-pergunta-tese"]').setValue(5);
     await perguntar(wrapper, 'tenho direito?');
-    expect(CaptainAssistantAPI.buscarFaq).toHaveBeenCalledWith(
+    expect(AssistenteDaBancaAPI.buscarFaq).toHaveBeenCalledWith(
       1,
       'tenho direito?',
       5
@@ -73,7 +73,7 @@ describe('TestarPergunta.vue', () => {
   });
 
   it('nenhuma FAQ: avisa que vale criar uma', async () => {
-    CaptainAssistantAPI.buscarFaq.mockResolvedValue({ data: { payload: [] } });
+    AssistenteDaBancaAPI.buscarFaq.mockResolvedValue({ data: { payload: [] } });
     const wrapper = montar();
     await perguntar(wrapper, 'foguete lunar');
     expect(wrapper.find('[data-testid="testar-pergunta-nada"]').exists()).toBe(
@@ -84,11 +84,11 @@ describe('TestarPergunta.vue', () => {
   it('em branco não chama a API', async () => {
     const wrapper = montar();
     await perguntar(wrapper, '   ');
-    expect(CaptainAssistantAPI.buscarFaq).not.toHaveBeenCalled();
+    expect(AssistenteDaBancaAPI.buscarFaq).not.toHaveBeenCalled();
   });
 
   it('erro da API: mensagem, sem lista', async () => {
-    CaptainAssistantAPI.buscarFaq.mockRejectedValue(new Error('500'));
+    AssistenteDaBancaAPI.buscarFaq.mockRejectedValue(new Error('500'));
     const wrapper = montar();
     await perguntar(wrapper, 'posso trabalhar?');
     expect(wrapper.text()).toContain('Could not test right now');

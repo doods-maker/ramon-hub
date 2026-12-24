@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
 import CaptainPaywall from 'dashboard/components-next/captain/pageComponents/Paywall.vue';
@@ -35,7 +35,7 @@ const fetchData = async () => {
   loading.value = true;
   error.value = false;
   try {
-    const response = await CaptainAssistantAPI.stats();
+    const response = await AssistenteDaBancaAPI.stats();
     cartoes.value = response.data.payload;
   } catch (e) {
     error.value = true;

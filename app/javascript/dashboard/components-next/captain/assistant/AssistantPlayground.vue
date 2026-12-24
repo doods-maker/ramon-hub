@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import MessageList from './MessageList.vue';
-import CaptainAssistant from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import {
   conversaDe,
   garantirConversa,
@@ -69,7 +69,7 @@ const sendMessage = async () => {
 
   try {
     isLoading.value = true;
-    const { data } = await CaptainAssistant.playground({
+    const { data } = await AssistenteDaBancaAPI.playground({
       assistantId,
       messageContent: currentMessage,
       messageHistory: historico,

@@ -13,7 +13,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
 import Variacao from 'dashboard/routes/dashboard/ramon/components/Variacao.vue';
 import RamonInteligenciaAPI from 'dashboard/api/ramonInteligencia';
-import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
 import {
   CARTAO,
@@ -67,7 +67,7 @@ const fetchData = async () => {
   error.value = false;
   const [respVisao, respAssistentes, respExecucoes] = await Promise.allSettled([
     RamonInteligenciaAPI.visao({ periodo: periodo.value }),
-    CaptainAssistantAPI.stats(),
+    AssistenteDaBancaAPI.stats(),
     CaptainToolRunsAPI.list({ periodo: periodo.value }),
   ]);
   if (respVisao.status === 'fulfilled') visao.value = respVisao.value.data;

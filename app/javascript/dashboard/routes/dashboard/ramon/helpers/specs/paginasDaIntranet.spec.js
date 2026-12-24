@@ -16,6 +16,7 @@ const RAIZ = path.resolve(
 );
 const ARQUIVOS_DE_ROTAS = [
   'ramon/ramon.routes.js',
+  'captain/ramon.captain.routes.js', // antes: o redirect de captain.routes.js cita o nome da Visão geral
   'captain/captain.routes.js',
 ];
 

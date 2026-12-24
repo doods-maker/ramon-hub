@@ -8,7 +8,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Policy from 'dashboard/components/policy.vue';
-import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
 import SettingsHeader from 'dashboard/components-next/captain/pageComponents/settings/SettingsHeader.vue';
@@ -48,7 +48,7 @@ const assistant = computed(() =>
 const cartoes = ref([]);
 onMounted(async () => {
   try {
-    const { data } = await CaptainAssistantAPI.stats();
+    const { data } = await AssistenteDaBancaAPI.stats();
     cartoes.value = data.payload;
   } catch (e) {
     cartoes.value = [];
