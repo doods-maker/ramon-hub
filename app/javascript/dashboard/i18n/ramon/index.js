@@ -1,5 +1,6 @@
 // Textos do escritório por cima dos do Chatwoot. Os arquivos de `locale/` (menos os ramon*.json) ficam iguais aos do
-// oficial; texto dele que queremos diferente entra em en.json e pt_BR.json daqui, no mesmo caminho de chaves.
+// oficial; texto dele que queremos diferente entra em en.json e pt_BR.json daqui, no mesmo caminho de chaves
+// (só no pt_BR.json quando o inglês do oficial serve).
 import en from './en.json';
 import ptBR from './pt_BR.json';
 

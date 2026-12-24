@@ -31,8 +31,9 @@ describe('i18n: toda chave do en tem par no pt_BR', () => {
 
 describe('textos do escritório por cima dos do Chatwoot', () => {
   it('troca só a chave nossa e mantém as vizinhas do oficial', () => {
-    expect(mensagens.pt_BR.CHAT_LIST.TAB_HEADING).toBe('Conversas');
-    expect(mensagens.pt_BR.SIDEBAR.CONVERSATIONS).toBeTruthy();
+    const { CONTACT, ...vizinhas } = mensagens.pt_BR.CONVERSATION.SIDEBAR;
+    expect(CONTACT).toBe('Painel do lead');
+    expect(vizinhas).toEqual(expect.objectContaining({ COPILOT: 'Copiloto' }));
     expect(mensagens.es.CHAT_LIST.TAB_HEADING).toBe('Conversaciones');
   });
 });
