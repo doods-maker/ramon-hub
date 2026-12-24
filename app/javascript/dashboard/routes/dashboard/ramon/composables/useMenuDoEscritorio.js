@@ -24,7 +24,7 @@ export function useMenuDoEscritorio(menuDoChatwoot) {
 
   const menu = computed(() =>
     menuDoEscritorio(menuDoChatwoot.value, {
-      conta: temRecurso.value(
+      temContagem: temRecurso.value(
         accountId.value,
         FEATURE_FLAGS.CONVERSATION_UNREAD_COUNTS
       ),

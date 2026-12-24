@@ -206,7 +206,7 @@ describe('menuDoEscritorio (a partir do menu do Chatwoot)', () => {
     { name: 'Settings', children: [{ name: 'Settings Sla' }] },
   ];
   const contexto = {
-    conta: true,
+    temContagem: true,
     isAdmin: true,
     inboxes: [
       { id: 1, name: 'WhatsApp', channel_type: 'Channel::Whatsapp' },
@@ -254,8 +254,8 @@ describe('menuDoEscritorio (a partir do menu do Chatwoot)', () => {
     const numeros = m =>
       item(m, 'Channels').children.map(caixa => caixa.badgeCount);
     expect(numeros(montar())).toEqual([5, 7]);
-    expect(numeros(montar({ conta: false }))).toEqual([null, 7]);
-    expect(item(montar({ conta: false }), 'All').badgeCount).toBeNull();
+    expect(numeros(montar({ temContagem: false }))).toEqual([null, 7]);
+    expect(item(montar({ temContagem: false }), 'All').badgeCount).toBeNull();
   });
 
   it('caixa recém-criada que ainda não está na lista não derruba o menu', () => {

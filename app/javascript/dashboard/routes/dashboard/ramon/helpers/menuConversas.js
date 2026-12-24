@@ -124,7 +124,8 @@ export const estadoMenuConversas = ({
 };
 
 // O menu do mundo Conversas a partir do menu do Chatwoot (`menuItems` do Sidebar.vue). Só passam estes grupos: Caixa de
-// Entrada virou o sino do trilho; IA, relatórios, campanhas e configurações moram na Intranet. Grupo novo do Chatwoot
+// Entrada virou o sino do trilho; IA, relatórios, campanhas e configurações moram na Intranet; a
+// Central de ajuda (Portals) não é usada. Grupo novo do Chatwoot
 // fica de fora até entrar nesta lista.
 const GRUPOS = ['Conversation', 'Contacts', 'Companies'];
 const ICONES = {
@@ -132,7 +133,7 @@ const ICONES = {
   Unattended: 'i-lucide-message-circle-dashed',
 };
 
-// O filho do menu só traz o nome `${rotulo}-${id}`.
+// Acha a caixa ou a etiqueta do filho pelo nome que o Chatwoot monta: `${rotulo}-${id}`.
 const porNome = (lista, rotulo) =>
   Object.fromEntries(lista.map(x => [`${x[rotulo]}-${x.id}`, x]));
 
@@ -187,9 +188,9 @@ const itemKanban = ({ rota, t }) => ({
 });
 
 export const menuDoEscritorio = (menu, contexto) => {
-  const { conta, isAdmin, rota, t } = contexto;
+  const { temContagem, isAdmin, rota, t } = contexto;
   const vestir = filhosDaSecao(contexto);
-  const contar = conta ? item => item : semContagem;
+  const contar = temContagem ? item => item : semContagem;
 
   const conversas = secoes =>
     secoes.map(secao => {
