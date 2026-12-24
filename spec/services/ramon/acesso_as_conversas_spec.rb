@@ -5,7 +5,7 @@ require 'rails_helper'
 # caminho × pessoa. Se um caminho deixar de passar pela regra, falha aqui, e não na tela de uma advogada.
 RSpec.describe 'Acesso às conversas por papel' do # rubocop:disable RSpec/DescribeClass
   let(:account) { create(:account) }
-  let(:escritorio) { create(:inbox, account: account) }
+  let(:escritorio) { create(:inbox, account: account, portaria_enabled: true) }
   let(:time) { create(:team, account: account) }
 
   let(:admin) { create(:user, account: account, role: :administrator) }
