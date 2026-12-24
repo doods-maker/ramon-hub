@@ -1,39 +1,21 @@
 <script setup>
-import { computed, inject, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
 import { useElementSize } from '@vueuse/core';
 import BackButton from '../BackButton.vue';
+import InboxName from '../InboxName.vue';
 import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import ConversationCallButton from './ConversationCallButton.vue';
-import EtapaNoCabecalho from 'dashboard/routes/dashboard/ramon/components/conversation/EtapaNoCabecalho.vue';
-import PilulaStatus from 'dashboard/routes/dashboard/ramon/components/conversation/PilulaStatus.vue';
-import BotaoMacros from 'dashboard/routes/dashboard/ramon/components/conversation/BotaoMacros.vue';
-import LeadFollowUpBanner from 'dashboard/routes/dashboard/ramon/components/conversation/LeadFollowUpBanner.vue';
-import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
-import SeloWhats from 'dashboard/routes/dashboard/ramon/components/SeloWhats.vue';
-import LeadPanelToggle from 'dashboard/routes/dashboard/ramon/components/conversation/LeadPanelToggle.vue';
-import IaDaConversa from 'dashboard/routes/dashboard/ramon/components/conversation/IaDaConversa.vue';
+import wootConstants from 'dashboard/constants/globals';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
+import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
 import { useInbox } from 'dashboard/composables/useInbox';
-import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
-import { getTypingUsersText } from 'dashboard/helper/commons';
-import { useEquipeStore } from 'dashboard/stores/equipe';
-import { identidadeConversa } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
-import {
-  recolhimento,
-  CONVERSA_NO_DOCK,
-} from 'dashboard/routes/dashboard/ramon/helpers/cabecalho';
-import { ehEscritorio } from 'dashboard/routes/dashboard/ramon/helpers/escritorio';
-import {
-  TEXTO_NOME,
-  TEXTO_META,
-} from 'dashboard/routes/dashboard/ramon/helpers/ui';
 
 const props = defineProps({
   chat: {
@@ -50,12 +32,8 @@ const { t } = useI18n();
 const store = useStore();
 const route = useRoute();
 const conversationHeader = ref(null);
-// FORK(ramon, visual P05): a largura da coluna decide o que recolhe (helpers/cabecalho.js)
-const { width } = useElementSize(conversationHeader, undefined, {
-  box: 'border-box',
-});
-const { isAWebWidgetInbox, isAWhatsAppChannel } = useInbox();
-const { uiSettings } = useUISettings();
+const { width } = useElementSize(conversationHeader);
+const { isAWebWidgetInbox } = useInbox();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const accountId = computed(() => store.getters.getCurrentAccountId);
@@ -94,56 +72,26 @@ const currentContact = computed(() =>
   store.getters['contacts/getContact'](props.chat.meta.sender.id)
 );
 
+const isSnoozed = computed(
+  () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
+);
+
+const snoozedDisplayText = computed(() => {
+  const { snoozed_until: snoozedUntil } = currentChat.value;
+  if (snoozedUntil) {
+    return `${t('CONVERSATION.HEADER.SNOOZED_UNTIL')} ${snoozedReopenTime(snoozedUntil)}`;
+  }
+  return t('CONVERSATION.HEADER.SNOOZED_UNTIL_NEXT_REPLY');
+});
+
 const inbox = computed(() => {
   const { inbox_id: inboxId } = props.chat;
   return store.getters['inboxes/getInbox'](inboxId);
 });
 
-// FORK(ramon): caixa Equipe. Topo de WhatsApp: foto, nome e participantes ou quem digita.
-const equipeStore = useEquipeStore();
-const equipe = computed(() => !!inbox.value?.equipe);
-const identidade = computed(() =>
-  equipe.value
-    ? identidadeConversa(props.chat, store.getters.getCurrentUserID)
-    : null
+const hasMultipleInboxes = computed(
+  () => store.getters['inboxes/getInboxes'].length > 1
 );
-const nomeTopo = computed(
-  () => identidade.value?.nome ?? currentContact.value.name
-);
-const fotoTopo = computed(() =>
-  identidade.value ? identidade.value.foto : currentContact.value.thumbnail
-);
-const digitandoEquipe = computed(() => {
-  const pessoas =
-    store.getters['conversationTypingStatus/getUserList'](props.chat.id) || [];
-  if (!equipe.value || !pessoas.length) return '';
-  const [chave, params] = getTypingUsersText(pessoas);
-  return `${t(chave, params)}…`;
-});
-const participantesEquipe = computed(() => {
-  const total = equipeStore.participantes[props.chat.id]?.length;
-  if (!equipe.value || props.chat.equipe_tipo !== 'grupo' || !total) return '';
-  return t('RAMON.EQUIPE.PARTICIPANTES', total);
-});
-
-// Equipe: cabeçalho de hoje; as demais caixas: 48 numa linha, recolhida por `recolhimento`.
-const escritorio = computed(() => ehEscritorio(inbox.value));
-const painelAberto = computed(() =>
-  Boolean(uiSettings.value.is_contact_sidebar_open)
-);
-const status = computed(() => currentChat.value.status);
-const snoozedUntil = computed(() => currentChat.value.snoozed_until);
-// FORK(ramon): no dock o cabeçalho é compacto; ligação e painel vão ao ⋯ (o MoreActions lê o dock)
-const noDock = !!inject(CONVERSA_NO_DOCK, null)?.compacto;
-const degraus = computed(() =>
-  recolhimento(width.value, {
-    escritorio: escritorio.value,
-    painelAberto: painelAberto.value,
-    status: status.value,
-    compacto: noDock,
-  })
-);
-const SEPARADOR = '·';
 
 const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
 
@@ -159,23 +107,21 @@ const copyConversationId = async () => {
 
 <template>
   <div
-    v-if="equipe"
     ref="conversationHeader"
-    class="flex flex-col gap-3 items-center justify-between flex-1 w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 h-16"
+    class="flex flex-col gap-3 items-center justify-between flex-1 w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 h-24 xl:h-12"
   >
     <div
       class="flex items-center justify-start w-full xl:w-auto max-w-full min-w-0 xl:flex-1"
     >
       <BackButton
-        v-if="showBackButton && !noDock"
+        v-if="showBackButton"
         :back-url="backButtonUrl"
         class="ltr:mr-2 rtl:ml-2"
       />
       <Avatar
-        :name="nomeTopo"
-        :src="fotoTopo"
-        :size="40"
-        rounded-full
+        :name="currentContact.name"
+        :src="currentContact.thumbnail"
+        :size="32"
         :status="currentContact.availability_status"
         hide-offline-status
       />
@@ -186,7 +132,7 @@ const copyConversationId = async () => {
           <span
             class="text-sm font-medium truncate leading-tight text-n-slate-12"
           >
-            {{ nomeTopo }}
+            {{ currentContact.name }}
           </span>
           <fluent-icon
             v-if="!isHMACVerified"
@@ -196,119 +142,38 @@ const copyConversationId = async () => {
             icon="warning"
           />
         </div>
+
         <div
-          class="max-w-full text-xs truncate"
-          :class="
-            digitandoEquipe
-              ? 'font-medium text-[rgb(var(--ramon-nao-lida-texto))]'
-              : 'text-n-slate-11'
-          "
+          class="flex items-center gap-1 overflow-hidden text-xs conversation--header--actions text-n-slate-11 text-ellipsis whitespace-nowrap"
         >
-          {{ digitandoEquipe || participantesEquipe }}
+          <button
+            type="button"
+            class="truncate text-label-small text-n-slate-11 hover:text-n-slate-12 !p-0 cucursor-pointer"
+            @click="copyConversationId"
+          >
+            {{ `#${chat.id}` }}
+          </button>
+          <span v-if="hasMultipleInboxes">•</span>
+          <InboxName v-if="hasMultipleInboxes" :inbox="inbox" class="!mx-0" />
+          <span v-if="isSnoozed">•</span>
+          <span v-if="isSnoozed" class="font-medium text-n-amber-10">
+            {{ snoozedDisplayText }}
+          </span>
         </div>
       </div>
     </div>
-  </div>
-  <div
-    v-else
-    ref="conversationHeader"
-    class="flex h-12 w-full min-w-0 items-center gap-1.5 px-4"
-  >
-    <BackButton
-      v-if="showBackButton && !noDock"
-      :back-url="backButtonUrl"
-      class="ltr:mr-2 rtl:ml-2"
-    />
-    <span v-if="!degraus.semAvatar" class="relative mr-1.5 shrink-0">
-      <Avatar
-        v-if="fotoTopo"
-        :name="nomeTopo"
-        :src="fotoTopo"
-        :size="36"
-        rounded-full
+    <div
+      class="flex flex-row items-center justify-start xl:justify-end flex-shrink-0 gap-2 w-full xl:w-auto header-actions-wrap"
+    >
+      <SLACardLabel
+        v-if="hasSlaPolicyId"
+        :chat="chat"
+        show-extended-info
+        :parent-width="width"
+        class="hidden md:flex"
       />
-      <AvatarIniciais v-else :nome="nomeTopo" :tamanho="36" tipo="pessoa" />
-      <!-- selo a -3px do canto: base.css .selo-wa do mockup -->
-      <SeloWhats
-        v-if="isAWhatsAppChannel"
-        :tamanho="16"
-        class="absolute -bottom-[3px] -right-[3px]"
-      />
-    </span>
-    <div class="mr-0.5 flex min-w-[72px] shrink flex-col">
-      <div class="flex items-center gap-1">
-        <span
-          class="truncate font-semibold text-n-slate-12"
-          :class="TEXTO_NOME"
-        >
-          {{ nomeTopo }}
-        </span>
-        <fluent-icon
-          v-if="!isHMACVerified"
-          v-tooltip="$t('CONVERSATION.UNVERIFIED_SESSION')"
-          size="14"
-          class="text-n-amber-10 my-0 mx-0 min-w-[14px] flex-shrink-0"
-          icon="warning"
-        />
-      </div>
-      <div
-        v-if="degraus.subtitulo"
-        class="flex items-center gap-1 truncate text-n-slate-10"
-        :class="TEXTO_META"
-      >
-        <template v-if="degraus.motivoNoSubtitulo">
-          <span class="truncate">
-            {{ $t('RAMON.CABECALHO.STATUS.MOTIVO_ESCRITORIO') }}
-          </span>
-          <span>{{ SEPARADOR }}</span>
-        </template>
-        <button
-          type="button"
-          class="shrink-0 !p-0 hover:text-n-slate-12"
-          @click="copyConversationId"
-        >
-          {{ `#${chat.id}` }}
-        </button>
-        <template v-if="!degraus.motivoNoSubtitulo && inbox?.name">
-          <span>{{ SEPARADOR }}</span>
-          <span class="truncate">{{ inbox.name }}</span>
-        </template>
-      </div>
+      <ConversationCallButton :inbox="inbox" :chat="currentChat" />
+      <MoreActions :conversation-id="currentChat.id" />
     </div>
-    <EtapaNoCabecalho
-      v-if="!escritorio && currentChat.id"
-      :conversation-id="chat.id"
-      :compacta="degraus.etapaCompacta"
-    />
-    <span class="flex-1" />
-    <SLACardLabel
-      v-if="hasSlaPolicyId"
-      :chat="chat"
-      :show-extended-info="!noDock"
-      :parent-width="width"
-      class="hidden md:flex"
-    />
-    <LeadFollowUpBanner :compacto="degraus.bannerCompacto" />
-    <ConversationCallButton v-if="!noDock" :inbox="inbox" :chat="currentChat" />
-    <IaDaConversa
-      v-if="currentChat.id"
-      :so-icone="degraus.iaSoIcone"
-      :escritorio="escritorio"
-    />
-    <PilulaStatus
-      v-if="!degraus.pilulaEMacrosNoMais"
-      :status="status"
-      :snoozed-until="snoozedUntil"
-      :escritorio="escritorio"
-      :so-icone="degraus.pilulaSoIcone"
-      :sem-motivo="degraus.motivoNoSubtitulo"
-    />
-    <BotaoMacros
-      v-if="!degraus.pilulaEMacrosNoMais"
-      :conversation-id="currentChat.id"
-      :so-icone="degraus.macrosSoIcone"
-    />
-    <MoreActions :conversation-id="currentChat.id" :degraus="degraus" />
-    <LeadPanelToggle v-if="!noDock" :escritorio="escritorio" />
   </div>
 </template>

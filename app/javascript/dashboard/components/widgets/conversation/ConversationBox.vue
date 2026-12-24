@@ -1,6 +1,6 @@
 <script>
 import { mapGetters } from 'vuex';
-import ConversationHeader from './ConversationHeader.vue';
+import ConversationHeader from 'dashboard/routes/dashboard/ramon/components/cabecalhos/ConversationHeader.vue'; // FORK(ramon)
 import DashboardAppFrame from '../DashboardApp/Frame.vue';
 import EmptyState from './EmptyState/EmptyState.vue';
 import MessagesView from './MessagesView.vue';

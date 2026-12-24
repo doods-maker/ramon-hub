@@ -13,8 +13,8 @@ import EtapaNoCabecalho from './EtapaNoCabecalho.vue';
 import IaDaConversa from './IaDaConversa.vue';
 import PilulaStatus from './PilulaStatus.vue';
 import BotaoMacros from './BotaoMacros.vue';
-import MoreActions from 'dashboard/components/widgets/conversation/MoreActions.vue';
-import ConversationHeader from 'dashboard/components/widgets/conversation/ConversationHeader.vue';
+import MoreActions from 'dashboard/routes/dashboard/ramon/components/cabecalhos/MoreActions.vue';
+import ConversationHeader from 'dashboard/routes/dashboard/ramon/components/cabecalhos/ConversationHeader.vue';
 import CabecalhoEsqueleto from './CabecalhoEsqueleto.vue';
 
 // O cabeçalho lê o store da Equipe (pinia); o harness não instala o plugin.
