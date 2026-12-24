@@ -7,7 +7,7 @@ import {
   useFunctionGetter,
 } from 'dashboard/composables/store.js';
 
-import ChatListHeader from './ChatListHeader.vue';
+import ChatListHeader from 'dashboard/routes/dashboard/ramon/components/cabecalhos/ChatListHeader.vue'; // FORK(ramon)
 import EquipeNova1a1 from 'dashboard/routes/dashboard/ramon/components/equipe/EquipeNova1a1.vue'; // FORK(ramon)
 import EstadoDaLista from 'dashboard/routes/dashboard/ramon/components/conversation/EstadoDaLista.vue'; // FORK(ramon)
 import ConversationList from './ConversationList.vue';

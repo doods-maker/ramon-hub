@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import ConversationBox from '../ConversationBox.vue';
-import ConversationHeader from '../ConversationHeader.vue';
+import ConversationHeader from 'dashboard/routes/dashboard/ramon/components/cabecalhos/ConversationHeader.vue';
 import MessagesView from '../MessagesView.vue';
 import ReplyBox from '../ReplyBox.vue';
 import { useEquipeStore } from 'dashboard/stores/equipe';
