@@ -5,7 +5,7 @@
 # é a do roteiro: a IA viu o passo neste turno (passo_mostrado, das tools do roteiro), pergunta só ele e ele não é
 # "sem perguntar". O lead pode sempre responder digitando.
 module Ramon::Roteiro::Opcoes
-  BOTAO = Whatsapp::Providers::BaseService::BOTAO_MAX
+  BOTAO = 20 # título de botão do WhatsApp; maior que isso vai como lista
   LINHA = 24 # título de linha da lista
   DESCRICAO = 72 # descrição da linha da lista
   MAX = 10 # linhas da lista
