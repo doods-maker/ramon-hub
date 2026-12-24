@@ -20,6 +20,15 @@ RSpec.describe Captain::Tools::SimularHonorarioTool, type: :model do
                                'R$ 10000.00', 'R$ 2000.00', 'estimativa')
     end
 
+    it 'preco fixo: diz o valor sem falar de atrasados', :aggregate_failures do
+      fixa = create(:thesis, account: account, honorario_minimo_qtd: 1, honorario_minimo_base: 'sm', honorario_na_tabela: true)
+      lead = create(:lead, account: account, thesis: fixa)
+
+      texto = tool.perform(tool_context, lead_id: lead.id.to_s, mensal: 0, atrasados: 0)
+      expect(texto).to include('1 salário mínimo, valor fixo')
+      expect(texto).not_to include('atrasados')
+    end
+
     it 'aceita numero com virgula' do
       lead = create(:lead, account: account, thesis: thesis)
 

@@ -1,6 +1,7 @@
 # Seed dos roteiros da tese (spec 2026-10-13 §3.10, F4): db/seeds/ramon/roteiros/*.yml, comuns.yml primeiro.
 # Idempotente: passo achado por (tese, chave); editado na tela (edited, F2) fica como está. Tese que falta é criada pelo
 # theses_seed.yml quando está lá (área, honorário, playbook); senão fora da tabela de honorário (a IA não cita valor);
+# palavras-chave só entram na tese que está sem nenhuma (para desligar uma tese, troque as palavras em vez de esvaziar);
 # `antes:` acha a tese pelo nome antigo e renomeia (D19), sem trocar o id.
 # Tudo numa transação: no fim a Conferencia da tela (F2) roda nos passos do seed e qualquer erro desfaz tudo.
 # Posições 0-based, como o reorder da tela (F2). ponytail: passo que sai do YAML não é apagado — apaga-se pela tela.
@@ -42,8 +43,13 @@ class Ramon::Roteiro::Seed
 
   def tese_de(dados)
     tese = @account.theses.find_by(name: [dados['tese'], *dados['antes']]) || tese_nova(dados['tese'])
-    tese.update!(name: dados['tese'])
+    tese.update!(name: dados['tese'], palavras_chave: tese.palavras_chave.presence || palavras_do_cadastro(dados['tese']))
     tese
+  end
+
+  # Só preenche a tese sem palavra-chave: as escolhidas na tela ficam.
+  def palavras_do_cadastro(nome)
+    Leads::SeedDefaultConfigService.tese_do_seed(nome)&.dig('palavras_chave') || []
   end
 
   # Tese que falta na conta: a do theses_seed.yml (área, honorário e playbook) se estiver lá; senão previdenciária fora da tabela.

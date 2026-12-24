@@ -1,8 +1,8 @@
 # Honorário da tese pela tabela do POP JUR-02 (linha online): percentual dos atrasados
-# + N benefícios, com mínimo. Único lugar da regra — simulador (LeadSimulacoesController),
+# + N benefícios, com mínimo; ou preço fixo (só o mínimo preenchido). Único lugar da regra — simulador (LeadSimulacoesController),
 # tools simular_honorario/playbook_da_tese e dossiê. calcular devolve o mesmo Hash do endpoint.
 class Ramon::Honorario
-  SEM_CONFIG = 'tese do lead sem honorário configurado (% e nº de mensalidades)'.freeze
+  SEM_CONFIG = 'tese do lead sem honorário configurado (% e nº de mensalidades, ou só o mínimo no preço fixo)'.freeze
   FORA_DA_TABELA = 'tese fora da tabela de honorários do escritório (POP JUR-02) — não cite valor; ' \
                    'o advogado explica o honorário na conversa'.freeze
 
@@ -18,13 +18,14 @@ class Ramon::Honorario
     formula = (BigDecimal(atrasados.to_s) * percentual / 100) + ([mensal, sm].max * n)
     valor = [formula, minimo(tese, mensal, sm)].max
     { valor: format('%.2f', valor), percentual: percentual.to_f, n_mensalidades: n, tese: tese.name,
-      descricao: descricao(tese) }
+      descricao: descricao(tese), fixo: fixo?(tese) }
   end
 
   def self.descricao(tese)
     return nil if tese.nil?
     return FORA_DA_TABELA unless tese.honorario_na_tabela
     return nil unless configurada?(tese)
+    return "#{tese.honorario_minimo_qtd} #{unidade(tese.honorario_minimo_base, tese.honorario_minimo_qtd)}, valor fixo" if fixo?(tese)
 
     "#{numero(tese.honorario_percentual || 0)}% #{base(tese)}#{parte_mensalidades(tese)}#{parte_minimo(tese)}"
   end
@@ -49,7 +50,12 @@ class Ramon::Honorario
   end
 
   def self.configurada?(tese)
-    tese && (tese.honorario_percentual.present? || tese.honorario_n_mensalidades.present?)
+    tese && (tese.honorario_percentual.present? || tese.honorario_n_mensalidades.present? || fixo?(tese))
+  end
+
+  # Serviço de preço fixo (JUR-02: planejamento previdenciário, 1 salário mínimo): só o mínimo preenchido.
+  def self.fixo?(tese)
+    tese.present? && tese.honorario_percentual.blank? && tese.honorario_n_mensalidades.blank? && tese.honorario_minimo_qtd.to_i.positive?
   end
 
   def self.minimo(tese, mensal, salario_minimo)

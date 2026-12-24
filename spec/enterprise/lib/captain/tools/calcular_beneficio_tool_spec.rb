@@ -40,6 +40,15 @@ RSpec.describe Captain::Tools::CalcularBeneficioTool, type: :model do
       expect(tool.perform(tool_context, lead_id: lead.id.to_s, der: '2026-01-10')).to include('Informe o salario')
     end
 
+    it 'aposentadoria e planejamento: nao calcula (o motor daqui so faz incapacidade)', :aggregate_failures do
+      expect(Ramon::MotorClient).not_to receive(:incapacidade)
+
+      ['Aposentadoria (idade e tempo) teste', 'Planejamento teste'].each do |nome|
+        lead.update!(thesis: create(:thesis, account: account, name: nome))
+        expect(tool.perform(tool_context, lead_id: lead.id.to_s, salario: '3000')).to eq(described_class::SEM_CALCULO)
+      end
+    end
+
     it 'deduz a especie pela tese do caso' do
       lead.update!(thesis: create(:thesis, account: account, name: 'Auxílio-acidente'))
       allow(Ramon::MotorClient).to receive(:incapacidade) do |payload|

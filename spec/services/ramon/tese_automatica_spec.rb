@@ -30,6 +30,29 @@ RSpec.describe Ramon::TeseAutomatica do
       expect(described_class.por_texto(account, nil, 'oi, tudo bem?')).to be_nil
     end
 
+    # Mensagens prontas das LPs (landing-pages, 24/12/2026) com as palavras do theses_seed.yml.
+    {
+      'a minha aposentadoria' => 'Aposentadoria (idade', 'a aposentadoria especial' => 'Aposentadoria (idade',
+      'a aposentadoria rural' => 'Aposentadoria (idade', 'o planejamento da minha aposentadoria' => 'Planejamento previdenciário',
+      'o auxílio-doença' => 'Auxílio por incapacidade temporária', 'o acréscimo de 25% na aposentadoria' => 'Acréscimo de 25%',
+      'a isenção do Imposto de Renda por doença grave' => 'Isenção de IR'
+    }.each do |assunto, tese|
+      it "LP sobre #{assunto} escolhe a tese #{tese}" do
+        texto = "Olá, vim pelo site e gostaria de tirar dúvidas sobre #{assunto}."
+        expect(described_class.por_texto(account, texto)&.name).to start_with(tese)
+      end
+    end
+
+    it 'aposentadoria por invalidez nunca vira a tese das outras aposentadorias; com o acréscimo, é o acréscimo' do
+      expect(described_class.por_texto(account, 'quero me aposentar por invalidez')).to be_nil
+      expect(described_class.por_texto(account, 'dúvida na minha aposentadoria por invalidez')&.name).to include('B32')
+      expect(described_class.por_texto(account, 'acréscimo de 25% na aposentadoria por invalidez')&.name).to include('25%')
+    end
+
+    it 'citar o auxílio-doença num caso de acidente não tira a tese do auxílio-acidente' do
+      expect(described_class.por_texto(account, 'sofri acidente de trabalho e recebi auxílio-doença')).to eq(acidente)
+    end
+
     it 'slug da campanha da LP casa com a palavra-chave' do
       expect(described_class.por_texto(account, 't-auxilio-acidente-desqualificado')).to eq(acidente)
     end

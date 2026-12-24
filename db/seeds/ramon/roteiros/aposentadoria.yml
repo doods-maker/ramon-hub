@@ -1,0 +1,100 @@
+# Conteúdo APROVADO pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md, "Novo 4").
+# Mensagens de encerramento: aprovadas por ele em 24/12. Mudar texto aqui = novo aprovado dele.
+tese: "Aposentadoria (idade, tempo, especial, rural e PcD)" # mesmo nome do theses_seed.yml
+passos:
+  - chave: ja_recebe
+    titulo: "Já recebe benefício"
+    orientacao: "Pergunte: \"Você já recebe alguma aposentadoria ou benefício do INSS?\""
+    tipo_resposta: escolha
+    opcoes: ["Não recebe", "Já é aposentado", "Recebe outro benefício"]
+    saidas:
+      - id: aposentado
+        quando: "Já é aposentado"
+        acao: humano
+        motivo: "já é aposentado: ver revisão"
+        efeitos: { etiqueta: "ver-revisao" }
+      - id: outro
+        quando: "*"
+        acao: seguir
+
+  - chave: nascimento
+    titulo: "Data de nascimento"
+    orientacao: "Pergunte numa mensagem só: \"Qual a sua data de nascimento? E mais ou menos quantos anos você tem de contribuição?\" Registre cada resposta no seu passo."
+    tipo_resposta: data
+
+  - chave: anos_contribuicao
+    titulo: "Anos de contribuição"
+    orientacao: "Tempo aproximado, com as palavras da pessoa. Não calcule tempo nem diga qual regra se aplica. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: texto
+
+  - chave: inicio_trabalho
+    titulo: "Quando começou a trabalhar"
+    orientacao: "Pergunte: \"Em que ano você começou a trabalhar? Teve períodos parado, sem pagar o INSS?\""
+    tipo_resposta: texto
+
+  - chave: sexo
+    titulo: "Homem ou mulher"
+    orientacao: "O sexo vem do nome: registre sem perguntar. Só pergunte se não der para saber, porque as regras mudam com ele."
+    tipo_resposta: escolha
+    opcoes: ["Mulher", "Homem"]
+
+  - chave: tipo_trabalho
+    titulo: "Tipo de trabalho"
+    orientacao: "Pergunte: \"Que tipo de trabalho você fez a maior parte da vida? Já trabalhou na roça, com barulho alto, produto químico ou calor forte, ou como professor? Tem alguma deficiência?\" Se a primeira mensagem já disse que é aposentadoria especial ou rural, não pergunte isso de novo, só o que falta. Registre com as palavras da pessoa."
+    tipo_resposta: texto
+    saidas:
+      - id: contou
+        quando: "*"
+        acao: seguir
+
+  - chave: tempo_especial
+    titulo: "Tempo nesse trabalho e papéis"
+    orientacao: "Só para cada \"sim\" do passo anterior (roça, barulho, produto químico, calor, professor, deficiência): \"Quantos anos, mais ou menos, nesse trabalho? Tem algum papel dele (PPP, carteira, bloco de produtor, contrato)?\" Se não houve nenhum \"sim\", registre 'nenhum' sem perguntar."
+    tipo_resposta: texto
+    saidas:
+      - id: contou
+        quando: "*"
+        acao: seguir
+
+  - chave: outros_tempos
+    titulo: "Militar, auxílio-doença e serviço público"
+    orientacao: "Pergunte: \"Fez serviço militar? Já recebeu auxílio-doença? Já trabalhou como servidor público, com regime próprio?\" Registre com as palavras da pessoa."
+    tipo_resposta: texto
+    saidas:
+      - id: contou
+        quando: "*"
+        acao: seguir
+
+  - chave: pedido_inss_data
+    titulo: "Quando pediu no INSS"
+    orientacao: "Pergunte numa mensagem só, junto com o passo 'Já pediu': \"Já pediu a aposentadoria? Foi negada? Quando?\" Registre aqui só o mês e o ano do pedido (ex.: 03/2026). Se não pediu, registre 'não pediu'; se não lembra, 'não lembra'. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: texto
+
+  - chave: ja_pediu_inss
+    titulo: "Já pediu no INSS"
+    orientacao: "Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: escolha
+    opcoes: ["Não pediu", "Pediu e foi negado", "Pediu e está em análise", "Não sabe"]
+
+  - chave: oportunidade
+    titulo: "Oportunidade cruzada"
+    orientacao: "Não pergunte nada ao lead neste passo e não comente a escolha com ele: é só um aviso para a equipe. Pelo que ele já contou: 65 anos ou mais, poucas contribuições e renda baixa = ver BPC; ainda longe de se aposentar = ver planejamento; na dúvida, \"Nenhuma\". Não diga se ele tem direito nem por qual regra. Com o roteiro encerrado, marque a conversa com o advogado e, se ele pedir ajuda com o CNIS, mande a imagem do passo a passo. A senha do gov.br só se pede depois do contrato."
+    sem_perguntar: true
+    tipo_resposta: escolha
+    opcoes: ["Ver BPC", "Ver planejamento", "Nenhuma"]
+    saidas:
+      - id: bpc
+        quando: "Ver BPC"
+        acao: concluir
+        mensagem: "Pelo que você me contou, vale a pena o Dr. Ramon olhar a sua aposentadoria com calma. Se puder, baixe o extrato CNIS no app Meu INSS e me manda aqui. Se tiver dificuldade, eu te mando o passo a passo."
+        efeitos: { etiqueta: "ver-bpc", etapa: "Qualificação" }
+      - id: planejamento
+        quando: "Ver planejamento"
+        acao: concluir
+        mensagem: "Pelo que você me contou, vale a pena o Dr. Ramon olhar a sua aposentadoria com calma. Se puder, baixe o extrato CNIS no app Meu INSS e me manda aqui. Se tiver dificuldade, eu te mando o passo a passo."
+        efeitos: { etiqueta: "ver-planejamento", etapa: "Qualificação" }
+      - id: nenhuma
+        quando: "*"
+        acao: concluir
+        mensagem: "Pelo que você me contou, vale a pena o Dr. Ramon olhar a sua aposentadoria com calma. Se puder, baixe o extrato CNIS no app Meu INSS e me manda aqui. Se tiver dificuldade, eu te mando o passo a passo."
+        efeitos: { etapa: "Qualificação" }

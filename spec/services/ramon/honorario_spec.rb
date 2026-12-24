@@ -43,6 +43,12 @@ RSpec.describe Ramon::Honorario do
       expect(res).to eq(valor: nil, motivo: described_class::SEM_CONFIG)
     end
 
+    it 'preço fixo: só o mínimo preenchido (planejamento, 1 salário mínimo)' do
+      t = tese(honorario_percentual: nil, honorario_n_mensalidades: nil, honorario_minimo_qtd: 1, honorario_minimo_base: 'sm')
+      expect(described_class.calcular(t, atrasados: 0, mensal: 0)[:valor]).to eq('1621.00')
+      expect(described_class.descricao(t)).to eq('1 salário mínimo, valor fixo')
+    end
+
     it 'sem tese é sem configuração' do
       expect(described_class.calcular(nil, atrasados: 1, mensal: 1)[:motivo]).to eq(described_class::SEM_CONFIG)
     end

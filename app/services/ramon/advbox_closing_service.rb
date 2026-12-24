@@ -12,10 +12,15 @@ class Ramon::AdvboxClosingService
   # Tese do hub → tipo de processo no AdvBox. Fora do mapa cai no default (a
   # tese-foco) com aviso [CONFERIR tipo] nas notas do caso.
   TYPE_BY_THESIS = {
+    /acréscimo de 25%/i => 2_418_672,        # ACRÉSCIMO DE 25% (antes de "invalidez", que também está no nome)
+    /planejamento/i => 3_044_291,            # PLANEJAMENTO PREVIDENCIÁRIO
+    /\Aaposentadoria \(/i => 2_408_551,      # APOSENTADORIA POR IDADE - URBANA (B41): a espécie certa sai da análise
     /auxílio-acidente/i => 2_408_556,        # AUXÍLIO-ACIDENTE - COMUM (B36)
     /temporária|auxílio-doença/i => 2_351_928, # AUXÍLIO-DOENÇA - COMUM (B31)
     /permanente|invalidez/i => 2_351_777     # APOSENTADORIA POR INVALIDEZ (B32)
   }.freeze
+  # Tese que cobre várias espécies: o tipo é provisório e o caso leva o aviso [CONFERIR tipo].
+  TYPES_A_CONFERIR = [2_408_551].freeze
   TYPE_DEFAULT = 2_408_556
 
   # source/channel do lead → origem no AdvBox (fallback = ANÚNCIO, de onde vem
@@ -156,21 +161,22 @@ class Ramon::AdvboxClosingService
   end
 
   def type_id
-    thesis_name = @lead.thesis&.name
-    return TYPE_DEFAULT if thesis_name.blank?
-
-    TYPE_BY_THESIS.find { |pattern, _| thesis_name.match?(pattern) }&.last || TYPE_DEFAULT
+    tipo_do_mapa || TYPE_DEFAULT
   end
 
   def type_mapped?
-    @lead.thesis&.name.present? && TYPE_BY_THESIS.any? { |pattern, _| @lead.thesis.name.match?(pattern) }
+    tipo_do_mapa.present? && TYPES_A_CONFERIR.exclude?(tipo_do_mapa)
+  end
+
+  def tipo_do_mapa
+    TYPE_BY_THESIS.find { |pattern, _| @lead.thesis&.name.to_s.match?(pattern) }&.last
   end
 
   # Plano B do upload (a API não sobe documentos): link da ficha do cliente nas
   # notas — lá estão o dossiê de passagem completo, a conversa e os documentos.
   def lawsuit_notes
     parts = ["Caso criado automaticamente pelo ramon-hub no fechamento do lead ##{@lead.id}."]
-    parts << '[CONFERIR tipo de processo — tese fora do mapa automático]' unless type_mapped?
+    parts << '[CONFERIR tipo de processo — a tese não define o tipo sozinha]' unless type_mapped?
     parts << "Dossiê (ficha do cliente): #{Ramon::DossiePassagem.ficha_url(@lead)}"
     parts.join("\n")
   end

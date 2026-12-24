@@ -1,0 +1,77 @@
+# Conteúdo APROVADO pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md, "Novo 3").
+# Mensagens de encerramento: aprovadas por ele em 24/12. Mudar texto aqui = novo aprovado dele.
+tese: "Acréscimo de 25% (grande invalidez)" # mesmo nome do theses_seed.yml
+passos:
+  - chave: invalidez
+    titulo: "Recebe aposentadoria por invalidez"
+    # Lei 8.213, art. 45; STF, Tema 1.095
+    orientacao: "Quase sempre quem escreve é um familiar: faça todas as perguntas sobre quem recebe a aposentadoria. Pergunte: \"A pessoa recebe aposentadoria por invalidez (por incapacidade permanente)?\""
+    tipo_resposta: escolha
+    opcoes: ["Sim", "Outra aposentadoria", "Não é aposentada ou não sabe"]
+    saidas:
+      - id: sim
+        quando: "Sim"
+        acao: seguir
+      - id: outra
+        quando: "Outra aposentadoria"
+        acao: desqualificar
+        motivo: "não recebe aposentadoria por invalidez"
+        mensagem: "Entendi, obrigado por explicar. O acréscimo de 25% vale só para quem recebe aposentadoria por invalidez, então neste caso não há como pedir. Se tiver outra dúvida sobre o INSS, pode me chamar."
+      - id: nao_sabe
+        quando: "*"
+        acao: humano
+        motivo: "não é aposentada ou não sabe qual é a aposentadoria: conferir o benefício"
+
+  - chave: ajuda
+    titulo: "Ajuda de outra pessoa"
+    orientacao: "Este passo decide o caso: registre só o que for verdade, com as palavras da pessoa. A pergunta aberta vai sozinha: \"Ela precisa da ajuda de outra pessoa no dia a dia? Para quê? Me dá um exemplo.\" Não leia nem sugira lista de atividades e aceite o \"não\". Resposta vaga não é sim: escolha a saída da equipe."
+    tipo_resposta: texto
+    saidas:
+      - id: precisa
+        quando: "precisa da ajuda de outra pessoa sempre, com um exemplo concreto"
+        acao: seguir
+      - id: nao_precisa
+        quando: "não precisa da ajuda permanente de outra pessoa"
+        acao: desqualificar
+        motivo: "sem necessidade de ajuda permanente de outra pessoa"
+        mensagem: "Obrigado por explicar. O acréscimo de 25% é para quem precisa sempre da ajuda de outra pessoa no dia a dia e, pelo que você contou, hoje não é o caso. Se isso mudar, pode me chamar."
+      - id: vago
+        quando: "resposta vaga, ou não sabe dizer"
+        acao: humano
+        motivo: "não ficou clara a necessidade de ajuda permanente"
+
+  - chave: desde_quando
+    titulo: "Desde quando precisa de ajuda"
+    orientacao: "Pergunte numa mensagem só: \"Desde quando ela precisa dessa ajuda? Tem algum laudo ou relatório médico? Não precisa ter agora.\" Registre cada resposta no seu passo. Só mês e ano: registre o dia 15."
+    tipo_resposta: data
+
+  - chave: laudo
+    titulo: "Laudo ou relatório médico"
+    orientacao: "Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: escolha
+    opcoes: ["Tem", "Não tem", "Não sabe"]
+    saidas:
+      - id: nao_tem
+        quando: "Não tem"
+        acao: seguir
+        efeitos: { etiqueta: "falta-laudo" }
+      - id: outro
+        quando: "*"
+        acao: seguir
+
+  - chave: pedido_inss_data
+    titulo: "Quando pediu no INSS"
+    orientacao: "Pergunte numa mensagem só, junto com o passo 'Já pediu': \"Já pediram o acréscimo no INSS? Quando?\" Registre aqui só o mês e o ano do pedido (ex.: 03/2026). Se não pediu, registre 'não pediu'; se não lembra, 'não lembra'. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: texto
+
+  - chave: ja_pediu_inss
+    titulo: "Já pediu no INSS"
+    orientacao: "Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: escolha
+    opcoes: ["Não pediu", "Pediu e foi negado", "Pediu e está em análise", "Não sabe"]
+    saidas:
+      - id: qualificado
+        quando: "*"
+        acao: concluir
+        mensagem: "Pelo que você me contou, seu caso tem pontos que vale a pena um advogado olhar com calma."
+        efeitos: { etapa: "Qualificação" }

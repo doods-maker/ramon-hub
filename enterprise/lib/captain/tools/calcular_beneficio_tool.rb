@@ -13,10 +13,14 @@ class Captain::Tools::CalcularBeneficioTool < Captain::Tools::RamonBaseTool
                                           "ou 'permanente' (invalidez). Sem ela, deduz pela tese do caso.", required: false
 
   MESES_MEDIA = 12
+  # O motor chamado aqui so calcula incapacidade: nestas teses a especie deduzida seria um auxilio-doenca errado.
+  TESE_SEM_CALCULO = /planejamento|\Aaposentadoria \(/i
+  SEM_CALCULO = 'Esta tese nao tem calculo automatico: quem calcula e o advogado, com o CNIS. Nao estime valor.'.freeze
 
   def perform(tool_context, lead_id: nil, der: nil, salario: nil, beneficio: nil)
     lead = resolver_lead(tool_context.state, lead_id)
     return SEM_LEAD if lead.blank?
+    return SEM_CALCULO if sem_calculo?(lead, beneficio)
 
     data = data_iso(der) || Time.zone.today
     faltando = validar(lead, salario)
@@ -31,6 +35,10 @@ class Captain::Tools::CalcularBeneficioTool < Captain::Tools::RamonBaseTool
   end
 
   private
+
+  def sem_calculo?(lead, beneficio)
+    beneficio.blank? && lead.thesis&.name.to_s.match?(TESE_SEM_CALCULO)
+  end
 
   def cnis?(lead)
     lead.cnis.present?

@@ -37,6 +37,8 @@ class Captain::Tools::SimularHonorarioTool < Captain::Tools::RamonBaseTool
   end
 
   def texto(res, atrasados, mensal)
+    return "Honorario (tese #{res[:tese]}): #{res[:descricao]} (R$ #{res[:valor]})." if res[:fixo]
+
     "Honorario estimado (tese #{res[:tese]}): R$ #{res[:valor]}. " \
       "Formula: #{res[:descricao]} — sobre R$ #{format('%.2f', atrasados)} de atrasados e " \
       "R$ #{format('%.2f', mensal)} de beneficio mensal. " \

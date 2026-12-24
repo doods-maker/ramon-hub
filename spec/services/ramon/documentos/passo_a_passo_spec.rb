@@ -82,8 +82,12 @@ RSpec.describe Ramon::Documentos::PassoAPasso do
       account.leads.find_by!(conversation_id: conversa.id).update_columns(lead_stage_id: aberta.id) # rubocop:disable Rails/SkipsModelValidations
     end
 
+    it 'CNIS sai (os roteiros de aposentadoria e planejamento pedem o extrato antes do contrato)' do
+      expect(preparar('meu_inss_cnis')).to eq(described_class::PREPARADA)
+    end
+
     it 'assinatura do contrato sai (skill Fechar contrato); os temas da etapa Documentos não', :aggregate_failures do
-      expect(preparar('meu_inss_cnis')).to eq(described_class::NAO_SAI)
+      expect(preparar('meu_inss_laudos')).to eq(described_class::NAO_SAI)
       expect(preparar('zapsign_assinar')).to eq(described_class::PREPARADA)
       expect(estado[described_class::ESTADO]).to eq(assinatura.id)
     end

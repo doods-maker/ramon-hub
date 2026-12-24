@@ -1,4 +1,4 @@
-# Seed das 5 teses nativas do Playbook do SDR — INCAPACIDADE (Direito Previdenciário).
+# Seed das teses nativas (começou com as 5 do Playbook do SDR — INCAPACIDADE).
 # Portado verbatim de intranet-ramon/supabase/12_playbook_seed_incapacidade.sql.
 # Consumido por Leads::SeedDefaultConfigService#seed_theses (idempotente por nome/tese
 # e por (section, title) dentro de cada tese).
@@ -12,6 +12,8 @@ theses:
     honorario_minimo_qtd: 1
     honorario_minimo_base: sb
     honorario_na_tabela: true
+    # "auxílio-doença" sozinho não entra: quem se acidentou cita o auxílio e a tese dele é o auxílio-acidente
+    palavras_chave: ["dúvidas sobre o auxílio-doença", "pedir auxílio-doença", "pedir o auxílio-doença", "quero auxílio-doença", "quero o auxílio-doença", "b31"]
     items:
       - section: "abertura"
         title: "Quebra-gelo (afastado por doença)"
@@ -100,6 +102,7 @@ theses:
     honorario_minimo_qtd: 3
     honorario_minimo_base: sb
     honorario_na_tabela: true
+    palavras_chave: ["me aposentar por invalidez", "minha aposentadoria por invalidez", "pedir aposentadoria por invalidez", "b32"]
     items:
       - section: "abertura"
         title: "Quebra-gelo"
@@ -574,6 +577,7 @@ theses:
     honorario_percentual:
     honorario_n_mensalidades:
     honorario_na_tabela: false
+    palavras_chave: ["acréscimo de 25"]
     items:
       - section: "abertura"
         title: "Quebra-gelo"
@@ -951,6 +955,7 @@ theses:
     honorario_percentual:
     honorario_n_mensalidades:
     honorario_na_tabela: false
+    palavras_chave: ["isenção do imposto de renda", "isenção de imposto de renda"]
     items:
       - section: "abertura"
         title: "Quebra-gelo"
@@ -1128,3 +1133,27 @@ theses:
         title: "Símbolo"
         content: "São 4 meses com dinheiro para cuidar do bebê sem a preocupação das contas."
         position: 5
+
+  # APROVADAS pelo Eduardo 24/12 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md, "Novo 4" e "Novo 5").
+  # O nome não pode ser só "Aposentadoria": a tese automática casa pelo nome e confundiria com invalidez e isenção de IR.
+  - name: "Aposentadoria (idade, tempo, especial, rural e PcD)"
+    description: "Aposentadorias do INSS: idade, tempo de contribuição com regras de transição, especial, rural, híbrida e da pessoa com deficiência. O Dr. Ramon atende; a IA só levanta os dados."
+    area: "previdenciario"
+    position: 12
+    honorario_percentual: 30
+    honorario_n_mensalidades: 3
+    honorario_na_tabela: true
+    palavras_chave: ["a minha aposentadoria", "aposentadoria especial", "aposentadoria rural", "aposentadoria por idade", "aposentadoria por tempo", "me aposentar"]
+  - name: "Planejamento previdenciário"
+    description: "Serviço pago: análise completa da vida de contribuição, feita pelo Dr. Ramon com o cliente. Quem já é aposentado vira caso de revisão."
+    area: "previdenciario"
+    position: 13
+    honorario_minimo_qtd: 1 # JUR-02: 1 salário mínimo fixo (sem percentual)
+    honorario_minimo_base: sm
+    honorario_na_tabela: true
+    palavras_chave: ["planejamento da minha aposentadoria", "planejamento da aposentadoria"]
+    items:
+      - section: "objecao"
+        title: "Quanto custa o planejamento?"
+        content: "O planejamento custa 1 salário mínimo, e o Dr. Ramon faz a análise completa da sua vida de contribuição com você."
+        position: 0
