@@ -34,21 +34,22 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
 
   def comuns = [%w[nome Maria], %w[tem_advogado não]]
 
-  it 'semeia 3 passos comuns, 17/10/12 nas previdenciárias, 6 na de IR e 7/5/14/7 nas trabalhistas; rodar de novo não cria nada' do
+  it 'semeia 3 passos comuns, 19/10/13 nas previdenciárias, 7 na de IR e 8/5/14/7 nas trabalhistas; rodar de novo não cria nada' do
     contar = ->(nome) { RoteiroPasso.where(account: account, thesis: nome && account.theses.find_by!(name: nome)).count }
 
-    expect([nil, acidente, bpc, maternidade, ir].map(&contar)).to eq([3, 17, 10, 12, 6])
-    expect([trab_acidente, trab_ri, trab_vinculo, trab_ds].map(&contar)).to eq([7, 5, 14, 7])
+    expect([nil, acidente, bpc, maternidade, ir].map(&contar)).to eq([3, 19, 10, 13, 7])
+    expect([trab_acidente, trab_ri, trab_vinculo, trab_ds].map(&contar)).to eq([8, 5, 14, 7])
 
     de_novo = Ramon::Roteiro::Seed.new(account).run
-    expect(de_novo).to include(passos_atualizados: 81)
+    expect(de_novo).to include(passos_atualizados: 86)
     expect(de_novo).not_to have_key(:passos_criados)
   end
 
   it 'auxílio-acidente: acidente de carteira, sem aposentadoria, com sequela e sem laudo → qualificado' do
     lead = lead_da(acidente)
-    res = responder(lead, *comuns, %w[evento Acidente], %w[data_evento 15/03/2025], %w[auxilio_doenca não],
-                    ['regime', 'Carteira assinada'], %w[aposentado não], ['sequela', 'dói o ombro e perdeu força', 'limitacao'],
+    res = responder(lead, *comuns, %w[evento Acidente], ['funcao', 'pedreiro, assentava tijolo'], %w[data_evento 15/03/2025],
+                    %w[auxilio_doenca não], ['regime', 'Carteira assinada'], %w[aposentado não],
+                    ['sequela', 'dói o ombro e perdeu força', 'limitacao'], ['pedido_inss_data', 'não pediu'],
                     ['ja_pediu_inss', 'Não pediu'], ['laudo', 'Não tem'])
 
     expect(res[:estado]).to include('desfecho' => 'qualificado')
@@ -58,10 +59,27 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
       .to include('etapa_sugerida' => 'Qualificação')
   end
 
+  it 'auxílio-acidente: doença sem ligação com o trabalho vai para a equipe ver outro benefício (24/12)' do
+    res = responder(lead_da(acidente), *comuns, ['evento', 'Doença sem ligação com o trabalho'])
+
+    expect(res[:estado]).to include('desfecho' => 'humano', 'motivo' => include('auxílio-doença ou invalidez'))
+    expect(res[:mensagem]).to include('pode haver outro benefício')
+  end
+
+  # Regra 11: numa mensagem só o lead conta que está de licença; a ordem em que a IA grava não come pergunta.
+  it 'auxílio-acidente: resposta adiantada que pularia a função e a data espera a vez' do
+    lead = lead_da(acidente)
+    responder(lead, *comuns, %w[evento Acidente])
+    adiantado = Ramon::Roteiro.registrar(lead.reload, chave: 'auxilio_doenca', valor: 'sim')
+
+    expect(adiantado[:erro]).to include('funcao')
+    expect(Ramon::Roteiro.atual(lead.reload)[:passo].chave).to eq('funcao')
+  end
+
   # Review Focus 4 (D17).
   it 'auxílio-acidente: desempregado sem seguro-desemprego vai para a equipe, não para o Perdido' do
     lead = lead_da(acidente)
-    res = responder(lead, *comuns, %w[evento Acidente], %w[data_evento 2025-03-15], %w[auxilio_doenca não],
+    res = responder(lead, *comuns, %w[evento Acidente], %w[funcao pedreiro], %w[data_evento 2025-03-15], %w[auxilio_doenca não],
                     %w[regime Desempregado], %w[teve_carteira_antes sim], %w[ultimo_vinculo 2023-10-15],
                     %w[mais_de_120 Não], %w[desemprego Não])
 
@@ -72,10 +90,10 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
   # Review Focus 4 (D10) e 3 (auxílio-doença pula o vínculo).
   it 'auxílio-acidente: autônomo sem carteira anterior → Perdido sugerido; com auxílio-doença pula o vínculo' do
     lead_autonomo = lead_da(acidente)
-    autonomo = responder(lead_autonomo, *comuns, %w[evento Acidente], %w[data_evento 2025-03-15], %w[auxilio_doenca não],
+    base = [*comuns, %w[evento Acidente], %w[funcao pedreiro], %w[data_evento 2025-03-15]]
+    autonomo = responder(lead_autonomo, *base, %w[auxilio_doenca não],
                          ['regime', 'Autônomo ou MEI'], %w[autonomo_carteira_antes não])
-    com_auxilio = responder(lead_da(acidente), *comuns, %w[evento Acidente], %w[data_evento 2025-03-15],
-                            %w[auxilio_doenca sim], %w[aposentado sim], ['aposentadoria_quando', 'Antes do acidente'])
+    com_auxilio = responder(lead_da(acidente), *base, %w[auxilio_doenca sim], %w[aposentado sim], ['aposentadoria_quando', 'Antes do acidente'])
 
     expect(autonomo[:estado]).to include('desfecho' => 'desqualificado', 'aguarda_equipe' => true)
     expect(account.copilot_suggestions.pending.find_by!(lead: lead_autonomo, kind: 'acao').payload)
@@ -83,20 +101,30 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
     expect(com_auxilio[:estado]).to include('desfecho' => 'desqualificado', 'motivo' => 'aposentado antes do acidente')
   end
 
-  # Review Focus 3: idoso pula deficiência, duração e laudo.
-  it 'BPC: idoso de 65+ vai direto aos moradores e qualifica com renda até 1/4 do salário mínimo' do
+  # A renda vem antes (24/12); idoso pula deficiência, duração e laudo.
+  it 'BPC: renda até 1/4 do salário mínimo e 65+ vai direto ao CadÚnico e qualifica' do
     lead = lead_da(bpc)
-    res = responder(lead, *comuns, ['para_quem', 'Para a própria pessoa'], %w[recebe_beneficio não], %w[cadunico Não],
-                    %w[nascimento 1955-05-10], %w[moradores 3], ['renda_total', 'R$ 1.200,00'])
+    res = responder(lead, *comuns, ['para_quem', 'Para a própria pessoa'], %w[recebe_beneficio não], %w[moradores 3],
+                    ['renda_total', 'R$ 1.200,00'], %w[nascimento 1955-05-10], %w[cadunico Não])
 
     expect(res[:estado]).to include('desfecho' => 'qualificado')
     expect(res[:estado].dig('respostas', 'renda_total', 'calc')).to include('resultado' => 'abaixo')
     expect(lead.conversation.reload.label_list).to include('idoso')
   end
 
+  it 'BPC: menos de 65 com deficiência antiga passa pelo laudo e termina no CadÚnico' do
+    lead = lead_da(bpc)
+    res = responder(lead, *comuns, ['para_quem', 'Para um familiar'], %w[recebe_beneficio não], %w[moradores 3],
+                    ['renda_total', 'R$ 1.200,00'], %w[nascimento 1990-05-10], ['deficiencia', 'não anda sozinho', 'tem'],
+                    ['duracao', '2 anos ou mais'], ['laudo', 'Não tem'], ['cadunico', 'Sim, atualizado'])
+
+    expect(res[:estado]).to include('desfecho' => 'qualificado')
+    expect(lead.conversation.reload.label_list).to include('falta-laudo')
+  end
+
   it 'BPC: renda acima de 1/4 — com gasto de saúde vai para a equipe, sem gasto é desqualificado (D21)' do
-    pares = [*comuns, ['para_quem', 'Para um familiar'], %w[recebe_beneficio não], ['cadunico', 'Sim, atualizado'],
-             %w[nascimento 1955-05-10], %w[moradores 2], %w[renda_total 1621]]
+    pares = [*comuns, ['para_quem', 'Para um familiar'], %w[recebe_beneficio não],
+             %w[moradores 2], %w[renda_total 1621]]
 
     expect(responder(lead_da(bpc), *pares, %w[gastos_saude sim])[:estado]).to include('desfecho' => 'humano')
     expect(responder(lead_da(bpc), *pares, %w[gastos_saude não])[:estado]).to include('desfecho' => 'desqualificado')
@@ -105,7 +133,8 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
   # Review Focus 3: grávida não passa por "já recebeu"; a data do parto é a prevista pela conta (D28).
   it 'salário-maternidade: grávida que paga o INSS em dia e não pediu → qualificada' do
     res = responder(lead_da(maternidade), *comuns, ['para_quem', 'É a mãe'], %w[situacao Grávida], %w[semanas 30],
-                    %w[data_parto 2026-12-23], ['trabalho', 'Paga o INSS por conta e está em dia'], ['ja_pediu_inss', 'Não pediu'])
+                    %w[data_parto 2026-12-23], ['trabalho', 'Paga o INSS por conta e está em dia'],
+                    ['pedido_inss_data', 'não pediu'], ['ja_pediu_inss', 'Não pediu'])
 
     expect(res[:estado]).to include('desfecho' => 'qualificado')
     expect(res[:estado].dig('respostas', 'semanas', 'calc', 'detalhe')).to include('23/12/2026')
@@ -124,20 +153,20 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
   # Teses trabalhistas (rascunho 14/10): prazos pelas calculadoras, a tese não muda dentro do roteiro.
   it 'trabalhista acidente: sequela da lista e dentro dos prazos → qualificado; saiu há mais de 2 anos → equipe (aux.-acidente)' do
     base = [*comuns, %w[processo_anterior Não], ['evento', 'Acidente no trabalho ou no trajeto'],
-            ['sequela', 'perdeu força na mão', 'na_lista'], ['ainda_trabalha', 'Já saiu']]
+            %w[funcao soldador], ['sequela', 'perdeu força na mão', 'na_lista'], ['ainda_trabalha', 'Já saiu']]
     lead = lead_da(trab_acidente)
     ok = responder(lead, *base, %w[data_saida 2025-10-15], %w[data_evento 2024-10-15], ['cat_afastamento', 'Só a CAT'])
     prescrito = responder(lead_da(trab_acidente), *base, %w[data_saida 2023-06-15])
 
     expect(ok[:estado]).to include('desfecho' => 'qualificado')
-    expect(lead.conversation.reload.label_list).to include('trab-acidente')
+    expect(lead.conversation.reload.label_list).to include('trab-acidente', 'ver-aux-acidente')
     expect(prescrito[:estado]).to include('desfecho' => 'humano', 'motivo' => include('aux.-acidente'))
   end
 
   it 'trabalhista rescisão indireta: queixa enquadrada → qualificado; quem já saiu vai para a equipe (outra tese)' do
     base = [*comuns, %w[processo_anterior Não]]
-    ri = responder(lead_da(trab_ri), *base, ['ainda_trabalha', 'Ainda trabalha lá'], %w[funcao pedreiro],
-                   ['queixa', 'o salário atrasa todo mês'], ['hipotese', 'Salário atrasado (3 meses ou atraso todo mês)'])
+    ri = responder(lead_da(trab_ri), *base, ['ainda_trabalha', 'Ainda trabalha lá'],
+                   ['queixa', 'o salário atrasa todo mês'], %w[funcao pedreiro], ['hipotese', 'Salário atrasado (3 meses ou atraso todo mês)'])
     saiu = responder(lead_da(trab_ri), *base, ['ainda_trabalha', 'Já saiu'])
 
     expect(ri[:estado]).to include('desfecho' => 'qualificado')
@@ -146,7 +175,7 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
 
   it 'trabalhista vínculo: a IA julga no fim; saiu há mais de 2 anos é desqualificado' do
     base = [*comuns, %w[processo_anterior Não], ['situacao', 'Sem carteira e já saiu']]
-    perguntas = %w[funcao pf_ou_pj horario pagamento tempo_servico dias_semana faltas punicoes ordens substituto].map { |c| [c, 'resposta'] }
+    perguntas = %w[funcao dias_semana tempo_servico pagamento horario ordens faltas substituto pf_ou_pj punicoes].map { |c| [c, 'resposta'] }
     vinculo = responder(lead_da(trab_vinculo), *base, %w[data_saida 2026-03-15], *perguntas, ['julgamento', 'os 4 aparecem', 'vinculo'])
     prescrito = responder(lead_da(trab_vinculo), *base, %w[data_saida 2024-01-15])
 
@@ -156,8 +185,8 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
 
   it 'trabalhista direito suprimido: nenhuma hipótese → desqualificado; prazo de 2 anos vencendo → equipe URGENTE' do
     base = [*comuns, %w[processo_anterior Não], ['situacao', 'Tinha carteira e já saiu']]
-    nenhuma = responder(lead_da(trab_ds), *base, %w[data_saida 2026-01-15], %w[funcao vendedor], ['tipo_saida', 'Pediu demissão'],
-                        ['queixa', 'nada de errado'], %w[hipotese Nenhuma])
+    nenhuma = responder(lead_da(trab_ds), *base, %w[data_saida 2026-01-15], ['queixa', 'nada de errado'],
+                        %w[funcao vendedor], ['tipo_saida', 'Pediu demissão'], %w[hipotese Nenhuma])
     urgente = responder(lead_da(trab_ds), *base, %w[data_saida 2024-12-15])
 
     expect(nenhuma[:estado]).to include('desfecho' => 'desqualificado')
@@ -168,7 +197,7 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
     lead = lead_da(ir)
     res = responder(lead, *comuns, ['aposentado', 'Aposentado ou pensionista do INSS'], ['renda', 'R$ 6.500,00'],
                     ['doenca', 'câncer de mama, operei em 2022', 'da_lista'], %w[diagnostico 2022-03-15],
-                    ['ja_pediu', 'Nunca pediu'], %w[laudo Tem])
+                    ['pedido_data', 'não pediu'], ['ja_pediu', 'Nunca pediu'], %w[laudo Tem])
 
     expect(res[:estado]).to include('desfecho' => 'qualificado')
     expect(res[:estado].dig('respostas', 'doenca', 'valor')).to include('câncer')

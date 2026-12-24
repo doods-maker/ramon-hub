@@ -1,11 +1,12 @@
 # Conteúdo APROVADO pelo Eduardo em 14/10/2026 ("pode continuar") — fonte: comercial/docs/2026-10-13-roteiros-f4-rascunho.md §3,
 # corrigido pela conferência de citações (…-roteiros-f4-citacoes.md). Mudar texto aqui = novo aprovado dele.
+# Revisão geral APROVADA pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md).
 tese: "BPC/LOAS (idoso ou pessoa com deficiência)" # D19: o roteiro cobre também o idoso 65+
 antes: ["BPC/LOAS por deficiência"] # nome antigo (theses_seed.yml): o seed acha a tese por ele e renomeia
 passos:
   - chave: para_quem
     titulo: "Para quem é o pedido"
-    orientacao: "Pergunte se o benefício é para a própria pessoa ou para um familiar. Se for para outra pessoa, faça as próximas perguntas sobre ela."
+    orientacao: "Pergunte se o benefício é para a própria pessoa ou para um familiar. Se for para outra pessoa, faça as próximas perguntas sobre ela. Se já ficou claro, registre sem perguntar."
     tipo_resposta: escolha
     opcoes: ["Para a própria pessoa", "Para um familiar"]
 
@@ -18,97 +19,28 @@ passos:
         quando: "sim"
         acao: desqualificar
         motivo: "já recebe benefício (não acumula com o BPC)"
-        mensagem: "Entendi. O BPC não pode ser pago junto com outro benefício do INSS, então neste caso não há como pedir."
+        mensagem: "Entendi. O BPC não pode ser pago junto com outro benefício do INSS, então neste caso não há como pedir. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: nao
         quando: "nao"
-        acao: seguir
-
-  - chave: cadunico
-    titulo: "CadÚnico"
-    orientacao: "Pergunte se a família está inscrita no CadÚnico (o cadastro do CRAS). Se não estiver, diga só que a equipe orienta esse passo; não mande ir ao CRAS sozinho."
-    tipo_resposta: escolha
-    opcoes: ["Sim, atualizado", "Sim, mas desatualizado", "Não", "Não sabe"]
-
-  - chave: nascimento
-    titulo: "Data de nascimento"
-    orientacao: "Pergunte a data de nascimento da pessoa que vai receber o benefício."
-    tipo_resposta: data
-    calculadora: meses_ate_65
-    calculadora_campos: { nascimento: nascimento }
-    saidas:
-      - id: idoso
-        quando: "ja_tem_65"
-        acao: ir_para
-        alvo: moradores
-        efeitos: { etiqueta: "idoso" }
-      - id: menos_de_65
-        quando: "*"
-        acao: seguir
-
-  - chave: deficiencia
-    titulo: "Doença ou deficiência"
-    orientacao: "Pergunte qual é a doença ou deficiência e o que ela atrapalha no dia a dia ou no trabalho. Para criança, pergunte o que a limita nas atividades da idade."
-    tipo_resposta: texto
-    saidas:
-      - id: tem
-        quando: "tem doença ou deficiência que atrapalha a vida ou o trabalho"
-        acao: seguir
-      - id: nao_tem
-        quando: "não tem doença nem deficiência"
-        acao: desqualificar
-        motivo: "menos de 65 anos e sem doença ou deficiência" # D27
-        mensagem: "Obrigado por explicar. O BPC é para quem tem 65 anos ou mais, ou tem uma deficiência ou doença de longa duração. Pelo que você contou, hoje o caso não se encaixa."
-      - id: nao_sabe
-        quando: "não soube dizer"
-        acao: humano
-        motivo: "não ficou clara a doença ou deficiência"
-
-  - chave: duracao
-    titulo: "Há quanto tempo atrapalha"
-    orientacao: "Pergunte há quanto tempo a doença ou deficiência atrapalha a vida ou o trabalho."
-    tipo_resposta: escolha
-    opcoes: ["2 anos ou mais", "Criança ou nunca conseguiu trabalhar", "Menos de 2 anos"]
-    saidas:
-      - id: menos_de_2
-        quando: "Menos de 2 anos"
-        acao: humano
-        motivo: "limitação há menos de 2 anos: avaliar se é de longo prazo" # D20: Lei 8.742, art. 20 §10 (conferido 13/10)
-      - id: longo_prazo
-        quando: "*"
-        acao: seguir
-
-  - chave: laudo
-    titulo: "Laudo médico"
-    orientacao: "Pergunte se tem laudo ou relatório médico. Diga que não precisa ter agora."
-    tipo_resposta: escolha
-    opcoes: ["Tem", "Não tem", "Não sabe"]
-    saidas:
-      - id: nao_tem
-        quando: "Não tem"
-        acao: seguir
-        efeitos: { etiqueta: "falta-laudo" }
-      - id: outro
-        quando: "*"
         acao: seguir
 
   - chave: moradores
     titulo: "Moradores da casa"
     # redação D24 (conferência de citações) aprovada pelo Eduardo em 14/10/2026
-    orientacao: "Pergunte quantas pessoas moram na casa, contando a pessoa do benefício. Conte só cônjuge ou companheiro, pai e mãe (padrasto ou madrasta só quando falta um dos dois), irmãos solteiros, filhos e enteados solteiros e menores tutelados que moram juntos." # D24: Lei 8.742, art. 20 §1º (conferido 13/10)
+    orientacao: "Pergunte quantas pessoas moram na casa, contando a pessoa do benefício. Conte só cônjuge ou companheiro, pai e mãe (padrasto ou madrasta só quando falta um dos dois), irmãos solteiros, filhos e enteados solteiros e menores tutelados que moram juntos. Pergunte junto com a renda, numa mensagem só: \"Quantas pessoas moram na casa, contando [a pessoa], e quanto entra por mês somando todo mundo?\"" # D24: Lei 8.742, art. 20 §1º (conferido 13/10)
     tipo_resposta: numero
 
   - chave: renda_total
     titulo: "Renda total da casa"
-    orientacao: "Pergunte quanto entra por mês na casa somando todos: salários, bicos, pensão alimentícia, benefícios do INSS e o Bolsa Família. Não some: BPC de outra pessoa da casa; benefício de até 1 salário mínimo de outro idoso de 65+ ou de pessoa com deficiência da casa. Antes de registrar, confirme o resumo com o lead (quantas pessoas e quanto entra)." # D22 (Decreto 12.534/2025: Bolsa Família entra) · D23 (conferido 13/10)
+    orientacao: "Pergunte quanto entra por mês na casa somando todos: salários, bicos, pensão alimentícia, benefícios do INSS e o Bolsa Família. Não some: BPC de outra pessoa da casa; benefício de até 1 salário mínimo de outro idoso de 65+ ou de pessoa com deficiência da casa. Registre e confirme o resumo junto com a pergunta seguinte: \"Então são 3 pessoas e entra uns R$ 1.800, certo? E qual a data de nascimento de [a pessoa]?\" Se a pessoa corrigir, registre de novo. Se a pessoa já contou, registre sem perguntar de novo." # D22 (Decreto 12.534/2025: Bolsa Família entra) · D23 (conferido 13/10)
     tipo_resposta: numero
     calculadora: renda_per_capita
     calculadora_campos: { renda_total: renda_total, moradores: moradores }
     saidas:
       - id: abaixo
         quando: "abaixo"
-        acao: concluir
-        mensagem: "Pelo que você me contou, o caso tem pontos que vale a pena um advogado olhar com calma."
-        efeitos: { etapa: "Qualificação" }
+        acao: ir_para
+        alvo: nascimento
       - id: acima
         quando: "acima"
         acao: seguir
@@ -131,3 +63,77 @@ passos:
         acao: desqualificar
         motivo: "renda por pessoa acima de 1/4 do salário mínimo"
         mensagem: "Obrigado por confirmar. Pelo que você contou, a renda da casa por pessoa fica acima do limite do BPC, então hoje o caso não se encaixa. Se a situação da casa mudar, pode me chamar."
+
+  - chave: nascimento
+    titulo: "Data de nascimento"
+    orientacao: "Pergunte a data de nascimento da pessoa que vai receber o benefício."
+    tipo_resposta: data
+    calculadora: meses_ate_65
+    calculadora_campos: { nascimento: nascimento }
+    saidas:
+      - id: idoso
+        quando: "ja_tem_65"
+        acao: ir_para
+        alvo: cadunico
+        efeitos: { etiqueta: "idoso" }
+      - id: menos_de_65
+        quando: "*"
+        acao: seguir
+
+  - chave: deficiencia
+    titulo: "Doença ou deficiência"
+    orientacao: "Pergunte junto com o tempo, numa mensagem só: \"Qual é a doença ou deficiência, e o que ela atrapalha no dia a dia? Me dá um exemplo. Desde quando isso atrapalha?\" Para criança, pergunte o que a limita nas atividades da idade. Não sugira limitação e aceite o \"não\"; se a resposta for vaga, escolha \"não soube dizer\". Registre com as palavras da pessoa."
+    tipo_resposta: texto
+    saidas:
+      - id: tem
+        quando: "tem doença ou deficiência que atrapalha a vida ou o trabalho"
+        acao: seguir
+      - id: nao_tem
+        quando: "não tem doença nem deficiência"
+        acao: desqualificar
+        motivo: "menos de 65 anos e sem doença ou deficiência" # D27
+        mensagem: "Obrigado por explicar. O BPC é para quem tem 65 anos ou mais, ou tem uma deficiência ou doença de longa duração. Pelo que você contou, hoje o caso não se encaixa. Se tiver outra dúvida sobre o INSS, pode me chamar."
+      - id: nao_sabe
+        quando: "não soube dizer"
+        acao: humano
+        motivo: "não ficou clara a doença ou deficiência"
+
+  - chave: duracao
+    titulo: "Há quanto tempo atrapalha"
+    orientacao: "Pergunte há quanto tempo a doença ou deficiência atrapalha a vida ou o trabalho. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: escolha
+    opcoes: ["2 anos ou mais", "Criança ou nunca conseguiu trabalhar", "Menos de 2 anos"]
+    saidas:
+      - id: menos_de_2
+        quando: "Menos de 2 anos"
+        acao: humano
+        motivo: "limitação há menos de 2 anos: avaliar se é de longo prazo" # D20: Lei 8.742, art. 20 §10 (conferido 13/10)
+      - id: longo_prazo
+        quando: "*"
+        acao: seguir
+
+  - chave: laudo
+    titulo: "Laudo médico"
+    orientacao: "Pergunte junto com o CadÚnico, numa mensagem só: \"Vocês têm o CadÚnico (o cadastro do CRAS)? E tem algum laudo ou relatório médico? Não precisa ter agora.\" Registre cada resposta no seu passo."
+    tipo_resposta: escolha
+    opcoes: ["Tem", "Não tem", "Não sabe"]
+    saidas:
+      - id: nao_tem
+        quando: "Não tem"
+        acao: seguir
+        efeitos: { etiqueta: "falta-laudo" }
+      - id: outro
+        quando: "*"
+        acao: seguir
+
+  - chave: cadunico
+    titulo: "CadÚnico"
+    orientacao: "Pergunte se a família está inscrita no CadÚnico (o cadastro do CRAS). Se não estiver, diga só que a equipe orienta esse passo; não mande ir ao CRAS sozinho. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: escolha
+    opcoes: ["Sim, atualizado", "Sim, mas desatualizado", "Não", "Não sabe"]
+    saidas:
+      - id: qualificado
+        quando: "*"
+        acao: concluir
+        mensagem: "Pelo que você me contou, o caso tem pontos que vale a pena um advogado olhar com calma."
+        efeitos: { etapa: "Qualificação" }

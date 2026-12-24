@@ -1,10 +1,11 @@
 # APROVADO pelo Eduardo 14/10. Fonte: comercial/docs/2026-10-14-teses-trabalhistas-rascunho.md §2.4
 # (itens [CONFERIR] lidos na fonte oficial antes de ativar). Mudar texto aqui depois do aprovado = novo aprovado dele.
+# Revisão geral APROVADA pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md).
 tese: "Trabalhista — direito suprimido" # mesmo nome do theses_seed.yml (o seed acha a tese pelo nome)
 passos:
   - chave: processo_anterior
     titulo: "Já entrou na Justiça por isso"
-    orientacao: "Pergunte se já entrou com algum processo contra a empresa por causa disso. Processo sobre outro assunto não conta. Se o processo foi arquivado sem julgamento (ex.: faltou à audiência), escolha 'Sim, foi arquivado sem julgamento'."
+    orientacao: "Se a pessoa já disse, na pergunta do advogado, que não entrou com processo, registre \"Não\" sem perguntar de novo. Pergunte se já entrou com algum processo contra a empresa por causa disso. Processo sobre outro assunto não conta. Se o processo foi arquivado sem julgamento (ex.: faltou à audiência), escolha 'Sim, foi arquivado sem julgamento'."
     tipo_resposta: escolha
     opcoes: ["Não", "Sim, e perdeu", "Sim, foi arquivado sem julgamento", "Sim, em andamento, com acordo ou ganhou", "Não sabe"]
     saidas:
@@ -23,7 +24,7 @@ passos:
 
   - chave: situacao
     titulo: "Tinha carteira e já saiu"
-    orientacao: "Confirme, uma coisa de cada vez, se tinha carteira assinada e se já saiu da empresa."
+    orientacao: "Pergunte numa mensagem só: \"Você tinha carteira assinada? Já saiu da empresa? Se saiu, em que mês e ano?\" Registre a data no passo da saída."
     tipo_resposta: escolha
     opcoes: ["Tinha carteira e já saiu", "Ainda trabalha lá", "Trabalhou sem carteira", "Não ficou claro"]
     saidas:
@@ -47,7 +48,7 @@ passos:
   - chave: data_saida
     titulo: "Data da saída da empresa"
     # [CONFERIR] CF art. 7º, XXIX (2 anos) e OJ 82/83 SDI-1 TST (data da baixa na carteira inclui o aviso prévio)
-    orientacao: "Pergunte a data de saída anotada na carteira de trabalho; se não souber, o último dia de trabalho. Só mês e ano: registre o dia 15."
+    orientacao: "Pergunte a data de saída anotada na carteira de trabalho; se não souber, o último dia de trabalho. Só mês e ano: registre o dia 15. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: data
     calculadora: prescricao_2_anos
     calculadora_campos: { saida: data_saida }
@@ -63,27 +64,27 @@ passos:
         quando: "prescrito"
         acao: desqualificar
         motivo: "saiu há mais de 2 anos: prazo para entrar na Justiça vencido"
-        mensagem: "Obrigado por me contar. Pela lei, o pedido na Justiça do Trabalho precisa ser feito em até 2 anos depois que o trabalho termina, e esse prazo já passou no seu caso. Sinto muito não poder ajudar com isso."
+        mensagem: "Obrigado por me contar. Pela lei, o pedido na Justiça do Trabalho precisa ser feito em até 2 anos depois que o trabalho termina, e esse prazo já passou no seu caso. Sinto muito não poder ajudar com isso. Se precisar de nós em outro assunto, é só chamar."
       - id: depende
         quando: "*"
         acao: humano
         motivo: "não deu para calcular o prazo de 2 anos da saída"
 
+  - chave: queixa
+    titulo: "O que a empresa deixou de pagar ou fez de errado"
+    orientacao: "Descubra o que a empresa ficou devendo ou fez de errado. A pergunta aberta vai sozinha: \"Me conta o que aconteceu: qual a sua maior reclamação da empresa? Se puder, me dá um exemplo.\" Desta resposta saem também a função e o jeito como saiu, quando ele contar. Depois, uma mensagem só de checagem, que fecha a conversa: \"Entendi. Ficou faltando receber alguma coisa da rescisão, ou fazia hora extra sem receber certo? Teve mais alguma coisa?\" Aceite o \"não\". Nunca leia para a pessoa a lista de problemas do passo Enquadramento: ela é só para você classificar. Registre no valor um resumo com as palavras da pessoa."
+    tipo_resposta: texto
+
   - chave: funcao
     titulo: "Função na empresa"
-    orientacao: "Pergunte qual era a função dele na empresa."
+    orientacao: "Só se ainda faltar, pergunte junto com o jeito da saída: \"Qual era a sua função lá, e como foi a saída: foi demitido, pediu demissão ou fez acordo?\" Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: texto
 
   - chave: tipo_saida
     titulo: "Como saiu da empresa"
-    orientacao: "Pergunte como foi a saída: se foi demitido (com ou sem justa causa), pediu demissão, fez acordo com a empresa ou foi fim de contrato. É só para a reunião."
+    orientacao: "Pergunte como foi a saída: se foi demitido (com ou sem justa causa), pediu demissão, fez acordo com a empresa ou foi fim de contrato. É só para a reunião. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: escolha
     opcoes: ["Demitido sem justa causa", "Demitido por justa causa", "Pediu demissão", "Acordo com a empresa", "Fim de contrato (experiência ou temporário)", "Não sabe"]
-
-  - chave: queixa
-    titulo: "O que a empresa deixou de pagar ou fez de errado"
-    orientacao: "Descubra o que a empresa ficou devendo ou fez de errado. Pergunte uma coisa por vez e pare quando aparecer um problema claro e a pessoa já tiver contado os detalhes: qual a sua maior reclamação da empresa? · faltou receber alguma coisa da rescisão (13º, férias, FGTS com a multa)? · fazia hora extra sem receber certo? · recebia salário por fora ou menos do que o combinado? · fazia função diferente da registrada ou acumulava funções sem ganhar a mais? · trabalhava exposto a risco ou insalubridade sem adicional? · teve descontos errados no salário ou na rescisão? · sofreu humilhação, assédio ou discriminação? · teve acidente ou doença por causa do serviço? · sofreu pressão ou injustiça na saída? Antes de registrar, pergunte uma vez: 'teve mais alguma coisa que a empresa deixou de pagar ou fez de errado?'. Registre no valor um resumo com as palavras da pessoa."
-    tipo_resposta: texto
 
   - chave: hipotese
     titulo: "Enquadramento do direito"

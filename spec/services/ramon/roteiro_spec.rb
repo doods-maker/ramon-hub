@@ -179,6 +179,19 @@ RSpec.describe Ramon::Roteiro do
     expect(registrar('recebeu_auxilio', 'nao')[:proximo].chave).to eq('graca')
   end
 
+  it 'resposta adiantada que pularia passos (vai para) ou encerraria como qualificado espera a vez dela' do
+    adiantado_vai_para = registrar('recebeu_auxilio', 'sim')
+    adiantado_conclui = registrar('sequela', 'dor no punho', saida_id: 'ficou')
+
+    expect([adiantado_vai_para, adiantado_conclui]).to all(match(erro: include('tem_advogado')))
+    expect(lead.reload.custom_attributes['roteiro']).to be_nil
+    expect(registrar('tem_advogado', 'nao')[:proximo].chave).to eq('recebeu_auxilio')
+  end
+
+  it 'filtro adiantado que desqualifica vale na hora' do
+    expect(registrar('sequela', 'voltou 100%', saida_id: 'voltou_100')[:estado]).to include('desfecho' => 'desqualificado')
+  end
+
   it 'corrigir um passo já respondido vale a nova resposta e volta a seguir dali' do
     registrar('tem_advogado', 'nao')
     registrar('recebeu_auxilio', 'sim') # pulou para sequela

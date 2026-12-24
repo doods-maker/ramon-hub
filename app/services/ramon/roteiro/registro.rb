@@ -21,7 +21,8 @@ class Ramon::Roteiro::Registro
 
     calc = calcular(normal)
     saida = saida_de(saida_id, normal, calc)
-    return { erro: "A saida #{saida_id} nao existe neste passo." } if saida.nil?
+    erro = recusa_da_saida(saida, saida_id)
+    return { erro: erro } if erro
 
     gravar(normal, calc, saida)
   end
@@ -39,6 +40,28 @@ class Ramon::Roteiro::Registro
     return "O roteiro ja terminou (#{@estado['desfecho']}). Nao registre mais passos." if @estado['desfecho']
 
     "Passo #{chave} nao existe. Passos: #{@passos.map(&:chave).join(', ')}." if @passo.nil?
+  end
+
+  def recusa_da_saida(saida, saida_id)
+    return "A saida #{saida_id} nao existe neste passo." if saida.nil?
+
+    fora_da_vez if pularia_passos?(saida)
+  end
+
+  # Uma mensagem do lead responde vários passos (regra 11, 24/12). Resposta adiantada que só segue é gravada; a que pula
+  # passos ("vai para") ou conclui deixaria sem pergunta os que faltam antes dela, então espera a vez.
+  def pularia_passos?(saida)
+    return false if @estado['respostas'].key?(@passo.chave) # correção
+    return false unless %w[ir_para concluir].include?(saida['acao'])
+
+    passo_da_vez != @passo
+  end
+
+  def passo_da_vez = Ramon::Roteiro.proximo(@passos, @estado)
+
+  def fora_da_vez
+    "Registre antes o passo #{passo_da_vez&.chave}. Guarde esta resposta e registre #{@passo.chave} quando ele for o passo " \
+      'atual, sem perguntar de novo.'
   end
 
   # Campos da calculadora vêm das respostas; o do próprio passo, da resposta de agora.

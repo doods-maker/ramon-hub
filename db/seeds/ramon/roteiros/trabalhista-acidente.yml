@@ -1,10 +1,11 @@
 # APROVADO pelo Eduardo 14/10. Fonte: comercial/docs/2026-10-14-teses-trabalhistas-rascunho.md §2.1
 # (itens [CONFERIR] lidos na fonte oficial antes de ativar). Mudar texto aqui depois do aprovado = novo aprovado dele.
+# Revisão geral APROVADA pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md).
 tese: "Trabalhista — acidente ou doença do trabalho" # mesmo nome do theses_seed.yml (o seed acha a tese pelo nome)
 passos:
   - chave: processo_anterior
     titulo: "Já entrou na Justiça por isso"
-    orientacao: "Pergunte se já entrou com algum processo contra a empresa por causa disso. Processo sobre outro assunto não conta. Se o processo foi arquivado sem julgamento (ex.: faltou à audiência), escolha 'Sim, foi arquivado sem julgamento'."
+    orientacao: "Se a pessoa já disse, na pergunta do advogado, que não entrou com processo, registre \"Não\" sem perguntar de novo. Pergunte se já entrou com algum processo contra a empresa por causa disso. Processo sobre outro assunto não conta. Se o processo foi arquivado sem julgamento (ex.: faltou à audiência), escolha 'Sim, foi arquivado sem julgamento'."
     tipo_resposta: escolha
     opcoes: ["Não", "Sim, e perdeu", "Sim, foi arquivado sem julgamento", "Sim, em andamento, com acordo ou ganhou", "Não sabe"]
     saidas:
@@ -23,7 +24,7 @@ passos:
 
   - chave: evento
     titulo: "Acidente ou doença ligada ao trabalho"
-    orientacao: "Peça para a pessoa contar o que aconteceu. Escolha pela história: acidente no serviço ou no caminho de casa para o trabalho (ou na volta), ou doença que o trabalho causou ou piorou (ex.: dor por movimento repetitivo, problema de coluna por carregar peso, perda de audição por barulho, depressão ou ansiedade por assédio). Se não ficar claro, pergunte com jeito: 'isso começou ou piorou por causa do serviço?'"
+    orientacao: "Peça para a pessoa contar o que aconteceu. Escolha pela história: acidente no serviço ou no caminho de casa para o trabalho (ou na volta), ou doença que o trabalho causou ou piorou (ex.: dor por movimento repetitivo, problema de coluna por carregar peso, perda de audição por barulho, depressão ou ansiedade por assédio). Não leia os exemplos para a pessoa e não sugira que foi o serviço: pergunte como começou e, se ela não fizer a ligação sozinha, escolha \"Não ficou claro\"."
     tipo_resposta: escolha
     opcoes: ["Acidente no trabalho ou no trajeto", "Doença causada ou piorada pelo trabalho", "Sem ligação com o trabalho", "Não ficou claro"]
     saidas:
@@ -44,14 +45,20 @@ passos:
         acao: humano
         motivo: "não ficou claro se o acidente ou a doença tem ligação com o trabalho"
 
+  - chave: funcao
+    titulo: "Função na época"
+    orientacao: "Pergunte o que ele fazia exatamente na empresa na época (a função e as tarefas do dia a dia). Se ele já contou, registre sem perguntar de novo. Registre com as palavras dele."
+    tipo_resposta: texto
+
   - chave: sequela
     titulo: "Sequela ou limitação"
-    orientacao: "Pergunte se hoje ficou alguma limitação ou sequela, física ou emocional, por causa disso, e peça para explicar qual. Compare com esta lista: amputação; perda de visão ou cegueira parcial; perda auditiva ou zumbido crônico; limitação de movimento ou rigidez nas juntas; redução de força; deformidade óssea ou artrose depois de fratura; hérnia de disco crônica; paresia, neuropatia ou tremores permanentes; queimadura extensa ou cicatriz que repuxa; dermatite crônica; silicose, asbestose ou bronquite ocupacional; trombose ou varizes graves; depressão crônica, ansiedade permanente, burnout ou estresse pós-traumático; pinos ou próteses. Registre no valor a sequela com as palavras da pessoa. Não peça documentos aqui."
+    orientacao: "Este passo decide o caso: registre só o que for verdade, com as palavras dele. Nunca sugira sintoma, nunca leia a lista abaixo para a pessoa e não insista depois de um \"não\" claro. 1) Pergunte de forma aberta: \"Hoje, comparando com antes, mudou alguma coisa no seu serviço, no seu corpo ou no seu emocional por causa disso?\" 2) Se ele contar uma limitação, peça um exemplo concreto: o que ficou difícil e desde quando. 3) Se disser que nada mudou, faça uma pergunta só, neutra: \"Tem alguma tarefa que hoje você faz com mais cuidado, mais devagar ou de outro jeito?\" Se a resposta for não, aceite. 4) Pergunte, como fato, se ficou com pino, placa, prótese, cirurgia ou amputação. Compare você com a lista: amputação; perda de visão ou cegueira parcial; perda auditiva ou zumbido crônico; limitação de movimento ou rigidez nas juntas; redução de força; deformidade óssea ou artrose depois de fratura; hérnia de disco crônica; paresia, neuropatia ou tremores permanentes; queimadura extensa ou cicatriz que repuxa; dermatite crônica; silicose, asbestose ou bronquite ocupacional; trombose ou varizes graves; depressão crônica, ansiedade permanente, burnout ou estresse pós-traumático; pinos ou próteses. Escolha \"na lista\" só com um exemplo concreto. Pino, placa, prótese, cirurgia ou amputação sem queixa, ou resposta vaga: \"ainda em tratamento ou não sabe dizer\". Anote se a limitação apareceu na pergunta aberta ou só na neutra. Não peça documentos aqui."
     tipo_resposta: texto
     saidas:
       - id: na_lista
         quando: "ficou sequela que está na lista"
         acao: seguir
+        efeitos: { etiqueta: "ver-aux-acidente" } # pode ter também o auxílio-acidente do INSS: a equipe vê os dois
       - id: fora_da_lista
         quando: "sequela fora da lista, ou só sente dor"
         acao: humano
@@ -68,7 +75,7 @@ passos:
 
   - chave: ainda_trabalha
     titulo: "Ainda trabalha na empresa"
-    orientacao: "Pergunte se ainda trabalha na empresa onde aconteceu (afastado pelo INSS também conta como ainda trabalhando) ou se já saiu."
+    orientacao: "Pergunte se ainda trabalha na empresa onde aconteceu (afastado pelo INSS também conta como ainda trabalhando) ou se já saiu. Na mesma mensagem, peça o mês e o ano da saída, se já saiu."
     tipo_resposta: escolha
     opcoes: ["Ainda trabalha lá", "Já saiu"]
     saidas:
@@ -83,7 +90,7 @@ passos:
   - chave: data_saida
     titulo: "Data da saída da empresa"
     # [CONFERIR] CF art. 7º, XXIX (2 anos) e OJ 82/83 SDI-1 TST (data da baixa na carteira inclui o aviso prévio)
-    orientacao: "Pergunte quando saiu da empresa. Se tinha carteira, peça a data de saída anotada na carteira de trabalho; se não souber, o último dia de trabalho. Só mês e ano: registre o dia 15."
+    orientacao: "Pergunte quando saiu da empresa. Se tinha carteira, peça a data de saída anotada na carteira de trabalho; se não souber, o último dia de trabalho. Só mês e ano: registre o dia 15. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: data
     calculadora: prescricao_2_anos
     calculadora_campos: { saida: data_saida }
@@ -107,7 +114,7 @@ passos:
   - chave: data_evento
     titulo: "Data do acidente ou do início dos sintomas"
     # [CONFERIR] CF art. 7º, XXIX (5 anos) e Súmula 278 STJ (prazo conta da ciência da incapacidade)
-    orientacao: "Pergunte quando foi o acidente; na doença, quando começaram os sintomas. Só mês e ano: registre o dia 15."
+    orientacao: "Pergunte quando foi o acidente; na doença, quando começaram os sintomas. Só mês e ano: registre o dia 15. Na mesma mensagem, pergunte também se a empresa fez a CAT e se ficou afastado pelo INSS; registre cada resposta no seu passo."
     tipo_resposta: data
     calculadora: prescricao_5_anos
     calculadora_campos: { data: data_evento }
@@ -130,7 +137,7 @@ passos:
 
   - chave: cat_afastamento
     titulo: "CAT e afastamento pelo INSS"
-    orientacao: "Pergunte se a empresa fez o registro do acidente (a CAT) e se chegou a ficar afastado pelo INSS (auxílio-doença) por causa disso. É só para a reunião: qualquer resposta segue."
+    orientacao: "Pergunte se a empresa fez o registro do acidente (a CAT) e se chegou a ficar afastado pelo INSS (auxílio-doença) por causa disso. É só para a reunião: qualquer resposta segue. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: escolha
     opcoes: ["CAT e afastamento", "Só a CAT", "Só o afastamento", "Nenhum dos dois", "Não sabe"]
     saidas:

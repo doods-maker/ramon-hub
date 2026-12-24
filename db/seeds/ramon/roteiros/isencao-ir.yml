@@ -1,5 +1,6 @@
 # APROVADO pelo Eduardo 14/10. Fonte: comercial/docs/2026-10-14-tese-isencao-ir-rascunho.md §3
 # (itens [CONFERIR] lidos na fonte oficial antes de ativar). Mudar texto aqui depois do aprovado = novo aprovado dele.
+# Revisão geral APROVADA pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md).
 tese: "Isenção de IR por doença grave" # mesmo nome do theses_seed.yml (o seed acha a tese pelo nome)
 passos:
   - chave: aposentado
@@ -23,7 +24,7 @@ passos:
         quando: "Não é aposentado nem pensionista"
         acao: desqualificar
         motivo: "não é aposentado nem pensionista" # Tema 1.037 STJ: a isenção não alcança quem está na ativa
-        mensagem: "Obrigado por explicar. A isenção do Imposto de Renda por doença grave vale para aposentadoria e pensão; o salário de quem ainda trabalha não entra nela. Pelo que você contou, hoje o caso não se encaixa. Se a situação mudar, pode me chamar."
+        mensagem: "Obrigado por explicar. A isenção do Imposto de Renda por doença grave vale para aposentadoria e pensão; o salário de quem ainda trabalha não entra nela. Se a doença hoje atrapalha o seu trabalho, me conta, porque pode haver outro benefício do INSS para o seu caso."
         efeitos: { etiqueta: "isencao-ir" }
       - id: outro
         quando: "*"
@@ -49,7 +50,7 @@ passos:
 
   - chave: doenca
     titulo: "Doença grave da lista da lei"
-    orientacao: "Pergunte com carinho se a pessoa tem ou já teve alguma doença grave; ela pode responder por áudio. A doença tem que ser de quem recebe a aposentadoria ou pensão. Lista da lei: câncer (neoplasia maligna), cardiopatia grave, doença de Parkinson, esclerose múltipla, alienação mental, cegueira (inclusive de um olho só), paralisia irreversível e incapacitante, nefropatia grave, hepatopatia grave, tuberculose ativa, hanseníase, espondiloartrose anquilosante, doença de Paget em estado avançado, contaminação por radiação, AIDS e fibrose cística. Doença que já foi tratada ou curada (ex.: câncer operado) também conta. Não encaixe doença de outro nome na lista (ex.: AVC, Alzheimer, diabetes, depressão, doença causada pelo trabalho): nesses casos, e quando não souber a gravidade, use 'nao_tem_certeza'. Não diga se a pessoa tem ou não direito; registre a doença com as palavras dela."
+    orientacao: "Não leia a lista para a pessoa: pergunte de forma aberta e compare você com a lista. Pergunte com carinho se a pessoa tem ou já teve alguma doença grave; ela pode responder por áudio. A doença tem que ser de quem recebe a aposentadoria ou pensão. Lista da lei: câncer (neoplasia maligna), cardiopatia grave, doença de Parkinson, esclerose múltipla, alienação mental, cegueira (inclusive de um olho só), paralisia irreversível e incapacitante, nefropatia grave, hepatopatia grave, tuberculose ativa, hanseníase, espondiloartrose anquilosante, doença de Paget em estado avançado, contaminação por radiação, AIDS e fibrose cística. Doença que já foi tratada ou curada (ex.: câncer operado) também conta. Não encaixe doença de outro nome na lista (ex.: AVC, Alzheimer, diabetes, depressão, doença causada pelo trabalho): nesses casos, e quando não souber a gravidade, use 'nao_tem_certeza'. Não diga se a pessoa tem ou não direito; registre a doença com as palavras dela."
     tipo_resposta: texto
     saidas:
       - id: da_lista
@@ -67,18 +68,23 @@ passos:
 
   - chave: diagnostico
     titulo: "Quando a doença foi descoberta"
-    orientacao: "Pergunte quando a doença foi descoberta (a data do diagnóstico). É só para a reunião. Só mês e ano: registre o dia 15. Só o ano: registre 15 de junho daquele ano."
+    orientacao: "Pergunte quando a doença foi descoberta (a data do diagnóstico). É só para a reunião. Só mês e ano: registre o dia 15. Só o ano: registre 15 de junho daquele ano. Na mesma mensagem, pergunte também se já pediu a isenção (e quando) e se tem laudo, exame ou relatório médico (não precisa ter agora); registre cada resposta no seu passo."
     tipo_resposta: data
+
+  - chave: pedido_data
+    titulo: "Quando pediu a isenção"
+    orientacao: "Pergunte numa mensagem só, junto com o passo 'Já pediu': se já pediu a isenção ao INSS ou à Receita, como está e em que mês e ano pediu. Registre aqui só o mês e o ano do pedido (ex.: 03/2026). Se não pediu, registre 'não pediu'; se não lembra, 'não lembra'."
+    tipo_resposta: texto
 
   - chave: ja_pediu
     titulo: "Já pediu a isenção"
-    orientacao: "Pergunte se já pediu a isenção ao INSS ou à Receita. É só para a reunião: não muda nada no roteiro."
+    orientacao: "Pergunte se já pediu a isenção ao INSS ou à Receita. É só para a reunião: não muda nada no roteiro. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: escolha
     opcoes: ["Nunca pediu", "Pediu e foi negado", "Já tem a isenção", "Não sabe"]
 
   - chave: laudo
     titulo: "Laudo ou relatório médico"
-    orientacao: "Pergunte se tem laudo, exame ou relatório médico da doença. Diga que não precisa ter agora. Nunca peça senha do gov.br, login nem CPF."
+    orientacao: "Pergunte se tem laudo, exame ou relatório médico da doença. Diga que não precisa ter agora. Nunca peça senha do gov.br, login nem CPF. Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: escolha
     opcoes: ["Tem", "Não tem", "Não sabe"]
     saidas:

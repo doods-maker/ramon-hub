@@ -12,6 +12,9 @@ class Ramon::FollowUpDraftService
     Regras obrigatórias:
     - Curto, estilo WhatsApp: 2 a 4 frases.
     - NUNCA prometa resultado do caso nem prazo do INSS (regra da OAB).
+    - Comece pelo que o lead contou: o que o problema atrapalha, com as palavras dele. Troque o motivo a cada
+      tentativa (regra dos gatilhos). Se ele não contou o que o problema atrapalha, não suponha: retome pelo ponto
+      onde a conversa parou.
     - Não invente fatos que não estejam na conversa.
     - Se precisar chamar o cliente pelo nome, escreva exatamente [nome].
     Responda APENAS com o texto da mensagem, sem aspas, sem comentários e sem assinatura.
