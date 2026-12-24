@@ -6,6 +6,10 @@ import ConversationBox from 'dashboard/components/widgets/conversation/Conversat
 import Button from 'dashboard/components-next/button/Button.vue';
 import { CONVERSA_NO_DOCK } from '../../helpers/cabecalho';
 import { useAbrirNoFunil } from '../../composables/useAbrirNoFunil';
+import {
+  CONTACT_CONVERSATION_NAVIGATION,
+  useContactConversationNavigation,
+} from 'dashboard/composables/useContactConversationNavigation';
 
 const props = defineProps({
   // Board com modal aberto: Esc é do modal, não do dock.
@@ -76,6 +80,8 @@ const abrirFicha = computed(() => {
   };
 });
 provide(CONVERSA_NO_DOCK, { compacto: true, abrirFicha });
+// o fio de mensagens do Chatwoot espera isto de quem o monta (como a ConversationView)
+provide(CONTACT_CONVERSATION_NAVIGATION, useContactConversationNavigation());
 
 const close = () => store.dispatch('leads/closeDock');
 // Esc fecha só a camada de cima: com um menu aberto no dock (⋯, IA, etapa), o Esc é dele.

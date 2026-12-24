@@ -22,9 +22,6 @@ en:
               ja_protocolada: Petição já protocolada
               pacote_com_problemas: 'Pacote com problemas: confira os avisos'
               sem_comprovante: Informe o número do evento e anexe o comprovante do protocolo
-  errors:
-    whatsapp:
-      message_outside_messaging_window: Message not sent because the WhatsApp 24-hour customer service window is closed and no template parameters were provided. Send an approved template message instead.
   notifications:
     notification_title:
       equipe_mention: '%{quem} mentioned you in %{canal}'

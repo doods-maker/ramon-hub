@@ -66,7 +66,9 @@ RSpec.describe Internal::ReconcilePlanConfigService do
         disable_branding_account = create(:account)
         disable_branding_account.enable_features!('disable_branding')
         service.perform
-        expect(account.reload.enabled_features.keys).to include('captain_integration', 'disable_branding', 'audit_logs')
+        expect(account.reload.enabled_features.keys).to include(
+          'captain_integration', 'disable_branding', 'audit_logs'
+        )
         expect(account_with_captain.reload.enabled_features.keys).to include('captain_integration')
         expect(disable_branding_account.reload.enabled_features.keys).to include('disable_branding')
       end

@@ -9,19 +9,19 @@ Rails.application.config.after_initialize do
 
   # O runner do agente (Agents::Runner) le a config global do RubyLLM, nao a
   # daqui embaixo. Sem chamar isso, nem o registry de modelos customizado
-  # (config/llm_models.json) nem a credencial do DeepSeek chegam nele.
+  # (config/llm_models.json) nem as credenciais da Anthropic e do DeepSeek chegam nele.
   Llm::Config.initialize!
 
-  if api_key.present?
-    Agents.configure do |config|
-      config.openai_api_key = api_key
-      if api_endpoint.present?
-        api_base = "#{api_endpoint.chomp('/')}/v1"
-        config.openai_api_base = api_base
-      end
-      config.default_model = model
-      config.debug = false
+  Agents.configure do |config|
+    config.openai_api_key = api_key if api_key.present?
+    if api_key.present? && api_endpoint.present?
+      api_base = "#{api_endpoint.chomp('/')}/v1"
+      config.openai_api_base = api_base
     end
+    config.default_model = model
+    config.openai_protocol = :chat_completions
+    config.model_registry_file = Rails.root.join('config/llm_models.json').to_s
+    config.debug = false
   end
 rescue StandardError => e
   Rails.logger.error "Failed to configure AI Agents SDK: #{e.message}"

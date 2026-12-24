@@ -98,11 +98,15 @@ yarn-debug.log*
 .claude/
 CLAUDE.local.md
 
-# Histoire deployment
+# Showcase deployment
 .netlify
-.histoire
+dist-showcase
 .pnpm-store/*
 local/
 Procfile.worktree
 
 __pycache__/
+.nodeterm/project.json
+
+# Cache that `rake ruby_llm:refresh_models` writes next to the model registry
+config/llm_models.json.published.json

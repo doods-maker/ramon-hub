@@ -95,7 +95,7 @@ const enviar = async manterIa => {
 };
 
 const editar = () =>
-  emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, texto.value);
+  emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, texto.value);
 
 const copiar = async () => {
   await copyTextToClipboard(texto.value);

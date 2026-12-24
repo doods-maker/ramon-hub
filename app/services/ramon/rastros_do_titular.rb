@@ -72,7 +72,7 @@ class Ramon::RastrosDoTitular
     Captain::ToolRun.where(conversation_id: conversa_ids).or(Captain::ToolRun.where(lead_id: lead_ids)).update_all(params: {}, resultado: nil)
     AgenteExecucao.where(conversation_id: conversa_ids).or(AgenteExecucao.where(lead_id: lead_ids))
                   .update_all(pedido: '[anonimizado]', resumo: nil, acoes: [])
-    mascarar_faqs if ChatwootApp.enterprise? # FAQ é modelo do enterprise
+    limpar_modelos_do_enterprise if ChatwootApp.enterprise?
     apagar_casos_de_teste
   end
 
@@ -81,6 +81,17 @@ class Ramon::RastrosDoTitular
   def apagar_casos_de_teste
     ActiveRecord::Base.connection.exec_delete("DELETE FROM ramon_ia_casos WHERE conversation_id IN (#{conversa_ids.to_sql})")
   end
+
+  # A sessão da IA guarda a conversa do turno; a sugestão de FAQ nasce mascarada, mas o nome pode ter mudado depois.
+  def limpar_modelos_do_enterprise
+    mascarar_faqs
+    Captain::AgentSession.where(subject_type: 'Conversation', subject_id: conversa_ids).update_all(run_context: [])
+    observacoes = Captain::FaqObservation.where(conversation_id: conversa_ids)
+    observacoes.find_each { |o| mascarar(o, :generated_question, :generated_answer) }
+    Captain::FaqSuggestion.where(id: observacoes.select(:faq_suggestion_id)).find_each { |s| mascarar(s, :question, :answer) }
+  end
+
+  def mascarar(registro, *campos) = registro.update_columns(campos.index_with { |campo| @mask.call(registro[campo]) })
 
   def mascarar_faqs
     Captain::AssistantResponse.where(documentable_type: 'Conversation', documentable_id: conversa_ids).find_each do |faq|

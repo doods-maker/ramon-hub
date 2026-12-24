@@ -7,6 +7,7 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
     end
 
     let!(:whatsapp_channel) { create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
+    let(:sender_number) { '2423423243' }
     let(:params) do
       {
         phone_number: whatsapp_channel.phone_number,
@@ -14,9 +15,9 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
         entry: [{
           changes: [{
             value: {
-              contacts: [{ profile: { name: 'Sojan Jose' }, wa_id: '2423423243' }],
+              contacts: [{ profile: { name: 'Sojan Jose' }, wa_id: sender_number }],
               messages: [{
-                from: '2423423243',
+                from: sender_number,
                 image: {
                   id: 'b1c68f38-8734-4ad3-b4a1-ef0c10d683',
                   mime_type: 'image/jpeg',
@@ -52,7 +53,7 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
 
         described_class.new(inbox: whatsapp_channel.inbox, params: params).perform
         expect(whatsapp_channel.inbox.conversations.count).not_to eq(0)
-        expect(Contact.all.first.name).to eq('Sojan Jose')
+        expect_contact_name
         expect(whatsapp_channel.inbox.messages.first.content).to eq('Check out my product!')
         expect(whatsapp_channel.inbox.messages.first.attachments.present?).to be false
         expect(whatsapp_channel.authorization_error_count).to eq(1)
@@ -94,6 +95,101 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
       end
     end
 
+    context 'when a contact submits a WhatsApp Flow response' do
+      let(:response_json) do
+        {
+          flow_token: 'flow-correlation-token',
+          rating: 'excellent',
+          comments: 'Great support',
+          appointment: { day: 'Monday', windows: %w[morning afternoon] }
+        }.to_json
+      end
+
+      let(:flow_response_params) do
+        {
+          phone_number: whatsapp_channel.phone_number,
+          object: 'whatsapp_business_account',
+          entry: [{
+            changes: [{
+              value: {
+                contacts: [{ profile: { name: 'Flow Contact' }, wa_id: '2423423243' }],
+                messages: [{
+                  context: { from: whatsapp_channel.phone_number, id: 'wamid.original-flow-message' },
+                  from: '2423423243',
+                  id: 'wamid.flow-response-message',
+                  timestamp: '1664799904',
+                  type: 'interactive',
+                  interactive: {
+                    type: 'nfm_reply',
+                    nfm_reply: {
+                      name: 'flow',
+                      body: 'Sent',
+                      response_json: response_json
+                    }
+                  }
+                }]
+              }
+            }]
+          }]
+        }.with_indifferent_access
+      end
+
+      it 'stores the complete response as a visible incoming message' do
+        described_class.new(inbox: whatsapp_channel.inbox, params: flow_response_params).perform
+
+        message = whatsapp_channel.inbox.messages.last
+        flow_response = message.content_attributes['whatsapp_flow_response']
+
+        expect(message).to have_attributes(
+          content: 'Submitted a flow response',
+          content_type: 'text',
+          message_type: 'incoming',
+          source_id: 'wamid.flow-response-message'
+        )
+        expect(flow_response).to eq(
+          'name' => 'flow',
+          'body' => 'Sent',
+          'response_json' => {
+            'flow_token' => 'flow-correlation-token',
+            'rating' => 'excellent',
+            'comments' => 'Great support',
+            'appointment' => { 'day' => 'Monday', 'windows' => %w[morning afternoon] }
+          }
+        )
+        expect(message.webhook_data[:content_attributes]['whatsapp_flow_response']).to eq(flow_response)
+      end
+
+      context 'when response_json contains invalid JSON' do
+        let(:response_json) { '{invalid-json' }
+
+        it 'stores the raw response without dropping the message' do
+          described_class.new(inbox: whatsapp_channel.inbox, params: flow_response_params).perform
+
+          message = whatsapp_channel.inbox.messages.last
+
+          expect(message.content).to eq('Submitted a flow response')
+          expect(message.content_attributes.dig('whatsapp_flow_response', 'response_json')).to eq('{invalid-json')
+          expect(message.webhook_data[:content_attributes].dig('whatsapp_flow_response', 'response_json')).to eq('{invalid-json')
+        end
+      end
+
+      context 'when response_json is missing' do
+        let(:response_json) { nil }
+
+        it 'stores the flow metadata without dropping the message' do
+          described_class.new(inbox: whatsapp_channel.inbox, params: flow_response_params).perform
+
+          message = whatsapp_channel.inbox.messages.last
+
+          expect(message.content).to eq('Submitted a flow response')
+          expect(message.content_attributes['whatsapp_flow_response']).to eq(
+            'name' => 'flow',
+            'body' => 'Sent'
+          )
+        end
+      end
+    end
+
     context 'when invalid attachment message params' do
       let(:error_params) do
         {
@@ -102,9 +198,9 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
           entry: [{
             changes: [{
               value: {
-                contacts: [{ profile: { name: 'Sojan Jose' }, wa_id: '2423423243' }],
+                contacts: [{ profile: { name: 'Sojan Jose' }, wa_id: sender_number }],
                 messages: [{
-                  from: '2423423243',
+                  from: sender_number,
                   image: {
                     id: 'b1c68f38-8734-4ad3-b4a1-ef0c10d683',
                     mime_type: 'image/jpeg',
@@ -127,7 +223,7 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
       it 'with attachment errors' do
         described_class.new(inbox: whatsapp_channel.inbox, params: error_params).perform
         expect(whatsapp_channel.inbox.conversations.count).not_to eq(0)
-        expect(Contact.all.first.name).to eq('Sojan Jose')
+        expect_contact_name
         expect(whatsapp_channel.inbox.messages.count).to eq(0)
       end
     end
@@ -499,12 +595,58 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
       end
     end
 
+    context 'when processing without the sender lock (existing_conversation_only)' do
+      let(:text_params) do
+        lambda do |id|
+          {
+            phone_number: whatsapp_channel.phone_number,
+            object: 'whatsapp_business_account',
+            entry: [{ changes: [{ value: {
+              contacts: [{ profile: { name: 'Sojan Jose' }, wa_id: sender_number }],
+              messages: [{ from: sender_number, id: id, text: { body: id }, timestamp: '1664799904', type: 'text' }]
+            } }] }]
+          }.with_indifferent_access
+        end
+      end
+      let(:inbox) { whatsapp_channel.inbox }
+
+      it 'appends to the open conversation' do
+        described_class.new(inbox: inbox, params: text_params.call('wamid.first')).perform
+
+        expect do
+          described_class.new(inbox: inbox, params: text_params.call('wamid.second'), existing_conversation_only: true).perform
+        end.not_to change(inbox.conversations, :count)
+        expect(inbox.conversations.last.messages.pluck(:content)).to contain_exactly('wamid.first', 'wamid.second')
+      end
+
+      it 'refuses to create the first conversation and releases the message for a locked retry' do
+        expect do
+          described_class.new(inbox: inbox, params: text_params.call('wamid.first'), existing_conversation_only: true).perform
+        end.to raise_error(Whatsapp::IncomingMessageBaseService::ConversationRequiresLockError)
+        expect(inbox.conversations.count).to eq(0)
+        expect(inbox.messages.count).to eq(0)
+
+        described_class.new(inbox: inbox, params: text_params.call('wamid.first')).perform
+        expect(inbox.messages.pluck(:content)).to contain_exactly('wamid.first')
+      end
+
+      it 'refuses to open a new conversation after the previous one was resolved' do
+        described_class.new(inbox: inbox, params: text_params.call('wamid.first')).perform
+        inbox.conversations.last.resolved!
+
+        expect do
+          described_class.new(inbox: inbox, params: text_params.call('wamid.second'), existing_conversation_only: true).perform
+        end.to raise_error(Whatsapp::IncomingMessageBaseService::ConversationRequiresLockError)
+        expect(inbox.conversations.count).to eq(1)
+      end
+    end
+
     context 'when invalid params' do
       it 'will not throw error' do
         described_class.new(inbox: whatsapp_channel.inbox, params: { phone_number: whatsapp_channel.phone_number,
                                                                      object: 'whatsapp_business_account', entry: {} }).perform
         expect(whatsapp_channel.inbox.conversations.count).to eq(0)
-        expect(Contact.all.first).to be_nil
+        expect(Contact.find_by(phone_number: contact_phone_number)).to be_nil
         expect(whatsapp_channel.inbox.messages.count).to eq(0)
       end
     end
@@ -639,14 +781,162 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
       end
 
       context 'when the original message does not exist in Chatwoot' do
-        it 'does not set in_reply_to (discards the reply reference)' do
+        it 'keeps in_reply_to_external_id without setting in_reply_to' do
           described_class.new(inbox: whatsapp_channel.inbox, params: reply_params).perform
 
           reply_message = whatsapp_channel.inbox.messages.last
           expect(reply_message.content).to eq('This is a reply')
           expect(reply_message.content_attributes['in_reply_to']).to be_nil
-          expect(reply_message.content_attributes['in_reply_to_external_id']).to be_nil
+          expect(reply_message.content_attributes['in_reply_to_external_id']).to eq('wamid.ORIGINAL_MESSAGE_ID')
         end
+      end
+
+      context 'when the original message is in a resolved conversation and the reply opens a new one' do
+        it 'keeps in_reply_to_external_id without setting in_reply_to' do
+          whatsapp_channel.inbox.update!(lock_to_single_conversation: false)
+          contact = create(:contact, phone_number: '+16503071063', account: whatsapp_channel.account)
+          contact_inbox = create(:contact_inbox, contact: contact, inbox: whatsapp_channel.inbox, source_id: '16503071063')
+          resolved_conversation = create(:conversation, contact: contact, inbox: whatsapp_channel.inbox,
+                                                        contact_inbox: contact_inbox, status: :resolved)
+          create(:message, conversation: resolved_conversation, message_type: :outgoing,
+                           source_id: 'wamid.ORIGINAL_MESSAGE_ID', content: 'Original message')
+
+          described_class.new(inbox: whatsapp_channel.inbox, params: reply_params).perform
+
+          reply_message = whatsapp_channel.inbox.messages.find_by!(source_id: 'wamid.REPLY_MESSAGE_ID')
+          expect(reply_message.conversation_id).not_to eq(resolved_conversation.id)
+          expect(reply_message.content_attributes['in_reply_to']).to be_nil
+          expect(reply_message.content_attributes['in_reply_to_external_id']).to eq('wamid.ORIGINAL_MESSAGE_ID')
+        end
+      end
+    end
+
+    context 'when an echo (coexistence) message arrives for a Brazil number missing the 9th digit' do
+      let(:echo_phone_number) { '554188887777' }
+      let(:echo_params) do
+        {
+          object: 'whatsapp_business_account',
+          entry: [{
+            changes: [{
+              field: 'smb_message_echoes',
+              value: {
+                message_echoes: [{
+                  from: whatsapp_channel.phone_number.delete('+'),
+                  to: echo_phone_number,
+                  id: 'wamid.ECHO_MESSAGE_ID',
+                  timestamp: '1664799904',
+                  text: { body: 'Reply from the WhatsApp app' },
+                  type: 'text'
+                }]
+              }
+            }]
+          }]
+        }.with_indifferent_access
+      end
+
+      it 'reuses the existing contact stored with the normalized phone number instead of duplicating it' do
+        existing_contact = create(:contact, phone_number: '+5541988887777', account: whatsapp_channel.account)
+
+        expect do
+          described_class.new(inbox: whatsapp_channel.inbox, params: echo_params, outgoing_echo: true).perform
+        end.not_to change(Contact, :count)
+
+        conversation = whatsapp_channel.inbox.conversations.last
+        expect(conversation.contact).to eq(existing_contact)
+        expect(conversation.messages.last.content).to eq('Reply from the WhatsApp app')
+      end
+
+      it 'prefers an existing contact stored with the raw phone number' do
+        existing_contact = create(:contact, phone_number: '+554188887777', account: whatsapp_channel.account)
+
+        expect do
+          described_class.new(inbox: whatsapp_channel.inbox, params: echo_params, outgoing_echo: true).perform
+        end.not_to change(Contact, :count)
+
+        expect(whatsapp_channel.inbox.conversations.last.contact).to eq(existing_contact)
+      end
+
+      context 'when the number is a valid landline' do
+        let(:echo_phone_number) { '554132345678' }
+
+        it 'does not match a mobile contact created by adding a ninth digit' do
+          mobile_contact = create(:contact, phone_number: '+5541932345678', account: whatsapp_channel.account)
+
+          expect do
+            described_class.new(inbox: whatsapp_channel.inbox, params: echo_params, outgoing_echo: true).perform
+          end.to change(Contact, :count).by(1)
+
+          contact = whatsapp_channel.inbox.conversations.last.contact
+          expect(contact).not_to eq(mobile_contact)
+          expect(contact.phone_number).to eq('+554132345678')
+        end
+      end
+    end
+
+    context 'when an incoming Brazil message supplies a profile name after normalized contact matching' do
+      let(:incoming_params) do
+        {
+          object: 'whatsapp_business_account',
+          entry: [{
+            changes: [{
+              value: {
+                contacts: [{ profile: { name: 'Maria Silva' }, wa_id: '554188887777' }],
+                messages: [{
+                  from: '554188887777',
+                  id: 'wamid.BRAZIL_PROFILE_NAME',
+                  timestamp: '1664799904',
+                  text: { body: 'Hello' },
+                  type: 'text'
+                }]
+              }
+            }]
+          }]
+        }.with_indifferent_access
+      end
+
+      it 'replaces a normalized phone-number placeholder with the profile name' do
+        existing_contact = create(:contact, name: '+5541988887777', phone_number: '+5541988887777', account: whatsapp_channel.account)
+
+        expect do
+          described_class.new(inbox: whatsapp_channel.inbox, params: incoming_params).perform
+        end.not_to change(Contact, :count)
+
+        expect(existing_contact.reload.name).to eq('Maria Silva')
+        expect(whatsapp_channel.inbox.conversations.last.contact).to eq(existing_contact)
+      end
+    end
+
+    context 'when an incoming Argentina number is already in the canonical form' do
+      let(:argentina_params) do
+        {
+          object: 'whatsapp_business_account',
+          entry: [{
+            changes: [{
+              value: {
+                contacts: [{ profile: { name: 'Buenos Aires Office' }, wa_id: '541123456789' }],
+                messages: [{
+                  from: '541123456789',
+                  id: 'wamid.ARGENTINA_LANDLINE',
+                  timestamp: '1664799904',
+                  text: { body: 'Hello' },
+                  type: 'text'
+                }]
+              }
+            }]
+          }]
+        }.with_indifferent_access
+      end
+
+      it 'does not infer a mobile 9 candidate for a valid landline' do
+        mobile_contact = create(:contact, phone_number: '+5491123456789', account: whatsapp_channel.account)
+
+        expect do
+          described_class.new(inbox: whatsapp_channel.inbox, params: argentina_params).perform
+        end.to change(Contact, :count).by(1)
+
+        contact = whatsapp_channel.inbox.conversations.last.contact
+        expect(contact).not_to eq(mobile_contact)
+        expect(contact.phone_number).to eq('+541123456789')
       end
     end
 
@@ -806,7 +1096,7 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
   end
 
   def expect_contact_name
-    expect(Contact.all.first.name).to eq('Sojan Jose')
+    expect(contact_from_number&.name).to eq('Sojan Jose')
   end
 
   def expect_message_content
@@ -815,5 +1105,13 @@ describe Whatsapp::IncomingMessageWhatsappCloudService do
 
   def expect_message_has_attachment
     expect(whatsapp_channel.inbox.messages.first.attachments.present?).to be true
+  end
+
+  def contact_phone_number
+    "+#{sender_number}"
+  end
+
+  def contact_from_number
+    Contact.find_by(phone_number: contact_phone_number)
   end
 end

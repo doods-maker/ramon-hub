@@ -1,4 +1,6 @@
 class Whatsapp::WebhookSetupService
+  attr_reader :registration_error
+
   def initialize(channel, waba_id = nil, access_token = nil, is_coexistence: nil)
     @channel = channel
     @waba_id = waba_id || channel.provider_config['business_account_id']
@@ -39,6 +41,7 @@ class Whatsapp::WebhookSetupService
     raise ArgumentError, 'Channel is required' if @channel.blank?
     raise ArgumentError, 'WABA ID is required' if @waba_id.blank?
     raise ArgumentError, 'Access token is required' if @access_token.blank?
+    raise ArgumentError, 'Phone number ID is required' if @channel.provider_config['phone_number_id'].blank?
   end
 
   def register_phone_number
@@ -48,6 +51,7 @@ class Whatsapp::WebhookSetupService
     @api_client.register_phone_number(phone_number_id, pin)
     store_pin(pin)
   rescue StandardError => e
+    @registration_error = e
     Rails.logger.warn("[WHATSAPP] Phone registration failed but continuing: #{e.message}")
   end
 
@@ -69,8 +73,9 @@ class Whatsapp::WebhookSetupService
   def setup_webhook
     callback_url = build_callback_url
     verify_token = @channel.provider_config['webhook_verify_token']
+    phone_number_id = @channel.provider_config['phone_number_id']
 
-    @api_client.subscribe_waba_webhook(@waba_id, callback_url, verify_token, subscribed_fields: subscribed_fields)
+    @api_client.subscribe_phone_number_webhook(@waba_id, phone_number_id, callback_url, verify_token, subscribed_fields: subscribed_fields)
   rescue StandardError => e
     Rails.logger.error("[WHATSAPP] Webhook setup failed: #{e.message}")
     raise "Webhook setup failed: #{e.message}"
@@ -80,8 +85,22 @@ class Whatsapp::WebhookSetupService
   # FORK-PONTO (ramon): campos da coexistência completa (histórico, contatos, desconexão) — mesma lista do FacebookApiClient.
   def subscribed_fields
     fields = Whatsapp::FacebookApiClient::WEBHOOK_DEFAULT_FIELDS.dup
-    fields << 'calls' if @channel.provider_config['calling_enabled']
+    fields << 'calls' if calls_enabled_on_waba?
     fields
+  end
+
+  # `subscribed_fields` is a WABA-wide app subscription, so keep `calls` whenever this inbox or
+  # any sibling on the same WABA has voice on — otherwise a non-calling sibling's setup would
+  # rewrite the shared subscription and drop calls for a calling-enabled sibling.
+  def calls_enabled_on_waba?
+    return true if @channel.provider_config['calling_enabled']
+
+    Channel::Whatsapp
+      .where(provider: 'whatsapp_cloud')
+      .where.not(id: @channel.id)
+      .where("provider_config->>'business_account_id' = ?", @waba_id)
+      .where("provider_config->>'calling_enabled' = 'true'")
+      .exists?
   end
 
   def build_callback_url
@@ -94,10 +113,10 @@ class Whatsapp::WebhookSetupService
   def phone_number_verified?
     phone_number_id = @channel.provider_config['phone_number_id']
 
-    # Check with WhatsApp API if the phone number code verification is complete
-    # This checks code_verification_status == 'VERIFIED'
+    # A connected number is already registered even if its one-time code verification has expired.
+    # Otherwise, ownership verification makes it eligible for registration.
     verified = @api_client.phone_number_verified?(phone_number_id)
-    Rails.logger.info("[WHATSAPP] Phone number #{phone_number_id} code verification status: #{verified}")
+    Rails.logger.info("[WHATSAPP] Phone number #{phone_number_id} is ready for setup: #{verified}")
 
     verified
   rescue StandardError => e
@@ -106,10 +125,10 @@ class Whatsapp::WebhookSetupService
     false
   end
 
-  # platform_type/throughput.level == 'NOT_APPLICABLE' means the number is still pending provisioning
+  # platform_type/throughput_level == 'NOT_APPLICABLE' means the number is still pending provisioning
   def phone_number_needs_registration?
     health_data[:platform_type] == 'NOT_APPLICABLE' ||
-      health_data.dig(:throughput, :level) == 'NOT_APPLICABLE'
+      health_data[:throughput_level] == 'NOT_APPLICABLE'
   end
 
   def health_data

@@ -79,7 +79,8 @@ module Ramon::Fluxos::Passos::Ia
   def executar_skill(skill, config, ctx)
     pedido = "Use a skill \"#{skill.title}\". #{ctx.interpolar(config['instrucao'])}".strip
     mensagem = Ramon::Pseudonymizer.mask([pedido, dados_do_caso(ctx), transcricao(ctx)].compact_blank.join("\n\n"), names: nomes(ctx))
-    resposta = Captain::Assistant::AgentRunnerService.new(assistant: skill.assistant, source: 'fluxo')
+    opcoes = Captain::Assistant::AgentRunnerService::RunOptions.new(source: 'fluxo')
+    resposta = Captain::Assistant::AgentRunnerService.new(assistant: skill.assistant, run_options: opcoes)
                                                      .generate_response(message_history: [{ role: 'user', content: mensagem }])
     raise "skill falhou: #{resposta['reasoning']}" if resposta['reasoning'].to_s.start_with?('Error occurred')
 

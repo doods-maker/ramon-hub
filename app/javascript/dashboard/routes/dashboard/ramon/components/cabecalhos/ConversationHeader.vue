@@ -17,6 +17,8 @@ import SeloWhats from 'dashboard/routes/dashboard/ramon/components/SeloWhats.vue
 import LeadPanelToggle from 'dashboard/routes/dashboard/ramon/components/conversation/LeadPanelToggle.vue';
 import IaDaConversa from 'dashboard/routes/dashboard/ramon/components/conversation/IaDaConversa.vue';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
+import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
+import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
 import { useInbox } from 'dashboard/composables/useInbox';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
@@ -54,13 +56,11 @@ const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader, undefined, {
   box: 'border-box',
 });
-const { isAWebWidgetInbox, isAWhatsAppChannel } = useInbox();
+const { isAWhatsAppChannel } = useInbox();
 const { uiSettings } = useUISettings();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const accountId = computed(() => store.getters.getCurrentAccountId);
-
-const chatMetadata = computed(() => props.chat.meta);
 
 const backButtonUrl = computed(() => {
   const {
@@ -83,12 +83,7 @@ const backButtonUrl = computed(() => {
   });
 });
 
-const isHMACVerified = computed(() => {
-  if (!isAWebWidgetInbox.value) {
-    return true;
-  }
-  return chatMetadata.value.hmac_verified;
-});
+const { isUnverifiedSession } = useSessionVerification(() => props.chat);
 
 const currentContact = computed(() =>
   store.getters['contacts/getContact'](props.chat.meta.sender.id)
@@ -145,7 +140,9 @@ const degraus = computed(() =>
 );
 const SEPARADOR = '·';
 
-const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
+const hasSlaPolicyId = computed(
+  () => props.chat?.applied_sla?.id && !currentContact.value?.blocked
+);
 
 const copyConversationId = async () => {
   try {
@@ -188,13 +185,7 @@ const copyConversationId = async () => {
           >
             {{ nomeTopo }}
           </span>
-          <fluent-icon
-            v-if="!isHMACVerified"
-            v-tooltip="$t('CONVERSATION.UNVERIFIED_SESSION')"
-            size="14"
-            class="text-n-amber-10 my-0 mx-0 min-w-[14px] flex-shrink-0"
-            icon="warning"
-          />
+          <UnverifiedVisitorBadge v-if="isUnverifiedSession" />
         </div>
         <div
           class="max-w-full text-xs truncate"
@@ -243,13 +234,7 @@ const copyConversationId = async () => {
         >
           {{ nomeTopo }}
         </span>
-        <fluent-icon
-          v-if="!isHMACVerified"
-          v-tooltip="$t('CONVERSATION.UNVERIFIED_SESSION')"
-          size="14"
-          class="text-n-amber-10 my-0 mx-0 min-w-[14px] flex-shrink-0"
-          icon="warning"
-        />
+        <UnverifiedVisitorBadge v-if="isUnverifiedSession" />
       </div>
       <div
         v-if="degraus.subtitulo"

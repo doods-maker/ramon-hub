@@ -1,5 +1,8 @@
+import { withFullI18n } from 'test-i18n';
 import { mount } from '@vue/test-utils';
 import FichaSistema from '../FichaSistema.vue';
+
+withFullI18n();
 
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({

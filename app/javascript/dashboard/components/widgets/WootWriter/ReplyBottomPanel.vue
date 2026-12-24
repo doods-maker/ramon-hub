@@ -8,6 +8,7 @@ import inboxMixin from 'shared/mixins/inboxMixin';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { getAllowedFileTypesByChannel } from '@chatwoot/utils';
 import VideoCallButton from '../VideoCallButton.vue';
+import RequestContactInfoButton from '../RequestContactInfoButton.vue';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { mapGetters } from 'vuex';
 import { vOnClickOutside } from '@vueuse/components';
@@ -55,6 +56,7 @@ export default {
     NextButton,
     FileUpload,
     VideoCallButton,
+    RequestContactInfoButton,
     BotaoSugerirHorarios,
     BotaoSugerirResposta,
     BotaoAndamento,
@@ -160,14 +162,6 @@ export default {
       type: String,
       default: '',
     },
-    showQuotedReplyToggle: {
-      type: Boolean,
-      default: false,
-    },
-    quotedReplyEnabled: {
-      type: Boolean,
-      default: false,
-    },
     isEditorDisabled: {
       type: Boolean,
       default: false,
@@ -192,7 +186,7 @@ export default {
     'toggleInsertArticle',
     'selectWhatsappTemplate',
     'selectContentTemplate',
-    'toggleQuotedReply',
+    'requestContactInfoTemplate',
     'mencionar',
   ],
   setup(props) {
@@ -349,13 +343,6 @@ export default {
           acao: this.toggleMessageSignature,
         });
       }
-      if (this.showQuotedReplyToggle) {
-        itens.push({
-          id: 'citar',
-          texto: this.quotedReplyToggleTooltip,
-          acao: () => this.$emit('toggleQuotedReply'),
-        });
-      }
       // Na Nota o ⋯ some inteiro (6.1.7): artigo é resposta ao cliente.
       if (this.enableInsertArticleInReply && !this.isNote) {
         itens.push({
@@ -383,11 +370,6 @@ export default {
     },
     isFetchingAppIntegrations() {
       return this.uiFlags.isFetching;
-    },
-    quotedReplyToggleTooltip() {
-      return this.quotedReplyEnabled
-        ? this.$t('CONVERSATION.REPLYBOX.QUOTED_REPLY.DISABLE_TOOLTIP')
-        : this.$t('CONVERSATION.REPLYBOX.QUOTED_REPLY.ENABLE_TOOLTIP');
     },
   },
   watch: {
@@ -495,16 +477,6 @@ export default {
         @click="toggleAudioRecorderPlayPause"
       />
       <NextButton
-        v-if="equipe && showQuotedReplyToggle"
-        v-tooltip.top-end="quotedReplyToggleTooltip"
-        icon="i-ph-quotes"
-        :variant="quotedReplyEnabled ? 'solid' : 'faded'"
-        color="slate"
-        sm
-        :aria-pressed="quotedReplyEnabled"
-        @click="$emit('toggleQuotedReply')"
-      />
-      <NextButton
         v-if="enableWhatsAppTemplates && (equipe || modelosNaLinha)"
         v-tooltip.top-end="$t('CONVERSATION.FOOTER.WHATSAPP_TEMPLATES')"
         :icon="icones.modelos"
@@ -515,6 +487,10 @@ export default {
         :faded="equipe"
         sm
         @click="$emit('selectWhatsappTemplate')"
+      />
+      <RequestContactInfoButton
+        v-if="!equipe && !isOnPrivateNote"
+        @request-template="$emit('requestContactInfoTemplate')"
       />
       <NextButton
         v-if="enableContentTemplates && (equipe || modelosNaLinha)"

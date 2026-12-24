@@ -15,7 +15,7 @@ import ScenariosIndex from '../assistants/scenarios/Index.vue';
 import CustomToolsIndex from '../tools/Index.vue';
 import PlaygroundIndex from '../assistants/playground/Index.vue';
 import InboxesIndex from '../assistants/inboxes/Index.vue';
-import SettingsIndex from '../assistants/settings/Settings.vue';
+import SettingsIndex from '../assistants/settings/Index.vue';
 import GuardrailsIndex from '../assistants/guardrails/Index.vue';
 import GuidelinesIndex from '../assistants/guidelines/Index.vue';
 import Execucoes from './Execucoes.vue';

@@ -1,8 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 // Só o meta interessa: as telas (que puxam o router e fecham um ciclo) viram stub.
 vi.mock('../pages/CaptainPageRouteView.vue', () => ({ default: {} }));
 vi.mock('../pages/AssistantsIndexPage.vue', () => ({ default: {} }));
 vi.mock('../assistants/Index.vue', () => ({ default: {} }));
-vi.mock('../assistants/settings/Settings.vue', () => ({ default: {} }));
+vi.mock('../assistants/settings/Index.vue', () => ({ default: {} }));
 vi.mock('../assistants/inboxes/Index.vue', () => ({ default: {} }));
 vi.mock('../assistants/playground/Index.vue', () => ({ default: {} }));
 vi.mock('../assistants/guardrails/Index.vue', () => ({ default: {} }));
@@ -10,11 +11,12 @@ vi.mock('../assistants/guidelines/Index.vue', () => ({ default: {} }));
 vi.mock('../assistants/scenarios/Index.vue', () => ({ default: {} }));
 vi.mock('../documents/Index.vue', () => ({ default: {} }));
 vi.mock('../responses/Index.vue', () => ({ default: {} }));
-vi.mock('../responses/Pending.vue', () => ({ default: {} }));
 vi.mock('../tools/Index.vue', () => ({ default: {} }));
 
 import { routes } from '../captain.routes';
 import { secoesIntranet } from '../../ramon/helpers/navIntranet';
+
+withFullI18n();
 
 const filhas = routes[0].children;
 const permissoes = nome => filhas.find(r => r.name === nome)?.meta.permissions;
@@ -39,7 +41,7 @@ describe('captain.routes: telas de configuração só para admin', () => {
   it.each([
     'captain_visao_geral_index',
     'captain_assistants_responses_index',
-    'captain_assistants_responses_pending',
+    'captain_assistants_faq_suggestions',
     'captain_assistants_documents_index',
     'captain_assistants_playground_index',
     'captain_execucoes_index',

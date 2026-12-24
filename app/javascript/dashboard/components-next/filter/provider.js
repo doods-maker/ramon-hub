@@ -4,10 +4,12 @@ import { useOperators } from './operators';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import { useChannelIcon } from 'next/icon/provider';
 import { createContactSearcher } from 'dashboard/components-next/NewConversation/helpers/composeConversationHelper';
+import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 import {
   buildAttributesFilterTypes,
   CONVERSATION_ATTRIBUTES,
 } from './helper/filterHelper';
+import { groupFilterTypes } from './helper/filterAttributeIcons';
 import languages from 'dashboard/components/widgets/conversation/advancedFilterItems/languages.js';
 import { semFiltrosOcultos } from 'dashboard/routes/dashboard/ramon/helpers/filtrosConversa';
 
@@ -179,7 +181,17 @@ export function useConversationFilterContext() {
       attributeName: t('FILTER.ATTRIBUTES.TEAM_NAME'),
       label: t('FILTER.ATTRIBUTES.TEAM_NAME'),
       inputType: 'searchSelect',
-      options: teams.value,
+      options: teams.value.map(team => ({
+        id: team.id,
+        name: team.name,
+        icon: team.icon
+          ? h(EmojiIcon, {
+              value: team.icon,
+              color: team.icon_color,
+              class: 'size-4',
+            })
+          : undefined,
+      })),
       dataType: 'number',
       filterOperators: presenceOperators.value,
       attributeModel: 'standard',
@@ -289,5 +301,12 @@ export function useConversationFilterContext() {
   ]);
 
   // FORK(ramon): sem idioma do navegador, link de origem e campanha.
-  return { filterTypes: computed(() => semFiltrosOcultos(filterTypes.value)) };
+  const visiveis = computed(() => semFiltrosOcultos(filterTypes.value));
+
+  // The same attributes, grouped into sections with a leading icon, for the attribute picker.
+  const attributeFilterTypes = computed(() =>
+    groupFilterTypes(visiveis.value, t)
+  );
+
+  return { filterTypes: visiveis, attributeFilterTypes };
 }

@@ -35,8 +35,8 @@ class Captain::IaRodadaService
   def executar(caso)
     ferramentas = []
     coletor = ->(nome, retorno, *) { ferramentas << { nome: nome.to_s.split('-').last, resultado: retorno.to_s.truncate(500) } }
-    runner = Captain::Assistant::AgentRunnerService.new(assistant: @rodada.assistant, source: 'teste',
-                                                        callbacks: { on_tool_complete: coletor })
+    opcoes = Captain::Assistant::AgentRunnerService::RunOptions.new(source: 'teste', callbacks: { on_tool_complete: coletor })
+    runner = Captain::Assistant::AgentRunnerService.new(assistant: @rodada.assistant, run_options: opcoes)
     saida(runner.generate_response(message_history: caso.message_history), ferramentas)
   end
 

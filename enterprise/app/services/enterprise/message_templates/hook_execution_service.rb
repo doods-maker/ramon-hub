@@ -1,12 +1,18 @@
 module Enterprise::MessageTemplates::HookExecutionService
-  ATRASO_ANEXO = 5.seconds # tempo pro anexo terminar de subir antes da IA ler
-
   def trigger_templates
     super
-    return unless should_process_captain_response?
+    return unless captain_conversation_message?
+
+    # Eligibility is demand-level: every inbound customer message in a
+    # Captain-connected inbox counts, including conversations a human grabbed
+    # first or that arrive while the account is over its usage limit —
+    # otherwise the coverage denominator only ever contains conversations
+    # Captain was already about to answer.
+    track_captain_eligibility
+    return unless conversation.pending?
     return perform_handoff unless ia_disponivel?
 
-    schedule_captain_response
+    Captain::Conversation::ResponseSchedulerService.new(message: message).perform
   end
 
   def should_send_greeting?
@@ -29,53 +35,29 @@ module Enterprise::MessageTemplates::HookExecutionService
 
   private
 
-  # ramon (20/10, decisão Eduardo): a IA responde na hora — rascunho pra equipe nasce na hora; só o que sai sozinho
-  # pro cliente espera o atraso aleatório, no envio (Ramon::RespostaIaAtrasadaJob). Anexo: 5s pro arquivo subir.
-  # O id da mensagem vai junto: se o cliente mandar outra, só a resposta da mais nova é enviada.
-  def schedule_captain_response
-    job = Captain::Conversation::ResponseBuilderJob.set(wait: message.attachments.present? ? ATRASO_ANEXO : 0)
-    job.perform_later(conversation, assistente, message.id)
+  def track_captain_eligibility
+    Captain::ConversationOutcomeTracker.new(
+      conversation: conversation,
+      assistant: assistente
+    ).record_eligibility(at: message.created_at)
   end
 
-  # ramon: no lugar de `inbox.captain_active?`: a caixa do escritório não tem CaptainInbox (o assistente de andamento vem
-  # da conversa), então captain_active? seria falso e o hook passaria a conversa à equipe na hora. Vale: há assistente
-  # para esta conversa e respostas disponíveis na conta (mesma conta do captain_active?).
-  def ia_disponivel?
-    assistente.present? && conversation.account.usage_limits[:captain][:responses][:current_available].positive?
-  end
-
-  # ramon (Etapa Documentos): o da etapa do lead, senão o da caixa; caixa sem IA = nil.
-  def assistente = @assistente ||= Captain::AssistenteDaConversa.para(conversation)
-
-  # ponytail: o perfil é lido no agendamento; mudar perfil/Etapa/Pausa durante a espera não muda o atraso
-  def atraso_resposta_ia
-    # sorteio em segundos a cada resposta no piloto (faixa: Ramon::IaLimites, tela Como a IA atende)
-    return rand(Ramon::IaLimites.de(conversation.account)[:atraso]).seconds if Ramon::PerfilIa.de(conversation).logistica_sai_agora?
-
-    message.attachments.present? ? ATRASO_ANEXO : 0
-  end
-
-  def should_process_captain_response?
-    conversation.pending? && message.incoming? && assistente.present?
+  def captain_conversation_message?
+    message.captain_response_triggering? && captain_assistant_configured? && !inbox.external_bot_active?
   end
 
   def perform_handoff
-    return unless conversation.pending?
-
     Rails.logger.info("Captain limit exceeded, performing handoff mid-conversation for conversation: #{conversation.id}")
     agendar_aviso_de_handoff if Ramon::PerfilIa.de(conversation).logistica_sai_agora?(handoff: true)
     conversation.bot_handoff!
+    Captain::ConversationEvents.handed_off(
+      conversation: conversation,
+      assistant: assistente,
+      source: Captain::ConversationEvents::Sources::USAGE_LIMIT,
+      reason_category: :usage_limit,
+      at: Time.current
+    )
     send_out_of_office_message_after_handoff
-  end
-
-  # ramon: limite de respostas da IA estourado → mesmo texto do handoff normal (config do assistente,
-  # senão i18n na língua da conta) e mesmo atraso. Mesma regra do handoff no job (inclui fora do horário em rascunho).
-  # O id da mensagem vai junto: se uma pessoa responder durante a espera, o aviso não sai.
-  def agendar_aviso_de_handoff
-    content = assistente.config['handoff_message'].presence ||
-              I18n.with_locale(conversation.account.locale) { I18n.t('conversations.captain.handoff') }
-    params = { message_type: :outgoing, account_id: conversation.account_id, inbox_id: conversation.inbox_id, content: content }
-    Conversations::ActivityMessageJob.set(wait: atraso_resposta_ia).perform_later(conversation, params, message.id)
   end
 
   def send_out_of_office_message_after_handoff
@@ -87,6 +69,31 @@ module Enterprise::MessageTemplates::HookExecutionService
   end
 
   def captain_handling_conversation?
-    conversation.pending? && assistente.present?
+    conversation.pending? && captain_assistant_configured?
+  end
+
+  def captain_assistant_configured?
+    assistente.present?
+  end
+
+  # ramon (Etapa Documentos): o da etapa do lead, senão o da caixa; caixa sem IA = nil.
+  def assistente = @assistente ||= Captain::AssistenteDaConversa.para(conversation)
+
+  # ramon: no lugar de `inbox.captain_active?`, que seria falso na caixa do escritório (o assistente de andamento vem da
+  # conversa, não da caixa) e passaria a conversa à equipe na hora.
+  def ia_disponivel?
+    account = conversation.account
+    assistente.present? && account.feature_enabled?('captain_integration') &&
+      account.usage_limits[:captain][:responses][:current_available].positive?
+  end
+
+  # ramon: limite de respostas da IA estourado → o texto do handoff normal, com o mesmo atraso sorteado.
+  # O id da mensagem vai junto: se uma pessoa responder durante a espera, o aviso não sai.
+  def agendar_aviso_de_handoff
+    content = assistente.config['handoff_message'].presence ||
+              I18n.with_locale(conversation.account.locale) { I18n.t('conversations.captain.handoff') }
+    params = { message_type: :outgoing, account_id: conversation.account_id, inbox_id: conversation.inbox_id, content: content }
+    atraso = rand(Ramon::IaLimites.de(conversation.account)[:atraso]).seconds
+    Conversations::ActivityMessageJob.set(wait: atraso).perform_later(conversation, params, message.id)
   end
 end

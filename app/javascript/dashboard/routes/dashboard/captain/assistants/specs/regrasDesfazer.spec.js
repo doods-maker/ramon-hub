@@ -67,7 +67,7 @@ describe.each([
         plugins: [store],
         mocks: { $t: key => key },
         stubs: {
-          PageLayout: { template: '<div><slot name="body" /></div>' },
+          SettingsPageLayout: { template: '<div><slot /></div>' },
           SettingsHeader: true,
           SuggestedRules: true,
           AddNewRulesInput: true,

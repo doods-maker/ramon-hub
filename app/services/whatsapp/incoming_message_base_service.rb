@@ -4,8 +4,13 @@
 class Whatsapp::IncomingMessageBaseService
   include ::Whatsapp::IncomingMessageServiceHelpers
   include ::Whatsapp::IncomingMessageIdentifierHelper
+  include ::Whatsapp::IncomingContactMessageHandler
 
-  pattr_initialize [:inbox!, :params!, :outgoing_echo, { locked_sender_id: nil }]
+  class ConversationRequiresLockError < StandardError; end
+
+  # existing_conversation_only: set when the job runs without the per-contact mutex. A new conversation
+  # could then race the lock holder's not-yet-committed one, so creating it is left to a locked retry.
+  pattr_initialize [:inbox!, :params!, :outgoing_echo, { locked_sender_id: nil, existing_conversation_only: false }]
 
   def perform
     processed_params
@@ -58,12 +63,12 @@ class Whatsapp::IncomingMessageBaseService
   end
 
   def update_message_with_status(message, status)
-    message.status = status[:status]
-    if status[:status] == 'failed' && status[:errors].present?
-      error = status[:errors]&.first
-      message.external_error = "#{error[:code]}: #{error[:title]}"
-    end
-    message.save!
+    external_error = if status[:status] == 'failed' && status[:errors].present?
+                       error = status[:errors]&.first
+                       "#{error[:code]}: #{error[:title]}"
+                     end
+
+    Messages::StatusUpdateService.new(message, status[:status], external_error).perform
   end
 
   def create_messages
@@ -87,15 +92,6 @@ class Whatsapp::IncomingMessageBaseService
     @message.content = I18n.t('conversations.messages.whatsapp.unsupported_message')
     @message.content_attributes = @message.content_attributes.merge(is_unsupported: true)
     @message.save!
-  end
-
-  def create_contact_messages(message)
-    message['contacts'].each do |contact|
-      # Pass source_id from parent message since contact objects don't have :id
-      create_message(contact, source_id: message[:id], content_attributes_source: message)
-      attach_contact(contact)
-      @message.save!
-    end
   end
 
   def create_regular_message(message)
@@ -133,7 +129,14 @@ class Whatsapp::IncomingMessageBaseService
                     end
     return if @conversation
 
+    raise_conversation_requires_lock! if existing_conversation_only
+
     @conversation = ::Conversation.create!(conversation_params)
+  end
+
+  def raise_conversation_requires_lock!
+    Whatsapp::MessageDedupLock.new(messages_data.first[:id]).release!
+    raise ConversationRequiresLockError, "Conversation for #{messages_data.first[:id]} needs the sender lock"
   end
 
   def attach_files
@@ -189,27 +192,17 @@ class Whatsapp::IncomingMessageBaseService
     content_attrs[:in_reply_to_external_id] = @in_reply_to_external_id if @in_reply_to_external_id.present?
     referral_content_attrs = referral_attributes(message)
     content_attrs[:referral] = referral_content_attrs if referral_content_attrs.present?
-    content_attrs
-  end
 
-  def attach_contact(contact)
-    phones = contact[:phones]
-    phones = [{ phone: 'Phone number is not available' }] if phones.blank?
-
-    name_info = contact['name'] || {}
-    contact_meta = {
-      firstName: name_info['first_name'],
-      lastName: name_info['last_name']
-    }.compact
-
-    phones.each do |phone|
-      @message.attachments.new(
-        account_id: @message.account_id,
-        file_type: file_content_type(message_type),
-        fallback_title: phone[:phone].to_s,
-        meta: contact_meta
-      )
+    flow_response = message.dig(:interactive, :nfm_reply)
+    if flow_response.present?
+      content_attrs[:whatsapp_flow_response] = {
+        name: flow_response[:name],
+        body: flow_response[:body],
+        response_json: parse_flow_response_json(flow_response[:response_json])
+      }.compact
     end
+
+    content_attrs
   end
 
   def update_contact_with_profile_name(contact_params)
@@ -217,19 +210,20 @@ class Whatsapp::IncomingMessageBaseService
     return if profile_name.blank?
     return if @contact.name == profile_name
 
-    # Only update if current name exactly matches the phone number or formatted phone number
+    # Only update if current name exactly matches a phone number candidate
     return unless contact_name_matches_phone_number?
 
     @contact.update!(name: profile_name)
   end
 
   def contact_name_matches_phone_number?
-    message_phone_number = whatsapp_phone_number(messages_data.first[:from])
-    return false if message_phone_number.blank?
+    return false if (message_phone_number = whatsapp_phone_number(messages_data.first[:from])).blank?
 
-    phone_number = "+#{message_phone_number}"
-    formatted_phone_number = TelephoneNumber.parse(phone_number).international_number
-    @contact.name == phone_number || @contact.name == formatted_phone_number
+    phone_number_candidates(message_phone_number).any? do |number|
+      phone_number = "+#{number}"
+      formatted_phone_number = TelephoneNumber.parse(phone_number).international_number
+      @contact.name == phone_number || @contact.name == formatted_phone_number
+    end
   end
 end
 

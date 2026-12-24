@@ -10,7 +10,7 @@ module Ramon::LlmUso
   FUNCOES = {
     'summarize' => 'resumo', 'assistant' => 'atendimento', 'copilot' => 'copiloto_captain',
     'faq_generator' => 'documentos', 'faq_generation' => 'documentos', 'paginated_faq_generation' => 'documentos',
-    'conversation_faq' => 'faq_conversa', 'contact_notes' => 'memoria_contato'
+    'conversation_faq' => 'faq_conversa', 'conversation_faq_match' => 'faq_conversa', 'contact_notes' => 'memoria_contato'
   }.freeze
   CAMPOS = %i[account_id funcao origem assistant_id provider model input_tokens output_tokens duracao_ms
               status erro conversation_id lead_id].freeze
@@ -41,11 +41,11 @@ module Ramon::LlmUso
     Rails.logger.warn("[Ramon::LlmUso] uso não gravado: #{e.class}: #{e.message}")
   end
 
-  # Mensagem do LLM vista pelo on_end_message (Captain::ChatHelper): só as do assistente têm tokens.
+  # Mensagem do LLM vista pelo after_message (Captain::ChatHelper): só as do assistente têm tokens.
   def registrar_mensagem(message, dados)
     return unless message.respond_to?(:role) && message.role.to_s == 'assistant'
 
-    registrar(dados.merge(funcao: funcao_captain(dados[:funcao]), model: message.model_id), message)
+    registrar(dados.merge(funcao: funcao_captain(dados[:funcao]), model: message.model), message)
   rescue StandardError => e
     Rails.logger.warn("[Ramon::LlmUso] uso da mensagem não gravado: #{e.class}: #{e.message}")
   end
@@ -93,10 +93,11 @@ module Ramon::LlmUso
   def custo(model, entrada, saida)
     return if model.blank?
 
-    info = RubyLLM.models.find(model)
-    return if info.input_price_per_million.nil? || info.output_price_per_million.nil?
+    # ponytail: sem o desconto de cache nem a faixa de contexto longo; o Message#cost do RubyLLM tem os dois se fizer diferença.
+    preco = RubyLLM.models.find(model).pricing.text_tokens
+    return if preco.input.nil? || preco.output.nil?
 
-    ((entrada * info.input_price_per_million) + (saida * info.output_price_per_million)) / 1_000_000.0
+    ((entrada * preco.input) + (saida * preco.output)) / 1_000_000.0
   rescue RubyLLM::ModelNotFoundError
     nil
   end
@@ -110,9 +111,10 @@ module Ramon::LlmUso
     )
   end
 
-  # Tokens do que a chamada devolveu: RubyLLM::Message / LlmClient::Result, ou o hash
+  # Tokens do que a chamada devolveu: RubyLLM::Message (tokens), LlmClient::Result, ou o hash
   # { message:, usage: { 'prompt_tokens', 'completion_tokens' }, error: } das tarefas.
   def do_resultado(resultado)
+    return da_mensagem(resultado.tokens) if resultado.respond_to?(:tokens)
     return { input_tokens: resultado.input_tokens, output_tokens: resultado.output_tokens } if resultado.respond_to?(:input_tokens)
     return {} unless resultado.is_a?(Hash)
 
@@ -120,6 +122,8 @@ module Ramon::LlmUso
     { input_tokens: uso['prompt_tokens'], output_tokens: uso['completion_tokens'] }
       .merge(resultado[:error] ? { status: 'erro', erro: resultado[:error] } : {})
   end
+
+  def da_mensagem(tokens) = { input_tokens: tokens&.input, output_tokens: tokens&.output }
 
   def do_agente(result)
     return { status: 'erro', erro: 'runner falhou' } if result.nil?

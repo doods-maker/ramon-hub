@@ -6,7 +6,16 @@ class CaptainResponses extends ApiClient {
     super('captain/assistant_responses', { accountScoped: true });
   }
 
-  get({ page = 1, search, assistantId, documentId, status, tese, ordem } = {}) {
+  get({
+    page = 1,
+    search,
+    assistantId,
+    documentId,
+    status,
+    tese,
+    ordem,
+    signal,
+  } = {}) {
     return axios.get(this.url, {
       params: {
         page,
@@ -17,7 +26,15 @@ class CaptainResponses extends ApiClient {
         tese,
         ordem, // ramon (IA-23): usadas | nunca
       },
+      signal,
     });
+  }
+
+  getDrilldown({ responseId, page, signal }) {
+    const requestConfig = { params: { page } };
+    if (signal) requestConfig.signal = signal;
+
+    return axios.get(`${this.url}/${responseId}/drilldown`, requestConfig);
   }
 }
 

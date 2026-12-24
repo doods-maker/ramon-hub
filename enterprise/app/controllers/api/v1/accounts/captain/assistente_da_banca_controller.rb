@@ -5,9 +5,8 @@ class Api::V1::Accounts::Captain::AssistenteDaBancaController < Api::V1::Account
 
   before_action :set_assistant, only: [:playground, :buscar_faq, :texto_final]
 
+  # Responde na hora (o do Chatwoot responde depois, pelo tempo real): a tela Testar nossa espera a resposta aqui.
   def playground
-    return super unless captain_v2_enabled?
-
     # I-PG2: as ferramentas que rodaram nesta resposta vão junto, para o Testar mostrar debaixo dela.
     # Roteiro F2: com tese escolhida no Testar, o roteiro roda em teste e o estado novo volta junto
     # (as tools alteram o mesmo `teste` que está no state).
@@ -15,7 +14,7 @@ class Api::V1::Accounts::Captain::AssistenteDaBancaController < Api::V1::Account
     teste = Ramon::Roteiro::Teste.de_params(Current.account, params[:roteiro]&.to_unsafe_h)
     coletor = ->(nome, retorno, *) { ferramentas << ferramenta_usada(nome, retorno) }
     runner = playground_runner(coletor, teste)
-    resposta = runner.generate_response(message_history: playground_message_history).merge('ferramentas' => ferramentas)
+    resposta = runner.generate_response(message_history: historico_do_testar).merge('ferramentas' => ferramentas)
     return render(json: resposta) unless teste
 
     # Perfil da IA: a decisão do perfil do teste (início do turno) debaixo da resposta
@@ -47,8 +46,14 @@ class Api::V1::Accounts::Captain::AssistenteDaBancaController < Api::V1::Account
 
   private
 
+  def historico_do_testar
+    atual = { role: 'user', content: playground_params[:message_content] }
+    atual[:content].blank? || message_history.last == atual ? message_history : message_history + [atual]
+  end
+
   def playground_runner(coletor, teste)
-    opcoes = { assistant: @assistant, source: 'playground', callbacks: { on_tool_complete: coletor } }
+    run_options = Captain::Assistant::AgentRunnerService::RunOptions.new(source: 'playground', callbacks: { on_tool_complete: coletor })
+    opcoes = { assistant: @assistant, run_options: run_options }
     return Captain::Assistant::AgentRunnerService.new(**opcoes) if teste.nil?
 
     Captain::Assistant::PlaygroundRunnerService.new(roteiro_teste: teste, **opcoes)
@@ -58,7 +63,7 @@ class Api::V1::Accounts::Captain::AssistenteDaBancaController < Api::V1::Account
   def ferramenta_usada(nome, retorno)
     id = nome.to_s.split('-').last
     info = Captain::Assistant.built_in_agent_tools.find { |tool| tool[:id] == id } || {}
-    { id: id, title: info[:title] || id, nivel: info[:nivel],
+    { id: id, title: info[:title] || id, nivel: info[:nivel], resultado: retorno.to_s.truncate(500),
       status: retorno.to_s == Captain::Tools::BasePublicTool::ERRO_NA_TOOL ? 'erro' : 'ok' }
   end
 
@@ -71,7 +76,7 @@ class Api::V1::Accounts::Captain::AssistenteDaBancaController < Api::V1::Account
       # ponytail: público pela caixa — com caixa fala com o lead; sem caixa, só pela tela Testar (equipe).
       publico: caixas.any? ? 'lead' : 'equipe',
       skills_ativas: assistant.scenarios.enabled.count,
-      faqs_aprovadas: assistant.responses.approved.count, faqs_pendentes: assistant.responses.pending.count,
+      faqs_aprovadas: assistant.responses.approved.count, faqs_pendentes: assistant.faq_suggestions.open.count,
       caixas: caixas
     }
   end

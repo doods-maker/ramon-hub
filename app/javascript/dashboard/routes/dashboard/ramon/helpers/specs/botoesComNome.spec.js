@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from '@vue/compiler-sfc';
+
+withFullI18n();
 
 // 7.6 (IA-17, Padrões Astryx): botão só de ícone tem nome (aria-label) para o
 // leitor de tela. Varre as telas do fork pelo parser do Vue: um <Button icon>

@@ -49,7 +49,7 @@ describe('BotaoSugerirResposta (barra da caixa de resposta)', () => {
     await flushPromises();
     expect(RamonCopilotAPI.generate).toHaveBeenCalledWith(101, 'draft');
     expect(emitter.emit).toHaveBeenCalledWith(
-      BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+      BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
       'Oi João!'
     );
     expect(useAlert).toHaveBeenCalledWith('RAMON.COPILOT.DRAFT_READY');

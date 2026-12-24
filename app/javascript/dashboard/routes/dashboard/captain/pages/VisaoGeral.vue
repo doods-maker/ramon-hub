@@ -285,7 +285,7 @@ const ir = (name, params = {}, query = {}) =>
               icon="i-lucide-arrow-right"
               :label="t('CAPTAIN_RAMON.VISAO_GERAL.APROVACOES.ABRIR_FAQS')"
               @click="
-                ir('captain_assistants_responses_pending', {
+                ir('captain_assistants_faq_suggestions', {
                   assistantId: assistenteComPendentes.id,
                 })
               "

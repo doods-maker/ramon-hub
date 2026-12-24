@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
-import Settings from '../Settings.vue';
+import Settings from '../Index.vue';
 
 const { abrir } = vi.hoisted(() => ({ abrir: vi.fn() }));
 const ASSISTENTE = { id: 1, name: 'Atendimento', config: {} };
@@ -10,10 +10,11 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { accountId: 1, assistantId: '1' } }),
   useRouter: () => ({ push: vi.fn() }),
 }));
-// PageLayout puxa o router inteiro (BackButton → routes/index.js): troca pelo esqueleto dos slots.
-vi.mock('dashboard/components-next/captain/PageLayout.vue', () => ({
-  default: { template: '<div><slot name="body" /><slot /></div>' },
-}));
+// O esqueleto da página puxa o router inteiro: troca pelo slot.
+vi.mock(
+  'dashboard/components-next/captain/pageComponents/assistant/settings/SettingsPageLayout.vue',
+  () => ({ default: { template: '<div><slot /></div>' } })
+);
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ isCloudFeatureEnabled: () => true }),
@@ -23,6 +24,7 @@ vi.mock('dashboard/composables/store', () => ({
     getters: { 'captainAssistants/getRecord': () => ASSISTENTE },
     dispatch: vi.fn(),
   }),
+  useFunctionGetter: () => ref(ASSISTENTE),
   useMapGetter: nome =>
     ({
       'captainAssistants/getUIFlags': ref({}),
@@ -87,17 +89,12 @@ describe('Configurações — zona de risco (I-CF5)', () => {
     expect(abrir).toHaveBeenCalled();
   });
 
-  it('passa o público do assistente para os formulários', async () => {
+  it('passa o público do assistente para o formulário', async () => {
     const wrapper = montar();
     await flushPromises();
     expect(
       wrapper
         .findComponent({ name: 'AssistantBasicSettingsForm' })
-        .attributes('publico')
-    ).toBe('equipe');
-    expect(
-      wrapper
-        .findComponent({ name: 'AssistantSystemSettingsForm' })
         .attributes('publico')
     ).toBe('equipe');
   });

@@ -1,7 +1,10 @@
+import { withFullI18n } from 'test-i18n';
 import { mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import en from 'dashboard/i18n/locale/en/ramon.json';
 import PainelPasso from '../PainelPasso.vue';
+
+withFullI18n();
 
 const F = en.CAPTAIN_RAMON.FLUXOS;
 

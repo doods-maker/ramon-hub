@@ -124,7 +124,7 @@ const chargePending = async () => {
   // Princípio de aprovação: o texto cai como RASCUNHO no editor — quem envia é
   // o Eduardo. Na gaveta (sem ReplyBox montado) o clipboard continua o caminho.
   if (props.context === 'conversation') {
-    emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, draft);
+    emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, draft);
     useAlert(t('RAMON.DOCS.DRAFT_READY'));
   } else {
     try {

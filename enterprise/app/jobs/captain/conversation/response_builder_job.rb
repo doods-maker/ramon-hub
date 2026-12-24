@@ -1,30 +1,25 @@
 class Captain::Conversation::ResponseBuilderJob < ApplicationJob
-  include Captain::Conversation::V1ActionClassifier
+  include Captain::Conversation::V2LifecycleEvents
+  include Captain::Conversation::MessageBuilder
+  include Captain::Conversation::ResponseLifecycleLogging
 
   MAX_MESSAGE_LENGTH = 10_000
   retry_on ActiveStorage::FileNotFoundError, attempts: 3, wait: 2.seconds
   retry_on Faraday::BadRequestError, attempts: 3, wait: 2.seconds
 
-  def perform(conversation, assistant, message_id = nil)
+  def perform(conversation, assistant, responding_to_message_id = nil)
     @conversation = conversation
     @inbox = conversation.inbox
     @assistant = assistant
+    @responding_to_message_id = responding_to_message_id
 
-    return if !conversation_pending? || mensagem_superada?(message_id)
-
-    # ramon: Perfil da IA lido no início do turno (lead, Etapa e Pausa de agora valem até o envio)
-    @perfil = Ramon::PerfilIa.de(@conversation)
-    # Pausa ou lead em Perdido; ou o freio (atribuída a uma pessoa, teto de gasto, respostas demais na hora — Ramon::IaFreio):
-    # sem LLM, a conversa vai para a fila humana
-    return if @perfil.entregar_se_pausada! || Ramon::IaFreio.entregar!(@conversation, @perfil.lead)
+    return log_non_pending unless conversation_pending?
 
     Current.executed_by = @assistant
 
-    if captain_v2_enabled?
-      generate_response_with_v2
-    else
-      generate_and_process_response
-    end
+    return log_pre_generation_discard if newer_customer_message_arrived?
+
+    generate_response_with_v2
   rescue ActiveStorage::FileNotFoundError, Faraday::BadRequestError => e
     handle_error(e)
     raise e
@@ -38,109 +33,76 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
 
   delegate :account, :inbox, to: :@conversation
 
-  def generate_and_process_response
-    message_history = collect_previous_messages
-    @response = Captain::Llm::AssistantChatService.new(assistant: @assistant, conversation: @conversation).generate_response(
-      message_history: message_history
-    )
-    classify_v1_response_action(message_history) if conversation_pending?
+  def generate_response_with_v2
+    runner_service = v2_runner_service
+    message_history = Captain::Conversation::MessageHistoryBuilderService.new(conversation: @conversation).perform
+    @response = runner_service.generate_response(message_history: message_history)
+    @run_result = runner_service.last_run_result
+
+    @v2_handoff_tool_completed = runner_service.handoff_completed?
+    return process_response if v2_handoff_tool_completed?
+    return if runner_service.response_discarded? || newer_customer_message_arrived?
+
     process_response
   end
 
-  def generate_response_with_v2
-    # ponytail: retry_on (FileNotFound/BadRequest) repete o "IA leu"; raro, aceito. Idempotente por message_id se incomodar.
-    Ramon::RastroIa.leu(@conversation) # ramon (P17): rastro da IA na caixa do escritório
-    @response = Captain::Assistant::AgentRunnerService.new(assistant: @assistant, conversation: @conversation).generate_response(
-      message_history: collect_previous_messages
+  def v2_runner_service
+    run_options = Captain::Assistant::AgentRunnerService::RunOptions.new(
+      responding_to_message_id: @responding_to_message_id
     )
-    process_response
+    Captain::Assistant::AgentRunnerService.new(assistant: @assistant, conversation: @conversation, run_options: run_options)
   end
 
   def process_response
-    # Check V2 before V1: error_response can set both signals at once when HandoffTool
-    # fired before the runner errored. V2 must win — running V1 on top would duplicate
-    # OOO and re-dispatch the bot_handoff event.
+    # The V2 runner rescues its own generation errors and signals them via an error
+    # response instead of raising, so the failure event must be emitted here — the
+    # top-level handle_error path only sees exceptions raised outside the runner.
+    record_v2_response_failure(@response['error_reason']) if v2_generation_errored?
+
     if v2_handoff_tool_fired?
-      if conversation_pending?
-        # HandoffTool flipped the flag without committing — its perform returned a
-        # failure string (e.g. "Conversation not found") before bot_handoff! ran. Fall
-        # back to a full V1 handoff so the customer still ends up with a human.
-        process_v1_handoff
-      else
-        # HandoffTool already opened the conversation inside the agent loop. All that's
-        # left is the customer-facing follow-up message.
-        process_v2_handoff
-      end
-    elsif v1_handoff_requested?
-      # V1 only signals via the response string — no state has been touched yet. If
-      # the conversation isn't pending anymore, a human took over mid-run; bail out
-      # rather than posting a stale handoff message on top of their reply.
-      return unless conversation_pending?
-
-      process_v1_handoff
+      process_v2_handoff_response
+    elsif v2_generation_errored?
+      process_error_handoff
     elsif conversation_pending?
-      # Classifica ANTES da transação: roundtrip do LLM não pode segurar o lock.
-      memoizar_logistica(@response['response'])
-      ActiveRecord::Base.transaction do
-        create_messages
-        Rails.logger.info("[CAPTAIN][ResponseBuilderJob] Incrementing response usage for #{account.id}")
-        account.increment_response_usage
-      end
+      process_standard_response
     end
   end
 
-  # ramon: o classificador custa LLM — só roda depois do Marcador e quando a logística pode sair sozinha.
-  def memoizar_logistica(content)
-    return unless @perfil.estado == :rascunho && @perfil.logistica_sai?
+  def process_standard_response
+    message = nil
+    ActiveRecord::Base.transaction do
+      next if newer_customer_message_arrived?
 
-    @logistica_ok = Ramon::PilotoLogisticaService.logistica?(content, account: @conversation.account)
-  end
-
-  def collect_previous_messages
-    @conversation
-      .messages
-      .where(message_type: [:incoming, :outgoing])
-      .where(private: false).last(40) # ramon: só o fim da conversa (laudo/áudio pesam a cada turno); memória vem pela tool
-      .map do |message|
-      message_hash = {
-        content: Captain::OpenAiMessageBuilderService.new(message: message).generate_content,
-        role: message.message_type == 'incoming' ? 'user' : 'assistant'
-      }
-
-      # Include agent_name if present in additional_attributes
-      message_hash[:agent_name] = message.additional_attributes['agent_name'] if message.additional_attributes&.dig('agent_name').present?
-
-      message_hash
+      message = create_messages
+      Rails.logger.info("[CAPTAIN][ResponseBuilderJob] Incrementing response usage for #{account.id}")
+      account.increment_response_usage
     end
+    return unless message
+
+    capture_assistant_session(result_message: message, credits_consumed: 1.0)
+    record_v2_response_completed(message)
   end
 
-  # ramon: fase delicada da IA de andamento sem ela ter chamado a passagem — o texto dela + a passagem, numa mensagem só
-  def v1_handoff_requested?
-    legacy_v1_handoff_token? || classifier_v1_handoff_requested? ||
-      Ramon::MenuEscritorio.passagem_obrigatoria?(@assistant, @response['response'])
+  def process_v2_handoff_response
+    return unless v2_handoff_tool_completed? || conversation_pending?
+
+    v2_handoff_tool_completed? ? process_v2_handoff : process_failure_handoff
+    record_v2_failure_handoff(source: Captain::ConversationEvents::Sources::TOOL) unless v2_handoff_tool_completed?
+
+    capture_assistant_session(result_message: @handoff_message, credits_consumed: 0.0)
   end
 
-  def classifier_v1_handoff_requested?
-    @response['action'] == 'handoff'
-  end
+  def v2_handoff_tool_fired? = @response['handoff_tool_called']
+  def v2_handoff_tool_completed? = @v2_handoff_tool_completed == true
 
-  def legacy_v1_handoff_token?
-    @response['response'] == 'conversation_handoff'
-  end
-
-  def v2_handoff_tool_fired?
-    @response['handoff_tool_called']
-  end
-
-  def process_v1_handoff
+  def process_failure_handoff
     I18n.with_locale(@assistant.account.locale) do
       Rails.logger.info(
-        "[CAPTAIN][ResponseBuilderJob] V1 handoff requested for account=#{account.id} conversation=#{@conversation.display_id} " \
-        "source=#{@response&.dig('action_source') || 'legacy'} reason=#{@response&.dig('action_reason')}"
+        "[CAPTAIN][ResponseBuilderJob] Failure handoff for account=#{account.id} conversation=#{@conversation.display_id} " \
+        "reason=#{@response&.dig('action_reason')}"
       )
       create_handoff_message
       @conversation.bot_handoff!
-      report_v1_handoff_not_executed if conversation_pending?
       send_out_of_office_message_if_applicable
     end
   end
@@ -162,53 +124,18 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
   end
 
   def create_handoff_message(preserve_waiting_since: false)
-    # Handoff é logística por definição (constraint global): sai sempre que a
-    # logística sai (PerfilIa.decidir). Único call site (v1 e v2 passam por aqui),
-    # então o flag é setado uma vez só, imediatamente antes da chamada.
-    @enviando_handoff = true
-    padrao = @assistant.config['handoff_message'].presence || I18n.t('conversations.captain.handoff')
-    # ramon: IA de andamento — o texto do turno + a passagem numa mensagem só (Ramon::MenuEscritorio.texto_do_handoff)
-    create_outgoing_message(Ramon::MenuEscritorio.texto_do_handoff(@assistant, @response&.dig('response'), padrao),
-                            preserve_waiting_since: preserve_waiting_since)
-  end
-
-  def create_messages
-    raise ArgumentError, 'Message content cannot be blank' if @response['response'].blank?
-
-    create_outgoing_message(@response['response'], agent_name: @response['agent_name'])
-  end
-
-  def create_outgoing_message(message_content, agent_name: nil, preserve_waiting_since: false)
-    # `||=`: belt-and-suspenders pro caso de um caller futuro pular `perform`.
-    @perfil ||= Ramon::PerfilIa.de(@conversation)
-    # ramon: quem decide é o Perfil da IA (Ramon::PerfilIa.decidir), com a Etapa do início do turno.
-    decisao, motivo = @perfil.decidir_turno(@response, logistica: @logistica_ok, handoff: @enviando_handoff == true)
-    return create_draft_note(message_content, motivo) if decisao == :rascunho
-
-    additional_attrs = agent_name.present? ? { agent_name: agent_name } : {}
-
-    # ramon (20/10): o que sai sozinho espera o atraso aleatório no envio (Ramon::RespostaIaAtrasadaJob); rascunho nasce na hora
-    Ramon::RespostaIaAtrasadaJob.set(wait: rand(Ramon::IaLimites.de(account)[:atraso]).seconds).perform_later(
-      @conversation,
-      { message_type: :outgoing, account_id: account.id, inbox_id: inbox.id, sender: @assistant, content: message_content,
-        additional_attributes: additional_attrs,
-        # ramon (15/10): content_type + content_attributes; pergunta de escolha do roteiro vai com botões se a tese pedir
-        **Ramon::Roteiro::Opcoes.atributos(@conversation, message_content, @perfil.carimbo(@enviando_handoff), @response, handoff: @enviando_handoff),
-        preserve_waiting_since: preserve_waiting_since },
-      # ramon: imagem do passo a passo do turno vai anexada a esta resposta (uma mensagem só); nunca no aviso de handoff
-      @message_id, handoff: @enviando_handoff == true, passo_a_passo: (@response&.dig('passo_a_passo') unless @enviando_handoff)
+    @handoff_message = create_outgoing_message(
+      @assistant.config['handoff_message'].presence || I18n.t('conversations.captain.handoff'),
+      preserve_waiting_since: preserve_waiting_since
     )
   end
 
-  # ramon: agente de atendimento com humano no meio (Fatia 2 da area de IA).
-  # Quando o Perfil da IA segura a resposta, NADA chega ao cliente: ela vira nota
-  # privada no proprio painel da conversa, com o mesmo prefixo RASCUNHO do resto
-  # do hub, e quem revisa e envia e o atendente. O motivo vai junto (ramon_ia_rascunho).
-  def create_draft_note(message_content, motivo)
-    @conversation.messages.create!(message_type: :outgoing, private: true, account_id: account.id,
-                                   inbox_id: inbox.id, sender: @assistant, content: "#{Ramon::RascunhoCarimbo::PREFIXO}\n#{message_content}",
-                                   content_attributes: { 'ramon_ia_rascunho' => @perfil.rastro(@enviando_handoff).merge('motivo' => motivo) })
-    Ramon::AvisoDaIa.rascunho(@perfil.lead) # nota privada não notifica: sino + push ao responsável (1×/10 min)
+  # Capture runs outside the delivery transaction and never raises (the service
+  # swallows its own failures): a session-logging bug must never roll back the
+  # customer reply or trigger the top-level handle_error handoff on top of it.
+  def capture_assistant_session(result_message:, credits_consumed:)
+    Captain::Assistant::SessionCaptureService.new(assistant: @assistant, conversation: @conversation, run_result: @run_result,
+                                                  result_message: result_message, credits_consumed: credits_consumed).capture
   end
 
   def handle_error(error)
@@ -216,8 +143,17 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
     @response ||= {}
     @response['action_source'] ||= 'error'
     @response['action_reason'] ||= error_action_reason(error)
-    process_v1_handoff if conversation_pending?
+    record_v2_response_failure(error_action_reason(error))
+    process_error_handoff
     true
+  end
+
+  def process_error_handoff
+    return unless conversation_pending?
+    return if newer_customer_message_arrived?
+
+    process_failure_handoff
+    record_v2_failure_handoff(source: Captain::ConversationEvents::Sources::GENERATION_FAILURE)
   end
 
   def log_error(error)
@@ -228,29 +164,16 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob
     error.class.name.underscore.tr('/', '_')
   end
 
-  # ramon: numa linha só — a classe está no teto do Metrics/ClassLength.
-  def captain_v2_enabled? = account.feature_enabled?('captain_integration_v2')
+  def newer_customer_message_arrived?
+    return false if @responding_to_message_id.blank?
 
-  def report_v1_handoff_not_executed
-    error = StandardError.new("Captain V1 handoff requested but conversation #{@conversation.display_id} is still pending")
-    ChatwootExceptionTracker.new(error, account: account).capture_exception
-    Rails.logger.error(
-      "[CAPTAIN][ResponseBuilderJob] V1 handoff requested but not executed for account=#{account.id} " \
-      "conversation=#{@conversation.display_id}"
-    )
-  end
-
-  # ramon: cliente mandou outra mensagem durante o atraso aleatório → o job dela responde tudo. Retry/deploy no meio do
-  # turno: o assistente já respondeu (ou deixou rascunho) depois desta mensagem → não responde de novo.
-  def mensagem_superada?(message_id)
-    @message_id = message_id || @conversation.messages.incoming.maximum(:id) # o envio atrasado (RespostaIaAtrasadaJob) parte dela
-    novas = @conversation.messages.where('id > ?', message_id)
-    message_id.present? && (novas.incoming.exists? || novas.exists?(sender_type: 'Captain::Assistant'))
-  end
-
-  def conversation_pending?
-    status = Conversation.uncached { Conversation.where(id: @conversation.id).pick(:status) }
-    status == 'pending' || status == Conversation.statuses[:pending]
+    Conversation.uncached do
+      @conversation.messages
+                   .captain_response_triggering
+                   .exists?(['messages.id > ?', @responding_to_message_id])
+    end
   end
 end
-Captain::Conversation::ResponseBuilderJob.prepend(Ramon::IaDigitando) # FORK(ramon): IA digitando só para a equipe
+# FORK(ramon): IA digitando só para a equipe; perfil da IA, freio, rascunho e atraso
+Captain::Conversation::ResponseBuilderJob.prepend(Ramon::RespostaDaIa)
+Captain::Conversation::ResponseBuilderJob.prepend(Ramon::IaDigitando)

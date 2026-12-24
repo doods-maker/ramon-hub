@@ -1,5 +1,8 @@
+import { withFullI18n } from 'test-i18n';
 import settings, { CONFIG_NA_INTRANET } from '../settings.routes';
 import { NATIVAS_CONFIG } from '../../ramon/helpers/navIntranet';
+
+withFullI18n();
 
 // algum módulo puxa o router inteiro (routes/index.js), que importa settings.routes de volta
 vi.mock('../../../index.js', () => ({ default: {}, router: {} }));

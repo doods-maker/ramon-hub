@@ -15,6 +15,15 @@ describe Enterprise::Billing::TopupCheckoutService do
              { 'name' => 'Business', 'product_id' => ['prod_business'], 'price_ids' => ['price_business'] }
            ])
 
+    create(:installation_config, name: 'CAPTAIN_TOPUP_OPTIONS', value: {
+             'usd' => [
+               { 'credits' => 1000, 'amount' => 20.0 },
+               { 'credits' => 2500, 'amount' => 50.0 },
+               { 'credits' => 6000, 'amount' => 100.0 },
+               { 'credits' => 12_000, 'amount' => 200.0 }
+             ]
+           })
+
     account.update!(
       custom_attributes: { plan_name: 'Business', stripe_customer_id: stripe_customer_id },
       limits: { 'captain_responses' => 500 }
@@ -58,6 +67,26 @@ describe Enterprise::Billing::TopupCheckoutService do
         expect(error.class.name).to eq('Enterprise::Billing::TopupCheckoutService::Error')
         expect(error.message).to eq(I18n.t('errors.topup.plan_not_eligible'))
       end
+    end
+
+    it 'raises error while the first payment after a trial is past due' do
+      account.update!(custom_attributes: account.custom_attributes.merge('subscription_status' => 'past_due', 'trial_started_at' => 1.day.ago))
+
+      expect { service.create_checkout_session(credits: 1000) }.to raise_error do |error|
+        expect(error.class.name).to eq('Enterprise::Billing::TopupCheckoutService::Error')
+        expect(error.message).to eq(I18n.t('errors.topup.plan_not_eligible'))
+      end
+      expect(Stripe::Invoice).not_to have_received(:create)
+    end
+
+    it 'raises error while the subscription is trialing' do
+      account.update!(custom_attributes: account.custom_attributes.merge('subscription_status' => 'trialing'))
+
+      expect { service.create_checkout_session(credits: 1000) }.to raise_error do |error|
+        expect(error.class.name).to eq('Enterprise::Billing::TopupCheckoutService::Error')
+        expect(error.message).to eq(I18n.t('errors.topup.plan_not_eligible'))
+      end
+      expect(Stripe::Invoice).not_to have_received(:create)
     end
 
     it 'calls pay when invoice is open after finalization' do

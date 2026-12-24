@@ -14,6 +14,7 @@ import auditlogs from './auditlogs/audit.routes';
 import billing from './billing/billing.routes';
 import canned from './canned/canned.routes';
 import inbox from './inbox/inbox.routes';
+import templates from './templates/templates.routes';
 import integrations from './integrations/integrations.routes';
 import labels from './labels/labels.routes';
 import macros from './macros/macros.routes';
@@ -26,6 +27,8 @@ import profile from './profile/profile.routes';
 import security from './security/security.routes';
 import conversationWorkflow from './conversationWorkflow/conversationWorkflow.routes';
 import captain from './captain/captain.routes';
+import copilot from './copilot/copilot.routes';
+import data from './data/data.routes';
 
 // FORK(ramon): GL-17 — as telas que os cartões de Intranet → Configurações abrem ficam no mundo
 // Intranet (o item Configurações acende pelas abas de navIntranet.js, NATIVAS_CONFIG). Respostas
@@ -41,6 +44,9 @@ export const CONFIG_NA_INTRANET = [
   labels,
   teams,
   conversationWorkflow,
+  templates,
+  data,
+  copilot,
 ];
 const naIntranet = new Set(CONFIG_NA_INTRANET.flatMap(m => m.routes));
 const noMundo = rota =>
@@ -77,7 +83,9 @@ export default {
     ...billing.routes,
     ...canned.routes,
     ...inbox.routes,
+    ...templates.routes,
     ...integrations.routes,
+    ...data.routes,
     ...labels.routes,
     ...macros.routes,
     ...reports.routes,
@@ -88,5 +96,6 @@ export default {
     ...security.routes,
     ...conversationWorkflow.routes,
     ...captain.routes,
+    ...copilot.routes,
   ].map(noMundo),
 };

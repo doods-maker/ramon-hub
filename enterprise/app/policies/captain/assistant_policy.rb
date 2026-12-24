@@ -7,7 +7,7 @@ class Captain::AssistantPolicy < ApplicationPolicy
     true
   end
 
-  def stats?
+  def metrics?
     true
   end
 
@@ -19,8 +19,20 @@ class Captain::AssistantPolicy < ApplicationPolicy
     true
   end
 
-  def tools?
+  def faq_stats?
+    true
+  end
+
+  def summary?
+    true
+  end
+
+  def drilldown?
     @account_user.administrator?
+  end
+
+  def tools?
+    @account_user.administrator? || account.feature_enabled?('captain_integration')
   end
 
   def create?
@@ -29,6 +41,18 @@ class Captain::AssistantPolicy < ApplicationPolicy
 
   def update?
     @account_user.administrator?
+  end
+
+  def avatar?
+    update?
+  end
+
+  def approve?
+    update?
+  end
+
+  def dismiss?
+    update?
   end
 
   def destroy?

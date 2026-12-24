@@ -1,7 +1,10 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonIaUsoAPI from 'dashboard/api/ramonIaUso';
 import CaptainPreferencesAPI from 'dashboard/api/captain/preferences';
 import UsoCusto from '../UsoCusto.vue';
+
+withFullI18n();
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/ramonIaUso', () => ({

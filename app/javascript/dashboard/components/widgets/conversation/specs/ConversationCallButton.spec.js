@@ -7,7 +7,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: vi.fn() }),
-  useMapGetter: () => ref({}),
+  useMapGetter: nome => ref(nome === 'contacts/getContact' ? () => ({}) : {}),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ isCloudFeatureEnabled: () => true }),
@@ -42,7 +42,7 @@ describe('ConversationCallButton', () => {
     expect(item.find('.i-lucide-phone').exists()).toBe(true);
     await item.trigger('click');
     await flushPromises();
-    expect(ligar).toHaveBeenCalledWith(9);
+    expect(ligar).toHaveBeenCalledWith({ conversationId: 9 });
   });
 
   // o ⋯ fecha pelo @click de quem monta (cai no item junto com a ligação)
@@ -53,7 +53,7 @@ describe('ConversationCallButton', () => {
     await w.find('[data-testid="mais-ligar"]').trigger('click');
     await flushPromises();
     expect(fechar).toHaveBeenCalled();
-    expect(ligar).toHaveBeenCalledWith(9);
+    expect(ligar).toHaveBeenCalledWith({ conversationId: 9 });
   });
 
   it('sem comoItem: o botão de ícone de hoje', () => {

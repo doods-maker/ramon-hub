@@ -17,6 +17,11 @@ module Custom::Message
     super unless Current.importacao_silenciosa
   end
 
+  # Intervenção pontual da equipe (Ramon): a resposta da pessoa sai e a IA segue com a conversa.
+  def mark_pending_conversation_as_open_for_human_response
+    super unless content_attributes.to_h.with_indifferent_access[:ramon_manter_ia]
+  end
+
   # searchkick só é instalado no load da classe quando advanced_search_allowed?;
   # em specs a classe pode carregar sem ele (ordem de load) e should_index? ser stubado.
   def reindex_for_search

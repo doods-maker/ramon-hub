@@ -1,9 +1,12 @@
+import { withFullI18n } from 'test-i18n';
 import enRamon from 'dashboard/i18n/locale/en/ramon.json';
 import ptRamon from 'dashboard/i18n/locale/pt_BR/ramon.json';
 import mensagens from 'dashboard/i18n';
 import enNossos from 'dashboard/i18n/ramon/en.json';
 import enChatlist from 'dashboard/i18n/locale/en/chatlist.json';
 import enFiltros from 'dashboard/i18n/locale/en/advancedFilters.json';
+
+withFullI18n();
 
 // GL-05 / RS-34 / CV-18: chave sem pt_BR cai no en e a tela da equipe sai em
 // inglês (decisão de 07/12). Trava o ramon.json inteiro, os nossos textos por cima

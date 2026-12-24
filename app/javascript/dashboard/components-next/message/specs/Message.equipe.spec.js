@@ -27,6 +27,8 @@ vi.mock('dashboard/composables/store', () => ({
       getCurrentRole: papel,
       getCurrentUser: ref({ id: 1, name: 'Eduardo Schlata', avatar_url: '' }),
       getSelectedChatAttachments: ref([]),
+      getAutoTranslate: ref({}),
+      getMessageTranslationState: ref(() => ({})),
     })[key] ?? ref(null),
 }));
 vi.mock('dashboard/composables/useInbox', () => ({
@@ -47,7 +49,9 @@ vi.mock('dashboard/composables/useTranslations', () => ({
 }));
 vi.mock('dashboard/composables', () => ({ useTrack: vi.fn() }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }) }));
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: k => k, locale: ref('en') }),
+}));
 vi.mock('shared/composables/useBranding', () => ({
   useBranding: () => ({ replaceInstallationName: s => s }),
 }));

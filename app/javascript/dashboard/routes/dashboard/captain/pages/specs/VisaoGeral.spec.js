@@ -1,9 +1,12 @@
+import { withFullI18n } from 'test-i18n';
 import { ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonInteligenciaAPI from 'dashboard/api/ramonInteligencia';
 import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
 import VisaoGeral from '../VisaoGeral.vue';
+
+withFullI18n();
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('dashboard/composables/useAccount', () => ({

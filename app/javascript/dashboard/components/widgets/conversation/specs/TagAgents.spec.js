@@ -1,115 +1,135 @@
-import { ref } from 'vue';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { domPurifyConfig } from 'shared/helpers/HTMLSanitizer';
+import VueDOMPurifyHTML from 'vue-dompurify-html';
+import { createStore } from 'vuex';
 import TagAgents from '../TagAgents.vue';
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
-vi.mock('dashboard/composables/useKeyboardNavigableList', () => ({
-  useKeyboardNavigableList: vi.fn(),
-}));
-vi.mock('dashboard/composables/store', () => ({
-  useStoreGetters: () => ({
-    'agents/getVerifiedAgents': ref([{ id: 9, name: 'Agente', email: 'a@b' }]),
-  }),
-  useMapGetter: () => ref([{ id: 5, name: 'Time', description: 'd' }]),
-}));
-
-const ITENS = [
-  { id: 0, name: 'todos', type: 'todos' },
-  { id: 2, name: 'Ana', thumbnail: '', type: 'user' },
-  { id: 3, name: 'Bia', thumbnail: '', type: 'user' },
+const agents = [
+  { id: 1, name: 'Amara Okafor', email: 'amara@example.com' },
+  { id: 2, name: 'Lucas Meyer', email: 'lucas@example.com' },
+  { id: 3, name: 'Priya Nair', email: 'priya@example.com' },
+  { id: 4, name: 'Tomas Novak', email: 'tomas@example.com' },
+  { id: 5, name: 'Hana Sato', email: 'hana@example.com' },
+  { id: 6, name: 'Elena Marin', email: 'elena@example.com' },
+  { id: 7, name: 'Noah Fischer', email: 'noah@example.com' },
+  { id: 8, name: 'Maya Chen', email: 'maya@example.com' },
+];
+const teams = [
+  { id: 1, name: 'Billing', description: 'Invoices and refunds' },
+  { id: 2, name: 'Mobile', description: 'iOS and Android apps' },
+  { id: 3, name: 'Enterprise', description: 'Contracts and SSO' },
+  { id: 4, name: 'Self-hosted', description: 'Installs and upgrades' },
+  { id: 5, name: 'Support', description: 'First line' },
+  { id: 6, name: 'Design', description: 'Product design' },
+  { id: 7, name: 'Product', description: 'Roadmap questions' },
+  { id: 8, name: 'Refunds', description: 'Disputes and chargebacks' },
 ];
 
-const montar = props =>
-  mount(TagAgents, {
-    props,
-    global: { stubs: { Avatar: true, AvatarIniciais: true } },
+let mountedList = null;
+
+afterEach(() => {
+  mountedList.unmount();
+  localStorage.clear();
+});
+
+const mountList = (searchKey = '') => {
+  const store = createStore({
+    getters: {
+      'agents/getVerifiedAgents': () => agents,
+      'teams/getTeams': () => teams,
+      'accounts/isRTL': () => false,
+    },
   });
 
-const nomes = w => w.findAll('h5').map(item => item.text());
+  mountedList = mount(TagAgents, {
+    props: { searchKey },
+    global: {
+      plugins: [store, [VueDOMPurifyHTML, domPurifyConfig]],
+      stubs: { teleport: true },
+    },
+  });
+  return mountedList;
+};
+
+const optionTexts = wrapper =>
+  wrapper.findAll('[role="option"]').map(option => option.text());
+
+const pressKey = key => {
+  const event = new KeyboardEvent('keydown', {
+    key,
+    code: key,
+    bubbles: true,
+    cancelable: true,
+  });
+  document.dispatchEvent(event);
+  return event;
+};
 
 describe('TagAgents', () => {
-  it('com itens mostra só eles', () => {
-    expect(nomes(montar({ itens: ITENS }))).toEqual(['todos', 'Ana', 'Bia']);
+  it('follows the name typed after @ in the editor', async () => {
+    const wrapper = mountList('ama');
+    expect(optionTexts(wrapper)).toEqual([
+      expect.stringContaining('Amara Okafor'),
+    ]);
+
+    await wrapper.setProps({ searchKey: 'bill' });
+    expect(optionTexts(wrapper)).toEqual([expect.stringContaining('Billing')]);
   });
 
-  it('com itens filtra pela busca', () => {
-    expect(nomes(montar({ itens: ITENS, searchKey: 'an' }))).toEqual(['Ana']);
+  it('shows six agents and six teams until something is typed', async () => {
+    const wrapper = mountList();
+    expect(optionTexts(wrapper)).toHaveLength(12);
+
+    await wrapper.setProps({ searchKey: 'a' });
+    expect(optionTexts(wrapper)).toHaveLength(8);
   });
 
-  it('com itens emite o item escolhido, inclusive @todos com id 0', async () => {
-    const w = montar({ itens: ITENS });
-    await w.findAll('[role="option"]')[0].trigger('click');
-    expect(w.emitted('selectAgent')[0][0]).toMatchObject({
-      id: 0,
-      name: 'todos',
-      type: 'todos',
+  it('lists the people picked most often first', async () => {
+    mountList('may');
+    await flushPromises();
+    pressKey('Tab');
+    mountedList.unmount();
+
+    expect(optionTexts(mountList())[0]).toContain('Maya Chen');
+  });
+
+  it('has no search field of its own', () => {
+    expect(mountList().find('input').exists()).toBe(false);
+  });
+
+  it('reads out the highlighted person to screen readers', () => {
+    const announcement = mountList('ama').find('[aria-live="polite"]');
+
+    expect(announcement.text()).toContain('Amara Okafor');
+  });
+
+  it('shows no list when nobody matches', () => {
+    expect(mountList('zzz').find('[role="listbox"]').exists()).toBe(false);
+  });
+
+  it('tells the editor whether anybody matches', async () => {
+    const wrapper = mountList('ama');
+    expect(wrapper.emitted('update:hasMatches').at(-1)).toEqual([true]);
+
+    await wrapper.setProps({ searchKey: 'zzz' });
+    expect(wrapper.emitted('update:hasMatches').at(-1)).toEqual([false]);
+  });
+
+  it('picks the highlighted person on Tab', async () => {
+    const wrapper = mountList('ama');
+    await flushPromises();
+    pressKey('Tab');
+
+    expect(wrapper.emitted('selectAgent')[0][0]).toMatchObject({
+      id: 1,
+      type: 'user',
     });
   });
 
-  it('com itens, nomes na cor normal e altura para @todos + 5 pessoas', () => {
-    const w = montar({ itens: ITENS });
-    w.findAll('h5').forEach(nome => {
-      expect(nome.classes()).toContain('text-n-slate-12');
-    });
-    expect(w.find('ul').classes()).toContain('max-h-[18rem]');
-    expect(w.find('ul').classes()).not.toContain('max-h-[12.5rem]');
-  });
+  it('leaves Backspace to the editor', async () => {
+    mountList('ama');
+    await flushPromises();
 
-  it('sem itens mantém a altura e o cinza de quem não está selecionado', () => {
-    const w = montar({});
-    expect(w.find('ul').classes()).toContain('max-h-[12.5rem]');
-    expect(w.find('ul').classes()).not.toContain('max-h-[18rem]');
-    expect(w.findAll('h5')[1].classes()).toContain('text-n-slate-12');
-  });
-
-  it('sem itens mantém agentes e times', () => {
-    expect(nomes(montar({}))).toEqual(['Agente', 'Time']);
-  });
-
-  it('sem itens (nota): título "Mencionar", lista de 272 acima da moldura e rodapé', () => {
-    const w = montar({});
-    expect(w.text()).toContain('RAMON.CAIXA.MENCIONAR');
-    expect(w.text()).toContain('RAMON.CAIXA.MENCAO_RODAPE');
-    const pop = w.find('[data-testid="mencao-pop"]').classes();
-    expect(pop).toEqual(
-      expect.arrayContaining([
-        'w-[272px]',
-        'bottom-full',
-        'mb-[45px]',
-        '-start-px',
-      ])
-    );
-  });
-
-  it('sem itens: avatar de iniciais de 24', () => {
-    expect(
-      montar({})
-        .findAllComponents({ name: 'AvatarIniciais' })[0]
-        .props('tamanho')
-    ).toBe(24);
-  });
-
-  it('sem itens e busca sem resultado: nada aparece (nem título nem rodapé)', () => {
-    expect(
-      montar({ searchKey: 'zzz' }).find('[data-testid="mencao-pop"]').exists()
-    ).toBe(false);
-  });
-
-  it('sem itens: o título "Mencionar" entra no lugar do cabeçalho "Agentes"; "Times" fica', () => {
-    const w = montar({});
-    expect(w.text()).not.toContain('CONVERSATION.MENTION.AGENTS');
-    expect(w.text()).toContain('CONVERSATION.MENTION.TEAMS');
-  });
-
-  it('sem itens: o selecionado em bg-n-alpha-2', () => {
-    expect(montar({}).findAll('[role="option"]')[0].classes()).toContain(
-      'bg-n-alpha-2'
-    );
-  });
-
-  it('com itens (Equipe): sem título nem rodapé', () => {
-    const w = montar({ itens: ITENS });
-    expect(w.text()).not.toContain('RAMON.CAIXA.MENCIONAR');
-    expect(w.text()).not.toContain('RAMON.CAIXA.MENCAO_RODAPE');
+    expect(pressKey('Backspace').defaultPrevented).toBe(false);
   });
 });

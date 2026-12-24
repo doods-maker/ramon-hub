@@ -1,14 +1,25 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import { ref } from 'vue';
+import CaptainResponseAPI from 'dashboard/api/captain/response';
 import Index from '../Index.vue';
 
+withFullI18n();
+
+vi.mock('dashboard/api/captain/response', () => ({
+  default: { get: vi.fn() },
+}));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+
 const dispatch = vi.fn();
+const pedido = extra =>
+  expect.objectContaining({ page: 1, assistantId: 1, ...extra });
 const respostas = ref([]);
 const GETTERS = {
   'captainResponses/getUIFlags': ref({ fetchingList: false }),
   'captainResponses/getMeta': ref({ page: 1, totalCount: 0 }),
   'captainResponses/getRecords': respostas,
-  'captainResponses/getPendingCount': ref(2),
+  'captainFaqSuggestions/getOpenCount': ref(2),
   'theses/getTheses': ref([{ id: 4, name: 'Auxílio-acidente' }]),
 };
 vi.mock('dashboard/composables/store', () => ({
@@ -58,7 +69,10 @@ const montar = async query => {
 
 describe('FAQs aprovadas', () => {
   beforeEach(() => {
-    dispatch.mockClear();
+    CaptainResponseAPI.get.mockReset();
+    CaptainResponseAPI.get.mockResolvedValue({
+      data: { payload: [], meta: {} },
+    });
     respostas.value = [];
   });
 
@@ -75,33 +89,23 @@ describe('FAQs aprovadas', () => {
     expect(vazio.find('.i-lucide-search').exists()).toBe(true);
     expect(vazio.text()).toContain('No FAQ for this search');
 
-    dispatch.mockClear();
+    CaptainResponseAPI.get.mockClear();
     await w.find('[data-testid="faq-limpar-filtros"]').trigger('click');
-    expect(dispatch).toHaveBeenCalledWith('captainResponses/get', {
-      page: 1,
-      status: 'approved',
-      assistantId: 1,
-    });
+    expect(CaptainResponseAPI.get).toHaveBeenCalledWith(pedido());
     expect(w.find('[data-testid="faq-filtro-tese"]').element.value).toBe('');
   });
 
   // IA-23: ordenar pelas mais usadas ou ver só as que a IA nunca usou.
   it('ordenar vai na API; "nunca usadas" sem resultado é filtro (lupa), não base vazia', async () => {
     const w = await montar({ ordem: 'nunca' });
-    expect(dispatch).toHaveBeenCalledWith('captainResponses/get', {
-      page: 1,
-      status: 'approved',
-      assistantId: 1,
-      ordem: 'nunca',
-    });
+    expect(CaptainResponseAPI.get).toHaveBeenCalledWith(
+      pedido({ ordem: 'nunca' })
+    );
     expect(w.find('[data-testid="faq-busca-vazia"]').exists()).toBe(true);
 
     await w.find('[data-testid="faq-ordem"]').setValue('usadas');
-    expect(dispatch).toHaveBeenLastCalledWith('captainResponses/get', {
-      page: 1,
-      status: 'approved',
-      assistantId: 1,
-      ordem: 'usadas',
-    });
+    expect(CaptainResponseAPI.get).toHaveBeenLastCalledWith(
+      pedido({ ordem: 'usadas' })
+    );
   });
 });

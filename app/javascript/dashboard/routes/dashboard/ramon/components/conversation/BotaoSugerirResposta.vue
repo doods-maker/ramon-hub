@@ -27,7 +27,7 @@ const sugerir = async () => {
       currentChat.value.id,
       'draft'
     );
-    emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, data.content);
+    emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, data.content);
     useAlert(t('RAMON.COPILOT.DRAFT_READY'));
   } catch (error) {
     useAlert(error?.response?.data?.error || t('RAMON.COPILOT.ERROR'));

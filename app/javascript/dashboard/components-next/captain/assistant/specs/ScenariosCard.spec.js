@@ -60,7 +60,7 @@ describe('ScenariosCard — ferramentas da skill', () => {
   it('chave liga/desliga emite toggle com o novo estado', async () => {
     const wrapper = montar([], { enabled: true, podeLigar: true });
     await wrapper.find('[data-testid="skill-chave"]').trigger('click');
-    expect(wrapper.emitted('toggle')[0]).toEqual([false]);
+    expect(wrapper.emitted('toggle')[0]).toEqual([{ id: 1, enabled: false }]);
   });
 
   it('sem permissão não mostra a chave; editada mostra a marca', () => {

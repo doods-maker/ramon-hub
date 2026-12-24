@@ -14,8 +14,23 @@ class Ramon::RespostaIaAtrasadaJob < ApplicationJob
     depois = conversation.messages.where('id > ?', apos_id)
     return if depois.outgoing.exists?(sender_type: 'User', private: false)
     return if !handoff && (depois.incoming.exists? || !conversation.reload.pending?)
-    return Ramon::Documentos::PassoAPasso.criar_mensagem(conversation, message_params, passo_a_passo) if passo_a_passo
 
-    conversation.messages.create!(message_params)
+    mensagem = if passo_a_passo
+                 Ramon::Documentos::PassoAPasso.criar_mensagem(conversation, message_params, passo_a_passo)
+               else
+                 conversation.messages.create!(message_params)
+               end
+    registrar_resposta(conversation, message_params[:sender], mensagem) unless handoff
+  end
+
+  private
+
+  # Contadores do Chatwoot: a resposta conta quando sai de verdade. Falhar aqui não pode reenviar a mensagem (retry).
+  def registrar_resposta(conversation, assistente, mensagem)
+    return unless ChatwootApp.enterprise? && mensagem.is_a?(Message)
+
+    Captain::ConversationEvents.response_completed(conversation: conversation, assistant: assistente, message: mensagem, at: Time.current)
+  rescue StandardError => e
+    Rails.logger.warn("Ramon::RespostaIaAtrasadaJob: #{e.class}: #{e.message}")
   end
 end

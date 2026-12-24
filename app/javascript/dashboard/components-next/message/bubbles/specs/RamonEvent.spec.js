@@ -67,7 +67,7 @@ describe('RamonEvent', () => {
     expect(botoes[0].text()).toContain('Entendo a preocupação...');
   });
 
-  it('clicar em usar emite insertIntoNormalEditor com o texto e mostra alerta', async () => {
+  it('clicar em usar emite insertIntoRichEditor com o texto e mostra alerta', async () => {
     const wrapper = mountRamonEvent({
       ramonEvent: 'coach',
       objecao: 'preco',
@@ -77,7 +77,7 @@ describe('RamonEvent', () => {
     await wrapper.find('[data-testid="coach-usar"]').trigger('click');
 
     expect(emitter.emit).toHaveBeenCalledWith(
-      'insertIntoNormalEditor',
+      'insertIntoRichEditor',
       'Entendo a preocupação...'
     );
     expect(useAlert).toHaveBeenCalledWith('RAMON.COACH.USADO');

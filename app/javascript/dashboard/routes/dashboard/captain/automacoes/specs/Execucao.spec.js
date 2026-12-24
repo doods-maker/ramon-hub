@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import Execucao from '../Execucao.vue';
+
+withFullI18n();
 
 const push = vi.fn();
 vi.mock('vue-router', () => ({

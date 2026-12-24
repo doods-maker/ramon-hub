@@ -22,6 +22,7 @@ const reiniciar = () =>
     getUnAssignedChats: () => [],
     getParticipatingChats: () => [],
     getChatListLoadingStatus: false,
+    getConversationSortOptions: ['last_activity_at_desc'],
     getChatListLoadError: { falhou: true, ultimaCargaEm: HOJE - 4 * 60000 },
     getSelectedInbox: 1,
     'conversationStats/getStats': {},
@@ -57,7 +58,7 @@ vi.mock('dashboard/composables/store.js', () => ({
 }));
 vi.mock('vue-router', async original => ({
   ...(await original()),
-  useRoute: () => ({ name: 'inbox_dashboard', params: {} }),
+  useRoute: () => ({ name: 'inbox_dashboard', params: {}, query: {} }),
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('vue-i18n', async original => ({

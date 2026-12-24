@@ -1,3 +1,4 @@
+import { withFullI18n } from 'test-i18n';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -7,6 +8,8 @@ import { provideMessageContext } from '../provider';
 import { MESSAGE_TYPES, ORIENTATION } from '../constants';
 import { useEquipeStore } from 'dashboard/stores/equipe';
 import ramon from 'dashboard/i18n/locale/pt_BR/ramon.json';
+
+withFullI18n();
 
 const canalApi = ref(false);
 
@@ -74,11 +77,12 @@ const montar = (contexto = {}) => {
 const com = lista => {
   useEquipeStore().participantes[CONVERSA] = lista;
 };
-const titulo = w => w.find('[data-titulo]').attributes('data-titulo');
+// a hora também tem dica; a dos tiques é a última
+const dica = w => w.findAll('[data-titulo]').at(-1);
+const titulo = w => dica(w).attributes('data-titulo');
 const iconeDuplo = w => w.find('.i-lucide-check-check');
 const iconeSimples = w => w.find('.i-lucide-check');
-const classeTooltip = w =>
-  w.find('[data-titulo]').attributes('data-tooltip-classe');
+const classeTooltip = w => dica(w).attributes('data-tooltip-classe');
 
 describe('MessageMeta: vistos na Equipe', () => {
   beforeEach(() => {

@@ -143,6 +143,8 @@
       "NENHUMA_DO_TIPO": "No suggestion of this kind right now."
     },
     "TESTAR": {
+      "SEM_RESPOSTA": "The assistant did not answer. Try again.",
+      "DETALHES": "Details",
       "FERRAMENTAS": "Actions used:",
       "FERRAMENTA_ERRO": "{nome} (error)",
       "SUGESTOES": "Try one (your role's first):",

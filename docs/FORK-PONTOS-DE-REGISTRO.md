@@ -10,9 +10,9 @@
 
 ## Base do fork
 - Upstream: `chatwoot/chatwoot`
-- Versão fixada: **v4.15.1** (commit `97bb8ec`)
+- Versão fixada: **v4.21.0** (commit `355a270`); antes, v4.15.1 (`97bb8ec`)
 - Branch de trabalho: `ramon`
-- Imagem publicada: `ghcr.io/<owner>/ramon-hub:v4.15.1-ramon`
+- Imagem publicada: `ghcr.io/<owner>/ramon-hub:v4.21.0-ramon` (a `v4.15.1-ramon` fica parada, é a volta)
 
 ## Arquivos do core editados (manter mínimo)
 | Arquivo | Linhas/trecho | Motivo | Fase |
@@ -673,3 +673,25 @@ Do fork, sem tocar no core: o spec `ramon/helpers/specs/escalaDeTexto.spec.js` v
 | `ramon/components/cabecalhos/ConversationHeader.vue` | `inject(CONVERSA_NO_DOCK)` (Symbol, do `ConversationDock`: `{ compacto, abrirFicha }`): com `compacto`, `recolhimento` no degrau mais estreito, sem `BackButton`, sem `ConversationCallButton` e sem `LeadPanelToggle` na barra, SLA sem o texto (`show-extended-info` falso) | no dock (~440) o "Anterior" saía grande e o ⋯, o Resolver e o painel ficavam cortados para fora da janela | dock-cabecalho |
 | `ramon/components/cabecalhos/MoreActions.vue` | `inject(CONVERSA_NO_DOCK)`: item "Painel do lead/cliente" (`painelDaCaixa`, o mesmo do `LeadPanelToggle`) que chama `abrirFicha`; a ligação como item (`ConversationCallButton como-item`); menu com `max-h` e rolagem | idem: o que sai da barra no dock fica alcançável no ⋯ | dock-cabecalho |
 | `app/javascript/dashboard/components/widgets/conversation/ConversationCallButton.vue` | prop `comoItem`: o mesmo `startCall` num `ITEM_MENU` | a ligação no ⋯ do dock | dock-cabecalho |
+
+## Atualização 4.15.1 → 4.21.0 (24/12/2026)
+
+Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no fim, `Klass.prepend(Ramon::Modulo) # FORK(ramon)`.
+
+| Ponto | Módulo nosso | O que muda |
+|---|---|---|
+| `enterprise/.../assistant/agent_runner_service.rb` | `Ramon::TurnoDoAgente` | custo, Perfil da IA, roteiro e o que o turno devolve |
+| `enterprise/.../copilot/conversation_access.rb` | `Ramon::AcessoDoCopiloto` | caixa Equipe fora da IA e escopo do agente |
+| `enterprise/.../llm/conversation_faq_service.rb` | `Ramon::SugestaoDeFaq` | LGPD, teto de gasto e busca por texto |
+| `app/actions/contact_merge_action.rb` | `Ramon::ContactMergePessoa` | leads e CPF/nascimento/sexo |
+| `app/presenters/conversations/event_data_presenter.rb` | `Conversations::RamonEventData` | dados do lead e da Equipe |
+| `enterprise/.../documents/response_builder_job.rb` | `Ramon::FaqParaRevisar` | FAQ de valor, prazo, promessa ou dado pessoal vira sugestão; gera antes de apagar |
+| `enterprise/config/premium_features.yml` | - | sem `captain_integration`; senão a reconciliação desliga a nossa IA (tem teste) |
+| `app/models/notification.rb` | - | `voice_call_missed` = 20 (no oficial é 9, que aqui é o lead novo) |
+| `dashboard/i18n/index.js` | `i18n/ramon/index.js` | textos do escritório por cima; "Captain" vira "IA" e "Copilot" vira "Copiloto" na carga |
+| `modules/command-bar/CommandBar.vue` | `ramon/components/BarraDeComandos.vue` | Ctrl+K com os comandos do escritório |
+| `components-next/sidebar/Sidebar.vue` | `useMenuDoEscritorio.js` | menu do escritório; sem o item Copilot |
+| `vitest.setup.js` | - | Pinia ativa em todo teste (a Equipe usa store em telas do Chatwoot) |
+
+Specs do oficial que saíram, por testarem o que trocamos: `captain/llm/conversation_faq_service_spec.rb` (→ `ramon/sugestao_de_faq_spec.rb`).
+Nos demais, o spec do oficial fica como veio (exceção marcada com `FORK(ramon)`) e o nosso em arquivo separado (`*.banca.spec.js`, `*_banca_spec.rb`).

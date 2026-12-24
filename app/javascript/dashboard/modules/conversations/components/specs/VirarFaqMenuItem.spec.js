@@ -1,7 +1,10 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import { useAlert } from 'dashboard/composables';
 import FaqDeConversaAPI from 'dashboard/api/captain/faqDeConversa';
 import VirarFaqMenuItem from '../VirarFaqMenuItem.vue';
+
+withFullI18n();
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -39,7 +42,7 @@ describe('Virar FAQ (menu da mensagem)', () => {
       {
         type: 'link',
         to: {
-          name: 'captain_assistants_responses_pending',
+          name: 'captain_assistants_faq_suggestions',
           params: { assistantId: 3 },
         },
         message: 'See pending FAQs',

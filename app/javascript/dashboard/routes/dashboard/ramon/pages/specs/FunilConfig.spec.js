@@ -1,7 +1,10 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import RamonLeadImportsAPI from 'dashboard/api/ramonLeadImports';
 import FunilConfig from '../FunilConfig.vue';
+
+withFullI18n();
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/ramonLeadImports', () => ({

@@ -1,83 +1,90 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, shallowMount } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import Banner from 'dashboard/components/ui/Banner.vue';
 import ReplyBoxBanner from '../ReplyBoxBanner.vue';
+import ConversationApi from 'dashboard/api/inbox/conversation';
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
-vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/api/inbox/conversation', () => ({
+  default: { assignAgent: vi.fn() },
+}));
 
-const montar = (chat, inbox = {}) => {
-  const store = createStore({
-    state: () => ({ chat }),
-    getters: {
-      getSelectedChat: state => state.chat,
-      getCurrentUser: () => ({ id: 7 }),
-      'inboxes/getInbox': () => () => inbox,
-    },
-  });
-  return mount(ReplyBoxBanner, {
-    props: { message: 'oi' },
-    global: {
-      plugins: [store],
-      mocks: { $t: k => k },
-      stubs: {
-        Banner: {
-          props: ['bannerMessage'],
-          template: '<p>{{ bannerMessage }}</p>',
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: key => key }),
+}));
+
+vi.mock('dashboard/composables', () => ({
+  useAlert: vi.fn(),
+}));
+
+describe('ReplyBoxBanner', () => {
+  const currentUser = { id: 7 };
+
+  it.each([false, true])(
+    'only updates takeover after assignment succeeds (fails: %s)',
+    async requestFails => {
+      const setCurrentChatAssignee = vi.fn();
+      const changeStatus = vi.fn();
+      ConversationApi.assignAgent.mockReset();
+      if (requestFails) {
+        ConversationApi.assignAgent.mockRejectedValue(new Error('Failed'));
+      } else {
+        ConversationApi.assignAgent.mockResolvedValue({ data: currentUser });
+      }
+      const store = createStore({
+        state: {
+          chat: {
+            id: 1,
+            status: 'pending',
+            meta: {
+              assignee: { id: 3, name: 'Captain' },
+              assignee_type: 'Captain::Assistant',
+            },
+          },
         },
-      },
-    },
-  });
-};
+        getters: {
+          getSelectedChat: state => state.chat,
+          getCurrentUser: () => currentUser,
+        },
+        actions: {
+          setCurrentChatAssignee,
+        },
+        mutations: { CHANGE_CONVERSATION_STATUS: changeStatus },
+      });
+      const wrapper = shallowMount(ReplyBoxBanner, {
+        global: {
+          plugins: [store],
+          mocks: {
+            $t: key => key,
+          },
+        },
+      });
 
-describe('ReplyBoxBanner.vue (FORK ramon)', () => {
-  it('pendente com a IA do hub atendendo: sem o aviso de robô nem "Atribuir a mim"', () => {
-    const wrapper = montar({ id: 1, status: 'pending', meta: {} });
+      const banner = wrapper.findComponent(Banner);
+      expect(banner.exists()).toBe(true);
+      banner.vm.$emit('primaryAction');
+      await flushPromises();
 
-    expect(wrapper.text()).toBe('');
-  });
-
-  it('pendente atribuída ao SDR do lead (IA na frente dele): sem aviso', () => {
-    const wrapper = montar({
-      id: 1,
-      status: 'pending',
-      meta: { assignee: { id: 9, name: 'Sdr Fictício' } },
-      ramon_lead: { sdr_id: 9 },
-    });
-
-    expect(wrapper.text()).toBe('');
-  });
-
-  it('pendente com a IA pausada: o aviso de robô continua (a chave da IA não está lá)', () => {
-    const wrapper = montar({
-      id: 1,
-      status: 'pending',
-      meta: {},
-      custom_attributes: { ia_pausa: 'pausada' },
-    });
-
-    expect(wrapper.text()).toBe('CONVERSATION.BOT_HANDOFF_MESSAGE');
-  });
-
-  it('caixa do escritório, conversa na triagem: sem "Atribuir a mim"', () => {
-    const wrapper = montar(
-      { id: 1, inbox_id: 3, status: 'open', meta: {} },
-      { id: 3, portaria_enabled: true }
-    );
-
-    expect(wrapper.text()).toBe('');
-  });
-
-  it('aberta de outra pessoa (fora da triagem): "Atribuir a mim" continua', () => {
-    const wrapper = montar(
-      {
-        id: 1,
-        inbox_id: 3,
+      expect(ConversationApi.assignAgent).toHaveBeenCalledWith({
+        conversationId: 1,
+        agentId: currentUser.id,
+        assigneeType: 'User',
+      });
+      if (requestFails) {
+        expect(setCurrentChatAssignee).not.toHaveBeenCalled();
+        expect(changeStatus).not.toHaveBeenCalled();
+        expect(wrapper.findComponent(Banner).exists()).toBe(true);
+        return;
+      }
+      expect(changeStatus).toHaveBeenCalledWith(expect.anything(), {
+        conversationId: 1,
         status: 'open',
-        meta: { assignee: { id: 2, name: 'Colega' } },
-      },
-      { id: 3, portaria_enabled: true }
-    );
-
-    expect(wrapper.text()).toBe('CONVERSATION.NOT_ASSIGNED_TO_YOU');
-  });
+        snoozedUntil: null,
+      });
+      expect(setCurrentChatAssignee).toHaveBeenCalledWith(expect.anything(), {
+        conversationId: 1,
+        assignee: currentUser,
+        assigneeType: 'User',
+      });
+    }
+  );
 });

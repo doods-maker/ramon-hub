@@ -1,9 +1,12 @@
+import { withFullI18n } from 'test-i18n';
 import { mount } from '@vue/test-utils';
 import LinhaConversa from '../LinhaConversa.vue';
 import SeloPrazo from '../SeloPrazo.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
-// I18nT real (i18n en do vitest.setup) para o "Você: {texto}"; o t() devolve a chave.
+withFullI18n();
+
+// I18nT real (textos em inglês) para o "Você: {texto}"; o t() devolve a chave.
 vi.mock('vue-i18n', async original => ({
   ...(await original()),
   useI18n: () => ({ t: k => k }),

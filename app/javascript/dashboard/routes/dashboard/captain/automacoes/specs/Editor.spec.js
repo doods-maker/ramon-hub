@@ -1,9 +1,12 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import { useRoute } from 'vue-router';
 import Editor from '../Editor.vue';
 import PainelPasso from '../PainelPasso.vue';
 import { oferecerDesfazer } from 'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue';
+
+withFullI18n();
 
 vi.mock(
   'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue',

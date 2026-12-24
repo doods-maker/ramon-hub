@@ -1,20 +1,28 @@
 require 'agents'
 
 class Captain::Tools::BasePublicTool < Agents::Tool
+  NEWER_MESSAGE_ARRIVED = 'Tool skipped because a newer customer message arrived'.freeze
+
+  # A tool class built at runtime needs a constant, or Class#name is nil and the LLM request gets an empty function name.
+  # Registering a name again replaces the class an earlier build left there.
+  def self.register_generated(namespace, class_name, tool_class)
+    namespace.send(:remove_const, class_name) if namespace.const_defined?(class_name, false)
+    namespace.const_set(class_name, tool_class)
+  end
+
   def initialize(assistant)
     @assistant = assistant
     super()
   end
 
-  def active?
-    # Public tools are always active
-    true
+  # A tool that changes nothing can still run after a newer customer message, and can run for a reply suggestion
+  def read_only?
+    false
   end
 
-  def permissions
-    # Override in subclasses to specify required permissions
-    # Returns empty array for public tools (no permissions required)
-    []
+  # The tool to use when an admin or an agent is the user. A tool that fills verified values builds its Copilot version.
+  def for_copilot
+    self
   end
 
   # ramon: log auditavel da tela Execucoes (Fatia 3 da area de IA). O
@@ -62,11 +70,7 @@ class Captain::Tools::BasePublicTool < Agents::Tool
 
   def execute(tool_context, **params)
     inicio = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    resultado = if self.class.so_equipe? && atendimento?(tool_context&.state) then SO_EQUIPE
-                elsif escreve_em_teste?(tool_context) then self.class.simulacao(id_catalogo, params)
-                else
-                  super
-                end
+    resultado = no_lugar_de_executar(tool_context, params) || super
     registrar_execucao(tool_context, params, resultado, 'ok', inicio)
     resultado
   rescue StandardError => e
@@ -78,9 +82,20 @@ class Captain::Tools::BasePublicTool < Agents::Tool
 
   private
 
+  # O que volta sem rodar a ferramenta: só da equipe, simulação no teste ou mensagem mais nova do cliente. nil = roda.
+  def no_lugar_de_executar(tool_context, params)
+    return SO_EQUIPE if self.class.so_equipe? && atendimento?(tool_context&.state)
+    return self.class.simulacao(id_catalogo, params) if escreve_em_teste?(tool_context)
+
+    failure_result(NEWER_MESSAGE_ARRIVED, tool_context.state) if superada?(tool_context)
+  end
+
   # Atendimento ao cliente = a IA respondendo na conversa (ResponseBuilderJob: conversa no state e sem source).
   # Copiloto, agente, Testar e fluxos trazem source (ou nao tem conversa).
   def atendimento?(state) = state&.dig(:conversation, :id).present? && state[:source].blank?
+
+  # A trava do oficial (4.21.0): chegou mensagem mais nova do cliente, a ferramenta que muda algo não roda.
+  def superada?(tool_context) = !read_only? && newer_customer_message_arrived?(tool_context&.state)
 
   # RubyLLM::Tool#name devolve "captain-tools-checar_prescricao"; o catalogo
   # (config/agents/tools.yml) e as telas usam o id.
@@ -90,9 +105,11 @@ class Captain::Tools::BasePublicTool < Agents::Tool
 
   # Ferramenta fora do catalogo conta como escrita: no teste, na duvida, nao executa.
   def escreve_em_teste?(tool_context)
-    return false unless self.class.teste?(tool_context)
+    self.class.teste?(tool_context) && !consulta_no_catalogo?
+  end
 
-    ::Captain::Assistant.built_in_agent_tools.find { |tool| tool[:id] == id_catalogo }&.dig(:nivel) != 'consulta'
+  def consulta_no_catalogo?
+    ::Captain::Assistant.built_in_agent_tools.find { |tool| tool[:id] == id_catalogo }&.dig(:nivel) == 'consulta'
   end
 
   def registrar_execucao(tool_context, params, resultado, status, inicio)
@@ -118,6 +135,10 @@ class Captain::Tools::BasePublicTool < Agents::Tool
     model_class.where(account_id: @assistant.account_id)
   end
 
+  def failure_result(message, state)
+    state&.dig(:source) == 'playground' ? "ERROR: #{message}" : message
+  end
+
   def find_conversation(state)
     conversation_id = state&.dig(:conversation, :id)
     return nil unless conversation_id
@@ -130,6 +151,20 @@ class Captain::Tools::BasePublicTool < Agents::Tool
     return nil unless contact_id
 
     account_scoped(::Contact).find_by(id: contact_id)
+  end
+
+  def newer_customer_message_arrived?(state)
+    responding_to_message_id = state&.dig(:responding_to_message_id)
+    return false if responding_to_message_id.blank?
+
+    conversation_id = state&.dig(:conversation, :id)
+
+    ::Message.uncached do
+      account_scoped(::Message)
+        .where(conversation_id: conversation_id)
+        .captain_response_triggering
+        .exists?(['messages.id > ?', responding_to_message_id])
+    end
   end
 
   def log_tool_usage(action, details = {})

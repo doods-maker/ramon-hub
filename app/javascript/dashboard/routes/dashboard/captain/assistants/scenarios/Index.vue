@@ -2,7 +2,7 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { picoSearch } from '@scmmishra/pico-search';
+import { picoSearch } from '@chatwoot/pico-search';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin';
@@ -75,6 +75,17 @@ const filteredScenarios = computed(() => {
 // Bulk selection & hover state
 const bulkSelectedIds = ref(new Set());
 const hoveredCard = ref(null);
+const pendingToggleIds = ref(new Set());
+
+const setTogglePending = (id, isPending) => {
+  const pendingIds = new Set(pendingToggleIds.value);
+  if (isPending) {
+    pendingIds.add(id);
+  } else {
+    pendingIds.delete(id);
+  }
+  pendingToggleIds.value = pendingIds;
+};
 
 // seleção em lote só vale para a aba que se vê
 watch(aba, () => {
@@ -129,6 +140,8 @@ const updateScenario = async scenario => {
 };
 
 const alternarSkill = async (scenario, ligar) => {
+  if (pendingToggleIds.value.has(scenario.id)) return;
+  setTogglePending(scenario.id, true);
   try {
     await store.dispatch('captainScenarios/update', {
       id: scenario.id,
@@ -143,6 +156,8 @@ const alternarSkill = async (scenario, ligar) => {
     useAlert(
       error?.message || t('CAPTAIN.ASSISTANTS.SCENARIOS.API.UPDATE.ERROR')
     );
+  } finally {
+    setTogglePending(scenario.id, false);
   }
 };
 
@@ -229,9 +244,18 @@ onMounted(() => {
   store.dispatch('captainScenarios/get', {
     assistantId: assistantId.value,
   });
-  store.dispatch('captainTools/getTools');
   store.dispatch('teams/get');
 });
+
+watch(
+  assistantId,
+  id => {
+    store.dispatch('captainTools/getTools', {
+      assistantId: id,
+    });
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -322,6 +346,7 @@ onMounted(() => {
             :exemplo="scenario.exemplo || ''"
             :papeis="scenario.papeis || []"
             :uso-mes="scenario.uso_30d ?? null"
+            :is-updating="pendingToggleIds.has(scenario.id)"
             :is-selected="bulkSelectedIds.has(scenario.id)"
             :selectable="
               hoveredCard === scenario.id || bulkSelectedIds.size > 0
@@ -329,7 +354,7 @@ onMounted(() => {
             @select="handleRuleSelect"
             @delete="aApagar = [scenario.id]"
             @update="updateScenario"
-            @toggle="ligar => alternarSkill(scenario, ligar)"
+            @toggle="({ enabled }) => alternarSkill(scenario, enabled)"
             @testar="testarSkill(scenario)"
             @hover="isHovered => handleRuleHover(isHovered, scenario.id)"
           />

@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import { ref } from 'vue';
 import AssistantsIndexPage from '../AssistantsIndexPage.vue';
+
+withFullI18n();
 
 const papel = vi.hoisted(() => ({ admin: null }));
 const replace = vi.fn();

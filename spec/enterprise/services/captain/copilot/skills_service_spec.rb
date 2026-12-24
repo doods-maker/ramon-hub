@@ -8,17 +8,28 @@ RSpec.describe Captain::Copilot::SkillsService do
   let(:runner) { instance_double(Captain::Assistant::AgentRunnerService) }
 
   before do
-    create(:captain_copilot_message, copilot_thread: thread, message_type: :user, message: { content: 'Situação do processo?' })
+    perguntar('Situação do processo?')
     allow(Captain::Assistant::AgentRunnerService).to receive(:new)
-      .with(assistant: copiloto, source: 'copiloto_painel').and_return(runner)
+      .with(assistant: copiloto, run_options: have_attributes(source: 'copiloto_painel')).and_return(runner)
   end
 
-  def responder = described_class.new(copiloto, conversation_id: nil, copilot_thread_id: thread.id).responder
+  def perguntar(texto)
+    create(:captain_copilot_message, copilot_thread: thread, message_type: :user, message: { content: texto })
+  end
+
+  # A vez do painel já com a trava deste job, como o Captain::Copilot::TurnJob entrega.
+  def vez
+    CopilotRun::Turn.create!(copilot_message: thread.copilot_messages.user.last, copilot_thread: thread, account: account, user: user,
+                             status: :running, lease_token: 'trava', lease_until: 2.minutes.from_now)
+  end
+
+  def responder = described_class.new(vez, 'trava').responder
 
   it 'roda o agente com o contexto na pergunta e grava a resposta no painel', :aggregate_failures do
     allow(runner).to receive(:generate_response).and_return({ 'response' => 'Processo em perícia.' })
 
-    expect(responder).to have_attributes(message_type: 'assistant', message: { 'content' => 'Processo em perícia.' })
+    expect(responder).to have_attributes(message_type: 'assistant', message: include('content' => 'Processo em perícia.'))
+    expect(CopilotRun::Turn.last).to be_completed
     expect(runner).to have_received(:generate_response) do |message_history:|
       expect(message_history.last[:content]).to start_with('Contexto: hoje é')
     end
@@ -32,9 +43,9 @@ RSpec.describe Captain::Copilot::SkillsService do
 
   it 'guarda a skill dona da resposta e devolve o turno a ela (prévia → confirma? → sim)', :aggregate_failures do
     allow(runner).to receive(:generate_response).and_return({ 'response' => 'Prévia. Confirma?', 'agent_name' => 'Processos' })
-    expect(responder.message).to eq('content' => 'Prévia. Confirma?', 'agent_name' => 'Processos')
+    expect(responder.message).to include('content' => 'Prévia. Confirma?', 'agent_name' => 'Processos')
 
-    create(:captain_copilot_message, copilot_thread: thread, message_type: :user, message: { content: 'sim' })
+    perguntar('sim')
     responder
 
     expect(runner).to have_received(:generate_response).with(
@@ -59,16 +70,14 @@ RSpec.describe Captain::Copilot::SkillsService do
     expect(thread.copilot_messages.reorder(:id).last.message['content']).to eq(described_class::ERRO)
   end
 
-  it 'thread ainda inexistente sobe RecordNotFound (Sidekiq tenta de novo) sem chamar o agente' do
-    allow(runner).to receive(:generate_response)
+  it 'outro job já assumiu a vez: não grava resposta', :aggregate_failures do
+    allow(runner).to receive(:generate_response).and_return({ 'response' => 'Processo em perícia.' })
 
-    expect { described_class.new(copiloto, conversation_id: nil, copilot_thread_id: 0).responder }
-      .to raise_error(ActiveRecord::RecordNotFound)
-    expect(runner).not_to have_received(:generate_response)
+    expect { described_class.new(vez, 'trava-antiga').responder }.to raise_error(Captain::Copilot::LeaseLostError)
+    expect(thread.copilot_messages.assistant).to be_empty
   end
 
-  it '.usa? só para assistente da equipe (sem caixa) com skills ligadas e v2', :aggregate_failures do
-    account.enable_features!('captain_integration_v2')
+  it '.usa? só para assistente da equipe (sem caixa) com skills ligadas', :aggregate_failures do
     create(:captain_scenario, assistant: copiloto, account: account, enabled: true)
     expect(described_class.usa?(copiloto.reload)).to be(true)
 

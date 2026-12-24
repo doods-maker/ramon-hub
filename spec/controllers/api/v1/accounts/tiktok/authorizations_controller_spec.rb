@@ -31,7 +31,21 @@ RSpec.describe 'TikTok Authorization API', type: :request do
         expect(response).to have_http_status(:unauthorized)
       end
 
+      it 'returns unauthorized when TikTok is disabled for the account' do
+        account.disable_features!('channel_tiktok')
+
+        with_modified_env TIKTOK_APP_ID: 'tiktok-app-id', TIKTOK_APP_SECRET: 'tiktok-app-secret' do
+          post "/api/v1/accounts/#{account.id}/tiktok/authorization",
+               headers: administrator.create_new_auth_token,
+               as: :json
+        end
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
       it 'creates a new authorization and returns the redirect url' do
+        account.enable_features!('channel_tiktok')
+
         travel_to Time.zone.parse('2025-01-01 00:00:00 UTC') do
           with_modified_env TIKTOK_APP_ID: 'tiktok-app-id', TIKTOK_APP_SECRET: 'tiktok-app-secret' do
             post "/api/v1/accounts/#{account.id}/tiktok/authorization",
@@ -42,14 +56,10 @@ RSpec.describe 'TikTok Authorization API', type: :request do
           expect(response).to have_http_status(:success)
           expect(response.parsed_body['success']).to be true
 
-          helper = Class.new do
-            include Tiktok::IntegrationHelper
-          end.new
-
-          expected_state = helper.generate_tiktok_token(account.id)
-          expected_url = Tiktok::AuthClient.authorize_url(state: expected_state)
-
-          expect(response.parsed_body['url']).to eq(expected_url)
+          state = Rack::Utils.parse_query(URI(response.parsed_body['url']).query).fetch('state')
+          expect(response.parsed_body['url']).to eq(Tiktok::AuthClient.authorize_url(state: state))
+          expect(JWT.decode(state, 'tiktok-app-secret', true, algorithm: 'HS256').first).to include('sub' => account.id)
+          expect(oauth_state_cookie('tiktok')).to eq(state)
         end
       end
     end

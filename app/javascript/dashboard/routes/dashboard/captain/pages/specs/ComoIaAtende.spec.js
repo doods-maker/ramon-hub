@@ -1,3 +1,4 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
@@ -9,6 +10,8 @@ import {
 } from 'dashboard/routes/dashboard/ramon/helpers/specs/perfilIaDados';
 import { retomarTela } from 'dashboard/routes/dashboard/ramon/helpers/perfilIa';
 import ComoIaAtende from '../ComoIaAtende.vue';
+
+withFullI18n();
 
 vi.mock('vue-router', () => {
   const rota = { query: {} };

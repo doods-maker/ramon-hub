@@ -1,33 +1,46 @@
 module Concerns::Agentable
   extend ActiveSupport::Concern
 
+  DEFAULT_TEMPERATURE = 0.5
+
   # ramon: sem_tools = ids do catálogo que o Perfil da IA bloqueia no turno (Ramon::PerfilIa#tools_bloqueadas).
-  def agent(sem_tools: [])
+  def agent(sem_tools: [], runtime_configuration: nil, runtime_agent_name: nil)
+    model = agent_model
     Agents::Agent.new(
-      name: agent_name,
-      instructions: ->(context) { agent_instructions(context) },
+      name: runtime_agent_name || agent_name,
+      instructions: ->(context) { agent_instructions(context, runtime_configuration: runtime_configuration) },
       tools: agent_tools(sem_tools),
-      model: agent_model,
-      temperature: temperature.to_f || 0.7,
-      response_schema: agent_response_schema
+      model: model,
+      response_schema: agent_response_schema,
+      **Captain::ResponsesConfig.options(model: model, temperature: temperature.presence&.to_f || DEFAULT_TEMPERATURE)
     )
   end
 
-  def agent_instructions(context = nil)
-    enhanced_context = prompt_context
+  def agent_instructions(context = nil, prompt_template: template_name, runtime_configuration: nil)
+    enhanced_context = runtime_prompt_context(prompt_context, runtime_configuration)
 
     if context
       state = context.context[:state] || {}
       config = state[:assistant_config] || {}
       enhanced_context = enhanced_context.merge(
+        current_time: format_current_time(state[:timezone]),
         conversation: state[:conversation] || {},
         contact: config['feature_contact_attributes'].present? ? state[:contact] : nil,
-        campaign: state[:campaign] || {}
+        can_verify_email: state[:can_verify_email],
+        verified_email: state[:verified_email],
+        campaign: state[:campaign] || {},
+        message_length_limit: state[:message_length_limit]
       )
       enhanced_context = com_gatilhos(enhanced_context, state[:ramon_gatilhos])
     end
 
-    Captain::PromptRenderer.render(template_name, enhanced_context.with_indifferent_access)
+    Captain::PromptRenderer.render(prompt_template, enhanced_context.with_indifferent_access)
+  end
+
+  # FORK-PONTO (ramon): o modelo do atendimento sai da tela Uso e custo (Ramon::LlmEscolha; sem escolha, a env
+  # RAMON_CAPTAIN_MODEL). O oficial leria CAPTAIN_OPEN_AI_MODEL, que nesta instalação já guardou o modelo da transcrição.
+  def agent_model
+    Ramon::LlmEscolha.para(try(:account), 'atendimento')[:model]
   end
 
   private
@@ -37,6 +50,12 @@ module Concerns::Agentable
     return contexto if gatilhos.blank?
 
     contexto.merge(response_guidelines: Array(contexto[:response_guidelines]) + gatilhos)
+  end
+
+  def runtime_prompt_context(context, runtime_configuration)
+    return context unless runtime_configuration
+
+    runtime_configuration.prompt_context_for(self, context)
   end
 
   def agent_name
@@ -51,28 +70,16 @@ module Concerns::Agentable
     []  # Default implementation, override if needed
   end
 
-  # FORK-PONTO (ramon): nesta instalacao o InstallationConfig CAPTAIN_OPEN_AI_MODEL
-  # NAO pertence ao Captain — ele guarda o modelo do faster-whisper local
-  # (Systran/faster-whisper-medium), lido por Messages::AudioTranscriptionService via
-  # Llm::LegacyBaseOpenAiService. Apontar aquele valor para um LLM de chat quebra a
-  # transcricao de audio do WhatsApp. Por isso o agente ganha env propria: sem
-  # RAMON_CAPTAIN_MODEL o comportamento e identico ao upstream.
-  # Desde a tela Uso e custo, o modelo escolhido para "Atendimento" vence; sem escolha
-  # vale a cadeia acima (reserva em Ramon::LlmEscolha).
-  def agent_model
-    Ramon::LlmEscolha.para(try(:account), 'atendimento')[:model]
+  # FORK-PONTO (ramon): a DeepSeek recusa response_format json_schema e a resposta sairia vazia; sem schema ela responde
+  # em texto, que o AgentRunnerService embrulha.
+  def agent_response_schema
+    Captain::HandoffResponseSchema unless agent_model.to_s.downcase.start_with?('deepseek')
   end
 
-  # FORK-PONTO (ramon): o DeepSeek — unico provedor desta instalacao — recusa
-  # response_format do tipo json_schema ("This response_format type is
-  # unavailable now"), e o agente devolve resposta VAZIA: o job trata isso como
-  # erro e cai em handoff. Sem schema o modelo responde em texto puro, que o
-  # process_agent_result ja sabe embrulhar em {response:, reasoning:}. Para
-  # qualquer outro provedor o comportamento segue o do upstream.
-  def agent_response_schema
-    return nil if agent_model.to_s.downcase.start_with?('deepseek')
-
-    Captain::ResponseSchema
+  def format_current_time(timezone)
+    tz = ActiveSupport::TimeZone[timezone] if timezone.present?
+    time = tz ? Time.current.in_time_zone(tz) : Time.current
+    time.strftime('%A, %B %d, %Y %I:%M %p %Z')
   end
 
   def prompt_context

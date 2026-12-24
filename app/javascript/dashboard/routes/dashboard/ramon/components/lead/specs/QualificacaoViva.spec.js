@@ -141,7 +141,7 @@ describe('QualificacaoViva.vue', () => {
     });
   });
 
-  it('"perguntar ->" in conversation context emits insertIntoNormalEditor with the item title', async () => {
+  it('"perguntar ->" in conversation context emits insertIntoRichEditor with the item title', async () => {
     const wrapper = mountQualificacao(baseLead, vi.fn(), {
       context: 'conversation',
     });
@@ -151,7 +151,7 @@ describe('QualificacaoViva.vue', () => {
       .findAll('[data-testid="qualificacao-perguntar"]')[0]
       .trigger('click');
     expect(spy).toHaveBeenCalledWith(
-      BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+      BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
       'Sofreu o acidente no trajeto?'
     );
   });

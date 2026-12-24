@@ -1,7 +1,10 @@
+import { withFullI18n } from 'test-i18n';
 import { mount } from '@vue/test-utils';
 import en from 'dashboard/i18n/locale/en/ramon.json';
 import AvatarIniciais from 'dashboard/routes/dashboard/ramon/components/AvatarIniciais.vue';
 import NoPasso from '../NoPasso.vue';
+
+withFullI18n();
 
 const F = en.CAPTAIN_RAMON.FLUXOS;
 const GETTERS = {

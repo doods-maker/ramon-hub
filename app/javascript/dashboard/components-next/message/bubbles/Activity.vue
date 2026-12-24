@@ -17,6 +17,6 @@ const readableTime = computed(() =>
     class="min-h-5 flex min-w-0 items-center gap-1.5"
     data-bubble-name="activity"
   >
-    <span v-dompurify-html="content" :title="content" />
+    <span :title="content">{{ content }}</span>
   </BaseBubble>
 </template>

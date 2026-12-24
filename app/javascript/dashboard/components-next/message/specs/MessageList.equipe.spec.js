@@ -5,6 +5,8 @@ import MessageList from '../MessageList.vue';
 const selecionada = ref({ id: 43, inbox_id: 7 });
 
 vi.mock('dashboard/composables/store.js', () => ({
+  useStoreGetters: () => ({}),
+  useStore: () => ({ getters: {}, dispatch: vi.fn() }),
   useMapGetter: key =>
     ({
       'inboxes/getInbox': ref(id => ({ id, equipe: id === 7 })),

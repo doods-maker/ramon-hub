@@ -1,6 +1,12 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import AssistantBasicSettingsForm from '../AssistantBasicSettingsForm.vue';
 
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({
+    checkPermissions: () => true,
+    isFeatureFlagEnabled: () => false,
+  }),
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 const ASSISTENTE = {

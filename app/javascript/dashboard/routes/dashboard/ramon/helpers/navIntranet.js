@@ -52,6 +52,8 @@ export const NATIVAS_CONFIG = [
   'settings_integrations_linear',
   'settings_integrations_notion',
   'settings_integrations_shopify',
+  'settings_integrations_stripe',
+  'settings_integrations_google_translate',
   'settings_teams_list',
   'settings_teams_new',
   'settings_teams_finish',
@@ -60,6 +62,11 @@ export const NATIVAS_CONFIG = [
   'settings_teams_edit_members',
   'settings_teams_edit_finish',
   'conversation_workflow_index',
+  'settings_templates',
+  'settings_data_imports',
+  'settings_data_export_show',
+  'settings_data_import_show',
+  'copilot_settings_index',
 ];
 
 const SECOES = [
@@ -251,7 +258,7 @@ const SECOES = [
           doAssistente('captain_assistants_responses_index', 'IA_FAQS', {
             nativa: true,
             acende: [
-              'captain_assistants_responses_pending',
+              'captain_assistants_faq_suggestions',
               'captain_assistants_documents_index',
             ],
           }),

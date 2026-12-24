@@ -1,5 +1,5 @@
 <script setup>
-import { computed, h, reactive, ref } from 'vue';
+import { computed, reactive, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToggle, useElementSize } from '@vueuse/core';
 import { useVuelidate } from '@vuelidate/core';
@@ -16,6 +16,8 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { CHIP, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui';
 import { ferramentaInfo } from 'dashboard/routes/dashboard/ramon/helpers/ferramentas';
+import ScenarioToolSuggestions from './ScenarioToolSuggestions.vue';
+import { useScenarioToolSuggestions } from './useScenarioToolSuggestions';
 
 const props = defineProps({
   id: {
@@ -38,6 +40,14 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  enabled: {
+    type: Boolean,
+    default: true,
+  },
+  isUpdating: {
+    type: Boolean,
+    default: false,
+  },
   selectable: {
     type: Boolean,
     default: false,
@@ -46,8 +56,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  // ramon: liga/desliga (I-SK4) e "editada na tela" (I-SK5)
-  enabled: { type: Boolean, default: true },
+  // ramon: quem pode ligar/desligar (I-SK4) e "editada na tela" (I-SK5)
   edited: { type: Boolean, default: false },
   podeLigar: { type: Boolean, default: false },
   // ramon (A5): fala de exemplo (I-SK6), papéis = nomes de time (I-X5), uso em 30 dias (I-SK7; null = não veio)
@@ -86,6 +95,11 @@ const modelValue = computed({
   set: () => emit('select', props.id),
 });
 
+const enabledState = computed({
+  get: () => props.enabled,
+  set: enabled => emit('toggle', { id: props.id, enabled }),
+});
+
 const state = reactive({
   id: '',
   title: '',
@@ -102,6 +116,16 @@ const marcarPapel = (nome, marcado) => {
     ? [...state.papeis, nome]
     : state.papeis.filter(papel => papel !== nome);
 };
+const {
+  suggestions,
+  isChecking,
+  linkMissingTools,
+  keepSuggestion,
+  keepAllSuggestions,
+  removeSuggestion,
+  resetSuggestions,
+} = useScenarioToolSuggestions(toRef(state, 'instruction'));
+
 const instructionContentRef = ref();
 
 const [isEditing, toggleEditing] = useToggle();
@@ -120,6 +144,7 @@ const startEdit = () => {
     exemplo: props.exemplo || '',
     papeis: [...props.papeis],
   });
+  resetSuggestions();
   toggleEditing(true);
 };
 
@@ -143,10 +168,16 @@ const descriptionError = computed(() =>
     : ''
 );
 
-const onClickUpdate = () => {
+const onClickUpdate = async () => {
   v$.value.$touch();
   if (v$.value.$invalid) return;
+  if (await linkMissingTools()) return;
   emit('update', { ...state });
+  toggleEditing(false);
+};
+
+const onClickCancel = () => {
+  resetSuggestions();
   toggleEditing(false);
 };
 
@@ -158,12 +189,6 @@ const instructionError = computed(() =>
 
 const LINK_INSTRUCTION_CLASS =
   '[&_a[href^="tool://"]]:text-n-blue-11 [&_a:not([href^="tool://"])]:text-n-slate-12 [&_a]:pointer-events-none [&_a]:cursor-default';
-
-const renderInstruction = instruction => () =>
-  h('p', {
-    class: `text-sm text-n-slate-12 py-4 mb-0 prose prose-sm min-w-0 break-words max-w-none ${LINK_INSTRUCTION_CLASS}`,
-    innerHTML: instruction,
-  });
 </script>
 
 <template>
@@ -236,10 +261,14 @@ const renderInstruction = instruction => () =>
         <div class="flex items-center gap-2">
           <Switch
             v-if="podeLigar"
+            v-model="enabledState"
             data-testid="skill-chave"
-            :model-value="enabled"
+            :disabled="isUpdating"
+            :aria-label="
+              t('CAPTAIN.ASSISTANTS.SCENARIOS.STATUS.TOGGLE', { title })
+            "
             :title="t('INTEL.SKILLS.LIGAR')"
-            @update:model-value="ligar => emit('toggle', ligar)"
+            :class="{ 'opacity-50 cursor-not-allowed': isUpdating }"
           />
           <span v-if="podeLigar" class="w-px h-4 bg-n-weak" />
           <Button
@@ -273,8 +302,10 @@ const renderInstruction = instruction => () =>
         @click="needsOverlay ? toggleInstructionExpanded() : null"
       >
         <div ref="instructionContentRef">
-          <component
-            :is="renderInstruction(formatMessage(instruction, false))"
+          <p
+            v-dompurify-html:toolLinks="formatMessage(instruction, false)"
+            class="text-sm text-n-slate-12 py-4 mb-0 prose prose-bubble min-w-0 break-words max-w-none"
+            :class="LINK_INSTRUCTION_CLASS"
           />
         </div>
 
@@ -324,6 +355,7 @@ const renderInstruction = instruction => () =>
 
       <TextArea
         v-model="state.description"
+        :max-length="500"
         :label="
           t('CAPTAIN.ASSISTANTS.SCENARIOS.ADD.NEW.FORM.DESCRIPTION.LABEL')
         "
@@ -346,6 +378,13 @@ const renderInstruction = instruction => () =>
         :message-type="instructionError ? 'error' : 'info'"
         :show-character-count="false"
         enable-captain-tools
+      />
+      <ScenarioToolSuggestions
+        v-if="suggestions.length"
+        :suggestions="suggestions"
+        @keep="keepSuggestion"
+        @keep-all="keepAllSuggestions"
+        @remove="removeSuggestion"
       />
       <Input
         v-model="state.exemplo"
@@ -374,11 +413,13 @@ const renderInstruction = instruction => () =>
           slate
           sm
           :label="t('CAPTAIN.ASSISTANTS.SCENARIOS.UPDATE.CANCEL')"
-          @click="toggleEditing(false)"
+          @click="onClickCancel"
         />
         <Button
           sm
           :label="t('CAPTAIN.ASSISTANTS.SCENARIOS.UPDATE.UPDATE')"
+          :is-loading="isChecking"
+          :disabled="isChecking"
           @click="onClickUpdate"
         />
       </div>

@@ -95,7 +95,7 @@ const sections = computed(() => {
 const texto = item => preencherScript(item.content, props.lead);
 // Só põe no editor; nada é enviado — quem envia é a pessoa.
 const usarNoEditor = item =>
-  emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, texto(item));
+  emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, texto(item));
 
 const copiedId = ref(null);
 const copy = async item => {

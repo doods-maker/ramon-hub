@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonWatchdogAPI from 'dashboard/api/ramonWatchdog';
 import VigiaBloco from '../VigiaBloco.vue';
+
+withFullI18n();
 
 vi.mock('dashboard/api/ramonWatchdog', () => ({ default: { get: vi.fn() } }));
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
