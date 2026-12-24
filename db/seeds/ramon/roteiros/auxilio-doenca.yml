@@ -11,8 +11,8 @@ passos:
       - id: sim
         quando: "sim"
         acao: desqualificar
-        motivo: "já é aposentado: não acumula com o auxílio-doença"
-        mensagem: "Entendi. O auxílio-doença não pode ser pago junto com uma aposentadoria do INSS, então neste caso não há o que pedir. Se tiver outra dúvida sobre o INSS, pode me chamar."
+        motivo: "já é aposentado: não acumula com outro benefício por incapacidade"
+        mensagem: "Entendi. Esse benefício não pode ser pago junto com uma aposentadoria do INSS, então neste caso não há o que pedir. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: nao
         quando: "nao"
         acao: seguir
