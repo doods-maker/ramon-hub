@@ -31,28 +31,6 @@
 
 en:
   hello: 'Hello world'
-  activerecord:
-    errors:
-      models:
-        lost_reason:
-          attributes:
-            name:
-              separador: 'não pode ter " — " (é o separador do detalhe da perda)'
-              do_sistema: 'é gravado pelas automações e não pode ser renomeado'
-              nao_funde: 'não pode ser fundido: é do sistema ou o destino é inválido'
-        peticao:
-          attributes:
-            base:
-              em_conferencia: 'Petição em conferência: confirme tribunal e número antes de protocolar'
-              fora_da_conferencia: 'Só uma petição em conferência pode ser confirmada'
-              leitura_em_andamento: 'A leitura da pasta ainda está em andamento'
-              leitura_com_erro: 'A leitura da pasta falhou: leia a pasta de novo'
-              recusa_na_leitura: 'A pasta tem pendências que impedem a petição: corrija a pasta e leia de novo'
-              marcador_na_principal: 'A peça principal tem sobra de rascunho: troque o arquivo'
-              alertas_nao_confirmados: 'Há alertas na conferência: confirme que estão certos para seguir'
-              ja_protocolada: 'Petição já protocolada'
-              pacote_com_problemas: 'Pacote com problemas: confira os avisos'
-              sem_comprovante: 'Informe o número do evento e anexe o comprovante do protocolo'
   inbox:
     reauthorization:
       success: 'Channel reauthorized successfully'
@@ -142,7 +120,6 @@ en:
       invalid_token_permissions: 'The access token does not have the required permissions for WhatsApp.'
       phone_info_fetch_failed: 'Failed to fetch phone number information. Please try again.'
       phone_number_already_exists: 'Channel already exists for this phone number: %{phone_number}, please contact support if the error persists'
-      message_outside_messaging_window: 'Message not sent because the WhatsApp 24-hour customer service window is closed and no template parameters were provided. Send an approved template message instead.'
       reauthorization:
         generic: 'Failed to reauthorize WhatsApp. Please try again.'
         not_supported: 'Reauthorization is not supported for this type of WhatsApp channel.'
@@ -268,23 +245,9 @@ en:
       conversation_assignment: 'A conversation (#%{display_id}) has been assigned to you'
       assigned_conversation_new_message: 'A new message is created in conversation (#%{display_id})'
       conversation_mention: 'You have been mentioned in conversation (#%{display_id})'
-      equipe_mention: '%{quem} mentioned you in %{canal}'
-      equipe_mention_1a1: '%{quem} mentioned you'
       sla_missed_first_response: 'SLA target first response missed for conversation (#%{display_id})'
       sla_missed_next_response: 'SLA target next response missed for conversation (#%{display_id})'
       sla_missed_resolution: 'SLA target resolution missed for conversation (#%{display_id})'
-      ramon_lead_created: 'New lead from landing page: %{name}'
-      ramon_meeting_scheduled: 'Meeting booked with %{name}: %{quando}'
-      ramon_meeting_reminder: 'Meeting with %{name} in %{label} (%{quando}) — time to confirm with the client'
-      ramon_meeting_cancelled: 'Meeting with %{name} cancelled (%{quando})'
-      ramon_sla_breach: 'Lead waiting for first reply for %{minutos} min: %{name}'
-      ramon_sla_proxima: 'Lead waiting for a reply for %{minutos} min: %{name}'
-      ramon_contract_status: 'Contract of %{name} %{label} on ZapSign'
-      ramon_fluxo_aviso: 'Automation: %{label} (%{name})'
-      ramon_fluxo_falhou: 'Automation "%{label}" failed for %{name}'
-      ramon_ia_gasto: 'AI spend today is over the cap: %{label}'
-      ramon_pasta_pronta: 'Petition folder ready to review: %{label}'
-    pasta_sem_titulo: 'untitled folder'
     attachment: 'Attachment'
     no_content: 'No content'
   conversations:
@@ -300,8 +263,6 @@ en:
         list_button_label: 'Choose an item'
         call_permission_request_body: 'We would like to call you regarding your conversation.'
         unsupported_message: 'This message is unavailable.'
-        historico_midia: '[mídia do histórico — ver no celular]'
-        historico_nao_importado: '[%{tipo} — conteúdo não importado]'
       voice_call:
         twilio: 'Voice Call'
         whatsapp: 'WhatsApp Call'
@@ -609,20 +570,3 @@ en:
       no_subscriptions_to_test: 'Select at least one subscription to test.'
       no_subscriptions_to_delete: 'Select at least one subscription to delete.'
       subscriptions_deleted: "Deleted %{count} subscription(s). The user's device(s) will re-register on next app launch."
-  ramon_esteira:
-    snooze_task_title: 'Get back in touch (snoozed in the Esteira)'
-  ramon_bi:
-    errors:
-      missing_file: 'Upload the BI file.'
-      not_html: 'The file must be an .html file.'
-      too_large: 'The file is larger than 5 MB.'
-  # Registro de ações: referência (etapa, pessoa, tese...) que não existe mais
-  ramon_registro:
-    removido:
-      lead_stage: 'stage removed'
-      thesis: 'thesis removed'
-      user: 'person removed'
-      team: 'team removed'
-      contact: 'contact removed'
-      inbox: 'inbox removed'
-      captain_assistant: 'assistant removed'

@@ -136,9 +136,6 @@ class Message < ApplicationRecord
 
   after_create_commit :execute_after_create_commit_callbacks
 
-  # FORK-PONTO (ramon): carimbo "veio de rascunho da IA" — Ramon::RascunhoCarimbo.
-  before_create :ramon_carimbar_rascunho, if: -> { Ramon::RascunhoCarimbo.candidata?(self) }
-
   after_update_commit :dispatch_update_event
   after_commit :reindex_for_search, if: :should_index?, on: [:create, :update]
 
@@ -271,14 +268,9 @@ class Message < ApplicationRecord
     Messages::SearchDataPresenter.new(self).search_data
   end
 
-  # Ramon: senha (gov.br e afins) nunca vai para a IA → Ramon::SenhaForaDaIa
-  def content_for_llm
-    Ramon::SenhaForaDaIa.para_llm(self, ramon_content_for_llm_original)
-  end
-
   # Returns message content suitable for LLM consumption
   # Falls back to audio transcription or attachment placeholder when content is nil
-  def ramon_content_for_llm_original
+  def content_for_llm
     return content if content.present?
 
     audio_transcription = attachments
@@ -330,11 +322,6 @@ class Message < ApplicationRecord
   end
 
   def execute_after_create_commit_callbacks
-    # FORK-PONTO (ramon): mensagem importada do histórico da coexistência não reabre conversa, não dispara
-    # evento, não reenvia ao WhatsApp, não roda template nem mexe na atividade (o importador define
-    # last_activity_at pela última mensagem). Ver Ramon::Silencio.
-    return if Current.importacao_silenciosa
-
     # rails issue with order of active record callbacks being executed https://github.com/rails/rails/issues/20911
     reopen_conversation
     mark_pending_conversation_as_open_for_human_response
@@ -465,15 +452,7 @@ class Message < ApplicationRecord
   end
 
   def reindex_for_search
-    # searchkick só é instalado no load da classe quando advanced_search_allowed?;
-    # em specs a classe pode carregar sem ele (ordem de load) e should_index? ser stubado.
-    reindex(mode: :async) if respond_to?(:reindex)
-  end
-
-  def ramon_carimbar_rascunho
-    Ramon::RascunhoCarimbo.aplicar(self)
-  rescue StandardError => e
-    Rails.logger.warn("[ramon_rascunho_ia] #{e.class}: #{e.message}")
+    reindex(mode: :async)
   end
 end
 
