@@ -44,7 +44,9 @@ module LeadValorEstimado
 
     # piso da tabela JUR-02 (sem atrasados); tese fora da tabela/sem config => valor nil
     valor = Ramon::Honorario.calcular(thesis, atrasados: 0, mensal: benefit_monthly_value || 0)[:valor]
-    valor ? [BigDecimal(valor), fixo ? 'preco_fixo' : 'mensalidades'] : [nil, nil]
+    return [nil, nil] if valor.nil?
+
+    [BigDecimal(valor), fixo ? 'preco_fixo' : 'mensalidades']
   end
 
   def honorario_simulado
