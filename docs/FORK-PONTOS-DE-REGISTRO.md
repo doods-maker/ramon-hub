@@ -10,7 +10,7 @@
 
 ## Base do fork
 - Upstream: `chatwoot/chatwoot`
-- Versão fixada: **v4.21.0** (commit `355a270`); antes, v4.15.1 (`97bb8ec`)
+- Versão fixada: **v4.21.0** (commit `75a0987`); antes, v4.15.1 (`97bb8ec`)
 - Branch de trabalho: `ramon`
 - Imagem publicada: `ghcr.io/<owner>/ramon-hub:v4.21.0-ramon` (a `v4.15.1-ramon` fica parada, é a volta)
 
@@ -691,7 +691,13 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 | `dashboard/i18n/index.js` | `i18n/ramon/index.js` | textos do escritório por cima; "Captain" vira "IA" e "Copilot" vira "Copiloto" na carga |
 | `modules/command-bar/CommandBar.vue` | `ramon/components/BarraDeComandos.vue` | Ctrl+K com os comandos do escritório |
 | `components-next/sidebar/Sidebar.vue` | `useMenuDoEscritorio.js` | menu do escritório; sem o item Copilot |
+| `enterprise/.../audit/conversation.rb` | `RamonConversa` | não redeclara o `audited`: na versão 5.8 a segunda chamada apaga a primeira e a atribuição sairia do Registro de ações |
+| `enterprise/.../assistant/session_capture_service.rb` | - | citações lidas da resposta do modelo quando a mensagem ainda não existe (envio com atraso) |
+| `enterprise/app/policies/captain/assistant_policy.rb` | - | `stats?` (o oficial tirou): cartões da tela Assistentes |
+| `config/llm.yml` | - | `providers` com Anthropic, DeepSeek e a assinatura |
+| `spec/rails_helper.rb` | - | limpa o cache de configuração antes de cada teste |
 | `vitest.setup.js` | - | Pinia ativa em todo teste (a Equipe usa store em telas do Chatwoot) |
 
-Specs do oficial que saíram, por testarem o que trocamos: `captain/llm/conversation_faq_service_spec.rb` (→ `ramon/sugestao_de_faq_spec.rb`).
+Specs do oficial que saíram, por testarem o que trocamos: `captain/llm/conversation_faq_service_spec.rb` (→ `ramon/sugestao_de_faq_spec.rb`) e
+`conversations/unread_counts/filter_query_counter_spec.rb` (só confere uma dica de desempenho que a nossa regra de acesso não usa).
 Nos demais, o spec do oficial fica como veio (exceção marcada com `FORK(ramon)`) e o nosso em arquivo separado (`*.banca.spec.js`, `*_banca_spec.rb`).

@@ -12,6 +12,8 @@ describe ActiveJobArgumentFilter do
     }
   end
 
+  before { allow(WebhookJob).to receive(:log_arguments?).and_return(true) } # FORK(ramon): aqui nenhum job loga argumento
+
   def args_info(job)
     log_subscriber.send(:args_info, job)
   end

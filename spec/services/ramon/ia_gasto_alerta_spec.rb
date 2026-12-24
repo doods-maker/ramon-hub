@@ -39,9 +39,8 @@ RSpec.describe Ramon::IaGastoAlerta do
   it 'a gravação do uso dispara a checagem (Ramon::LlmUso)' do
     account.update!(settings: (account.settings || {}).merge(described_class::CHAVE_TETO => '0.01'))
     allow(RubyLLM.models).to receive(:find).and_call_original
-    allow(RubyLLM.models).to receive(:find).with('deepseek-chat')
-                                           .and_return(instance_double(RubyLLM::Model::Info, input_price_per_million: 1.0,
-                                                                                             output_price_per_million: 1.0))
+    preco = RubyLLM::Model::Pricing.new(text_tokens: { standard: { input_per_million: 1.0, output_per_million: 1.0 } })
+    allow(RubyLLM.models).to receive(:find).with('deepseek-chat').and_return(instance_double(RubyLLM::Model, pricing: preco))
 
     Ramon::LlmUso.registrar(account_id: account.id, funcao: 'copiloto', model: 'deepseek-chat', input_tokens: 100_000, output_tokens: 0)
 

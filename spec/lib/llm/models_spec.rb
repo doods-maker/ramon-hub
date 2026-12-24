@@ -33,7 +33,7 @@ RSpec.describe Llm::Models do
     end
 
     it 'offers one Copilot model setting to customers, defaulting to GPT-5.2' do
-      expect(described_class.feature?('copilot')).to be(false)
+      # FORK(ramon): 'copilot' existe aqui, é o modelo do nosso Copiloto (Uso e custo)
       expect(described_class.default_model_for('copilot_workflows')).to eq('gpt-5.2')
       expect(described_class.features.dig('copilot_workflows', 'reasoning_effort')).to eq('none')
       expect(described_class.feature_keys).to include('copilot_workflows')

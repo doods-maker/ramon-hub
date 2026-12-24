@@ -211,9 +211,10 @@ RSpec.describe Captain::ConversationCompletionService do
 
       it 'reuses computed message content while formatting the transcript' do
         content_for_llm_calls_by_message_id = Hash.new(0)
-        allow_any_instance_of(Message).to receive(:content_for_llm).and_wrap_original do |method, *args| # rubocop:disable RSpec/AnyInstance
-          content_for_llm_calls_by_message_id[method.receiver.id] += 1
-          method.call(*args)
+        # FORK(ramon): o Custom::Message estende este método e o any_instance não aceita prepend; o Custom chama isto uma vez por leitura
+        allow(Ramon::SenhaForaDaIa).to receive(:para_llm).and_wrap_original do |method, message, texto|
+          content_for_llm_calls_by_message_id[message.id] += 1
+          method.call(message, texto)
         end
 
         incoming_message = create(

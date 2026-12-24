@@ -56,9 +56,9 @@ RSpec.describe Captain::ScenarioToolSuggestionService do
         },
         {
           tool_id: 'add_private_note',
-          tool_title: 'Add Private Note',
+          tool_title: 'Anotar na conversa (nota interna)', # FORK(ramon): config/agents/tools.yml em português
           phrase: 'add a private note',
-          replacement: 'add a private note [@Add Private Note](tool://add_private_note)'
+          replacement: 'add a private note [@Anotar na conversa (nota interna)](tool://add_private_note)'
         }
       ]
     )

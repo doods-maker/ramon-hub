@@ -11,6 +11,11 @@ class Captain::AssistantPolicy < ApplicationPolicy
     true
   end
 
+  # ramon: cartões da tela Assistentes
+  def stats?
+    true
+  end
+
   def buscar_faq?
     true
   end

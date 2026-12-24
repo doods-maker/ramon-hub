@@ -528,7 +528,8 @@ RSpec.describe DataImports::Intercom::Importer do
     expect(data_import.reload.stats.dig('messages', 'imported')).to eq(3)
   end
 
-  it 'indexes imported messages for advanced search' do
+  # FORK(ramon): só com OPENSEARCH_URL (Custom::Message não reindexa sem ele)
+  it 'indexes imported messages for advanced search', if: Message.respond_to?(:searchkick_index) do
     allow(ChatwootApp).to receive(:advanced_search_allowed?).and_return(true)
     allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(false)
     reindexed_message_ids = []
@@ -1880,7 +1881,8 @@ RSpec.describe DataImports::Intercom::Importer do
   end
 
   context 'when a connection fails after the message transaction commits' do
-    it 'reuses persisted messages, reconciles counts, and repairs search indexing on retry', :aggregate_failures do
+    it 'reuses persisted messages, reconciles counts, and repairs search indexing on retry', :aggregate_failures,
+       if: Message.respond_to?(:searchkick_index) do # FORK(ramon): idem
       allow(ChatwootApp).to receive_messages(advanced_search_allowed?: true, chatwoot_cloud?: false)
       reindexed_ids = []
       indexing_depths = []

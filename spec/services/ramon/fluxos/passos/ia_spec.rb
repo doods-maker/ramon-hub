@@ -105,7 +105,7 @@ RSpec.describe Ramon::Fluxos::Passos::Ia do
     it 'roda sem conversa no estado e o resultado vira nota + {resposta_ia}' do
       allow(runner).to receive(:generate_response).and_return('response' => '[nome] tem 20 anos de CNIS.')
       r = described_class.rodar_skill(config, ctx)
-      expect(Captain::Assistant::AgentRunnerService).to have_received(:new).with(assistant: assistente, source: 'fluxo')
+      expect(Captain::Assistant::AgentRunnerService).to have_received(:new).with(assistant: assistente, run_options: have_attributes(source: 'fluxo'))
       expect(r[:vars]).to eq('resposta_ia' => 'Maria tem 20 anos de CNIS.')
       expect(conversa.messages.last).to have_attributes(private: true, content: "⚙ Skill Resumo do caso:\nMaria tem 20 anos de CNIS.")
     end

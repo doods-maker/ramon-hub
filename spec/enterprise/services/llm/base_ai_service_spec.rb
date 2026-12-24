@@ -8,6 +8,8 @@ RSpec.describe Llm::BaseAiService do
   before do
     InstallationConfig.where(name: %w[CAPTAIN_OPEN_AI_API_KEY CAPTAIN_OPEN_AI_MODEL]).destroy_all
     create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'test-key')
+    Llm::Config.reset! # FORK(ramon): outro spec pode ter configurado o RubyLLM sem a chave
+    Llm::Config.initialize!
   end
 
   describe '#initialize' do

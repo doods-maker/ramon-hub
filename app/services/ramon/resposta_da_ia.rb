@@ -39,7 +39,7 @@ module Ramon::RespostaDaIa
     # Classifica ANTES da transação do super: a ida ao LLM não pode segurar o lock.
     memoizar_logistica(@response['response'])
     super
-    # ponytail: a sessão da resposta com atraso fica sem o vínculo com a mensagem, que ainda não nasceu; as FAQs usadas contam.
+    # A mensagem ainda não nasceu: quem liga a sessão a ela é o envio (RespostaIaAtrasadaJob).
     capture_assistant_session(result_message: nil, credits_consumed: 1.0) if @enviada_com_atraso
   end
 

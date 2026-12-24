@@ -13,6 +13,7 @@ RSpec.describe MessageTemplates::HookExecutionService, if: ChatwootApp.enterpris
   around { |example| with_modified_env(RAMON_ETAPA_DOCUMENTOS: 'on') { example.run } }
 
   before do
+    account.enable_features!('captain_integration')
     create(:captain_inbox, captain_assistant: da_caixa, inbox: inbox)
     etapa.update!(captain_assistant: da_etapa)
     create(:lead, account: account, conversation: conversation, lead_stage: etapa)

@@ -16,3 +16,6 @@ ignore:
   # reassess if the supported Ruby runtime changes.
   - CVE-2026-67987
   - CVE-2026-67989
+  # ramon: jwt 2.x com `nbf` não numérico. A correção só existe no 3.x, barrado por gems que exigem < 3.0 (googleauth,
+  # signet, twilio-ruby, web-push). O único token que lê `nbf` (ContactIdentity::JwtStrategy) já confere se é número. Tirar quando essas gems aceitarem o jwt 3.
+  - GHSA-gp6v-qjfx-hrxc

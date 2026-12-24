@@ -24,7 +24,7 @@ RSpec.describe Captain::Tools::AdvboxMcpTool, type: :model do
     pontes.each do |klass, mcp|
       schema = Ramon::AdvboxMcpService::TOOLS.find { |t| t[:name] == mcp }
       expect(klass.description).to eq(schema[:description])
-      expect(klass.parameters.keys.map(&:to_s)).to match_array(schema[:inputSchema][:properties].keys.map(&:to_s))
+      expect(klass.declared_parameters.keys.map(&:to_s)).to match_array(schema[:inputSchema][:properties].keys.map(&:to_s))
       expect(catalogo).to include(klass.name.demodulize.delete_suffix('Tool').underscore)
     end
   end

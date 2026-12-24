@@ -66,7 +66,7 @@ RSpec.describe Captain::Tools::BasePublicTool, type: :model do
   it 'HTTP personalizada nao faz a chamada em teste' do
     custom = create(:captain_custom_tool, account: account, http_method: 'POST', endpoint_url: 'https://example.com/orders')
 
-    saida = Captain::Tools::HttpTool.new(assistant, custom).perform(teste, order_id: '123')
+    saida = custom.tool(assistant).for_copilot.execute(teste, order_id: '123')
 
     expect(saida).to eq("[TESTE] faria #{custom.slug}(order_id: 123)")
     expect(WebMock).not_to have_requested(:post, 'https://example.com/orders')

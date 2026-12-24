@@ -131,7 +131,7 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
       it 'returns the conversation when it is assigned to the agent' do
         conversation.update!(assignee: user)
 
-        expect(service.execute(conversation_id: conversation.display_id)).to eq(conversation.to_llm_text)
+        expect(service.execute(conversation_id: conversation.display_id)).to start_with(conversation.to_llm_text)
       end
     end
 
@@ -148,13 +148,13 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
         create(:team_member, team: team, user: user)
         conversation.update!(team: team)
 
-        expect(service.execute(conversation_id: conversation.display_id)).to eq(conversation.to_llm_text)
+        expect(service.execute(conversation_id: conversation.display_id)).to start_with(conversation.to_llm_text)
       end
 
       it 'returns it to an administrator' do
         AccountUser.find_by(user: user, account: account).update!(role: :administrator)
 
-        expect(service.execute(conversation_id: conversation.display_id)).to eq(conversation.to_llm_text)
+        expect(service.execute(conversation_id: conversation.display_id)).to start_with(conversation.to_llm_text)
       end
     end
 

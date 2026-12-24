@@ -1,6 +1,13 @@
 providers:
   openai:
     display_name: 'OpenAI'
+  # ramon: provedores dos modelos do escritório (ver models)
+  anthropic:
+    display_name: 'Anthropic'
+  deepseek:
+    display_name: 'DeepSeek'
+  claude_vps:
+    display_name: 'Assinatura Claude'
 
 models:
   gpt-5.1:

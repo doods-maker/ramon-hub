@@ -559,8 +559,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
           assistant_id: assistant.id,
           subject_id: conversation.id,
           subject_type: 'Conversation',
-          result_id: conversation.messages.outgoing.last.id,
-          result_type: 'Message',
+          result_id: nil, # FORK(ramon): quem liga a mensagem é o envio com atraso (resposta_ia_atrasada_job_spec)
           llm_model: 'openai-gpt-5.2',
           credits_consumed: 1.0,
           faq_ids: [7, 9],
@@ -584,7 +583,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
         session = Captain::AgentSession.last
         expect(session.credits_consumed).to eq(0.0)
-        expect(session.result_id).to eq(conversation.messages.outgoing.where(private: false).last.id)
+        expect(session.result_id).to be_nil # FORK(ramon): ligada no envio com atraso
         expect(account.reload.usage_limits[:captain][:responses][:consumed]).to eq(0)
       end
 
@@ -615,7 +614,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
         session = Captain::AgentSession.last
         expect(session.credits_consumed).to eq(0.0)
-        expect(session.result_id).to eq(conversation.messages.outgoing.where(private: false).last.id)
+        expect(session.result_id).to be_nil # FORK(ramon): ligada no envio com atraso
       end
 
       it 'still delivers the reply when session capture fails' do

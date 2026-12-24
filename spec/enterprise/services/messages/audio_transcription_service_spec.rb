@@ -23,7 +23,8 @@ RSpec.describe Messages::AudioTranscriptionService, type: :service do
 
       before do
         channel.update!(provider_config: channel.provider_config.merge('transcription_enabled' => false))
-        allow(Llm::SpeechToTextService).to receive(:new)
+        # FORK(ramon): o Whisper é nosso e está sempre disponível; aqui só importa o motivo de pular
+        allow(Llm::SpeechToTextService).to receive_messages(new: nil, available_for?: false)
       end
 
       it 'skips transcription' do

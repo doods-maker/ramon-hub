@@ -84,7 +84,7 @@ RSpec.describe Ramon::LlmClient do
     it 'wraps a 429 from the provider as TransientError' do
       stub_ask do |chat|
         response = instance_double(Faraday::Response, status: 429)
-        allow(chat).to receive(:ask).and_raise(RubyLLM::RateLimitError.new(response, 'rate limited'))
+        allow(chat).to receive(:ask).and_raise(RubyLLM::RateLimitError.new('rate limited', response: response))
         expect do
           described_class.complete(provider: 'deepseek', model: 'm', system: 's', user: 'u')
         end.to(raise_error { |error| expect(error.class.name).to eq('Ramon::LlmClient::TransientError') })
@@ -94,7 +94,7 @@ RSpec.describe Ramon::LlmClient do
     it 'wraps a 5xx from the provider as TransientError' do
       stub_ask do |chat|
         response = instance_double(Faraday::Response, status: 500)
-        allow(chat).to receive(:ask).and_raise(RubyLLM::ServerError.new(response, 'server error'))
+        allow(chat).to receive(:ask).and_raise(RubyLLM::ServerError.new('server error', response: response))
         expect do
           described_class.complete(provider: 'deepseek', model: 'm', system: 's', user: 'u')
         end.to(raise_error { |error| expect(error.class.name).to eq('Ramon::LlmClient::TransientError') })
@@ -113,7 +113,7 @@ RSpec.describe Ramon::LlmClient do
     it 'does not wrap a 400 bad request' do
       stub_ask do |chat|
         response = instance_double(Faraday::Response, status: 400)
-        allow(chat).to receive(:ask).and_raise(RubyLLM::BadRequestError.new(response, 'bad request'))
+        allow(chat).to receive(:ask).and_raise(RubyLLM::BadRequestError.new('bad request', response: response))
         expect do
           described_class.complete(provider: 'deepseek', model: 'm', system: 's', user: 'u')
         end.to raise_error(RubyLLM::BadRequestError)

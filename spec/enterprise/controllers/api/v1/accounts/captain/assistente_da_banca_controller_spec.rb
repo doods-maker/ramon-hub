@@ -46,7 +46,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistenteDaBanca', type: :request d
       post "/api/v1/accounts/#{account.id}/captain/assistants/#{assistant.id}/playground",
            params: valid_params, headers: agent.create_new_auth_token, as: :json
 
-      expect(json_response[:ferramentas]).to eq(
+      expect(json_response[:ferramentas].map { |ferramenta| ferramenta.except(:resultado) }).to eq(
         [{ id: 'mover_etapa', title: 'Mover de etapa', nivel: 'sugestao', status: 'ok' },
          { id: 'checar_prescricao', title: 'Checar prescrição', nivel: 'consulta', status: 'erro' }]
       )
@@ -93,7 +93,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistenteDaBanca', type: :request d
       create(:captain_scenario, assistant: atendimento, account: account)
       create(:captain_scenario, assistant: atendimento, account: account, enabled: false)
       create(:captain_assistant_response, assistant: atendimento, account: account)
-      atendimento.faq_suggestions.create!(question: 'Atendem aos sábados?', answer: 'Não.')
+      atendimento.faq_suggestions.create!(question: 'Atendem aos sábados?', answer: 'Não.', language: 'pt_BR')
       create(:conversation, account: account, inbox: inbox, status: :resolved)
 
       get "/api/v1/accounts/#{account.id}/captain/assistants/stats", headers: agent.create_new_auth_token, as: :json

@@ -35,6 +35,18 @@ RSpec.describe Ramon::RespostaIaAtrasadaJob do
     expect([enviada.content, enviada.attachments.size]).to eq(['resposta da IA', 1])
   end
 
+  it 'liga a sessão da IA deste turno à mensagem enviada, sem tocar na de um turno anterior', :aggregate_failures, if: ChatwootApp.enterprise? do
+    assistente = create(:captain_assistant, account: conversation.account)
+    atributos = { assistant: assistente, session_type: :assistant, subject: conversation, llm_model: 'x', credits_consumed: 1.0 }
+    antiga = Captain::AgentSession.create!(**atributos, created_at: cliente.created_at - 1.hour)
+    deste_turno = Captain::AgentSession.create!(**atributos)
+
+    described_class.perform_now(conversation, params, cliente.id)
+
+    expect(deste_turno.reload.result).to eq(conversation.messages.outgoing.last)
+    expect(antiga.reload.result).to be_nil
+  end
+
   it 'aviso de handoff sai mesmo com a conversa já aberta' do
     conversation.update!(status: :open)
     expect { described_class.perform_now(conversation, params, cliente.id, handoff: true) }.to change { conversation.messages.count }.by(1)

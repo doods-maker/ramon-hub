@@ -110,11 +110,7 @@ RSpec.describe Conversations::PermissionFilterService do
         expect(hinted_result).not_to include(inaccessible_conversation)
       end
 
-      it 'keeps the planner hint in the generated query' do
-        hinted_result = described_class.new(account.conversations, agent, account, plan_hint_selective_filter: true).perform
-
-        expect(hinted_result.to_sql).to include('conversations.inbox_id + 0')
-      end
+      # FORK(ramon): sem o exemplo do 'inbox_id + 0': a regra do escritório (custom/) não usa a dica do planejador
 
       it 'does not change administrator scoping' do
         result = described_class.new(account.conversations, admin, account, plan_hint_selective_filter: true).perform

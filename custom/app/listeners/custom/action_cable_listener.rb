@@ -37,7 +37,9 @@ module Custom::ActionCableListener
     User.where(id: conversation.conversation_participants.select(:user_id))
   end
 
+  # Quem tem cargo personalizado fica com a regra do enterprise (super).
   def do_responsavel_e_do_time(conversation)
-    User.where(id: [conversation.assignee_id, *conversation.team&.members&.ids].compact).pluck(:pubsub_token)
+    ids = [conversation.assignee_id, *conversation.team&.members&.ids].compact
+    conversation.account.account_users.where(user_id: ids, custom_role_id: nil).joins(:user).pluck('users.pubsub_token')
   end
 end

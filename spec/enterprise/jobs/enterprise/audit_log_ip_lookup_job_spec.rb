@@ -9,7 +9,11 @@ RSpec.describe Enterprise::AuditLogIpLookupJob do
   let(:geo_result) { OpenStruct.new(city: 'Mountain View', country: 'United States', country_code: 'US') }
   let(:ip_lookup) { instance_double(IpLookupService) }
 
-  before { allow(IpLookupService).to receive(:new).and_return(ip_lookup) }
+  # FORK(ramon): a trilha é somente-inclusão e a localização por IP fica desligada; aqui o gatilho sai só durante o teste
+  before do
+    ActiveRecord::Base.connection.execute('ALTER TABLE audits DISABLE TRIGGER audits_somente_inclusao')
+    allow(IpLookupService).to receive(:new).and_return(ip_lookup)
+  end
 
   it 'backfills geo data on the audit' do
     allow(ip_lookup).to receive(:perform).with('8.8.8.8').and_return(geo_result)

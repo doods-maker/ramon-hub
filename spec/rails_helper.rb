@@ -87,8 +87,10 @@ RSpec.configure do |config|
   path_to_openapi = Rails.root.join('swagger/swagger.json')
   config.include Skooma::RSpec[path_to_openapi], type: :request
 
+  # FORK(ramon): o cache das configurações fica no Redis e não volta atrás com a transação do teste anterior
   config.before do
     Current.reset
+    GlobalConfig.clear_cache
   end
 end
 

@@ -22,7 +22,8 @@ RSpec.describe Enterprise::Whatsapp::OneoffCampaignService do
       inbox: whatsapp_inbox,
       account: account,
       audience: [{ type: 'Label', id: label.id }],
-      template_params: template_params
+      template_params: template_params,
+      trigger_rules: { only_with_marketing_consent: false } # FORK(ramon): o filtro de consentimento é do spec do nosso módulo
     )
   end
 

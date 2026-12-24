@@ -4,6 +4,9 @@ describe MailDeliveryJobLogFilter do
   let(:log_subscriber) { ActiveJob::LogSubscriber.new }
   let(:user) { create(:user) }
 
+  # FORK(ramon): aqui nenhum job loga argumento
+  before { [ActionMailer::MailDeliveryJob, WebhookJob].each { |job| allow(job).to receive(:log_arguments?).and_return(true) } }
+
   def args_info(job)
     log_subscriber.send(:args_info, job)
   end

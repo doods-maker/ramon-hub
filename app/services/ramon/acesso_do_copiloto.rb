@@ -4,8 +4,13 @@ module Ramon::AcessoDoCopiloto
   private
 
   def accessible_conversations(account:, user:)
-    return account.conversations.none unless user && account.account_users.exists?(user_id: user.id)
+    account_user = account.account_users.find_by(user_id: user&.id)
+    return account.conversations.none unless account_user
 
-    Conversations::PermissionFilterService.new(Ramon::Equipe.fora_da_caixa(account.conversations), user, account).perform
+    conversas = Ramon::Equipe.fora_da_caixa(account.conversations)
+    # administrador com cargo personalizado: o filtro abaixo só olha o papel e liberaria tudo; vale a regra do Chatwoot
+    return super.where(id: conversas.select(:id)) if account_user.administrator? && account_user.custom_role_id.present?
+
+    Conversations::PermissionFilterService.new(conversas, user, account).perform
   end
 end

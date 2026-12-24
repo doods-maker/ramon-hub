@@ -23,8 +23,8 @@ RSpec.describe 'Captain task custom role access', type: :request do
 
   it 'allows a conversation assigned to the agent' do
     conversation.update!(assignee: agent)
-    service = instance_double(Captain::SummaryService, perform: { message: 'Allowed result' })
-    expect(Captain::SummaryService).to receive(:new).and_return(service)
+    service = instance_double(Ramon::ConversationCopilotService, perform: 'Allowed result') # FORK(ramon)
+    expect(Ramon::ConversationCopilotService).to receive(:new).and_return(service)
     post "/api/v1/accounts/#{account.id}/captain/tasks/summarize",
          params: { conversation_display_id: conversation.display_id }, headers: agent.create_new_auth_token, as: :json
 

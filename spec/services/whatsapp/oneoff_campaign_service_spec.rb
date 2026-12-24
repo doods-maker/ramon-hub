@@ -191,7 +191,7 @@ describe Whatsapp::OneoffCampaignService do
       end
 
       it 'sends to the contact BSUID when the contact has no phone number and exactly one WhatsApp identity' do
-        contact = create(:contact, account: account, phone_number: nil)
+        contact = create(:contact, :with_marketing_consent, account: account, phone_number: nil)
         contact.update_labels([label1.title])
         create(:contact_inbox, contact: contact, inbox: whatsapp_inbox, source_id: 'IN.2081978709342942')
 

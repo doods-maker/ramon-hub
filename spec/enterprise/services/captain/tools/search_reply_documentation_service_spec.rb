@@ -7,6 +7,9 @@ RSpec.describe Captain::Tools::SearchReplyDocumentationService do
   let(:embedding_service) { instance_double(Captain::Llm::EmbeddingService, get_embedding: embedding) }
   let(:service) { described_class.new(account: account, assistant: assistant) }
 
+  # FORK(ramon): este spec é o do modo vetorial; aqui a busca é por texto (Ramon::FaqBusca)
+  around { |example| with_modified_env(RAMON_FAQ_BUSCA: 'vetor') { example.run } }
+
   before do
     allow(Captain::Llm::EmbeddingService).to receive(:new).with(account_id: account.id).and_return(embedding_service)
   end

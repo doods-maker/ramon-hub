@@ -65,13 +65,7 @@ RSpec.describe CopilotRun do
         expect { continue_turn }.not_to raise_error
       end
 
-      it 'stops Copilot on a community installation' do
-        allow(ChatwootHub).to receive(:pricing_plan).and_return('community')
-        account.enable_features!('captain_integration')
-        Internal::ReconcilePlanConfigService.new.perform
-
-        expect { continue_turn }.to raise_error(Captain::Copilot::LimitExceededError, I18n.t('captain.copilot_disabled'))
-      end
+      # FORK(ramon): sem o exemplo da instalação community: a IA do escritório fica fora de premium_features.yml
     end
 
     it 'stops Copilot when a Super Admin turns Captain off for the account' do

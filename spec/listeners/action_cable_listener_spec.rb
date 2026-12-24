@@ -96,10 +96,11 @@ describe ActionCableListener do
 
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
         a_collection_containing_exactly(
-          agent.pubsub_token, lawyer.pubsub_token, thais.pubsub_token, admin.pubsub_token, conversation.contact_inbox.pubsub_token
+          agent.pubsub_token, lawyer.pubsub_token, thais.pubsub_token, admin.pubsub_token
         ),
         'message.created',
-        anything
+        anything,
+        hash_including(widget_members: [conversation.contact_inbox.pubsub_token])
       )
       listener.message_created(event)
     end
@@ -231,10 +232,9 @@ describe ActionCableListener do
 
     it 'sends to the other participant and account admins, not to the author or outsiders' do
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
-        a_collection_containing_exactly(
-          colega.pubsub_token, admin.pubsub_token, direta.contact_inbox.pubsub_token
-        ),
+        a_collection_containing_exactly(colega.pubsub_token, admin.pubsub_token),
         'conversation.typing_on',
+        anything,
         anything
       )
       listener.conversation_typing_on(event)
@@ -248,8 +248,9 @@ describe ActionCableListener do
       direta.update!(team: time, assignee: atribuido)
 
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
-        a_collection_containing_exactly(colega.pubsub_token, admin.pubsub_token, direta.contact_inbox.pubsub_token),
+        a_collection_containing_exactly(colega.pubsub_token, admin.pubsub_token),
         'conversation.typing_on',
+        anything,
         anything
       )
       listener.conversation_typing_on(event)

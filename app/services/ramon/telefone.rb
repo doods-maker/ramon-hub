@@ -10,8 +10,15 @@ module Ramon::Telefone
 
     ddd = nacional[0, 2]
     local = nacional[2..]
-    locais = [local, local.length == 9 && local.start_with?('9') ? local[1..] : "9#{local}"]
+    locais = [local, outra_grafia(local)].compact
     locais.flat_map { |l| ["#{ddd}#{l}", "55#{ddd}#{l}"] }.uniq
+  end
+
+  # Só celular ganhou o 9: fixo (começa em 2 a 5) é outro número, de outra pessoa.
+  def outra_grafia(local)
+    return local[1..] if local.match?(/\A9[6-9]\d{7}\z/)
+
+    "9#{local}" if local.match?(/\A[6-9]\d{7}\z/)
   end
 
   # As variantes no formato do contact.phone_number (E.164, +55…).

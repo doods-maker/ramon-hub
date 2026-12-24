@@ -6,14 +6,16 @@ RSpec.describe 'Captain task conversation access', type: :request do
   let(:conversation) { create(:conversation, account: account) }
   let(:params) { { conversation_display_id: conversation.display_id, content: 'Draft', operation: 'improve' } }
 
+  # FORK(ramon): resumo e sugestão saem pelo copiloto do escritório (tasks_ramon_spec)
   {
-    summarize: Captain::SummaryService,
-    reply_suggestion: Captain::ReplySuggestionService,
+    summarize: Ramon::ConversationCopilotService,
+    reply_suggestion: Ramon::ConversationCopilotService,
     rewrite: Captain::RewriteService,
     follow_up: Captain::FollowUpService
   }.each do |action, service_class|
     context "when calling #{action}" do
-      let(:service) { instance_double(service_class, perform: { message: 'Allowed result' }) }
+      let(:retorno) { service_class == Ramon::ConversationCopilotService ? 'Allowed result' : { message: 'Allowed result' } }
+      let(:service) { instance_double(service_class, perform: retorno) }
 
       it 'rejects a hidden conversation before invoking Captain' do
         expect(service_class).not_to receive(:new)
@@ -55,8 +57,8 @@ RSpec.describe 'Captain task conversation access', type: :request do
     team = create(:team, account: account)
     create(:team_member, team: team, user: agent)
     conversation.update!(team: team)
-    service = instance_double(Captain::SummaryService, perform: { message: 'Allowed result' })
-    expect(Captain::SummaryService).to receive(:new).and_return(service)
+    service = instance_double(Ramon::ConversationCopilotService, perform: 'Allowed result') # FORK(ramon)
+    expect(Ramon::ConversationCopilotService).to receive(:new).and_return(service)
     post "/api/v1/accounts/#{account.id}/captain/tasks/summarize", params: params, headers: agent.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:ok)
@@ -83,70 +85,5 @@ RSpec.describe 'Captain task conversation access', type: :request do
     end
   end
 
-  it 'returns a reply suggestion that needs no reply as a success with an empty string message and its reason' do
-    create(:inbox_member, inbox: conversation.inbox, user: agent)
-    service = instance_double(Captain::ReplySuggestionService, perform: { message: '', no_reply_reason: 'You already answered.' })
-    allow(Captain::ReplySuggestionService).to receive(:new).and_return(service)
-    post "/api/v1/accounts/#{account.id}/captain/tasks/reply_suggestion", params: params, headers: agent.create_new_auth_token, as: :json
-
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to eq('message' => '', 'no_reply_reason' => 'You already answered.')
-  end
-
-  it 'returns note_for_agent separately when present on a reply suggestion' do
-    create(:inbox_member, inbox: conversation.inbox, user: agent)
-    service = instance_double(
-      Captain::ReplySuggestionService,
-      perform: { message: 'Happy to help!', note_for_agent: 'Verify the refund status first.' }
-    )
-    allow(Captain::ReplySuggestionService).to receive(:new).and_return(service)
-    post "/api/v1/accounts/#{account.id}/captain/tasks/reply_suggestion", params: params, headers: agent.create_new_auth_token, as: :json
-
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to eq('message' => 'Happy to help!', 'note_for_agent' => 'Verify the refund status first.')
-  end
-
-  describe 'reply_suggestion with the agent-draft flag' do
-    before { create(:inbox_member, inbox: conversation.inbox, user: agent) }
-
-    it 'queues the draft and answers with a request ID when the client opts into async' do
-      account.enable_features!(Captain::ReplySuggestionService::AGENT_REPLY_FEATURE)
-      expect(Captain::ReplySuggestionService).not_to receive(:new)
-
-      expect do
-        post "/api/v1/accounts/#{account.id}/captain/tasks/reply_suggestion",
-             params: params.merge(async: true), headers: agent.create_new_auth_token, as: :json
-      end.to have_enqueued_job(Captain::ReplySuggestionJob).with(
-        account: account, user: agent, conversation_display_id: conversation.display_id, request_id: kind_of(String)
-      )
-      expect(response).to have_http_status(:accepted)
-      expect(response.parsed_body['request_id']).to be_present
-    end
-
-    it 'drafts in the request with the legacy prompt when the client does not opt into async even with the flag on' do
-      account.enable_features!(Captain::ReplySuggestionService::AGENT_REPLY_FEATURE)
-      service = instance_double(Captain::ReplySuggestionService, perform: { message: 'Sync draft' })
-      expect(Captain::ReplySuggestionService).to receive(:new).with(
-        account: account, conversation_display_id: conversation.display_id, user: agent, agent_reply: false
-      ).and_return(service)
-
-      expect do
-        post "/api/v1/accounts/#{account.id}/captain/tasks/reply_suggestion", params: params, headers: agent.create_new_auth_token, as: :json
-      end.not_to have_enqueued_job(Captain::ReplySuggestionJob)
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['message']).to eq('Sync draft')
-    end
-
-    it 'drafts in the request when the flag is off even if async is requested' do
-      service = instance_double(Captain::ReplySuggestionService, perform: { message: 'Draft' })
-      allow(Captain::ReplySuggestionService).to receive(:new).and_return(service)
-
-      expect do
-        post "/api/v1/accounts/#{account.id}/captain/tasks/reply_suggestion",
-             params: params.merge(async: true), headers: agent.create_new_auth_token, as: :json
-      end.not_to have_enqueued_job(Captain::ReplySuggestionJob)
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['message']).to eq('Draft')
-    end
-  end
+  # FORK(ramon): sem os exemplos da sugestão do Chatwoot (no_reply_reason, note_for_agent, rascunho em segundo plano)
 end

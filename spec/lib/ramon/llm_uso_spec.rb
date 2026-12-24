@@ -6,7 +6,7 @@ RSpec.describe Ramon::LlmUso do
   # preço do deepseek-chat em config/llm_models.json: US$ 0,14 entrada + US$ 0,28 saída por milhão
   let(:deepseek) do
     precos = { text_tokens: { standard: { input_per_million: 0.14, output_per_million: 0.28 } } }
-    instance_double(RubyLLM::Model::Info, pricing: RubyLLM::Model::Pricing.new(precos))
+    instance_double(RubyLLM::Model, pricing: RubyLLM::Model::Pricing.new(precos))
   end
 
   before do

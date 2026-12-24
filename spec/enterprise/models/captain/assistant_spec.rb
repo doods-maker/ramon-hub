@@ -312,6 +312,8 @@ RSpec.describe Captain::Assistant, type: :model do
     end
 
     it 'keeps the built-in FAQ lookup and handoff tools' do
+      create(:captain_assistant_response, assistant: assistant, account: account) # FORK(ramon): sem FAQ a ferramenta não entra
+
       tools = assistant.send(:agent_tools)
 
       expect(tools).to include(

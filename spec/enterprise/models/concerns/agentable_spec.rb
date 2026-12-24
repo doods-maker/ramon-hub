@@ -195,7 +195,8 @@ RSpec.describe Concerns::Agentable do
       create(:installation_config, name: 'CAPTAIN_OPEN_AI_MODEL', value: 'gpt-5.1')
       account.update!(captain_models: { 'assistant' => 'gpt-5.2' })
 
-      expect(dummy_instance.send(:agent_model)).to eq('gpt-5.2')
+      # FORK(ramon): a escolha da conta só vale com a chave do provedor no servidor
+      with_modified_env(OPENAI_API_KEY: 'k') { expect(dummy_instance.send(:agent_model)).to eq('gpt-5.2') }
     end
 
     it 'returns the installation model when account override is absent' do
@@ -204,11 +205,11 @@ RSpec.describe Concerns::Agentable do
       expect(dummy_instance.send(:agent_model)).to eq('gpt-5.1')
     end
 
-    it 'returns the Captain V2 default when Captain V2 is enabled' do
+    it 'keeps the installation model when Captain V2 is enabled' do # FORK(ramon): sem o padrão do V2 (Ramon::LlmEscolha)
       create(:installation_config, name: 'CAPTAIN_OPEN_AI_MODEL', value: 'gpt-5.1')
       account.enable_features!('captain_integration')
 
-      expect(dummy_instance.send(:agent_model)).to eq('gpt-5.2')
+      expect(dummy_instance.send(:agent_model)).to eq('gpt-5.1')
       expect(account.reload.captain_models).to be_nil
     end
 
@@ -227,14 +228,15 @@ RSpec.describe Concerns::Agentable do
     end
 
     it 'ignora RAMON_CAPTAIN_MODEL vazia e cai no InstallationConfig' do
+      create(:installation_config, name: 'CAPTAIN_OPEN_AI_MODEL', value: 'gpt-5.1')
+
       with_modified_env RAMON_CAPTAIN_MODEL: '' do
-        expect(dummy_instance.send(:agent_model)).to eq('gpt-4-turbo')
+        expect(dummy_instance.send(:agent_model)).to eq('gpt-5.1')
       end
     end
 
     # ramon: provedor e modelo por função (tela Uso e custo) — a escolha da conta vence o env.
     it 'usa o modelo escolhido para Atendimento na conta' do
-      allow(InstallationConfig).to receive(:find_by).with(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS').and_call_original
       account = create(:account, captain_models: { 'assistant' => 'claude-haiku-4-5' })
       dummy_instance.define_singleton_method(:account) { account }
 
@@ -278,8 +280,8 @@ RSpec.describe Concerns::Agentable do
     end
 
     it 'keeps the schema for any other provider' do
-      with_modified_env RAMON_CAPTAIN_MODEL: 'gpt-4.1-mini' do
-        expect(dummy_instance.send(:agent_response_schema)).to eq(Captain::ResponseSchema)
+      with_modified_env RAMON_CAPTAIN_MODEL: 'gpt-6-luna' do
+        expect(dummy_instance.send(:agent_response_schema)).to eq(Captain::HandoffResponseSchema)
       end
     end
   end
