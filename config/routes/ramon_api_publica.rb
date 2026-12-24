@@ -1,4 +1,4 @@
-# Captação, webhooks, MCP, agente e esteira, em /public/api/v1. Carregado por `draw` em config/routes.rb.
+# Captação, .ics da agenda, webhooks, MCP, agente, conteúdo do Instagram e esteira, em /public/api/v1. Carregado por `draw` em config/routes.rb.
 # Ramon — captação de leads das landing pages (token via header X-Capture-Token;
 # a rota com token no path fica por compatibilidade até as LPs migrarem)
 post 'ramon_leads', to: 'ramon_leads#create'

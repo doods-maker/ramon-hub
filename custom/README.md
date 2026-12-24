@@ -10,4 +10,5 @@ O arquivo do oficial fica igual ao dele e não conflita na próxima versão.
 - Sobrescreva o menor método possível e chame `super`; se precisar trocar o método inteiro, escreva o motivo.
 - `custom` entra depois do `enterprise`, então vale por cima dos dois.
 - Código só nosso, que não altera classe do oficial, continua no namespace `Ramon`.
+- Texto de tela do servidor vai em `config/locales/ramon.en.yml` e `ramon.pt_BR.yml`; rota nossa, em `config/routes/ramon_*.rb`.
 - Nada de texto que vai ao cliente aqui.

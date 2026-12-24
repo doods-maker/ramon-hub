@@ -12,6 +12,11 @@ module Custom::Message
     super unless Current.importacao_silenciosa
   end
 
+  # No 4.21.0 sai do callback acima e passa a rodar sozinho antes do commit.
+  def set_conversation_activity
+    super unless Current.importacao_silenciosa
+  end
+
   # searchkick só é instalado no load da classe quando advanced_search_allowed?;
   # em specs a classe pode carregar sem ele (ordem de load) e should_index? ser stubado.
   def reindex_for_search

@@ -1,12 +1,12 @@
 # Páginas públicas da banca e Painel do Cliente. Carregado por `draw` em config/routes.rb.
-# Ramon — Portal do cliente: página HTML pública com link mágico por lead
-# (fora do namespace :public, que força format json; a página é server-rendered ERB)
 # Retorno do OAuth do Google Agenda (público; segurança no state)
 get 'ramon/google_agenda/callback', to: 'ramon/google_agenda_callbacks#show'
 # Portão do painel dos agentes: forward_auth do Caddy (ADR 0013).
 get 'ramon_painel_agentes/portao', to: 'ramon/painel_agentes_portao#show'
 # Abrir no Drive a peça que a esteira gerou (link do Quadro do painel; mesma sessão do portão).
 get 'ramon_painel_agentes/peca', to: 'ramon/painel_agentes_peca#show'
+# Ramon — Portal do cliente: página HTML pública com link mágico por lead
+# (fora do namespace :public, que força format json; a página é server-rendered ERB)
 get 'portal/:token', to: 'public/portal#show', as: :ramon_portal
 post 'portal/:token/upload', to: 'public/portal#upload', as: :ramon_portal_upload
 # Revisão pública de peça/roteiro: só ver e comentar (token = credencial). Nenhuma outra rota em /r/.
