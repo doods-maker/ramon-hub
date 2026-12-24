@@ -11,8 +11,6 @@
 class Whatsapp::Providers::BaseService
   pattr_initialize [:whatsapp_channel!]
 
-  BOTAO_MAX = 20 # ramon: título de botão do WhatsApp; maior que isso vai como lista
-
   def send_message(_phone_number, _message)
     raise 'Overwrite this method in child class'
   end
@@ -83,7 +81,6 @@ class Whatsapp::Providers::BaseService
     rows = []
     items.each do |item|
       row = { 'id' => item['value'], 'title' => item['title'] }
-      row['description'] = item['description'] if item['description'].present?
       rows << row
     end
     rows
@@ -100,8 +97,7 @@ class Whatsapp::Providers::BaseService
   end
 
   def create_payload_based_on_items(message)
-    items = message.content_attributes['items']
-    if items.length <= 3 && items.all? { |item| item['title'].to_s.length <= BOTAO_MAX }
+    if message.content_attributes['items'].length <= 3
       create_button_payload(message)
     else
       create_list_payload(message)
@@ -118,9 +114,9 @@ class Whatsapp::Providers::BaseService
     rows = create_rows(message.content_attributes['items'])
     section1 = { 'rows' => rows }
     sections = [section1]
-    # ramon: o envio roda num job sem o idioma da conta — o botão da lista saía em inglês ("Choose an item")
-    rotulo = I18n.with_locale(whatsapp_channel.account.locale) { I18n.t('conversations.messages.whatsapp.list_button_label') }
-    json_hash = { :button => rotulo, 'sections' => sections }
+    json_hash = { :button => I18n.t('conversations.messages.whatsapp.list_button_label'), 'sections' => sections }
     create_payload('list', message.outgoing_content, JSON.generate(json_hash))
   end
 end
+
+Whatsapp::Providers::BaseService.prepend_mod_with('Whatsapp::Providers::BaseService')

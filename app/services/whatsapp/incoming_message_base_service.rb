@@ -37,10 +37,6 @@ class Whatsapp::IncomingMessageBaseService
     return if find_message_by_source_id(messages_data.first[:id])
     return unless lock_message_source_id!
 
-    create_contact_conversation_and_messages
-  end
-
-  def create_contact_conversation_and_messages
     set_contact
     return unless @contact
     return if @contact.blocked? && !outgoing_echo
@@ -49,16 +45,10 @@ class Whatsapp::IncomingMessageBaseService
       set_conversation
       create_messages
     end
-  rescue StandardError
-    # ramon: erro no meio (ex.: timeout no download da mídia) solta o lock — senão o retry do job o encontra e descarta a mensagem
-    Whatsapp::MessageDedupLock.new(messages_data.first[:id]).release!
-    raise
   end
 
-  # ramon: a Meta pode mandar vários status no mesmo webhook — processa todos, não só o 1º
-  def process_statuses = @processed_params[:statuses].each { |status| process_status(status) }
-
-  def process_status(status)
+  def process_statuses
+    status = @processed_params[:statuses].first
     return unless find_message_by_source_id(status[:id])
 
     update_whatsapp_identifiers_from_status(status)
@@ -199,9 +189,6 @@ class Whatsapp::IncomingMessageBaseService
     content_attrs[:in_reply_to_external_id] = @in_reply_to_external_id if @in_reply_to_external_id.present?
     referral_content_attrs = referral_attributes(message)
     content_attrs[:referral] = referral_content_attrs if referral_content_attrs.present?
-    # id do botão/linha tocado numa mensagem interativa (o content guarda só o título)
-    reply_id = message.dig(:interactive, :button_reply, :id) || message.dig(:interactive, :list_reply, :id)
-    content_attrs[:interactive_reply_id] = reply_id if reply_id.present?
     content_attrs
   end
 
@@ -245,3 +232,5 @@ class Whatsapp::IncomingMessageBaseService
     @contact.name == phone_number || @contact.name == formatted_phone_number
   end
 end
+
+Whatsapp::IncomingMessageBaseService.prepend_mod_with('Whatsapp::IncomingMessageBaseService')

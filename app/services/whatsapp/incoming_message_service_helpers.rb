@@ -29,19 +29,8 @@ module Whatsapp::IncomingMessageServiceHelpers
     message.dig(:text, :body) ||
       message.dig(:button, :text) ||
       message.dig(:interactive, :button_reply, :title) ||
-      lista_tocada(message.dig(:interactive, :list_reply)) ||
+      message.dig(:interactive, :list_reply, :title) ||
       message.dig(:name, :formatted_name)
-  end
-
-  # ramon: opção do roteiro com título cortado ("…") vem inteira no id da linha (até Ramon::Roteiro::Opcoes::ID);
-  # a descrição corta em 72. Id que não começa pelo título (lista de outra origem) não vale.
-  def lista_tocada(reply)
-    return if reply.blank?
-
-    titulo = reply[:title].to_s
-    return reply[:title] unless titulo.end_with?('…')
-
-    reply[:id].to_s.start_with?(titulo.delete_suffix('…')) ? reply[:id] : reply[:description].presence || reply[:title]
   end
 
   def file_content_type(file_type)
