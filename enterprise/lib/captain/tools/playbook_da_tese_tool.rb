@@ -38,8 +38,10 @@ class Captain::Tools::PlaybookDaTeseTool < Captain::Tools::RamonBaseTool
     return nil if nome.blank?
 
     # Parte do nome que serve a mais de uma tese ("aposentadoria") nao escolhe nenhuma: o honorario sairia trocado.
-    achadas = teses.where('name ILIKE ?', "%#{::Thesis.sanitize_sql_like(nome.to_s.strip)}%").limit(2).to_a
-    achadas.first if achadas.one?
+    # O nome completo vale mesmo quando tambem aparece dentro do nome de outra.
+    termo = ::Thesis.sanitize_sql_like(nome.to_s.strip)
+    achadas = teses.where('name ILIKE ?', "%#{termo}%").limit(2).to_a
+    achadas.one? ? achadas.first : teses.find_by('name ILIKE ?', termo)
   end
 
   def listar_ativas(nome)
