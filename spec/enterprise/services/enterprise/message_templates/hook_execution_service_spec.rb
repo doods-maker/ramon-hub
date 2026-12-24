@@ -75,8 +75,8 @@ RSpec.describe MessageTemplates::HookExecutionService do
         create(:message, :with_attachment, conversation: conversation, message_type: :incoming, account: account)
         create(:message, :with_attachment, conversation: conversation, message_type: :incoming, account: account)
 
-        expect(Captain::Conversation::ResponseBuilderJob).to have_received(:set).with(wait: 2.seconds).once
-        expect(Captain::Conversation::ResponseBuilderJob).to have_received(:set).with(wait: 3.seconds).once
+        expect(Captain::Conversation::ResponseBuilderJob).to have_received(:set).with(wait: 5.seconds).once # FORK(ramon)
+        expect(Captain::Conversation::ResponseBuilderJob).to have_received(:set).with(wait: 6.seconds).once # FORK(ramon)
       end
     end
 

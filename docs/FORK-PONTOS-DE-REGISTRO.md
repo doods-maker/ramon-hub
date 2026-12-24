@@ -179,7 +179,7 @@
 | `enterprise/config/premium_features.yml` | `captain_integration` REMOVIDO da lista — sem isso o reconcile diário do plano community desliga o Captain todo dia; spec do serviço ajustado junto (a asserção da conta com Captain foi invertida, não apagada) | área de IA 25/07 |
 | `config/initializers/ai_agents.rb` | +`Llm::Config.initialize!` no `after_initialize` — o `Agents::Runner` lê a config GLOBAL do RubyLLM, e o `Agents.configure` daqui só roda se `CAPTAIN_OPEN_AI_API_KEY` existir; sem a chamada, nem o registry commitado nem a credencial do DeepSeek chegam ao runner | área de IA 25/07 |
 | `enterprise/app/models/concerns/agentable.rb` | `agent_model` passa a preferir a env `RAMON_CAPTAIN_MODEL`. **Motivo:** nesta instalação o `CAPTAIN_OPEN_AI_MODEL` NÃO é do Captain — guarda `Systran/faster-whisper-medium` do whisper local, lido por `Messages::AudioTranscriptionService`; apontá-lo para um LLM de chat quebra a transcrição de áudio. Sem a env, comportamento idêntico ao upstream. Cobre Assistant e Scenario (os dois incluem o concern) | área de IA 25/07 |
-| `enterprise/app/services/messages/audio_transcription_service.rb` | **RAIZ do conflito acima:** a transcrição deixa de ler as `CAPTAIN_OPEN_AI_*` — `uri_base` e `setup_model` sobrescritos com destino próprio (`WHISPER_ENDPOINT`/`WHISPER_MODEL`, envs opcionais `RAMON_WHISPER_ENDPOINT`/`RAMON_WHISPER_MODEL`). Com isso as `CAPTAIN_OPEN_AI_*` voltam a ser do chat do Captain e param de mandar auto-resolver/copiloto/tradução/tagline/Agents SDK pro container de transcrição. A `CAPTAIN_OPEN_AI_API_KEY` segue compartilhada (o base monta o client no `initialize`; o speaches ignora o token) | whisper-config 25/07 |
+| `enterprise/app/services/llm/speech_to_text_service.rb` (até a 4.15.1, `messages/audio_transcription_service.rb`) | **RAIZ do conflito acima:** a transcrição deixa de ler as `CAPTAIN_OPEN_AI_*` — `uri_base` e `setup_model` sobrescritos com destino próprio (`WHISPER_ENDPOINT`/`WHISPER_MODEL`, envs opcionais `RAMON_WHISPER_ENDPOINT`/`RAMON_WHISPER_MODEL`). Com isso as `CAPTAIN_OPEN_AI_*` voltam a ser do chat do Captain e param de mandar auto-resolver/copiloto/tradução/tagline/Agents SDK pro container de transcrição. A `CAPTAIN_OPEN_AI_API_KEY` segue compartilhada (o base monta o client no `initialize`; o speaches ignora o token) | whisper-config 25/07 |
 | `config/agents/tools.yml` + `enterprise/lib/captain/tools/{buscar_processo,consultar_dossie}_advbox_tool.rb` | duas tools nativas de LEITURA no AdvBox para o agente do Captain (busca de processo por nome/CPF e dossiê por id). Ids em singular por causa do `classify` do carregador | área de IA 25/07 |
 | `app/javascript/dashboard/routes/dashboard/conversation/KanbanView.vue` | arquivo NOVO dentro de diretório core (não em `ramon/`) — wrapper que monta o `KanbanBoard` no mundo Conversas | 2A |
 | `db/migrate/20260628000002_add_auto_create_lead_to_inboxes.rb` | migration: coluna `auto_create_lead` (boolean, default false) em `inboxes` | flag de auto-criação de lead por inbox | 2B |
@@ -441,7 +441,7 @@ portal do cliente deixa de abrir a janela do canal para todo mundo.
 | `enterprise/lib/captain/tools/handoff_tool.rb` | nota do motivo com `content_attributes.ramon_handoff` | o handoff de Documentos lê o motivo só dessa nota | etapa-documentos PR 3 |
 | `app/services/conversations/message_window_service.rb` (`last_incoming_message`) + `app/controllers/public/portal_controller.rb` | upload do portal marcado `ramon_origem = portal` e fora da conta da janela | upload pelo portal não abre a janela do WhatsApp | etapa-documentos PR 3 |
 | `app/javascript/dashboard/api/captain/assistenteDaBanca.js` | +`passosAPasso`, `subirPassoAPasso`, `removerPassoAPasso` | tela das imagens | etapa-documentos PR 3 |
-| `app/javascript/dashboard/routes/dashboard/captain/assistants/settings/Settings.vue` | +`PassoAPasso` (só admin; só aparece no assistente da etapa conduzida) | tela das imagens | etapa-documentos PR 3 |
+| `app/javascript/dashboard/routes/dashboard/captain/assistants/settings/Index.vue` | +`PassoAPasso` (só admin; só aparece no assistente da etapa conduzida) | tela das imagens | etapa-documentos PR 3 |
 | `enterprise/lib/captain/tools/documentacao_faltante_tool.rb` | +`alertas` (`Ramon::DocMatchService.alertas`) | o agente pede o CNIS completo quando chegou o resumido | etapa-documentos PR 3 |
 ## Área Marketing — tráfego, custos e metas (07/11/2026)
 
@@ -576,8 +576,8 @@ Spec: `docs/superpowers/specs/2026-11-20-coexistencia-completa-design.md`. Lógi
 | Arquivo | Linhas/trecho | Motivo | Fase |
 |---|---|---|---|
 | `app/javascript/dashboard/routes/dashboard/Dashboard.vue` | `useSidebarKeyboardShortcuts` no `setup` (com `showShortcutModal` em `ref`) + `@open-key-shortcut-modal` no `WorldRail`; sai o `@close-key-shortcut-modal` do `NextSidebar` | Ctrl+/ e Alt+C/V/R/S nos dois mundos (GL-01) | P8 |
-| `app/javascript/dashboard/routes/dashboard/commands/commandbar.vue` | +`useIntranetHotKeys` na lista; `buscarLeads` no `change` (só na raiz) e no fechar; `<style>` com os tokens do hub (Geist, `solid-2`, `alpha-2`, sem filete azul via `::part(ninja-selected)`) | telas da Intranet, busca de lead no servidor e tema (GL-03, FU-07, GL-04) | P8 |
-| `app/javascript/dashboard/routes/dashboard/commands/commandbar.vue` (slot `footer`) | rodapé próprio no slot `footer` do ninja-keys (`DICAS_RODAPE`, `ATALHO` e `TEXTO_META` do kit, textos `RAMON.CTRL_K.RODAPE.*`) no lugar do nativo fixo em inglês | Ctrl+K sem inglês | smoke 10/12 |
+| `app/javascript/dashboard/ramon/components/BarraDeComandos.vue` (até a 4.15.1, `commands/commandbar.vue`) | +`useIntranetHotKeys` na lista; `buscarLeads` no `change` (só na raiz) e no fechar; `<style>` com os tokens do hub (Geist, `solid-2`, `alpha-2`, sem filete azul via `::part(ninja-selected)`) | telas da Intranet, busca de lead no servidor e tema (GL-03, FU-07, GL-04) | P8 |
+| `app/javascript/dashboard/ramon/components/BarraDeComandos.vue` (até a 4.15.1, `commands/commandbar.vue`) (slot `footer`) | rodapé próprio no slot `footer` do ninja-keys (`DICAS_RODAPE`, `ATALHO` e `TEXTO_META` do kit, textos `RAMON.CTRL_K.RODAPE.*`) no lugar do nativo fixo em inglês | Ctrl+K sem inglês | smoke 10/12 |
 | `app/javascript/dashboard/components-next/sidebar/useSidebarKeyboardShortcuts.js` | Alt+C/V/R/S não navegam com Janela aberta (`haJanelaAberta()` da `ramon/components/Janela.vue`) | atalho não age por trás de janela (Astryx) | P8 |
 | `app/javascript/dashboard/api/leads.js` | `get(params, { signal })` | cancelar a busca anterior do Ctrl+K (FU-07) | P8 |
 ## Configurações centralizadas, parte A (09/12/2026)
@@ -694,6 +694,20 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 | `enterprise/.../audit/conversation.rb` | `RamonConversa` | não redeclara o `audited`: na versão 5.8 a segunda chamada apaga a primeira e a atribuição sairia do Registro de ações |
 | `enterprise/.../assistant/session_capture_service.rb` | - | citações lidas da resposta do modelo quando a mensagem ainda não existe (envio com atraso) |
 | `enterprise/app/policies/captain/assistant_policy.rb` | - | `stats?` (o oficial tirou): cartões da tela Assistentes |
+| `enterprise/.../copilot/turn_job.rb` | `Captain::Copilot::SkillsService` | assistente da equipe com skills responde pelo agente do Testar |
+| `enterprise/.../copilot/turn_service.rb`, `enterprise/.../llm/base_ai_service.rb` | - | uso e custo do Copiloto; Claude sem `response_format` |
+| `enterprise/.../conversation/response_scheduler_service.rb` | `Captain::AssistenteDaConversa` | assistente da etapa do lead, senão o da caixa; anexo espera 5 s (2 no oficial) |
+| `enterprise/.../conversation/message_history_builder_service.rb` | - | só as 40 últimas mensagens vão ao modelo |
+| `enterprise/.../assistant/agent_run_response.rb` | - | log só com o id da conversa (LGPD) |
+| `enterprise/app/models/captain/faq_suggestion.rb` | `Ramon::FaqBusca` | sem embedding quando a busca é por texto |
+| `enterprise/app/services/llm/speech_to_text_service.rb` | - | Whisper da VPS, sem cota nem crédito; substitui o que estava em `audio_transcription_service.rb` |
+| `WhatsAppCampaignFormPage.vue` | `Custom::Whatsapp::OneoffCampaignService` | **LGPD:** só quem autorizou marketing, com opção de mandar a todos |
+| `db/migrate/20260714123000_purge_pending_captain_assistant_responses.rb` | - | **esvaziada:** a do oficial apaga as FAQs pendentes |
+| `db/migrate/20260706000011_*`, `20260728000011_*` | - | do oficial, renumeradas: a versão batia com migração nossa |
+| `.github/workflows/migration_version_check.yml` | - | sem a regra contra versão arredondada |
+| `app/models/data_import.rb` | `Ramon::LeadsCsvImport` | `process_data_import` também enfileira `data_type: 'leads'` |
+| `enterprise/app/policies/captain/faq_suggestion_policy.rb`, `FaqSuggestionCard.vue`, `FaqSuggestionReviewDialog.vue` | - | atendente vê a sugestão; editar, aprovar e dispensar só administrador |
+| `db/migrate/20261224231800_liga_contadores_do_menu.rb` | - | liga os contadores do menu |
 | `config/llm.yml` | - | `providers` com Anthropic, DeepSeek e a assinatura |
 | `spec/rails_helper.rb` | - | limpa o cache de configuração antes de cada teste |
 | `vitest.setup.js` | - | Pinia ativa em todo teste (a Equipe usa store em telas do Chatwoot) |

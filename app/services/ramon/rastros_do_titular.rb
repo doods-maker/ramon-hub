@@ -94,9 +94,8 @@ class Ramon::RastrosDoTitular
   def mascarar(registro, *campos) = registro.update_columns(campos.index_with { |campo| @mask.call(registro[campo]) })
 
   def mascarar_faqs
-    Captain::AssistantResponse.where(documentable_type: 'Conversation', documentable_id: conversa_ids).find_each do |faq|
-      faq.update_columns(question: @mask.call(faq.question), answer: @mask.call(faq.answer))
-    end
+    Captain::AssistantResponse.where(documentable_type: 'Conversation', documentable_id: conversa_ids)
+                              .find_each { |faq| mascarar(faq, :question, :answer) }
   end
 
   # Execução de fluxo guarda o gatilho (mensagem, nome) no contexto; a que ainda ia rodar é cancelada.

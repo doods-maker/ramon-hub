@@ -105,7 +105,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
       expect(suggestion.reload.question).to eq('Updated question')
     end
 
-    it 'lets an agent edit an accessible suggestion' do
+    it 'does not let an agent edit an accessible suggestion' do # FORK(ramon): só administrador
       create(:inbox_member, user: agent, inbox: inbox)
 
       patch "/api/v1/accounts/#{account.id}/captain/faq_suggestions/#{suggestion.id}",
@@ -113,8 +113,8 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
             headers: agent.create_new_auth_token,
             as: :json
 
-      expect(response).to have_http_status(:success)
-      expect(suggestion.reload.question).to eq('Updated question')
+      expect(response).to have_http_status(:unauthorized)
+      expect(suggestion.reload.question).to eq('How do I enable the feature?')
     end
 
     it 'does not let an agent edit an inaccessible suggestion' do
@@ -123,7 +123,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
             headers: agent.create_new_auth_token,
             as: :json
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:unauthorized)
       expect(suggestion.reload.question).to eq('How do I enable the feature?')
     end
   end
@@ -143,17 +143,17 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
       expect(suggestion.observations.pluck(:conversation_id)).to contain_exactly(conversation.id)
     end
 
-    it 'lets an agent approve an accessible suggestion' do
+    it 'does not let an agent approve an accessible suggestion' do # FORK(ramon): só administrador
       create(:inbox_member, user: agent, inbox: inbox)
 
       expect do
         post "/api/v1/accounts/#{account.id}/captain/faq_suggestions/#{suggestion.id}/approve",
              headers: agent.create_new_auth_token,
              as: :json
-      end.to change(assistant.responses.approved, :count).by(1)
+      end.not_to change(assistant.responses, :count)
 
-      expect(response).to have_http_status(:success)
-      expect(suggestion.reload).to be_approved
+      expect(response).to have_http_status(:unauthorized)
+      expect(suggestion.reload).to be_open
     end
 
     it 'approves a suggestion written in a language other than the account locale' do
@@ -176,7 +176,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
              as: :json
       end.not_to change(assistant.responses, :count)
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:unauthorized)
       expect(suggestion.reload).to be_open
     end
   end
@@ -193,15 +193,15 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
       expect(suggestion.reload).to be_dismissed
     end
 
-    it 'lets an agent dismiss an accessible suggestion' do
+    it 'does not let an agent dismiss an accessible suggestion' do # FORK(ramon): só administrador
       create(:inbox_member, user: agent, inbox: inbox)
 
       post "/api/v1/accounts/#{account.id}/captain/faq_suggestions/#{suggestion.id}/dismiss",
            headers: agent.create_new_auth_token,
            as: :json
 
-      expect(response).to have_http_status(:success)
-      expect(suggestion.reload).to be_dismissed
+      expect(response).to have_http_status(:unauthorized)
+      expect(suggestion.reload).to be_open
     end
 
     it 'does not let an agent dismiss an inaccessible suggestion' do
@@ -209,7 +209,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
            headers: agent.create_new_auth_token,
            as: :json
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:unauthorized)
       expect(suggestion.reload).to be_open
     end
   end

@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
+import { useAdmin } from 'dashboard/composables/useAdmin'; // ramon
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { dynamicTime } from 'shared/helpers/timeHelper';
@@ -29,6 +30,7 @@ const exactTimestamp = useExactTimestamp();
 const TOOLTIP_CONTAINER = 'dialog[open]';
 
 const { t } = useI18n();
+const { isAdmin } = useAdmin(); // ramon: atendente só vê
 const router = useRouter();
 const store = useStore();
 const dialogRef = ref(null);
@@ -303,6 +305,7 @@ defineExpose({ dialogRef });
 
     <template #footer>
       <div
+        v-if="isAdmin"
         class="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between"
       >
         <Button

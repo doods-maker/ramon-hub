@@ -24,7 +24,7 @@ class Captain::Conversation::ResponseSchedulerService
     attachment_count = recent_attachment_count
     return 0.seconds if attachment_count.zero?
 
-    base_wait = 1.second
+    base_wait = 4.seconds # FORK(ramon): 1 no oficial; áudio e foto de documento demoram mais para subir
     additional_wait = [attachment_count, MAX_ATTACHMENT_WAIT_SECONDS].min.seconds
     base_wait + additional_wait
   end

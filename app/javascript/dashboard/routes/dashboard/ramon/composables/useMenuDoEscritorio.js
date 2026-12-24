@@ -28,6 +28,10 @@ export function useMenuDoEscritorio(menuDoChatwoot) {
         accountId.value,
         FEATURE_FLAGS.CONVERSATION_UNREAD_COUNTS
       ),
+      temContagemDeFiltros: temRecurso.value(
+        accountId.value,
+        FEATURE_FLAGS.UNREAD_COUNT_FOR_FILTERS
+      ),
       inboxes: inboxes.value,
       labels: labels.value,
       naoLidasDaEquipe: equipe.naoLidas,

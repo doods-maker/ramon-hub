@@ -187,8 +187,8 @@ describe('menuDoEscritorio (a partir do menu do Chatwoot)', () => {
       name: 'Conversation',
       children: [
         { name: 'All', icon: 'oficial', badgeCount: 0 },
-        { name: 'Participating', icon: 'oficial' },
-        secao('Folders', [{ name: 'Minha-6', label: 'Minha' }]),
+        { name: 'Participating', icon: 'oficial', badgeCount: 0 },
+        secao('Folders', [{ name: 'Minha-6', label: 'Minha', badgeCount: 0 }]),
         secao('Teams', [
           { name: 'comercial-1', label: 'comercial', badgeCount: 2 },
           { name: 'controladoria-2', label: 'controladoria', badgeCount: 0 },
@@ -207,6 +207,7 @@ describe('menuDoEscritorio (a partir do menu do Chatwoot)', () => {
   ];
   const contexto = {
     temContagem: true,
+    temContagemDeFiltros: true,
     isAdmin: true,
     inboxes: [
       { id: 1, name: 'WhatsApp', channel_type: 'Channel::Whatsapp' },
@@ -256,6 +257,13 @@ describe('menuDoEscritorio (a partir do menu do Chatwoot)', () => {
     expect(numeros(montar())).toEqual([5, 7]);
     expect(numeros(montar({ temContagem: false }))).toEqual([null, 7]);
     expect(item(montar({ temContagem: false }), 'All').badgeCount).toBeNull();
+  });
+
+  it('contagem dos filtros desligada: some o número deles e fica o dos outros', () => {
+    const m = montar({ temContagemDeFiltros: false });
+    expect(item(m, 'Participating').badgeCount).toBeNull();
+    expect(item(m, 'Folders').children[0].badgeCount).toBeNull();
+    expect(item(m, 'All').badgeCount).toBe(0);
   });
 
   it('caixa recém-criada que ainda não está na lista não derruba o menu', () => {

@@ -2,7 +2,8 @@ import { flushPromises, shallowMount } from '@vue/test-utils';
 import Button from 'dashboard/components-next/button/Button.vue';
 import FaqSuggestionReviewDialog from './FaqSuggestionReviewDialog.vue';
 
-const { dispatch, push, show, uiFlags } = vi.hoisted(() => ({
+const { dispatch, push, show, uiFlags, isAdmin } = vi.hoisted(() => ({
+  isAdmin: { value: true, __v_isRef: true }, // FORK(ramon)
   dispatch: vi.fn(),
   push: vi.fn(),
   show: vi.fn(),
@@ -22,6 +23,11 @@ vi.mock('dashboard/composables/store', () => ({
 
 vi.mock('dashboard/api/captain/faqSuggestions', () => ({
   default: { show },
+}));
+
+// FORK(ramon): só o administrador edita, aprova e dispensa
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin }),
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -48,6 +54,7 @@ const DialogStub = {
 describe('FaqSuggestionReviewDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    isAdmin.value = true;
     uiFlags.value.updatingItem = false;
     uiFlags.value.deletingItem = false;
   });
@@ -120,6 +127,27 @@ describe('FaqSuggestionReviewDialog', () => {
       name: 'inbox_conversation',
       params: { conversation_id: 42 },
     });
+  });
+
+  it('ramon: atendente vê a sugestão sem os botões de salvar, aprovar e dispensar', async () => {
+    isAdmin.value = false;
+    show.mockResolvedValueOnce({ data: { observations: [] } });
+
+    const wrapper = shallowMount(FaqSuggestionReviewDialog, {
+      props: {
+        suggestion: { id: 1, question: 'P', answer: 'R', source_count: 1 },
+      },
+      global: {
+        mocks: { $t: key => key },
+        stubs: { Dialog: DialogStub },
+      },
+    });
+    await flushPromises();
+
+    const rotulos = wrapper
+      .findAllComponents(Button)
+      .map(b => b.props('label'));
+    expect(rotulos.filter(Boolean)).toEqual([]);
   });
 
   it('shows the review actions to users who can open the page', async () => {

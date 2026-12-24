@@ -15,7 +15,7 @@ RSpec.describe 'Ramon Lead Imports API', type: :request do
       post "/api/v1/accounts/#{account.id}/ramon_lead_imports",
            params: { import_file: csv_file },
            headers: admin.create_new_auth_token
-    end.to change { account.data_imports.where(data_type: 'leads').count }.by(1)
+    end.to change { account.data_imports.where(data_type: 'leads').count }.by(1).and have_enqueued_job(DataImportJob)
     expect(response).to have_http_status(:success)
   end
 

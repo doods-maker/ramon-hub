@@ -146,7 +146,7 @@ class DataImport < ApplicationRecord
   end
 
   def process_data_import
-    return unless legacy_contacts_csv_import?
+    return unless legacy_contacts_csv_import? || data_type == 'leads' # FORK(ramon): importação de leads por planilha
 
     # we wait for the file to be uploaded to the cloud
     DataImportJob.set(wait: 1.minute).perform_later(self)

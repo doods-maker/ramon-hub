@@ -9,7 +9,7 @@ import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
 import AssistantsIndex from '../assistants/Index.vue';
 import ResponsesIndex from '../responses/Index.vue';
-import ResponsesPending from '../responses/Pending.vue';
+import FaqSuggestions from '../responses/FaqSuggestions.vue';
 import DocumentsIndex from '../documents/Index.vue';
 import ScenariosIndex from '../assistants/scenarios/Index.vue';
 import CustomToolsIndex from '../tools/Index.vue';
@@ -702,7 +702,7 @@ const abrirZona = () =>
       <div class="h-screen"><ResponsesIndex /></div>
     </Variant>
     <Variant title="FAQs pendentes">
-      <div class="h-screen"><ResponsesPending /></div>
+      <div class="h-screen"><FaqSuggestions /></div>
     </Variant>
     <Variant
       title="FAQs testar pergunta"

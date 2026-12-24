@@ -176,6 +176,14 @@ const filhosDaSecao = ({ inboxes, labels, naoLidasDaEquipe }) => {
 const semContagem = item =>
   'badgeCount' in item ? { ...item, badgeCount: null } : item;
 
+// Estes contam por outro recurso; com ele desligado o Chatwoot manda 0 e o selo mentiria.
+const CONTAM_POR_FILTRO = [
+  'Mentions',
+  'Participating',
+  'Unattended',
+  'Folders',
+];
+
 // O nosso submenu não tem a linha de árvore: a prop solta viraria atributo no HTML.
 const semLinhaDeArvore = ({ showTreeLine, ...item }) => item;
 
@@ -188,12 +196,15 @@ const itemKanban = ({ rota, t }) => ({
 });
 
 export const menuDoEscritorio = (menu, contexto) => {
-  const { temContagem, isAdmin, rota, t } = contexto;
+  const { temContagem, temContagemDeFiltros, isAdmin, rota, t } = contexto;
   const vestir = filhosDaSecao(contexto);
-  const contar = temContagem ? item => item : semContagem;
 
   const conversas = secoes =>
     secoes.map(secao => {
+      const conta = CONTAM_POR_FILTRO.includes(secao.name)
+        ? temContagemDeFiltros
+        : temContagem;
+      const contar = conta ? filho => filho : semContagem;
       const item = contar(secao);
       if (ICONES[item.name]) return { ...item, icon: ICONES[item.name] };
       if (!vestir[item.name]) return item;

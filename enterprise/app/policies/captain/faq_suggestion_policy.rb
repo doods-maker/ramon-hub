@@ -7,15 +7,16 @@ class Captain::FaqSuggestionPolicy < ApplicationPolicy
     true
   end
 
+  # FORK(ramon): atendente vê a sugestão; editar, aprovar e dispensar é só do administrador (vira resposta ao cliente)
   def update?
-    true
+    @account_user.administrator?
   end
 
   def approve?
-    true
+    @account_user.administrator?
   end
 
   def dismiss?
-    true
+    @account_user.administrator?
   end
 end

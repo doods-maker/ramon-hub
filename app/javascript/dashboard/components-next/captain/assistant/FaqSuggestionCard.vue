@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
+import { useAdmin } from 'dashboard/composables/useAdmin'; // ramon
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -24,6 +25,7 @@ const emit = defineEmits(['approve', 'dismiss', 'review']);
 const exactTimestamp = useExactTimestamp();
 
 const { t } = useI18n();
+const { isAdmin } = useAdmin(); // ramon: atendente só vê
 
 const sourceLabel = computed(() =>
   t('CAPTAIN.FAQ_SUGGESTIONS.SOURCE_COUNT', {
@@ -103,7 +105,7 @@ const language = computed(() =>
         </span>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div v-if="isAdmin" class="flex items-center gap-2">
         <Button
           :label="$t('CAPTAIN.FAQ_SUGGESTIONS.DISMISS')"
           icon="i-lucide-circle-x"
