@@ -1,4 +1,4 @@
-class ConversationFinder # rubocop:disable Metrics/ClassLength
+class ConversationFinder
   attr_reader :current_user, :current_account, :params
 
   DEFAULT_STATUS = 'open'.freeze
@@ -53,8 +53,7 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
         assigned_count: assigned_count,
         unassigned_count: unassigned_count,
         all_count: all_count
-      },
-      status_counts: contagem_por_status
+      }
     }
   end
 
@@ -70,8 +69,7 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
         assigned_count: assigned_count,
         unassigned_count: unassigned_count,
         all_count: all_count
-      },
-      status_counts: contagem_por_status
+      }
     }
   end
 
@@ -83,19 +81,16 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
     set_assignee_type
 
     find_all_conversations
+    filter_by_status unless params[:q]
     filter_by_team
     filter_by_labels
     filter_by_query
     filter_by_source_id
-    @recorte_sem_status = @conversations # ramon: recorte dos chips de status (D14)
-    filter_by_status unless params[:q]
   end
 
   def set_inboxes
     @inbox_ids = if params[:inbox_id]
-                   # ramon: inclui a caixa do escritório; o PermissionFilterService recorta (ADR 0004)
-                   InboxPolicy::Scope.new({ user: current_user, account: current_account }, current_account.inboxes).resolve
-                                     .where(id: params[:inbox_id])
+                   @current_user.assigned_inboxes.where(id: params[:inbox_id])
                  else
                    @current_user.assigned_inboxes.pluck(:id)
                  end
@@ -111,8 +106,8 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
 
   def find_conversation_by_inbox
     @conversations = current_account.conversations
-    # ramon: conversa da Equipe só aparece dentro da caixa Equipe, não em "Todas" (ADR 0011)
-    return @conversations = @conversations.where.not(inbox_id: current_account.inboxes.where(equipe: true).select(:id)) unless params[:inbox_id]
+
+    return unless params[:inbox_id]
 
     @conversations = @conversations.where(inbox_id: @inbox_ids)
   end
@@ -167,7 +162,7 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
   def filter_by_status
     return if params[:status] == 'all'
 
-    @conversations = @conversations.where('conversations.status': params[:status] || DEFAULT_STATUS)
+    @conversations = @conversations.where(status: params[:status] || DEFAULT_STATUS)
   end
 
   def filter_by_team
@@ -208,11 +203,6 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
     ]
   end
 
-  # ramon: chips de status (D14); sem busca (q) não há contagem
-  def contagem_por_status
-    Ramon::ContagemPorStatus.call(@recorte_sem_status) unless params[:q]
-  end
-
   def current_page
     params[:page] || 1
   end
@@ -220,7 +210,7 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
   def conversations_base_query
     @conversations.includes(
       :taggings, :inbox, { assignee: { avatar_attachment: [:blob] } }, { contact: { avatar_attachment: [:blob] } }, :team, :contact_inbox
-    ).includes(ramon_lead: [:lead_stage, :thesis, :sdr, :closer]) # FORK(ramon): linha do lead no card
+    )
   end
 
   def conversations

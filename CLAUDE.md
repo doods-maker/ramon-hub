@@ -37,6 +37,8 @@ Repo: `doods-maker/ramon-hub`, branch principal `ramon`. Produção na VPS
   tela da equipe sai em inglês (decisão do Eduardo, 07/12/2026).
 - **Enterprise:** mudança em núcleo → procurar o par em `enterprise/` e manter
   compatível.
+- **Mudar classe do Chatwoot:** se ela termina com `prepend_mod_with`, a mudança
+  vai em `custom/` (`custom/README.md`), não no arquivo do oficial.
 - **Commits:** Conventional Commits (`type(scope): assunto`).
 
 ## Lições do fork (não reaprender do zero)

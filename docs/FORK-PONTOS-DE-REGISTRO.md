@@ -3,6 +3,10 @@
 > Toda edição em arquivo que **já existe no Chatwoot upstream** entra AQUI.
 > Antes de cada rebase numa nova release, conferir esta lista é a checagem rápida.
 > Regra de ouro: **adicionar (namespace `ramon/`), quase nunca editar.** Nunca tocar `enterprise/`.
+>
+> **Desde 24/12/2026:** se a classe do oficial termina com `prepend_mod_with`/`include_mod_with`, a mudança vai para
+> `custom/` (ver `custom/README.md`) e o arquivo do oficial fica igual ao dele. Linhas desta tabela com caminho
+> `custom/` não conflitam no merge; conferir só se o método sobrescrito ainda existe na versão nova.
 
 ## Base do fork
 - Upstream: `chatwoot/chatwoot`
@@ -13,6 +17,9 @@
 ## Arquivos do core editados (manter mínimo)
 | Arquivo | Linhas/trecho | Motivo | Fase |
 |---|---|---|---|
+| `config/application.rb` | +1 linha: `custom/app/**` em `eager_load_paths` | carrega as nossas extensões | limpeza 24/12 |
+| `lib/chatwoot_app.rb` (`extensions`) | `custom` não puxa mais `enterprise` quando a pasta não existe | o CI apaga `enterprise/`; o original quebraria a carga | limpeza 24/12 |
+| `app/listeners/action_cable_listener.rb` | destinatários passam por `inbox_user_tokens(conversation)`, mesmo nome do 4.21.0 | ponto único para o `custom/`; no merge do 4.21.0, ficar com o arquivo do oficial | limpeza 24/12 |
 | `app/javascript/dashboard/assets/scss/_woot.scss` | +1 `@import 'ramon-brand'` após `next-colors` | rebrand fork-safe | 1A |
 | `app/javascript/dashboard/helper/themeHelper.js` | default `'auto'` → `'dark'` (linha 6) | marca é dark por padrão | 1A |
 | `tailwind.config.js` | +chave `cormorant` em `theme.fontFamily` | fonte de títulos | 1A |
@@ -46,7 +53,7 @@
 | `app/javascript/dashboard/i18n/locale/pt_BR/settings.json` | +`"KANBAN_BOARD": "Kanban Board"` dentro de `"SIDEBAR"` | rótulo do item de menu | 2A |
 | `app/javascript/dashboard/i18n/locale/en/settings.json` | +`"KANBAN_BOARD": "Kanban Board"` dentro de `"SIDEBAR"` | rótulo do item de menu | 2A |
 | `lib/events/types.rb` | +`LEAD_CREATED`/`LEAD_UPDATED` (bloco `# Ramon — leads` antes de `# contact events`) | constantes de evento para o canal realtime de leads | 2B |
-| `app/listeners/action_cable_listener.rb` | +`lead_created`/`lead_updated` após `contact_merged` — broadcast account-wide com `lead.push_event_data` | realtime de leads via ActionCable | 2B |
+| `custom/app/listeners/custom/action_cable_listener.rb` | +`lead_created`/`lead_updated` após `contact_merged` — broadcast account-wide com `lead.push_event_data` | realtime de leads via ActionCable | 2B |
 | `app/dispatchers/async_dispatcher.rb` | +`RamonLeadListener.instance` no array `listeners` (após `WebhookListener.instance`) | registra listener de auto-criação de leads | 2B |
 | `app/dispatchers/async_dispatcher.rb` | +`RamonEscritorioListener.instance` no fim do array `listeners` (após `RamonFluxoListener.instance`) | menu Recepção / Meu processo na caixa do escritório | menu-escritorio PR 1 |
 | `app/controllers/api/v1/accounts/inboxes_controller.rb` | `:auto_create_lead` adicionado ao array de `inbox_attributes` (método `inbox_attributes`, ~linha 160) | expõe parâmetro para o update da inbox | 2D |
@@ -117,10 +124,10 @@
 | `theme/colors.js` | `n.badge` (#DC2626, contador vermelho do sino, igual nos dois temas) | contador do sino | visual-liderhub P02 |
 | `theme/colors.js` | `n.hover` (`rgb(var(--ramon-hover))`: preto 4% no claro, branco 5% no escuro; valor de `_ramon-brand.scss`) | hover leve de item/botão da casca (`n-hover`) | visual-liderhub P02 |
 | `tailwind.config.js` | coleção `lucide` do `iconsPlugin` passa por `lucideTraco175()` (`stroke-width="2"` → `"1.75"`) | traço 1,75 dos ícones | visual-liderhub P01 |
-| `app/finders/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (open/pending/snoozed/resolved, COUNT FILTER numa consulta; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
+| `custom/app/finders/custom/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (open/pending/snoozed/resolved, COUNT FILTER numa consulta; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
 | app/controllers/api/v1/accounts/conversations_controller.rb (index, meta) + app/views/api/v1/accounts/conversations/{meta,index}.json.jbuilder | @status_counts = result[:status_counts]; json.status_counts no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | app/javascript/dashboard/store/modules/conversationStats.js | estado statusCounts (null por padrão); SET_CONV_TAB_META lê status_counts (ausente → null) | chips de status com número (D14) | visual-liderhub P03 |
-| `app/finders/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (delegada a `Ramon::ContagemPorStatus`; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
+| `custom/app/finders/custom/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (delegada a `Ramon::ContagemPorStatus`; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
 | `app/controllers/api/v1/accounts/conversations_controller.rb` (index, meta) | `@status_counts = result[:status_counts]` | chips de status com número (D14) | visual-liderhub P03 |
 | `app/views/api/v1/accounts/conversations/meta.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | `app/views/api/v1/accounts/conversations/index.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
@@ -184,10 +191,10 @@
 | ~~`app/listeners/ramon_portaria_listener.rb` + `async_dispatcher.rb`~~ | **REMOVIDO 02/10 (ADR 0004)** — menu da Portaria saiu | — | portaria 28/08 |
 | ~~`config/locales/{en,pt_BR}.yml`~~ | **REMOVIDO 02/10 (ADR 0004)** — menu da Portaria saiu | — | portaria 28/08 |
 | `app/controllers/api/v1/accounts/leads_controller.rb` + `config/routes.rb` | `for_conversation` vira readonly em caixa com Portaria (abrir a conversa não cria lead); nova collection route `encaminhar_comercial` (time `comercial` + `find_or_create_lead_for` + canal `indicacao`) | Encaminhar ao comercial | portaria 28/08 |
-| `app/services/conversations/permission_filter_service.rb` + `app/policies/conversation_policy.rb` | agente vê caixas de que é membro **ou** conversa atribuída a ele **ou** de um time dele (`.or`; policy ganhou `assigned_to_user?`) | atendimento por atribuição | ADR 0004, 02/10 |
-| `app/listeners/action_cable_listener.rb` | `conversation.inbox.members` → `conversation_agents(conversation)` (membros + responsável + membros do time) em todos os broadcasts | tempo real p/ quem não é membro | ADR 0004, 02/10 |
+| `custom/app/services/custom/conversations/permission_filter_service.rb` + `app/policies/conversation_policy.rb` | agente vê caixas de que é membro **ou** conversa atribuída a ele **ou** de um time dele (`.or`; policy ganhou `assigned_to_user?`) | atendimento por atribuição | ADR 0004, 02/10 |
+| `custom/app/listeners/custom/action_cable_listener.rb` | `conversation.inbox.members` → `conversation_agents(conversation)` (membros + responsável + membros do time) em todos os broadcasts | tempo real p/ quem não é membro | ADR 0004, 02/10 |
 | `app/models/inbox.rb` + `assignable_agents_controller.rb` | caixa do escritório: `assignable_agents` = todos os usuários da conta; controller passou a usar `inbox.assignable_agents` | Recepção atribui a não-membro | ADR 0004, 02/10 |
-| `app/policies/inbox_policy.rb` + `app/finders/conversation_finder.rb` | `Scope#resolve` = caixas do usuário + caixa do escritório (o front precisa dela pra responder); finder com `inbox_id` usa o mesmo escopo | caixa do escritório visível | ADR 0004, 02/10 |
+| `app/policies/inbox_policy.rb` + `custom/app/finders/custom/conversation_finder.rb` | `Scope#resolve` = caixas do usuário + caixa do escritório (o front precisa dela pra responder); finder com `inbox_id` usa o mesmo escopo | caixa do escritório visível | ADR 0004, 02/10 |
 | `api/leads.js` + `store/modules/leads.js` + `ramon/components/conversation/LeadConversationPanel.vue` + `ramon.json` en/pt_BR | `ensureForConversation` trata 204 (não mescla vazio); action `encaminharComercial`; estado "sem lead" no painel com botão só na triagem da Recepção (conversa sem responsável e sem time — ADR 0004) | Encaminhar ao comercial (UI) | portaria 28/08 |
 | `db/migrate/20260701000001_create_lead_activities.rb` | migration: tabela `lead_activities` (account_id, lead_id, user_id opcional, kind, from_value, to_value, created_at; sem updated_at) | timeline de atividades do lead | 1b-i |
 | `app/models/lead_activity.rb` | model `LeadActivity` — validação de `kind`, `default_scope` por `created_at` asc | timeline de atividades do lead | 1b-i |
@@ -330,10 +337,10 @@
 | `app/jobs/ramon/contrato_limpo_job.rb` (cron horário) + `app/models/meta_comercial.rb` + `app/services/ramon/extrato_variavel.rb` + `RamonExtratoController`/`RamonExtratoPolicy` + `pages/Extrato.vue` | contrato limpo = GREATEST(assinatura + 7d, docs completos), carimbado 1x; extrato mensal por pessoa nas duas grades de 09/11/2026 (A separado: valor até a meta e acima × fator; B híbrido: comissão da tese + Programa de Metas `ProgramaMetas`), com DSR; gestor lança grade/meta/fator e o Programa (`get :programas`/`post :programa` em `config/routes.rb`), agente vê só o seu | playbook 05 §13 itens 5–6 | comercial 02/10 |
 | `config/routes.rb` (`post :apto` no member de `leads` + `resources :lead_aptos` com `validar_lote`) + `config/schedule.yml` (`ramon_contrato_apto_job`, minuto 15) + `app/services/ramon/contrato_apto.rb` + `LeadAptoController` + `Ramon::ContratoAptoJob` + `LeadApto.vue` + `ValidacaoApto.vue` (lista em lote) + `Ramon::ResponsavelAdvbox` + colunas em `leads`/`theses` (migração 20261109120000) | contrato apto: o advogado da tese valida ou devolve com motivo; 5 dias úteis sem resposta = apto sozinho; depois de apto a comissão é devida | briefing 2026-11-09 extrato duas grades §4 | comercial 09/11 |
 | `app/dispatchers/async_dispatcher.rb` (guard + `publish_equipe`) | evento da caixa Equipe (`Ramon::Equipe.evento?`: conversa/mensagem/contato/caixa) vai só ao `NotificationListener` — hub surdo | chat da equipe como caixa (ADR 0011) | equipe-chat-caixa 31/10 |
-| `app/services/conversations/permission_filter_service.rb` + `app/policies/conversation_policy.rb` (`agent_can_view_conversation?`) | na caixa Equipe só quem participa vê (+ admin); atribuição, time e membro de caixa não dão acesso | ADR 0011 | equipe-chat-caixa 31/10; equipe-whatsapp 02/11 |
+| `custom/app/services/custom/conversations/permission_filter_service.rb` + `app/policies/conversation_policy.rb` (`agent_can_view_conversation?`) | na caixa Equipe só quem participa vê (+ admin); atribuição, time e membro de caixa não dão acesso | ADR 0011 | equipe-chat-caixa 31/10; equipe-whatsapp 02/11 |
 | `app/policies/inbox_policy.rb` (`Scope#resolve`) + `app/models/inbox.rb` (`assignable_agents`) | caixa Equipe listada para todos; qualquer usuário pode participar | ADR 0011 | equipe-chat-caixa 31/10 |
-| `app/finders/conversation_finder.rb` (`find_conversation_by_inbox`) | conversa da Equipe só aparece dentro da caixa Equipe (fora de "Todas") | ADR 0011 | equipe-chat-caixa 31/10 |
-| `app/listeners/action_cable_listener.rb` (`conversation_agents`) | na caixa Equipe só participantes recebem o tempo real (admins via `user_tokens`) | ADR 0011 | equipe-chat-caixa 31/10; equipe-whatsapp 02/11 |
+| `custom/app/finders/custom/conversation_finder.rb` (`find_conversation_by_inbox`) | conversa da Equipe só aparece dentro da caixa Equipe (fora de "Todas") | ADR 0011 | equipe-chat-caixa 31/10 |
+| `custom/app/listeners/custom/action_cable_listener.rb` (`conversation_agents`) | na caixa Equipe só participantes recebem o tempo real (admins via `user_tokens`) | ADR 0011 | equipe-chat-caixa 31/10; equipe-whatsapp 02/11 |
 | `app/controllers/api/v1/accounts/conversations_controller.rb` (`update_last_seen`, 1 linha) + `_conversation.json.jbuilder` (`unread_count`) + `presenters/conversations/ramon_event_data.rb` | não-lida por pessoa na Equipe (`conversation_participants.last_seen_at`); broadcast sem `unread_count` | ADR 0011 | equipe-chat-caixa 31/10 |
 | `app/jobs/conversations/resolution_job.rb` | auto-resolver da conta pula a caixa Equipe | ADR 0011 | equipe-chat-caixa 31/10 |
 | `app/models/team_member.rb` + `app/models/account_user.rb` (1 `after_commit` cada) | `Ramon::Equipe.sincronizar(account)` — canal do setor/Geral acompanha time e conta | ADR 0011 | equipe-chat-caixa 31/10 |
@@ -565,7 +572,7 @@ Spec: `docs/superpowers/specs/2026-11-20-coexistencia-completa-design.md`. Lógi
 | `spec/jobs/webhooks/instagram_events_job_spec.rb` | os 2 testes de `ig_post` conferem também `content_attributes['ig_post_media_id']` | spec do core acompanha o builder | blog-e-origem-post |
 | `config/routes.rb` | `ramon_conteudo` member +`post :pedir_blog` / `delete :pedir_blog` (action `cancelar_blog`); em `public/api/v1`: `get 'conteudo/blogs'` e `patch 'conteudo/pecas/:slug/blog'` | carrossel aprovado → post de blog (rotina de quinta) | blog-e-origem-post |
 | `enterprise/app/jobs/captain/conversation/response_builder_job.rb` (`generate_response_with_v2`) | `Ramon::RastroIa.leu(@conversation)` no início do turno v2 (no `perform` estouraria o MethodLength) | rastro "IA leu a mensagem" no fio da caixa do escritório | visual-liderhub P17 |
-| `app/listeners/action_cable_listener.rb` (`ia_digitando`) | método público novo: typing_on/off com o assistente só para `user_tokens` + `conversation_agents` (sem `contact_inbox.pubsub_token`, sem dispatcher); chamado por `Ramon::IaDigitando` | "IA digitando…" só para a equipe | visual-liderhub R8 |
+| `custom/app/listeners/custom/action_cable_listener.rb` (`ia_digitando`) | método público novo: typing_on/off com o assistente só para `user_tokens` + `conversation_agents` (sem `contact_inbox.pubsub_token`, sem dispatcher); chamado por `Ramon::IaDigitando` | "IA digitando…" só para a equipe | visual-liderhub R8 |
 | `enterprise/app/jobs/captain/conversation/response_builder_job.rb` (fim do arquivo) | `Captain::Conversation::ResponseBuilderJob.prepend(Ramon::IaDigitando)` fora da classe (175/175 do ClassLength): o turno v2 fica entre o on e o off | "IA digitando…" só para a equipe | visual-liderhub R8 |
 | `config/routes.rb` | `post 'ramon_andamento/:conversation_id/cpf', to: 'ramon_andamento#cpf'` (após a rota `cliente` do ramon_andamento) | CPF inteiro no painel do cliente sob clique, com linha `ver_cpf` na trilha (audits) | visual-liderhub R4 |
 | `vitest.setup.js` | polyfill mínimo de `HTMLDialogElement.showModal`/`close` (só com `window` e `HTMLDialogElement`; specs em ambiente node passam direto) | o jsdom não tem `showModal`: specs da `Janela` do kit (`<dialog>` nativo) | pacote 5 (janela) |

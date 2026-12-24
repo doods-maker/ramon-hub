@@ -41,7 +41,7 @@ class ActionCableListener < BaseListener # rubocop:disable Metrics/ClassLength
   def message_created(event)
     message, account = extract_message_and_account(event)
     conversation = message.conversation
-    tokens = user_tokens(account, conversation_agents(conversation)) + contact_tokens(conversation.contact_inbox, message)
+    tokens = inbox_user_tokens(conversation) + contact_tokens(conversation.contact_inbox, message)
 
     broadcast(account, tokens, MESSAGE_CREATED, message.push_event_data)
   end
@@ -49,7 +49,7 @@ class ActionCableListener < BaseListener # rubocop:disable Metrics/ClassLength
   def message_updated(event)
     message, account = extract_message_and_account(event)
     conversation = message.conversation
-    tokens = user_tokens(account, conversation_agents(conversation)) + contact_tokens(conversation.contact_inbox, message)
+    tokens = inbox_user_tokens(conversation) + contact_tokens(conversation.contact_inbox, message)
 
     broadcast(account, tokens, MESSAGE_UPDATED, message.push_event_data.merge(previous_changes: event.data[:previous_changes]))
   end
@@ -57,35 +57,35 @@ class ActionCableListener < BaseListener # rubocop:disable Metrics/ClassLength
   def first_reply_created(event)
     message, account = extract_message_and_account(event)
     conversation = message.conversation
-    tokens = user_tokens(account, conversation_agents(conversation))
+    tokens = inbox_user_tokens(conversation)
 
     broadcast(account, tokens, FIRST_REPLY_CREATED, message.push_event_data)
   end
 
   def conversation_created(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation_agents(conversation)) + contact_inbox_tokens(conversation.contact_inbox)
+    tokens = inbox_user_tokens(conversation) + contact_inbox_tokens(conversation.contact_inbox)
 
     broadcast(account, tokens, CONVERSATION_CREATED, conversation.push_event_data)
   end
 
   def conversation_read(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation_agents(conversation))
+    tokens = inbox_user_tokens(conversation)
 
     broadcast(account, tokens, CONVERSATION_READ, conversation.push_event_data)
   end
 
   def conversation_status_changed(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation_agents(conversation)) + contact_inbox_tokens(conversation.contact_inbox)
+    tokens = inbox_user_tokens(conversation) + contact_inbox_tokens(conversation.contact_inbox)
 
     broadcast(account, tokens, CONVERSATION_STATUS_CHANGED, conversation.push_event_data)
   end
 
   def conversation_updated(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation_agents(conversation)) + contact_inbox_tokens(conversation.contact_inbox)
+    tokens = inbox_user_tokens(conversation) + contact_inbox_tokens(conversation.contact_inbox)
 
     broadcast(account, tokens, CONVERSATION_UPDATED, conversation.push_event_data)
   end
@@ -131,30 +131,23 @@ class ActionCableListener < BaseListener # rubocop:disable Metrics/ClassLength
     )
   end
 
-  # ramon: "IA digitando" só para a equipe — sem o contato e sem dispatcher (webhooks/canal não recebem). Ramon::IaDigitando.
-  def ia_digitando(conversation, assistant, ligado)
-    broadcast(conversation.account, user_tokens(conversation.account, conversation_agents(conversation)),
-              ligado ? CONVERSATION_TYPING_ON : CONVERSATION_TYPING_OFF,
-              conversation: conversation.push_event_data, user: assistant.push_event_data, is_private: false)
-  end
-
   def assignee_changed(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation_agents(conversation))
+    tokens = inbox_user_tokens(conversation)
 
     broadcast(account, tokens, ASSIGNEE_CHANGED, conversation.push_event_data)
   end
 
   def team_changed(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation_agents(conversation))
+    tokens = inbox_user_tokens(conversation)
 
     broadcast(account, tokens, TEAM_CHANGED, conversation.push_event_data)
   end
 
   def conversation_contact_changed(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation_agents(conversation))
+    tokens = inbox_user_tokens(conversation)
 
     broadcast(account, tokens, CONVERSATION_CONTACT_CHANGED, conversation.push_event_data)
   end
@@ -172,18 +165,6 @@ class ActionCableListener < BaseListener # rubocop:disable Metrics/ClassLength
   def contact_merged(event)
     contact, account = extract_contact_and_account(event)
     broadcast(account, [account_token(account)], CONTACT_MERGED, contact.push_event_data)
-  end
-
-  def lead_created(event)
-    lead = event.data[:lead]
-    account = lead.account
-    broadcast(account, lead_tokens(lead), LEAD_CREATED, lead.push_event_data)
-  end
-
-  def lead_updated(event)
-    lead = event.data[:lead]
-    account = lead.account
-    broadcast(account, lead_tokens(lead), LEAD_UPDATED, lead.push_event_data)
   end
 
   def contact_deleted(event)
@@ -207,29 +188,19 @@ class ActionCableListener < BaseListener # rubocop:disable Metrics/ClassLength
     "account_#{account.id}"
   end
 
-  # ramon: o lead só vai pra quem o vê (LeadPolicy::Scope: admin, visão total ou conversa/contato visível).
-  def lead_tokens(lead)
-    LeadPolicy.quem_ve(lead).map(&:pubsub_token)
-  end
-
-  def typing_event_listener_tokens(account, conversation, user)
+  def typing_event_listener_tokens(_account, conversation, user)
     current_user_token = if user.is_a?(Contact)
                            conversation.contact_inbox.pubsub_token
                          elsif user.respond_to?(:pubsub_token)
                            user.pubsub_token
                          end
 
-    tokens = user_tokens(account, conversation_agents(conversation)) + [conversation.contact_inbox.pubsub_token]
+    tokens = inbox_user_tokens(conversation) + [conversation.contact_inbox.pubsub_token]
     current_user_token.present? ? tokens - [current_user_token] : tokens
   end
 
-  # ramon: quem tem acesso por atribuição ou por time (fora da caixa) também recebe o tempo real
-  def conversation_agents(conversation)
-    # ramon: na caixa Equipe só quem participa recebe o tempo real; os admins entram em user_tokens (ADR 0011)
-    return User.where(id: conversation.conversation_participants.select(:user_id)) if conversation.inbox.equipe?
-
-    User.where(id: conversation.inbox.members.select(:id))
-        .or(User.where(id: [conversation.assignee_id, *conversation.team&.members&.ids].compact))
+  def inbox_user_tokens(conversation)
+    user_tokens(conversation.account, conversation.inbox.members)
   end
 
   def user_tokens(account, agents)
