@@ -53,7 +53,7 @@
 | `app/javascript/dashboard/i18n/locale/pt_BR/settings.json` | +`"KANBAN_BOARD": "Kanban Board"` dentro de `"SIDEBAR"` | rótulo do item de menu | 2A |
 | `app/javascript/dashboard/i18n/locale/en/settings.json` | +`"KANBAN_BOARD": "Kanban Board"` dentro de `"SIDEBAR"` | rótulo do item de menu | 2A |
 | `lib/events/types.rb` | +`LEAD_CREATED`/`LEAD_UPDATED` (bloco `# Ramon — leads` antes de `# contact events`) | constantes de evento para o canal realtime de leads | 2B |
-| `custom/app/listeners/custom/action_cable_listener.rb` | +`lead_created`/`lead_updated` após `contact_merged` — broadcast account-wide com `lead.push_event_data` | realtime de leads via ActionCable | 2B |
+| `custom/app/listeners/custom/action_cable_listener.rb` | `lead_created`/`lead_updated`: só para quem vê o lead (`LeadPolicy.quem_ve`) | realtime de leads via ActionCable | 2B |
 | `app/dispatchers/async_dispatcher.rb` | +`RamonLeadListener.instance` no array `listeners` (após `WebhookListener.instance`) | registra listener de auto-criação de leads | 2B |
 | `app/dispatchers/async_dispatcher.rb` | +`RamonEscritorioListener.instance` no fim do array `listeners` (após `RamonFluxoListener.instance`) | menu Recepção / Meu processo na caixa do escritório | menu-escritorio PR 1 |
 | `app/controllers/api/v1/accounts/inboxes_controller.rb` | `:auto_create_lead` adicionado ao array de `inbox_attributes` (método `inbox_attributes`, ~linha 160) | expõe parâmetro para o update da inbox | 2D |
@@ -124,10 +124,9 @@
 | `theme/colors.js` | `n.badge` (#DC2626, contador vermelho do sino, igual nos dois temas) | contador do sino | visual-liderhub P02 |
 | `theme/colors.js` | `n.hover` (`rgb(var(--ramon-hover))`: preto 4% no claro, branco 5% no escuro; valor de `_ramon-brand.scss`) | hover leve de item/botão da casca (`n-hover`) | visual-liderhub P02 |
 | `tailwind.config.js` | coleção `lucide` do `iconsPlugin` passa por `lucideTraco175()` (`stroke-width="2"` → `"1.75"`) | traço 1,75 dos ícones | visual-liderhub P01 |
-| `custom/app/finders/custom/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (open/pending/snoozed/resolved, COUNT FILTER numa consulta; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
 | app/controllers/api/v1/accounts/conversations_controller.rb (index, meta) + app/views/api/v1/accounts/conversations/{meta,index}.json.jbuilder | @status_counts = result[:status_counts]; json.status_counts no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | app/javascript/dashboard/store/modules/conversationStats.js | estado statusCounts (null por padrão); SET_CONV_TAB_META lê status_counts (ausente → null) | chips de status com número (D14) | visual-liderhub P03 |
-| `custom/app/finders/custom/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (delegada a `Ramon::ContagemPorStatus`; nil com q); rubocop:disable Metrics/ClassLength | chips de status com número (D14) | visual-liderhub P03 |
+| `custom/app/finders/custom/conversation_finder.rb` (set_up, perform, perform_meta_only, contagem_por_status) | filter_by_status passa a ser o último filtro do set_up; @recorte_sem_status; chave irmã status_counts (delegada a `Ramon::ContagemPorStatus`; nil com q) | chips de status com número (D14) | visual-liderhub P03 |
 | `app/controllers/api/v1/accounts/conversations_controller.rb` (index, meta) | `@status_counts = result[:status_counts]` | chips de status com número (D14) | visual-liderhub P03 |
 | `app/views/api/v1/accounts/conversations/meta.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |
 | `app/views/api/v1/accounts/conversations/index.json.jbuilder` | `json.status_counts` no bloco meta (omitido quando nil) | chips de status com número (D14) | visual-liderhub P03 |

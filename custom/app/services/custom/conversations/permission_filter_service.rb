@@ -6,7 +6,7 @@ module Custom::Conversations::PermissionFilterService
   # caixa do escritório separa o atendimento (ADR 0004). Na caixa Equipe só quem participa; membro de caixa,
   # atribuição e time não dão acesso (ADR 0011).
   def accessible_conversations
-    comuns = conversations.where.not(inbox_id: caixa_equipe)
+    comuns = Ramon::Equipe.fora_da_caixa(conversations)
     comuns.where(inbox: user.inboxes.where(account_id: account.id))
           .or(comuns.where(assignee_id: user.id))
           .or(comuns.where(team_id: times_da_pessoa))
@@ -15,10 +15,6 @@ module Custom::Conversations::PermissionFilterService
 
   def times_da_pessoa
     user.teams.where(account_id: account.id).select(:id)
-  end
-
-  def caixa_equipe
-    Inbox.where(account_id: account.id, equipe: true).select(:id)
   end
 
   def equipe_participations

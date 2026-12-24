@@ -19,20 +19,18 @@ module Custom::ConversationFinder
     filter_by_status unless params[:q]
   end
 
-  # Com a tabela no nome: aqui já houve join de etiqueta e de source_id.
   def filter_by_status
-    return if @status_por_ultimo || params[:status] == 'all'
-
-    @conversations = @conversations.where('conversations.status': params[:status] || ::ConversationFinder::DEFAULT_STATUS)
+    super unless @status_por_ultimo
   end
 
   # A caixa do escritório abre para quem tem conversa atribuída; o PermissionFilterService recorta (ADR 0004).
   # Conversa da Equipe só aparece dentro da caixa Equipe, não em "Todas" (ADR 0011).
+  # Sem super de propósito: o set_inboxes em que o oficial se apoia no 4.15.1 não existe no 4.21.0.
   def find_conversation_by_inbox
     @conversations = if params[:inbox_id]
                        current_account.conversations.where(inbox_id: caixas_da_pessoa.where(id: params[:inbox_id]))
                      else
-                       current_account.conversations.where.not(inbox_id: current_account.inboxes.where(equipe: true).select(:id))
+                       Ramon::Equipe.fora_da_caixa(current_account.conversations)
                      end
   end
 

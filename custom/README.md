@@ -7,7 +7,7 @@ O Chatwoot carrega por cima dele os módulos `Custom::<Nome da classe>` desta pa
 O arquivo do oficial fica igual ao dele e não conflita na próxima versão.
 
 - Caminho: `custom/app/<services|models|...>/custom/<mesmo caminho da classe>.rb`.
-- Sobrescreva o menor método possível e chame `super`.
+- Sobrescreva o menor método possível e chame `super`; se precisar trocar o método inteiro, escreva o motivo.
 - `custom` entra depois do `enterprise`, então vale por cima dos dois.
 - Código só nosso, que não altera classe do oficial, continua no namespace `Ramon`.
 - Nada de texto que vai ao cliente aqui.

@@ -26,15 +26,18 @@ module Custom::ActionCableListener
   end
 
   # Quem tem acesso por atribuição ou por time, fora da caixa, também recebe o tempo real (ADR 0004).
+  # Na caixa Equipe só quem participa e os admins (ADR 0011).
   def inbox_user_tokens(conversation)
-    user_tokens(conversation.account, conversation_agents(conversation))
+    return user_tokens(conversation.account, participantes(conversation)) if conversation.inbox.equipe?
+
+    (super + do_responsavel_e_do_time(conversation)).uniq
   end
 
-  def conversation_agents(conversation)
-    # Na caixa Equipe só quem participa recebe; os admins entram em user_tokens (ADR 0011).
-    return User.where(id: conversation.conversation_participants.select(:user_id)) if conversation.inbox.equipe?
+  def participantes(conversation)
+    User.where(id: conversation.conversation_participants.select(:user_id))
+  end
 
-    User.where(id: conversation.inbox.members.select(:id))
-        .or(User.where(id: [conversation.assignee_id, *conversation.team&.members&.ids].compact))
+  def do_responsavel_e_do_time(conversation)
+    User.where(id: [conversation.assignee_id, *conversation.team&.members&.ids].compact).pluck(:pubsub_token)
   end
 end
