@@ -12,7 +12,7 @@ RSpec.describe 'Theses API', type: :request do
     it 'lista as teses da conta (agent pode ler)' do
       get "/api/v1/accounts/#{account.id}/theses", headers: agent.create_new_auth_token
       expect(response).to have_http_status(:success)
-      expect(response.parsed_body.size).to eq(11)
+      expect(response.parsed_body.size).to eq(13)
     end
   end
 

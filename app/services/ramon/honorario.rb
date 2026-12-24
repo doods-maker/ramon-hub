@@ -25,6 +25,7 @@ class Ramon::Honorario
     return nil if tese.nil?
     return FORA_DA_TABELA unless tese.honorario_na_tabela
     return nil unless configurada?(tese)
+    return "#{tese.honorario_minimo_qtd} #{unidade(tese.honorario_minimo_base, tese.honorario_minimo_qtd)}, valor fixo" if fixo?(tese)
 
     "#{numero(tese.honorario_percentual || 0)}% #{base(tese)}#{parte_mensalidades(tese)}#{parte_minimo(tese)}"
   end
@@ -49,7 +50,12 @@ class Ramon::Honorario
   end
 
   def self.configurada?(tese)
-    tese && (tese.honorario_percentual.present? || tese.honorario_n_mensalidades.present?)
+    tese && (tese.honorario_percentual.present? || tese.honorario_n_mensalidades.present? || fixo?(tese))
+  end
+
+  # Serviço de preço fixo (JUR-02: planejamento previdenciário, 1 salário mínimo): só o mínimo preenchido.
+  def self.fixo?(tese)
+    tese.honorario_percentual.blank? && tese.honorario_n_mensalidades.blank? && tese.honorario_minimo_qtd.to_i.positive?
   end
 
   def self.minimo(tese, mensal, salario_minimo)
@@ -66,5 +72,5 @@ class Ramon::Honorario
 
     qtd == 1 ? 'benefício' : 'benefícios'
   end
-  private_class_method :configurada?, :base, :parte_mensalidades, :parte_minimo, :minimo, :numero, :unidade
+  private_class_method :configurada?, :fixo?, :base, :parte_mensalidades, :parte_minimo, :minimo, :numero, :unidade
 end

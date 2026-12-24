@@ -53,8 +53,8 @@ RSpec.describe Leads::SeedDefaultConfigService do
     expect(novo.reload.color).to eq('#6b7280')
   end
 
-  it 'semeia as 5 teses de incapacidade, as 4 trabalhistas, a de isenção de IR e a de salário-maternidade, com mais de 60 itens de playbook' do
-    expect(account.theses.count).to eq(11)
+  it 'semeia as 13 teses, com mais de 60 itens de playbook' do
+    expect(account.theses.count).to eq(13)
     expect(ThesisItem.where(thesis: account.theses).count).to be > 60
   end
 
@@ -67,6 +67,8 @@ RSpec.describe Leads::SeedDefaultConfigService do
     'Auxílio-acidente (B36)' => { pct: 30, n: 3, min: 3, base: 'sm' },
     'Auxílio por incapacidade temporária (auxílio-doença / B31)' => { pct: 30, n: nil, min: 1, base: 'sb' },
     'Aposentadoria por incapacidade permanente (invalidez / B32)' => { pct: 30, n: nil, min: 3, base: 'sb' },
+    'Aposentadoria (idade, tempo, especial, rural e PcD)' => { pct: 30, n: 3, min: nil, base: nil },
+    'Planejamento previdenciário' => { pct: nil, n: nil, min: 1, base: 'sm' },
     'Trabalhista — rescisão indireta' => { pct: 30, n: nil, min: nil, base: nil }
   }.each do |nome, v|
     it "seeda a linha JUR-02 de #{nome}" do

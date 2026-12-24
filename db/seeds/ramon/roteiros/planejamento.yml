@@ -1,0 +1,64 @@
+# Conteúdo APROVADO pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md, "Novo 5").
+# As mensagens de encerramento seguem o modelo dos outros roteiros. Mudar texto aqui = novo aprovado dele.
+tese: "Planejamento previdenciário" # mesmo nome do theses_seed.yml
+passos:
+  - chave: ja_aposentado
+    titulo: "Já é aposentado"
+    orientacao: "Pergunte: \"Você já é aposentado?\" Se a pessoa perguntar o preço, responda: \"O planejamento custa 1 salário mínimo, e o Dr. Ramon faz a análise completa da sua vida de contribuição com você.\" Não cite o preço sem ela perguntar."
+    tipo_resposta: sim_nao
+    saidas:
+      - id: sim
+        quando: "sim"
+        acao: humano
+        motivo: "já é aposentado: ver revisão"
+        efeitos: { etiqueta: "ver-revisao" }
+      - id: nao
+        quando: "nao"
+        acao: seguir
+
+  - chave: nascimento
+    titulo: "Data de nascimento"
+    orientacao: "Pergunte numa mensagem só: \"Qual a sua data de nascimento? E mais ou menos quantos anos você tem de contribuição?\" Registre cada resposta no seu passo."
+    tipo_resposta: data
+
+  - chave: anos_contribuicao
+    titulo: "Anos de contribuição"
+    orientacao: "Tempo aproximado, com as palavras da pessoa. Não calcule tempo nem diga qual regra se aplica. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: texto
+
+  - chave: inicio_trabalho
+    titulo: "Quando começou a trabalhar"
+    orientacao: "Pergunte: \"Em que ano você começou a trabalhar? Teve períodos parado, sem pagar o INSS?\""
+    tipo_resposta: texto
+
+  - chave: sexo
+    titulo: "Homem ou mulher"
+    orientacao: "O sexo vem do nome: registre sem perguntar. Só pergunte se não der para saber, porque as regras mudam com ele."
+    tipo_resposta: escolha
+    opcoes: ["Mulher", "Homem"]
+
+  - chave: objetivo
+    titulo: "O que quer descobrir"
+    orientacao: "Pergunte: \"O que você quer descobrir: quando pode se aposentar, quanto vai receber, se vale a pena continuar pagando ou quanto pagar, ou outra coisa?\" Registre com as palavras da pessoa. Não responda você: quem fala de regra e valor é o advogado, na reunião."
+    tipo_resposta: texto
+
+  - chave: tipo_trabalho
+    titulo: "Tipo de trabalho"
+    orientacao: "Pergunte: \"Que tipo de trabalho você fez a maior parte da vida? Já trabalhou na roça, com barulho alto, produto químico ou calor forte, ou como professor? Tem alguma deficiência?\" Registre com as palavras da pessoa."
+    tipo_resposta: texto
+
+  - chave: tempo_especial
+    titulo: "Tempo nesse trabalho e papéis"
+    orientacao: "Só para cada \"sim\" do passo anterior (roça, barulho, produto químico, calor, professor, deficiência): \"Quantos anos, mais ou menos, nesse trabalho? Tem algum papel dele (PPP, carteira, bloco de produtor, contrato)?\" Se não houve nenhum \"sim\", registre 'nenhum' sem perguntar."
+    tipo_resposta: texto
+
+  - chave: outros_tempos
+    titulo: "Militar, auxílio-doença e serviço público"
+    orientacao: "Pergunte: \"Fez serviço militar? Já recebeu auxílio-doença? Já trabalhou como servidor público, com regime próprio?\" Registre com as palavras da pessoa. Com o roteiro encerrado, marque a conversa com o Dr. Ramon e, se a pessoa pedir ajuda com o CNIS, mande a imagem do passo a passo. A senha do gov.br só se pede depois do contrato."
+    tipo_resposta: texto
+    saidas:
+      - id: qualificado
+        quando: "*"
+        acao: concluir
+        mensagem: "Obrigado! Com isso o Dr. Ramon já consegue preparar a análise da sua vida de contribuição com você. Se puder, baixe o extrato CNIS no app Meu INSS e me manda aqui. Se tiver dificuldade, eu te mando o passo a passo."
+        efeitos: { etapa: "Qualificação" }

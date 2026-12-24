@@ -42,8 +42,13 @@ class Ramon::Roteiro::Seed
 
   def tese_de(dados)
     tese = @account.theses.find_by(name: [dados['tese'], *dados['antes']]) || tese_nova(dados['tese'])
-    tese.update!(name: dados['tese'])
+    tese.update!(name: dados['tese'], palavras_chave: tese.palavras_chave.presence || palavras_do_cadastro(dados['tese']))
     tese
+  end
+
+  # Só preenche a tese sem palavra-chave: as escolhidas na tela ficam.
+  def palavras_do_cadastro(nome)
+    Leads::SeedDefaultConfigService.tese_do_seed(nome)&.dig('palavras_chave') || []
   end
 
   # Tese que falta na conta: a do theses_seed.yml (área, honorário e playbook) se estiver lá; senão previdenciária fora da tabela.

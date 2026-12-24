@@ -66,7 +66,7 @@ class Leads::SeedDefaultConfigService
       t.description = thesis_attrs['description']
       t.area = thesis_attrs['area']
       t.position = thesis_attrs['position']
-      t.assign_attributes(thesis_attrs.slice(*THESIS_HONORARIO_KEYS))
+      t.assign_attributes(thesis_attrs.slice(*THESIS_HONORARIO_KEYS, 'palavras_chave'))
       t.honorario_na_tabela ||= false
     end
     reconcile_thesis_honorario(thesis, thesis_attrs)

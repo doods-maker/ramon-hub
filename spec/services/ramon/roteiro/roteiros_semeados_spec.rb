@@ -13,6 +13,11 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
   let(:trab_vinculo) { 'Trabalhista — reconhecimento de vínculo' }
   let(:trab_ds) { 'Trabalhista — direito suprimido' }
   let(:ir) { 'Isenção de IR por doença grave' }
+  let(:b31) { 'Auxílio por incapacidade temporária (auxílio-doença / B31)' }
+  let(:b32) { 'Aposentadoria por incapacidade permanente (invalidez / B32)' }
+  let(:acrescimo) { 'Acréscimo de 25% (grande invalidez)' }
+  let(:aposentadoria) { 'Aposentadoria (idade, tempo, especial, rural e PcD)' }
+
 
   before do
     travel_to Time.zone.local(2026, 10, 14, 12)
@@ -33,15 +38,17 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
   end
 
   def comuns = [%w[nome Maria], %w[tem_advogado não]]
+  def planejamento = 'Planejamento previdenciário'
 
   it 'semeia 3 passos comuns, 19/10/13 nas previdenciárias, 7 na de IR e 8/5/14/7 nas trabalhistas; rodar de novo não cria nada' do
     contar = ->(nome) { RoteiroPasso.where(account: account, thesis: nome && account.theses.find_by!(name: nome)).count }
 
     expect([nil, acidente, bpc, maternidade, ir].map(&contar)).to eq([3, 19, 10, 13, 7])
     expect([trab_acidente, trab_ri, trab_vinculo, trab_ds].map(&contar)).to eq([8, 5, 14, 7])
+    expect([b31, b32, acrescimo, aposentadoria, planejamento].map(&contar)).to eq([12, 12, 6, 11, 9])
 
     de_novo = Ramon::Roteiro::Seed.new(account).run
-    expect(de_novo).to include(passos_atualizados: 86)
+    expect(de_novo).to include(passos_atualizados: 136)
     expect(de_novo).not_to have_key(:passos_criados)
   end
 
@@ -241,5 +248,78 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
     expect(account.copilot_suggestions.pending.find_by!(lead: lead_servidor, kind: 'acao').payload)
       .to include('lost_reason' => 'Fora da área')
     expect(fora[:estado]).to include('desfecho' => 'desqualificado', 'motivo' => include('lista legal'))
+  end
+
+  # Roteiros novos (24/12).
+  def historia = [%w[aposentado não], ['historia', 'hérnia de disco, não consigo carregar peso', 'impede'], %w[inicio 2026-08-15]]
+
+  it 'auxílio-doença: carteira, mais de 1 ano de INSS → qualificado; negado há mais de 5 anos vai para a equipe' do
+    base = [*comuns, *historia, %w[relacao_trabalho Não], ['trabalho', 'Carteira assinada'], %w[um_ano_inss Sim]]
+    ok = responder(lead_da(b31), *base, ['pedido_inss_data', 'não pediu'], ['ja_pediu_inss', 'Não pediu'], %w[laudo Tem])
+    antigo = responder(lead_da(b31), *base, %w[pedido_inss_data 03/2019], ['ja_pediu_inss', 'Negado ou cortado há mais de 5 anos'])
+
+    expect(ok[:estado]).to include('desfecho' => 'qualificado')
+    expect(antigo[:estado]).to include('desfecho' => 'humano')
+  end
+
+  it 'auxílio-doença: sequela do trabalho marca o auxílio-acidente; menos de 1 ano de INSS vai para a equipe, sem desqualificar' do
+    lead = lead_da(b31)
+    res = responder(lead, *comuns, *historia, ['relacao_trabalho', 'Sim, e ficou sequela'], ['trabalho', 'Por conta própria ou MEI'],
+                    ['um_ano_inss', 'Menos de 1 ano'])
+
+    expect(res[:estado]).to include('desfecho' => 'humano', 'motivo' => include('12 contribuições'))
+    expect(lead.conversation.reload.label_list).to include('ver-aux-acidente')
+  end
+
+  it 'auxílio-doença: sem trabalho dentro do período de graça segue; muito depois é desqualificado; aposentado também' do
+    base = [*comuns, *historia, %w[relacao_trabalho Não], ['trabalho', 'Sem trabalho']]
+    dentro = responder(lead_da(b31), *base, %w[ultimo_vinculo 2026-03-15])
+    fora = responder(lead_da(b31), *base, %w[ultimo_vinculo 2020-03-15])
+    aposentado = responder(lead_da(b31), *comuns, %w[aposentado sim])
+
+    expect(dentro[:proximo].chave).to eq('um_ano_inss')
+    expect([fora, aposentado].map { |r| r[:estado]['desfecho'] }).to all(eq('desqualificado'))
+  end
+
+  it 'invalidez: quem não consegue mais trabalhar em nada ganha só a etiqueta, e o roteiro segue' do
+    lead = lead_da(b32)
+    res = responder(lead, *comuns, %w[aposentado não], ['historia', 'não consigo mais fazer nada', 'nao_consegue_mais'])
+
+    expect(res[:proximo].chave).to eq('inicio')
+    expect(lead.conversation.reload.label_list).to include('possivel-invalidez')
+  end
+
+  it 'acréscimo de 25%: só aposentadoria por invalidez com ajuda permanente' do
+    ok = responder(lead_da(acrescimo), *comuns, %w[invalidez Sim], ['ajuda', 'para tomar banho e comer', 'precisa'],
+                   %w[desde_quando 2025-01-15], ['laudo', 'Não tem'], ['pedido_inss_data', 'não pediu'], ['ja_pediu_inss', 'Não pediu'])
+    outra = responder(lead_da(acrescimo), *comuns, ['invalidez', 'Outra aposentadoria ou nenhuma'])
+
+    expect(ok[:estado]).to include('desfecho' => 'qualificado')
+    expect(outra[:estado]).to include('desfecho' => 'desqualificado')
+  end
+
+  it 'aposentadoria: levanta os dados e a oportunidade cruzada só marca a etiqueta; já aposentado vai para a equipe' do
+    lead = lead_da(aposentadoria)
+    dados = [%w[nascimento 1960-02-10], ['anos_contribuicao', 'uns 8 anos'], ['inicio_trabalho', '1980, parou em 1995'], %w[sexo Mulher],
+             ['tipo_trabalho', 'faxineira'], %w[tempo_especial nenhum], ['outros_tempos', 'não']]
+    res = responder(lead, *comuns, ['ja_recebe', 'Não recebe'], *dados, ['pedido_inss_data', 'não pediu'], ['ja_pediu_inss', 'Não pediu'],
+                    ['oportunidade', 'Ver BPC'])
+    lead_revisao = lead_da(aposentadoria)
+    revisao = responder(lead_revisao, *comuns, ['ja_recebe', 'Já é aposentado'])
+
+    expect(res[:estado]).to include('desfecho' => 'qualificado')
+    expect(res[:mensagem]).to include('CNIS')
+    expect(lead.conversation.reload.label_list).to include('ver-bpc')
+    expect(revisao[:estado]).to include('desfecho' => 'humano')
+    expect(lead_revisao.conversation.reload.label_list).to include('ver-revisao')
+  end
+
+  it 'planejamento: do objetivo à reunião com o Dr. Ramon' do
+    res = responder(lead_da(planejamento), *comuns, %w[ja_aposentado não], %w[nascimento 1980-02-10], ['anos_contribuicao', 'uns 20'],
+                    %w[inicio_trabalho 1998], %w[sexo Homem], ['objetivo', 'quando posso me aposentar'], %w[tipo_trabalho vendedor],
+                    %w[tempo_especial nenhum], ['outros_tempos', 'quartel em 1999'])
+
+    expect(res[:estado]).to include('desfecho' => 'qualificado')
+    expect(res[:mensagem]).to include('Dr. Ramon')
   end
 end

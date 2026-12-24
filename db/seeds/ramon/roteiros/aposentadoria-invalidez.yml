@@ -1,0 +1,193 @@
+# Conteúdo APROVADO pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md, "Novo 2").
+# As mensagens de encerramento seguem o modelo dos outros roteiros. Mudar texto aqui = novo aprovado dele.
+tese: "Aposentadoria por incapacidade permanente (invalidez / B32)" # mesmo nome do theses_seed.yml
+passos:
+  - chave: aposentado
+    titulo: "Recebe aposentadoria"
+    # Lei 8.213, art. 124, I (conferido 24/12)
+    orientacao: "Pergunte: \"Você recebe hoje alguma aposentadoria do INSS?\""
+    tipo_resposta: sim_nao
+    saidas:
+      - id: sim
+        quando: "sim"
+        acao: desqualificar
+        motivo: "já é aposentado: não acumula com o auxílio-doença"
+        mensagem: "Entendi. O auxílio-doença não pode ser pago junto com uma aposentadoria do INSS, então neste caso não há o que pedir. Se tiver outra dúvida sobre o INSS, pode me chamar."
+      - id: nao
+        quando: "nao"
+        acao: seguir
+
+  - chave: historia
+    titulo: "O que está acontecendo"
+    orientacao: "Este passo decide o caso: registre só o que for verdade, com as palavras da pessoa, e nunca sugira sintoma nem limitação. A pergunta aberta vai sozinha: \"Me conta o que está acontecendo: qual o problema de saúde, o que ele te impede de fazer no trabalho, e desde quando? Me dá um exemplo.\" Se ela disser que consegue trabalhar normal, aceite. Resposta vaga não é sim: escolha a saída da equipe. Anote se a limitação apareceu na pergunta aberta ou só depois. Se a pessoa disser que não consegue mais trabalhar em nada, ou que já recebeu auxílio-doença por muito tempo, escolha essa saída: é só um sinal para a equipe, e quem escolhe entre auxílio-doença e invalidez é o advogado."
+    tipo_resposta: texto
+    saidas:
+      - id: nao_consegue_mais
+        quando: "não consegue mais trabalhar em nada, ou já recebeu auxílio-doença por muito tempo"
+        acao: seguir
+        efeitos: { etiqueta: "possivel-invalidez" }
+      - id: impede
+        quando: "o problema de saúde impede o trabalho, com um exemplo concreto"
+        acao: seguir
+      - id: nao_impede
+        quando: "o problema de saúde não impede o trabalho"
+        acao: desqualificar
+        motivo: "o problema de saúde não impede o trabalho"
+        mensagem: "Obrigado por explicar. Esse benefício é para quem não está conseguindo trabalhar por causa da saúde e, pelo que você contou, hoje não é o seu caso. Se algo mudar, pode me chamar."
+      - id: vago
+        quando: "resposta vaga, ou não sabe dizer se impede o trabalho"
+        acao: humano
+        motivo: "não ficou claro se o problema de saúde impede o trabalho"
+
+  - chave: inicio
+    titulo: "Desde quando"
+    orientacao: "Quando o problema começou a impedir o trabalho. Normalmente já sai da história: registre sem perguntar de novo. Só mês e ano: registre o dia 15."
+    tipo_resposta: data
+
+  - chave: relacao_trabalho
+    titulo: "Relação com o trabalho"
+    orientacao: "Normalmente já sai da história: registre sem perguntar. Se não sair, pergunte sem induzir: \"Esse problema começou ou piorou por causa do serviço, ou não tem relação?\" Só escolha a opção com sequela se a pessoa já contou que ficou uma limitação depois de um acidente ou doença do trabalho."
+    tipo_resposta: escolha
+    opcoes: ["Sim", "Sim, e ficou sequela", "Não", "Não sabe"]
+    saidas:
+      - id: sequela
+        quando: "Sim, e ficou sequela"
+        acao: seguir
+        efeitos: { etiqueta: "ver-aux-acidente" }
+      - id: outro
+        quando: "*"
+        acao: seguir
+
+  - chave: trabalho
+    titulo: "Como trabalhava quando começou"
+    orientacao: "Pergunte numa mensagem só: \"Como você trabalhava quando o problema começou (carteira, por conta própria ou MEI, ou estava sem trabalho)? Tem mais de 1 ano pagando o INSS?\" Registre cada resposta no seu passo."
+    tipo_resposta: escolha
+    opcoes: ["Carteira assinada", "Por conta própria ou MEI", "Sem trabalho", "Outro ou não sabe"]
+    saidas:
+      - id: sem_trabalho
+        quando: "Sem trabalho"
+        acao: seguir
+      - id: outro
+        quando: "Outro ou não sabe"
+        acao: humano
+        motivo: "não ficou claro como trabalhava, ou é rural ou servidor: avaliar"
+      - id: trabalhava
+        quando: "*"
+        acao: ir_para
+        alvo: um_ano_inss
+
+  - chave: ultimo_vinculo
+    titulo: "Última contribuição"
+    orientacao: "Pergunte quando saiu do último emprego de carteira (ou pagou o INSS pela última vez). Só mês e ano: registre o dia 15."
+    tipo_resposta: data
+    calculadora: periodo_de_graca
+    calculadora_campos: { ultimo_vinculo: ultimo_vinculo, evento: inicio }
+    saidas:
+      - id: dentro
+        quando: "dentro"
+        acao: ir_para
+        alvo: um_ano_inss
+      - id: fora
+        quando: "fora"
+        acao: desqualificar
+        motivo: "fora do período de graça quando o problema começou"
+        mensagem: "Pelo que você contou, quando o problema começou já fazia muito tempo que você estava sem contribuir para o INSS, e isso impede o benefício. Se tiver outra dúvida sobre o INSS, pode me chamar."
+      - id: depende
+        quando: "depende"
+        acao: seguir
+
+  - chave: mais_de_120
+    titulo: "Mais de 10 anos pagando o INSS"
+    orientacao: "Pergunte se, somando tudo, tem mais de 10 anos pagando o INSS, sem ficar muito tempo parado."
+    tipo_resposta: escolha
+    opcoes: ["Sim", "Não", "Não sabe"]
+    calculadora: periodo_de_graca
+    calculadora_campos: { ultimo_vinculo: ultimo_vinculo, evento: inicio, mais_de_120: mais_de_120 }
+    saidas:
+      - id: dentro
+        quando: "dentro"
+        acao: ir_para
+        alvo: um_ano_inss
+      - id: fora
+        quando: "fora"
+        acao: desqualificar
+        motivo: "fora do período de graça quando o problema começou"
+        mensagem: "Pelo que você contou, quando o problema começou já fazia muito tempo que você estava sem contribuir para o INSS, e isso impede o benefício. Se tiver outra dúvida sobre o INSS, pode me chamar."
+      - id: depende
+        quando: "depende"
+        acao: seguir
+
+  - chave: desemprego
+    titulo: "Desemprego comprovado"
+    orientacao: "Pergunte se, depois que saiu do emprego, recebeu seguro-desemprego ou se cadastrou no SINE."
+    tipo_resposta: escolha
+    opcoes: ["Sim", "Não", "Não sabe"]
+    calculadora: periodo_de_graca
+    calculadora_campos: { ultimo_vinculo: ultimo_vinculo, evento: inicio, mais_de_120: mais_de_120, desemprego: desemprego }
+    saidas:
+      - id: dentro
+        quando: "dentro"
+        acao: seguir
+      - id: fora
+        quando: "fora"
+        acao: humano
+        motivo: "sem seguro-desemprego/SINE: ver outra prova de desemprego (Súmula 27 TNU)"
+      - id: depende
+        quando: "*"
+        acao: humano
+        motivo: "período de graça depende dos 10 anos pagando o INSS ou da prova de desemprego"
+
+  - chave: um_ano_inss
+    titulo: "Mais de 1 ano pagando o INSS"
+    # Lei 8.213, arts. 25 I, 26 II, 27-A e 151; Portarias Interministeriais MTP/MS 22/2022 e MPS/MS 15/2026 (conferido 24/12)
+    orientacao: "Pergunte se tem mais de 1 ano pagando o INSS (12 contribuições). Se tiver menos, veja pelo que ela já contou se foi acidente ou doença do trabalho. Não diga que a doença dispensa ou não o tempo mínimo: só a equipe avalia isso. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: escolha
+    opcoes: ["Sim", "Menos, mas foi acidente ou doença do trabalho", "Menos de 1 ano", "Não sabe"]
+    saidas:
+      - id: sim
+        quando: "Sim"
+        acao: seguir
+      - id: dispensa
+        quando: "Menos, mas foi acidente ou doença do trabalho"
+        acao: seguir
+      - id: equipe
+        quando: "*"
+        acao: humano
+        motivo: "menos de 12 contribuições, ou não sabe: avaliar a carência e a lista de doenças"
+
+  - chave: pedido_inss_data
+    titulo: "Quando pediu no INSS"
+    orientacao: "Pergunte numa mensagem só, junto com o passo 'Já pediu': \"Você já pediu o auxílio-doença no INSS? Foi negado, cortado ou está em análise? Quando?\" Registre aqui só o mês e o ano do pedido (ex.: 03/2026). Se não pediu, registre 'não pediu'; se não lembra, 'não lembra'. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: texto
+
+  - chave: ja_pediu_inss
+    titulo: "Já pediu no INSS"
+    # nunca desqualifica: Lei 8.213, art. 103, parágrafo único; STF, ADI 6.096
+    orientacao: "Registre como está o pedido. Se a pessoa já contou, registre sem perguntar de novo."
+    tipo_resposta: escolha
+    opcoes: ["Não pediu", "Está em análise", "Negado ou cortado há menos de 5 anos", "Negado ou cortado há mais de 5 anos", "Já recebe", "Não sabe"]
+    saidas:
+      - id: antigo
+        quando: "Negado ou cortado há mais de 5 anos"
+        acao: humano
+        motivo: "negado ou cortado há mais de 5 anos: o direito não se perde, mas parcelas antigas podem ter prescrito"
+      - id: outro
+        quando: "*"
+        acao: seguir
+
+  - chave: laudo
+    titulo: "Atestado, laudo ou exame"
+    orientacao: "Pergunte: \"Tem atestado, laudo ou exame recente? Não precisa ter agora.\""
+    tipo_resposta: escolha
+    opcoes: ["Tem", "Não tem", "Não sabe"]
+    saidas:
+      - id: nao_tem
+        quando: "Não tem"
+        acao: concluir
+        mensagem: "Pelo que você me contou, seu caso tem pontos que vale a pena um advogado olhar com calma."
+        efeitos: { etiqueta: "falta-laudo", etapa: "Qualificação" }
+      - id: outro
+        quando: "*"
+        acao: concluir
+        mensagem: "Pelo que você me contou, seu caso tem pontos que vale a pena um advogado olhar com calma."
+        efeitos: { etapa: "Qualificação" }
