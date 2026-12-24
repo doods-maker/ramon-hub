@@ -1,5 +1,5 @@
 # Conteúdo APROVADO pelo Eduardo em 24/12/2026 (sede: operacao-comercial/treinamento-vinicius/04-revisao-roteiros.md, "Novo 2").
-# As mensagens de encerramento seguem o modelo dos outros roteiros. Mudar texto aqui = novo aprovado dele.
+# Mensagens de encerramento: aprovadas por ele em 24/12. Mudar texto aqui = novo aprovado dele.
 tese: "Aposentadoria por incapacidade permanente (invalidez / B32)" # mesmo nome do theses_seed.yml
 passos:
   - chave: aposentado
