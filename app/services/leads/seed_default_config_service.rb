@@ -151,9 +151,7 @@ class Leads::SeedDefaultConfigService
   # rodado antes do honorário 30/3 existir no YAML) nunca ganhava o valor. Só
   # preenche quando os DOIS campos estão nulos: honorário customizado à mão
   # (ex. 25% + 2) nunca é sobrescrito pelo re-seed.
-  # Preço fixo (só o mínimo) também tem os dois nulos: é configuração, não falta.
   def reconcile_thesis_honorario(thesis, thesis_attrs)
-    return if Ramon::Honorario.fixo?(thesis)
     return unless thesis.honorario_percentual.nil? && thesis.honorario_n_mensalidades.nil?
 
     thesis.update!(
