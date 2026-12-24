@@ -45,6 +45,10 @@ passos:
     titulo: "O que está acontecendo na empresa"
     orientacao: "Descubra o problema com a empresa. A pergunta aberta vai sozinha: \"Me conta o que está acontecendo aí: qual a sua maior reclamação da empresa? Se puder, me dá um exemplo.\" A função costuma sair daqui. Depois, uma mensagem só de checagem, que fecha a conversa: \"E o salário e o FGTS estão sendo pagos em dia? Tem mais alguma coisa acontecendo aí que te incomoda?\" Aceite o \"não\". Nunca leia para a pessoa a lista de queixas do passo Enquadramento: ela é só para você classificar. Registre no valor um resumo da queixa com as palavras da pessoa."
     tipo_resposta: texto
+    saidas: # com saída, o motor não manda juntar o passo seguinte: a pergunta aberta vai sozinha (regra 11)
+      - id: contou
+        quando: "*"
+        acao: seguir
 
   - chave: funcao
     titulo: "Função na empresa"

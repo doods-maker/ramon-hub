@@ -5,6 +5,7 @@
 class Ramon::FollowUpDraftService
   MAX_MESSAGES = 200
 
+  # "Comece pelo que o lead contou…": APROVADO pelo Eduardo 24/12 (sede: treinamento-vinicius/03-roteiros-da-ia.md, texto 6).
   SYSTEM_PROMPT = <<~PROMPT.freeze
     Você redige uma mensagem de retomada de WhatsApp para o atendente de um escritório de advocacia
     previdenciária enviar a um lead que parou de responder. Tom de "médico de confiança": caloroso,

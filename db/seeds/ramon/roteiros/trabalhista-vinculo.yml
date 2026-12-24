@@ -64,7 +64,7 @@ passos:
         quando: "prescrito"
         acao: desqualificar
         motivo: "saiu há mais de 2 anos: prazo para entrar na Justiça vencido"
-        mensagem: "Obrigado por me contar. Pela lei, o pedido na Justiça do Trabalho precisa ser feito em até 2 anos depois que o trabalho termina, e esse prazo já passou no seu caso. Sinto muito não poder ajudar com isso."
+        mensagem: "Obrigado por me contar. Pela lei, o pedido na Justiça do Trabalho precisa ser feito em até 2 anos depois que o trabalho termina, e esse prazo já passou no seu caso. Sinto muito não poder ajudar com isso. Se precisar de nós em outro assunto, é só chamar."
       - id: depende
         quando: "*"
         acao: humano

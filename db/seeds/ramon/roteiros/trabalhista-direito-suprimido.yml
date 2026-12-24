@@ -74,6 +74,10 @@ passos:
     titulo: "O que a empresa deixou de pagar ou fez de errado"
     orientacao: "Descubra o que a empresa ficou devendo ou fez de errado. A pergunta aberta vai sozinha: \"Me conta o que aconteceu: qual a sua maior reclamação da empresa? Se puder, me dá um exemplo.\" Desta resposta saem também a função e o jeito como saiu, quando ele contar. Depois, uma mensagem só de checagem, que fecha a conversa: \"Entendi. Ficou faltando receber alguma coisa da rescisão, ou fazia hora extra sem receber certo? Teve mais alguma coisa?\" Aceite o \"não\". Nunca leia para a pessoa a lista de problemas do passo Enquadramento: ela é só para você classificar. Registre no valor um resumo com as palavras da pessoa."
     tipo_resposta: texto
+    saidas: # com saída, o motor não manda juntar o passo seguinte: a pergunta aberta vai sozinha (regra 11)
+      - id: contou
+        quando: "*"
+        acao: seguir
 
   - chave: funcao
     titulo: "Função na empresa"

@@ -73,7 +73,7 @@ passos:
 
   - chave: pedido_data
     titulo: "Quando pediu a isenção"
-    orientacao: "Pergunte numa mensagem só, junto com o passo 'Já pediu': se já pediu a isenção ao INSS ou à Receita, como está e em que mês e ano pediu. Registre aqui só o mês e o ano do pedido (ex.: 03/2026). Se não pediu, registre 'não pediu'; se não lembra, 'não lembra'."
+    orientacao: "Pergunte numa mensagem só, junto com o passo 'Já pediu': se já pediu a isenção ao INSS ou à Receita, se foi negado e em que mês e ano pediu. Registre aqui só o mês e o ano do pedido (ex.: 03/2026). Se não pediu, registre 'não pediu'; se não lembra, 'não lembra'."
     tipo_resposta: texto
 
   - chave: ja_pediu

@@ -122,6 +122,31 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
     expect(lead.conversation.reload.label_list).to include('falta-laudo')
   end
 
+  it 'BPC: corrigir os moradores refaz a conta da renda em vez de seguir com a antiga' do
+    lead = lead_da(bpc)
+    responder(lead, *comuns, ['para_quem', 'Para um familiar'], %w[recebe_beneficio não], %w[moradores 2], %w[renda_total 1621])
+    expect(Ramon::Roteiro.atual(lead.reload)[:passo].chave).to eq('gastos_saude')
+
+    expect(Ramon::Roteiro.registrar(lead, chave: 'moradores', valor: '4')[:proximo].chave).to eq('renda_total')
+    expect(Ramon::Roteiro.registrar(lead.reload, chave: 'renda_total', valor: '1621')[:proximo].chave).to eq('nascimento')
+  end
+
+  it 'salário-maternidade: "pedi e foi negado" dito cedo não encerra antes da data do parto e do trabalho' do
+    lead = lead_da(maternidade)
+    responder(lead, *comuns, ['para_quem', 'É a mãe'], ['situacao', 'Bebê já nasceu'], %w[ja_recebeu não])
+
+    expect(Ramon::Roteiro.registrar(lead.reload, chave: 'ja_pediu_inss', valor: 'Pediu e foi negado')[:erro]).to include('data_parto')
+  end
+
+  it 'trabalhista: a pergunta aberta da queixa vai sozinha' do
+    lead = lead_da(trab_ri)
+    responder(lead, *comuns, %w[processo_anterior Não], ['ainda_trabalha', 'Ainda trabalha lá'])
+
+    texto = Ramon::Roteiro.texto_atual(lead.reload)
+    expect(texto).to include('chave: queixa')
+    expect(texto).not_to include('Pode perguntar junto')
+  end
+
   it 'BPC: renda acima de 1/4 — com gasto de saúde vai para a equipe, sem gasto é desqualificado (D21)' do
     pares = [*comuns, ['para_quem', 'Para um familiar'], %w[recebe_beneficio não],
              %w[moradores 2], %w[renda_total 1621]]

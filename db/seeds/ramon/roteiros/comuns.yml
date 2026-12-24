@@ -16,7 +16,7 @@ passos:
 
   - chave: tem_advogado
     titulo: "Já tem advogado neste caso"
-    orientacao: "Pergunte, numa mensagem só: \"Algum advogado já cuida disso, ou você já entrou com processo sobre isso?\" Este passo é só sobre o advogado: advogado de um caso antigo, já encerrado, é não. Se a resposta for \"não, nenhum\", registre não aqui e, se o roteiro tiver o passo do processo, registre também que não tem processo, sem perguntar de novo. Quem tem processo sem advogado é não aqui e segue para o passo do processo."
+    orientacao: "Pergunte, numa mensagem só: \"Algum advogado já cuida disso, ou você já entrou com processo sobre isso?\" Este passo é só sobre o advogado: advogado de um caso antigo, já encerrado, é não. Se a resposta for \"não, nenhum\", registre não aqui e, se o roteiro tiver o passo do processo, registre também que não tem processo, sem perguntar de novo. Quem tem processo sem advogado é não aqui e segue para o passo do processo; se o roteiro não tiver esse passo, anote o processo na nota do caso."
     tipo_resposta: sim_nao
     saidas:
       - id: sim
