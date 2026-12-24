@@ -6,8 +6,9 @@
 module Ramon::Documentos::PassoAPasso
   TEMAS = %w[govbr_criar_conta govbr_recuperar_senha govbr_duas_etapas meu_inss_cnis meu_inss_laudos meu_inss_processo
              meu_inss_decisao meu_inss_cat zapsign_assinar].freeze
-  # Sai fora da etapa Documentos: a assinatura do contrato vem antes dela (skill Fechar contrato do Atendimento, 24/11).
-  FORA_DA_ETAPA = %w[zapsign_assinar].freeze
+  # Saem fora da etapa Documentos: a assinatura do contrato vem antes dela (skill Fechar contrato do Atendimento, 24/11) e o
+  # CNIS é pedido no fim dos roteiros de aposentadoria e planejamento (24/12), antes da reunião.
+  FORA_DA_ETAPA = %w[zapsign_assinar meu_inss_cnis].freeze
   # Chave no estado do turno do agente (AgentRunnerService devolve como response['passo_a_passo']).
   ESTADO = :ramon_passo_a_passo
   PREPARADA = 'A imagem vai anexada à sua resposta, que sai como legenda dela numa mensagem só. Escreva a resposta curta, ' \

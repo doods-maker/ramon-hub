@@ -18,7 +18,6 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
   let(:acrescimo) { 'Acréscimo de 25% (grande invalidez)' }
   let(:aposentadoria) { 'Aposentadoria (idade, tempo, especial, rural e PcD)' }
 
-
   before do
     travel_to Time.zone.local(2026, 10, 14, 12)
     Ramon::Roteiro::Seed.new(account).run
@@ -292,7 +291,7 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
   it 'acréscimo de 25%: só aposentadoria por invalidez com ajuda permanente' do
     ok = responder(lead_da(acrescimo), *comuns, %w[invalidez Sim], ['ajuda', 'para tomar banho e comer', 'precisa'],
                    %w[desde_quando 2025-01-15], ['laudo', 'Não tem'], ['pedido_inss_data', 'não pediu'], ['ja_pediu_inss', 'Não pediu'])
-    outra = responder(lead_da(acrescimo), *comuns, ['invalidez', 'Outra aposentadoria ou nenhuma'])
+    outra = responder(lead_da(acrescimo), *comuns, ['invalidez', 'Outra aposentadoria'])
 
     expect(ok[:estado]).to include('desfecho' => 'qualificado')
     expect(outra[:estado]).to include('desfecho' => 'desqualificado')
@@ -312,6 +311,14 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
     expect(lead.conversation.reload.label_list).to include('ver-bpc')
     expect(revisao[:estado]).to include('desfecho' => 'humano')
     expect(lead_revisao.conversation.reload.label_list).to include('ver-revisao')
+  end
+
+  it 'aposentadoria: tipo de trabalho e anos nesse trabalho não saem na mesma mensagem' do
+    lead = lead_da(aposentadoria)
+    responder(lead, *comuns, ['ja_recebe', 'Não recebe'], %w[nascimento 1970-02-10], ['anos_contribuicao', 'uns 25'],
+              %w[inicio_trabalho 1990], %w[sexo Homem])
+
+    expect(Ramon::Roteiro.texto_atual(lead.reload)).not_to include('Pode perguntar junto')
   end
 
   it 'planejamento: do objetivo à reunião com o Dr. Ramon' do

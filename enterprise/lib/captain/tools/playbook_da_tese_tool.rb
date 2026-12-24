@@ -37,14 +37,16 @@ class Captain::Tools::PlaybookDaTeseTool < Captain::Tools::RamonBaseTool
     return resolver_lead(state, id)&.thesis if id
     return nil if nome.blank?
 
-    teses.find_by('name ILIKE ?', "%#{::Thesis.sanitize_sql_like(nome.to_s.strip)}%")
+    # Parte do nome que serve a mais de uma tese ("aposentadoria") nao escolhe nenhuma: o honorario sairia trocado.
+    achadas = teses.where('name ILIKE ?', "%#{::Thesis.sanitize_sql_like(nome.to_s.strip)}%").limit(2).to_a
+    achadas.first if achadas.one?
   end
 
   def listar_ativas(nome)
     lista = teses.pluck(:name)
     return 'Nenhuma tese ativa cadastrada na conta.' if lista.empty?
 
-    prefixo = nome.present? ? "Nao achei tese com \"#{nome}\". " : 'Informe a tese. '
+    prefixo = nome.present? ? "Nao achei tese com \"#{nome}\", ou ha mais de uma: use o nome completo. " : 'Informe a tese. '
     "#{prefixo}Teses ativas: #{lista.join('; ')}."
   end
 

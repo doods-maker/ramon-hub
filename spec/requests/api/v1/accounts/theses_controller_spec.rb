@@ -5,7 +5,7 @@ RSpec.describe 'Theses API', type: :request do
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent) { create(:user, account: account, role: :agent) }
 
-  # A conta recém-criada já vem semeada com as 11 teses nativas do playbook (5 previdenciárias + 4 trabalhistas + isenção de IR + salário-maternidade)
+  # A conta recém-criada já vem semeada com as 13 teses do theses_seed.yml
   # (Leads::SeedDefaultConfigService), então os testes usam nomes que não
   # colidem com o seed e levam em conta essa contagem inicial.
   describe 'GET index' do
@@ -46,7 +46,7 @@ RSpec.describe 'Theses API', type: :request do
            params: { name: 'Tese Nova', area: 'previdenciario' },
            headers: admin.create_new_auth_token
       expect(response).to have_http_status(:success)
-      expect(response.parsed_body['position']).to eq(12)
+      expect(response.parsed_body['position']).to eq(14)
     end
 
     it 'nasce sem honorário e fora da tabela (JUR-02: alinhar com o Dr. Ramon)', :aggregate_failures do

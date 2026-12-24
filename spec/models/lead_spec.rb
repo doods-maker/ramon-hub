@@ -292,6 +292,13 @@ RSpec.describe Lead do
       expect(lead.custom_attributes.dig('valor_estimado', 'base')).to eq('mensalidades')
     end
 
+    it 'preço fixo (planejamento): estima sem precisar do valor do benefício', :aggregate_failures do
+      fixa = create(:thesis, account: account, honorario_minimo_qtd: 1, honorario_minimo_base: 'sm', honorario_na_tabela: true)
+      lead = create(:lead, account: account, thesis: fixa)
+      expect(lead.value).to eq(Ramon::SalarioMinimo.vigente)
+      expect(lead.custom_attributes.dig('valor_estimado', 'base')).to eq('preco_fixo')
+    end
+
     it 'prefere o honorário exato da simulação quando existe' do
       lead = create(:lead, account: account, thesis: thesis, benefit_monthly_value: 2000,
                            custom_attributes: { 'ultima_simulacao' => { 'honorario_valor' => 9500.0 } })

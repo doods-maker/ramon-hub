@@ -7,20 +7,20 @@ passos:
     # Lei 8.213, art. 45; STF, Tema 1.095
     orientacao: "Quase sempre quem escreve é um familiar: faça todas as perguntas sobre quem recebe a aposentadoria. Pergunte: \"A pessoa recebe aposentadoria por invalidez (por incapacidade permanente)?\""
     tipo_resposta: escolha
-    opcoes: ["Sim", "Outra aposentadoria ou nenhuma", "Não sabe"]
+    opcoes: ["Sim", "Outra aposentadoria", "Não é aposentada ou não sabe"]
     saidas:
       - id: sim
         quando: "Sim"
         acao: seguir
       - id: outra
-        quando: "Outra aposentadoria ou nenhuma"
+        quando: "Outra aposentadoria"
         acao: desqualificar
         motivo: "não recebe aposentadoria por invalidez"
         mensagem: "Entendi, obrigado por explicar. O acréscimo de 25% vale só para quem recebe aposentadoria por invalidez, então neste caso não há como pedir. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: nao_sabe
         quando: "*"
         acao: humano
-        motivo: "não sabe qual é a aposentadoria: conferir a espécie do benefício"
+        motivo: "não é aposentada ou não sabe qual é a aposentadoria: conferir o benefício"
 
   - chave: ajuda
     titulo: "Ajuda de outra pessoa"

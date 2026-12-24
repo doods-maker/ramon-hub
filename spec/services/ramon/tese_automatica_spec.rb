@@ -43,6 +43,12 @@ RSpec.describe Ramon::TeseAutomatica do
       end
     end
 
+    it 'aposentadoria por invalidez nunca vira a tese das outras aposentadorias; com o acréscimo, é o acréscimo' do
+      expect(described_class.por_texto(account, 'quero me aposentar por invalidez')).to be_nil
+      expect(described_class.por_texto(account, 'dúvida na minha aposentadoria por invalidez')&.name).to include('B32')
+      expect(described_class.por_texto(account, 'acréscimo de 25% na aposentadoria por invalidez')&.name).to include('25%')
+    end
+
     it 'citar o auxílio-doença num caso de acidente não tira a tese do auxílio-acidente' do
       expect(described_class.por_texto(account, 'sofri acidente de trabalho e recebi auxílio-doença')).to eq(acidente)
     end

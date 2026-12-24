@@ -18,7 +18,7 @@ passos:
 
   - chave: nascimento
     titulo: "Data de nascimento"
-    orientacao: "Pergunte numa mensagem só: \"Qual a sua data de nascimento? E mais ou menos quantos anos você tem de contribuição?\" Registre cada resposta no seu passo."
+    orientacao: "Pergunte numa mensagem só: \"Qual a sua data de nascimento? Mais ou menos quantos anos você tem de contribuição, e em que ano começou a trabalhar?\" Registre cada resposta no seu passo."
     tipo_resposta: data
 
   - chave: anos_contribuicao
@@ -28,7 +28,7 @@ passos:
 
   - chave: inicio_trabalho
     titulo: "Quando começou a trabalhar"
-    orientacao: "Pergunte: \"Em que ano você começou a trabalhar? Teve períodos parado, sem pagar o INSS?\""
+    orientacao: "Pergunte: \"Em que ano você começou a trabalhar? Teve períodos parado, sem pagar o INSS?\" Se a pessoa já contou, registre sem perguntar de novo."
     tipo_resposta: texto
 
   - chave: sexo
@@ -41,16 +41,28 @@ passos:
     titulo: "O que quer descobrir"
     orientacao: "Pergunte: \"O que você quer descobrir: quando pode se aposentar, quanto vai receber, se vale a pena continuar pagando ou quanto pagar, ou outra coisa?\" Registre com as palavras da pessoa. Não responda você: quem fala de regra e valor é o advogado, na reunião."
     tipo_resposta: texto
+    saidas:
+      - id: contou
+        quando: "*"
+        acao: seguir
 
   - chave: tipo_trabalho
     titulo: "Tipo de trabalho"
-    orientacao: "Pergunte: \"Que tipo de trabalho você fez a maior parte da vida? Já trabalhou na roça, com barulho alto, produto químico ou calor forte, ou como professor? Tem alguma deficiência?\" Registre com as palavras da pessoa."
+    orientacao: "Pergunte: \"Que tipo de trabalho você fez a maior parte da vida? Já trabalhou na roça, com barulho alto, produto químico ou calor forte, ou como professor? Tem alguma deficiência?\" Se a primeira mensagem já disse que é aposentadoria especial ou rural, não pergunte isso de novo, só o que falta. Registre com as palavras da pessoa."
     tipo_resposta: texto
+    saidas:
+      - id: contou
+        quando: "*"
+        acao: seguir
 
   - chave: tempo_especial
     titulo: "Tempo nesse trabalho e papéis"
     orientacao: "Só para cada \"sim\" do passo anterior (roça, barulho, produto químico, calor, professor, deficiência): \"Quantos anos, mais ou menos, nesse trabalho? Tem algum papel dele (PPP, carteira, bloco de produtor, contrato)?\" Se não houve nenhum \"sim\", registre 'nenhum' sem perguntar."
     tipo_resposta: texto
+    saidas:
+      - id: contou
+        quando: "*"
+        acao: seguir
 
   - chave: outros_tempos
     titulo: "Militar, auxílio-doença e serviço público"

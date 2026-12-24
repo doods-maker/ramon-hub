@@ -24,6 +24,12 @@ RSpec.describe Captain::Tools::PlaybookDaTeseTool, type: :model do
                                "## abertura (1)\n- Saudação: Bom dia, tudo bem?", "## objecao (1)\n- Advogado é caro?")
     end
 
+    it 'parte do nome que serve a duas teses nao escolhe nenhuma: lista os nomes completos' do
+      create(:thesis, account: account, name: 'Auxílio-reclusão')
+
+      expect(tool.perform(tool_context, tese: 'auxílio')).to include('ha mais de uma', 'Auxílio-doença; Auxílio-reclusão')
+    end
+
     it 'filtra por secao quando pedida' do
       texto = tool.perform(tool_context, tese: 'auxílio', secao: 'objecao')
 

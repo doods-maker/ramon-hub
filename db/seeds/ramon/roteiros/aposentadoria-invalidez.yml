@@ -19,11 +19,11 @@ passos:
 
   - chave: historia
     titulo: "O que está acontecendo"
-    orientacao: "Este passo decide o caso: registre só o que for verdade, com as palavras da pessoa, e nunca sugira sintoma nem limitação. A pergunta aberta vai sozinha: \"Me conta o que está acontecendo: qual o problema de saúde, o que ele te impede de fazer no trabalho, e desde quando? Me dá um exemplo.\" Se ela disser que consegue trabalhar normal, aceite. Resposta vaga não é sim: escolha a saída da equipe. Anote se a limitação apareceu na pergunta aberta ou só depois. Se a pessoa disser que não consegue mais trabalhar em nada, ou que já recebeu auxílio-doença por muito tempo, escolha essa saída: é só um sinal para a equipe, e quem escolhe entre auxílio-doença e invalidez é o advogado."
+    orientacao: "Este passo decide o caso: registre só o que for verdade, com as palavras da pessoa, e nunca sugira sintoma nem limitação. A pergunta aberta vai sozinha: \"Me conta o que está acontecendo: qual o problema de saúde, o que ele te impede de fazer no trabalho, e desde quando? Me dá um exemplo.\" Se ela disser que consegue trabalhar normal, aceite. Resposta vaga não é sim: escolha a saída da equipe. Anote se a limitação apareceu na pergunta aberta ou só depois. Se a pessoa disser que não consegue mais trabalhar em nada, ou que não consegue trabalhar e já recebeu auxílio-doença por muito tempo, escolha essa saída: é só um sinal para a equipe, e quem escolhe entre auxílio-doença e invalidez é o advogado."
     tipo_resposta: texto
     saidas:
       - id: nao_consegue_mais
-        quando: "não consegue mais trabalhar em nada, ou já recebeu auxílio-doença por muito tempo"
+        quando: "não consegue mais trabalhar em nada, ou não consegue trabalhar e já recebeu auxílio-doença por muito tempo"
         acao: seguir
         efeitos: { etiqueta: "possivel-invalidez" }
       - id: impede
@@ -62,8 +62,12 @@ passos:
     titulo: "Como trabalhava quando começou"
     orientacao: "Pergunte numa mensagem só: \"Como você trabalhava quando o problema começou (carteira, por conta própria ou MEI, ou estava sem trabalho)? Tem mais de 1 ano pagando o INSS?\" Registre cada resposta no seu passo."
     tipo_resposta: escolha
-    opcoes: ["Carteira assinada", "Por conta própria ou MEI", "Sem trabalho", "Outro ou não sabe"]
+    opcoes: ["Carteira assinada", "Por conta própria ou MEI", "Sem trabalho", "Nunca pagou o INSS", "Outro ou não sabe"]
     saidas:
+      - id: nunca_pagou
+        quando: "Nunca pagou o INSS"
+        acao: humano
+        motivo: "nunca pagou o INSS: avaliar"
       - id: sem_trabalho
         quando: "Sem trabalho"
         acao: seguir
@@ -171,6 +175,10 @@ passos:
         quando: "Negado ou cortado há mais de 5 anos"
         acao: humano
         motivo: "negado ou cortado há mais de 5 anos: o direito não se perde, mas parcelas antigas podem ter prescrito"
+      - id: recebe
+        quando: "Já recebe"
+        acao: humano
+        motivo: "já recebe o auxílio-doença: ver o que a pessoa precisa"
       - id: outro
         quando: "*"
         acao: seguir

@@ -58,6 +58,28 @@ RSpec.describe Ramon::AdvboxClosingService do
     expect(lawsuits).to have_been_requested
   end
 
+  {
+    'Planejamento previdenciário' => [3_044_291, false],
+    'Acréscimo de 25% (grande invalidez)' => [2_418_672, false],
+    'Aposentadoria por incapacidade permanente (invalidez / B32)' => [2_351_777, false],
+    'Aposentadoria (idade, tempo, especial, rural e PcD)' => [2_408_551, true],
+    'Trabalhista — rescisão indireta' => [2_408_556, true]
+  }.each do |nome, (tipo, conferir)|
+    it "#{nome}: abre o caso com o tipo #{tipo}#{' e o aviso para conferir' if conferir}" do
+      lead.update!(thesis: create(:thesis, account: account, name: "#{nome} teste"))
+      stub_create('customers', 'customers_id', 111)
+      stub_create('posts', 'posts_id', 333)
+      stub_create('lawsuits', 'lawsuits_id', 222)
+
+      described_class.new(lead).perform
+
+      expect(WebMock).to(have_requested(:post, 'https://app.advbox.com.br/api/v1/lawsuits').with do |req|
+        corpo = JSON.parse(req.body)
+        corpo['type_lawsuits_id'] == tipo && corpo['notes'].include?('[CONFERIR tipo') == conferir
+      end)
+    end
+  end
+
   it 'reaproveita o cliente existente quando o CPF já está no AdvBox (422 duplicado)' do
     stub_request(:post, 'https://app.advbox.com.br/api/v1/customers')
       .to_return(status: 422,

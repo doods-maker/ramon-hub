@@ -1,6 +1,7 @@
 # Seed dos roteiros da tese (spec 2026-10-13 §3.10, F4): db/seeds/ramon/roteiros/*.yml, comuns.yml primeiro.
 # Idempotente: passo achado por (tese, chave); editado na tela (edited, F2) fica como está. Tese que falta é criada pelo
 # theses_seed.yml quando está lá (área, honorário, playbook); senão fora da tabela de honorário (a IA não cita valor);
+# palavras-chave só entram na tese que está sem nenhuma (para desligar uma tese, troque as palavras em vez de esvaziar);
 # `antes:` acha a tese pelo nome antigo e renomeia (D19), sem trocar o id.
 # Tudo numa transação: no fim a Conferencia da tela (F2) roda nos passos do seed e qualquer erro desfaz tudo.
 # Posições 0-based, como o reorder da tela (F2). ponytail: passo que sai do YAML não é apagado — apaga-se pela tela.

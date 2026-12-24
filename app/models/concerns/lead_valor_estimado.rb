@@ -39,11 +39,12 @@ module LeadValorEstimado
     simulado = honorario_simulado
     return [simulado, 'simulacao'] if simulado
 
-    return [nil, nil] if thesis.nil? || benefit_monthly_value.blank?
+    fixo = Ramon::Honorario.fixo?(thesis) # preço conhecido sem o valor do benefício
+    return [nil, nil] if benefit_monthly_value.blank? && !fixo
 
     # piso da tabela JUR-02 (sem atrasados); tese fora da tabela/sem config => valor nil
-    valor = Ramon::Honorario.calcular(thesis, atrasados: 0, mensal: benefit_monthly_value)[:valor]
-    [valor && BigDecimal(valor), valor && 'mensalidades']
+    valor = Ramon::Honorario.calcular(thesis, atrasados: 0, mensal: benefit_monthly_value || 0)[:valor]
+    valor ? [BigDecimal(valor), fixo ? 'preco_fixo' : 'mensalidades'] : [nil, nil]
   end
 
   def honorario_simulado

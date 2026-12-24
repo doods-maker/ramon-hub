@@ -1,4 +1,4 @@
-# Seed das 5 teses nativas do Playbook do SDR — INCAPACIDADE (Direito Previdenciário).
+# Seed das teses nativas (começou com as 5 do Playbook do SDR — INCAPACIDADE).
 # Portado verbatim de intranet-ramon/supabase/12_playbook_seed_incapacidade.sql.
 # Consumido por Leads::SeedDefaultConfigService#seed_theses (idempotente por nome/tese
 # e por (section, title) dentro de cada tese).
@@ -12,7 +12,8 @@ theses:
     honorario_minimo_qtd: 1
     honorario_minimo_base: sb
     honorario_na_tabela: true
-    palavras_chave: ["dúvidas sobre o auxílio-doença", "pedir auxílio-doença", "b31"]
+    # "auxílio-doença" sozinho não entra: quem se acidentou cita o auxílio e a tese dele é o auxílio-acidente
+    palavras_chave: ["dúvidas sobre o auxílio-doença", "pedir auxílio-doença", "pedir o auxílio-doença", "quero auxílio-doença", "quero o auxílio-doença", "b31"]
     items:
       - section: "abertura"
         title: "Quebra-gelo (afastado por doença)"
@@ -101,7 +102,7 @@ theses:
     honorario_minimo_qtd: 3
     honorario_minimo_base: sb
     honorario_na_tabela: true
-    palavras_chave: ["aposentadoria por invalidez", "b32"]
+    palavras_chave: ["me aposentar por invalidez", "minha aposentadoria por invalidez", "pedir aposentadoria por invalidez", "b32"]
     items:
       - section: "abertura"
         title: "Quebra-gelo"

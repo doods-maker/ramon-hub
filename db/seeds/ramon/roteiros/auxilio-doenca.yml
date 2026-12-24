@@ -58,8 +58,12 @@ passos:
     titulo: "Como trabalhava quando começou"
     orientacao: "Pergunte numa mensagem só: \"Como você trabalhava quando o problema começou (carteira, por conta própria ou MEI, ou estava sem trabalho)? Tem mais de 1 ano pagando o INSS?\" Registre cada resposta no seu passo."
     tipo_resposta: escolha
-    opcoes: ["Carteira assinada", "Por conta própria ou MEI", "Sem trabalho", "Outro ou não sabe"]
+    opcoes: ["Carteira assinada", "Por conta própria ou MEI", "Sem trabalho", "Nunca pagou o INSS", "Outro ou não sabe"]
     saidas:
+      - id: nunca_pagou
+        quando: "Nunca pagou o INSS"
+        acao: humano
+        motivo: "nunca pagou o INSS: avaliar"
       - id: sem_trabalho
         quando: "Sem trabalho"
         acao: seguir
@@ -167,6 +171,10 @@ passos:
         quando: "Negado ou cortado há mais de 5 anos"
         acao: humano
         motivo: "negado ou cortado há mais de 5 anos: o direito não se perde, mas parcelas antigas podem ter prescrito"
+      - id: recebe
+        quando: "Já recebe"
+        acao: humano
+        motivo: "já recebe o auxílio-doença: ver o que a pessoa precisa"
       - id: outro
         quando: "*"
         acao: seguir
