@@ -100,6 +100,16 @@ RSpec.describe Captain::Llm::ConversationFaqService do
       end
     end
 
+    # ramon: modo da produção (Ramon::FaqBusca), sem embedding
+    context 'when finding duplicates in text mode' do
+      it 'skips a question that already exists, ignoring case' do
+        create(:captain_assistant_response, assistant: captain_assistant, question: 'WHAT IS THE PURPOSE?', answer: 'x')
+
+        expect { service.generate_and_deduplicate }.to change(captain_assistant.responses, :count).by(1)
+        expect(captain_assistant.responses.pluck(:question)).to contain_exactly('WHAT IS THE PURPOSE?', 'How does it work?')
+      end
+    end
+
     context 'when LLM API fails' do
       before do
         allow(mock_chat).to receive(:ask).and_raise(RubyLLM::Error.new(nil, 'API Error'))
