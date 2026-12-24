@@ -152,7 +152,7 @@ const filhosDaSecao = ({ inboxes, labels, naoLidasDaEquipe }) => {
     },
     Channels: filhos =>
       filhos.map(filho => {
-        const caixa = caixas[filho.name];
+        const caixa = caixas[filho.name] ?? {};
         return {
           ...filho,
           icon: iconeDoCanal(caixa),
@@ -165,7 +165,7 @@ const filhosDaSecao = ({ inboxes, labels, naoLidasDaEquipe }) => {
         ...filho,
         icon: h('span', {
           class: '!size-1.5 rounded-full',
-          style: { backgroundColor: etiquetas[filho.name].color },
+          style: { backgroundColor: etiquetas[filho.name]?.color },
         }),
       })),
   };
