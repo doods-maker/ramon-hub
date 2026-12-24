@@ -34,13 +34,8 @@ module ChatwootApp
   end
 
   def self.extensions
-    if custom?
-      %w[enterprise custom]
-    elsif enterprise?
-      %w[enterprise]
-    else
-      %w[]
-    end
+    # ramon: a custom vale também sem a pasta enterprise (é assim que o CI roda)
+    [('enterprise' if enterprise?), ('custom' if custom?)].compact
   end
 
   def self.advanced_search_allowed?

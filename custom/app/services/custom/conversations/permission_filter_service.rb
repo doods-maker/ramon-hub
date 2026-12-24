@@ -1,0 +1,24 @@
+# Quem vê cada conversa no escritório. Vale por cima do oficial e do enterprise, em todo caminho que lista conversas.
+module Custom::Conversations::PermissionFilterService
+  private
+
+  # Além das caixas de que é membro, o agente vê o que foi atribuído a ele e a fila dos times dele: é assim que a
+  # caixa do escritório separa o atendimento (ADR 0004). Na caixa Equipe só quem participa; membro de caixa,
+  # atribuição e time não dão acesso (ADR 0011).
+  def accessible_conversations
+    comuns = Ramon::Equipe.fora_da_caixa(conversations)
+    comuns.where(inbox: user.inboxes.where(account_id: account.id))
+          .or(comuns.where(assignee_id: user.id))
+          .or(comuns.where(team_id: times_da_pessoa))
+          .or(conversations.where(id: equipe_participations))
+  end
+
+  def times_da_pessoa
+    user.teams.where(account_id: account.id).select(:id)
+  end
+
+  def equipe_participations
+    user.conversation_participants.joins(conversation: :inbox).where(inboxes: { equipe: true, account_id: account.id })
+        .select(:conversation_id)
+  end
+end
