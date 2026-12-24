@@ -66,9 +66,13 @@ jobs:
 
       - name: Run backend tests (parallelized)
         run: |
-          # Get all spec files and split them using round-robin distribution
-          # This ensures slow tests are distributed evenly across all nodes
-          SPEC_FILES=($(find spec/enterprise spec/services/ramon/acesso_as_conversas_spec.rb spec/lib/chatwoot_app_spec.rb spec/finders spec/listeners spec/services/conversations spec/policies -name '*_spec.rb' | sort))
+          # spec/enterprise, os de acesso e todo spec que se pula sem a pasta enterprise
+          SPEC_FILES=($({
+            find spec/enterprise spec/finders spec/listeners spec/policies spec/services/conversations -name '*_spec.rb'
+            grep -rl 'ChatwootApp.enterprise?' spec --include='*_spec.rb'
+            echo spec/services/ramon/acesso_as_conversas_spec.rb
+            echo spec/lib/chatwoot_app_spec.rb
+          } | sort -u))
           TESTS=""
 
           for i in "${!SPEC_FILES[@]}"; do
