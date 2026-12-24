@@ -22,7 +22,7 @@ RSpec.describe Captain::Tools::AdvboxMcpEscritaTool, type: :model do
 
     expect(previa).to start_with('NADA foi gravado ainda')
     expect(previa).to include('processo_id: 42', 'Peticao protocolada hoje')
-    expect(previa).to match(/codigo=[0-9a-f]{6}\z/)
+    expect(previa).to match(/codigo=[0-9a-f]{6}\.\z/)
   end
 
   it 'com o codigo da previa grava; com codigo errado ou dados diferentes, recusa' do

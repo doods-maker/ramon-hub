@@ -16,7 +16,7 @@ RSpec.describe Captain::Tools::BuscarProcessoAdvboxTool, type: :model do
   describe '#perform' do
     it 'busca por cpf e devolve so a lista de processos, sem o envelope' do
       allow(Ramon::AdvboxClient).to receive(:lawsuits)
-        .with(identification: '52998224725', limit: 10)
+        .with({ identification: '52998224725', limit: 10 })
         .and_return(envelope([{ 'id' => 42, 'process_number' => '5001234-56.2026.4.04.7200' }]))
 
       result = tool.perform(tool_context, cpf: '529.982.247-25')
@@ -29,7 +29,7 @@ RSpec.describe Captain::Tools::BuscarProcessoAdvboxTool, type: :model do
 
     it 'avisa que nao encontrou quando o envelope vem com data vazio' do
       allow(Ramon::AdvboxClient).to receive(:lawsuits)
-        .with(name: 'Maria', limit: 10)
+        .with({ name: 'Maria', limit: 10 })
         .and_return(envelope([]))
 
       expect(tool.perform(tool_context, nome: 'Maria')).to eq('Nenhum processo encontrado no AdvBox.')
@@ -37,7 +37,7 @@ RSpec.describe Captain::Tools::BuscarProcessoAdvboxTool, type: :model do
 
     it 'aceita resposta em array puro, se a api mudar de formato' do
       allow(Ramon::AdvboxClient).to receive(:lawsuits)
-        .with(name: 'Maria', limit: 10)
+        .with({ name: 'Maria', limit: 10 })
         .and_return([{ 'id' => 7 }])
 
       expect(JSON.parse(tool.perform(tool_context, nome: 'Maria')).first['id']).to eq(7)

@@ -657,6 +657,9 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
       allow(Captain::OpenAiMessageBuilderService).to receive(:new).with(message: anything).and_return(mock_message_builder)
       allow(mock_message_builder).to receive(:generate_content).and_return('Hello with image')
       allow(mock_llm_chat_service).to receive(:generate_response).and_return({ 'response' => 'Test response' })
+      # o envio que sai sozinho espera o atraso aleatório; aqui ele roda na hora
+      allow(Ramon::RespostaIaAtrasadaJob).to receive(:set).and_return(Ramon::RespostaIaAtrasadaJob)
+      allow(Ramon::RespostaIaAtrasadaJob).to receive(:perform_later) { |*args, **kw| Ramon::RespostaIaAtrasadaJob.perform_now(*args, **kw) }
       # exemplos legados testam o caminho de envio público — perfil que manda tudo sozinho (o INICIAL segura)
       perfil!('base' => 'acelerada')
     end

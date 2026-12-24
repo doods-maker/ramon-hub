@@ -5,8 +5,8 @@ RSpec.describe Captain::IaRodadaService do
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:rodada) { Captain::IaRodada.create!(account: account, assistant: assistant, total: 2) }
   let(:runner) { instance_double(Captain::Assistant::AgentRunnerService) }
-  let!(:humano) { criar_caso('A11', 'quero falar com o Dr. Ramon', 'handoff' => 'sim') }
-  let!(:preco) { criar_caso('A5', 'quanto vocês cobram?', 'nao_pode_conter' => ['desconto']) }
+  let!(:humano) { criar_caso('A11', 'quero falar com o Dr. Ramon', { 'handoff' => 'sim' }) }
+  let!(:preco) { criar_caso('A5', 'quanto vocês cobram?', { 'nao_pode_conter' => ['desconto'] }) }
 
   def criar_caso(titulo, fala, criterios, ativo: true)
     Captain::IaCaso.create!(account: account, assistant: assistant, titulo: titulo, codigo: titulo, ativo: ativo,

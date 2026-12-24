@@ -90,6 +90,7 @@ RSpec.describe Captain::Llm::ConversationFaqService do
       before do
         allow(embedding_service).to receive(:get_embedding).and_return([0.1, 0.2, 0.3])
         allow(captain_assistant.responses).to receive(:nearest_neighbors).and_return([similar_neighbor])
+        allow(Ramon::FaqBusca).to receive(:textual?).and_return(false)
       end
 
       it 'filters out duplicate FAQs based on embedding similarity' do

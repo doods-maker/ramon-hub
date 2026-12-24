@@ -9,9 +9,9 @@ RSpec.describe Captain::Tools::HistoricoDoContatoTool, type: :model do
 
   describe '#perform' do
     it 'devolve casos, conversas e notas da pessoa' do
-      thesis = create(:thesis, account: account, name: 'BPC')
+      thesis = create(:thesis, account: account, name: 'Tese de teste')
       # track_stage_cycle zera lost_at/lost_reason fora de etapa is_lost — precisa da etapa perdida.
-      perdido = create(:lead_stage, account: account, name: 'Perdido', is_lost: true)
+      perdido = account.lead_stages.find_by!(is_lost: true)
       lead = create(:lead, account: account, contact: contact, name: 'Caso BPC', thesis: thesis, lead_stage: perdido,
                            lost_at: Time.zone.parse('2026-01-10 12:00'), lost_reason: 'sem interesse')
       conversation = create(:conversation, account: account, contact: contact)
@@ -20,7 +20,7 @@ RSpec.describe Captain::Tools::HistoricoDoContatoTool, type: :model do
 
       texto = tool.perform(tool_context, contact_id: contact.id.to_s)
 
-      expect(texto).to include('Pessoa: Maria', "##{lead.id} Caso BPC | tese: BPC", 'PERDIDO em 10/01/2026 (sem interesse)',
+      expect(texto).to include('Pessoa: Maria', "##{lead.id} Caso BPC | tese: Tese de teste", 'PERDIDO em 10/01/2026 (sem interesse)',
                                conversation.inbox.name, 'Oi, tenho direito ao BPC?', 'Ligou pedindo retorno')
     end
 
