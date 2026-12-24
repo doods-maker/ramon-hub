@@ -1,6 +1,7 @@
 import {
   enxugarMenuConversas,
   itemConfiguracoes,
+  menuDoEscritorio,
   estadoMenuConversas,
   iconeDoCanal,
   monogramasDosTimes,
@@ -171,5 +172,97 @@ describe('itemConfiguracoes (GL-17)', () => {
       'SIDEBAR.CANNED_RESPONSES',
       'SIDEBAR.MACROS',
     ]);
+  });
+});
+
+describe('menuDoEscritorio (a partir do menu do Chatwoot)', () => {
+  const secao = (name, children) => ({
+    name,
+    showTreeLine: true,
+    ...(children && { children }),
+  });
+  const doChatwoot = [
+    { name: 'Inbox' },
+    {
+      name: 'Conversation',
+      children: [
+        { name: 'All', icon: 'oficial', badgeCount: 0 },
+        { name: 'Participating', icon: 'oficial' },
+        secao('Folders', [{ name: 'Minha-6', label: 'Minha' }]),
+        secao('Teams', [
+          { name: 'comercial-1', label: 'comercial', badgeCount: 2 },
+          { name: 'controladoria-2', label: 'controladoria', badgeCount: 0 },
+        ]),
+        secao('Channels', [
+          { name: 'WhatsApp-1', label: 'WhatsApp', badgeCount: 5 },
+          { name: 'Equipe-2', label: 'Equipe', badgeCount: 0 },
+        ]),
+        secao('Labels', [{ name: 'vip-1', label: 'vip', badgeCount: 1 }]),
+      ],
+    },
+    { name: 'Captain', children: [] },
+    { name: 'Contacts', children: [secao('Segments', [])] },
+    { name: 'Calls' },
+    { name: 'Settings', children: [{ name: 'Settings Sla' }] },
+  ];
+  const contexto = {
+    temContagem: true,
+    isAdmin: true,
+    inboxes: [
+      { id: 1, name: 'WhatsApp', channel_type: 'Channel::Whatsapp' },
+      { id: 2, name: 'Equipe', equipe: true },
+    ],
+    labels: [{ id: 1, title: 'vip', color: '#ff0000' }],
+    naoLidasDaEquipe: 7,
+    rota: name => ({ name }),
+    t: k => k,
+  };
+  const montar = extra =>
+    menuDoEscritorio(doChatwoot, { ...contexto, ...extra });
+  const item = (menuPronto, name) =>
+    conversas(menuPronto).find(i => i.name === name);
+
+  it('só os nossos grupos, com o Kanban depois de Conversas; grupo novo do Chatwoot fica de fora', () => {
+    expect(montar().map(i => i.name)).toEqual([
+      'Conversation',
+      'KanbanBoard',
+      'Contacts',
+      'Settings',
+    ]);
+    expect(montar().at(-1).to).toEqual({ name: 'ramon_configuracoes' });
+  });
+
+  it('troca os ícones e mantém o resto do item', () => {
+    const pronto = montar();
+    expect(item(pronto, 'All')).toEqual({
+      name: 'All',
+      icon: 'oficial',
+      badgeCount: 0,
+    });
+    expect(item(pronto, 'Participating').icon).toBe('i-lucide-users-round');
+    expect(item(pronto, 'Folders').children[0].icon).toBe('i-lucide-folder');
+    expect(item(pronto, 'Teams').children.map(c => c.icon.children)).toEqual([
+      'Cm',
+      'Co',
+    ]);
+    expect(item(pronto, 'Labels').children[0].icon.props.style).toEqual({
+      backgroundColor: '#ff0000',
+    });
+  });
+
+  it('a Equipe conta por pessoa, mesmo com a contagem da conta desligada', () => {
+    const numeros = m =>
+      item(m, 'Channels').children.map(caixa => caixa.badgeCount);
+    expect(numeros(montar())).toEqual([5, 7]);
+    expect(numeros(montar({ temContagem: false }))).toEqual([null, 7]);
+    expect(item(montar({ temContagem: false }), 'All').badgeCount).toBeNull();
+  });
+
+  it('caixa recém-criada que ainda não está na lista não derruba o menu', () => {
+    expect(() => montar({ inboxes: [], labels: [] })).not.toThrow();
+  });
+
+  it('não deixa a linha de árvore do Chatwoot no item', () => {
+    expect(JSON.stringify(montar())).not.toContain('showTreeLine');
   });
 });
