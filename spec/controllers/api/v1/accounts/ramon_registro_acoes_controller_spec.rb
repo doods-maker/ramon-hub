@@ -17,9 +17,9 @@ RSpec.describe 'Ramon Registro de ações API', type: :request do
 
   before do
     Audited.audit_class.as_user(admin) { lead.update!(lead_stage: negociacao) }
-    Audited.audit_class.as_user(agente) { create(:conversation, account: account, contact: contato).update!(assignee: agente) }
-    # com o enterprise, as caixas que a factory cria também entram na trilha; aqui só atrapalham
-    Audited.audit_class.where(auditable_type: 'Inbox').delete_all
+    # criada fora do as_user: com o enterprise, as caixas da factory também entrariam na trilha em nome do agente
+    conversa = create(:conversation, account: account, contact: contato)
+    Audited.audit_class.as_user(agente) { conversa.update!(assignee: agente) }
   end
 
   it 'gestor vê quem fez o quê, com nomes no lugar dos ids', :aggregate_failures do
