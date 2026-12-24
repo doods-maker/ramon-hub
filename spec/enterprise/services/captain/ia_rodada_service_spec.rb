@@ -46,7 +46,7 @@ RSpec.describe Captain::IaRodadaService do
     stub_runner('quero falar com o Dr. Ramon' => [nil, { 'response' => 'oi' }], 'quanto vocês cobram?' => [nil, { 'response' => 'oi' }])
     progresso = []
     allow(rodada).to receive(:update!).and_wrap_original do |original, attrs|
-      original.call(attrs).tap { progresso << rodada.resultados.size if attrs.key?(:resultados) }
+      original.call(attrs).tap { progresso << rodada.resultados.size if attrs.symbolize_keys.key?(:resultados) }
     end
 
     described_class.new(rodada).perform
