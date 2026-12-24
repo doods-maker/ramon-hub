@@ -26,6 +26,7 @@ class Api::V1::Accounts::Captain::PassosAPassoController < Api::V1::Accounts::Ba
 
   def destroy
     da_tema(params[:tema])&.destroy
+    @assistant.passos_a_passo.reset # a lista já carregada ainda traria a imagem removida
     render json: corpo
   end
 

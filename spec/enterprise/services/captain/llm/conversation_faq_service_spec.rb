@@ -90,12 +90,23 @@ RSpec.describe Captain::Llm::ConversationFaqService do
       before do
         allow(embedding_service).to receive(:get_embedding).and_return([0.1, 0.2, 0.3])
         allow(captain_assistant.responses).to receive(:nearest_neighbors).and_return([similar_neighbor])
+        allow(Ramon::FaqBusca).to receive(:textual?).and_return(false)
       end
 
       it 'filters out duplicate FAQs based on embedding similarity' do
         expect do
           service.generate_and_deduplicate
         end.not_to change(captain_assistant.responses, :count)
+      end
+    end
+
+    # ramon: modo da produção (Ramon::FaqBusca), sem embedding
+    context 'when finding duplicates in text mode' do
+      it 'skips a question that already exists, ignoring case' do
+        create(:captain_assistant_response, assistant: captain_assistant, question: 'WHAT IS THE PURPOSE?', answer: 'x')
+
+        expect { service.generate_and_deduplicate }.to change(captain_assistant.responses, :count).by(1)
+        expect(captain_assistant.responses.pluck(:question)).to contain_exactly('WHAT IS THE PURPOSE?', 'How does it work?')
       end
     end
 

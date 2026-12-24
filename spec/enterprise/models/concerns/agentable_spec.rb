@@ -204,6 +204,7 @@ RSpec.describe Concerns::Agentable do
 
     # ramon: provedor e modelo por função (tela Uso e custo) — a escolha da conta vence o env.
     it 'usa o modelo escolhido para Atendimento na conta' do
+      allow(InstallationConfig).to receive(:find_by).with(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS').and_call_original
       account = create(:account, captain_models: { 'assistant' => 'claude-haiku-4-5' })
       dummy_instance.define_singleton_method(:account) { account }
 

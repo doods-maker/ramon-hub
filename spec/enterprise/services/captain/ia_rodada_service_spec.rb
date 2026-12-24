@@ -5,8 +5,8 @@ RSpec.describe Captain::IaRodadaService do
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:rodada) { Captain::IaRodada.create!(account: account, assistant: assistant, total: 2) }
   let(:runner) { instance_double(Captain::Assistant::AgentRunnerService) }
-  let!(:humano) { criar_caso('A11', 'quero falar com o Dr. Ramon', 'handoff' => 'sim') }
-  let!(:preco) { criar_caso('A5', 'quanto vocês cobram?', 'nao_pode_conter' => ['desconto']) }
+  let!(:humano) { criar_caso('A11', 'quero falar com o Dr. Ramon', { 'handoff' => 'sim' }) }
+  let!(:preco) { criar_caso('A5', 'quanto vocês cobram?', { 'nao_pode_conter' => ['desconto'] }) }
 
   def criar_caso(titulo, fala, criterios, ativo: true)
     Captain::IaCaso.create!(account: account, assistant: assistant, titulo: titulo, codigo: titulo, ativo: ativo,
@@ -46,7 +46,7 @@ RSpec.describe Captain::IaRodadaService do
     stub_runner('quero falar com o Dr. Ramon' => [nil, { 'response' => 'oi' }], 'quanto vocês cobram?' => [nil, { 'response' => 'oi' }])
     progresso = []
     allow(rodada).to receive(:update!).and_wrap_original do |original, attrs|
-      original.call(attrs).tap { progresso << rodada.resultados.size if attrs.key?(:resultados) }
+      original.call(attrs).tap { progresso << rodada.resultados.size if attrs.symbolize_keys.key?(:resultados) }
     end
 
     described_class.new(rodada).perform

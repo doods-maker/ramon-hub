@@ -13,7 +13,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
   let(:mock_runner) { instance_double(Agents::AgentRunner) }
   let(:mock_agent) { instance_double(Agents::Agent) }
   let(:mock_scenario_agent) { instance_double(Agents::Agent) }
-  let(:mock_result) { instance_double(Agents::RunResult, output: { 'response' => 'Test response' }, context: nil) }
+  let(:mock_result) { instance_double(Agents::RunResult, usage: nil, error: nil, output: { 'response' => 'Test response' }, context: nil) }
 
   let(:message_history) do
     [
@@ -181,7 +181,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
     context 'when handoff tool was called during agent execution' do
       let(:runner_context) { { captain_v2_handoff_tool_called: true } }
       let(:mock_result) do
-        instance_double(Agents::RunResult, output: { 'response' => 'Let me connect you' }, context: runner_context)
+        instance_double(Agents::RunResult, usage: nil, error: nil, output: { 'response' => 'Let me connect you' }, context: runner_context)
       end
 
       it 'includes handoff_tool_called flag in response' do
@@ -217,7 +217,8 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
 
     context 'when tools ran during the turn' do
       let(:mock_result) do
-        instance_double(Agents::RunResult, output: { 'response' => 'Ok' }, context: { state: { ramon_tools_usadas: ['simular_honorario'] } })
+        instance_double(Agents::RunResult, usage: nil, error: nil, output: { 'response' => 'Ok' },
+                                           context: { state: { ramon_tools_usadas: ['simular_honorario'] } })
       end
 
       it 'returns their catalog ids in tools_usadas' do
@@ -241,7 +242,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
     end
 
     context 'when agent result is a string' do
-      let(:mock_result) { instance_double(Agents::RunResult, output: 'Simple string response', context: nil) }
+      let(:mock_result) { instance_double(Agents::RunResult, usage: nil, error: nil, output: 'Simple string response', context: nil) }
 
       it 'formats string response correctly' do
         result = service.generate_response(message_history: message_history)

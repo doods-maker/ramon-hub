@@ -34,15 +34,14 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
   describe '#perform' do
     context 'when FAQs exist' do
       let(:document) { create(:captain_document, assistant: assistant) }
-      let!(:response1) do
+
+      before do
         create(:captain_assistant_response,
                assistant: assistant,
                question: 'How to reset password?',
                answer: 'Click on forgot password link',
                documentable: document,
                status: 'approved')
-      end
-      let!(:response2) do
         create(:captain_assistant_response,
                assistant: assistant,
                question: 'How to change email?',
@@ -50,15 +49,8 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
                status: 'approved')
       end
 
-      before do
-        # Mock nearest_neighbors to return our test responses
-        allow(Captain::AssistantResponse).to receive(:nearest_neighbors).and_return(
-          Captain::AssistantResponse.where(id: [response1.id, response2.id])
-        )
-      end
-
       it 'searches FAQs and returns formatted responses' do
-        result = tool.perform(tool_context, query: 'password reset')
+        result = tool.perform(tool_context, query: 'password email')
 
         expect(result).to include('Question: How to reset password?')
         expect(result).to include('Answer: Click on forgot password link')
@@ -75,10 +67,10 @@ RSpec.describe Captain::Tools::FaqLookupTool, type: :model do
       end
 
       it 'logs tool usage for search' do
-        expect(tool).to receive(:log_tool_usage).with('searching', { query: 'password reset' })
-        expect(tool).to receive(:log_tool_usage).with('found_results', { query: 'password reset', count: 2 })
+        expect(tool).to receive(:log_tool_usage).with('searching', { query: 'password email' })
+        expect(tool).to receive(:log_tool_usage).with('found_results', { query: 'password email', count: 2 })
 
-        tool.perform(tool_context, query: 'password reset')
+        tool.perform(tool_context, query: 'password email')
       end
     end
 

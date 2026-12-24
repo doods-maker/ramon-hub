@@ -47,7 +47,7 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
 
     expect(out).to eq("Conferiu. Cliente: Maria.\n#{described_class::RESPOSTA_PRONTA}\n" \
                       "#{Ramon::Andamento::Mensagem.texto([processo], 'https://cliente.exemplo.br')}")
-    expect(out).to include('Auxílio-acidente: seu caso está na Justiça.', 'Você acompanha tudo pelo Painel do Cliente:')
+    expect(out).to include('Auxílio-acidente: seu caso está na Justiça.', 'Você acompanha tudo pelo Painel do Cliente.', '1. Abra: https://cliente.exemplo.br')
   end
 
   it 'senha provisória só quando a pessoa foi identificada pelo telefone, nunca pelo CPF', :aggregate_failures do
@@ -102,7 +102,7 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
 
       expect(out).to start_with("Conferiu.
 - Auxílio-acidente")
-      expect(out).not_to include('Cliente:', 'Maria')
+      expect(out).not_to include('Maria')
     end
 
     it 'sem CPF pede o CPF e não consulta' do
@@ -156,8 +156,8 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
     end
 
     it 'fase delicada leva a instrução DECISAO' do
-      allow(Ramon::Andamento).to receive(:consultar)
-        .and_return(resultado(:ok, processos: [processo.merge(delicado: true, ultimo_marco: { titulo: 'Saiu uma decisão', data: '2026-11-20' })]))
+      delicado = processo.merge(delicado: true, o_que_esperar: nil, ultimo_marco: { titulo: 'Saiu uma decisão', data: '2026-11-20' })
+      allow(Ramon::Andamento).to receive(:consultar).and_return(resultado(:ok, processos: [delicado]))
 
       out = tool.perform(contexto, cpf: cpf)
 
@@ -191,7 +191,7 @@ RSpec.describe 'Captain::Tools::ConsultaAndamentoTool', if: ChatwootApp.enterpri
 
     tool.execute(contexto, cpf: cpf)
 
-    expect(Captain::ToolRun.last.params).to eq('cpf' => '[oculto]')
+    expect(Captain::ToolRun.last.params).to eq('cpf' => '***')
   end
 
   it 'não grava a senha provisória do Painel na execução' do

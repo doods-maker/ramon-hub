@@ -96,6 +96,12 @@ RSpec.describe Messages::AudioTranscriptionService, type: :service do
   describe '#update_transcription' do
     let(:service) { described_class.new(attachment) }
 
+    before do
+      attachment.file.attach(
+        io: File.open(Rails.public_path.join('audio/widget/ding.mp3')), filename: 'ding.mp3', content_type: 'audio/mpeg'
+      )
+    end
+
     it 'enfileira a extração da colheita quando o lead é de auxílio-acidente' do
       create(:lead, account: account, conversation: conversation, thesis: account.theses.find_by!(name: 'Auxílio-acidente (B36)'))
       expect { service.send(:update_transcription, 'oi, sofri um acidente') }

@@ -290,7 +290,7 @@ describe MessageTemplates::HookExecutionService do
 
   # Caixa do escritório não tem CaptainInbox: a IA de andamento vem da conversa e o hook não pode passar à equipe na hora.
   context 'when a conversa pending de andamento na caixa do escritório', if: ChatwootApp.enterprise? do
-    let(:account) { create(:account) }
+    let(:account) { create(:account, limits: { captain_responses: 10 }) }
     let(:inbox) { create(:inbox, account: account, portaria_enabled: true) }
     let(:conversation) do
       create(:conversation, account: account, inbox: inbox, status: :pending,
@@ -299,11 +299,6 @@ describe MessageTemplates::HookExecutionService do
 
     before do
       create(:captain_assistant, account: account, name: Ramon::MenuEscritorio::NOME_ASSISTENTE)
-      # rubocop:disable RSpec/AnyInstance -- o hook relê a conta da conversa: não há instância única para dublar
-      allow_any_instance_of(Account).to receive(:usage_limits).and_wrap_original do |original|
-        original.call.deep_merge(captain: { responses: { current_available: 10 } })
-      end
-      # rubocop:enable RSpec/AnyInstance
     end
 
     it 'agenda a resposta, não faz handoff' do
