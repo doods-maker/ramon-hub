@@ -38,11 +38,20 @@ module Custom::Concerns::Account
     # after_create (NÃO _commit): semeia na mesma transação da conta (atômico)
     # e dispara sob fixtures transacionais nos specs. Não trocar por after_create_commit.
     after_create :seed_lead_config
+
+    validate :validate_assinatura_interna
   end
 
   private
 
   def seed_lead_config
     Leads::SeedDefaultConfigService.new(self).perform
+  end
+
+  # A assinatura do Claude (runner da VPS) só serve tarefa interna do gestor, nunca atendimento,
+  # copiloto ou documentos (termos de uso; Ramon::LlmEscolha).
+  def validate_assinatura_interna
+    vetados = (captain_models || {}).select { |_feature, model_name| Ramon::LlmEscolha.assinatura?(model_name) }
+    errors.add(:captain_models, "assinatura do Claude só para uso interno do gestor: #{vetados.keys.join(', ')}") if vetados.any?
   end
 end

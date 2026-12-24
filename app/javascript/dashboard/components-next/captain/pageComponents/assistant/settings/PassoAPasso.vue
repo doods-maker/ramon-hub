@@ -4,7 +4,7 @@
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
-import CaptainAssistant from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import {
   ARQUIVO,
   CARTAO,
@@ -32,18 +32,20 @@ const guardar = async chamada => {
 };
 
 onMounted(() =>
-  guardar(() => CaptainAssistant.passosAPasso(props.assistantId))
+  guardar(() => AssistenteDaBancaAPI.passosAPasso(props.assistantId))
 );
 
 const subir = (tema, evento) => {
   const arquivo = evento.target.files?.[0];
   if (arquivo)
     guardar(() =>
-      CaptainAssistant.subirPassoAPasso(props.assistantId, tema, arquivo)
+      AssistenteDaBancaAPI.subirPassoAPasso(props.assistantId, tema, arquivo)
     );
 };
 const remover = tema =>
-  guardar(() => CaptainAssistant.removerPassoAPasso(props.assistantId, tema));
+  guardar(() =>
+    AssistenteDaBancaAPI.removerPassoAPasso(props.assistantId, tema)
+  );
 </script>
 
 <template>

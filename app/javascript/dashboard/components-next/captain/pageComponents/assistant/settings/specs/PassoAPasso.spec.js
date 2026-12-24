@@ -1,8 +1,8 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import CaptainAssistant from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import PassoAPasso from '../PassoAPasso.vue';
 
-vi.mock('dashboard/api/captain/assistant', () => ({
+vi.mock('dashboard/api/captain/assistenteDaBanca', () => ({
   default: {
     passosAPasso: vi.fn(),
     subirPassoAPasso: vi.fn(),
@@ -31,8 +31,8 @@ const montar = async () => {
 
 describe('PassoAPasso (imagens por tema, etapa Documentos)', () => {
   it('só aceita JPG e PNG; recusa do servidor aparece com o motivo dele', async () => {
-    CaptainAssistant.passosAPasso.mockResolvedValue(corpo(true));
-    CaptainAssistant.subirPassoAPasso.mockRejectedValue({
+    AssistenteDaBancaAPI.passosAPasso.mockResolvedValue(corpo(true));
+    AssistenteDaBancaAPI.subirPassoAPasso.mockRejectedValue({
       response: { data: { error: 'envie uma imagem JPG ou PNG de até 5 MB' } },
     });
     const wrapper = await montar();
@@ -49,15 +49,17 @@ describe('PassoAPasso (imagens por tema, etapa Documentos)', () => {
   });
 
   it('chave desligada: a seção nem aparece', async () => {
-    CaptainAssistant.passosAPasso.mockResolvedValue(corpo(false));
+    AssistenteDaBancaAPI.passosAPasso.mockResolvedValue(corpo(false));
     const wrapper = await montar();
-    expect(CaptainAssistant.passosAPasso).toHaveBeenCalledWith(7);
+    expect(AssistenteDaBancaAPI.passosAPasso).toHaveBeenCalledWith(7);
     expect(wrapper.find('[data-testid="passo-a-passo"]').exists()).toBe(false);
   });
 
   it('um tema por linha, com a imagem quando há; escolher arquivo sobe pelo tema', async () => {
-    CaptainAssistant.passosAPasso.mockResolvedValue(corpo(true, '/blob/1'));
-    CaptainAssistant.subirPassoAPasso.mockResolvedValue(corpo(true, '/blob/2'));
+    AssistenteDaBancaAPI.passosAPasso.mockResolvedValue(corpo(true, '/blob/1'));
+    AssistenteDaBancaAPI.subirPassoAPasso.mockResolvedValue(
+      corpo(true, '/blob/2')
+    );
     const wrapper = await montar();
     expect(
       wrapper.find('[data-testid="tema-meu_inss_cnis"] img').attributes('src')
@@ -73,7 +75,7 @@ describe('PassoAPasso (imagens por tema, etapa Documentos)', () => {
     Object.defineProperty(input.element, 'files', { value: [arquivo] });
     await input.trigger('change');
     await flushPromises();
-    expect(CaptainAssistant.subirPassoAPasso).toHaveBeenCalledWith(
+    expect(AssistenteDaBancaAPI.subirPassoAPasso).toHaveBeenCalledWith(
       7,
       'meu_inss_cat',
       arquivo

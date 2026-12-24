@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
-import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import {
   AVISO,
   CAMPO,
@@ -37,7 +37,7 @@ const testar = async () => {
   testando.value = true;
   erro.value = false;
   try {
-    const { data } = await CaptainAssistantAPI.buscarFaq(
+    const { data } = await AssistenteDaBancaAPI.buscarFaq(
       props.assistantId,
       texto,
       teseDoLead.value

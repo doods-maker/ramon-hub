@@ -26,7 +26,7 @@ vi.mock('dashboard/composables/useUISettings', () => ({
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: papel.admin }),
 }));
-vi.mock('dashboard/api/captain/assistant', () => ({
+vi.mock('dashboard/api/captain/assistenteDaBanca', () => ({
   default: { stats: vi.fn().mockResolvedValue({ data: { payload: [] } }) },
 }));
 

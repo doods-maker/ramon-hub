@@ -5,7 +5,7 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onKeyStroke } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
-import CaptainAssistant from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import {
   FUNDO_JANELA,
   JANELA,
@@ -29,7 +29,7 @@ const erro = ref(false);
 
 onMounted(async () => {
   try {
-    const { data } = await CaptainAssistant.textoFinal(props.assistantId);
+    const { data } = await AssistenteDaBancaAPI.textoFinal(props.assistantId);
     texto.value = data;
   } catch (e) {
     erro.value = true;

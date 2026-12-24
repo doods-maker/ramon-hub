@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonInteligenciaAPI from 'dashboard/api/ramonInteligencia';
-import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
 import VisaoGeral from '../VisaoGeral.vue';
 
@@ -21,7 +21,7 @@ vi.mock(
 vi.mock('dashboard/api/ramonInteligencia', () => ({
   default: { visao: vi.fn() },
 }));
-vi.mock('dashboard/api/captain/assistant', () => ({
+vi.mock('dashboard/api/captain/assistenteDaBanca', () => ({
   default: { stats: vi.fn() },
 }));
 vi.mock('dashboard/api/captainToolRuns', () => ({
@@ -60,7 +60,7 @@ const TOOLS = {
 
 const montar = async ({ tools = { data: TOOLS } } = {}) => {
   RamonInteligenciaAPI.visao.mockResolvedValue({ data: VISAO });
-  CaptainAssistantAPI.stats.mockResolvedValue({ data: { payload: [] } });
+  AssistenteDaBancaAPI.stats.mockResolvedValue({ data: { payload: [] } });
   if (tools instanceof Error) CaptainToolRunsAPI.list.mockRejectedValue(tools);
   else CaptainToolRunsAPI.list.mockResolvedValue(tools);
   const wrapper = mount(VisaoGeral, {

@@ -62,33 +62,19 @@ Rails.application.routes.draw do
             post :bulk_create, on: :collection
           end
           namespace :captain do
+            draw(:ramon_captain) # ramon: antes, para valer sobre as de baixo
             resource :preferences, only: [:show, :update]
             resources :assistants do
               member do
                 post :playground
-                get :buscar_faq
-                get :texto_final
               end
               collection do
                 get :tools
-                get :stats
               end
               resources :inboxes, only: [:index, :create, :destroy], param: :inbox_id
-              resources :scenarios do
-                post :restaurar, on: :member # ramon (IA-02): Desfazer
-              end
-              # ramon (Etapa Documentos): imagens do passo a passo, uma por tema
-              resources :passos_a_passo, only: [:index, :create, :destroy], param: :tema
-              # ramon: Casos de teste da IA
-              resources :ia_casos, only: [:index, :create, :update, :destroy] do
-                post :restaurar, on: :member # Desfazer (IA-02)
-              end
-              resources :ia_rodadas, only: [:index, :show, :create] do
-                patch :noturno, on: :collection
-              end
+              resources :scenarios
             end
             resources :assistant_responses
-            resources :ferramentas, only: [:index]
             resources :bulk_actions, only: [:create]
             resources :copilot_threads, only: [:index, :create] do
               resources :copilot_messages, only: [:index, :create]
@@ -105,7 +91,6 @@ Rails.application.routes.draw do
               post :reply_suggestion
               post :label_suggestion
               post :follow_up
-              post :advbox
             end
           end
           resource :saml_settings, only: [:show, :create, :update, :destroy]

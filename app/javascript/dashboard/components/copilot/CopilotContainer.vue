@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
 import Copilot from 'dashboard/components-next/copilot/Copilot.vue';
-import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import { escolherAssistente } from 'dashboard/components-next/copilot/escolherAssistente';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -118,7 +118,7 @@ const sendMessage = async message => {
 onMounted(() => {
   if (isEnterprise) {
     store.dispatch('captainAssistants/get');
-    CaptainAssistantAPI.stats()
+    AssistenteDaBancaAPI.stats()
       .then(({ data }) => {
         equipeIds.value = data.payload
           .filter(a => a.publico === 'equipe' && a.skills_ativas > 0)

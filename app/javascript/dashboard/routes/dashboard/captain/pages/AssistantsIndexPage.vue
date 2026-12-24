@@ -6,7 +6,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import EstadoVazio from 'dashboard/routes/dashboard/ramon/components/EstadoVazio.vue';
 
-import CaptainAssistantAPI from 'dashboard/api/captain/assistant';
+import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { ROTAS_DAS_FAQS, assistenteDasFaqs } from './assistenteDasFaqs';
 
@@ -94,7 +94,7 @@ const performRouting = async () => {
   await store.dispatch('captainAssistants/get');
   if (ROTAS_DAS_FAQS.includes(rotaFinal())) {
     try {
-      const { data } = await CaptainAssistantAPI.stats();
+      const { data } = await AssistenteDaBancaAPI.stats();
       daFaq.value = assistenteDasFaqs(data.payload)?.id ?? null;
     } catch (e) {
       daFaq.value = null;

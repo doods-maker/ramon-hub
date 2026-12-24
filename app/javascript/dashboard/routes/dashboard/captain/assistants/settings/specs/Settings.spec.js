@@ -31,7 +31,7 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 // 'equipe' (não o padrão 'lead'): prova que o público vem do stats. Função pura, não vi.fn: o
 // mockReset do vitest.config zeraria o mockResolvedValue antes de cada teste.
-vi.mock('dashboard/api/captain/assistant', () => ({
+vi.mock('dashboard/api/captain/assistenteDaBanca', () => ({
   default: {
     stats: () =>
       Promise.resolve({ data: { payload: [{ id: 1, publico: 'equipe' }] } }),
