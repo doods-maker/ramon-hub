@@ -32,8 +32,9 @@ Repo: `doods-maker/ramon-hub`, branch principal `ramon`. Produção na VPS
   **eventos custom SEMPRE camelCase** (kebab-case quebra o eslint);
   bolhas de mensagem em `components-next/`.
 - **Estilo:** só classes Tailwind (cores em `tailwind.config.js`).
-- **i18n:** sem string solta no template; backend em `en.yml`; frontend em
-  `en.json` **e** `pt_BR.json` (inclusive os `ramon.json`) — sem o pt_BR a
+- **i18n:** sem string solta no template; texto nosso do backend em
+  `config/locales/ramon.en.yml` **e** `ramon.pt_BR.yml` (nunca em `en.yml`, que é
+  do Chatwoot; vale sobre o `AGENTS.md`); frontend em `en.json` **e** `pt_BR.json` (inclusive os `ramon.json`) — sem o pt_BR a
   tela da equipe sai em inglês (decisão do Eduardo, 07/12/2026).
 - **Enterprise:** mudança em núcleo → procurar o par em `enterprise/` e manter
   compatível.
