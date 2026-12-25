@@ -101,8 +101,8 @@ RSpec.describe Ramon::LlmUso do
     expect(LlmChamada.last).to have_attributes(funcao: 'copiloto_captain', model: 'gpt-4.1-mini', input_tokens: 5)
   end
 
-  it 'os botões de reescrever, sugerir e refinar somam em uma função só' do
-    funcoes = %w[improve fix_spelling_grammar professional reply_suggestion follow_up].map do |evento|
+  it 'os botões de reescrever e refinar somam em uma função só' do
+    funcoes = %w[improve fix_spelling_grammar professional follow_up].map do |evento|
       described_class.de_instrumentacao(account_id: account.id, feature_name: evento)[:funcao]
     end
 
