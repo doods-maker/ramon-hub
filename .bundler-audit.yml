@@ -19,3 +19,6 @@ ignore:
   # ramon: jwt 2.x com `nbf` não numérico. A correção só existe no 3.x, barrado por gems que exigem < 3.0 (googleauth,
   # signet, twilio-ruby, web-push). O único token que lê `nbf` (ContactIdentity::JwtStrategy) já confere se é número. Tirar quando essas gems aceitarem o jwt 3.
   - GHSA-gp6v-qjfx-hrxc
+  # ramon: pdf-reader preso por PDF malicioso, sem versão corrigida em 25/12/2026. Só lê petição preparada pelo escritório
+  # (Ramon::Peticionamento::MarcadoresRascunho), com limite de 10 s. Tirar quando sair a correção.
+  - GHSA-c435-jmvx-qpw9

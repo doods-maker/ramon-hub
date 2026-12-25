@@ -1,6 +1,7 @@
 # Sugestões de FAQ das conversas resolvidas (Captain::Llm::ConversationFaqService), por prepend no fim do arquivo dele:
 # texto pseudonimizado e prompt do escritório (Ramon::FaqDeConversa), parada no teto de gasto e, no modo de busca por
-# texto (Ramon::FaqBusca), "mesma pergunta" no lugar do embedding.
+# texto (Ramon::FaqBusca), "mesma pergunta" no lugar do embedding. A equipe respondeu diferente do que está na base:
+# sugestão de atualizar aquela resposta (Ramon::FaqNaBase), em vez de descartar.
 module Ramon::SugestaoDeFaq
   # Fica no lugar do Captain::Llm::EmbeddingService no modo texto: aqui não há OpenAI para gerar embedding.
   module SemEmbedding
@@ -22,6 +23,15 @@ module Ramon::SugestaoDeFaq
   private
 
   def system_prompt = Ramon::FaqDeConversa::PROMPT
+
+  def route_candidate(faq)
+    base = Ramon::FaqNaBase.new(assistant)
+    achado = base.buscar(faq)
+    return super if achado.nil?
+    return discard_observation(faq) if achado.recusada || !achado.mudou
+
+    attach_observation(base.sugerir_troca(achado.resposta, faq, faq_language), faq, nil)
+  end
 
   def embedding_service = Ramon::FaqBusca.textual? ? SemEmbedding : super
 

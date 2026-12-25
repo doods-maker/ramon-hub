@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useAdmin } from 'dashboard/composables/useAdmin'; // ramon
+import { CHIP, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // ramon
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -50,10 +51,23 @@ const language = computed(() =>
       <div class="min-w-0">
         <div class="mb-2 flex flex-wrap items-center gap-2">
           <span
+            v-if="suggestion.source_count"
             class="inline-flex items-center gap-1.5 rounded-full bg-n-brand/10 px-2.5 py-1 text-xs font-medium text-n-blue-11"
           >
             <Icon icon="i-lucide-messages-square" class="size-3.5" />
             {{ sourceLabel }}
+          </span>
+          <span v-if="suggestion.current_response" :class="[CHIP, TOM.slate]">
+            <Icon icon="i-lucide-replace" class="size-3.5" />
+            {{ $t('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.BADGE') }}
+          </span>
+          <span
+            v-for="motivo in suggestion.review_reasons"
+            :key="motivo"
+            :class="[CHIP, TOM.amber]"
+          >
+            <Icon icon="i-lucide-triangle-alert" class="size-3.5" />
+            {{ $t(`CAPTAIN.FAQ_SUGGESTIONS.REVIEW_REASON.${motivo}`) }}
           </span>
           <span
             v-if="language"
@@ -77,7 +91,29 @@ const language = computed(() =>
       />
     </div>
 
-    <p class="line-clamp-2 text-sm leading-5 text-n-slate-11">
+    <!-- FORK(ramon): sugestão que troca uma resposta mostra antes e depois -->
+    <dl
+      v-if="suggestion.current_response"
+      class="m-0 grid gap-3 text-sm leading-5 sm:grid-cols-2"
+    >
+      <div class="min-w-0">
+        <dt class="text-xs font-medium text-n-slate-11">
+          {{ $t('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.CURRENT') }}
+        </dt>
+        <dd class="m-0 mt-1 whitespace-pre-line text-n-slate-11">
+          {{ suggestion.current_response.answer }}
+        </dd>
+      </div>
+      <div class="min-w-0">
+        <dt class="text-xs font-medium text-n-slate-11">
+          {{ $t('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.PROPOSED') }}
+        </dt>
+        <dd class="m-0 mt-1 whitespace-pre-line text-n-slate-12">
+          {{ suggestion.answer }}
+        </dd>
+      </div>
+    </dl>
+    <p v-else class="line-clamp-2 text-sm leading-5 text-n-slate-11">
       {{ suggestion.answer }}
     </p>
 
@@ -116,7 +152,13 @@ const language = computed(() =>
           @click="emit('dismiss', suggestion)"
         />
         <Button
-          :label="$t('CAPTAIN.FAQ_SUGGESTIONS.APPROVE')"
+          :label="
+            $t(
+              suggestion.current_response
+                ? 'CAPTAIN.FAQ_SUGGESTIONS.UPDATE.APPROVE'
+                : 'CAPTAIN.FAQ_SUGGESTIONS.APPROVE'
+            )
+          "
           icon="i-lucide-circle-check-big"
           size="sm"
           :is-loading="isLoading"

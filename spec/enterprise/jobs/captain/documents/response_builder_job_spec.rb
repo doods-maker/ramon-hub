@@ -18,13 +18,7 @@ RSpec.describe Captain::Documents::ResponseBuilderJob, type: :job do
 
   describe '#perform' do
     context 'when processing a document' do
-      it 'deletes previous responses' do
-        existing_response = create(:captain_assistant_response, documentable: document)
-
-        described_class.new.perform(document)
-
-        expect { existing_response.reload }.to raise_error(ActiveRecord::RecordNotFound)
-      end
+      # FORK(ramon): 'deletes previous responses' saiu; documento que mudou vira sugestão (response_builder_job_banca_spec.rb)
 
       it 'creates new responses for each FAQ' do
         expect do

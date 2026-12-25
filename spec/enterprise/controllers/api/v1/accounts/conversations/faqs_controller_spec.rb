@@ -37,6 +37,24 @@ RSpec.describe 'Api::V1::Accounts::Conversations::Faqs', if: ChatwootApp.enterpr
     expect(assistente.faq_suggestions.count).to eq(1)
   end
 
+  it 'a base já responde: a sugestão atualiza aquela resposta, sem duplicar', :aggregate_failures do
+    atual = create(:captain_assistant_response, assistant: assistente, account: account, question: 'A perícia é paga?', answer: 'Sim.')
+    resultado = Ramon::LlmClient::Result.new(content: { id: atual.id, mudou: true }.to_json, input_tokens: 1, output_tokens: 1)
+    allow(Ramon::LlmClient).to receive(:complete).and_return(resultado)
+    virar(resposta)
+
+    expect(response).to have_http_status(:created)
+    expect(assistente.faq_suggestions.sole).to have_attributes(response_id: atual.id, answer: 'Não, é gratuita.', source_count: 1)
+  end
+
+  it 'IA fora do ar: cria a sugestão mesmo assim' do
+    create(:captain_assistant_response, assistant: assistente, account: account, question: 'A perícia é paga?', answer: 'Sim.')
+    allow(Ramon::LlmClient).to receive(:complete).and_raise(StandardError, 'fora do ar')
+    virar(resposta)
+
+    expect(assistente.faq_suggestions.sole).to have_attributes(response_id: nil, source_count: 1)
+  end
+
   it 'nota privada não vira FAQ (422 SEM_RESPOSTA)', :aggregate_failures do
     virar(resposta('nota', privada: true))
 
