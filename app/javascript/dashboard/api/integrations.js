@@ -7,13 +7,18 @@ class IntegrationsAPI extends ApiClient {
     super('integrations/apps', { accountScoped: true });
   }
 
-  connectSlack(code) {
-    return axios.post(`${this.baseUrl()}/integrations/slack`, { code });
+  authorizeSlack() {
+    return axios.post(`${this.baseUrl()}/integrations/slack/auth`);
   }
 
-  updateSlack({ referenceId }) {
+  connectSlack({ code, state }) {
+    return axios.post(`${this.baseUrl()}/integrations/slack`, { code, state });
+  }
+
+  updateSlack({ referenceId, messageMode }) {
     return axios.patch(`${this.baseUrl()}/integrations/slack`, {
       reference_id: referenceId,
+      message_mode: messageMode,
     });
   }
 
@@ -31,12 +36,6 @@ class IntegrationsAPI extends ApiClient {
 
   deleteHook(hookId) {
     return axios.delete(`${this.baseUrl()}/integrations/hooks/${hookId}`);
-  }
-
-  connectShopify({ shopDomain }) {
-    return axios.post(`${this.baseUrl()}/integrations/shopify/auth`, {
-      shop_domain: shopDomain,
-    });
   }
 }
 

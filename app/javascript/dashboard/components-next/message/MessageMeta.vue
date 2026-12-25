@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { format, fromUnixTime } from 'date-fns';
+import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
 import MessageStatus from './MessageStatus.vue';
 import Icon from 'next/icon/Icon.vue';
@@ -11,6 +12,8 @@ import { useEquipeStore } from 'dashboard/stores/equipe';
 import { estadoVisto } from 'dashboard/routes/dashboard/ramon/helpers/equipe';
 
 import { MESSAGE_STATUS, MESSAGE_TYPES, ORIENTATION } from './constants';
+
+const exactTimestamp = useExactTimestamp({ showSeconds: true });
 
 const {
   isAFacebookInbox,
@@ -49,6 +52,8 @@ const { t } = useI18n();
 const readableTime = computed(() =>
   format(fromUnixTime(createdAt.value), 'HH:mm')
 );
+
+const exactTime = computed(() => exactTimestamp(createdAt.value));
 
 const showStatusIndicator = computed(() => {
   if (isPrivate.value) return false;
@@ -195,7 +200,15 @@ const statusToShow = computed(() => {
     <!-- FORK(ramon): hora mono; nota privada = cadeado + hora + autor em sans -->
     <Icon v-if="isPrivate && !isEquipe" icon="i-lucide-lock" class="size-3.5" />
     <div class="inline">
-      <time class="inline">{{ readableTime }}</time>
+      <time
+        v-tooltip.top="{
+          content: exactTime,
+          delay: { show: 500, hide: 0 },
+        }"
+        class="inline"
+      >
+        {{ readableTime }}
+      </time>
     </div>
     <template v-if="isPrivate && !isEquipe && sender?.name">
       <!-- eslint-disable-next-line @intlify/vue-i18n/no-raw-text -->

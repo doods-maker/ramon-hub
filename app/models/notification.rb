@@ -54,10 +54,11 @@ class Notification < ApplicationRecord
     ramon_fluxo_falhou: 16,
     ramon_ia_gasto: 17,
     ramon_pasta_pronta: 18,
-    ramon_sla_proxima: 19
+    ramon_sla_proxima: 19,
+    voice_call_missed: 20 # ramon: 9 no oficial, que aqui já é o lead novo (gravado em produção)
   }.freeze
 
-  enum notification_type: NOTIFICATION_TYPES
+  enum :notification_type, NOTIFICATION_TYPES
 
   before_create :set_last_activity_at
   after_create_commit :process_notification_delivery, :dispatch_create_event
@@ -92,7 +93,8 @@ class Notification < ApplicationRecord
       notification_type: notification_type,
       primary_actor_id: primary_actor_id,
       primary_actor_type: primary_actor_type,
-      primary_actor: primary_actor.push_event_data.with_indifferent_access.slice('conversation_id', 'id')
+      primary_actor: primary_actor.push_event_data.with_indifferent_access.slice('conversation_id', 'id'),
+      account_id: account_id
     }
   end
 

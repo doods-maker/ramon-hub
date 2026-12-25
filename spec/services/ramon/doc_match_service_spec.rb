@@ -94,7 +94,7 @@ RSpec.describe Ramon::DocMatchService do
     anexos = []
     allow(Ramon::LlmClient).to receive(:complete) do |**args|
       anexos << args[:anexo].present?
-      raise RubyLLM::Error.new(nil, 'A maximum of 100 PDF pages may be provided') if args[:anexo]
+      raise RubyLLM::Error, 'A maximum of 100 PDF pages may be provided' if args[:anexo]
 
       resposta
     end

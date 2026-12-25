@@ -1,7 +1,10 @@
+import { withFullI18n } from 'test-i18n';
 import { reactive, nextTick } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import Lista from '../Lista.vue';
+
+withFullI18n();
 
 const push = vi.fn();
 const replace = vi.fn();

@@ -37,7 +37,10 @@ const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 
 const meta = useMapGetter('notifications/getMeta');
-const notificacoes = useMapGetter('notifications/getNotifications');
+const getNotificacoes = useMapGetter('notifications/getFilteredNotifications');
+const notificacoes = computed(() =>
+  getNotificacoes.value({ sortOrder: 'desc' })
+);
 const aberto = ref(false);
 const toast = ref(null);
 let toastTimer = null;
@@ -79,7 +82,14 @@ const destino = n => {
   if (n.primary_actor_type === 'PastaPronta') {
     return { name: 'ramon_protocolos', query: { status: 'conferencia' } };
   }
-  if (n.primary_actor_type !== 'Lead') return null;
+  if (n.notification_type === 'ramon_ia_gasto') {
+    return { name: 'captain_ia_uso_index' };
+  }
+  if (n.primary_actor_type !== 'Lead') {
+    return n.notification_type?.startsWith('ramon_')
+      ? { name: 'kanban_board' }
+      : null;
+  }
   return ator.conversation_id
     ? {
         name: 'inbox_conversation',
@@ -103,7 +113,7 @@ const uiFlags = useMapGetter('notifications/getUIFlags');
 const carregando = computed(() => Boolean(uiFlags.value?.isFetching));
 const alternar = () => {
   aberto.value = !aberto.value;
-  if (aberto.value) store.dispatch('notifications/get');
+  if (aberto.value) store.dispatch('notifications/index');
 };
 
 const abrir = n => {

@@ -15,6 +15,7 @@ import CannedResponse from '../conversation/CannedResponse.vue';
 import KeyboardEmojiSelector from './keyboardEmojiSelector.vue';
 import TagAgents from '../conversation/TagAgents.vue';
 import VariableList from '../conversation/VariableList.vue';
+import MacroList from '../conversation/MacroList.vue';
 import TagTools from '../conversation/TagTools.vue';
 import CopilotMenuBar from './CopilotMenuBar.vue';
 
@@ -62,10 +63,12 @@ import {
   calculateMenuPosition,
   getEffectiveChannelType,
   stripUnsupportedFormatting,
+  createVariableInputRule,
 } from 'dashboard/helper/editorHelper';
 import {
   hasPressedEnterAndNotCmdOrShift,
   hasPressedCommandAndEnter,
+  isComposing,
   isEscape,
 } from 'shared/helpers/KeyboardHelpers';
 import { createTypingIndicator } from '@chatwoot/utils';
@@ -85,6 +88,7 @@ const props = defineProps({
   enableVariables: { type: Boolean, default: false },
   enableCannedResponses: { type: Boolean, default: true },
   enableCaptainTools: { type: Boolean, default: false },
+  enableMacros: { type: Boolean, default: false },
   variables: { type: Object, default: () => ({}) },
   signature: { type: String, default: '' },
   // allowSignature is a kill switch, ensuring no signature methods
@@ -97,6 +101,10 @@ const props = defineProps({
   // FORK(ramon): caixa Equipe. @ em mensagem pública, Enter envia, sem / nem {{.
   equipe: { type: Boolean, default: false },
   itensMarcacao: { type: Array, default: () => [] },
+  // Global INSERT_INTO_RICH_EDITOR bus events (Copilot "Use this", article
+  // links) are meant for the conversation reply editor only — other mounted
+  // editors (canned responses, signature, etc.) must not consume them.
+  enableInsertEvents: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -106,6 +114,10 @@ const emit = defineEmits([
   'toggleCannedMenu',
   'toggleVariablesMenu',
   'toggleToolsMenu',
+  'toggleMacrosMenu',
+  'executeMacro',
+  'attachCannedFiles',
+  'toggleImageUpload',
   'clearSelection',
   'blur',
   'focus',
@@ -122,6 +134,7 @@ const MAXIMUM_FILE_UPLOAD_SIZE = 4; // in MB
 const DEFAULT_FORMATTING = 'Context::Default';
 const PRIVATE_NOTE_FORMATTING = 'Context::PrivateNote';
 const MESSAGE_SIGNATURE_FORMATTING = 'Context::MessageSignature';
+const CANNED_RESPONSE_FORMATTING = 'Context::CannedResponse';
 const INLINE_IMAGE_PASTE_TYPES = [
   'image/png',
   'image/jpeg',
@@ -183,11 +196,14 @@ const showCannedMenu = ref(false);
 const showVariables = ref(false);
 const showEmojiMenu = ref(false);
 const showToolsMenu = ref(false);
-const mentionSearchKey = ref('');
+const showMacroMenu = ref(false);
 const toolSearchKey = ref('');
-const cannedSearchTerm = ref('');
-const variableSearchTerm = ref('');
-const emojiSearchTerm = ref('');
+const mentionSearchKey = ref('');
+const cannedSearchKey = ref('');
+const variableSearchKey = ref('');
+const emojiSearchKey = ref('');
+const macroSearchKey = ref('');
+const hasMentionMatches = ref(false);
 const range = ref(null);
 const isTextSelected = ref(false); // Tracks text selection and prevents unnecessary re-renders on mouse selection
 const showSelectionMenu = ref(false);
@@ -196,6 +212,17 @@ const showSelectionMenu = ref(false);
 const editorRoot = useTemplateRef('editorRoot');
 const imageUpload = useTemplateRef('imageUpload');
 const editor = useTemplateRef('editor');
+
+// Anchors the picker to the trigger character, since editors can be much taller than the
+// line being typed on. Offsets are relative to the editor so the picker can sit on that
+// line and track it from there.
+const caretPosition = computed(() => {
+  if (!editorView || !range.value || !editorRoot.value) return null;
+  const from = Math.min(range.value.from, editorView.state.doc.content.size);
+  const { top, bottom } = editorView.coordsAtPos(from);
+  const editorTop = editorRoot.value.getBoundingClientRect().top;
+  return { top: top - editorTop, height: bottom - top };
+});
 
 const isEditorMenuPopover = computed(
   () =>
@@ -231,22 +258,87 @@ const shouldShowCannedResponses = computed(() => {
   );
 });
 
+const shouldShowMacros = computed(() => {
+  return props.enableMacros && showMacroMenu.value;
+});
+
+const shouldShowUserMentions = computed(() => {
+  return showUserMentions.value && usaFormatoNota.value; // FORK(ramon): na Equipe o @ vale em mensagem pública
+});
+
+const isMentionListOpen = computed(() => {
+  return shouldShowUserMentions.value && hasMentionMatches.value;
+});
+
+// Tab, Enter, ArrowUp, ArrowDown. The editor also binds them (list indent, new paragraph
+// below a list), so the open mention list has to claim them first.
+const MENTION_LIST_KEY_CODES = [9, 13, 38, 40];
+
+// The picker owns the search field, so it takes focus while open. Dismissing it hands
+// focus back; selecting one does so through the insert itself. The suggestion stays
+// active in the document, so the picker only reopens once the trigger is typed afresh.
+const dismissPicker = showMenu => {
+  showMenu.value = false;
+  editorView?.focus();
+};
+
+const dismissUserMentions = () => dismissPicker(showUserMentions);
+const dismissCannedResponses = () => dismissPicker(showCannedMenu);
+const dismissVariables = () => dismissPicker(showVariables);
+const dismissEmojiMenu = () => dismissPicker(showEmojiMenu);
+const dismissMacros = () => dismissPicker(showMacroMenu);
+
+// Deleting the trigger drops the suggestion, so the plugin closes the picker through
+// `onExit` on its own.
+const removeSuggestionTrigger = () => {
+  if (!editorView || !range.value) return;
+  const { from, to } = range.value;
+  const end = Math.min(to, editorView.state.doc.content.size);
+  editorView.dispatch(editorView.state.tr.delete(from, end));
+  editorView.focus();
+};
+
+const onSelectMacro = macro => {
+  removeSuggestionTrigger();
+  emit('executeMacro', macro);
+};
+
+// The package matcher also takes the text after the caret; the query ends at the caret.
+const triggerBeforeCaret = (trigger, minChars) => {
+  const matchWord = triggerCharacters(trigger, minChars);
+
+  return $position => {
+    const match = matchWord($position);
+    if (!match) return null;
+
+    const { from } = match.range;
+    const queryStart = from + trigger.length;
+    if ($position.pos - queryStart < minChars) return null;
+
+    return {
+      range: { from, to: $position.pos },
+      text: $position.doc.textBetween(queryStart, $position.pos),
+    };
+  };
+};
+
 function createSuggestionPlugin({
   trigger,
   minChars = 0,
   showMenu,
   searchTerm,
   isAllowed = () => true,
+  interceptKey = () => false,
 }) {
   return suggestionsPlugin({
-    matcher: triggerCharacters(trigger, minChars),
+    matcher: triggerBeforeCaret(trigger, minChars),
     suggestionClass: '',
     onEnter: args => {
       if (!isAllowed()) return false;
-      showMenu.value = true;
       range.value = args.range;
       editorView = args.view;
       if (searchTerm) searchTerm.value = args.text || '';
+      showMenu.value = true;
       return false;
     },
     onChange: args => {
@@ -261,7 +353,7 @@ function createSuggestionPlugin({
       return false;
     },
     onKeyDown: ({ event }) => {
-      return event.keyCode === 13 && showMenu.value;
+      return showMenu.value && interceptKey(event);
     },
   });
 }
@@ -277,6 +369,7 @@ const plugins = computed(() => {
       showMenu: showToolsMenu,
       searchTerm: toolSearchKey,
       isAllowed: () => props.enableCaptainTools,
+      interceptKey: event => event.keyCode === 13,
     }),
     createSuggestionPlugin({
       trigger: '@',
@@ -284,24 +377,37 @@ const plugins = computed(() => {
       searchTerm: mentionSearchKey,
       isAllowed: () =>
         props.equipe || props.isPrivate || !props.enableCaptainTools,
+      interceptKey: event =>
+        isMentionListOpen.value &&
+        MENTION_LIST_KEY_CODES.includes(event.keyCode),
     }),
     createSuggestionPlugin({
       trigger: '/',
       showMenu: showCannedMenu,
-      searchTerm: cannedSearchTerm,
+      searchTerm: cannedSearchKey,
       isAllowed: () => !props.isPrivate && !props.equipe,
     }),
     createSuggestionPlugin({
       trigger: '{{',
       showMenu: showVariables,
-      searchTerm: variableSearchTerm,
+      searchTerm: variableSearchKey,
       isAllowed: () => !props.isPrivate && !props.equipe,
+    }),
+    createVariableInputRule({
+      isPrivate: () => props.isPrivate,
+      getVariables: () => props.variables,
+    }),
+    createSuggestionPlugin({
+      trigger: '#',
+      showMenu: showMacroMenu,
+      searchTerm: macroSearchKey,
+      isAllowed: () => props.enableMacros,
     }),
     createSuggestionPlugin({
       trigger: ':',
       minChars: 2,
       showMenu: showEmojiMenu,
-      searchTerm: emojiSearchTerm,
+      searchTerm: emojiSearchKey,
     }),
   ];
 });
@@ -321,14 +427,17 @@ const sendWithSignature = computed(() => {
   return false;
 });
 
-watch(showUserMentions, updatedValue => {
-  emit('toggleUserMention', usaFormatoNota.value && updatedValue);
+watch(isMentionListOpen, updatedValue => {
+  emit('toggleUserMention', updatedValue);
 });
-watch(showCannedMenu, updatedValue => {
-  emit('toggleCannedMenu', !props.isPrivate && updatedValue);
+watch(shouldShowCannedResponses, updatedValue => {
+  emit('toggleCannedMenu', updatedValue);
 });
-watch(showVariables, updatedValue => {
-  emit('toggleVariablesMenu', !props.isPrivate && updatedValue);
+watch(shouldShowVariables, updatedValue => {
+  emit('toggleVariablesMenu', updatedValue);
+});
+watch(shouldShowMacros, updatedValue => {
+  emit('toggleMacrosMenu', updatedValue);
 });
 watch(showToolsMenu, updatedValue => {
   emit('toggleToolsMenu', props.enableCaptainTools && updatedValue);
@@ -435,6 +544,7 @@ const pluginsDoEditor = placeholder =>
     },
     plugins: plugins.value,
     enabledMenuOptions: editorMenuOptions.value,
+    resizableTableColumns: false,
   });
 
 const createState = (content, placeholder) => {
@@ -448,6 +558,14 @@ const createState = (content, placeholder) => {
 };
 
 function reloadState(content = props.modelValue) {
+  range.value = null;
+  showUserMentions.value = false;
+  showCannedMenu.value = false;
+  showVariables.value = false;
+  showEmojiMenu.value = false;
+  showToolsMenu.value = false;
+  showMacroMenu.value = false;
+
   const unrefContent = unref(content);
   state = createState(unrefContent, props.placeholder);
 
@@ -564,6 +682,7 @@ function onImageInsertInEditor(fileUrl) {
 }
 
 async function uploadImageToStorage(file) {
+  emit('toggleImageUpload', true);
   try {
     const { fileUrl } = await uploadFile(file);
     if (fileUrl) {
@@ -580,6 +699,8 @@ async function uploadImageToStorage(file) {
     useAlert(
       t('PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.IMAGE_UPLOAD_ERROR')
     );
+  } finally {
+    emit('toggleImageUpload', false);
   }
 }
 
@@ -603,6 +724,18 @@ function onFileChange() {
   const input = imageUpload.value;
   uploadImageIfWithinSizeLimit(input.files[0]);
   input.value = '';
+}
+
+// The canned response form has no reply box to take pasted or dropped files as
+// attachments, so images land in the text.
+const isCannedResponseEditor = computed(
+  () => props.channelType === CANNED_RESPONSE_FORMATTING
+);
+
+function uploadInlineImages(files) {
+  Array.from(files)
+    .filter(file => INLINE_IMAGE_PASTE_TYPES.includes(file.type))
+    .forEach(uploadImageIfWithinSizeLimit);
 }
 
 const allowsInlineImagePaste = computed(
@@ -725,6 +858,11 @@ function onSelectMention(content) {
   );
 }
 
+function onSelectCannedResponse(content, files) {
+  insertSpecialContent('cannedResponse', content);
+  emit('attachCannedFiles', { content, files });
+}
+
 function handleLineBreakWhenCmdAndEnterToSendEnabled(event) {
   if (
     hasPressedCommandAndEnter(event) &&
@@ -736,6 +874,7 @@ function handleLineBreakWhenCmdAndEnterToSendEnabled(event) {
 }
 
 function onKeydown(event) {
+  if (isComposing(event)) return false;
   if (isEscape(event)) {
     collapseSelection(editorView);
     return true;
@@ -753,6 +892,7 @@ function createEditorView() {
   editorView = new EditorView(editor.value, {
     state: state,
     editable: () => !props.disabled,
+    attributes: { class: 'resizable-editor-body' },
     nodeViews: {
       image: imageResizeView,
     },
@@ -793,6 +933,17 @@ function createEditorView() {
           view.dispatch(view.state.tr.insertText(text));
           emitOnChange();
         }
+        if (isCannedResponseEditor.value) {
+          uploadInlineImages(files);
+        }
+      },
+      drop: (view, event) => {
+        if (props.disabled || !isCannedResponseEditor.value) return false;
+        const { files } = event.dataTransfer;
+        if (!files.length) return false;
+        event.preventDefault();
+        uploadInlineImages(files);
+        return true;
       },
     },
   });
@@ -810,19 +961,15 @@ watch(
 watch(
   computed(() => props.editorId),
   () => {
-    showCannedMenu.value = false;
-    showEmojiMenu.value = false;
-    showVariables.value = false;
-    cannedSearchTerm.value = '';
-    // FORK(ramon): reloadState não dispara o onExit. Sem isto a lista do @ sobrevive à troca:
-    // o ReplyBox para de enviar no cliente, e na Equipe a lista abre sem @ digitado.
-    showUserMentions.value = false;
-    mentionSearchKey.value = '';
     reloadState(props.modelValue);
   }
 );
 
 watch(usaFormatoNota, () => {
+  reloadState(props.modelValue);
+});
+
+watch(effectiveChannelType, () => {
   reloadState(props.modelValue);
 });
 
@@ -888,7 +1035,10 @@ defineExpose({ focusEditorInputField });
 // current cursor position.
 // Components using this
 // 1. SearchPopover.vue
-useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, insertContentIntoEditor);
+useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
+  if (!props.enableInsertEvents) return;
+  insertContentIntoEditor(content);
+});
 </script>
 
 <template>
@@ -900,24 +1050,47 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, insertContentIntoEditor);
     }"
   >
     <TagAgents
-      v-if="showUserMentions && usaFormatoNota"
+      v-if="shouldShowUserMentions"
+      v-model:has-matches="hasMentionMatches"
+      :caret-position="caretPosition"
       :search-key="mentionSearchKey"
       :itens="equipe ? itensMarcacao : undefined"
+      @close="dismissUserMentions"
       @select-agent="onSelectMention"
     />
     <CannedResponse
       v-if="shouldShowCannedResponses"
-      :search-key="cannedSearchTerm"
-      @replace="content => insertSpecialContent('cannedResponse', content)"
+      :caret-position="caretPosition"
+      :search-key="cannedSearchKey"
+      :variables="variables"
+      :schema="editorSchema"
+      @close="dismissCannedResponses"
+      @remove-trigger="removeSuggestionTrigger"
+      @replace="onSelectCannedResponse"
     />
     <VariableList
       v-if="shouldShowVariables"
-      :search-key="variableSearchTerm"
+      :caret-position="caretPosition"
+      :search-key="variableSearchKey"
+      :variables="variables"
+      @close="dismissVariables"
+      @remove-trigger="removeSuggestionTrigger"
       @select-variable="content => insertSpecialContent('variable', content)"
+    />
+    <MacroList
+      v-if="shouldShowMacros"
+      :caret-position="caretPosition"
+      :search-key="macroSearchKey"
+      @close="dismissMacros"
+      @remove-trigger="removeSuggestionTrigger"
+      @select-macro="onSelectMacro"
     />
     <KeyboardEmojiSelector
       v-if="showEmojiMenu"
-      :search-key="emojiSearchTerm"
+      :caret-position="caretPosition"
+      :search-key="emojiSearchKey"
+      @close="dismissEmojiMenu"
+      @remove-trigger="removeSuggestionTrigger"
       @select-emoji="emoji => insertSpecialContent('emoji', emoji)"
     />
     <TagTools
@@ -944,7 +1117,7 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, insertContentIntoEditor);
       hidden
       @change="onFileChange"
     />
-    <div ref="editor" />
+    <div ref="editor" class="editor-mount" />
     <slot name="footer" />
   </div>
 </template>
@@ -1010,33 +1183,20 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, insertContentIntoEditor);
   }
 }
 
+// Room for the table grips and add buttons, which sit outside the table.
+// .editor-mount keeps this off the article editor.
+.editor-mount .ProseMirror .tableWrapper {
+  @apply m-0 pt-4 pb-5 ps-5 pe-6;
+}
+
 .ProseMirror-woot-style {
   @apply overflow-auto;
 }
 
 .ProseMirror-woot-style:not(
-    :where(.resizable-editor-wrapper .ProseMirror-woot-style)
+    :where(.resizable-editor-wrapper .resizable-editor-body)
   ) {
   @apply min-h-[5rem] max-h-[7.5rem];
-}
-
-// Resizable editor wrapper styles
-.resizable-editor-wrapper {
-  .ProseMirror-woot-style {
-    min-height: clamp(
-      var(--editor-min-allowed, var(--editor-min-height, 5rem)),
-      var(--editor-height, var(--editor-min-height, 5rem)),
-      var(--editor-max-allowed, var(--editor-max-height, 7.5rem))
-    );
-    max-height: clamp(
-      var(--editor-min-allowed, var(--editor-min-height, 5rem)),
-      var(--editor-height, var(--editor-min-height, 5rem)),
-      var(--editor-max-allowed, var(--editor-max-height, 7.5rem))
-    );
-    transition:
-      min-height var(--editor-height-transition, 180ms ease),
-      max-height var(--editor-height-transition, 180ms ease);
-  }
 }
 
 .ProseMirror-prompt-backdrop::backdrop {
@@ -1116,7 +1276,7 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, insertContentIntoEditor);
 .popover-prosemirror-menu {
   position: relative;
 
-  .ProseMirror p:last-child {
+  .ProseMirror p:last-child:not(:is(th, td) > p) {
     margin-bottom: 10px !important;
   }
 

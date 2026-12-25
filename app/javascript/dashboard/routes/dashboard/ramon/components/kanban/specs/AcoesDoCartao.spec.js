@@ -1,7 +1,10 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import en from 'dashboard/i18n/locale/en/ramon.json';
 import AcoesDoCartao from '../AcoesDoCartao.vue';
 import { FOCO_ANEL } from '../../../helpers/ui';
+
+withFullI18n();
 
 // o setup global já instala o i18n com as mensagens reais (en)
 const T = k => k.split('.').reduce((o, p) => o[p], en);

@@ -104,7 +104,7 @@ describe('RascunhoAcoes.vue', () => {
     const wrapper = mount(RascunhoAcoes, { props: { modo: 'icones' } });
     await wrapper.find('[data-testid="rascunho-editar"]').trigger('click');
 
-    expect(emit).toHaveBeenCalledWith('insertIntoNormalEditor', TEXTO);
+    expect(emit).toHaveBeenCalledWith('insertIntoRichEditor', TEXTO);
     expect(dispatch).not.toHaveBeenCalled();
   });
 

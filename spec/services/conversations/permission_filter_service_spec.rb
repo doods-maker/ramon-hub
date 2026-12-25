@@ -97,5 +97,27 @@ RSpec.describe Conversations::PermissionFilterService do
         expect(visiveis(ana)).to include(comum, do_time)
       end
     end
+
+    context 'when plan_hint_selective_filter is enabled' do
+      let!(:other_inbox) { create(:inbox, account: account) }
+      let!(:inaccessible_conversation) { create(:conversation, account: account, inbox: other_inbox) }
+
+      it 'returns the same conversations as the default scoping for an agent' do
+        default_result = described_class.new(account.conversations, agent, account).perform
+        hinted_result = described_class.new(account.conversations, agent, account, plan_hint_selective_filter: true).perform
+
+        expect(hinted_result.to_a).to match_array(default_result.to_a)
+        expect(hinted_result).not_to include(inaccessible_conversation)
+      end
+
+      # FORK(ramon): sem o exemplo do 'inbox_id + 0': a regra do escritório (custom/) não usa a dica do planejador
+
+      it 'does not change administrator scoping' do
+        result = described_class.new(account.conversations, admin, account, plan_hint_selective_filter: true).perform
+
+        expect(result.to_sql).not_to include('inbox_id + 0')
+        expect(result).to include(inaccessible_conversation)
+      end
+    end
   end
 end

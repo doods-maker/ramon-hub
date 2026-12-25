@@ -211,7 +211,7 @@ describe('LeadPlaybook.vue', () => {
       const w = mountPlaybook(lead, [comNome], vi.fn(), [], true);
       await w.find('[data-testid="playbook-usar-editor"]').trigger('click');
       expect(emitter.emit).toHaveBeenCalledWith(
-        BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+        BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
         'Olá Maria, tudo bem?'
       );
       expect(w.find('[data-testid="playbook-copy"]').exists()).toBe(true);

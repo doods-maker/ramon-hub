@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import ReplyBottomPanel from '../ReplyBottomPanel.vue';
+
+withFullI18n();
 
 const setSignatureFlagForInbox = vi.fn();
 
@@ -23,6 +26,7 @@ const store = createStore({
     getSelectedChat: () => ({ id: 1, inbox_id: 6 }),
     'leads/getLeadByConversationId': () => () => lead,
     'inboxes/getInbox': () => () => ({ portaria_enabled: portaria }),
+    'inboxes/getInboxById': () => () => ({ portaria_enabled: portaria }),
     getCurrentAccountId: () => 1,
     'accounts/isFeatureEnabledonAccount': () => () => true,
     'integrations/getUIFlags': () => ({}),

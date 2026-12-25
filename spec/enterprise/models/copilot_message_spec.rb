@@ -19,15 +19,15 @@ RSpec.describe CopilotMessage, type: :model do
       Ramon::Equipe.sincronizar(account, criar: true)
       geral = Ramon::Equipe.caixa(account).contact_inboxes.find_by!(source_id: 'equipe-geral').conversations.first
 
-      expect { message.enqueue_response_job(geral.display_id, user.id) }
-        .to have_enqueued_job(Captain::Copilot::ResponseJob).with(hash_including(conversation_id: nil))
+      expect { message.enqueue_response_job(geral.display_id) }.to have_enqueued_job(Captain::Copilot::TurnJob)
+      expect(message.copilot_run.conversation_id).to be_nil
     end
 
     it 'segue levando a conversa de caixa comum' do
       comum = create(:conversation, account: account)
 
-      expect { message.enqueue_response_job(comum.display_id, user.id) }
-        .to have_enqueued_job(Captain::Copilot::ResponseJob).with(hash_including(conversation_id: comum.display_id))
+      expect { message.enqueue_response_job(comum.display_id) }.to have_enqueued_job(Captain::Copilot::TurnJob)
+      expect(message.copilot_run.conversation_id).to eq(comum.display_id)
     end
   end
 

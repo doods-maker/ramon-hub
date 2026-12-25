@@ -14,8 +14,8 @@ RSpec.describe Ramon::LlmClient do
         chat = instance_double(RubyLLM::Chat)
         allow(RubyLLM).to receive(:context).and_return(instance_double(RubyLLM::Context, chat: chat))
         allow(chat).to receive(:with_instructions).and_return(chat)
-        allow(chat).to receive(:with_params).and_return(chat)
-        message = instance_double(RubyLLM::Message, content: 'ok', input_tokens: 10, output_tokens: 5)
+        allow(chat).to receive(:with_max_output_tokens).and_return(chat)
+        message = instance_double(RubyLLM::Message, content: 'ok', tokens: RubyLLM::Tokens.new(input: 10, output: 5))
         allow(chat).to receive(:ask).and_return(message)
         result = described_class.complete(provider: 'anthropic', model: 'claude-haiku-4-5-20251001',
                                           system: 's', user: 'u', sensitive: true)
@@ -28,7 +28,7 @@ RSpec.describe Ramon::LlmClient do
         chat = instance_double(RubyLLM::Chat)
         allow(RubyLLM).to receive(:context).and_return(instance_double(RubyLLM::Context, chat: chat))
         allow(chat).to receive(:with_instructions).and_return(chat)
-        message = instance_double(RubyLLM::Message, content: 'ok', input_tokens: 10, output_tokens: 5)
+        message = instance_double(RubyLLM::Message, content: 'ok', tokens: RubyLLM::Tokens.new(input: 10, output: 5))
         allow(chat).to receive(:ask).and_return(message)
         result = described_class.complete(provider: 'deepseek', model: 'deepseek-chat',
                                           system: 's', user: 'u', sensitive: true)
@@ -59,20 +59,20 @@ RSpec.describe Ramon::LlmClient do
       with_modified_env ANTHROPIC_API_KEY: 'k', DEEPSEEK_API_KEY: 'k' do
         chat = instance_double(RubyLLM::Chat)
         allow(RubyLLM).to receive(:context).and_return(instance_double(RubyLLM::Context, chat: chat))
-        allow(chat).to receive_messages(with_instructions: chat, with_params: chat,
-                                        ask: instance_double(RubyLLM::Message, content: 'x', input_tokens: 1, output_tokens: 1))
+        allow(chat).to receive_messages(with_instructions: chat, with_max_output_tokens: chat,
+                                        ask: instance_double(RubyLLM::Message, content: 'x', tokens: RubyLLM::Tokens.new(input: 1, output: 1)))
 
         described_class.complete(provider: 'deepseek', model: 'deepseek-chat', system: 's', user: 'u')
-        expect(chat).not_to have_received(:with_params)
+        expect(chat).not_to have_received(:with_max_output_tokens)
 
         described_class.complete(provider: 'anthropic', model: 'claude-haiku-5-5', system: 's', user: 'u')
-        expect(chat).to have_received(:with_params).with(max_tokens: described_class::MAX_TOKENS_ANTHROPIC)
+        expect(chat).to have_received(:with_max_output_tokens).with(described_class::MAX_TOKENS_ANTHROPIC)
       end
     end
 
     it 'returns a Result with content and token usage' do
       stub_ask do |chat|
-        message = instance_double(RubyLLM::Message, content: 'analise', input_tokens: 120, output_tokens: 45)
+        message = instance_double(RubyLLM::Message, content: 'analise', tokens: RubyLLM::Tokens.new(input: 120, output: 45))
         allow(chat).to receive(:ask).and_return(message)
         result = described_class.complete(provider: 'deepseek', model: 'deepseek-chat', system: 's', user: 'u')
         expect(result.content).to eq('analise')
@@ -84,7 +84,7 @@ RSpec.describe Ramon::LlmClient do
     it 'wraps a 429 from the provider as TransientError' do
       stub_ask do |chat|
         response = instance_double(Faraday::Response, status: 429)
-        allow(chat).to receive(:ask).and_raise(RubyLLM::RateLimitError.new(response, 'rate limited'))
+        allow(chat).to receive(:ask).and_raise(RubyLLM::RateLimitError.new('rate limited', response: response))
         expect do
           described_class.complete(provider: 'deepseek', model: 'm', system: 's', user: 'u')
         end.to(raise_error { |error| expect(error.class.name).to eq('Ramon::LlmClient::TransientError') })
@@ -94,7 +94,7 @@ RSpec.describe Ramon::LlmClient do
     it 'wraps a 5xx from the provider as TransientError' do
       stub_ask do |chat|
         response = instance_double(Faraday::Response, status: 500)
-        allow(chat).to receive(:ask).and_raise(RubyLLM::ServerError.new(response, 'server error'))
+        allow(chat).to receive(:ask).and_raise(RubyLLM::ServerError.new('server error', response: response))
         expect do
           described_class.complete(provider: 'deepseek', model: 'm', system: 's', user: 'u')
         end.to(raise_error { |error| expect(error.class.name).to eq('Ramon::LlmClient::TransientError') })
@@ -113,7 +113,7 @@ RSpec.describe Ramon::LlmClient do
     it 'does not wrap a 400 bad request' do
       stub_ask do |chat|
         response = instance_double(Faraday::Response, status: 400)
-        allow(chat).to receive(:ask).and_raise(RubyLLM::BadRequestError.new(response, 'bad request'))
+        allow(chat).to receive(:ask).and_raise(RubyLLM::BadRequestError.new('bad request', response: response))
         expect do
           described_class.complete(provider: 'deepseek', model: 'm', system: 's', user: 'u')
         end.to raise_error(RubyLLM::BadRequestError)
@@ -128,7 +128,7 @@ RSpec.describe Ramon::LlmClient do
         chat = instance_double(RubyLLM::Chat)
         allow(RubyLLM).to receive(:context).and_return(instance_double(RubyLLM::Context, chat: chat))
         allow(chat).to receive(:with_instructions).and_return(chat)
-        allow(chat).to receive(:ask).and_return(instance_double(RubyLLM::Message, content: 'ok', input_tokens: 10, output_tokens: 5))
+        allow(chat).to receive(:ask).and_return(instance_double(RubyLLM::Message, content: 'ok', tokens: RubyLLM::Tokens.new(input: 10, output: 5)))
         described_class.complete(provider: 'deepseek', model: 'deepseek-chat', system: 's', user: 'u',
                                  funcao: 'copiloto', account_id: account.id, lead_id: 9)
       end

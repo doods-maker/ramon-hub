@@ -1,11 +1,14 @@
+import { withFullI18n } from 'test-i18n';
 /* eslint-disable no-underscore-dangle -- lê o registro interno do Vuex: é o store real que vale */
 import store from 'dashboard/store';
+
+withFullI18n();
 
 // GL-20: rede contra o próximo "módulo errado". O "Abrir conversa" do funil
 // quebrou com `conversations/...` num módulo que NÃO é namespaced, e o spec
 // passava porque mockava o store do mesmo jeito errado. Aqui vale o store de
 // verdade: cada chave literal de getter/action/mutation usada em ramon/**,
-// captain/** e composables/commands/** tem de existir nele, e prefixo "x/" só
+// captain/** e modules/command-bar/** tem de existir nele, e prefixo "x/" só
 // com módulo registrado e namespaced.
 // Só código de produção: spec e story montam store de mentira com mutations
 // de teste; o uso real que eles cobrem já é checado aqui no arquivo de produção.
@@ -13,7 +16,7 @@ const fontes = import.meta.glob(
   [
     '../../**/*.{js,vue}',
     '../../../captain/**/*.{js,vue}',
-    '../../../../../composables/commands/**/*.{js,vue}',
+    '../../../../../modules/command-bar/**/*.{js,vue}',
     '!**/specs/**',
     '!**/spec/**',
     '!**/*.spec.js',
@@ -95,7 +98,7 @@ const problema = ({ chave, tipo }) => {
   return ONDE[tipo].has(chave) ? null : `${tipo} "${chave}" não existe`;
 };
 
-describe('Vuex em ramon/captain/commands: módulo e chave batem com o store real (GL-20)', () => {
+describe('Vuex em ramon/captain/command-bar: módulo e chave batem com o store real (GL-20)', () => {
   it('lê o namespaced do próprio store', () => {
     expect(modulos.conversations).toBe(false);
     expect(modulos.leads).toBe(true);
@@ -106,7 +109,7 @@ describe('Vuex em ramon/captain/commands: módulo e chave batem com o store real
     const daRamon = u => /^\.\.\/\.\.\/(?!\.\.)/.test(u.arquivo);
     expect(usos.some(daRamon)).toBe(true);
     expect(usos.some(u => u.arquivo.includes('/captain/'))).toBe(true);
-    expect(usos.some(u => u.arquivo.includes('/commands/'))).toBe(true);
+    expect(usos.some(u => u.arquivo.includes('/command-bar/'))).toBe(true);
   });
 
   it('pega o bug do funil: módulo não namespaced usado com barra', () => {

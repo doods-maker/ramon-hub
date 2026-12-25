@@ -1,6 +1,6 @@
 import { config } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
-import i18nMessages from 'dashboard/i18n';
+import { createPinia, setActivePinia } from 'pinia';
 import FloatingVue from 'floating-vue';
 
 // jsdom tem HTMLDialogElement sem showModal/close: o mínimo para a Janela do
@@ -21,10 +21,17 @@ if (dialogo && !dialogo.showModal) {
   };
 }
 
+// FORK(ramon): a caixa Equipe usa uma store Pinia dentro de telas e avisos do Chatwoot.
+setActivePinia(createPinia());
+
+// No messages: loading them here would pull 2537 locale files into every spec.
+// Specs asserting on translated copy should use withFullI18n from vitest.i18n.
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages: i18nMessages,
+  messages: {},
+  missingWarn: false,
+  fallbackWarn: false,
 });
 
 config.global.plugins = [i18n, FloatingVue];

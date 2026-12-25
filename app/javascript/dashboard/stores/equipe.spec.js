@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { setActivePinia, createPinia } from 'pinia';
 import { useEquipeStore } from './equipe';
 import EquipeAPI from 'dashboard/api/ramonEquipe';
+
+withFullI18n();
 
 vi.mock('dashboard/api/ramonEquipe', () => ({
   default: { get: vi.fn(), conversa: vi.fn(), participantes: vi.fn() },
@@ -21,7 +24,9 @@ describe('useEquipeStore', () => {
     play = vi.fn(() => Promise.resolve());
     vi.stubGlobal(
       'Audio',
-      vi.fn(() => ({ play }))
+      vi.fn(function Audio() {
+        this.play = play;
+      })
     );
     EquipeAPI.get.mockResolvedValue({ data: { inbox_id: 9, nao_lidas: 3 } });
     await useEquipeStore().carregar();

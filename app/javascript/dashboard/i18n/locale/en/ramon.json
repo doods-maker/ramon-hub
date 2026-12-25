@@ -1,14 +1,5 @@
 {
   "RAMON": {
-    "CTRL_K": {
-      "RODAPE": {
-        "SELECIONAR": "to select",
-        "NAVEGAR": "to navigate",
-        "FECHAR": "to close",
-        "VOLTAR": "back to parent",
-        "TECLA_ESC": "esc"
-      }
-    },
     "CAMPO_VALOR": {
       "INVALIDO": "Invalid value — numbers only, e.g. 1,500.00"
     },
@@ -20,7 +11,7 @@
       "PLACEHOLDER": "Write to {nome}…  Type / for canned replies",
       "PLACEHOLDER_SEM_NOME": "Write a message…  Type / for canned replies",
       "CARREGANDO": "Loading conversation…",
-      "PLACEHOLDER_NOTA": "Note for the team only — use @ to mention",
+      "PLACEHOLDER_NOTA": "Note for the team only — use {'@'} to mention",
       "COPILOTO": "Copilot: suggest a reply",
       "COPILOTO_DICA": "Suggest a reply",
       "AMPLIAR": "Expand the reply box",
@@ -425,6 +416,7 @@
     },
     "CMDK": {
       "SECTION": "Leads",
+      "OPEN": "Open in the funnel",
       "TELAS": "Intranet screens",
       "MOVE": "Move to stage… (M)",
       "MOVE_ERROR": "Could not move the lead — try again",
@@ -1474,7 +1466,7 @@
       "REACTIVATE_CONFIRM": "Access comes back with a new password — the previous one stops working.",
       "REACTIVATE_CONFIRM_EMAIL": "Access comes back with a new password — the previous one stops working and the new one goes by e-mail to {email}.",
       "MANTER_DOCUMENTO": "Keep document",
-      "EMAIL_EXEMPLO": "name@example.com",
+      "EMAIL_EXEMPLO": "name{'@'}example.com",
       "EMPTY_TEXTO": "Search the ADVBOX client above and send the access invite.",
       "BUSCAR_CLIENTE": "Search client"
     },

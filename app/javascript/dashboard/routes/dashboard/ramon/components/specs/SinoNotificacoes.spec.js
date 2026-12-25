@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import NotificationsAPI from 'dashboard/api/notifications';
@@ -25,7 +25,10 @@ vi.mock('dashboard/composables/store', () => ({
     ({
       'notifications/getMeta': metaRef,
       'notifications/getUIFlags': flagsRef,
-    })[key] || listaRef,
+      'notifications/getFilteredNotifications': computed(
+        () => () => listaRef.value
+      ),
+    })[key],
 }));
 
 const avisoDoHub = {
@@ -74,7 +77,7 @@ describe('SinoNotificacoes.vue', () => {
     listaRef.value = [avisoDoHub];
     const wrapper = montar();
     await wrapper.find('[data-testid="sino"]').trigger('click');
-    expect(dispatch).toHaveBeenCalledWith('notifications/get');
+    expect(dispatch).toHaveBeenCalledWith('notifications/index');
     const itens = wrapper.findAll('[data-testid="sino-item"]');
     expect(itens).toHaveLength(1);
     expect(itens[0].text()).toContain('Lead parado há 3 dias (Maria)');

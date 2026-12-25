@@ -254,7 +254,7 @@ const onGenerate = () => {
 
 // Só põe o link no editor; nada é enviado — quem envia é a pessoa.
 const usarNoEditor = () =>
-  emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, zapsign.value.sign_url);
+  emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, zapsign.value.sign_url);
 
 const copyLink = async () => {
   try {

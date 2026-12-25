@@ -181,7 +181,7 @@ RSpec.describe 'Ramon Equipe API', type: :request do
       conversa = create(:conversation, account: account, inbox: create(:inbox, account: account))
 
       [[:post, '/assignments', { assignee_id: admin.id }], [:post, '/toggle_status', { status: 'resolved' }],
-       [:post, '/participants', { user_ids: [ana.id] }], [:post, '/labels', { labels: ['x'] }], [:post, '/mute'],
+       [:post, '/participants', { user_ids: [admin.id] }], [:post, '/labels', { labels: ['x'] }], [:post, '/mute'],
        [:post, '/custom_attributes', { custom_attributes: { a: 1 } }]].each do |verbo, caminho, corpo|
         chamar(admin, verbo, caminho, corpo || {}, conversation: conversa)
         expect(response).to have_http_status(:success), "#{verbo} #{caminho}: #{response.status}"

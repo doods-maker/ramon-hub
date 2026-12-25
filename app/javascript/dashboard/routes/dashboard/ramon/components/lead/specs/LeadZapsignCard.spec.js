@@ -200,7 +200,7 @@ describe('LeadZapsignCard', () => {
     const conversa = await mountCard(comLink, true);
     await conversa.find('[data-testid="zapsign-usar-editor"]').trigger('click');
     expect(emitter.emit).toHaveBeenCalledWith(
-      BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+      BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
       'https://zapsign/abc'
     );
     expect(conversa.find('[data-testid="zapsign-copy"]').exists()).toBe(true);

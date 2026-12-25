@@ -44,7 +44,7 @@ const buscarAndamento = async customerId => {
     const { data } = await AndamentoAPI.get(currentChat.value?.id, customerId);
     if (data.situacao === 'ok') {
       dialogRef.value?.close();
-      emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, data.texto);
+      emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, data.texto);
     } else if (data.situacao === 'escolher') {
       dialogRef.value?.open();
     } else {

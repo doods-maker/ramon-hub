@@ -45,7 +45,7 @@ end
 RSpec.configure do |config|
   config.include FactoryBot::Syntax::Methods
   # Remove this line if you're not using ActiveRecord or ActiveRecord fixtures
-  config.fixture_path = Rails.root.join('spec/fixtures')
+  config.fixture_paths = [Rails.root.join('spec/fixtures')]
 
   # If you're not using ActiveRecord, or you'd prefer not to run each of your
   # examples within a transaction, remove the following line or assign false
@@ -77,6 +77,7 @@ RSpec.configure do |config|
   config.include InstagramSpecHelpers
   config.include ConversationsUnreadCountsHelpers
   config.include FluxoHelpers
+  config.include OauthStateSpecHelpers, type: :request
   config.include Devise::Test::IntegrationHelpers, type: :request
   config.include ActiveSupport::Testing::TimeHelpers
   config.include ActionCable::TestHelper
@@ -86,8 +87,10 @@ RSpec.configure do |config|
   path_to_openapi = Rails.root.join('swagger/swagger.json')
   config.include Skooma::RSpec[path_to_openapi], type: :request
 
+  # FORK(ramon): o cache das configurações fica no Redis e não volta atrás com a transação do teste anterior
   config.before do
     Current.reset
+    GlobalConfig.clear_cache
   end
 end
 

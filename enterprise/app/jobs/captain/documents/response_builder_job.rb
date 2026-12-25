@@ -2,9 +2,11 @@ class Captain::Documents::ResponseBuilderJob < ApplicationJob
   queue_as :low
 
   def perform(document, options = {})
-    reset_previous_responses(document)
-
+    # ramon: gera antes de apagar; geração vazia (IA fora do ar) não deixa o documento sem FAQ
     faqs = generate_faqs(document, options)
+    return if faqs.blank?
+
+    reset_previous_responses(document)
     create_responses_from_faqs(faqs, document)
   end
 
@@ -65,13 +67,22 @@ class Captain::Documents::ResponseBuilderJob < ApplicationJob
     response_document.responses.where(edited: false).destroy_all
   end
 
+  # ramon: valor, prazo, promessa ou dado pessoal passa pela aprovação (Ramon::FaqParaRevisar); o resto entra direto
+  def sugerir(faq, document)
+    document.assistant.faq_suggestions.find_or_create_by!(question: faq['question'], status: :open) do |sugestao|
+      sugestao.answer = faq['answer']
+      sugestao.language = document.account.locale.to_s.tr('-', '_').split('_').first.presence || 'pt'
+    end
+  end
+
   def create_response(faq, document)
+    return sugerir(faq, document) if Ramon::FaqParaRevisar.motivo(faq['question'], faq['answer'])
+
     document.responses.create!(
       question: faq['question'],
       answer: faq['answer'],
       assistant: document.assistant,
-      documentable: document,
-      status: :pending
+      documentable: document
     )
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.error I18n.t('captain.documents.response_creation_error', error: e.message)

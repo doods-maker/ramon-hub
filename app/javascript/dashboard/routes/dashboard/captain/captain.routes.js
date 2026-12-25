@@ -1,12 +1,20 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
+import {
+  CONVERSATION_PERMISSIONS,
+  ROLES,
+} from 'dashboard/constants/permissions';
 import { frontendURL } from '../../../helper/URLHelper';
 
 import CaptainPageRouteView from './pages/CaptainPageRouteView.vue';
 import AssistantsIndexPage from './pages/AssistantsIndexPage.vue';
 import AssistantEmptyStateIndex from './assistants/Index.vue';
 
-import AssistantSettingsIndex from './assistants/settings/Settings.vue';
+import AssistantOverviewIndex from 'dashboard/components-next/captain/pageComponents/overview/v2/OverviewV2.vue';
+import AssistantSettingsIndex from './assistants/settings/Index.vue';
+import AssistantSystemSettingsIndex from './assistants/settings/System.vue';
+import AssistantAudienceSettingsIndex from './assistants/settings/Audience.vue';
+import AssistantScheduleSettingsIndex from './assistants/settings/Schedule.vue';
 import AssistantInboxesIndex from './assistants/inboxes/Index.vue';
 import AssistantPlaygroundIndex from './assistants/playground/Index.vue';
 import AssistantGuardrailsIndex from './assistants/guardrails/Index.vue';
@@ -14,9 +22,14 @@ import AssistantGuidelinesIndex from './assistants/guidelines/Index.vue';
 import AssistantScenariosIndex from './assistants/scenarios/Index.vue';
 import DocumentsIndex from './documents/Index.vue';
 import ResponsesIndex from './responses/Index.vue';
-import ResponsesPendingIndex from './responses/Pending.vue';
+import FaqSuggestionsIndex from './responses/FaqSuggestions.vue';
 import CustomToolsIndex from './tools/Index.vue';
 import { rotasDaIaDaBanca } from './ramon.captain.routes';
+import ToolsLanding from './tools/Landing.vue';
+import { TOOL_SOURCES } from './tools/constants';
+import CustomToolsExplore from './tools/Explore.vue';
+import CustomToolsInstall from './tools/Install.vue';
+import McpServersIndex from './tools/McpServers.vue';
 
 const meta = {
   permissions: ['administrator', 'agent'],
@@ -24,25 +37,32 @@ const meta = {
   installationTypes: [INSTALLATION_TYPES.CLOUD, INSTALLATION_TYPES.ENTERPRISE],
 };
 
-// ramon: telas de configuração da IA (Assistentes, Regras, Skills, Ações, Caixas)
+const adminMeta = {
+  ...meta,
+  permissions: ['administrator'],
+};
+
+const faqSuggestionsMeta = {
+  ...meta,
+  permissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
+};
+
+// ramon: telas de configuração da IA (Assistentes, Regras, Skills, Ações, Caixas, Testar)
 // só para administrador: o servidor só grava para ele (assistant/scenario/
 // custom_tool_policy) e o link digitado barra igual ao menu (IA-03, decisão 7a, 09/12/2026).
-// metaCustomTools e metaV2 só servem a essas telas.
 const metaCustomTools = {
   permissions: ['administrator'],
   featureFlag: FEATURE_FLAGS.CAPTAIN_CUSTOM_TOOLS,
   installationTypes: [INSTALLATION_TYPES.CLOUD, INSTALLATION_TYPES.ENTERPRISE],
 };
 
-const metaV2 = {
-  permissions: ['administrator'],
-  featureFlag: FEATURE_FLAGS.CAPTAIN_V2,
-  installationTypes: [INSTALLATION_TYPES.CLOUD, INSTALLATION_TYPES.ENTERPRISE],
-};
-
-const metaAdmin = { ...meta, permissions: ['administrator'] }; // ramon
-
 const assistantRoutes = [
+  {
+    path: frontendURL('accounts/:accountId/captain/:assistantId/overview'),
+    component: AssistantOverviewIndex,
+    name: 'captain_assistants_overview_index',
+    meta,
+  },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/faqs'),
     component: ResponsesIndex,
@@ -57,48 +77,119 @@ const assistantRoutes = [
   },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/tools'),
-    component: CustomToolsIndex,
+    component: ToolsLanding,
     name: 'captain_tools_index',
     meta: metaCustomTools,
+  },
+  {
+    path: frontendURL(
+      'accounts/:accountId/captain/:assistantId/tools/installed'
+    ),
+    component: CustomToolsIndex,
+    name: 'captain_tools_installed',
+    props: { source: TOOL_SOURCES.INSTALLED },
+    meta: metaCustomTools,
+  },
+  {
+    path: frontendURL('accounts/:accountId/captain/:assistantId/tools/custom'),
+    component: CustomToolsIndex,
+    name: 'captain_tools_custom',
+    props: { source: TOOL_SOURCES.CUSTOM },
+    meta: metaCustomTools,
+  },
+  {
+    path: frontendURL('accounts/:accountId/captain/:assistantId/tools/explore'),
+    component: CustomToolsExplore,
+    name: 'captain_tools_explore',
+    meta: metaCustomTools,
+  },
+  {
+    path: frontendURL('accounts/:accountId/captain/:assistantId/tools/mcp'),
+    component: McpServersIndex,
+    name: 'captain_mcp_servers_index',
+    meta: {
+      ...metaCustomTools,
+      featureFlag: FEATURE_FLAGS.CAPTAIN_MCP_SERVERS,
+    },
+  },
+  {
+    path: frontendURL('accounts/:accountId/captain/toolsets/install'),
+    component: CustomToolsInstall,
+    name: 'captain_toolset_install',
+    meta: { ...metaCustomTools, permissions: ['administrator'] },
   },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/scenarios'),
     component: AssistantScenariosIndex,
     name: 'captain_assistants_scenarios_index',
-    meta: metaV2,
+    meta: adminMeta,
   },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/playground'),
     component: AssistantPlaygroundIndex,
     name: 'captain_assistants_playground_index',
-    meta,
+    meta, // FORK(ramon): a equipe também testa
   },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/inboxes'),
     component: AssistantInboxesIndex,
     name: 'captain_assistants_inboxes_index',
-    meta: metaAdmin,
+    meta: adminMeta,
+  },
+  {
+    path: frontendURL(
+      'accounts/:accountId/captain/:assistantId/faqs/suggestions'
+    ),
+    component: FaqSuggestionsIndex,
+    name: 'captain_assistants_faq_suggestions',
+    meta: faqSuggestionsMeta,
   },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/faqs/pending'),
-    component: ResponsesPendingIndex,
-    name: 'captain_assistants_responses_pending',
-    meta,
+    redirect: to => ({
+      name: 'captain_assistants_faq_suggestions',
+      params: to.params,
+      query: to.query,
+    }),
   },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/settings'),
     component: AssistantSettingsIndex,
     name: 'captain_assistants_settings_index',
-    meta: metaAdmin,
+    meta: adminMeta,
   },
-  // Settings sub-pages (guardrails and guidelines)
+  // Settings sub-pages
+  {
+    path: frontendURL(
+      'accounts/:accountId/captain/:assistantId/settings/system'
+    ),
+    component: AssistantSystemSettingsIndex,
+    name: 'captain_assistants_settings_system_index',
+    meta: adminMeta,
+  },
+  {
+    path: frontendURL(
+      'accounts/:accountId/captain/:assistantId/settings/audience'
+    ),
+    component: AssistantAudienceSettingsIndex,
+    name: 'captain_assistants_settings_audience_index',
+    meta: adminMeta,
+  },
+  {
+    path: frontendURL(
+      'accounts/:accountId/captain/:assistantId/settings/schedule'
+    ),
+    component: AssistantScheduleSettingsIndex,
+    name: 'captain_assistants_settings_schedule_index',
+    meta: adminMeta,
+  },
   {
     path: frontendURL(
       'accounts/:accountId/captain/:assistantId/settings/guardrails'
     ),
     component: AssistantGuardrailsIndex,
     name: 'captain_assistants_guardrails_index',
-    meta: metaV2,
+    meta: adminMeta,
   },
   {
     path: frontendURL(
@@ -106,7 +197,7 @@ const assistantRoutes = [
     ),
     component: AssistantGuidelinesIndex,
     name: 'captain_assistants_guidelines_index',
-    meta: metaV2,
+    meta: adminMeta,
   },
   {
     path: frontendURL('accounts/:accountId/captain/assistants'),

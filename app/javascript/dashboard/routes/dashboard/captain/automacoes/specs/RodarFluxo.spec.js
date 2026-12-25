@@ -1,8 +1,11 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import RamonFluxosAPI from 'dashboard/api/ramonFluxos';
 import { useAlert } from 'dashboard/composables';
 import RodarFluxo from '../RodarFluxo.vue';
 import en from 'dashboard/i18n/locale/en/ramon.json';
+
+withFullI18n();
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAccount', () => ({

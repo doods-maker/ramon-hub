@@ -1,12 +1,15 @@
 /// <reference types="vitest" />
+import path from 'path';
 import { defineConfig } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
-import { aliases, vueOptions } from './vite.shared';
+import { aliases } from './vite.shared';
 import yaml from '@rollup/plugin-yaml';
 
 export default defineConfig({
-  plugins: [vue(vueOptions), yaml()],
-  resolve: { alias: aliases },
+  plugins: [vue(), yaml()],
+  resolve: {
+    alias: { ...aliases, 'test-i18n': path.resolve('./vitest.i18n.js') },
+  },
   test: {
     environment: 'jsdom',
     include: ['app/**/*.{test,spec}.?(c|m)[jt]s?(x)'],
@@ -22,14 +25,9 @@ export default defineConfig({
     globals: true,
     outputFile: 'coverage/sonar-report.xml',
     pool: 'threads',
-    poolOptions: {
-      threads: {
-        singleThread: false,
-      },
-    },
     server: {
       deps: {
-        inline: ['tinykeys', '@material/mwc-icon'],
+        inline: ['tinykeys'],
       },
     },
     setupFiles: ['fake-indexeddb/auto', 'vitest.setup.js'],

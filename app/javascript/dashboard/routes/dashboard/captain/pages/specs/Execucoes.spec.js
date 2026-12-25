@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import CaptainToolRunsAPI from 'dashboard/api/captainToolRuns';
 import Execucoes from '../Execucoes.vue';
+
+withFullI18n();
 
 const push = vi.fn();
 const dispatch = vi.fn();

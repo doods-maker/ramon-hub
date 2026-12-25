@@ -194,13 +194,13 @@ RSpec.describe 'Ramon IA Atendimento API', type: :request do
       audit = Audited.audit_class.create!(auditable: account, associated: account, action: 'update',
                                           audited_changes: { 'settings' => [{ 'captain_models' => { 'assistant' => 'deepseek-chat' } },
                                                                             { 'captain_models' => { 'assistant' => 'claude-haiku-4-5' } }] })
-      account.update!(captain_models: { 'assistant' => 'gpt-4.1-mini' })
+      account.update!(captain_models: { 'assistant' => 'gpt-6-luna' })
 
       desfazer(audit, 'modelos')
 
       expect(response).to have_http_status(:conflict)
       expect(response.parsed_body['error']).to include('trocado de novo')
-      expect(account.reload.captain_models).to eq('assistant' => 'gpt-4.1-mini')
+      expect(account.reload.captain_models).to eq('assistant' => 'gpt-6-luna')
     end
   end
 end

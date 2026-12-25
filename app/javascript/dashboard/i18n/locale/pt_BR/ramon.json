@@ -1,14 +1,5 @@
 {
   "RAMON": {
-    "CTRL_K": {
-      "RODAPE": {
-        "SELECIONAR": "selecionar",
-        "NAVEGAR": "navegar",
-        "FECHAR": "fechar",
-        "VOLTAR": "voltar ao nível de cima",
-        "TECLA_ESC": "esc"
-      }
-    },
     "CAMPO_VALOR": {
       "INVALIDO": "Valor inválido — use números, ex.: 1.500,00"
     },
@@ -20,7 +11,7 @@
       "PLACEHOLDER": "Escreva para {nome}…  Digite / para respostas prontas",
       "PLACEHOLDER_SEM_NOME": "Escreva uma mensagem…  Digite / para respostas prontas",
       "CARREGANDO": "Carregando a conversa…",
-      "PLACEHOLDER_NOTA": "Nota só para a equipe — use @ para mencionar",
+      "PLACEHOLDER_NOTA": "Nota só para a equipe — use {'@'} para mencionar",
       "COPILOTO": "Copiloto: sugerir resposta",
       "COPILOTO_DICA": "Sugerir resposta",
       "AMPLIAR": "Ampliar a caixa de resposta",
@@ -425,6 +416,7 @@
     },
     "CMDK": {
       "SECTION": "Leads",
+      "OPEN": "Abrir no funil",
       "TELAS": "Telas da Intranet",
       "MOVE": "Mover para etapa… (M)",
       "MOVE_ERROR": "Não foi possível mover o lead — tente de novo",
@@ -1474,7 +1466,7 @@
       "REACTIVATE_CONFIRM": "O acesso volta com uma senha nova — a anterior deixa de valer.",
       "REACTIVATE_CONFIRM_EMAIL": "O acesso volta com uma senha nova — a anterior deixa de valer e ela vai por e-mail para {email}.",
       "MANTER_DOCUMENTO": "Manter documento",
-      "EMAIL_EXEMPLO": "nome@exemplo.com",
+      "EMAIL_EXEMPLO": "nome{'@'}exemplo.com",
       "EMPTY_TEXTO": "Busque o cliente do ADVBOX acima e mande o convite de acesso.",
       "BUSCAR_CLIENTE": "Buscar cliente"
     },

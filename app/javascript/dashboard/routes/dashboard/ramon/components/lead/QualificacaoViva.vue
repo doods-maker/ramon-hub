@@ -119,7 +119,7 @@ const cycle = async item => {
 // ReplyBox montado) o caminho é o clipboard — mesmo fallback do DocChecklist.
 const perguntar = async item => {
   if (props.context === 'conversation') {
-    emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, item.title);
+    emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, item.title);
     useAlert(t('RAMON.QUALIFICACAO.PERGUNTA_INSERIDA'));
   } else {
     try {

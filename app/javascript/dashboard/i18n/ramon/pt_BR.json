@@ -8,12 +8,10 @@
   },
   "CAMPAIGN": {
     "WHATSAPP": {
-      "CREATE": {
-        "FORM": {
-          "CONSENT": {
-            "LABEL": "Enviar só para quem tem consentimento de marketing registrado",
-            "HINT": "Desligado: envia para todos os contatos da etiqueta."
-          }
+      "FORM": {
+        "CONSENT": {
+          "LABEL": "Enviar só para quem tem consentimento de marketing registrado",
+          "HINT": "Desligado: envia para todos os contatos da etiqueta."
         }
       }
     }
@@ -22,6 +20,42 @@
     "SORT_ORDER_ITEMS": {
       "unread": {
         "TEXT": "Não lidas: mais mensagens primeiro"
+      }
+    },
+    "SORT_MENU": {
+      "GROUPS": {
+        "LAST_ACTIVITY": "Última atividade",
+        "LAST_MESSAGE": "Última mensagem",
+        "DATE_CREATED": "Data de criação",
+        "PRIORITY": "Prioridade",
+        "UNREAD_COUNT": "Não lidas",
+        "PENDING_RESPONSE": "Esperando resposta"
+      },
+      "ORDERS": {
+        "MOST_RECENT": "Mais recentes primeiro",
+        "LEAST_RECENT": "Mais antigas primeiro",
+        "NEWEST_CONVERSATION": "Conversas mais novas primeiro",
+        "OLDEST_CONVERSATION": "Conversas mais antigas primeiro",
+        "HIGHEST_PRIORITY": "Maior prioridade primeiro",
+        "LOWEST_PRIORITY": "Menor prioridade primeiro",
+        "PRIORITY_THEN_AGE": "Maior prioridade, depois as mais antigas",
+        "HIGHEST_UNREAD": "Mais mensagens não lidas primeiro",
+        "LONGEST_WAITING": "Maior espera primeiro",
+        "SHORTEST_WAITING": "Menor espera primeiro"
+      }
+    },
+    "ATTACHMENTS": {
+      "share": {
+        "CONTENT": "Publicação compartilhada"
+      },
+      "story_mention": {
+        "CONTENT": "Mencionou você em um story"
+      },
+      "ig_post": {
+        "CONTENT": "Publicação do Instagram"
+      },
+      "ig_story": {
+        "CONTENT": "Story do Instagram"
       }
     }
   },
@@ -118,13 +152,18 @@
     "OPEN_AI": {
       "REPLY_OPTIONS": {
         "ASK_ADVBOX": "Perguntar ao AdvBox"
-      }
+      },
+      "NO_REPLY_NEEDED": "Não precisa de resposta. {reason}",
+      "AGENT_NOTE_LABEL": "Nota para você:",
+      "REPLY_SUGGESTION_TIMEOUT": "A sugestão de resposta está demorando demais. Tente de novo.",
+      "REPLY_SUGGESTION_DISCONNECTED": "A conexão caiu enquanto a sugestão era escrita. Tente de novo."
     }
   },
   "CAPTAIN": {
     "NAME": "Inteligência",
     "COPILOT": {
-      "LOADER": "Inteligência está pensando"
+      "LOADER": "Inteligência está pensando",
+      "AVATAR_LABEL": "Inteligência"
     },
     "PLAYGROUND": {
       "DESCRIPTION": "Converse com o assistente aqui para conferir se ele responde certo, rápido e no tom esperado."
@@ -313,6 +352,13 @@
         "TITLE": "Nenhuma caixa conectada",
         "SUBTITLE": "Conecte uma caixa para o assistente começar a escrever rascunhos de resposta nas conversas dela."
       }
+    },
+    "MCP_SERVERS": {
+      "DIALOG": {
+        "SOURCE_SUMMARY": {
+          "MODEL": "IA"
+        }
+      }
     }
   },
   "SEARCH": {
@@ -325,7 +371,9 @@
   },
   "SIDEBAR": {
     "RAMON": "Intranet",
-    "KANBAN_BOARD": "Kanban Board"
+    "KANBAN_BOARD": "Kanban Board",
+    "CAPTAIN": "Inteligência",
+    "CAPTAIN_AI": "Inteligência"
   },
   "CAPTAIN_SETTINGS": {
     "TITLE": "Configurações da Inteligência",
@@ -344,6 +392,36 @@
     },
     "TOPUP": {
       "MODAL_DESCRIPTION": "Comprar créditos adicionais para a Inteligência."
+    }
+  },
+  "PROFILE_SETTINGS": {
+    "FORM": {
+      "AUDIO_NOTIFICATIONS_SECTION": {
+        "ASSIGNMENT_ALERTS": {
+          "TITLE": "Avisos de atribuição",
+          "CONVERSATION_ASSIGNED": "Uma conversa é atribuída a mim"
+        }
+      }
+    }
+  },
+  "AUTOMATION": {
+    "ATTRIBUTES": {
+      "CAPTAIN": "Inteligência"
+    }
+  },
+  "GENERAL_SETTINGS": {
+    "FORM": {
+      "TRANSLATION": {
+        "CAPTAIN": {
+          "TITLE": "Inteligência"
+        }
+      }
+    }
+  },
+  "COMMAND_BAR": {
+    "COMMANDS": {
+      "GO_TO_CAPTAIN": "Ir para Inteligência",
+      "GO_TO_CAPTAIN_PLAYGROUND": "Ir para Testar"
     }
   }
 }

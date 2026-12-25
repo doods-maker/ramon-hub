@@ -1,12 +1,10 @@
 {
   "CAMPAIGN": {
     "WHATSAPP": {
-      "CREATE": {
-        "FORM": {
-          "CONSENT": {
-            "LABEL": "Only send to contacts with recorded marketing consent",
-            "HINT": "Off: sends to every contact with the label."
-          }
+      "FORM": {
+        "CONSENT": {
+          "LABEL": "Only send to contacts with recorded marketing consent",
+          "HINT": "Off: sends to every contact with the label."
         }
       }
     }
@@ -263,5 +261,21 @@
   "SIDEBAR": {
     "RAMON": "Intranet",
     "KANBAN_BOARD": "Kanban Board"
+  },
+  "CHAT_LIST": {
+    "ATTACHMENTS": {
+      "share": {
+        "CONTENT": "Shared post"
+      },
+      "story_mention": {
+        "CONTENT": "Mentioned you in a story"
+      },
+      "ig_post": {
+        "CONTENT": "Instagram post"
+      },
+      "ig_story": {
+        "CONTENT": "Instagram story"
+      }
+    }
   }
 }

@@ -206,7 +206,9 @@ const keyboardEvents = {
     allowOnFocusedInput: true,
   },
   'Alt+KeyE': {
-    action: async () => {
+    action: async event => {
+      // no Windows o Chrome abre o menu dele com Alt+E por cima do atalho
+      event.preventDefault();
       onCmdResolveConversation();
     },
   },

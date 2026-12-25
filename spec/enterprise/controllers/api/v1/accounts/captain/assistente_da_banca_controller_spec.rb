@@ -14,11 +14,29 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistenteDaBanca', type: :request d
     let(:valid_params) { { message_content: 'Hello assistant', message_history: [{ role: 'user', content: 'Previous message' }] } }
     let(:agent_runner_service) { instance_double(Captain::Assistant::AgentRunnerService) }
 
-    before { account.enable_features!('captain_integration_v2') }
+    it 'responde na hora, com a mensagem atual no fim do histórico sem repetir', :aggregate_failures do
+      allow(Captain::Assistant::AgentRunnerService).to receive(:new).and_return(agent_runner_service)
+      allow(agent_runner_service).to receive(:generate_response).and_return({ 'response' => 'Oi!' })
+      esperado = [{ role: 'user', content: 'Previous message' }, { role: 'user', content: 'Hello assistant' }]
+
+      [valid_params, valid_params.merge(message_history: esperado)].each do |params|
+        post "/api/v1/accounts/#{account.id}/captain/assistants/#{assistant.id}/playground",
+             params: params, headers: agent.create_new_auth_token, as: :json
+      end
+
+      expect(json_response[:response]).to eq('Oi!')
+      expect(agent_runner_service).to have_received(:generate_response).with(message_history: esperado).twice
+    end
+
+    it 'exige autenticação' do
+      post "/api/v1/accounts/#{account.id}/captain/assistants/#{assistant.id}/playground", params: valid_params, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
 
     it 'devolve as ferramentas que rodaram, com nome e erro (I-PG2)' do
       allow(Captain::Assistant::AgentRunnerService).to receive(:new) do |**args|
-        coletor = args[:callbacks][:on_tool_complete]
+        coletor = args[:run_options].callbacks[:on_tool_complete]
         coletor.call('captain-tools-mover_etapa', 'movido', nil)
         coletor.call('captain-tools-checar_prescricao', Captain::Tools::BasePublicTool::ERRO_NA_TOOL, nil)
         agent_runner_service
@@ -28,7 +46,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistenteDaBanca', type: :request d
       post "/api/v1/accounts/#{account.id}/captain/assistants/#{assistant.id}/playground",
            params: valid_params, headers: agent.create_new_auth_token, as: :json
 
-      expect(json_response[:ferramentas]).to eq(
+      expect(json_response[:ferramentas].map { |ferramenta| ferramenta.except(:resultado) }).to eq(
         [{ id: 'mover_etapa', title: 'Mover de etapa', nivel: 'sugestao', status: 'ok' },
          { id: 'checar_prescricao', title: 'Checar prescrição', nivel: 'consulta', status: 'erro' }]
       )
@@ -75,7 +93,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistenteDaBanca', type: :request d
       create(:captain_scenario, assistant: atendimento, account: account)
       create(:captain_scenario, assistant: atendimento, account: account, enabled: false)
       create(:captain_assistant_response, assistant: atendimento, account: account)
-      create(:captain_assistant_response, assistant: atendimento, account: account, status: :pending)
+      atendimento.faq_suggestions.create!(question: 'Atendem aos sábados?', answer: 'Não.', language: 'pt_BR')
       create(:conversation, account: account, inbox: inbox, status: :resolved)
 
       get "/api/v1/accounts/#{account.id}/captain/assistants/stats", headers: agent.create_new_auth_token, as: :json
@@ -106,8 +124,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::AssistenteDaBanca', type: :request d
                                           answer: 'Pode, é compatível com o trabalho.')
       create(:captain_assistant_response, assistant: assistant, account: account, question: 'Quanto custa?',
                                           answer: '30% dos atrasados + 3 benefícios.')
-      create(:captain_assistant_response, assistant: assistant, account: account, status: :pending,
-                                          question: 'Posso continuar trabalhando e receber o BPC?', answer: 'Depende da renda.')
+      assistant.faq_suggestions.create!(question: 'Posso continuar trabalhando e receber o BPC?', answer: 'Depende da renda.')
     end
 
     def buscar(pergunta, thesis_id: nil)

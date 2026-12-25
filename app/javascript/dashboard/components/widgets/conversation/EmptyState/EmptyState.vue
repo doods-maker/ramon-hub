@@ -60,7 +60,7 @@ export default {
 
     <div
       v-else-if="!uiFlags.isFetching && !loadingChatList"
-      class="flex flex-col items-center justify-center h-full"
+      class="flex flex-col items-center justify-center w-full h-full"
     >
       <EstadoVazio
         icone="i-lucide-message-square"

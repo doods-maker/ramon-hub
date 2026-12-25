@@ -69,7 +69,7 @@ describe('BotaoAndamento', () => {
     await flushPromises();
     expect(AndamentoAPI.get).toHaveBeenCalledWith(101, undefined);
     expect(emitter.emit).toHaveBeenCalledWith(
-      BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+      BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
       'Oi, Maria!'
     );
   });
@@ -108,7 +108,7 @@ describe('BotaoAndamento', () => {
     await flushPromises();
     expect(AndamentoAPI.get).toHaveBeenLastCalledWith(101, 1);
     expect(emitter.emit).toHaveBeenCalledWith(
-      BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+      BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
       'Oi, Maria!'
     );
     vi.useRealTimers();

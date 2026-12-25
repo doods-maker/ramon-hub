@@ -1,5 +1,4 @@
 class Api::V1::Accounts::Captain::ScenariosController < Api::V1::Accounts::BaseController
-  before_action :current_account
   before_action -> { check_authorization(Captain::Scenario) }
   before_action :set_assistant
   before_action :set_scenario, only: [:show, :update, :destroy]
@@ -32,6 +31,16 @@ class Api::V1::Accounts::Captain::ScenariosController < Api::V1::Accounts::BaseC
   def restaurar
     @scenario = Captain::Scenario.restaurar!(params[:id], 'account_id' => Current.account.id, 'assistant_id' => @assistant.id)
     render :show
+  end
+
+  def tool_suggestions
+    result = Captain::ScenarioToolSuggestionService.new(assistant: @assistant, instruction: params.require(:instruction)).perform
+
+    if result[:error]
+      render json: { error: result[:error] }, status: :unprocessable_content
+    else
+      render json: result
+    end
   end
 
   private

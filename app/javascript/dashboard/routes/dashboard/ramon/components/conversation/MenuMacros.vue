@@ -8,10 +8,7 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { CONVERSATION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
-import {
-  resolveActionName,
-  resolveLabels,
-} from 'dashboard/routes/dashboard/settings/macros/macroHelper';
+import { resolveActionName } from 'dashboard/routes/dashboard/settings/macros/macroHelper';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 import {
@@ -66,7 +63,10 @@ const resumo = macro =>
       }
       const nome = t(`MACROS.ACTIONS.${chave}`);
       const etiquetas = ['add_label', 'remove_label'].includes(a.action_name)
-        ? resolveLabels(labels.value || [], a.action_params)
+        ? (labels.value || [])
+            .map(({ title }) => title)
+            .filter(title => a.action_params.includes(title))
+            .join(', ')
         : '';
       return etiquetas ? `${nome}: ${etiquetas}` : nome;
     })

@@ -111,7 +111,10 @@ const chat = {
 };
 const montar = ({ showBackButton = false, provide = {}, sla = false } = {}) =>
   mount(ConversationHeader, {
-    props: { chat: sla ? { ...chat, sla_policy_id: 3 } : chat, showBackButton },
+    props: {
+      chat: sla ? { ...chat, applied_sla: { id: 3 } } : chat,
+      showBackButton,
+    },
     global: {
       provide,
       stubs: STUBS,

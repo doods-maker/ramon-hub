@@ -104,7 +104,7 @@ describe('LeadNotes', () => {
       expect(botoes).toHaveLength(1);
       await botoes[0].trigger('click');
       expect(emitter.emit).toHaveBeenCalledWith(
-        BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+        BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
         'Oi Maria, tudo bem?\nConseguiu o laudo?'
       );
     });

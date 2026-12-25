@@ -17,7 +17,7 @@ class Whatsapp::MessageDedupLock
     ::Redis::Alfred.set(@key, true, nx: true, ex: @ttl)
   end
 
-  # ramon: solta o lock quando o processamento falha, pro retry reprocessar a mensagem
+  # Lets a retry process the message again when this attempt gave up before creating it.
   def release!
     ::Redis::Alfred.delete(@key)
   end

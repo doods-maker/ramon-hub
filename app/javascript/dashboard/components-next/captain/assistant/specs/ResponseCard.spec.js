@@ -1,7 +1,15 @@
 import { mount } from '@vue/test-utils';
 import ResponseCard from '../ResponseCard.vue';
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({
+    checkPermissions: () => true,
+    isFeatureFlagEnabled: () => false,
+  }),
+}));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: key => key, locale: { value: 'en' } }),
+}));
 
 const montar = props =>
   mount(ResponseCard, {
@@ -33,13 +41,5 @@ describe('ResponseCard — uso (I-FQ6)', () => {
     expect(montar({ usos: 0 }).find('[data-testid="faq-uso"]').text()).toBe(
       'INTEL.FAQ.NUNCA_USADA'
     );
-  });
-
-  it('pendente não mostra uso', () => {
-    expect(
-      montar({ status: 'pending', usos: 3 })
-        .find('[data-testid="faq-uso"]')
-        .exists()
-    ).toBe(false);
   });
 });

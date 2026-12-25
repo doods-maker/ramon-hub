@@ -8,7 +8,10 @@ vi.mock('dashboard/composables/useAccount', () => ({
 
 const montar = publico =>
   mount(AssistantSystemSettingsForm, {
-    props: { assistant: { config: { temperature: 0.3 } }, publico },
+    props: {
+      assistant: { config: { auto_resolve_mode: 'evaluated' } },
+      publico,
+    },
     global: { stubs: { Editor: true, Button: true } },
   });
 

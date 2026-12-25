@@ -113,14 +113,14 @@ describe('DocChecklist.vue', () => {
     expect(wrapper.find('[data-testid="doc-count"]').exists()).toBe(true);
   });
 
-  it('no contexto conversa, cobrar pendentes emite INSERT_INTO_NORMAL_EDITOR e nao copia', async () => {
+  it('no contexto conversa, cobrar pendentes emite INSERT_INTO_RICH_EDITOR e nao copia', async () => {
     const wrapper = mountChecklist(baseLead, vi.fn(), {
       context: 'conversation',
     });
     const spy = vi.spyOn(emitter, 'emit');
     await wrapper.find('[data-testid="doc-charge"]').trigger('click');
     expect(spy).toHaveBeenCalledWith(
-      BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+      BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
       expect.stringContaining('•')
     );
     expect(clipboardSpy).not.toHaveBeenCalled();

@@ -62,7 +62,7 @@ const applyNoteTemplate = e => {
 // Só o texto da mensagem vai pro editor; nada é enviado — quem envia é o Eduardo.
 const usarNoEditor = note =>
   emitter.emit(
-    BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+    BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
     note.body.split('\n').slice(1).join('\n').trim()
   );
 

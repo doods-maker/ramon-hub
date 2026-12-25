@@ -1,5 +1,5 @@
 <script setup>
-// Testar: a conversa avulsa com o assistente (AssistantPlayground) + atalhos da A5 — falas das skills
+// Testar: a conversa avulsa com o assistente (TestarConversa) + atalhos da A5 — falas das skills
 // (as do seu papel primeiro, I-X5), "Testar com o caso…" (I-PG4) e a fala vinda de "Testar esta skill"
 // (?fala=, I-SK6). Nada é enviado sozinho: os atalhos só escrevem no campo (N7).
 // Roteiro da tese (F2): escolher a tese faz a IA seguir o roteiro dela; o roteiro roda de verdade, nada é
@@ -10,7 +10,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
-import AssistantPlayground from 'dashboard/components-next/captain/assistant/AssistantPlayground.vue';
+import TestarConversa from 'dashboard/components-next/captain/assistant/TestarConversa.vue';
 import {
   SEM_TESE,
   escolherRoteiro,
@@ -155,7 +155,7 @@ const escolherSelecao = evento =>
           </button>
         </div>
         <div class="flex flex-1 min-h-0 gap-3">
-          <AssistantPlayground
+          <TestarConversa
             ref="playground"
             :assistant-id="assistantId"
             class="flex-1 min-w-0 min-h-0 bg-n-solid-1"

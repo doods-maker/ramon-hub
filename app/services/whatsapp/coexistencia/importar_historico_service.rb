@@ -94,15 +94,16 @@ class Whatsapp::Coexistencia::ImportarHistoricoService
                                     additional_attributes: { Whatsapp::Coexistencia::MARCA => true })
     # before_create põe pending em caixa com bot e preenche waiting_since; a importada nasce resolvida e lida.
     # rubocop:disable Rails/SkipsModelValidations
-    conversa.update_columns(status: :resolved, waiting_since: nil, agent_last_seen_at: Time.current, last_activity_at: ultima)
+    conversa.update_columns(status: :resolved, waiting_since: nil, agent_last_seen_at: Time.current,
+                            last_activity_at: ultima, last_message_at: ultima)
     # rubocop:enable Rails/SkipsModelValidations
     conversa
   end
 
   def atualizar_atividade(conversa, ultima)
-    # rubocop:disable Rails/SkipsModelValidations
-    conversa.update_columns(last_activity_at: ultima) if conversa.last_activity_at.blank? || ultima > conversa.last_activity_at
-    # rubocop:enable Rails/SkipsModelValidations
+    return conversa unless conversa.last_activity_at.blank? || ultima > conversa.last_activity_at
+
+    conversa.update_columns(last_activity_at: ultima, last_message_at: ultima) # rubocop:disable Rails/SkipsModelValidations
     conversa
   end
 

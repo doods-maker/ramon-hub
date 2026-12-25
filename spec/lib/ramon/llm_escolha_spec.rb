@@ -25,11 +25,11 @@ RSpec.describe Ramon::LlmEscolha do
     end
 
     it 'a escolha salva vence quando o provedor tem chave no servidor', :aggregate_failures do
-      account.update!(captain_models: { 'copilot' => 'claude-haiku-4-5', 'documentos' => 'gpt-4.1-mini' })
+      account.update!(captain_models: { 'copilot' => 'claude-haiku-4-5', 'documentos' => 'gpt-6-luna' })
 
       with_modified_env ANTHROPIC_API_KEY: 'k', OPENAI_API_KEY: 'k' do
         expect(described_class.para(account, 'copiloto')).to eq(provider: 'anthropic', model: 'claude-haiku-4-5')
-        expect(described_class.para(account, 'documentos')).to eq(provider: 'openai', model: 'gpt-4.1-mini')
+        expect(described_class.para(account, 'documentos')).to eq(provider: 'openai', model: 'gpt-6-luna')
         expect(described_class.fonte(account, 'copiloto')).to eq('tela')
       end
     end
@@ -43,7 +43,9 @@ RSpec.describe Ramon::LlmEscolha do
     end
 
     it 'DeepSeek desabilitada: nem com a chave no servidor a escolha salva vale', :aggregate_failures do
-      account.update!(captain_models: { 'copilot' => 'deepseek-chat' })
+      # escolha antiga, de antes de a DeepSeek sair das opções
+      account.captain_models = { 'copilot' => 'deepseek-chat' }
+      account.save!(validate: false)
 
       with_modified_env DEEPSEEK_API_KEY: 'k', RAMON_COPILOT_MODEL: nil do
         expect(described_class.chave?('deepseek')).to be(false)

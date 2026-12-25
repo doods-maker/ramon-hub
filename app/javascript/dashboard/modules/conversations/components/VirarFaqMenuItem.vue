@@ -29,7 +29,7 @@ const virarFaq = async () => {
     );
     useAlert(t(`${K}.${data.ja_existia ? 'JA_EXISTIA' : 'CRIADA'}`), {
       type: 'link',
-      to: accountScopedRoute('captain_assistants_responses_pending', {
+      to: accountScopedRoute('captain_assistants_faq_suggestions', {
         assistantId: data.assistant_id,
       }),
       message: t(`${K}.VER_PENDENTES`),

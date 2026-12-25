@@ -64,7 +64,7 @@ const opcoes = computed(() =>
 );
 
 const usar = opcao => {
-  emitter.emit(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, opcao.texto);
+  emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, opcao.texto);
   useAlert(t('RAMON.COACH.USADO'));
 };
 </script>

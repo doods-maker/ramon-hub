@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { mount } from '@vue/test-utils';
 import en from 'dashboard/i18n/locale/en/ramon.json';
 import TaskBellMenu from '../TaskBellMenu.vue';
+
+withFullI18n();
 
 const montar = (props = {}) =>
   mount(TaskBellMenu, {

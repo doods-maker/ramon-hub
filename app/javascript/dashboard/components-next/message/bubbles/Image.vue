@@ -67,7 +67,7 @@ const handleImageError = () => {
       :class="isEquipe ? 'rounded-lg' : 'rounded-xl'"
     >
       <img
-        class="skip-context-menu"
+        class="skip-context-menu max-h-[min(24rem,40vh)] w-auto"
         :src="attachment.dataUrl"
         :width="attachment.width"
         :height="attachment.height"

@@ -18,6 +18,7 @@ const props = defineProps({
   nomeDaCaixa: { type: String, default: '' },
   equipe: { type: Boolean, default: false }, // FORK(ramon): caixa Equipe sem status
   escritorio: { type: Boolean, default: false }, // FORK(ramon): Pendentes = "Conferir andamento" (CV-14)
+  contactFilter: { type: Object, default: null }, // conversas de um contato só (painel do contato)
   hasAppliedFilters: { type: Boolean, required: true },
   hasActiveFolders: { type: Boolean, required: true },
   activeStatus: { type: String, required: true },
@@ -51,6 +52,13 @@ const hasAppliedFiltersOrActiveFolders = computed(() => {
   return props.hasAppliedFilters || props.hasActiveFolders;
 });
 
+// Escopo de contato: sai-se dele, não se edita nem se salva como pasta.
+const contatoDaLista = computed(() =>
+  props.hasAppliedFilters && !props.hasActiveFolders
+    ? props.contactFilter
+    : null
+);
+
 const allCount = computed(() => props.conversationStats?.allCount || 0);
 const formattedAllCount = computed(() => formatNumber(allCount.value));
 
@@ -81,7 +89,16 @@ const toggleConversationLayout = () => {
         {{ t('CHAT_LIST.TAB_HEADING') }}
       </h1>
       <span
-        v-if="nomeDaCaixa && !hasAppliedFilters"
+        v-if="contatoDaLista?.name"
+        data-testid="lista-chip-contato"
+        :class="CHIP_NEUTRO"
+        class="min-w-0 truncate"
+        :title="contatoDaLista.name"
+      >
+        {{ contatoDaLista.name }}
+      </span>
+      <span
+        v-else-if="nomeDaCaixa && !hasAppliedFilters"
         data-testid="lista-chip-caixa"
         :class="CHIP_NEUTRO"
         class="min-w-0 truncate"
@@ -100,7 +117,7 @@ const toggleConversationLayout = () => {
       </span>
       <div class="ms-auto flex shrink-0 items-center gap-1">
         <template v-if="hasAppliedFilters && !hasActiveFolders">
-          <div class="relative">
+          <div v-if="!contatoDaLista" class="relative">
             <NextButton
               v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.ADD.SAVE_BUTTON')"
               :aria-label="$t('FILTER.CUSTOM_VIEWS.ADD.SAVE_BUTTON')"
@@ -158,7 +175,7 @@ const toggleConversationLayout = () => {
             @click="emit('deleteFolders')"
           />
         </template>
-        <div v-else-if="hasAppliedFilters" class="relative">
+        <div v-else-if="hasAppliedFilters && !contatoDaLista" class="relative">
           <NextButton
             id="toggleConversationFilterButton"
             v-tooltip.right="$t('RAMON.LISTA.FILTRO_AVANCADO')"
@@ -177,8 +194,8 @@ const toggleConversationLayout = () => {
           />
         </div>
         <ConversationBasicFilter
-          v-if="!hasAppliedFiltersOrActiveFolders"
-          :is-on-expanded-layout="isOnExpandedLayout"
+          v-if="!contatoDaLista"
+          :show-status-filter="false"
           @change-filter="onBasicFilterChange"
         />
         <NextButton

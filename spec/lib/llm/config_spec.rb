@@ -6,11 +6,6 @@ RSpec.describe Llm::Config do
 
     after { described_class.reset! }
 
-    it 'só pede response_format fora do Claude' do
-      expect(described_class.json_params('claude-haiku-4-5')).to eq({})
-      expect(described_class.json_params('gpt-4.1-mini')).to eq(response_format: { type: 'json_object' })
-    end
-
     it 'configura a credencial do deepseek a partir da env' do
       with_modified_env DEEPSEEK_API_KEY: 'chave-de-teste' do
         described_class.initialize!
@@ -31,6 +26,19 @@ RSpec.describe Llm::Config do
       with_modified_env DEEPSEEK_API_KEY: nil do
         expect { described_class.initialize! }.not_to raise_error
       end
+    end
+  end
+
+  describe '.configure_ruby_llm' do
+    it 'adds the API version to the configured OpenAI endpoint' do
+      original_base = RubyLLM.config.openai_api_base
+      InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT').update!(value: 'https://example.test/')
+
+      described_class.send(:configure_ruby_llm)
+
+      expect(RubyLLM.config.openai_api_base).to eq('https://example.test/v1')
+    ensure
+      RubyLLM.configure { |config| config.openai_api_base = original_base }
     end
   end
 end

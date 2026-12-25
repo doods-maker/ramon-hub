@@ -9,7 +9,7 @@ RSpec.describe Captain::Tools::AdvboxMcpEscritaTool, type: :model do
 
   it 'so aceita as escritas permitidas e ganha o param codigo' do
     expect { Class.new(described_class) { mcp_tool 'advbox_criar_transacao' } }.to raise_error(ArgumentError, /permitida/)
-    expect(Captain::Tools::CriarTarefaAdvboxTool.parameters.keys.map(&:to_s)).to include('codigo', 'processo_id', 'tipo_tarefa_id')
+    expect(Captain::Tools::CriarTarefaAdvboxTool.declared_parameters.keys.map(&:to_s)).to include('codigo', 'processo_id', 'tipo_tarefa_id')
     expect(Captain::Tools::CriarClienteAdvboxTool.description).to include('NAO grava na primeira chamada')
     catalogo = YAML.load_file(Rails.root.join('config/agents/tools.yml')).pluck('id')
     expect(catalogo).to include('criar_tarefa_advbox', 'criar_movimentacao_advbox', 'criar_cliente_advbox', 'configuracoes_advbox')

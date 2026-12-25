@@ -10,7 +10,8 @@ RSpec.describe Captain::Llm::ContactNotesService do
   before do
     create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'test-key')
     allow(RubyLLM).to receive(:chat).and_return(mock_chat)
-    allow(mock_chat).to receive_messages(with_temperature: mock_chat, with_params: mock_chat, with_instructions: mock_chat,
+    allow(mock_chat).to receive_messages(with_temperature: mock_chat, with_provider_options: mock_chat,
+                                         with_thinking: mock_chat, add_message: mock_chat, with_instructions: mock_chat,
                                          ask: resposta)
   end
 

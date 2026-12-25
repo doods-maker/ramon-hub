@@ -1,5 +1,8 @@
+import { withFullI18n } from 'test-i18n';
 import { mount } from '@vue/test-utils';
 import SetaConector from '../SetaConector.vue';
+
+withFullI18n();
 
 const no = (x, y, w, h, tipo = 'nota_privada', config = {}) => ({
   computedPosition: { x, y },

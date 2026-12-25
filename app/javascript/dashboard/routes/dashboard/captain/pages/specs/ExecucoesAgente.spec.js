@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import RamonAgenteExecucoesAPI from 'dashboard/api/ramonAgenteExecucoes';
 import ExecucoesAgente from '../ExecucoesAgente.vue';
+
+withFullI18n();
 
 const push = vi.fn();
 const dispatch = vi.fn();

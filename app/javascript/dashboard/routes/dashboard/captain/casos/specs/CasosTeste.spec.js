@@ -1,3 +1,4 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import IaCasosAPI from 'dashboard/api/captain/iaCasos';
 import CaptainFerramentasAPI from 'dashboard/api/captain/ferramentas';
@@ -5,6 +6,8 @@ import { useAlert } from 'dashboard/composables';
 import CasosTeste from '../CasosTeste.vue';
 import CasoForm from '../CasoForm.vue';
 import { oferecerDesfazer } from 'dashboard/routes/dashboard/ramon/components/AvisoDesfazer.vue';
+
+withFullI18n();
 
 // rota reativa: dá para trocar de assistente no meio do teste
 const rota = vi.hoisted(() => ({ atual: null }));

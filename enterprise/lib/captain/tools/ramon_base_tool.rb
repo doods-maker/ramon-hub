@@ -6,6 +6,9 @@ class Captain::Tools::RamonBaseTool < Captain::Tools::BasePublicTool
   MOTOR_FORA = 'O motor de calculos nao respondeu agora. Tente de novo em instantes.'.freeze
   HUMANO_ASSUMIU = 'Uma pessoa da equipe assumiu a conversa: nao fiz nada. Nao diga ao cliente que foi feito.'.freeze
 
+  # Consulta do catalogo (config/agents/tools.yml) roda mesmo se chegou mensagem mais nova; o resto espera o turno novo.
+  def read_only? = consulta_no_catalogo?
+
   private
 
   # O LLM manda numero como string; sem lead_id, cai na conversa do contexto. No atendimento o lead_id do LLM nao vale

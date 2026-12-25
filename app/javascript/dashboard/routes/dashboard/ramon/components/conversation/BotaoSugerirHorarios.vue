@@ -33,7 +33,7 @@ const sugerir = async () => {
       return;
     }
     emitter.emit(
-      BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR,
+      BUS_EVENTS.INSERT_INTO_RICH_EDITOR,
       montarRascunho(data.texto)
     );
   } catch (error) {

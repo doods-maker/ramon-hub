@@ -202,7 +202,7 @@ describe('Inteligência', () => {
 
   it.each([
     ['ramon_playbooks', 'ia_teses'],
-    ['captain_assistants_responses_pending', 'ia_teses'],
+    ['captain_assistants_faq_suggestions', 'ia_teses'],
     ['captain_assistants_documents_index', 'ia_teses'],
     ['captain_assistants_guidelines_index', 'ia_assistentes'],
     ['captain_assistants_guardrails_index', 'ia_assistentes'],

@@ -1,11 +1,13 @@
 <script setup>
 // Submenu "Adiar até" do Resolver e do ⋯: três atalhos com o horário à direita e
-// "Escolher data e hora…" (a soneca do ninja-keys). O cálculo é o do core. Não
+// "Escolher data e hora…" (a soneca do Ctrl+K). O cálculo é o do core. Não
 // grava: emite `adiar(snoozedUntil)` e quem muda o status é o ResolveAction.
 import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
 import wootConstants from 'dashboard/constants/globals';
+import { useCommandBar } from '@chatwoot/jumpbar';
+import { SNOOZE_CONVERSATION_PAGE } from 'dashboard/modules/command-bar/commands';
 import { rotulosAdiar, CONVERSA_NO_DOCK } from '../../helpers/cabecalho';
 import {
   MENU,
@@ -21,6 +23,7 @@ const noDock = !!inject(CONVERSA_NO_DOCK, null)?.compacto;
 
 const { t } = useI18n();
 const { SNOOZE_OPTIONS } = wootConstants;
+const barra = useCommandBar();
 
 const quando = computed(() => rotulosAdiar());
 const atalhos = computed(() => [
@@ -44,7 +47,7 @@ const atalhos = computed(() => [
 const adiar = tipo => emit('adiar', findSnoozeTime(tipo) || null);
 
 const escolher = () => {
-  document.querySelector('ninja-keys')?.open({ parent: 'snooze_conversation' });
+  barra.open({ page: SNOOZE_CONVERSATION_PAGE });
   emit('feito');
 };
 </script>

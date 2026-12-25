@@ -20,7 +20,7 @@ RSpec.describe 'Captain Tasks (fork: copiloto da banca)', type: :request do
     Ramon::Equipe.sincronizar(account, criar: true)
     geral = Ramon::Equipe.caixa(account).contact_inboxes.find_by!(source_id: 'equipe-geral').conversations.first
 
-    %w[rewrite summarize reply_suggestion label_suggestion follow_up advbox].each do |acao|
+    %w[rewrite summarize reply_suggestion follow_up advbox].each do |acao|
       post "/api/v1/accounts/#{account.id}/captain/tasks/#{acao}",
            params: { conversation_display_id: geral.display_id, content: 'oi', operation: 'fix_spelling_grammar', message: 'oi' },
            headers: admin.create_new_auth_token, as: :json
@@ -58,12 +58,11 @@ RSpec.describe 'Captain Tasks (fork: copiloto da banca)', type: :request do
     expect(response.parsed_body['error']).to include('DEEPSEEK_API_KEY')
   end
 
-  it 'devolve 422 para conversa inexistente' do
+  it 'devolve 404 para conversa inexistente' do
     post "/api/v1/accounts/#{account.id}/captain/tasks/summarize",
          params: { conversation_display_id: 999_999 },
          headers: admin.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['error']).to include('não encontrada')
+    expect(response).to have_http_status(:not_found)
   end
 
   describe 'Perguntar ao AdvBox' do

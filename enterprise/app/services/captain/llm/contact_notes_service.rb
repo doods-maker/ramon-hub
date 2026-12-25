@@ -6,7 +6,7 @@ class Captain::Llm::ContactNotesService < Llm::BaseAiService
   include Integrations::LlmInstrumentation
 
   def initialize(assistant, conversation)
-    super()
+    super(feature: 'assistant', account: conversation.account)
     @assistant = assistant
     @conversation = conversation
     @lead = conversation.account.leads.find_by(conversation_id: conversation.id)
@@ -24,7 +24,7 @@ class Captain::Llm::ContactNotesService < Llm::BaseAiService
   def generate_notes
     @content = Ramon::MemoriaContato.texto(@conversation, @lead)
     response = instrument_llm_call(instrumentation_params) do
-      chat.with_params(**Llm::Config.json_params(@model)).with_instructions(Ramon::MemoriaContato::PROMPT).ask(@content)
+      json_chat.with_instructions(Ramon::MemoriaContato::PROMPT).ask(@content)
     end
     Ramon::MemoriaContato.itens(response.content)
   rescue RubyLLM::Error => e

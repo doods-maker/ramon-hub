@@ -12,14 +12,13 @@ RSpec.describe 'Captain::Conversation::ResponseBuilderJob', if: ChatwootApp.ente
                                config: { 'handoff_message' => 'Vou te passar para a Recepção.' })
   end
   let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending) }
-  let(:runner) { instance_double(Captain::Assistant::AgentRunnerService) }
+  let(:runner) do
+    instance_double(Captain::Assistant::AgentRunnerService, last_run_result: nil, response_discarded?: false, handoff_completed?: true)
+  end
 
   before do
     create(:captain_inbox, captain_assistant: andamento, inbox: inbox)
     create(:message, conversation: conversation, content: 'Oi', message_type: :incoming)
-    allow(inbox).to receive(:captain_active?).and_return(true)
-    allow(account).to receive(:feature_enabled?).and_return(false)
-    allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(true)
     account.update!(settings: account.settings.to_h.merge('ia_atendimento' => { 'padrao' => { 'base' => 'acelerada' } }))
     allow(Captain::Assistant::AgentRunnerService).to receive(:new).and_return(runner)
     allow(Ramon::PilotoLogisticaService).to receive(:logistica?).and_return(false)

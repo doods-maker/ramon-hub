@@ -9,6 +9,11 @@ RSpec.describe Ramon::Telefone do
     expect(described_class.variantes('554891203381')).to include('48991203381')
   end
 
+  it 'telefone fixo não vira celular, nem o contrário', :aggregate_failures do
+    expect(described_class.variantes('+554132345678')).to contain_exactly('4132345678', '554132345678')
+    expect(described_class.variantes('+5541932345678')).to contain_exactly('41932345678', '5541932345678')
+  end
+
   it 'número curto ou vazio → nenhuma variante', :aggregate_failures do
     expect(described_class.variantes(nil)).to eq([])
     expect(described_class.variantes('3381')).to eq([])

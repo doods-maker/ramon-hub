@@ -1,5 +1,8 @@
+import { withFullI18n } from 'test-i18n';
 import { mount } from '@vue/test-utils';
 import AvisoFalha from '../AvisoFalha.vue';
+
+withFullI18n();
 
 describe('AvisoFalha', () => {
   it('diz o que falhou, com ícone, em perigo, e "Tentar de novo" avisa o pai', async () => {

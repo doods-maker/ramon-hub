@@ -2,8 +2,6 @@ class Whatsapp::EmbeddedSignupService
   def initialize(account:, params:, inbox_id: nil)
     @account = account
     @code = params[:code]
-    # Optional: coexistence completions don't send it; ReauthorizationService still accepts it.
-    @business_id = params[:business_id]
     @waba_id = params[:waba_id]
     @phone_number_id = params[:phone_number_id]
     @inbox_id = inbox_id
@@ -63,7 +61,7 @@ class Whatsapp::EmbeddedSignupService
         account: @account,
         inbox_id: @inbox_id,
         phone_number_id: @phone_number_id,
-        business_id: @business_id
+        waba_id: @waba_id
       ).perform(access_token, phone_info)
     else
       waba_info = { waba_id: @waba_id, business_name: phone_info[:business_name] }

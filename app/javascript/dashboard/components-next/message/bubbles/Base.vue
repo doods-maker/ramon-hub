@@ -198,6 +198,7 @@ const autorDaCitacao = computed(() =>
       v-if="inReplyTo && isEquipe"
       class="px-2 py-1 mb-1 text-xs rounded-md cursor-pointer bg-n-slate-9/[.12] shadow-[inset_3px_0_0_rgb(var(--blue-11))]"
       data-testid="equipe-cita"
+      data-reply-quote
       @click="scrollToMessage"
     >
       <span v-if="autorDaCitacao" class="block font-semibold text-n-blue-11">
@@ -207,6 +208,7 @@ const autorDaCitacao = computed(() =>
     </div>
     <div
       v-else-if="inReplyTo"
+      data-reply-quote
       class="p-2 -mx-1 mb-2 rounded-lg cursor-pointer bg-n-alpha-black1"
       @click="scrollToMessage"
     >

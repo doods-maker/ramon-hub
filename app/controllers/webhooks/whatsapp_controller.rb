@@ -2,6 +2,7 @@ class Webhooks::WhatsappController < ActionController::API
   include MetaTokenVerifyConcern
 
   before_action :verify_meta_signature!, only: :process_payload
+  before_action :verify_webhook_token!, only: :process_payload
 
   def process_payload
     if inactive_whatsapp_number?
@@ -10,11 +11,20 @@ class Webhooks::WhatsappController < ActionController::API
       return
     end
 
-    Webhooks::WhatsappEventsJob.perform_later(params.to_unsafe_hash)
+    return head :ok if tracking_events_only?
+
+    Webhooks::WhatsappEventsJob.perform_later(meta_payload.merge(phone_number: params[:phone_number]))
     head :ok
   end
 
   private
+
+  def tracking_events_only?
+    return false unless meta_payload[:object] == 'whatsapp_business_account'
+
+    changes = meta_payload.fetch(:entry, []).flat_map { |entry| entry.fetch(:changes, []) }
+    changes.present? && changes.all? { |change| change[:field] == 'tracking_events' }
+  end
 
   def valid_token?(token)
     channel = Channel::Whatsapp.find_by(phone_number: params[:phone_number])
@@ -35,28 +45,33 @@ class Webhooks::WhatsappController < ActionController::API
 
   # ramon: Cloud exige assinatura sempre — caixa criada à mão sem app_secret aceitava POST forjado (cria lead, aciona a IA).
   # O segredo vem do app_secret da caixa (provider_config) ou do WHATSAPP_APP_SECRET global (super admin).
+  # O oficial (4.21.0) aceita sem assinatura a caixa com app_secret pendente; aqui não.
   def meta_signature_verification_required?
     whatsapp_channel.blank? || whatsapp_channel.provider == 'whatsapp_cloud'
   end
 
-  def whatsapp_business_payload_channel
-    return unless params[:object] == 'whatsapp_business_account'
+  def verify_webhook_token!
+    return unless whatsapp_channel&.provider == 'default'
 
-    metadata = params.dig(:entry, 0, :changes, 0, :value, :metadata)
-    return if metadata.blank?
+    expected_token = whatsapp_channel.provider_config['webhook_token']
+    if expected_token.blank?
+      Rails.logger.warn("[WHATSAPP] Accepted webhook without a webhook token for channel #{whatsapp_channel.id}")
+      return
+    end
 
-    phone_number = normalized_phone_number(metadata[:display_phone_number])
-    phone_number_id = metadata[:phone_number_id]
-    channel = Channel::Whatsapp.find_by(phone_number: phone_number)
-
-    return channel if channel && channel.provider_config['phone_number_id'] == phone_number_id
+    head :unauthorized unless ActiveSupport::SecurityUtils.secure_compare(params[:webhook_token].to_s, expected_token)
   end
 
-  def normalized_phone_number(phone_number)
-    return if phone_number.blank?
+  def whatsapp_business_payload_channel
+    return unless meta_payload[:object] == 'whatsapp_business_account'
 
-    phone_number = phone_number.to_s
-    phone_number.start_with?('+') ? phone_number : "+#{phone_number}"
+    metadata = meta_payload.dig(:entry, 0, :changes, 0, :value, :metadata)
+    return if metadata.blank?
+
+    Whatsapp::WebhookChannelFinderService.new(
+      display_phone_number: metadata[:display_phone_number],
+      phone_number_id: metadata[:phone_number_id]
+    ).perform
   end
 
   def inactive_whatsapp_number?

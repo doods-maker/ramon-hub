@@ -2,9 +2,12 @@ require 'rails_helper'
 
 RSpec.describe Ramon::LlmUso do
   let(:account) { create(:account) }
-  let(:mensagem) { instance_double(RubyLLM::Message, input_tokens: 1_000_000, output_tokens: 1_000_000) }
+  let(:mensagem) { instance_double(RubyLLM::Message, tokens: RubyLLM::Tokens.new(input: 1_000_000, output: 1_000_000)) }
   # preço do deepseek-chat em config/llm_models.json: US$ 0,14 entrada + US$ 0,28 saída por milhão
-  let(:deepseek) { instance_double(RubyLLM::Model::Info, input_price_per_million: 0.14, output_price_per_million: 0.28) }
+  let(:deepseek) do
+    precos = { text_tokens: { standard: { input_per_million: 0.14, output_per_million: 0.28 } } }
+    instance_double(RubyLLM::Model, pricing: RubyLLM::Model::Pricing.new(precos))
+  end
 
   before do
     allow(RubyLLM.models).to receive(:find).and_call_original
@@ -87,7 +90,8 @@ RSpec.describe Ramon::LlmUso do
   end
 
   it '.registrar_mensagem grava só a mensagem do assistente (tool result não tem tokens)' do
-    assistente = instance_double(RubyLLM::Message, role: :assistant, model_id: 'gpt-4.1-mini', input_tokens: 5, output_tokens: 3)
+    assistente = instance_double(RubyLLM::Message, role: :assistant, model: 'gpt-4.1-mini',
+                                                   tokens: RubyLLM::Tokens.new(input: 5, output: 3))
     ferramenta = instance_double(RubyLLM::Message, role: :tool)
 
     expect do

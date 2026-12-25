@@ -36,7 +36,7 @@ const texto = computed(() => textoCitacao(props.message, t));
     :class="
       equipe
         ? 'flex items-center gap-2 mb-1.5'
-        : 'reply-editor bg-n-slate-9/10 rounded-md py-1 pl-2 pr-1 text-xs tracking-wide mt-2 flex items-center gap-1.5'
+        : 'reply-editor bg-n-slate-9/10 rounded-md py-1 ps-2 pe-1 text-xs tracking-wide mt-2 flex items-center gap-1.5'
     "
   >
     <div
@@ -72,13 +72,3 @@ const texto = computed(() => textoCitacao(props.message, t));
     />
   </div>
 </template>
-
-<style lang="scss">
-// TODO: Remove this
-// override for dashboard/assets/scss/widgets/_reply-box.scss
-.reply-editor {
-  .icon {
-    margin-right: 0px !important;
-  }
-}
-</style>

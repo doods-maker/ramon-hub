@@ -40,7 +40,7 @@ class Ramon::LlmClient
                        .merge(opcoes.slice(*USO).compact, provider: provider, model: model)
     Ramon::LlmUso.medir(uso) do
       message = ask(provider: provider, model: model, system: system, user: user, anexo: opcoes[:anexo])
-      Result.new(content: message.content, input_tokens: message.input_tokens, output_tokens: message.output_tokens)
+      Result.new(content: message.content, input_tokens: message.tokens&.input, output_tokens: message.tokens&.output)
     end
   end
 
@@ -60,7 +60,7 @@ class Ramon::LlmClient
       config.request_timeout = REQUEST_TIMEOUT
     end
     chat = context.chat(model: model, provider: provider.to_sym, assume_model_exists: true)
-    chat.with_params(max_tokens: MAX_TOKENS_ANTHROPIC) if provider == 'anthropic'
+    chat.with_max_output_tokens(MAX_TOKENS_ANTHROPIC) if provider == 'anthropic'
     chat.with_instructions(system).ask(user, with: anexo)
   rescue StandardError => e
     raise TransientError, e.message if transient?(e)

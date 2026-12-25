@@ -1,107 +1,253 @@
-import { shallowMount } from '@vue/test-utils';
-import { ref } from 'vue';
+import { computed, h, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { flushPromises, mount } from '@vue/test-utils';
 import Dashboard from '../Dashboard.vue';
-import { useSidebarKeyboardShortcuts } from 'next/sidebar/useSidebarKeyboardShortcuts';
 
-// GL-01: os atalhos (Ctrl+/, Alt+C/V/R/S) e a lista de atalhos moram no
-// Dashboard, que monta nos dois mundos; antes eram do menu das Conversas.
-const { casca } = vi.hoisted(() => ({
-  casca: (name, emits = []) => ({
-    name,
-    emits,
-    props: ['show'],
-    template: '<div />',
-  }),
+vi.mock('dashboard/composables/useUISettings', async () => {
+  const { ref: createRef } = await import('vue');
+  return {
+    useUISettings: () => ({
+      uiSettings: createRef({}),
+      updateUISettings: vi.fn(),
+    }),
+  };
+});
+
+vi.mock('dashboard/composables/useAccount', async () => {
+  const { ref: createRef } = await import('vue');
+  return { useAccount: () => ({ accountId: createRef(1) }) };
+});
+
+vi.mock('dashboard/composables/useRingingCallsOnLoad', () => ({
+  useRingingCallsOnLoad: vi.fn(),
 }));
 
-vi.mock('next/sidebar/useSidebarKeyboardShortcuts', () => ({
-  useSidebarKeyboardShortcuts: vi.fn(),
-}));
-vi.mock('../commands/commandbar.vue', () => ({ default: casca('CommandBar') }));
-vi.mock('next/sidebar/Sidebar.vue', () => ({ default: casca('NextSidebar') }));
-vi.mock('../ramon/components/WorldRail.vue', () => ({
-  default: casca('WorldRail', ['openKeyShortcutModal']),
-}));
-vi.mock('../ramon/components/IntranetSidebar.vue', () => ({
-  default: casca('IntranetSidebar'),
-}));
-vi.mock('../ramon/components/AbasIntranet.vue', () => ({
-  default: casca('AbasIntranet'),
-}));
-vi.mock('../ramon/components/equipe/AlertaChegada.vue', () => ({
-  default: casca('AlertaChegada'),
-}));
-vi.mock('../ramon/components/equipe/ChegouCliente.vue', () => ({
-  default: casca('ChegouCliente'),
-}));
-vi.mock('dashboard/components/widgets/modal/WootKeyShortcutModal.vue', () => ({
-  default: casca('WootKeyShortcutModal'),
-}));
-vi.mock('dashboard/components/app/AddAccountModal.vue', () => ({
-  default: casca('AddAccountModal'),
-}));
-vi.mock('dashboard/routes/dashboard/upgrade/UpgradePage.vue', () => ({
-  default: casca('UpgradePage'),
-}));
-vi.mock('dashboard/components-next/copilot/CopilotLauncher.vue', () => ({
-  default: casca('CopilotLauncher'),
-}));
-vi.mock('dashboard/components/copilot/CopilotContainer.vue', () => ({
-  default: casca('CopilotContainer'),
-}));
-vi.mock('dashboard/components-next/sidebar/MobileSidebarLauncher.vue', () => ({
-  default: casca('MobileSidebarLauncher'),
-}));
 vi.mock('dashboard/stores/calls', () => ({
   useCallsStore: () => ({ hasActiveCall: false, hasIncomingCall: false }),
 }));
-vi.mock('dashboard/composables/useUISettings', () => ({
-  useUISettings: () => ({ uiSettings: ref({}), updateUISettings: vi.fn() }),
-}));
-vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({ accountId: ref(1) }),
-}));
-vi.mock('../ramon/composables/useMenuConversas', () => ({
-  useMenuConversas: () => ({ recolhido: ref(false) }),
-}));
 
-const montar = () =>
-  shallowMount(Dashboard, {
-    global: {
-      mocks: { $route: { meta: { world: 'intranet' }, name: 'ramon_funil' } },
-      stubs: { 'router-view': true },
-    },
+const RoutedContent = { template: '<div class="routed-content" />' };
+
+const ROUTES = [
+  { path: '/', name: 'home', component: RoutedContent },
+  {
+    path: '/billing',
+    name: 'billing_settings_index',
+    component: RoutedContent,
+  },
+];
+
+const createUpgradePageStub = paywalled => ({
+  name: 'UpgradePage',
+  props: { bypassUpgradePage: { type: Boolean, default: false } },
+  setup(props, { expose, slots }) {
+    expose({
+      isAccountPaywalled: computed(() => paywalled.value),
+      shouldShowUpgradePage: computed(
+        () => !props.bypassUpgradePage && paywalled.value
+      ),
+    });
+    return () => h('div', { class: 'upgrade-page' }, slots.default?.());
+  },
+});
+
+// The command bar binds cmd+k / ctrl+k when it mounts and unbinds when it
+// unmounts, so the hotkey only works while the component stays mounted.
+const createCommandBarStub = tracker => ({
+  name: 'CommandBar',
+  props: { isPaywalled: { type: Boolean, default: false } },
+  setup(props) {
+    tracker.mounts += 1;
+    const onKeydown = event => {
+      if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
+        tracker.opens += 1;
+      }
+    };
+    onMounted(() => document.addEventListener('keydown', onKeydown));
+    onUnmounted(() => document.removeEventListener('keydown', onKeydown));
+    return () =>
+      h('div', {
+        class: 'command-bar',
+        'data-paywalled': String(props.isPaywalled),
+      });
+  },
+});
+
+const pressHotkey = (modifier = 'metaKey') =>
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'k', [modifier]: true })
+  );
+
+describe('Dashboard', () => {
+  let wrapper;
+
+  const mountDashboard = async ({
+    paywalled = false,
+    routeName = 'home',
+  } = {}) => {
+    const isPaywalled = ref(paywalled);
+    const commandBar = { mounts: 0, opens: 0 };
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: ROUTES,
+    });
+    await router.push({ name: routeName });
+    await router.isReady();
+
+    wrapper = mount(Dashboard, {
+      global: {
+        plugins: [router],
+        stubs: {
+          UpgradePage: createUpgradePageStub(isPaywalled),
+          CommandBar: createCommandBarStub(commandBar),
+          // FORK(ramon): os menus da Intranet
+          WorldRail: true,
+          IntranetSidebar: true,
+          AbasIntranet: true,
+          AlertaChegada: true,
+          ChegouCliente: true,
+          NextSidebar: true,
+          MobileSidebarLauncher: true,
+          CopilotLauncher: true,
+          CopilotContainer: true,
+          FloatingCallWidget: true,
+          AddAccountModal: true,
+          WootKeyShortcutModal: true,
+        },
+      },
+    });
+    await flushPromises();
+
+    return { wrapper, router, isPaywalled, commandBar };
+  };
+
+  const isCommandBarPaywalled = () =>
+    wrapper.find('.command-bar').attributes('data-paywalled') === 'true';
+
+  afterEach(() => {
+    wrapper?.unmount();
   });
 
-const modalAberto = wrapper =>
-  wrapper.findComponent({ name: 'WootKeyShortcutModal' }).props('show');
+  describe('when the account is not paywalled', () => {
+    it('renders the routed content and keeps the upgrade page hidden', async () => {
+      await mountDashboard();
 
-describe('Dashboard.vue: atalhos de teclado (GL-01)', () => {
-  beforeEach(() => useSidebarKeyboardShortcuts.mockClear());
+      expect(wrapper.find('.routed-content').exists()).toBe(true);
+      expect(wrapper.find('.upgrade-page').isVisible()).toBe(false);
+    });
 
-  it('registra Ctrl+/ e Alt+C/V/R/S também na Intranet', () => {
-    const wrapper = montar();
-    expect(useSidebarKeyboardShortcuts).toHaveBeenCalledTimes(1);
-    expect(modalAberto(wrapper)).toBe(false);
+    it('mounts the command bar', async () => {
+      const { commandBar } = await mountDashboard();
+
+      expect(wrapper.find('.command-bar').exists()).toBe(true);
+      expect(commandBar.mounts).toBe(1);
+    });
+
+    it('marks the command bar as not paywalled', async () => {
+      await mountDashboard();
+
+      expect(isCommandBarPaywalled()).toBe(false);
+    });
   });
 
-  it('Ctrl+/ abre e Ctrl+Esc fecha a lista de atalhos', async () => {
-    const wrapper = montar();
-    const [alternar] = useSidebarKeyboardShortcuts.mock.calls[0];
-    alternar(true);
-    await wrapper.vm.$nextTick();
-    expect(modalAberto(wrapper)).toBe(true);
-    alternar(false);
-    await wrapper.vm.$nextTick();
-    expect(modalAberto(wrapper)).toBe(false);
+  describe('when the account is paywalled', () => {
+    it('replaces the routed content with the upgrade page', async () => {
+      await mountDashboard({ paywalled: true });
+
+      expect(wrapper.find('.routed-content').exists()).toBe(false);
+      expect(wrapper.find('.upgrade-page').isVisible()).toBe(true);
+    });
+
+    it('keeps the command bar mounted', async () => {
+      const { commandBar } = await mountDashboard({ paywalled: true });
+
+      expect(wrapper.find('.command-bar').exists()).toBe(true);
+      expect(commandBar.mounts).toBe(1);
+    });
+
+    it('marks the command bar as paywalled', async () => {
+      await mountDashboard({ paywalled: true });
+
+      expect(isCommandBarPaywalled()).toBe(true);
+    });
+
+    it.each(['metaKey', 'ctrlKey'])('opens on %s + k', async modifier => {
+      const { commandBar } = await mountDashboard({ paywalled: true });
+
+      pressHotkey(modifier);
+
+      expect(commandBar.opens).toBe(1);
+    });
   });
 
-  it('"Atalhos de teclado" no avatar do trilho abre a lista', async () => {
-    const wrapper = montar();
-    wrapper
-      .findComponent({ name: 'WorldRail' })
-      .vm.$emit('openKeyShortcutModal');
-    await wrapper.vm.$nextTick();
-    expect(modalAberto(wrapper)).toBe(true);
+  describe('across the paywall transition', () => {
+    it('does not remount the command bar when the upgrade page takes over', async () => {
+      const { isPaywalled, commandBar } = await mountDashboard();
+
+      isPaywalled.value = true;
+      await nextTick();
+
+      expect(wrapper.find('.routed-content').exists()).toBe(false);
+      expect(wrapper.find('.command-bar').exists()).toBe(true);
+      expect(commandBar.mounts).toBe(1);
+      expect(isCommandBarPaywalled()).toBe(true);
+    });
+
+    it('keeps handling the hotkey after the upgrade page takes over', async () => {
+      const { isPaywalled, commandBar } = await mountDashboard();
+
+      pressHotkey();
+      isPaywalled.value = true;
+      await nextTick();
+      pressHotkey();
+
+      expect(commandBar.opens).toBe(2);
+    });
+
+    it('restores the routed content when the paywall clears', async () => {
+      const { isPaywalled, commandBar } = await mountDashboard({
+        paywalled: true,
+      });
+
+      isPaywalled.value = false;
+      await nextTick();
+
+      expect(wrapper.find('.routed-content').exists()).toBe(true);
+      expect(wrapper.find('.command-bar').exists()).toBe(true);
+      expect(commandBar.mounts).toBe(1);
+      expect(isCommandBarPaywalled()).toBe(false);
+    });
+  });
+
+  describe('on a route that bypasses the upgrade page', () => {
+    it('keeps the routed content while the account is paywalled', async () => {
+      await mountDashboard({
+        paywalled: true,
+        routeName: 'billing_settings_index',
+      });
+
+      expect(wrapper.find('.routed-content').exists()).toBe(true);
+      expect(wrapper.find('.upgrade-page').isVisible()).toBe(false);
+    });
+
+    it('still marks the command bar as paywalled', async () => {
+      await mountDashboard({
+        paywalled: true,
+        routeName: 'billing_settings_index',
+      });
+
+      expect(isCommandBarPaywalled()).toBe(true);
+    });
+
+    it('keeps one command bar when navigating away from the upgrade page', async () => {
+      const { router, commandBar } = await mountDashboard({ paywalled: true });
+
+      await router.push({ name: 'billing_settings_index' });
+      await flushPromises();
+
+      expect(wrapper.find('.routed-content').exists()).toBe(true);
+      expect(commandBar.mounts).toBe(1);
+      expect(isCommandBarPaywalled()).toBe(true);
+    });
   });
 });

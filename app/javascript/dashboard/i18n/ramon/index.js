@@ -15,8 +15,30 @@ const mesclar = (base, nossos) =>
     base
   );
 
+// Nome do produto do Chatwoot nos textos dele: aqui é "IA" e "Copiloto". Título de menu ("Inteligência") vai no JSON.
+const TROCAS = [
+  [/Captain AI/g, 'Captain'],
+  [/\bAo Captain/g, 'À IA'],
+  [/\bao Captain/g, 'à IA'],
+  [/\bO Captain/g, 'A IA'],
+  [/\b(o|do|no|pelo) Captain/g, (_, artigo) => `${artigo.slice(0, -1)}a IA`],
+  [/\bseu Captain/g, 'sua IA'],
+  [/Captain/g, 'IA'],
+  [/Copilot(?!o)/g, 'Copiloto'],
+];
+const comNossosNomes = valor => {
+  if (ehGrupo(valor)) {
+    return Object.fromEntries(
+      Object.entries(valor).map(([k, v]) => [k, comNossosNomes(v)])
+    );
+  }
+  return typeof valor === 'string' && /Captain|Copilot/.test(valor)
+    ? TROCAS.reduce((texto, [de, para]) => texto.replace(de, para), valor)
+    : valor;
+};
+
 export const comTextosDoEscritorio = mensagens => ({
   ...mensagens,
   en: mesclar(mensagens.en, en),
-  pt_BR: mesclar(mensagens.pt_BR, ptBR),
+  pt_BR: mesclar(comNossosNomes(mensagens.pt_BR), ptBR),
 });

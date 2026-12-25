@@ -40,7 +40,7 @@ describe Whatsapp::WebhookSetupService do
     allow(api_client).to receive(:phone_number_verified?).and_return(false)
     allow(health_service).to receive(:fetch_health_status).and_return({
                                                                         platform_type: 'APPLICABLE',
-                                                                        throughput: { level: 'APPLICABLE' }
+                                                                        throughput_level: 'APPLICABLE'
                                                                       })
   end
 
@@ -50,16 +50,18 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(false)
         allow(SecureRandom).to receive(:random_number).with(900_000).and_return(123_456)
         allow(api_client).to receive(:register_phone_number).with('123456789', 223_456)
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'test_verify_token', subscribed_fields: subscribed_fields).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'test_verify_token',
+                subscribed_fields: subscribed_fields).and_return({ 'success' => true })
         allow(channel).to receive(:save!)
       end
 
       it 'registers the phone number and sets up webhook' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).to receive(:register_phone_number).with('123456789', 223_456)
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token', subscribed_fields: subscribed_fields)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token',
+                  subscribed_fields: subscribed_fields)
           service.perform
         end
       end
@@ -81,8 +83,8 @@ describe Whatsapp::WebhookSetupService do
       let(:embedded_service) { described_class.new(embedded_channel, waba_id, access_token, is_coexistence: true) }
 
       before do
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'test_verify_token',
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'test_verify_token',
                 subscribed_fields: subscribed_fields).and_return({ 'success' => true })
       end
 
@@ -91,8 +93,8 @@ describe Whatsapp::WebhookSetupService do
           expect(health_service).not_to receive(:fetch_health_status)
           expect(api_client).not_to receive(:phone_number_verified?)
           expect(api_client).not_to receive(:register_phone_number)
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, 'https://app.chatwoot.com/webhooks/whatsapp/+1234567891', 'test_verify_token',
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567891', 'test_verify_token',
                   subscribed_fields: subscribed_fields)
           embedded_service.perform
         end
@@ -119,8 +121,8 @@ describe Whatsapp::WebhookSetupService do
                                                                             is_on_biz_app: true,
                                                                             platform_type: 'CLOUD_API'
                                                                           })
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'test_verify_token',
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'test_verify_token',
                 subscribed_fields: subscribed_fields).and_return({ 'success' => true })
       end
 
@@ -128,8 +130,8 @@ describe Whatsapp::WebhookSetupService do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).not_to receive(:phone_number_verified?)
           expect(api_client).not_to receive(:register_phone_number)
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, 'https://app.chatwoot.com/webhooks/whatsapp/+1234567891', 'test_verify_token',
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567891', 'test_verify_token',
                   subscribed_fields: subscribed_fields)
           embedded_service.perform
         end
@@ -156,12 +158,12 @@ describe Whatsapp::WebhookSetupService do
         allow(health_service).to receive(:fetch_health_status).and_return({
                                                                             is_on_biz_app: false,
                                                                             platform_type: 'APPLICABLE',
-                                                                            throughput: { level: 'APPLICABLE' }
+                                                                            throughput_level: 'APPLICABLE'
                                                                           })
         allow(SecureRandom).to receive(:random_number).with(900_000).and_return(123_456)
         allow(api_client).to receive(:register_phone_number).with('123456789', 223_456)
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'test_verify_token',
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'test_verify_token',
                 subscribed_fields: subscribed_fields).and_return({ 'success' => true })
         allow(embedded_channel).to receive(:save!)
       end
@@ -169,8 +171,8 @@ describe Whatsapp::WebhookSetupService do
       it 'registers the phone number like any other unverified number' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).to receive(:register_phone_number).with('123456789', 223_456)
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, 'https://app.chatwoot.com/webhooks/whatsapp/+1234567891', 'test_verify_token',
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567891', 'test_verify_token',
                   subscribed_fields: subscribed_fields)
           embedded_service.perform
         end
@@ -182,17 +184,19 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(true)
         allow(health_service).to receive(:fetch_health_status).and_return({
                                                                             platform_type: 'APPLICABLE',
-                                                                            throughput: { level: 'APPLICABLE' }
+                                                                            throughput_level: 'APPLICABLE'
                                                                           })
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'test_verify_token', subscribed_fields: subscribed_fields).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'test_verify_token',
+                subscribed_fields: subscribed_fields).and_return({ 'success' => true })
       end
 
       it 'does NOT register phone, but sets up webhook' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).not_to receive(:register_phone_number)
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token', subscribed_fields: subscribed_fields)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token',
+                  subscribed_fields: subscribed_fields)
           service.perform
         end
       end
@@ -203,20 +207,22 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(true)
         allow(health_service).to receive(:fetch_health_status).and_return({
                                                                             platform_type: 'NOT_APPLICABLE',
-                                                                            throughput: { level: 'APPLICABLE' }
+                                                                            throughput_level: 'APPLICABLE'
                                                                           })
         allow(SecureRandom).to receive(:random_number).with(900_000).and_return(123_456)
         allow(api_client).to receive(:register_phone_number).with('123456789', 223_456)
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'test_verify_token', subscribed_fields: subscribed_fields).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'test_verify_token',
+                subscribed_fields: subscribed_fields).and_return({ 'success' => true })
         allow(channel).to receive(:save!)
       end
 
       it 'registers the phone number due to pending provisioning state' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).to receive(:register_phone_number).with('123456789', 223_456)
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token', subscribed_fields: subscribed_fields)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token',
+                  subscribed_fields: subscribed_fields)
           service.perform
         end
       end
@@ -227,20 +233,22 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(true)
         allow(health_service).to receive(:fetch_health_status).and_return({
                                                                             platform_type: 'APPLICABLE',
-                                                                            throughput: { level: 'NOT_APPLICABLE' }
+                                                                            throughput_level: 'NOT_APPLICABLE'
                                                                           })
         allow(SecureRandom).to receive(:random_number).with(900_000).and_return(123_456)
         allow(api_client).to receive(:register_phone_number).with('123456789', 223_456)
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'test_verify_token', subscribed_fields: subscribed_fields).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'test_verify_token',
+                subscribed_fields: subscribed_fields).and_return({ 'success' => true })
         allow(channel).to receive(:save!)
       end
 
       it 'registers the phone number due to throughput not applicable' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).to receive(:register_phone_number).with('123456789', 223_456)
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token', subscribed_fields: subscribed_fields)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token',
+                  subscribed_fields: subscribed_fields)
           service.perform
         end
       end
@@ -251,18 +259,18 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_raise('API down')
         allow(health_service).to receive(:fetch_health_status).and_return({
                                                                             platform_type: 'APPLICABLE',
-                                                                            throughput: { level: 'APPLICABLE' }
+                                                                            throughput_level: 'APPLICABLE'
                                                                           })
         allow(SecureRandom).to receive(:random_number).with(900_000).and_return(123_456)
         allow(api_client).to receive(:register_phone_number)
-        allow(api_client).to receive(:subscribe_waba_webhook).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook).and_return({ 'success' => true })
         allow(channel).to receive(:save!)
       end
 
       it 'tries to register phone (due to verification error) and proceeds with webhook setup' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).to receive(:register_phone_number)
-          expect(api_client).to receive(:subscribe_waba_webhook)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
           expect { service.perform }.not_to raise_error
         end
       end
@@ -272,13 +280,13 @@ describe Whatsapp::WebhookSetupService do
       before do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(true)
         allow(health_service).to receive(:fetch_health_status).and_raise('Health API down')
-        allow(api_client).to receive(:subscribe_waba_webhook).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook).and_return({ 'success' => true })
       end
 
       it 'does not register phone (conservative approach) and proceeds with webhook setup' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).not_to receive(:register_phone_number)
-          expect(api_client).to receive(:subscribe_waba_webhook)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
           expect { service.perform }.not_to raise_error
         end
       end
@@ -289,14 +297,14 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(false)
         allow(SecureRandom).to receive(:random_number).with(900_000).and_return(123_456)
         allow(api_client).to receive(:register_phone_number).and_raise('Registration failed')
-        allow(api_client).to receive(:subscribe_waba_webhook).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook).and_return({ 'success' => true })
         allow(channel).to receive(:save!)
       end
 
       it 'continues with webhook setup even if registration fails' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).to receive(:register_phone_number)
-          expect(api_client).to receive(:subscribe_waba_webhook)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
           expect { service.perform }.not_to raise_error
         end
       end
@@ -307,13 +315,13 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(false)
         allow(SecureRandom).to receive(:random_number).with(900_000).and_return(123_456)
         allow(api_client).to receive(:register_phone_number)
-        allow(api_client).to receive(:subscribe_waba_webhook).and_raise('Webhook failed')
+        allow(api_client).to receive(:subscribe_phone_number_webhook).and_raise('Webhook failed')
       end
 
       it 'raises an error' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).to receive(:register_phone_number)
-          expect(api_client).to receive(:subscribe_waba_webhook)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
           expect { service.perform }.to raise_error(/Webhook setup failed/)
         end
       end
@@ -341,7 +349,7 @@ describe Whatsapp::WebhookSetupService do
         channel.provider_config['verification_pin'] = 123_456
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(false)
         allow(api_client).to receive(:register_phone_number)
-        allow(api_client).to receive(:subscribe_waba_webhook).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook).and_return({ 'success' => true })
         allow(channel).to receive(:save!)
       end
 
@@ -357,7 +365,7 @@ describe Whatsapp::WebhookSetupService do
     context 'when webhook setup fails and should trigger reauthorization' do
       before do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(true)
-        allow(api_client).to receive(:subscribe_waba_webhook).and_raise('Invalid access token')
+        allow(api_client).to receive(:subscribe_phone_number_webhook).and_raise('Invalid access token')
       end
 
       it 'raises error with webhook setup failure message' do
@@ -396,17 +404,18 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(true)
         allow(health_service).to receive(:fetch_health_status).and_return({
                                                                             platform_type: 'APPLICABLE',
-                                                                            throughput: { level: 'APPLICABLE' }
+                                                                            throughput_level: 'APPLICABLE'
                                                                           })
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'existing_verify_token', subscribed_fields: subscribed_fields).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'existing_verify_token',
+                subscribed_fields: subscribed_fields).and_return({ 'success' => true })
       end
 
       it 'successfully reauthorizes with new access token' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
           expect(api_client).not_to receive(:register_phone_number)
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'existing_verify_token',
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'existing_verify_token',
                   subscribed_fields: subscribed_fields)
           service_reauth.perform
         end
@@ -414,8 +423,9 @@ describe Whatsapp::WebhookSetupService do
 
       it 'uses the existing webhook verify token during reauthorization' do
         with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
-          expect(api_client).to receive(:subscribe_waba_webhook)
-            .with(waba_id, anything, 'existing_verify_token', subscribed_fields: subscribed_fields)
+          expect(api_client).to receive(:subscribe_phone_number_webhook)
+            .with(waba_id, '123456789', anything, 'existing_verify_token',
+                  subscribed_fields: subscribed_fields)
           service_reauth.perform
         end
       end
@@ -426,10 +436,11 @@ describe Whatsapp::WebhookSetupService do
         allow(api_client).to receive(:phone_number_verified?).with('123456789').and_return(true)
         allow(health_service).to receive(:fetch_health_status).and_return({
                                                                             platform_type: 'APPLICABLE',
-                                                                            throughput: { level: 'APPLICABLE' }
+                                                                            throughput_level: 'APPLICABLE'
                                                                           })
-        allow(api_client).to receive(:subscribe_waba_webhook)
-          .with(waba_id, anything, 'test_verify_token', subscribed_fields: subscribed_fields).and_return({ 'success' => true })
+        allow(api_client).to receive(:subscribe_phone_number_webhook)
+          .with(waba_id, '123456789', anything, 'test_verify_token',
+                subscribed_fields: subscribed_fields).and_return({ 'success' => true })
       end
 
       it 'completes successfully without errors' do

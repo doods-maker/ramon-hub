@@ -19,7 +19,7 @@ RSpec.describe Captain::IaRodadaService do
       allow(runner).to receive(:generate_response) do |message_history:|
         fala = message_history.last[:content]
         ferramenta, resposta = respostas.fetch(fala)
-        kwargs[:callbacks][:on_tool_complete].call("captain-tools-#{ferramenta}", '[TESTE] faria x()', nil) if ferramenta
+        kwargs[:run_options].callbacks[:on_tool_complete].call("captain-tools-#{ferramenta}", '[TESTE] faria x()', nil) if ferramenta
         resposta
       end
       runner
@@ -33,7 +33,8 @@ RSpec.describe Captain::IaRodadaService do
 
     described_class.new(rodada).perform
 
-    expect(Captain::Assistant::AgentRunnerService).to have_received(:new).with(hash_including(assistant: assistant, source: 'teste')).twice
+    expect(Captain::Assistant::AgentRunnerService).to have_received(:new)
+      .with(hash_including(assistant: assistant, run_options: have_attributes(source: 'teste'))).twice
     expect(rodada.reload).to have_attributes(status: 'concluida', total: 2, passou: 1, falhou: 1)
     por_caso = rodada.resultados.index_by { |item| item['caso_id'] }
     expect(por_caso[humano.id]).to include('passou' => true, 'handoff' => true,

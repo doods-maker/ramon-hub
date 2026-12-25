@@ -22,17 +22,19 @@ RSpec.describe 'Api::V1::Accounts::Conversations::Faqs', if: ChatwootApp.enterpr
     post url, params: { message_id: mensagem.id }, headers: usuario.create_new_auth_token, as: :json
   end
 
-  it 'cria a FAQ PENDENTE ligada à conversa e o 2º clique devolve a mesma', :aggregate_failures do
+  it 'cria a SUGESTÃO ligada à conversa e o 2º clique devolve a mesma', :aggregate_failures do
     mensagem = resposta
     virar(mensagem)
 
     expect(response).to have_http_status(:created)
-    faq = assistente.responses.last
-    expect(faq).to have_attributes(question: 'A perícia é paga?', answer: 'Não, é gratuita.', status: 'pending', documentable: conversa)
+    faq = assistente.faq_suggestions.last
+    expect(faq).to have_attributes(question: 'A perícia é paga?', answer: 'Não, é gratuita.', status: 'open', source_count: 1)
+    expect(faq.observations.pluck(:conversation_id)).to eq([conversa.id])
+    expect(assistente.responses.count).to eq(0)
 
     virar(mensagem)
     expect(response.parsed_body).to include('id' => faq.id, 'assistant_id' => assistente.id, 'ja_existia' => true)
-    expect(assistente.responses.count).to eq(1)
+    expect(assistente.faq_suggestions.count).to eq(1)
   end
 
   it 'nota privada não vira FAQ (422 SEM_RESPOSTA)', :aggregate_failures do

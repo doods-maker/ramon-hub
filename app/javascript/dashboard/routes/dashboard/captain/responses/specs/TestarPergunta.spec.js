@@ -1,6 +1,9 @@
+import { withFullI18n } from 'test-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
 import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
 import TestarPergunta from '../TestarPergunta.vue';
+
+withFullI18n();
 
 vi.mock('dashboard/api/captain/assistenteDaBanca', () => ({
   default: { buscarFaq: vi.fn() },

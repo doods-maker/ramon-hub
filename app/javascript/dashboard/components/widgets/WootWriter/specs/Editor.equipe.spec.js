@@ -2,6 +2,11 @@ import { nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import Editor from '../Editor.vue';
 
+// o jsdom não mede texto; a lista do @ pede a posição do cursor
+const ponto = { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+Range.prototype.getClientRects = () => [ponto];
+Range.prototype.getBoundingClientRect = () => ponto;
+
 let view;
 const preferencia = vi.fn();
 
@@ -81,6 +86,11 @@ const enter = () =>
   });
 
 const lista = w => w.findComponent({ name: 'TagAgents' });
+// quem acha nomes para o @ é o TagAgents (aqui um stub)
+const acharNomes = async w => {
+  lista(w).vm.$emit('update:hasMatches', true);
+  await nextTick();
+};
 
 describe('Editor na caixa Equipe', () => {
   let w;
@@ -93,6 +103,7 @@ describe('Editor na caixa Equipe', () => {
     await digitar('@');
     expect(lista(w).exists()).toBe(true);
     expect(lista(w).props('itens')).toEqual(ITENS);
+    await acharNomes(w);
     expect(w.emitted('toggleUserMention').at(-1)).toEqual([true]);
   });
 
@@ -137,6 +148,7 @@ describe('Editor: troca de conversa com a lista do @ aberta', () => {
   it('da Equipe para cliente: avisa o ReplyBox que a lista fechou', async () => {
     w = montar({ equipe: true, itensMarcacao: ITENS, editorId: 'draft-1' });
     await digitar('@');
+    await acharNomes(w);
     expect(w.emitted('toggleUserMention').at(-1)).toEqual([true]);
 
     await w.setProps({ equipe: false, editorId: 'draft-2' });
@@ -157,7 +169,7 @@ describe('Editor: troca de conversa com a lista do @ aberta', () => {
     });
     await nextTick();
     expect(lista(w).exists()).toBe(false);
-    expect(w.emitted('toggleUserMention').at(-1)).toEqual([false]);
+    expect(w.emitted('toggleUserMention')).toBeUndefined();
   });
 });
 
@@ -171,7 +183,7 @@ describe('Editor fora da caixa Equipe', () => {
     w = montar({});
     await digitar('@');
     expect(lista(w).exists()).toBe(false);
-    expect(w.emitted('toggleUserMention').at(-1)).toEqual([false]);
+    expect(w.emitted('toggleUserMention')).toBeUndefined();
   });
 
   it('nota privada mantém a lista nativa de agentes e times', async () => {
@@ -179,6 +191,7 @@ describe('Editor fora da caixa Equipe', () => {
     await digitar('@');
     expect(lista(w).exists()).toBe(true);
     expect(lista(w).props('itens')).toBeFalsy();
+    await acharNomes(w);
     expect(w.emitted('toggleUserMention').at(-1)).toEqual([true]);
   });
 

@@ -3,5 +3,11 @@
 - audit_logs
 - sla
 - custom_roles
+# ramon: sem captain_integration (o oficial 4.21.0 põe aqui): a reconciliação sem assinatura desligaria a nossa IA
+- captain_document_auto_sync
 - csat_review_notes
 - conversation_required_attributes
+- conversation_monitors
+- campaign_analytics
+- captain_mcp_servers
+- article_version_history

@@ -24,7 +24,7 @@ RSpec.describe Api::V1::Accounts::InboxMessageTemplatesController, type: :reques
         components: [{ type: 'BODY', text: template[:body], example: { body_text: [['Maria', 'terça às 14h']] } }]
       }
     ).to_return(status: 200, body: { id: '999', status: 'PENDING' }.to_json, headers: { 'Content-Type' => 'application/json' })
-    sync_stub = stub_request(:get, "#{templates_url}?access_token=test_key")
+    sync_stub = stub_request(:get, templates_url)
                 .to_return(status: 200, body: { data: [{ name: 'confirmacao_atendimento', status: 'PENDING' }] }.to_json,
                            headers: { 'Content-Type' => 'application/json' })
 
@@ -33,8 +33,7 @@ RSpec.describe Api::V1::Accounts::InboxMessageTemplatesController, type: :reques
     expect(response).to have_http_status(:created)
     expect(response.parsed_body).to eq('id' => '999', 'status' => 'PENDING')
     expect(create_stub).to have_been_requested
-    # ao salvar os templates, a validação de credenciais do canal repete o mesmo GET
-    expect(sync_stub).to have_been_requested.at_least_once
+    expect(sync_stub).to have_been_requested
     expect(whatsapp_channel.reload.message_templates.first['name']).to eq('confirmacao_atendimento')
   end
 
