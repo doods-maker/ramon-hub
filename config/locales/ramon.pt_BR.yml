@@ -40,6 +40,8 @@ pt_BR:
     pasta_sem_titulo: pasta sem título
   ramon_esteira:
     snooze_task_title: Retomar contato (adiado na Esteira)
+  ramon_sugestao_encerramento:
+    nota: 'Sugestão da IA: esta conversa parece resolvida. Motivo: %{motivo} Se concordar, clique em Resolver; se o cliente escrever, ela reabre sozinha.'
   ramon_bi:
     errors:
       missing_file: Envie o arquivo do BI.
