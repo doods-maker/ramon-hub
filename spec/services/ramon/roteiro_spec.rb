@@ -251,14 +251,33 @@ RSpec.describe Ramon::Roteiro do
     expect(com.call('na verdade me enganei')).to include(:estado) # corrige data que ela já deu
   end
 
-  it 'data perguntada, sozinha ou junto com a anterior, vale com qualquer fala', :aggregate_failures do
-    passo('funcao', 1, tipo_resposta: 'texto')
-    thesis.roteiro_passos.find_by!(chave: 'recebeu_auxilio').destroy!
+  it 'registrar os passos do meio no mesmo turno não transforma a data em pergunta feita' do
+    passo('nome', 0, tipo_resposta: 'texto')
+    turno = { 'id' => 't1', 'passo' => 'nome', 'falas' => ['quebrei meu pé no serviço', 'Valdir Teste'] }
     registrar('tem_advogado', 'nao')
-    turno = ->(chave) { { 'id' => 't1', 'passo' => chave, 'falas' => ['pedreiro, foi no feriado'] } }
+    registrar('recebeu_auxilio', 'nao')
 
-    %w[funcao data_acidente].each do |chave|
-      res = Ramon::Roteiro.registrar(lead.reload, chave: 'data_acidente', turno: turno.call(chave), valor: '2026-04-03')
+    res = Ramon::Roteiro.registrar(lead.reload, chave: 'data_acidente', turno: turno, valor: '2026-12-25')
+    expect(res).to match(erro: include('a pessoa ainda nao respondeu'))
+  end
+
+  it '"pendente" não é resposta de pergunta que ninguém fez', :aggregate_failures do
+    passo('funcao', 9, tipo_resposta: 'texto')
+    funcao = ->(valor, turno) { Ramon::Roteiro.registrar(lead.reload, chave: 'funcao', valor: valor, turno: { 'id' => 't1', **turno }) }
+
+    ['pendente', 'Não informado', 'a confirmar', '-'].each do |valor|
+      expect(funcao.call(valor, 'passo' => 'tem_advogado')).to match(erro: include('a pessoa ainda nao respondeu'))
+    end
+    expect(funcao.call('pedreiro', 'passo' => 'tem_advogado')).to include(:estado)
+    expect(funcao.call('não informou', 'passo' => 'funcao')).to include(:estado) # perguntada, e a pessoa não quis dizer
+  end
+
+  it 'data perguntada, sozinha ou junto com a anterior, vale com qualquer fala', :aggregate_failures do
+    registrar('tem_advogado', 'nao')
+
+    [{ 'passo' => 'funcao', 'junto' => 'data_acidente' }, { 'passo' => 'data_acidente' }].each do |perguntado|
+      turno = { 'id' => 't1', 'falas' => ['pedreiro, foi no feriado'], **perguntado }
+      res = Ramon::Roteiro.registrar(lead.reload, chave: 'data_acidente', turno: turno, valor: '2026-04-03')
       expect(res).to include(:estado)
       lead.reload.custom_attributes['roteiro']['respostas'].delete('data_acidente')
       lead.save!

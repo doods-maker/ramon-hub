@@ -34,7 +34,8 @@ class Ramon::Roteiro::Conducao
     @atual = Ramon::Roteiro.atual(lead)
   end
 
-  # O que muda no turno: { skill (nil = quem a IA escolher), situacao, passo que a pessoa está respondendo }. nil = o turno
+  # O que muda no turno: { skill (nil = quem a IA escolher), situacao, passo que a pessoa está respondendo, junto = o passo
+  # perguntado na mesma mensagem }. Os dois ficam fixos aqui, porque o estado anda a cada resposta registrada. nil = o turno
   # não é conduzido e nenhuma trava vale: sem roteiro, com a equipe, com contrato gerado ou cliente vendo o andamento.
   # ultimo = agent_name da última resposta da IA; sem ele a IA ainda não perguntou nada. fala = a mensagem de agora.
   def turno(assistant, ultimo, fala = nil)
@@ -44,7 +45,7 @@ class Ramon::Roteiro::Conducao
     return if situacao.nil? || usa?(dona, ANDAMENTO)
 
     tool = etapa(dona)
-    { skill: skills.find { |s| usa?(s, tool) }, situacao: situacao, passo: (@atual[:passo]&.chave if ultimo) }
+    { skill: skills.find { |s| usa?(s, tool) }, situacao: situacao, **perguntado(ultimo) }
   end
 
   # O passo da vez e o honorário entram no prompt: a IA não depende de lembrar de chamar a Tool.
@@ -65,6 +66,11 @@ class Ramon::Roteiro::Conducao
   end
 
   private
+
+  def perguntado(ultimo)
+    passo = @atual[:passo] if ultimo
+    { passo: passo&.chave, junto: (Ramon::Roteiro.junto(passo, @atual[:estado])&.chave if passo) }
+  end
 
   def desfecho = @atual[:estado]['desfecho']
 

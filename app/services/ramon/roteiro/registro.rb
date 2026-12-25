@@ -14,7 +14,10 @@ class Ramon::Roteiro::Registro
   TEMPO = %r{\b(?:(?:19|20)\d\d|\d{1,2}[/.-]\d{1,2}|hoje|hj|ontem|anteontem|agora|dias?|seman\w*|mes|meses|anos?|sabado|domingo|
              segunda|terca|quarta|quinta|sexta|natal|pascoa|carnaval|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|
              setembro|outubro|novembro|dezembro)\b}x
-  private_constant :TEMPO, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
+  # O que a IA escreve quando não tem a resposta: é pergunta por fazer, não resposta.
+  SEM_RESPOSTA = %r{\A(?:pendente|sem\ resposta|desconhecid[oa]|n/?a|[-?.]+|a\ (?:confirmar|definir|perguntar|informar)|
+                    nao\ (?:informad[oa]|informou|perguntad[oa]|respondid[oa]|respondeu|mencionad[oa]|mencionou|disse))\.?\z}x
+  private_constant :SEM_RESPOSTA, :TEMPO, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)
     @lead = lead
@@ -45,25 +48,24 @@ class Ramon::Roteiro::Registro
   private
 
   def normalizar_resposta(valor, saida_id)
-    return [nil, PERGUNTE] if data_inventada?
+    return [nil, PERGUNTE] if inventada?(valor)
 
     normal, erro = Ramon::Roteiro::Resposta.normalizar(@passo, valor)
     erro ||= 'Informe o valor da resposta ou o saida_id.' if normal.nil? && saida_id.blank?
     [normal, erro]
   end
 
-  # "Quebrei meu pé no serviço" virava acidente com a data de hoje (25/12/2026): data antes da pergunta só se a pessoa falou de tempo.
-  def data_inventada?
-    return false if @passo.tipo_resposta != 'data' || @turno.nil? || @estado['respostas'].key?(@passo.chave) || perguntado?
+  # Antes da pergunta, "quebrei meu pé no serviço" virava acidente com a data de hoje e função "pendente" (25/12/2026).
+  def inventada?(valor)
+    return false if @turno.nil? || [@turno['passo'], @turno['junto']].include?(@passo.chave)
 
-    @turno['falas'].present? && @turno['falas'].none? { |fala| Ramon::Roteiro::Resposta.normal(fala).match?(TEMPO) }
+    case @passo.tipo_resposta
+    when 'texto' then Ramon::Roteiro::Resposta.normal(valor).match?(SEM_RESPOSTA)
+    when 'data' then !@estado['respostas'].key?(@passo.chave) && @turno['falas'].present? && sem_tempo?(@turno['falas'])
+    end
   end
 
-  # O passo da vez, ou o que foi perguntado junto com ele na mesma mensagem.
-  def perguntado?
-    da_vez = @passos.find { |p| p.chave == @turno['passo'] }
-    da_vez && [da_vez, Ramon::Roteiro.junto(da_vez, @estado)].include?(@passo)
-  end
+  def sem_tempo?(falas) = falas.none? { |fala| Ramon::Roteiro::Resposta.normal(fala).match?(TEMPO) }
 
   def motivo_da_recusa(chave)
     return 'Este caso nao tem roteiro.' if @passos.empty?
