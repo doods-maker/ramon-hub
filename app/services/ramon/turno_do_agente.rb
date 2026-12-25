@@ -44,7 +44,7 @@ module Ramon::TurnoDoAgente
   end
 
   # A trava contra vaivém do Chatwoot olha quem sai do assistente principal, que com a skill na frente não é o primeiro.
-  def configure_runner_handoffs(runner, _primeiro) = super(runner, @principal)
+  def configure_runner_handoffs(runner, primeiro) = super(runner, @principal || primeiro)
 
   # Só no atendimento ao cliente (e no Testar com roteiro, PlaygroundRunnerService): Copiloto e fluxos não são conduzidos.
   def conduzir
