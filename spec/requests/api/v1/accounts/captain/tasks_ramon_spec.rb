@@ -48,6 +48,19 @@ RSpec.describe 'Captain Tasks (fork: copiloto da banca)', type: :request do
     expect(response.parsed_body['message']).to eq('Oi, tudo bem?')
   end
 
+  it 'o rascunho sugerido pode ser refinado, sem o nome do cliente no contexto', :aggregate_failures do
+    allow(Ramon::LlmClient).to receive(:complete).and_return(llm_result('Oi, tudo bem?'))
+    create(:message, account: account, conversation: conversation, message_type: :incoming, content: 'Aqui é CLIENTE TESTE')
+    post "/api/v1/accounts/#{account.id}/captain/tasks/reply_suggestion",
+         params: { conversation_display_id: conversation.display_id },
+         headers: admin.create_new_auth_token, as: :json
+
+    contexto = response.parsed_body['follow_up_context']
+    expect(contexto).to include('event_name' => 'reply_suggestion', 'last_response' => 'Oi, tudo bem?')
+    expect(contexto['original_context']).to include('Sofri um acidente em 2024')
+    expect(contexto['original_context']).not_to include('TESTE')
+  end
+
   it 'devolve 422 com a mensagem real quando o LLM está indisponível' do
     allow(Ramon::LlmClient).to receive(:complete)
       .and_raise(Ramon::LlmClient::MissingApiKeyError, 'ENV DEEPSEEK_API_KEY ausente')

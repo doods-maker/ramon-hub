@@ -48,7 +48,7 @@
 | `app/javascript/entrypoints/dashboard.js` | `beforeSend`/`beforeSendTransaction`/`beforeBreadcrumb` no `Sentry.init` tiram o `#t=<token>` (helpers/linkTv) | o token do link da TV não vai ao Sentry | 3c |
 | `config/initializers/rack_attack.rb` | throttle `public/ramon_tv` (30 por 5 min por IP) | idem | 3c |
 | `config/routes.rb` | `resource :ramon_painel_agentes` e `resources :ramon_aprovacoes_agente` em `accounts`; `get 'ramon_painel_agentes/portao'` e `get 'ramon_painel_agentes/peca'` (abrir no Drive a peça da esteira) na raiz; `esteira/aprovacoes` em `public/api/v1` | painel dos agentes e aprovações (ADR 0013 e 0014) | agentes |
-| `config/llm.yml` | modelos `deepseek-*` e `claude-*` por função; `claude-haiku-5-5` só em `copilot` | provedor e modelo por função, tela Uso e custo | ia |
+| `config/llm.yml` | modelos `deepseek-*` e `claude-*` por função | provedor e modelo por função, tela Uso e custo | ia |
 | `lib/llm/config.rb` | credenciais DeepSeek e Anthropic; `json_params(model)` | Anthropic recusa `response_format` | ia |
 | `enterprise/app/services/captain/llm/{faq_generator,conversation_faq,contact_notes,contact_attributes}_service.rb`, `enterprise/app/helpers/captain/chat_helper.rb` | `with_params(**Llm::Config.json_params(@model))` | idem | ia |
 | `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` | o `menuItems` fica **igual ao do Chatwoot**; `useMenuDoEscritorio(menuItems)` devolve o nosso (`menuDoEscritorio` em `ramon/helpers/menuConversas.js`: só Conversas, Kanban, Contatos, Empresas e Configurações; grupo novo do oficial fica de fora até entrar em `GRUPOS`; Central de ajuda fora por falta de uso, Segurança/SAML e Cobrança sem cartão na Intranet; caixa e etiqueta são achadas pelo `name` = `rotulo-id` do oficial: conferir no merge). Mais: `AtalhosDoCelular` no topo do nav, `v-if` na busca (some nas rotas de lista), rodapé do perfil só no celular, sem `useSidebarKeyboardShortcuts` nem `closeKeyShortcutModal` (os atalhos moram no `Dashboard.vue`: não deixar voltar no merge, senão disparam duas vezes) | menu do escritório sem conflito na atualização | 1B a P8; limpeza 24/12 |
@@ -710,7 +710,9 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 | `app/models/data_import.rb` | `Ramon::LeadsCsvImport` | `process_data_import` também enfileira `data_type: 'leads'` |
 | `enterprise/app/policies/captain/faq_suggestion_policy.rb`, `FaqSuggestionCard.vue`, `FaqSuggestionReviewDialog.vue` | - | atendente vê a sugestão; editar, aprovar e dispensar só administrador |
 | `db/migrate/20261224231800_liga_contadores_do_menu.rb` | - | liga os contadores do menu |
-| `config/llm.yml` | - | `providers` com Anthropic, DeepSeek e a assinatura |
+| `config/llm.yml` | - | `providers` com Anthropic, DeepSeek e a assinatura; `editor` (reescrever, refinar e resumos de relatório) no Claude Haiku 5.5 |
+| `custom/app/services/custom/captain/base_task_service.rb` | - | mascara senha em todo texto que as tarefas mandam à IA |
+| `enterprise/.../captain/assistant_overview_summary_schema.rb` | - | sem os limites que o Claude recusa; o corte em 3 pontos já é do serviço |
 | `spec/rails_helper.rb` | - | limpa o cache de configuração antes de cada teste |
 | `vitest.setup.js` | - | Pinia ativa em todo teste (a Equipe usa store em telas do Chatwoot) |
 
