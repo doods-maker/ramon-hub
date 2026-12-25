@@ -42,13 +42,15 @@ RSpec.describe Ramon::LlmEscolha do
       end
     end
 
-    it 'DeepSeek desabilitada: nem com a chave no servidor a escolha salva vale', :aggregate_failures do
-      # escolha antiga, de antes de a DeepSeek sair das opções
-      account.captain_models = { 'copilot' => 'deepseek-chat' }
-      account.save!(validate: false)
+    it 'DeepSeek é opção nas três funções, e só vale com a chave no servidor', :aggregate_failures do
+      account.update!(captain_models: { 'assistant' => 'deepseek-chat', 'copilot' => 'deepseek-v4-flash', 'documentos' => 'deepseek-v4-pro' })
 
-      with_modified_env DEEPSEEK_API_KEY: 'k', RAMON_COPILOT_MODEL: nil do
-        expect(described_class.chave?('deepseek')).to be(false)
+      with_modified_env DEEPSEEK_API_KEY: 'k' do
+        modelos = %w[atendimento copiloto documentos].map { |funcao| described_class.para(account, funcao) }
+        expect(modelos.pluck(:provider)).to all(eq('deepseek'))
+        expect(modelos.pluck(:model)).to eq(%w[deepseek-chat deepseek-v4-flash deepseek-v4-pro])
+      end
+      with_modified_env DEEPSEEK_API_KEY: nil, RAMON_COPILOT_MODEL: nil do
         expect(described_class.para(account, 'copiloto')).to eq(provider: 'anthropic', model: 'claude-haiku-5-5')
       end
     end
@@ -79,7 +81,7 @@ RSpec.describe Ramon::LlmEscolha do
 
   it 'informa quais chaves estão no servidor sem expor o valor' do
     with_modified_env DEEPSEEK_API_KEY: 'segredo', OPENAI_API_KEY: nil, ANTHROPIC_API_KEY: nil, RAMON_AGENTE_TOKEN: 'tok' do
-      expect(described_class.chaves).to eq('deepseek' => false, 'openai' => false, 'anthropic' => false, 'claude_vps' => true)
+      expect(described_class.chaves).to eq('deepseek' => true, 'openai' => false, 'anthropic' => false, 'claude_vps' => true)
     end
   end
 end
