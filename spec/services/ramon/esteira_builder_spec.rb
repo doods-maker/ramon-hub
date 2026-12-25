@@ -78,7 +78,7 @@ RSpec.describe Ramon::EsteiraBuilder do
 
     it 'skips replied and still-within-SLA conversations' do
       replied = conversation_created_at(2.hours.ago)
-      replied.update!(first_reply_created_at: Time.current)
+      replied.update!(first_reply_created_at: Time.current, waiting_since: nil)
       fresh = create(:conversation, account: account, inbox: inbox)
       create(:lead, account: account, lead_stage: active_stage, conversation: replied)
       create(:lead, account: account, lead_stage: active_stage, conversation: fresh, name: 'Fresca')

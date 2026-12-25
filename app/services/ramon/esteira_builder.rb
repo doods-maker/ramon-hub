@@ -20,7 +20,6 @@ class Ramon::EsteiraBuilder
   # Motivos em que alguém espera uma resposta nossa: vêm antes de tudo na fila (grupo 'responder').
   ESPERA = %w[SLA_BREACH CLIENT_WAITING NEW_FROM_LP].freeze
 
-  PRESCRIPTION_SOON_MONTHS = 6
   DONE_KIND = 'esteira_done'.freeze
   # "Adiar": to_value = a data (YYYY-MM-DD, fuso SP) em que o lead volta à fila de quem adiou.
   SNOOZE_KIND = 'esteira_adiado'.freeze

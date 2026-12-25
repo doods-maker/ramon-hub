@@ -6,7 +6,7 @@
   "resumo": "Toda madrugada, prepara sugestões para os leads parados, que a equipe aprova de manhã.",
   "limite_dia": 15,
   "ficha": {
-    "o_que_faz": "Toda madrugada, a IA olha os leads parados (há mais dias na etapa do que o limite da etapa) e prepara uma sugestão para cada um: rascunho de mensagem de retomada, mudar de etapa ou um alerta. A equipe vê de manhã no Centro de Comando, no cartão \"Enquanto você dormia\", e aplica ou arquiva.",
+    "o_que_faz": "Toda madrugada, a IA olha os leads parados (há mais dias na etapa do que o limite da etapa) e prepara uma sugestão para cada um: rascunho de mensagem de retomada, mudar de etapa ou um alerta. A equipe vê de manhã no Hoje, em \"Sugestões da IA\", e aprova ou descarta.",
     "quando": "Todo dia às 05:00 (horário de Brasília).",
     "o_que_mexe": [
       "Sugestões pendentes (até 15 por noite).",

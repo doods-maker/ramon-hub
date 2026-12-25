@@ -1,6 +1,8 @@
 # De onde vêm os itens da fila do dia: cada fonte chama `add` do builder com o lead e o motivo. Item de quem espera
 # resposta guarda também `esperando_desde` (a hora em que a espera começou).
 module Ramon::EsteiraBuilder::Fontes
+  PRESCRIPTION_SOON_MONTHS = 6
+
   private
 
   def collect_tasks
