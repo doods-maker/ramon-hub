@@ -2,6 +2,12 @@ module Concerns::Agentable
   extend ActiveSupport::Concern
 
   DEFAULT_TEMPERATURE = 0.5
+  # FORK-PONTO (ramon): no Claude 5.x o raciocínio só vale para as instruções em que nasceu, e a passagem para um
+  # cenário troca as instruções no meio do turno: a API recusava a conversa (400). drop_block manda descartá-lo.
+  DESCARTAR_RACIOCINIO_NA_PASSAGEM = {
+    headers: { 'anthropic-beta' => 'thinking-binding-controls-2026-08-01' },
+    params: { thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } } }
+  }.freeze
 
   # ramon: sem_tools = ids do catálogo que o Perfil da IA bloqueia no turno (Ramon::PerfilIa#tools_bloqueadas).
   def agent(sem_tools: [], runtime_configuration: nil, runtime_agent_name: nil)
@@ -12,7 +18,8 @@ module Concerns::Agentable
       tools: agent_tools(sem_tools),
       model: model,
       response_schema: agent_response_schema,
-      **Captain::ResponsesConfig.options(model: model, temperature: temperature.presence&.to_f || DEFAULT_TEMPERATURE)
+      **Captain::ResponsesConfig.options(model: model, temperature: temperature.presence&.to_f || DEFAULT_TEMPERATURE),
+      **(model.to_s.match?(/\Aclaude-[a-z]+-5/) ? DESCARTAR_RACIOCINIO_NA_PASSAGEM : {})
     )
   end
 
