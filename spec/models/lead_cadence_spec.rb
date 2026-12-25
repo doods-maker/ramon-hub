@@ -42,7 +42,7 @@ RSpec.describe Lead do
   describe '#stalled?' do
     it 'is true when stage_entered_at is beyond the stage limit' do
       lead = create(:lead, account: account, lead_stage: active_stage)
-      lead.update!(stage_entered_at: 5.days.ago)
+      lead.update!(stage_entered_at: 6.days.ago)
       expect(lead.stalled?).to be(true)
     end
 

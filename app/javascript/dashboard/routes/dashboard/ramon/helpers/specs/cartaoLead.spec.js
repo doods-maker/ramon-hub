@@ -8,6 +8,9 @@ import {
   duracaoCurta,
   closerNoCartao,
   riscoDoCartao,
+  pilulaDoCartao,
+  prazoNaEtapa,
+  docsDoCartao,
   sinaisDoCartao,
   textoDoRotulo,
   seloValidacao,
@@ -153,9 +156,19 @@ describe('riscoDoCartao', () => {
       riscoDoCartao(naEtapa(2, 0, { dcb_em: '2022-02-15' }), etapas, agora)
     ).toBeNull();
   });
-  it('apodrecido = dias > 2 × stalled_after_days', () => {
-    expect(riscoDoCartao(naEtapa(2, 7), etapas, agora)).toBe('perigo');
-    expect(riscoDoCartao(naEtapa(2, 6), etapas, agora)).toBeNull();
+  it('chegou ao limite da etapa = perigo', () => {
+    expect(riscoDoCartao(naEtapa(2, 3), etapas, agora)).toBe('perigo');
+    expect(riscoDoCartao(naEtapa(2, 2), etapas, agora)).toBeNull();
+  });
+  it('validação do jurídico atrasada = perigo; no prazo não', () => {
+    const apto = dias => ({
+      apto_situacao: 'aguardando',
+      apto_dias_restantes: dias,
+    });
+    expect(riscoDoCartao(naEtapa(2, 0, apto(-1)), etapas, agora)).toBe(
+      'perigo'
+    );
+    expect(riscoDoCartao(naEtapa(2, 0, apto(0)), etapas, agora)).toBeNull();
   });
   it('SLA estourado na entrada = perigo; no prazo não', () => {
     const sla = ms => ({ sla: { due_at: new Date(agora + ms).toISOString() } });
@@ -164,13 +177,10 @@ describe('riscoDoCartao', () => {
     );
     expect(riscoDoCartao(naEtapa(1, 0, sla(60000)), etapas, agora)).toBeNull();
   });
-  it('parado = alerta; perigo vence parado; calmo = null', () => {
-    expect(riscoDoCartao(naEtapa(2, 1, { stalled: true }), etapas, agora)).toBe(
-      'alerta'
-    );
-    expect(riscoDoCartao(naEtapa(2, 9, { stalled: true }), etapas, agora)).toBe(
-      'perigo'
-    );
+  it('próximo passo vencido = alerta; perigo vence; calmo = null', () => {
+    const vencido = { next_task_due_at: new Date(agora - 60000).toISOString() };
+    expect(riscoDoCartao(naEtapa(2, 1, vencido), etapas, agora)).toBe('alerta');
+    expect(riscoDoCartao(naEtapa(2, 9, vencido), etapas, agora)).toBe('perigo');
     expect(riscoDoCartao(naEtapa(2, 1), etapas, agora)).toBeNull();
   });
   it('sem etapas (sem store) não quebra', () => {
@@ -178,15 +188,84 @@ describe('riscoDoCartao', () => {
   });
 });
 
+describe('prazoNaEtapa', () => {
+  const etapas = [{ id: 1, stalled_after_days: 5 }, { id: 2 }];
+  const ha = (dias, id = 1) => ({
+    lead_stage_id: id,
+    stage_entered_at: new Date(agora - dias * 86400000).toISOString(),
+  });
+  it('dias, limite da etapa e se passou (no limite já passou)', () => {
+    expect(prazoNaEtapa(ha(3), etapas, agora)).toEqual({
+      dias: 3,
+      limite: 5,
+      passou: false,
+    });
+    expect(prazoNaEtapa(ha(5), etapas, agora).passou).toBe(true);
+    expect(prazoNaEtapa(ha(40, 2), etapas, agora)).toEqual({
+      dias: 40,
+      limite: null,
+      passou: false,
+    });
+  });
+  it('sem data de entrada: null', () => {
+    expect(prazoNaEtapa({ lead_stage_id: 1 }, etapas, agora)).toBeNull();
+  });
+});
+
+describe('pilulaDoCartao: uma só, a mais urgente', () => {
+  const etapas = [{ id: 1, position: 1, stalled_after_days: 2 }];
+  const em = ms => new Date(agora + ms).toISOString();
+  const pilula = extra =>
+    pilulaDoCartao(
+      { lead_stage_id: 1, stage_entered_at: em(0), ...extra },
+      etapas,
+      agora
+    );
+  const espera = { sla: { due_at: em(-2400000) } };
+  const validacao = { apto_situacao: 'aguardando', apto_dias_restantes: -1 };
+  const vencido = { next_task_title: 'Ligar', next_task_due_at: em(-60000) };
+  const marcado = { next_task_title: 'Ligar', next_task_due_at: em(3600000) };
+  const velho = { stage_entered_at: em(-9 * 86400000) };
+  const prescreve = { dcb_em: '2020-01-15' };
+
+  it.each([
+    ['ESPERA', 'ruby', { ...espera, ...validacao, ...vencido }],
+    ['VALIDACAO', 'ruby', { ...validacao, ...vencido, ...velho }],
+    ['PASSO', 'amber', { ...vencido, ...velho, ...prescreve }],
+    ['PASSO', 'slate', { ...marcado, ...velho }],
+    ['PRESCREVENDO', 'ruby', { ...prescreve, ...velho }],
+    ['LIMITE', 'ruby', velho],
+    ['MARCAR', null, {}],
+  ])('%s (%s)', (chave, tom, extra) => {
+    expect(pilula(extra)).toMatchObject({ chave, tom });
+  });
+  it('perdido sem nada marcado: sem pílula', () => {
+    const perdido = [{ id: 1, position: 1, is_lost: true }];
+    expect(pilulaDoCartao({ lead_stage_id: 1 }, perdido, agora)).toBeNull();
+  });
+  it('espera leva o tempo desde que o prazo venceu', () => {
+    expect(pilula(espera).ms).toBe(2400000);
+  });
+});
+
+describe('docsDoCartao', () => {
+  it('recebidos e total; sem lista de documentos, null', () => {
+    expect(docsDoCartao({ docs_total: 5, docs_received: 3 })).toMatchObject({
+      recebidos: 3,
+      total: 5,
+    });
+    expect(docsDoCartao({ docs_total: 0 })).toBeNull();
+  });
+});
+
 describe('sinaisDoCartao', () => {
-  it('Rosana = docs 2/5, follow-ups 2', () => {
+  it('Rosana = follow-ups 2 (os documentos têm a barra deles)', () => {
     const { itens, extra } = sinais({
       docs_total: 5,
       docs_received: 2,
       follow_up_count: 2,
     });
     expect(itens.map(s => [s.chave, s.icone, s.numero])).toEqual([
-      ['docs', 'i-lucide-file-check', '2/5'],
       ['followups', 'i-lucide-history', '2'],
     ]);
     expect(extra).toEqual([]);
@@ -205,15 +284,17 @@ describe('sinaisDoCartao', () => {
   });
   it('mais de 3 vira itens(3) + extra', () => {
     const { itens, extra } = sinais({
-      docs_total: 5,
-      docs_received: 2,
       follow_up_count: 2,
       zapsign_status: 'pending',
       dcb_em: '2020-01-15',
       reuniao_registrada_em: '2026-12-05T13:00:00Z',
     });
-    expect(itens.map(s => s.chave)).toEqual(['docs', 'followups', 'zapsign']);
-    expect(extra.map(s => s.chave)).toEqual(['prescricao', 'reuniao']);
+    expect(itens.map(s => s.chave)).toEqual([
+      'followups',
+      'zapsign',
+      'prescricao',
+    ]);
+    expect(extra.map(s => s.chave)).toEqual(['reuniao']);
   });
   it('ZapSign pending = enviado; refused = perigo; signed vira contrato', () => {
     const [pend] = sinais({ zapsign_status: 'pending' }).itens;
@@ -286,11 +367,11 @@ describe('sinaisDoCartao', () => {
     expect(chaves({ temperatura: 'gelado' })).toEqual([]);
   });
   it('"Aguardando" entra no rótulo dos documentos', () => {
-    const [docs] = sinais({
+    const docs = docsDoCartao({
       docs_total: 5,
       docs_received: 2,
       pendencias_docs: ['RG', 'laudo'],
-    }).itens;
+    });
     expect(docs.complemento).toEqual({
       key: 'RAMON.FUNIL_AUTO.AGUARDANDO',
       params: { itens: 'RG, laudo' },
@@ -318,11 +399,11 @@ describe('textoDoRotulo (i18n pt_BR de verdade)', () => {
     expect(textoDoRotulo(t, faltam)).toBe(
       'Contrato limpo: faltam 2 documentos'
     );
-    const docs = sinais({
+    const docs = docsDoCartao({
       docs_total: 5,
       docs_received: 2,
       pendencias_docs: ['RG'],
-    }).itens[0];
+    });
     expect(textoDoRotulo(t, docs)).toBe(
       'Documentos: 2 de 5 recebidos · Aguardando: RG'
     );

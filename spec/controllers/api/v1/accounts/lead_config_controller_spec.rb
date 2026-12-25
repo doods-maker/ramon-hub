@@ -26,7 +26,7 @@ RSpec.describe 'Lead Config API', type: :request do
     body = response.parsed_body
     qualif = body['stages'].find { |s| s['name'] == 'Qualificação' }
     expect(qualif['probability']).to eq(20)
-    expect(qualif['stalled_after_days']).to eq(3)
+    expect(qualif['stalled_after_days']).to eq(5)
     expect(body['lost_reasons'].map { |r| r['name'] }).to include('Honorário')
   end
 

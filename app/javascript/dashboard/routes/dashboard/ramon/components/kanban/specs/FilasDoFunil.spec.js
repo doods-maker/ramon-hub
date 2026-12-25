@@ -54,7 +54,10 @@ describe('FilasDoFunil.vue', () => {
   it('um botão por fila, com o contador', () => {
     const w = montar();
     const textos = ['prescrevendo', 'falta_documento', 'para_validar'].map(n =>
-      fila(w, n).text().replace(/\s+/g, ' ')
+      fila(w, n)
+        .findAll('span:not([aria-hidden])')
+        .map(s => s.text())
+        .join(' ')
     );
     expect(textos).toEqual([
       'Prescrevendo 3',

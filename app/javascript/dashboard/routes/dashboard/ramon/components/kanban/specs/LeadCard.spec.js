@@ -3,7 +3,6 @@ import { createI18n } from 'vue-i18n';
 import i18nMessages from 'dashboard/i18n';
 import LeadCard from '../LeadCard.vue';
 import AvatarIniciais from '../../AvatarIniciais.vue';
-import MiniEsteira from '../../lead/MiniEsteira.vue';
 import AcoesDoCartao from '../AcoesDoCartao.vue';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -13,6 +12,8 @@ import {
   ANEL,
   FOCO_ANEL,
   SELECIONADO,
+  TEXTO_TOM,
+  TOM,
 } from '../../../helpers/ui';
 
 vi.mock('dashboard/composables', async importOriginal => ({
@@ -43,11 +44,11 @@ const STAGES = [
 ];
 
 // A i18n global do vitest é `en`: o cartão fala PT, então monta com pt_BR.
-const mountCard = (props = {}, { stages, store } = {}) =>
+const mountCard = (props = {}, { stages, store, barra = true } = {}) =>
   shallowMount(LeadCard, {
     props: { lead, ...props },
     global: {
-      stubs: { PilulaSla: false, SeloValidacao: false },
+      stubs: { PilulaSla: false, SeloValidacao: false, AcoesDoCartao: barra },
       plugins: [
         createI18n({
           legacy: false,
@@ -69,33 +70,32 @@ const mountCard = (props = {}, { stages, store } = {}) =>
     },
   });
 
+const comTarefaVencida = {
+  ...lead,
+  next_task_title: 'Ligar',
+  next_task_due_at: '2020-01-01T09:00:00Z',
+};
 const byId = (w, id) => w.find(`[data-testid="${id}"]`);
 
 describe('LeadCard.vue', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('valor inteiro em mono: "R$ 7.200"', () => {
+  it('valor inteiro sem centavos; sem valor, a linha não diz nada', () => {
     const w = mountCard({ lead: { ...lead, value: 7200 } });
-    const valor = byId(w, 'lead-value');
-    expect(valor.text()).toBe('R$ 7.200');
-    expect(valor.classes()).toContain('font-mono');
+    expect(byId(w, 'lead-value').text()).toBe('R$\u00a07.200');
+    const sem = mountCard({ lead: { ...lead, value: null } });
+    expect(byId(sem, 'lead-value').exists()).toBe(false);
+    expect(sem.text()).not.toContain('Sem valor');
+    expect(sem.text()).not.toContain('—');
   });
 
-  it('sem valor: "Sem valor" em Geist e nenhum "—" no cartão', () => {
-    const w = mountCard({ lead: { ...lead, value: null } });
-    const valor = byId(w, 'lead-value');
-    expect(valor.text()).toBe('Sem valor');
-    expect(valor.classes()).not.toContain('font-mono');
-    expect(w.text()).not.toContain('—');
-  });
-
-  it('lead pelado: IA responsável, "Sem próximo passo", sem tese, sem conversa, sem sinais', () => {
+  it('lead pelado: IA responsável, "Marcar próximo passo", sem tese, sem conversa, sem sinais', () => {
     const w = mountCard({ lead: { id: 1, name: 'Pelado', lead_stage_id: 1 } });
     expect(byId(w, 'lead-responsavel').attributes('aria-label')).toBe(
       'Responsável: IA'
     );
-    expect(byId(w, 'no-next-action').text()).toBe('Sem próximo passo');
-    expect(byId(w, 'next-action').exists()).toBe(false);
+    expect(byId(w, 'marcar-passo').text()).toBe('Marcar próximo passo');
+    expect(byId(w, 'pilula').exists()).toBe(false);
     expect(byId(w, 'open-conversation').exists()).toBe(false);
     expect(byId(w, 'sinal-prioridade').exists()).toBe(false);
     expect(byId(w, 'sinais-mais').exists()).toBe(false);
@@ -108,8 +108,6 @@ describe('LeadCard.vue', () => {
     [{ apto_dias_restantes: 1 }, 'Validar · falta 1 dia'],
     [{ apto_dias_restantes: 3 }, 'Validar · faltam 3 dias'],
     [{ apto_dias_restantes: 0 }, 'Validar · vence hoje'],
-    [{ apto_dias_restantes: -1 }, 'Validar · atrasado há 1 dia'],
-    [{ apto_dias_restantes: -2 }, 'Validar · atrasado há 2 dias'],
     [
       {
         apto_situacao: 'devolvido',
@@ -132,49 +130,53 @@ describe('LeadCard.vue', () => {
     expect(byId(mountCard(), 'selo-validacao').exists()).toBe(false);
   });
 
-  it('"agora" com menos de 1 dia e "3d" com 3 dias', () => {
-    const agora = mountCard();
-    expect(byId(agora, 'stage-age').text()).toBe('agora');
-    const tres = mountCard({
-      lead: {
-        ...lead,
-        stage_entered_at: new Date(
-          Date.now() - 3 * 86400000 - 1000
-        ).toISOString(),
-      },
+  it('validação atrasada vai para a pílula, sem repetir no selo', () => {
+    const w = mountCard({
+      lead: { ...lead, apto_situacao: 'aguardando', apto_dias_restantes: -1 },
     });
-    expect(byId(tres, 'stage-age').text()).toBe('3d');
-    expect(byId(tres, 'stage-age').attributes('title')).toBe(
-      'Tempo nesta etapa'
-    );
+    expect(byId(w, 'pilula').text()).toBe('Validação atrasada');
+    expect(byId(w, 'selo-validacao').exists()).toBe(false);
   });
 
-  it('próximo passo atrasado em vermelho com "· atrasado"', () => {
-    const w = mountCard({
-      lead: {
-        ...lead,
-        next_task_due_at: '2020-01-01T09:00:00Z',
-        next_task_title: 'Retomar',
-      },
-    });
-    const passo = byId(w, 'next-action');
-    expect(passo.classes()).toContain('text-[rgb(var(--ramon-perigo-texto))]');
-    expect(passo.text()).toMatch(/· atrasado$/);
-  });
+  it.each([
+    [0, 1, 'hoje', false],
+    [3, 1, '3 dias', false], // etapa sem limite
+    [1, 2, '1 de 3 dias', false],
+    [16, 2, '16 dias (limite 3)', true],
+  ])(
+    'dias na etapa: %i na etapa %i = "%s"',
+    (dias, lead_stage_id, texto, passou) => {
+      const stage_entered_at = new Date(
+        Date.now() - dias * 86400000 - 1000
+      ).toISOString();
+      const w = mountCard(
+        { lead: { ...lead, lead_stage_id, stage_entered_at } },
+        { stages: STAGES }
+      );
+      const idade = byId(w, 'stage-age');
+      expect(idade.text()).toBe(texto);
+      expect(idade.attributes('title')).toBe('Tempo nesta etapa');
+      expect(idade.classes().includes(TEXTO_TOM.ruby)).toBe(passou);
+      expect(w.text().includes('Passou do limite')).toBe(passou);
+    }
+  );
 
-  it('próximo passo normal não é vermelho', () => {
-    const w = mountCard({
-      lead: {
-        ...lead,
-        next_task_due_at: new Date(Date.now() + 3 * 86400000).toISOString(),
-        next_task_title: 'Retomar',
-      },
-    });
-    const passo = byId(w, 'next-action');
-    expect(passo.classes()).toContain('text-n-slate-10');
-    expect(passo.classes()).not.toContain(
-      'text-[rgb(var(--ramon-perigo-texto))]'
+  it('próximo passo vencido em âmbar com "· atrasado"; no prazo, cinza', () => {
+    const passo = next_task_due_at =>
+      byId(
+        mountCard({
+          lead: { ...lead, next_task_due_at, next_task_title: 'Retomar' },
+        }),
+        'pilula'
+      );
+    const vencido = passo('2020-01-01T09:00:00Z');
+    expect(vencido.text()).toMatch(/· atrasado$/);
+    expect(vencido.classes()).toEqual(
+      expect.arrayContaining(TOM.amber.split(' '))
     );
+    const futuro = passo(new Date(Date.now() + 3 * 86400000).toISOString());
+    expect(futuro.text()).toMatch(/^Retomar/);
+    expect(futuro.classes()).toContain('bg-n-sunken');
   });
 
   it('reunião como próximo passo: "Reunião 10/12 14h · Eduardo"', () => {
@@ -188,7 +190,7 @@ describe('LeadCard.vue', () => {
         next_task_due_at: new Date(2026, 11, 10, 14, 0).toISOString(),
       },
     });
-    expect(byId(w, 'next-action').text()).toBe('Reunião 10/12 14h · Eduardo');
+    expect(byId(w, 'pilula').text()).toBe('Reunião 10/12 14h · Eduardo');
   });
 
   it('prioridade Urgente como 1º sinal; Média não aparece', () => {
@@ -211,29 +213,28 @@ describe('LeadCard.vue', () => {
     const w = mountCard({
       lead: {
         ...lead,
-        docs_total: 5,
-        docs_received: 2,
         follow_up_count: 2,
         zapsign_status: 'refused',
         temperatura: 'quente',
         reuniao_registrada_em: '2026-12-05T10:00:00Z',
       },
     });
-    expect(byId(w, 'docs-badge').exists()).toBe(true);
     expect(byId(w, 'follow-up-badge').exists()).toBe(true);
     expect(byId(w, 'zapsign-seal').exists()).toBe(true);
     expect(byId(w, 'temperatura-chip').exists()).toBe(false);
-    expect(byId(w, 'sinais-mais').text()).toBe('+3');
+    expect(byId(w, 'sinais-mais').text()).toBe('+2');
     expect(byId(w, 'sinais-mais').attributes('title')).toContain(' · ');
   });
 
-  it('sinal docs mostra o número e o rótulo no title e no aria-label', () => {
+  it('documentos: barra com 2 de 5 cheios e o rótulo no title e no aria-label', () => {
     const w = mountCard({ lead: { ...lead, docs_total: 5, docs_received: 2 } });
-    const docs = byId(w, 'docs-badge');
+    const docs = byId(w, 'docs-barra');
     expect(docs.text()).toBe('2/5');
-    expect(docs.attributes('title')).toBe(docs.attributes('aria-label'));
-    expect(docs.attributes('role')).toBe('img');
-    expect(docs.attributes('title')).toBeTruthy();
+    expect(docs.findAll('.bg-n-teal-9')).toHaveLength(2);
+    expect(docs.findAll('.bg-n-sunken')).toHaveLength(3);
+    expect(docs.attributes('title')).toBe('Documentos: 2 de 5 recebidos');
+    expect(docs.attributes('aria-label')).toBe(docs.attributes('title'));
+    expect(byId(mountCard(), 'docs-barra').exists()).toBe(false);
   });
 
   it('Closer atribuído mostra user-round-check com o nome no title', () => {
@@ -249,7 +250,7 @@ describe('LeadCard.vue', () => {
       lead: {
         ...lead,
         name: 'Antônio Carlos Bez de Oliveira Júnior',
-        sla: { due_at: new Date(Date.now() - 2 * HORA).toISOString() },
+        sla: { due_at: new Date(Date.now() + 2 * HORA).toISOString() },
       },
     });
     expect(byId(w, 'lead-card-body').find('p').classes()).toContain('truncate');
@@ -257,7 +258,7 @@ describe('LeadCard.vue', () => {
     expect(byId(w, 'open-conversation').classes()).toContain('shrink-0');
   });
 
-  it('pílula de SLA: "12 min" restando e "há 2h" estourado; respondido não mostra pílula', () => {
+  it('SLA: "12 min" restando ao lado do nome; estourado vai para o pé; respondido some', () => {
     const restam = mountCard({
       lead: {
         ...lead,
@@ -275,9 +276,9 @@ describe('LeadCard.vue', () => {
         sla: { due_at: new Date(Date.now() - 125 * MIN).toISOString() },
       },
     });
-    const vencida = byId(estourado, 'sla-pill');
-    expect(vencida.text()).toBe('há 2h');
-    expect(vencida.attributes('title')).toBe('SLA estourado há 2h');
+    expect(byId(estourado, 'sla-pill').exists()).toBe(false);
+    const vencida = byId(estourado, 'pilula');
+    expect(vencida.text()).toBe('Espera há 2h');
     expect(vencida.classes()).toContain('bg-n-ruby-9/10');
 
     const respondido = mountCard({
@@ -298,12 +299,12 @@ describe('LeadCard.vue', () => {
       { lead: { ...lead, sla, lead_stage_id: 1 } },
       { stages: STAGES }
     );
-    expect(byId(entrada, 'sla-pill').exists()).toBe(true);
+    expect(byId(entrada, 'pilula').text()).toBe('Espera há 2h');
     const depois = mountCard(
       { lead: { ...lead, sla, lead_stage_id: 2 } },
       { stages: STAGES }
     );
-    expect(byId(depois, 'sla-pill').exists()).toBe(false);
+    expect(byId(depois, 'pilula').exists()).toBe(false);
     expect(depois.classes().join(' ')).not.toContain('inset_3px');
   });
 
@@ -382,13 +383,6 @@ describe('LeadCard.vue', () => {
     expect(w.emitted('openLead')[0][0]).toEqual(lead);
   });
 
-  it('a linha 4 é a mini esteira do lead', () => {
-    const w = mountCard({}, { stages: STAGES });
-    const esteira = w.findComponent(MiniEsteira);
-    expect(esteira.props('currentId')).toBe(1);
-    expect(esteira.props('stages')).toEqual(STAGES);
-  });
-
   it('sem ações no rosto: nada de "responder agora", sino nem dossiê', () => {
     const w = mountCard({
       lead: {
@@ -440,8 +434,8 @@ describe('LeadCard.vue', () => {
       );
     });
 
-    it('parado (stalled) = filete de alerta', () => {
-      const w = mountCard({ lead: { ...lead, stalled: true } });
+    it('próximo passo vencido = filete de alerta', () => {
+      const w = mountCard({ lead: comTarefaVencida });
       expect(w.classes()).toEqual(
         expect.arrayContaining(FILETE_RISCO.alerta.split(' '))
       );
@@ -454,7 +448,7 @@ describe('LeadCard.vue', () => {
     });
 
     it('focado no j/k: ANEL no lugar da sombra e do filete, nunca os dois', () => {
-      const w = mountCard({ lead: { ...lead, stalled: true }, focused: true });
+      const w = mountCard({ lead: comTarefaVencida, focused: true });
       expect(w.classes()).toEqual(expect.arrayContaining(ANEL.split(' ')));
       expect(w.classes().join(' ')).not.toContain('inset_3px');
       expect(w.classes()).not.toContain(SOMBRA_XS.split(' ')[0]);
@@ -462,7 +456,7 @@ describe('LeadCard.vue', () => {
 
     it('FU-13: no lote, o cartão marcado muda de cara (fundo + anel), sem perder o filete de risco', () => {
       const marcado = mountCard({
-        lead: { ...lead, stalled: true },
+        lead: comTarefaVencida,
         selectable: true,
         selected: true,
       });
@@ -544,6 +538,17 @@ describe('LeadCard.vue', () => {
     });
 
     beforeEach(() => vi.clearAllMocks());
+
+    it('"Marcar próximo passo" abre o agendamento da barra, sem abrir o lead', async () => {
+      const agendarEm = vi.fn();
+      const w = mountCard(
+        {},
+        { barra: { template: '<i />', methods: { agendarEm } } }
+      );
+      await byId(w, 'marcar-passo').trigger('click');
+      expect(agendarEm).toHaveBeenCalledOnce();
+      expect(w.emitted('openLead')).toBeUndefined();
+    });
 
     it('renderiza a barra e repassa move { id, leadStageId, lead }', () => {
       const w = mountCard();

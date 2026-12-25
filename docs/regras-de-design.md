@@ -78,7 +78,7 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 - [ ] Estado vazio: ícone num círculo de 40 + título 14/600 + uma frase 12–13.
 
 ## Avatar
-- [ ] Pessoa = círculo; IA e integração = quadrado 25%. Iniciais pastel por nome: `AvatarIniciais` (nunca os pares fixos do `Avatar.vue`). Ícones Lucide com traço 1,75.
+- [ ] Pessoa = círculo; IA e integração = quadrado 25%. Iniciais pastel por nome: `AvatarIniciais` (nunca os pares fixos do `Avatar.vue`). Exceção aprovada em 25/12/2026: no cartão do Funil o avatar tem a cor cheia (`forte`). Ícones Lucide com traço 1,75.
 
 ## Celular
 **Hub:** a equipe usa o hub no PC. No celular só entram as telas escolhidas
@@ -180,8 +180,8 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 | D17 | "Quem atende" | **linha** Atendente em ATENDIMENTO (sai a faixa) | ★ mockup |
 | D18 | Etapa no cabeçalho | **com** seletor "Etapa ⌄" + "›" que respeita os gates | ★ mockup |
 | D19 | Arrastar no funil | **levantar** (2° + `--rh-shadow-drag`, vaga de origem aberta) | ★ mockup |
-| D20 | % da coluna | **conversão** da etapa; ponderado vai para o rodapé | ★ mockup |
-| D21 | Avatar de iniciais | **pastel** por hash do nome (12 matizes, translúcido) | ★ mockup |
+| D20 | Topo da coluna | cor da etapa; quantidade, total em reais (Soma ou Ponderado) e **conversão** ("% avançam"); sem rodapé | Eduardo, 25/12 |
+| D21 | Avatar de iniciais | **pastel** por hash do nome (12 matizes, translúcido); **cor cheia** no cartão do Funil | ★ mockup · Eduardo, 25/12 |
 | D22 | Identidade do painel | **compacta**: avatar 40 à esquerda, nome 14/600 | Eduardo, 06/12 |
 | D23 | Abas fora da fase | **desabilitadas** no lugar (opacidade .4, `aria-disabled`, tooltip) | Eduardo, 06/12 |
 | D24 | Menu de Conversas com o painel aberto | **botão** ghost 28 `panel-left` que recolhe e reabre (lembrado por usuário) | Eduardo, 06/12 |

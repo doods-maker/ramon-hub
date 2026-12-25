@@ -307,6 +307,29 @@ summary:focus-visible {
   color: color-mix(in srgb, var(--c, #737373) 55%, white);
 }
 
+// Avatar de cor cheia (cartão do Funil): letra branca com 4,5:1 nos 12 matizes de corDoNome.
+.ramon-avatar-forte {
+  background-color: color-mix(in srgb, var(--c, #737373) 65%, black);
+  color: white;
+}
+
+// Topo da coluna do Funil com a cor da etapa (--stage); .ramon-stage-texto = o número na mesma cor.
+.ramon-column-topo {
+  background-color: color-mix(
+    in srgb,
+    var(--stage) 30%,
+    rgb(var(--ramon-column))
+  );
+}
+
+.ramon-stage-texto {
+  color: color-mix(in srgb, var(--stage) 50%, black);
+}
+
+.dark .ramon-stage-texto {
+  color: color-mix(in srgb, var(--stage) 55%, white);
+}
+
 // Cartão arrastado (D19), ligado no vuedraggable por opcoesDeArrasto (helpers/ui.js).
 .ramon-drag-lift {
   transform: rotate(2deg);

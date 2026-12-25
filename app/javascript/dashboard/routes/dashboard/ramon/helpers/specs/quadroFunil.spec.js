@@ -1,6 +1,5 @@
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import {
-  rotuloContagem,
   alertasDaColuna,
   resumoDoQuadro,
   somaDosValores,
@@ -16,14 +15,6 @@ const agora = new Date(2026, 11, 6, 10, 0).getTime();
 const foraDoSla = { sla: { due_at: new Date(agora - 60000).toISOString() } };
 const prescrevendo = { dcb_em: '2020-01-15' };
 const parado = { stalled: true };
-
-describe('rotuloContagem', () => {
-  it('contagem · conversão: "4 · 62%"; 0 leads e etapa sem taxa = só a contagem', () => {
-    expect(rotuloContagem(4, 62)).toEqual({ texto: '4 · 62%', comTaxa: true });
-    expect(rotuloContagem(0, 72)).toEqual({ texto: '0', comTaxa: false });
-    expect(rotuloContagem(1, null)).toEqual({ texto: '1', comTaxa: false });
-  });
-});
 
 describe('alertasDaColuna', () => {
   const leads = [prescrevendo, foraDoSla, foraDoSla, parado];

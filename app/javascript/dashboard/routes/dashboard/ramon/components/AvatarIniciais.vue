@@ -11,6 +11,8 @@ const props = defineProps({
     default: 40,
     validator: v => [16, 20, 24, 28, 32, 36, 40, 56].includes(v),
   },
+  // cor cheia com letra branca (cartão do Funil); o padrão é o pastel
+  forte: { type: Boolean, default: false },
   tipo: {
     type: String,
     default: 'pessoa',
@@ -50,7 +52,7 @@ const LETRA_INTEGRACAO = {
   56: 'text-[23.5px]',
 };
 const TIPO = {
-  pessoa: 'ramon-avatar-iniciais rounded-full',
+  pessoa: 'rounded-full',
   ia: AVATAR_IA,
   integracao: 'rounded-[25%] bg-n-sunken text-n-slate-12',
   // Ícone da integração na linha de evento do fio: cartão com contorno (ia.html:41).
@@ -94,6 +96,8 @@ const classes = computed(() => [
   CAIXA[props.tamanho],
   (LETRA[props.tipo] || LETRA_PESSOA)[props.tamanho],
   TIPO[props.tipo],
+  props.tipo === 'pessoa' &&
+    (props.forte ? 'ramon-avatar-forte' : 'ramon-avatar-iniciais'),
 ]);
 </script>
 

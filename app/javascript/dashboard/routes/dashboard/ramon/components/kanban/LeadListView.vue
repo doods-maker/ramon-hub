@@ -20,6 +20,7 @@ import {
   SELECIONADO_LINHA,
   TEXTO_META,
   TEXTO_UI,
+  TEXTO_TOM,
   TOM,
 } from '../../helpers/ui';
 import { useRelogio } from '../../composables/useRelogio';
@@ -434,9 +435,7 @@ const FOCO_LINHA =
               class="inline-flex items-center gap-1.5 max-w-full"
               :class="[
                 TEXTO_META,
-                passo.atrasado
-                  ? 'text-[rgb(var(--ramon-perigo-texto))]'
-                  : 'text-n-slate-10',
+                passo.atrasado ? TEXTO_TOM.amber : 'text-n-slate-10',
               ]"
             >
               <span class="i-lucide-calendar size-3 shrink-0" />

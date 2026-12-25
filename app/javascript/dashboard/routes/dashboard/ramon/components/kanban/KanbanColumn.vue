@@ -9,9 +9,8 @@ import {
   entrarNaColuna,
   slaApplies,
 } from '../../helpers/stage';
-import { formatBrl } from '../../helpers/currency';
+import { brlInteiro } from '../../helpers/currency';
 import {
-  rotuloContagem,
   alertasDaColuna,
   somaDosValores,
   ESQUELETOS_POR_COLUNA,
@@ -103,8 +102,9 @@ const { t } = useI18n();
 const store = useStore();
 
 const corEtapa = computed(() => props.stage.color || DEFAULT_STAGE_COLOR);
-const contagem = computed(() =>
-  rotuloContagem(localLeads.value.length, props.conversionRate)
+// Sem leads ou sem taxa (ganho e perda), o "% avançam" some.
+const taxa = computed(() =>
+  localLeads.value.length ? props.conversionRate : null
 );
 
 // Relógio do quadro: o "fora do SLA" atravessa o due_at sem re-fetch.
@@ -135,9 +135,9 @@ const podeCriar = computed(() => !props.stage.is_won && !props.stage.is_lost);
 // Coluna-esqueleto (as etapas ainda não vieram): nome em esqueleto, sem botões.
 const semEtapa = computed(() => props.carregando && !props.stage.name);
 
-// Rodapé: Soma (todos os cartões) ou Ponderado (soma × probabilidade).
+// Total do topo: Soma (todos os cartões) ou Ponderado (soma × probabilidade).
 const soma = computed(() => somaDosValores(props.leads));
-const totalRodape = computed(() =>
+const total = computed(() =>
   props.modoSoma === 'ponderado'
     ? soma.value * ((Number(props.stage.probability) || 0) / 100)
     : soma.value
@@ -146,6 +146,12 @@ const rotuloModo = computed(() => ({
   soma: t('RAMON.KANBAN.COLUMN.SOMA'),
   ponderado: t('RAMON.KANBAN.COLUMN.PONDERADO'),
 }));
+const textoTotal = computed(() => {
+  const valor = brlInteiro(total.value);
+  return props.modoSoma === 'ponderado'
+    ? t('RAMON.KANBAN.COLUMN.TOTAL_PONDERADO', { valor })
+    : valor;
+});
 const somaMenuAberto = ref(false);
 const trocarSoma = modo => {
   somaMenuAberto.value = false;
@@ -251,89 +257,142 @@ const toggleCollapsed = () => {
   </button>
   <div
     v-else
-    class="flex flex-col w-[280px] max-h-full shrink-0 rounded-xl ramon-column border border-n-weak px-2 overflow-hidden"
+    class="flex flex-col w-[280px] max-h-full shrink-0 rounded-xl ramon-column px-2 pb-2 overflow-hidden"
   >
-    <div class="flex items-center gap-2 h-11 px-1 shrink-0">
-      <span
-        class="size-2 rounded-full shrink-0"
-        :style="{ backgroundColor: corEtapa }"
-      />
-      <span
-        v-if="semEtapa"
-        data-testid="stage-name-skeleton"
-        class="h-2.5 w-20"
-        :class="ESQUELETO"
-      />
-      <span
-        v-else
-        class="font-semibold text-n-slate-12 truncate min-w-0 stage-drag-handle"
-        :class="[TEXTO_UI, { 'cursor-grab': editable }]"
-      >
-        {{ stage.name }}
-      </span>
-      <span
-        v-if="carregando"
-        data-testid="stage-count-skeleton"
-        class="h-2.5 w-10"
-        :class="ESQUELETO"
-      />
-      <span
-        v-else
-        data-testid="stage-count"
-        class="font-mono tabular-nums text-n-slate-11 whitespace-nowrap"
-        :class="TEXTO_UI"
-        :title="
-          contagem.comTaxa ? $t('RAMON.KANBAN.COLUMN.CONVERSION_TIP') : null
-        "
-      >
-        {{ contagem.texto }}
-      </span>
-      <span class="flex-1 -ms-2" />
-      <span
-        v-for="alerta in carregando ? [] : alertas"
-        :key="alerta.chave"
-        :data-testid="`column-alert-${alerta.chave}`"
-        class="inline-flex items-center gap-[3px] text-xs font-medium font-mono tabular-nums whitespace-nowrap"
-        :class="
-          alerta.perigo
-            ? 'text-[rgb(var(--ramon-perigo-texto))]'
-            : 'text-[rgb(var(--ramon-atencao-texto))]'
-        "
-        role="img"
-        :title="alerta.texto"
-        :aria-label="alerta.texto"
-      >
-        <span :class="alerta.icone" class="size-3.5" />
-        {{ alerta.n }}
-      </span>
-      <span v-if="!semEtapa" class="flex -me-1">
-        <Button
-          v-if="podeCriar"
-          data-testid="stage-new-lead"
-          xs
-          ghost
-          slate
-          icon="i-lucide-plus"
-          :title="$t('RAMON.KANBAN.COLUMN.NOVO_LEAD', { etapa: stage.name })"
-          :aria-label="
-            $t('RAMON.KANBAN.COLUMN.NOVO_LEAD', { etapa: stage.name })
-          "
-          @click="emit('novoLead', stage.id)"
+    <!-- Topo com a cor da etapa. Esc fecha o menu Soma com o foco no botão ou num item. -->
+    <div
+      class="ramon-column-topo relative -mx-2 mb-2 px-3 py-2 shrink-0"
+      :style="{ '--stage': corEtapa }"
+      @keydown.esc="somaMenuAberto = false"
+    >
+      <div class="flex items-center gap-2 h-6">
+        <span
+          v-if="semEtapa"
+          data-testid="stage-name-skeleton"
+          class="h-2.5 w-20"
+          :class="ESQUELETO"
         />
-        <StageHeaderMenu
-          :stage="stage"
-          :editable="editable"
-          @collapse="toggleCollapsed"
-          @rename="name => emit('renameStage', { id: stage.id, name })"
-          @recolor="color => emit('recolorStage', { id: stage.id, color })"
-          @set-type="type => emit('setStageType', { id: stage.id, type })"
-          @set-client-name="
-            nomeCliente =>
-              emit('setStageClientName', { id: stage.id, nomeCliente })
-          "
-          @remove="s => emit('removeStage', s)"
+        <span
+          v-else
+          class="font-semibold text-n-slate-12 truncate min-w-0 stage-drag-handle"
+          :class="[TEXTO_UI, { 'cursor-grab': editable }]"
+        >
+          {{ stage.name }}
+        </span>
+        <span
+          v-if="carregando"
+          data-testid="stage-count-skeleton"
+          class="h-2.5 w-10"
+          :class="ESQUELETO"
         />
-      </span>
+        <span
+          v-else
+          data-testid="stage-count"
+          class="ramon-stage-texto tabular-nums font-semibold"
+          :class="TEXTO_UI"
+        >
+          {{ localLeads.length }}
+        </span>
+        <span class="flex-1 -ms-2" />
+        <span v-if="!semEtapa" class="flex -me-1">
+          <Button
+            v-if="podeCriar"
+            data-testid="stage-new-lead"
+            xs
+            ghost
+            slate
+            icon="i-lucide-plus"
+            :title="$t('RAMON.KANBAN.COLUMN.NOVO_LEAD', { etapa: stage.name })"
+            :aria-label="
+              $t('RAMON.KANBAN.COLUMN.NOVO_LEAD', { etapa: stage.name })
+            "
+            @click="emit('novoLead', stage.id)"
+          />
+          <StageHeaderMenu
+            :stage="stage"
+            :editable="editable"
+            @collapse="toggleCollapsed"
+            @rename="name => emit('renameStage', { id: stage.id, name })"
+            @recolor="color => emit('recolorStage', { id: stage.id, color })"
+            @set-type="type => emit('setStageType', { id: stage.id, type })"
+            @set-client-name="
+              nomeCliente =>
+                emit('setStageClientName', { id: stage.id, nomeCliente })
+            "
+            @remove="s => emit('removeStage', s)"
+          />
+        </span>
+      </div>
+      <div class="flex items-center gap-2 h-5 text-xs text-n-slate-12">
+        <span v-if="carregando" class="h-2.5 w-[84px]" :class="ESQUELETO" />
+        <button
+          v-else-if="total"
+          type="button"
+          data-testid="stage-soma-toggle"
+          class="inline-flex items-center gap-0.5 h-5 px-1 -ms-1 rounded-md tabular-nums whitespace-nowrap hover:bg-n-hover"
+          :class="FOCO_ANEL"
+          :title="$t('RAMON.KANBAN.COLUMN.SOMA_TROCAR')"
+          aria-haspopup="menu"
+          :aria-expanded="somaMenuAberto"
+          @click="somaMenuAberto = !somaMenuAberto"
+        >
+          {{ textoTotal }}
+          <span class="i-lucide-chevron-down size-3" />
+        </button>
+        <span class="flex-1" />
+        <span
+          v-for="alerta in carregando ? [] : alertas"
+          :key="alerta.chave"
+          :data-testid="`column-alert-${alerta.chave}`"
+          class="inline-flex items-center gap-[3px] text-xs font-medium font-mono tabular-nums whitespace-nowrap"
+          :class="
+            alerta.perigo
+              ? 'text-[rgb(var(--ramon-perigo-texto))]'
+              : 'text-[rgb(var(--ramon-atencao-texto))]'
+          "
+          role="img"
+          :title="alerta.texto"
+          :aria-label="alerta.texto"
+        >
+          <span :class="alerta.icone" class="size-3.5" />
+          {{ alerta.n }}
+        </span>
+        <span
+          v-if="!carregando && taxa !== null"
+          data-testid="stage-avancam"
+          class="tabular-nums whitespace-nowrap"
+          :title="$t('RAMON.KANBAN.COLUMN.CONVERSION_TIP')"
+        >
+          {{ $t('RAMON.KANBAN.COLUMN.AVANCAM', { taxa }) }}
+        </span>
+      </div>
+      <div
+        v-if="somaMenuAberto"
+        v-on-click-outside="[
+          () => (somaMenuAberto = false),
+          { ignore: ['[data-testid=stage-soma-toggle]'] },
+        ]"
+        role="menu"
+        data-testid="stage-soma-menu"
+        class="absolute top-full mt-1 start-2 z-10 w-40"
+        :class="MENU"
+      >
+        <button
+          v-for="modo in ['soma', 'ponderado']"
+          :key="modo"
+          role="menuitem"
+          :data-testid="`stage-soma-${modo}`"
+          class="justify-between"
+          :class="ITEM_MENU"
+          @click="trocarSoma(modo)"
+        >
+          {{ rotuloModo[modo] }}
+          <span
+            v-if="modoSoma === modo"
+            class="i-lucide-check size-3.5 text-n-slate-12"
+          />
+        </button>
+      </div>
     </div>
     <div
       v-if="carregando"
@@ -417,67 +476,5 @@ const toggleCollapsed = () => {
         </div>
       </template>
     </Draggable>
-    <!-- Esc no rodapé: fecha o menu Soma com o foco no botão ou num item -->
-    <div
-      class="relative flex items-center justify-between h-9 mt-2 px-1 border-t border-n-weak shrink-0"
-      @keydown.esc="somaMenuAberto = false"
-    >
-      <span
-        v-if="carregando"
-        class="inline-flex items-center gap-0.5 h-6 text-xs text-n-slate-11"
-      >
-        {{ $t('RAMON.KANBAN.COLUMN.SOMA') }}
-        <span class="i-lucide-chevron-down size-3" />
-      </span>
-      <button
-        v-else
-        data-testid="stage-soma-toggle"
-        class="inline-flex items-center gap-0.5 h-6 px-1 -ms-1 rounded-md text-xs text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12"
-        :class="FOCO_ANEL"
-        :aria-label="$t('RAMON.KANBAN.COLUMN.SOMA_TROCAR')"
-        aria-haspopup="menu"
-        :aria-expanded="somaMenuAberto"
-        @click="somaMenuAberto = !somaMenuAberto"
-      >
-        {{ rotuloModo[modoSoma] }}
-        <span class="i-lucide-chevron-down size-3" />
-      </button>
-      <div
-        v-if="somaMenuAberto"
-        v-on-click-outside="[
-          () => (somaMenuAberto = false),
-          { ignore: ['[data-testid=stage-soma-toggle]'] },
-        ]"
-        role="menu"
-        data-testid="stage-soma-menu"
-        class="absolute bottom-full mb-1 start-0 w-40"
-        :class="MENU"
-      >
-        <button
-          v-for="modo in ['soma', 'ponderado']"
-          :key="modo"
-          role="menuitem"
-          :data-testid="`stage-soma-${modo}`"
-          class="justify-between"
-          :class="ITEM_MENU"
-          @click="trocarSoma(modo)"
-        >
-          {{ rotuloModo[modo] }}
-          <span
-            v-if="modoSoma === modo"
-            class="i-lucide-check size-3.5 text-n-slate-12"
-          />
-        </button>
-      </div>
-      <span v-if="carregando" class="h-2.5 w-[84px]" :class="ESQUELETO" />
-      <span
-        v-else
-        data-testid="stage-total"
-        class="font-mono tabular-nums font-semibold text-n-slate-12"
-        :class="TEXTO_UI"
-      >
-        {{ formatBrl(totalRodape) }}
-      </span>
-    </div>
   </div>
 </template>

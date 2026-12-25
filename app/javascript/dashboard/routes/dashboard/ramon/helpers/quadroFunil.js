@@ -4,9 +4,9 @@ import { FOCO_ANEL } from './ui';
 
 // Filas do Funil, na ordem dos botões (= Ramon::FilasDoFunil no servidor).
 export const FILAS_DO_FUNIL = [
-  'prescrevendo',
-  'falta_documento',
-  'para_validar',
+  { nome: 'prescrevendo', icone: 'i-lucide-hourglass', tom: 'ruby' },
+  { nome: 'falta_documento', icone: 'i-lucide-file-text', tom: 'amber' },
+  { nome: 'para_validar', icone: 'i-lucide-shield-check', tom: 'violeta' },
 ];
 
 // Esqueletos por coluna enquanto o quadro carrega (índice da coluna; fora = 1).
@@ -18,12 +18,6 @@ export const colunasDoCarregando = etapas =>
   etapas.length
     ? etapas
     : ESQUELETOS_POR_COLUNA.map((_, i) => ({ id: `esqueleto-${i}` }));
-
-// "4 · 62%": contagem + conversão da etapa. Sem leads ou sem taxa, só a contagem.
-export const rotuloContagem = (n, taxa) => {
-  const comTaxa = n > 0 && taxa != null;
-  return { texto: comTaxa ? `${n} · ${taxa}%` : String(n), comTaxa };
-};
 
 // Alertas do cabeçalho da coluna: prescrevendo > SLA > parado, até 2.
 export const alertasDaColuna = (leads, { aplicaSla, agora }) => {

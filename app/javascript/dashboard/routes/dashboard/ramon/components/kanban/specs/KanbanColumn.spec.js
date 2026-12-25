@@ -117,46 +117,45 @@ describe('KanbanColumn.vue', () => {
     expect(wrapper.emitted('openLead')[0][0]).toEqual({ id: 10 });
   });
 
-  describe('cabeçalho e rodapé', () => {
-    it('cabeçalho "4 · 62%" em text-2 com o tooltip da conversão', () => {
-      const w = mountFull({ leads: quatro, conversionRate: 62 });
-      const c = find(w, 'stage-count');
-      expect(c.text()).toBe('4 · 62%');
-      expect(c.classes()).toContain('text-n-slate-11');
-      expect(c.attributes('title')).toBe(
+  describe('topo com a cor da etapa', () => {
+    const valor = (id, value) => ({ id, lead_stage_id: 5, value });
+    it('quantidade, "62% avançam" com a dica e a cor da etapa', () => {
+      const w = mountFull({
+        stage: { ...stage, color: '#0ea5e9' },
+        leads: quatro,
+        conversionRate: 62,
+      });
+      expect(find(w, 'stage-count').text()).toBe('4');
+      expect(find(w, 'stage-avancam').text()).toBe('62% avançam');
+      expect(find(w, 'stage-avancam').attributes('title')).toBe(
         'Conversão da etapa nos últimos 90 dias'
+      );
+      expect(w.find('.ramon-column-topo').attributes('style')).toContain(
+        '--stage: #0ea5e9'
       );
     });
 
-    it('coluna com 0 leads mostra só "0", mesmo com taxa', () => {
-      const w = mountFull({ leads: [], conversionRate: 62 });
-      expect(find(w, 'stage-count').text()).toBe('0');
-      expect(find(w, 'stage-count').attributes('title')).toBeUndefined();
+    it('coluna vazia ou etapa sem conversão: sem "% avançam"', () => {
+      const vazia = mountFull({ leads: [], conversionRate: 62 });
+      expect(find(vazia, 'stage-count').text()).toBe('0');
+      expect(find(vazia, 'stage-avancam').exists()).toBe(false);
+      const ganho = mountFull({ leads: quatro, conversionRate: null });
+      expect(find(ganho, 'stage-avancam').exists()).toBe(false);
     });
 
-    it('etapa sem conversão (Jurídico/Perdido/ganho) mostra só a contagem, sem "—"', () => {
-      const w = mountFull({ leads: quatro, conversionRate: null });
-      expect(find(w, 'stage-count').text()).toBe('4');
-      expect(w.text()).not.toContain('—');
-    });
-
-    it('rodapé "Soma" com centavos: R$ 43.200,00', () => {
+    it('total em reais sem centavos; total zero não aparece', () => {
       const w = mountFull({
-        leads: [
-          { id: 1, lead_stage_id: 5, value: 40000 },
-          { id: 2, lead_stage_id: 5, value: null },
-          { id: 3, lead_stage_id: 5, value: 3200 },
-        ],
+        leads: [valor(1, 40000), valor(2, null), valor(3, 3200)],
       });
-      expect(find(w, 'stage-total').text()).toBe('R$\u00a043.200,00');
-      expect(find(w, 'stage-soma-toggle').text()).toBe('Soma');
+      expect(find(w, 'stage-soma-toggle').text()).toBe('R$\u00a043.200');
+      expect(
+        find(mountFull({ leads: quatro }), 'stage-soma-toggle').exists()
+      ).toBe(false);
     });
 
-    it('modo ponderado mostra soma × probabilidade e o menu emite trocarSoma', async () => {
-      const unico = [{ id: 1, lead_stage_id: 5, value: 1000 }];
-      const w = mountFull({ leads: unico, modoSoma: 'ponderado' });
-      expect(find(w, 'stage-total').text()).toBe('R$\u00a0400,00');
-      expect(find(w, 'stage-soma-toggle').text()).toBe('Ponderado');
+    it('ponderado mostra soma × probabilidade e o menu emite trocarSoma', async () => {
+      const w = mountFull({ leads: [valor(1, 1000)], modoSoma: 'ponderado' });
+      expect(find(w, 'stage-soma-toggle').text()).toBe('R$\u00a0400 ponderado');
       await find(w, 'stage-soma-toggle').trigger('click');
       await find(w, 'stage-soma-soma').trigger('click');
       expect(w.emitted('trocarSoma')[0]).toEqual(['soma']);
@@ -164,18 +163,12 @@ describe('KanbanColumn.vue', () => {
     });
 
     it('Esc com o foco num item do menu Soma fecha o menu', async () => {
-      const w = mountFull();
+      const w = mountFull({ leads: [valor(1, 1000)] });
       await find(w, 'stage-soma-toggle').trigger('click');
       await find(w, 'stage-soma-ponderado').trigger('keydown', {
         key: 'Escape',
       });
       expect(find(w, 'stage-soma-menu').exists()).toBe(false);
-    });
-
-    it('sem filete no topo e sem pílula tingida no nome', () => {
-      const w = mountFull();
-      expect(w.find('.h-0\\.5').exists()).toBe(false);
-      expect(w.find('.ramon-stage-pill').exists()).toBe(false);
     });
   });
 
@@ -206,13 +199,12 @@ describe('KanbanColumn.vue', () => {
   });
 
   describe('coluna vazia', () => {
-    it('com leads em outras colunas: tracejado "Arraste um lead para cá" em text-2 e R$ 0,00', () => {
+    it('com leads em outras colunas: tracejado "Arraste um lead para cá" em text-2', () => {
       const w = mountFull({ leads: [], quadroTemLeads: true });
       const vazio = find(w, 'column-empty');
       expect(vazio.text()).toBe('Arraste um lead para cá');
       expect(vazio.classes()).toContain('border-dashed');
       expect(vazio.classes()).toContain('text-n-slate-11');
-      expect(find(w, 'stage-total').text()).toBe('R$\u00a00,00');
     });
 
     it('com filtro ligado: diz que o filtro escondeu os leads e oferece "Limpar filtros" (FU-21)', async () => {
@@ -478,7 +470,7 @@ describe('KanbanColumn.vue', () => {
       expect(fora.findAll('[data-testid="card-skeleton"]')).toHaveLength(1);
     });
 
-    it('mantém o + e o ⋯, sem alertas, e o rodapé vira "Soma" + esqueleto', () => {
+    it('mantém o + e o ⋯, sem alertas nem total', () => {
       const w = mountFull({ carregando: true, indice: 1, leads: [] }, [
         comEtapas([stage]),
       ]);
@@ -486,8 +478,6 @@ describe('KanbanColumn.vue', () => {
       expect(find(w, 'stage-menu-toggle').exists()).toBe(true);
       expect(w.find('[data-testid^="column-alert-"]').exists()).toBe(false);
       expect(find(w, 'stage-soma-toggle').exists()).toBe(false);
-      expect(find(w, 'stage-total').exists()).toBe(false);
-      expect(w.text()).toContain('Soma');
     });
 
     it('cartões-esqueleto são aria-hidden, com a barra do P09 (pulso parado com movimento reduzido)', () => {
