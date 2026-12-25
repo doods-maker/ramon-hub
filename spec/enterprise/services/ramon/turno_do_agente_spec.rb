@@ -89,6 +89,7 @@ RSpec.describe Ramon::TurnoDoAgente do
       scenario.update_columns(tools: ['roteiro_registrar']) # rubocop:disable Rails/SkipsModelValidations
       allow(assistant).to receive(:agent).and_return(principal)
       allow(scenario).to receive(:agent).and_return(triagem)
+      [principal, triagem].each { |falso| allow(falso).to receive(:clone).and_return(falso) } # o Testar copia o agente
     end
 
     it 'a triagem começa o turno, continua a conversa e recebe o passo da vez' do
