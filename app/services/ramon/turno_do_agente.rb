@@ -12,9 +12,37 @@ module Ramon::TurnoDoAgente
     Ramon::LlmUso.registrar_agente(assistant: @assistant, result: @last_run_result, inicio: inicio, source: @source, conversation: @conversation)
   end
 
-  # Gatilhos da Etapa no prompt (Ramon::PerfilIa).
+  # Gatilhos da Etapa (Ramon::PerfilIa) e a situação do roteiro (Ramon::Roteiro::Conducao) no prompt.
   def build_state
-    super.merge(ramon_gatilhos: Ramon::PerfilIa.textos_do_turno(@conversation, @assistant.account))
+    conduzir { |conducao| @situacao = { texto: conducao.situacao, passo: conducao.passo } }
+    super.merge(ramon_gatilhos: gatilhos_do_turno + [@situacao&.dig(:texto)].compact,
+                ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @situacao&.dig(:passo) })
+  end
+
+  def gatilhos_do_turno = Array(Ramon::PerfilIa.textos_do_turno(@conversation, @assistant.account))
+
+  # O sistema escolhe a skill do turno pelo ponto do roteiro: ela vira a primeira da lista (quem começa a conversa) e a
+  # dona da última resposta (quem continua). Sem roteiro, nada muda.
+  def build_context(message_history)
+    super.tap do |contexto|
+      ultima = contexto[:conversation_history].reverse.find { |msg| msg[:role] == :assistant }
+      conduzir { |conducao| @skill_da_vez = conducao.skill(@assistant, ultima&.dig(:agent_name))&.handoff_key }
+      ultima[:agent_name] = @skill_da_vez if ultima && @skill_da_vez
+    end
+  end
+
+  def build_and_wire_agents
+    return super unless @skill_da_vez
+
+    super.partition { |agente| agente.name == @skill_da_vez }.flatten
+  end
+
+  # Só no atendimento ao cliente (e no Testar com roteiro, PlaygroundRunnerService): Copiloto e fluxos não são conduzidos.
+  def conduzir
+    return if @source.present? || @conversation.nil?
+
+    lead = @assistant.account.leads.find_by(conversation_id: @conversation.id)
+    yield Ramon::Roteiro::Conducao.new(lead) if lead
   end
 
   # Permissão "nunca" no Perfil da IA = a Tool nem é oferecida ao modelo.
@@ -30,7 +58,11 @@ module Ramon::TurnoDoAgente
   # passagem concluída pelo sinal, nunca pelo texto da Tool.
   def track_handoff_usage(tool_name, handoff_tool_name, context_wrapper)
     anotar_tool_usada(tool_name, context_wrapper)
-    pelo_roteiro = context_wrapper&.context&.dig(:state, Captain::Tools::RoteiroRegistrarTool::HANDOFF)
+    # a passagem que o roteiro recusou não aconteceu: a conversa segue com a IA
+    state = Hash(context_wrapper&.context)[:state] || {}
+    return if state.delete(Captain::Tools::BasePublicTool::PASSAGEM_RECUSADA)
+
+    pelo_roteiro = state[Captain::Tools::RoteiroRegistrarTool::HANDOFF]
     super(pelo_roteiro ? handoff_tool_name : tool_name, handoff_tool_name, context_wrapper)
     @handoff_tool_completed = true if pelo_roteiro
   end

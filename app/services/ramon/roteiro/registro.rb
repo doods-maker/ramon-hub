@@ -3,8 +3,9 @@
 class Ramon::Roteiro::Registro
   SEGUIR = { 'id' => 'seguir', 'acao' => 'seguir' }.freeze
 
-  def initialize(lead)
+  def initialize(lead, turno: nil)
     @lead = lead
+    @turno = turno
     @passos = Ramon::Roteiro.passos(lead)
     @estado = Ramon::Roteiro.estado(lead)
   end
@@ -45,7 +46,7 @@ class Ramon::Roteiro::Registro
   def recusa_da_saida(saida, saida_id)
     return "A saida #{saida_id} nao existe neste passo." if saida.nil?
 
-    fora_da_vez if pularia_passos?(saida)
+    pularia_passos?(saida) ? fora_da_vez : insistir(saida)
   end
 
   # Uma mensagem do lead responde vários passos (regra 11, 24/12). Resposta adiantada que só segue é gravada, e a que
@@ -56,6 +57,40 @@ class Ramon::Roteiro::Registro
 
     @passos.index(passo_da_vez) < @passos.index(@passo)
   end
+
+  # A IA registrava "não sabe" ou "resposta vaga" sem ter perguntado, e o caso bom ia para a equipe (25/12/2026). Resposta
+  # que passa para a equipe só vale depois de a pessoa ter sido perguntada; em texto livre, depois de uma segunda pergunta.
+  # Conta feita (calculadora) não é opinião da IA: vale na hora.
+  def insistir(saida)
+    return if @turno.nil? || saida['acao'] != 'humano' || sem_pergunta?
+    return ESCOLHA_A_SAIDA + saidas_do_passo if texto? && saida['id'] == Ramon::Roteiro::SEM_SAIDA
+    return adiar("#{@passo.chave}?", PERGUNTE) if @turno['passo'] != @passo.chave
+
+    adiar(@passo.chave, PERGUNTE_DE_NOVO) if texto?
+  end
+
+  def sem_pergunta? = @passo.calculadora.present? || assunto?
+
+  def texto? = @passo.tipo_resposta == 'texto'
+
+  PERGUNTE = 'Nao registrei: a pessoa ainda nao respondeu isso. Nao deduza: faca a pergunta deste passo agora e registre ' \
+             'com a resposta dela.'.freeze
+  PERGUNTE_DE_NOVO = 'Nao registrei: a resposta ainda nao decide o caso. Pergunte mais uma vez, de outro jeito, pedindo um ' \
+                     'exemplo do dia a dia, e registre com a resposta. Nao passe para a equipe ainda.'.freeze
+  ESCOLHA_A_SAIDA = 'Nao registrei: escolha o saida_id que descreve a resposta. Saidas: '.freeze
+  private_constant :PERGUNTE, :PERGUNTE_DE_NOVO, :ESCOLHA_A_SAIDA
+
+  # Recusa no turno em que a marca nasce; no turno seguinte, vale o que a pessoa respondeu.
+  def adiar(marca, recado)
+    marcas = @estado['insistiu'] ||= {}
+    return if marcas[marca] && marcas[marca] != @turno['id']
+
+    marcas[marca] = @turno['id']
+    @lead.update!(custom_attributes: (@lead.custom_attributes || {}).merge('roteiro' => @estado))
+    recado
+  end
+
+  def saidas_do_passo = @passo.saidas.map { |s| "#{s['id']} = #{s['quando']}" }.join('; ')
 
   def passo_da_vez = Ramon::Roteiro.proximo(@passos, @estado)
 
