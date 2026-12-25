@@ -12,37 +12,46 @@ module Ramon::TurnoDoAgente
     Ramon::LlmUso.registrar_agente(assistant: @assistant, result: @last_run_result, inicio: inicio, source: @source, conversation: @conversation)
   end
 
-  # Gatilhos da Etapa (Ramon::PerfilIa) e a situação do roteiro (Ramon::Roteiro::Conducao) no prompt.
+  # Gatilhos da Etapa (Ramon::PerfilIa) e a situação do roteiro no prompt. Sem ramon_turno, nenhuma trava do roteiro vale.
   def build_state
-    conduzir { |conducao| @situacao = { texto: conducao.situacao, passo: conducao.passo } }
-    super.merge(ramon_gatilhos: gatilhos_do_turno + [@situacao&.dig(:texto)].compact,
-                ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @situacao&.dig(:passo) })
+    estado = super.merge(ramon_gatilhos: gatilhos_do_turno)
+    return estado unless @turno
+
+    estado.merge(ramon_situacao: @turno[:situacao],
+                 ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @turno[:passo], 'bloqueadas' => tools_bloqueadas })
   end
 
-  def gatilhos_do_turno = Array(Ramon::PerfilIa.textos_do_turno(@conversation, @assistant.account))
+  def gatilhos_do_turno = Ramon::PerfilIa.textos_do_turno(@conversation, @assistant.account)
 
   # O sistema escolhe a skill do turno pelo ponto do roteiro: ela vira a primeira da lista (quem começa a conversa) e a
-  # dona da última resposta (quem continua). Sem roteiro, nada muda.
+  # dona da última resposta da IA (quem continua). Sem roteiro, nada muda.
   def build_context(message_history)
+    ultimo = message_history.reverse.pluck(:agent_name).find(&:present?)
+    conduzir { |lead| @turno = Ramon::Roteiro::Conducao.new(lead, bloqueadas: tools_bloqueadas).turno(@assistant, ultimo) }
+    @skill_da_vez = @turno&.dig(:skill)&.handoff_key
     super.tap do |contexto|
-      ultima = contexto[:conversation_history].reverse.find { |msg| msg[:role] == :assistant }
-      conduzir { |conducao| @skill_da_vez = conducao.skill(@assistant, ultima&.dig(:agent_name))&.handoff_key }
-      ultima[:agent_name] = @skill_da_vez if ultima && @skill_da_vez
+      resposta = contexto[:conversation_history].reverse.find { |msg| msg[:agent_name].present? }
+      resposta[:agent_name] = @skill_da_vez if resposta && @skill_da_vez
     end
   end
 
   def build_and_wire_agents
-    return super unless @skill_da_vez
+    agentes = super
+    @principal = agentes.first
+    return agentes unless @skill_da_vez
 
-    super.partition { |agente| agente.name == @skill_da_vez }.flatten
+    agentes.partition { |agente| agente.name == @skill_da_vez }.flatten
   end
+
+  # A trava contra vaivém do Chatwoot olha quem sai do assistente principal, que com a skill na frente não é o primeiro.
+  def configure_runner_handoffs(runner, _primeiro) = super(runner, @principal)
 
   # Só no atendimento ao cliente (e no Testar com roteiro, PlaygroundRunnerService): Copiloto e fluxos não são conduzidos.
   def conduzir
     return if @source.present? || @conversation.nil?
 
     lead = @assistant.account.leads.find_by(conversation_id: @conversation.id)
-    yield Ramon::Roteiro::Conducao.new(lead) if lead
+    yield lead if lead
   end
 
   # Permissão "nunca" no Perfil da IA = a Tool nem é oferecida ao modelo.

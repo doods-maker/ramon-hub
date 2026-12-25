@@ -17,10 +17,10 @@ class Captain::Assistant::PlaygroundRunnerService < Captain::Assistant::AgentRun
     super.merge(roteiro_teste: @roteiro_teste)
   end
 
-  def gatilhos_do_turno = Array(@perfil.textos_dos_gatilhos)
+  def gatilhos_do_turno = @perfil.textos_dos_gatilhos
 
-  def conduzir
-    Ramon::Roteiro::Teste.com_lead(@assistant.account, @roteiro_teste) { |lead| yield Ramon::Roteiro::Conducao.new(lead) } if @roteiro_teste
+  def conduzir(&)
+    Ramon::Roteiro::Teste.com_lead(@assistant.account, @roteiro_teste, &) if @roteiro_teste
   end
 
   def tools_bloqueadas = @perfil.tools_bloqueadas

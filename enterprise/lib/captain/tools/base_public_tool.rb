@@ -98,14 +98,19 @@ class Captain::Tools::BasePublicTool < Agents::Tool
   # Reunião, contrato e passagem esperam o roteiro (Ramon::Roteiro::Conducao). A passagem é recusada uma vez por turno: na
   # segunda, vale a decisão da IA.
   def recusa_do_roteiro(tool_context, params)
-    conducao = ::Ramon::Roteiro::Conducao
-    return unless [conducao::AGENDAR, conducao::CONTRATO, conducao::EQUIPE].include?(id_catalogo)
+    turno = tool_context.state&.dig(:ramon_turno)
+    return unless turno && ::Ramon::Roteiro::Conducao::ESPERAM.include?(id_catalogo)
 
-    passagem = id_catalogo == conducao::EQUIPE
-    return if passagem && tool_context.state[:ramon_passagem_avisada]
+    recusa = no_lead_do_turno(tool_context.state) do |lead|
+      ::Ramon::Roteiro::Conducao.new(lead).recusa(id_catalogo, motivo: params[:reason_category])
+    end
+    id_catalogo == ::Ramon::Roteiro::Conducao::EQUIPE ? passagem_recusada(recusa, turno, tool_context.state) : recusa
+  end
 
-    recusa = no_lead_do_turno(tool_context.state) { |lead| conducao.new(lead).recusa(id_catalogo, motivo: params[:reason_category]) }
-    tool_context.state.merge!({ PASSAGEM_RECUSADA => true, :ramon_passagem_avisada => true }) if recusa && passagem
+  def passagem_recusada(recusa, turno, state)
+    return if recusa.nil? || turno['passagem_avisada']
+
+    turno['passagem_avisada'] = state[PASSAGEM_RECUSADA] = true
     recusa
   end
 

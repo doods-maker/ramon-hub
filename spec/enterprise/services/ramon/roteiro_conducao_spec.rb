@@ -9,7 +9,6 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
   let(:thesis) { create(:thesis, account: account) }
   let(:conversation) { create(:conversation, account: account, status: :pending) }
   let(:lead) { create(:lead, account: account, thesis: thesis, conversation: conversation) }
-  let(:conducao) { Ramon::Roteiro::Conducao.new(lead.reload) }
   let(:turno) { { 'id' => 't1', 'passo' => 'historia' } }
 
   def skill(titulo, tools)
@@ -31,18 +30,36 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
                                     { 'id' => 'resto', 'quando' => '*', 'acao' => 'humano', 'motivo' => 'carência' }])
   end
 
-  describe 'a skill do turno' do
+  describe 'o turno' do
     let!(:triagem) { skill('Triagem', %w[roteiro_registrar]) }
     let!(:agendar) { skill('Agendar', %w[agendar_reuniao]) }
     let!(:contrato) { skill('Contrato', %w[preparar_contrato_zapsign]) }
 
-    it 'é a triagem enquanto houver passo, mesmo que outra tenha respondido por último' do
-      expect(conducao.skill(assistant)).to eq(triagem)
-      expect(conducao.skill(assistant, agendar.handoff_key)).to eq(triagem)
+    def da_vez(ultimo = nil, **) = Ramon::Roteiro::Conducao.new(lead.reload, **).turno(assistant, ultimo&.handoff_key)
+
+    it 'é da triagem enquanto houver passo, mesmo que outra tenha respondido por último' do
+      expect(da_vez[:skill]).to eq(triagem)
+      expect(da_vez(agendar)[:skill]).to eq(triagem)
+      expect(da_vez[:situacao]).to include('chave: historia', 'nunca cite para o cliente')
     end
 
-    it 'fica com a de andamento quando a pessoa já é cliente' do
-      expect(conducao.skill(assistant, skill('Andamento', %w[consulta_andamento]).handoff_key)).to be_nil
+    it 'só conta o passo como perguntado depois que a IA já falou' do
+      expect(da_vez[:passo]).to be_nil
+      expect(da_vez(triagem)[:passo]).to eq('historia')
+    end
+
+    it 'não é conduzido quando a pessoa já é cliente e vê o andamento' do
+      expect(da_vez(skill('Andamento', %w[consulta_andamento]))).to be_nil
+    end
+
+    it 'desqualificado fica com a triagem, que explica o motivo' do
+      registrar('historia', valor: 'trabalha normal', saida_id: 'nao_impede')
+      expect(da_vez(agendar)).to include(skill: triagem, situacao: include('não impede'))
+    end
+
+    it 'com a equipe não é conduzido' do
+      registrar('historia', valor: 'dói', saida_id: 'vago')
+      expect(da_vez(triagem)).to be_nil
     end
 
     describe 'com o roteiro qualificado' do
@@ -52,26 +69,26 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       end
 
       it 'passa para a de agendar e, depois da reunião, para a de contrato' do
-        expect(conducao.skill(assistant, triagem.handoff_key)).to eq(agendar)
+        expect(da_vez(triagem)[:skill]).to eq(agendar)
         create(:lead_task, account: account, lead: lead, kind: 'meeting', due_at: 1.hour.ago)
-        expect(Ramon::Roteiro::Conducao.new(lead.reload).skill(assistant, agendar.handoff_key)).to eq(contrato)
+        expect(da_vez(agendar)[:skill]).to eq(contrato)
       end
 
       it 'não tira a conversa da de contrato' do
-        expect(conducao.skill(assistant, contrato.handoff_key)).to eq(contrato)
+        expect(da_vez(contrato)[:skill]).to eq(contrato)
+      end
+
+      it 'com reunião em "nunca", não chama a de agendar nem manda oferecer horário' do
+        turno = da_vez(triagem, bloqueadas: ['agendar_reuniao'])
+        expect(turno[:skill]).to be_nil
+        expect(turno[:situacao]).not_to include('dois horários')
       end
 
       it 'com o contrato gerado, volta a decisão para a IA' do
         lead.update!(custom_attributes: lead.reload.custom_attributes.merge('zapsign' => { 'sign_url' => 'https://exemplo.test/c' }))
-        expect(conducao.skill(assistant)).to be_nil
-        expect(conducao.situacao).to be_nil
+        expect(da_vez(triagem)).to be_nil
       end
     end
-  end
-
-  it 'a situação do turno traz o passo da vez' do
-    expect(conducao.passo).to eq('historia')
-    expect(conducao.situacao).to include('chave: historia', 'nunca cite para o cliente')
   end
 
   describe 'resposta que passa para a equipe' do
@@ -91,13 +108,20 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(registrar('historia', turno: turno, valor: 'dói')[:erro]).to include('escolha o saida_id', 'vago = resposta vaga')
     end
 
+    it 'reaberto pela equipe, volta a perguntar de novo' do
+      registrar('historia', turno: turno, valor: 'dói', saida_id: 'vago')
+      registrar('historia', turno: turno.merge('id' => 't2'), valor: 'dói', saida_id: 'vago')
+      Ramon::Roteiro.reabrir(lead.reload)
+      expect(registrar('historia', turno: turno.merge('id' => 't3'), valor: 'dói', saida_id: 'vago')[:erro]).to include('Pergunte mais uma vez')
+    end
+
     it 'sem turno (equipe registrando pelo painel) vale na hora' do
       expect(registrar('historia', valor: 'dói', saida_id: 'vago')[:estado]['desfecho']).to eq('humano')
     end
   end
 
   describe 'as Tools fora de hora' do
-    let(:state) { { conversation: { id: conversation.id } } }
+    let(:state) { { conversation: { id: conversation.id }, ramon_turno: turno } }
     let(:contexto) { Struct.new(:state).new(state) }
 
     before { lead }
@@ -119,6 +143,16 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(state[Captain::Tools::BasePublicTool::PASSAGEM_RECUSADA]).to be(true)
       expect(conversation.reload).to be_pending
       expect(tool.execute(contexto, reason_category: 'missing_knowledge')).to include('handed off')
+    end
+
+    it 'turno que o sistema não conduz não tem trava' do
+      state.delete(:ramon_turno)
+      expect(Captain::Tools::HandoffTool.new(assistant).execute(contexto, reason_category: 'missing_knowledge')).to include('handed off')
+    end
+
+    it 'registrar atualiza a situação que a próxima skill do turno lê' do
+      Captain::Tools::RoteiroRegistrarTool.new(assistant).execute(contexto, chave: 'historia', valor: 'não fica em pé', saida_id: 'impede')
+      expect(state[:ramon_situacao]).to include('chave: um_ano')
     end
 
     it 'quem pediu uma pessoa passa na hora' do

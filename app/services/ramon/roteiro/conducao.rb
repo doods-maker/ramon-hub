@@ -9,30 +9,32 @@ class Ramon::Roteiro::Conducao
   EQUIPE = 'handoff'.freeze
   ANDAMENTO = 'consulta_andamento'.freeze
   PEDIU_PESSOA = 'customer_request'.freeze
+  # As Tools que esperam o roteiro (Captain::Tools::BasePublicTool#recusa_do_roteiro).
+  ESPERAM = [AGENDAR, CONTRATO, EQUIPE].freeze
+  SO_SE_PEDIU = 'So chame de novo se a pessoa pediu alguem da equipe ou se uma regra mandar passar.'.freeze
 
-  def initialize(lead)
+  # bloqueadas = Tools que o Perfil da IA deixou em "nunca": a skill delas não é chamada nem oferecida.
+  def initialize(lead, bloqueadas: [])
     @lead = lead
+    @bloqueadas = Array(bloqueadas)
     @atual = Ramon::Roteiro.atual(lead)
   end
 
-  # A chave do passo que a pessoa está respondendo neste turno (Registro#insistir).
-  def passo = @atual&.dig(:passo)&.chave
-
-  # A skill que responde o turno; nil = quem a IA escolher, como sempre. ultimo = agent_name da última resposta da IA.
-  def skill(assistant, ultimo = nil)
-    return if @atual.nil? || contrato?
-
+  # O que muda no turno: { skill (nil = quem a IA escolher), situacao, passo que a pessoa está respondendo }. nil = o turno
+  # não é conduzido e nenhuma trava vale: sem roteiro, com a equipe, com contrato gerado ou cliente vendo o andamento.
+  # ultimo = agent_name da última resposta da IA; sem ele a IA ainda não perguntou nada.
+  def turno(assistant, ultimo)
     skills = assistant.scenarios.enabled.to_a
     dona = skills.find { |s| s.id == ultimo.to_s[/\Ascenario_(\d+)_/, 1].to_i }
-    return if usa?(dona, ANDAMENTO) # já é cliente e pergunta do processo
+    return if situacao.nil? || usa?(dona, ANDAMENTO)
 
     tool = etapa(dona)
-    skills.find { |s| usa?(s, tool) }
+    { skill: skills.find { |s| usa?(s, tool) }, situacao: situacao, passo: (@atual[:passo]&.chave if ultimo) }
   end
 
   # O passo da vez e o honorário entram no prompt: a IA não depende de lembrar de chamar a Tool.
   def situacao
-    return if @atual.nil? || contrato?
+    return if @atual.nil? || @lead.contrato_enviado? || desfecho == Ramon::Roteiro::HUMANO
 
     ['SITUAÇÃO DO CASO AGORA (já consultada para esta mensagem; é só para você, nunca cite para o cliente).', honorario,
      Ramon::Roteiro.descrever(@atual[:passo], @atual[:estado]).tr("\n", ' '), proxima_acao].compact.join(' ')
@@ -40,29 +42,33 @@ class Ramon::Roteiro::Conducao
 
   # Por que a Tool ainda não roda (texto para a IA); nil = pode. Quem já tem reunião ou contrato passou do roteiro.
   def recusa(tool, motivo: nil)
-    return if @atual.nil? || contrato? || reuniao
+    return if @atual.nil? || @lead.contrato_enviado? || reuniao
     return recusa_da_passagem(motivo) if tool == EQUIPE
     return passo_aberto if @atual[:passo]
 
-    desqualificado if @atual[:estado]['desfecho'] == Ramon::Roteiro::DESQUALIFICADO
+    desqualificado if desfecho == Ramon::Roteiro::DESQUALIFICADO
   end
-
-  SO_SE_PEDIU = 'So chame de novo se a pessoa pediu alguem da equipe ou se uma regra mandar passar.'.freeze
 
   private
 
+  def desfecho = @atual[:estado]['desfecho']
+
+  # A Tool da skill da vez. Desqualificado fica com a triagem, que explica o motivo.
   def etapa(dona)
-    return TRIAGEM if @atual[:passo]
-    return unless @atual[:estado]['desfecho'] == Ramon::Roteiro::QUALIFICADO
+    return TRIAGEM unless desfecho == Ramon::Roteiro::QUALIFICADO
     return CONTRATO if usa?(dona, CONTRATO)
+
+    depois_do_roteiro unless @bloqueadas.include?(depois_do_roteiro)
+  end
+
+  # Reunião marcada e ainda por vir: ninguém é chamado, a IA escolhe.
+  def depois_do_roteiro
     return AGENDAR if reuniao.nil?
 
     CONTRATO if reuniao.due_at.past?
   end
 
   def usa?(skill, tool) = Array(skill&.tools).include?(tool)
-
-  def contrato? = @lead.custom_attributes&.dig('zapsign', 'sign_url').present?
 
   def reuniao
     return @reuniao if defined?(@reuniao)
