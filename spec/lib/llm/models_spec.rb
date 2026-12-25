@@ -63,11 +63,12 @@ RSpec.describe Llm::Models do
     it 'returns model metadata for a feature' do
       config = described_class.feature_config('editor')
 
-      expect(config[:default]).to eq('gpt-6-luna')
+      # FORK(ramon): botões de IA no Claude
+      expect(config[:default]).to eq('claude-haiku-5-5')
       expect(config[:models].first).to include(
-        id: 'gpt-6-luna',
-        display_name: 'GPT-6 Luna',
-        provider: 'openai',
+        id: 'claude-haiku-5-5',
+        display_name: 'Claude Haiku 5.5',
+        provider: 'anthropic',
         credit_multiplier: 1
       )
     end

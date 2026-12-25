@@ -15,8 +15,8 @@ RSpec.describe Llm::FeatureRouter do
 
       expect(resolved).to eq(
         feature: 'editor',
-        provider: 'openai',
-        model: 'gpt-6-luna',
+        provider: 'anthropic', # FORK(ramon): botões de IA no Claude
+        model: 'claude-haiku-5-5',
         source: :default
       )
     end
@@ -119,7 +119,7 @@ RSpec.describe Llm::FeatureRouter do
       resolved = described_class.resolve(feature: 'editor', account: account)
 
       expect(resolved).to include(
-        model: 'gpt-6-luna',
+        model: 'claude-haiku-5-5', # FORK(ramon)
         source: :default
       )
     end
@@ -130,7 +130,7 @@ RSpec.describe Llm::FeatureRouter do
       resolved = described_class.resolve(feature: 'editor', account: account)
 
       expect(resolved).to include(
-        model: 'gpt-6-luna',
+        model: 'claude-haiku-5-5', # FORK(ramon)
         source: :default
       )
     end

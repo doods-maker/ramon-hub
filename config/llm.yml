@@ -98,16 +98,20 @@ features:
       ]
     default: gpt-6-luna
     internal: true
+  # ramon: os botões de reescrever, resumir e sugerir resposta usam o Claude (não há chave da OpenAI aqui).
   editor:
     models:
       [
+        claude-haiku-5-5,
+        claude-haiku-4-5,
+        claude-sonnet-4-6,
         gpt-6-luna,
         gpt-6.1-terra,
         gpt-6-sol,
         gpt-5.1,
         gpt-5.2,
       ]
-    default: gpt-6-luna
+    default: claude-haiku-5-5
   assistant:
     reasoning_effort: none
     models:

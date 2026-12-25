@@ -710,7 +710,8 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 | `app/models/data_import.rb` | `Ramon::LeadsCsvImport` | `process_data_import` também enfileira `data_type: 'leads'` |
 | `enterprise/app/policies/captain/faq_suggestion_policy.rb`, `FaqSuggestionCard.vue`, `FaqSuggestionReviewDialog.vue` | - | atendente vê a sugestão; editar, aprovar e dispensar só administrador |
 | `db/migrate/20261224231800_liga_contadores_do_menu.rb` | - | liga os contadores do menu |
-| `config/llm.yml` | - | `providers` com Anthropic, DeepSeek e a assinatura |
+| `config/llm.yml` | - | `providers` com Anthropic, DeepSeek e a assinatura; `editor` (botões de reescrever, resumir e sugerir resposta) no Claude Haiku 5.5 |
+| `enterprise/.../captain/assistant_overview_summary_schema.rb` | - | sem os limites que o Claude recusa; o corte em 3 pontos já é do serviço |
 | `spec/rails_helper.rb` | - | limpa o cache de configuração antes de cada teste |
 | `vitest.setup.js` | - | Pinia ativa em todo teste (a Equipe usa store em telas do Chatwoot) |
 

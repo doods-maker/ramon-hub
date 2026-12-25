@@ -102,6 +102,7 @@
       "atendimento": "Customer service",
       "copiloto": "Copilot",
       "copiloto_captain": "Captain copilot",
+      "escrita": "Writing buttons (rewrite, suggest)",
       "copiloto_painel": "Copilot (conversation panel)",
       "documentos": "Documents",
       "faq_conversa": "Conversation FAQ",

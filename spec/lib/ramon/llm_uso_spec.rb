@@ -101,6 +101,14 @@ RSpec.describe Ramon::LlmUso do
     expect(LlmChamada.last).to have_attributes(funcao: 'copiloto_captain', model: 'gpt-4.1-mini', input_tokens: 5)
   end
 
+  it 'os botões de reescrever, sugerir e refinar somam em uma função só' do
+    funcoes = %w[improve fix_spelling_grammar professional reply_suggestion follow_up].map do |evento|
+      described_class.de_instrumentacao(account_id: account.id, feature_name: evento)[:funcao]
+    end
+
+    expect(funcoes.uniq).to eq(['escrita'])
+  end
+
   it '.registrar_agente: o painel do Copiloto tem linha própria (não soma no Atendimento)' do
     assistente = Struct.new(:id, :account_id, :account).new(7, account.id, account)
     resultado = Struct.new(:usage, :error).new(Struct.new(:input_tokens, :output_tokens).new(10, 2), nil)
