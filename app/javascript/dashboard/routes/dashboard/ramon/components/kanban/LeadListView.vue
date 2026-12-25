@@ -346,7 +346,7 @@ const FOCO_LINHA =
             <!-- sob o nome: a coluna da tese é estreita demais para selo -->
             <div class="flex flex-wrap gap-1 pt-1 ps-[34px] empty:hidden">
               <span
-                v-if="etapa?.is_won && !lead.thesis_name"
+                v-if="ordemDoServidor && etapa?.is_won && !lead.thesis_name"
                 data-testid="list-sem-tese"
                 :class="[CHIP, TOM.amber]"
                 :title="t('RAMON.FUNIL.FILAS.SEM_TESE_DICA')"

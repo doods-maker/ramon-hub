@@ -37,9 +37,11 @@ module Ramon::ContratoApto
   # Fila "Para eu validar": o que a pessoa pode validar (o admin vê tudo), do prazo mais curto ao mais longo; devolvidos no fim.
   # ponytail: filtra em Ruby; SQL se a fila passar de algumas dezenas.
   def fila(account, user)
-    account.leads.includes(:thesis, :closer).where(apto_em: nil).where.not(validacao_desde: nil)
-           .where(contrato_limpo_em: VALE_DESDE..).reorder(Arel.sql('devolvido_em IS NOT NULL'), :validacao_desde, :id)
-           .select { |lead| pode_validar?(lead, user) }
+    casos = account.leads.includes(:thesis, :closer).where(apto_em: nil).where.not(validacao_desde: nil)
+                   .where(contrato_limpo_em: VALE_DESDE..).reorder(Lead.arel_table[:devolvido_em].asc.nulls_first, :validacao_desde, :id)
+    return casos.to_a if Ramon::Papeis.gestor_ids(account).include?(user.id)
+
+    casos.select { |lead| validadores(lead).include?(user.id) }
   end
 
   # Valida de uma vez os aguardando que a pessoa pode validar; o resto volta em recusados (sem erro).

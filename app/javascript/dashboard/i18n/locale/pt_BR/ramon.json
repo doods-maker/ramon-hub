@@ -796,6 +796,7 @@
       "LOAD_ERROR": "Não foi possível carregar o funil",
       "CONVERSATION_ERROR": "Não foi possível carregar a conversa",
       "FILAS": {
+        "ERRO": "Não foi possível carregar os números das filas.",
         "ROTULO": "Filas do funil",
         "PRESCREVENDO": "Prescrevendo",
         "FALTA_DOCUMENTO": "Falta documento",
@@ -3783,6 +3784,9 @@
     },
     "VALIDACAO_APTO": {
       "SUBTITLE": "Contratos que esperam a sua validação. Nenhum fica apto sozinho.",
+      "VAZIA_TEXTO": "Quando um contrato limpo chegar ao jurídico, ele aparece aqui.",
+      "CONFIRMA_TITULO": "Validar o contrato marcado? | Validar o contrato marcado? | Validar os {count} contratos marcados?",
+      "CONFIRMA_TEXTO": "A comissão conta a partir de agora, e a validação não volta atrás.",
       "VAZIA": "Nenhum contrato aguardando a sua validação.",
       "VALIDAR_LOTE": "Validar marcado | Validar marcado | Validar {count} marcados",
       "VALIDADOS": "{count} contrato validado | {count} contrato validado | {count} contratos validados",

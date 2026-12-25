@@ -59,9 +59,16 @@ const montar = (role = 'agent') =>
       mocks: { $t: k => k },
       stubs: {
         RouterLink: { template: '<a><slot /></a>' },
+        ConfirmModal: { name: 'ConfirmModal', template: '<div />' },
       },
     },
   });
+
+const janela = wrapper => wrapper.findComponent({ name: 'ConfirmModal' });
+const validarLote = async wrapper => {
+  await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+  janela(wrapper).vm.$emit('confirm');
+};
 
 describe('FilaValidacao.vue', () => {
   beforeEach(() => {
@@ -115,12 +122,25 @@ describe('FilaValidacao.vue', () => {
     await flushPromises();
 
     await wrapper.find('[data-testid="validacao-marcar"]').setValue(true);
-    await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+    await validarLote(wrapper);
     await flushPromises();
 
     expect(aptos.validarLote).toHaveBeenCalledWith([1]);
     expect(aptos.get).toHaveBeenCalledTimes(2);
     expect(wrapper.emitted('mudou')).toHaveLength(1);
+  });
+
+  it('o apto não volta atrás: sem confirmar, nada é validado', async () => {
+    const wrapper = montar();
+    await flushPromises();
+
+    await wrapper.find('[data-testid="validacao-marcar"]').setValue(true);
+    await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+    expect(janela(wrapper).exists()).toBe(true);
+    await janela(wrapper).vm.$emit('cancel');
+
+    expect(janela(wrapper).exists()).toBe(false);
+    expect(aptos.validarLote).not.toHaveBeenCalled();
   });
 
   it('devolve um caso com motivo obrigatório', async () => {
@@ -240,7 +260,7 @@ describe('FilaValidacao.vue', () => {
       expect(
         wrapper.find('[data-testid="validacao-pulados"]').text()
       ).toContain('"count":1');
-      await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+      await validarLote(wrapper);
       await flushPromises();
       expect(aptos.validarLote).toHaveBeenCalledWith([3]);
     });
@@ -253,7 +273,7 @@ describe('FilaValidacao.vue', () => {
       const wrapper = montar();
       await flushPromises();
       await wrapper.find('[data-testid="validacao-marcar"]').setValue(true);
-      await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+      await validarLote(wrapper);
       await flushPromises();
 
       expect(alerta).toHaveBeenCalledWith(

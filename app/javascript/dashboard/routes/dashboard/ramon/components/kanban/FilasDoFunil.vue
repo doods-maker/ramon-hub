@@ -21,20 +21,22 @@ import {
 } from '../../helpers/quadroFunil';
 
 const props = defineProps({
-  // GET ramon_filas
-  resumo: { type: Object, required: true },
+  // GET ramon_filas; vazio enquanto não chega: os botões abrem a fila mesmo sem número
+  resumo: { type: Object, default: () => ({}) },
+  falhou: { type: Boolean, default: false },
   // nome da fila aberta; '' = nenhuma
   ativa: { type: String, default: '' },
 });
-const emit = defineEmits(['escolher', 'resgatado']);
+const emit = defineEmits(['escolher', 'resgatado', 'tentar']);
 
 const { t } = useI18n();
 const router = useRouter();
 const { isAdmin } = useAdmin();
 
+// "Para eu validar" é só de quem valida: espera a resposta (se ela falhou, aparece, e o servidor filtra).
 const filas = computed(() =>
   FILAS_DO_FUNIL.map(nome => ({ nome, ...props.resumo[nome] })).filter(
-    fila => fila.visivel !== false
+    fila => fila.nome !== 'para_validar' || (fila.visivel ?? props.falhou)
   )
 );
 const prescrevendo = computed(() => props.resumo.prescrevendo);
@@ -94,15 +96,28 @@ const resgatar = async () => {
           fila.nome === ativa ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
         ]"
         :aria-pressed="fila.nome === ativa"
-        :disabled="!fila.total && fila.nome !== ativa"
+        :disabled="fila.total === 0 && fila.nome !== ativa"
         @click="emit('escolher', fila.nome === ativa ? '' : fila.nome)"
       >
         {{ t(`RAMON.FUNIL.FILAS.${fila.nome.toUpperCase()}`) }}
-        <span class="font-mono tabular-nums">{{ fila.total }}</span>
+        <span v-if="fila.total !== undefined" class="font-mono tabular-nums">
+          {{ fila.total }}
+        </span>
       </button>
+      <Button
+        v-if="falhou"
+        data-testid="filas-tentar"
+        xs
+        ghost
+        slate
+        icon="i-lucide-refresh-cw"
+        :label="t('RAMON.LISTA.ERRO.TENTAR')"
+        :title="t('RAMON.FUNIL.FILAS.ERRO')"
+        @click="emit('tentar')"
+      />
     </div>
     <div
-      v-if="ativa === 'prescrevendo'"
+      v-if="ativa === 'prescrevendo' && prescrevendo"
       data-testid="fila-valores"
       class="order-last flex basis-full flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-n-slate-11"
       :class="TEXTO_UI"

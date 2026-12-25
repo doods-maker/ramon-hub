@@ -1290,15 +1290,30 @@ describe('KanbanBoard.vue', () => {
       expect(dispatch).toHaveBeenCalledWith('leads/get');
     });
 
-    it('buscar com a fila de validação aberta procura no funil inteiro', async () => {
+    it('buscar com a fila de validação aberta sai para o funil, sem apagar os filtros salvos', async () => {
       const wrapper = mountBoard({ estado: comFila('para_validar') });
+      await flushPromises();
+      dispatch.mockClear();
       wrapper
         .findComponent({ name: 'KanbanFilters' })
         .vm.$emit('update', { q: 'ana' });
-      expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
-        ...EMPTY_FILTERS,
-        q: 'ana',
-      });
+      await flushPromises();
+      expect(cargas('leads/loadFilters')).toHaveLength(1);
+      expect(cargas('leads/setFilters')).toEqual([
+        ['leads/setFilters', { q: 'ana' }],
+      ]);
+    });
+
+    it('Limpar com fila aberta sai dela e não grava filtros vazios', async () => {
+      const wrapper = mountBoard({ estado: comFila('prescrevendo') });
+      await flushPromises();
+      dispatch.mockClear();
+      await wrapper
+        .find('[data-testid="filtros-ativos-limpar"]')
+        .trigger('click');
+      await flushPromises();
+      expect(cargas('leads/loadFilters')).toHaveLength(1);
+      expect(cargas('leads/setFilters')).toHaveLength(0);
     });
 
     it('com fila aberta o quadro salvo não aparece ligado', async () => {
@@ -1336,12 +1351,19 @@ describe('KanbanBoard.vue', () => {
       expect(RamonFilasAPI.get).toHaveBeenCalledTimes(2);
     });
 
-    it('falha nos contadores: os botões somem e o quadro segue de pé', async () => {
+    it('falha nos contadores: as filas seguem abrindo, sem número, e dá para tentar de novo', async () => {
       RamonFilasAPI.get.mockRejectedValue(new Error('x'));
       const wrapper = mountBoard();
       await flushPromises();
-      expect(botao(wrapper, 'prescrevendo').exists()).toBe(false);
+      expect(botao(wrapper, 'prescrevendo').attributes('disabled')).toBe(
+        undefined
+      );
+      expect(botao(wrapper, 'para_validar').exists()).toBe(true);
       expect(wrapper.findComponent(KanbanColumn).exists()).toBe(true);
+
+      const chamadas = RamonFilasAPI.get.mock.calls.length;
+      await wrapper.find('[data-testid="filas-tentar"]').trigger('click');
+      expect(RamonFilasAPI.get).toHaveBeenCalledTimes(chamadas + 1);
     });
   });
 

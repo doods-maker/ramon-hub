@@ -153,14 +153,16 @@ const escolherFila = nome =>
     ? carregar('leads/setFilters', { ...EMPTY_FILTERS, fila: nome })
     : loadLeads();
 
-// null = sem contadores (falhou ou não chegou): os botões não aparecem.
-const filas = ref(null);
+// Os botões aparecem mesmo sem os números: são a única entrada das filas.
+const filas = ref({});
+const filasFalhou = ref(false);
 const buscarFilas = async () => {
   try {
     const { data } = await RamonFilasAPI.get();
     filas.value = data;
+    filasFalhou.value = false;
   } catch (e) {
-    filas.value = null;
+    filasFalhou.value = true;
   }
 };
 const onValidacaoMudou = () => {
@@ -182,14 +184,15 @@ watch(fila, nome => {
     router.replace({ query: { ...route.query, fila: nome || undefined } });
 });
 
-const onFilterUpdate = partial => {
-  if (Object.keys(partial).join() === 'fila') return escolherFila(partial.fila);
+const onFilterUpdate = async partial => {
+  if (Object.keys(partial).join() === 'fila') {
+    await escolherFila(partial.fila);
+    return;
+  }
   // A fila de validação tem lista própria, que os filtros não alcançam: filtrar ou
-  // buscar nela procura no funil inteiro.
-  return store.dispatch(
-    'leads/setFilters',
-    fila.value === 'para_validar' ? { ...EMPTY_FILTERS, ...partial } : partial
-  );
+  // buscar nela sai para o funil, com os filtros salvos de volta.
+  if (fila.value === 'para_validar') await escolherFila('');
+  await store.dispatch('leads/setFilters', partial);
 };
 
 // Largura da área do quadro (não da janela): abaixo de 1050 a busca vira lupa.
@@ -418,8 +421,10 @@ const totalSemFiltro = computed(() => getters['leads/getTotalQuadro']?.value);
 const filtrado = computed(() => temFiltro(filters.value) || !!quadro.value);
 // "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
 // SavedViews já zera os filtros — emitir EMPTY_FILTERS também carregaria duas vezes).
+// Com fila aberta, sai dela: os filtros salvos e o quadro ficam como estavam.
 const limparFiltros = () => {
-  if (quadro.value) quadro.value = null;
+  if (fila.value) escolherFila('');
+  else if (quadro.value) quadro.value = null;
   else onFilterUpdate({ ...EMPTY_FILTERS });
 };
 const resumo = computed(() => resumoDoQuadro(allLeads.value));
@@ -811,11 +816,12 @@ const exportCsv = () => {
           </button>
         </div>
         <FilasDoFunil
-          v-if="filas"
           :resumo="filas"
+          :falhou="filasFalhou"
           :ativa="fila"
           @escolher="escolherFila"
           @resgatado="buscarFilas"
+          @tentar="buscarFilas"
         />
         <div class="flex-1" />
         <Button

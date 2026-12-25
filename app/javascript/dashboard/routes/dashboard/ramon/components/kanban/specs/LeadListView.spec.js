@@ -417,9 +417,10 @@ describe('LeadListView', () => {
     });
   });
 
-  it('ganho sem tese mostra o selo "Sem tese"; aberto sem tese, não', () => {
+  it('na fila, ganho sem tese mostra o selo "Sem tese"; aberto sem tese, não', () => {
     const etapas = [stages[0], { id: 7, name: 'Fechado', is_won: true }];
     const w = mountList({
+      ordemDoServidor: true,
       stages: etapas,
       leads: [
         { ...leads[1], lead_stage_id: 7 },

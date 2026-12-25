@@ -182,6 +182,23 @@ RSpec.describe Ramon::ContratoApto do
       expect(avisos_de(admin).count).to eq(4) # 2 casos em 2 dias: validador e administrador ao mesmo tempo recebe um só
     end
 
+    it 'falhou no meio: ninguém fica avisado pela metade, os outros casos seguem e a próxima hora tenta de novo', :aggregate_failures do
+      com_falha = aguardando(name: 'Com falha')
+      aguardando(name: 'Sem falha')
+      quebrar = true
+      allow(described_class).to receive(:avisar).and_wrap_original do |original, lead, ids, texto|
+        original.call(lead, ids, texto)
+        raise 'x' if quebrar && lead == com_falha
+      end
+
+      described_class.rodar!(as(19, 8))
+      expect(avisos_de(rafaela).pluck(:meta)).to eq([{ 'label' => 'Falta 1 dia útil para validar: Sem falha' }])
+
+      quebrar = false
+      described_class.rodar!(as(19, 9))
+      expect(avisos_de(rafaela).count).to eq(2)
+    end
+
     it 'devolvido não recebe aviso de atraso' do
       aguardando(devolvido_em: sexta + 1.day, devolvido_motivo: 'Falta o laudo')
 

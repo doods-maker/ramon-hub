@@ -1,4 +1,4 @@
-# Checklist de documentos do lead (badge do card + visão Pós-venda).
+# Checklist de documentos do lead (badge do card + fila Falta documento).
 # Extraído do Lead pra caber no Metrics/ClassLength (mesmo precedente do LeadCadence).
 module LeadDocs
   extend ActiveSupport::Concern

@@ -796,6 +796,7 @@
       "LOAD_ERROR": "Couldn't load the pipeline",
       "CONVERSATION_ERROR": "Couldn't load the conversation",
       "FILAS": {
+        "ERRO": "Could not load the queue numbers.",
         "ROTULO": "Funnel queues",
         "PRESCREVENDO": "Prescribing",
         "FALTA_DOCUMENTO": "Missing documents",
@@ -3783,6 +3784,9 @@
     },
     "VALIDACAO_APTO": {
       "SUBTITLE": "Contracts waiting for your review. None becomes ready on its own.",
+      "VAZIA_TEXTO": "When a clean contract reaches the legal team, it shows up here.",
+      "CONFIRMA_TITULO": "Approve the selected contract? | Approve the selected contract? | Approve the {count} selected contracts?",
+      "CONFIRMA_TEXTO": "The commission counts from now on, and the approval cannot be undone.",
       "VAZIA": "No contract waiting for your review.",
       "VALIDAR_LOTE": "Approve selected | Approve selected | Approve {count} selected",
       "VALIDADOS": "{count} contract approved | {count} contract approved | {count} contracts approved",

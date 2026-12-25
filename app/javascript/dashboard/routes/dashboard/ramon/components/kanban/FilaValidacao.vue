@@ -14,6 +14,8 @@ import LeadAptosAPI from 'dashboard/api/leadAptos';
 import LeadsAPI from 'dashboard/api/leads';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from '../AvisoFalha.vue';
+import ConfirmModal from '../ConfirmModal.vue';
+import EstadoVazio from '../EstadoVazio.vue';
 import { seloContrato } from '../../helpers/seloContrato';
 import { seloValidacao } from '../../helpers/cartaoLead';
 import {
@@ -22,6 +24,7 @@ import {
   CHIP,
   ESQUELETO,
   LINK,
+  RECARREGANDO,
   ROTULO,
   TEXTAREA,
   TEXTO_TOM,
@@ -94,7 +97,10 @@ const carregar = async () => {
   }
 };
 
+// O apto não volta atrás: confirma antes.
+const confirmandoLote = ref(false);
 const validarLote = async () => {
+  confirmandoLote.value = false;
   salvando.value = true;
   try {
     const { data } = await LeadAptosAPI.validarLote(marcados.value);
@@ -156,20 +162,24 @@ onMounted(() => {
     <p class="m-0 text-n-slate-11" :class="TEXTO_UI">
       {{ t('RAMON.VALIDACAO_APTO.SUBTITLE') }}
     </p>
-    <div v-if="loading" class="h-32 !rounded-xl" :class="ESQUELETO" />
+    <div
+      v-if="loading && !fila.length"
+      class="h-32 !rounded-xl"
+      :class="ESQUELETO"
+    />
     <AvisoFalha
       v-else-if="error"
       data-testid="validacao-erro"
       :frase="t('RAMON.VALIDACAO_APTO.ERRO')"
       @tentar="carregar"
     />
-    <p
+    <EstadoVazio
       v-else-if="!fila.length"
       data-testid="validacao-vazia"
-      class="m-0 text-sm text-n-slate-10"
-    >
-      {{ t('RAMON.VALIDACAO_APTO.VAZIA') }}
-    </p>
+      icone="i-lucide-shield-check"
+      :titulo="t('RAMON.VALIDACAO_APTO.VAZIA')"
+      :texto="t('RAMON.VALIDACAO_APTO.VAZIA_TEXTO')"
+    />
     <template v-else>
       <div class="flex flex-wrap items-center gap-3">
         <Button
@@ -189,7 +199,7 @@ onMounted(() => {
           :label="
             t('RAMON.VALIDACAO_APTO.VALIDAR_LOTE', { count: marcados.length })
           "
-          @click="validarLote"
+          @click="confirmandoLote = true"
         />
         <p
           v-if="pulados"
@@ -199,7 +209,11 @@ onMounted(() => {
           {{ t('RAMON.VALIDACAO_APTO.PULADOS', { count: pulados }) }}
         </p>
       </div>
-      <ul class="m-0 flex flex-col gap-2 p-0">
+      <ul
+        class="m-0 flex flex-col gap-2 p-0"
+        :class="loading && RECARREGANDO"
+        :aria-busy="loading"
+      >
         <li
           v-for="caso in fila"
           :key="caso.id"
@@ -227,7 +241,8 @@ onMounted(() => {
               "
             />
             <router-link
-              class="text-sm font-medium text-n-blue-11 underline"
+              class="font-medium"
+              :class="[LINK, TEXTO_UI]"
               :to="{ name: 'ramon_lead_dossie', params: { leadId: caso.id } }"
             >
               {{ caso.name }}
@@ -361,5 +376,18 @@ onMounted(() => {
         </li>
       </ul>
     </template>
+    <ConfirmModal
+      v-if="confirmandoLote"
+      :title="
+        t('RAMON.VALIDACAO_APTO.CONFIRMA_TITULO', { count: marcados.length })
+      "
+      :message="t('RAMON.VALIDACAO_APTO.CONFIRMA_TEXTO')"
+      :confirm-label="
+        t('RAMON.VALIDACAO_APTO.VALIDAR_LOTE', { count: marcados.length })
+      "
+      confirm-color="blue"
+      @confirm="validarLote"
+      @cancel="confirmandoLote = false"
+    />
   </div>
 </template>
