@@ -4,8 +4,10 @@
 class Ramon::VigiaDeConversas
   AVISOS = %w[irritado desistir promessa retorno].freeze
   JANELA = 7.days
-  SEM_FALAR = 48.hours # silêncio do escritório que torna "retorno prometido" um atraso
-  LIMITE = 60 # leituras por conta a cada rodada; o que sobrar fica para o dia seguinte
+  # Dias de silêncio do escritório em que a conversa parada é relida: "retorno prometido" só vira atraso com o tempo.
+  # ponytail: retorno combinado para além da JANELA escapa.
+  SILENCIOS = [5, 2].freeze
+  LIMITE = 60 # leituras por conta a cada rodada; as mais antigas primeiro, e a sobra fica para o dia seguinte
   # additional_attributes: { 'leitura' => última leitura, 'avisos' => { tipo => quando avisou } }
   MARCA = 'vigia'.freeze
 
@@ -20,12 +22,13 @@ class Ramon::VigiaDeConversas
       Dor, tristeza, pressa ou raiva do INSS, da empresa ou do médico não contam.
     - "desistir": o cliente diz que quer desistir ou cancelar, ou que procurou ou vai procurar outro advogado.
     - "promessa": o Atendimento garantiu resultado ("vai ganhar", "é certo que aprova"), deu como certo um prazo ou data
-      de decisão do INSS ou da Justiça, ou falou de honorário diferente da TABELA. Explicar requisito, dizer que o caso
+      de decisão do INSS ou da Justiça, ou falou de honorário diferente da TABELA (ou em tese que ela manda não citar). Explicar requisito, dizer que o caso
       parece bom, estimar com ressalva, falar data de perícia, audiência ou reunião marcada não contam.
       Honorário só conta quando a tese está clara e o valor dito contraria a linha dela na TABELA.
     - "retorno": o Atendimento prometeu voltar com uma resposta ou providência, o prazo combinado já passou e não voltou.
       Compare com AGORA. Se o combinado era o cliente mandar algo, não conta.
 
+    No máximo um item por tipo, juntando os fatos na mesma frase.
     Sem nenhum caso, devolva {"avisos": []}. Na dúvida, não aponte.
   PROMPT
 
@@ -37,35 +40,40 @@ class Ramon::VigiaDeConversas
   def perform
     return 0 if Ramon::IaGastoAlerta.passou_do_teto?(@account)
 
-    candidatas.first(LIMITE).count { |conversa, leitura| vigiar(conversa, leitura) }
+    fila = candidatas.first(LIMITE + 1)
+    Rails.logger.warn("VigiaDeConversas: conta #{@account.id} passou de #{LIMITE} leituras; o resto fica para a próxima") if fila.size > LIMITE
+    fila.first(LIMITE).count { |conversa, leitura| vigiar(conversa, leitura) }
   end
 
   private
 
+  # ponytail: até 3 consultas por conversa ativa na JANELA; passar para SQL se houver milhares.
   def candidatas
     Ramon::Equipe.fora_da_caixa(@account.conversations.where(last_activity_at: JANELA.ago..))
-                 .includes(:contact).reorder(last_activity_at: :desc).lazy.filter_map do |conversa|
+                 .includes(:contact).reorder(:last_activity_at).lazy.filter_map do |conversa|
       leitura = leitura_de(conversa)
       [conversa, leitura] if leitura && marca(conversa)['leitura'] != leitura
     end
   end
 
-  # Muda com mensagem nova e, uma vez só, quando o escritório completa SEM_FALAR calado. nil = o cliente nunca escreveu.
+  # Muda com mensagem nova e a cada degrau de SILENCIOS. nil = o cliente nunca escreveu.
   def leitura_de(conversa)
     publicas = conversa.messages.where(message_type: %i[incoming outgoing], private: false).reorder(:id)
     return unless publicas.incoming.exists?
 
-    "#{publicas.last.id}#{':calado' if calado?(publicas)}"
+    [publicas.last.id, silencio(publicas)].compact.join(':calado')
   end
 
-  def calado?(publicas)
-    nossa = publicas.outgoing.last
-    nossa.present? && nossa.created_at < SEM_FALAR.ago
+  # Mensagem automática (sem remetente) e a que não chegou ao cliente não contam como resposta do escritório.
+  def silencio(publicas)
+    nossa = publicas.outgoing.where.not(sender_id: nil).where.not(status: :failed).last
+    SILENCIOS.find { |dias| nossa.created_at < dias.days.ago } if nossa
   end
 
   def marca(conversa) = conversa.additional_attributes.to_h[MARCA].to_h
 
-  # Erro numa conversa não derruba a rodada: marca e segue. Só o provedor fora do ar (TransientError) para tudo.
+  # Falha não marca a conversa como lida: ela volta na próxima rodada. Erro numa conversa não derruba as outras;
+  # só o provedor fora do ar (TransientError) para tudo.
   def vigiar(conversa, leitura)
     novos = avisos_novos(conversa, leitura)
     return false if leitura_de(conversa.reload) != leitura # alguém escreveu enquanto a IA lia: fica para a próxima
@@ -77,37 +85,33 @@ class Ramon::VigiaDeConversas
     raise
   rescue StandardError => e
     ChatwootExceptionTracker.new(e, account: @account).capture_exception
-    marcar(conversa, leitura, {})
     false
   end
 
   # { tipo => motivo }
   def avisos_novos(conversa, leitura)
     cabem = tipos_que_cabem(conversa, leitura)
-    lidos = ler(conversa).grep(Hash).to_h { |aviso| [aviso['tipo'], aviso['motivo'].to_s.squish.truncate(250)] }
-    lidos.slice(*cabem).compact_blank
+    lidos = ler(conversa).select { |aviso| aviso.is_a?(Hash) && aviso['motivo'].is_a?(String) }
+    lidos.to_h { |aviso| [aviso['tipo'], aviso['motivo'].squish.truncate(250)] }.slice(*cabem).compact_blank
   end
 
   # O mesmo aviso não se repete na conversa por uma JANELA; "retorno" só com o escritório calado.
   def tipos_que_cabem(conversa, leitura)
     recentes = marca(conversa)['avisos'].to_h.select { |_tipo, quando| Time.zone.parse(quando.to_s)&.>(JANELA.ago) }.keys
-    recentes << 'retorno' unless leitura.end_with?(':calado')
+    recentes << 'retorno' unless leitura.include?(':calado')
     AVISOS - recentes
   end
 
-  # Pseudonimizado (LGPD). [] = sem texto ou resposta inválida.
+  # Resposta que não é JSON sobe como erro (JSON::ParserError): a conversa não conta como lida.
   def ler(conversa)
-    texto = Ramon::Transcricao.de(conversa, limite: 40, com_hora: true)
+    texto = Ramon::Transcricao.mascarada(conversa, limite: 80)
     return [] if texto.blank?
 
-    texto = Ramon::Pseudonymizer.mask(texto, names: Ramon::FaqDeConversa.nomes(conversa))
     resposta = Ramon::LlmClient.complete(**Ramon::LlmEscolha.para(@account, 'copiloto'), system: SYSTEM_PROMPT,
                                                                                          user: "#{contexto}\n\n#{texto}", funcao: 'vigia_conversas',
                                                                                          account_id: @account.id, conversation_id: conversa.id)
-    Array(JSON.parse(resposta.content.to_s[/\{.*\}/m].to_s)['avisos'])
-  rescue JSON::ParserError
-    Rails.logger.warn("VigiaDeConversas: resposta inválida na conversa #{conversa.id}")
-    []
+    dados = JSON.parse(resposta.content.to_s[/[\[{].*[\]}]/m].to_s)
+    Array.wrap(dados.is_a?(Hash) ? dados['avisos'] : dados)
   end
 
   def contexto
@@ -115,7 +119,7 @@ class Ramon::VigiaDeConversas
   end
 
   def tabela
-    @tabela ||= @account.theses.where(honorario_na_tabela: true).filter_map do |tese|
+    @tabela ||= @account.theses.where(active: true).filter_map do |tese|
       descricao = Ramon::Honorario.descricao(tese)
       "- #{tese.name}: #{descricao}" if descricao
     end.join("\n").presence || '(vazia: não aponte honorário)'

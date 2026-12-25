@@ -38,13 +38,13 @@ RSpec.describe Ramon::VigiaDeConversas do
     expect(Ramon::LlmClient).to have_received(:complete).with(hash_including(user: satisfy { |texto| texto.exclude?('Maria') }))
   end
 
-  it 'a tabela de honorários da banca vai junto, só com as teses da tabela' do
+  it 'a tabela de honorários vai junto; tese fora dela vai com a ordem de não citar valor' do
     create(:thesis, account: account, name: 'Tese da tabela', honorario_percentual: 30, honorario_na_tabela: true)
     create(:thesis, account: account, name: 'Tese de fora', honorario_percentual: 20, honorario_na_tabela: false)
     rodar
 
     expect(Ramon::LlmClient).to have_received(:complete)
-      .with(hash_including(user: satisfy { |texto| texto.include?('Tese da tabela: 30% dos atrasados') && texto.exclude?('Tese de fora') }))
+      .with(hash_including(user: include('Tese da tabela: 30% dos atrasados', 'Tese de fora: tese fora da tabela')))
   end
 
   it 'não relê sem novidade; com mensagem nova relê, sem repetir o mesmo aviso', :aggregate_failures do
@@ -65,13 +65,19 @@ RSpec.describe Ramon::VigiaDeConversas do
     expect(rodar).to eq(0)
 
     travel_to(3.days.from_now) do
+      ia_responde
+      expect(rodar).to eq(0) # prazo combinado ainda aberto
+    end
+    travel_to(6.days.from_now) do
+      ia_responde('retorno')
       expect(rodar).to eq(1)
       expect(notas.sole.content).to include('Retorno prometido e não dado')
     end
   end
 
-  it 'tipo inventado, motivo vazio ou resposta que não é JSON: sem nota', :aggregate_failures do
-    ['{"avisos": [{"tipo": "outro", "motivo": "x"}, {"tipo": "irritado", "motivo": ""}, "solto"]}', 'nada a apontar', '[]'].each do |resposta|
+  it 'tipo inventado, motivo vazio ou que não é texto, ou nada a apontar: sem nota', :aggregate_failures do
+    ['{"avisos": [{"tipo": "outro", "motivo": "x"}, {"tipo": "irritado", "motivo": ""}, "solto"]}',
+     '[{"tipo": "irritado", "motivo": {"a": 1}}]', '[]'].each do |resposta|
       allow(Ramon::LlmClient).to receive(:complete)
         .and_return(Ramon::LlmClient::Result.new(content: resposta, input_tokens: 1, output_tokens: 1))
       mensagem(:incoming, 'Oi')
@@ -90,11 +96,31 @@ RSpec.describe Ramon::VigiaDeConversas do
     expect(notas).to be_empty
   end
 
-  it 'erro numa conversa não derruba a rodada; provedor fora do ar, sim', :aggregate_failures do
+  it 'erro ou resposta que não é JSON: segue a rodada, mas a conversa não conta como lida', :aggregate_failures do
     allow(Ramon::LlmClient).to receive(:complete).and_raise(StandardError, 'erro 400')
     expect(rodar).to eq(0)
+    allow(Ramon::LlmClient).to receive(:complete)
+      .and_return(Ramon::LlmClient::Result.new(content: 'nada a apontar', input_tokens: 1, output_tokens: 1))
+    expect(rodar).to eq(0)
 
-    mensagem(:incoming, 'Oi?')
+    ia_responde('irritado')
+    expect(rodar).to eq(1)
+  end
+
+  it 'passou do limite: lê as mais antigas primeiro e deixa a sobra para a próxima', :aggregate_failures do
+    stub_const("#{described_class}::LIMITE", 1)
+    outra = create(:conversation, account: account)
+    create(:message, account: account, conversation: outra, inbox: outra.inbox, message_type: :incoming, content: 'Oi')
+    conversa.update!(last_activity_at: 1.day.ago)
+    outra.update!(last_activity_at: 1.hour.ago)
+
+    rodar
+    expect([notas.count, outra.messages.where(private: true).count]).to eq([1, 0])
+    rodar
+    expect(outra.messages.where(private: true).count).to eq(1)
+  end
+
+  it 'provedor fora do ar para a rodada' do
     allow(Ramon::LlmClient).to receive(:complete).and_raise(Ramon::LlmClient::TransientError, 'fora do ar')
     expect { rodar }.to raise_error(Ramon::LlmClient::TransientError)
   end
