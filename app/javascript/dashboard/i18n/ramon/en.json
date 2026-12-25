@@ -248,6 +248,20 @@
         "TITLE": "No connected inboxes",
         "SUBTITLE": "Connect an inbox so the assistant starts drafting replies in its conversations."
       }
+    },
+    "FAQ_SUGGESTIONS": {
+      "UPDATE": {
+        "BADGE": "Updates an answer",
+        "CURRENT": "Current answer",
+        "PROPOSED": "Proposed answer",
+        "APPROVE": "Approve change"
+      },
+      "REVIEW_REASON": {
+        "valor": "Mentions price",
+        "prazo": "Mentions a deadline",
+        "promessa": "Sounds like a promise",
+        "dado_pessoal": "Has personal data"
+      }
     }
   },
   "SEARCH": {

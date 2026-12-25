@@ -89,6 +89,30 @@ describe('FaqSuggestionReviewDialog', () => {
     );
   });
 
+  // FORK(ramon): sugestão que troca uma resposta
+  it('mostra a resposta de hoje quando a sugestão a atualiza', async () => {
+    show.mockResolvedValueOnce({ data: { observations: [] } });
+
+    const wrapper = shallowMount(FaqSuggestionReviewDialog, {
+      props: {
+        suggestion: {
+          id: 1,
+          question: 'Atendem Joinville?',
+          answer: 'Sim, online.',
+          source_count: 1,
+          current_response: { id: 9, answer: 'Não.' },
+          review_reasons: ['valor'],
+        },
+      },
+      global: { mocks: { $t: key => key }, stubs: { Dialog: DialogStub } },
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.CURRENT');
+    expect(wrapper.text()).toContain('Não.');
+    expect(wrapper.text()).toContain('REVIEW_REASON.valor');
+  });
+
   it('opens source conversations using their display ID', async () => {
     show.mockResolvedValueOnce({
       data: {

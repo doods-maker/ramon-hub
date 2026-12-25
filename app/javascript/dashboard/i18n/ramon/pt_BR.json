@@ -359,6 +359,20 @@
           "MODEL": "IA"
         }
       }
+    },
+    "FAQ_SUGGESTIONS": {
+      "UPDATE": {
+        "BADGE": "Atualiza uma resposta",
+        "CURRENT": "Resposta de hoje",
+        "PROPOSED": "Resposta proposta",
+        "APPROVE": "Aprovar troca"
+      },
+      "REVIEW_REASON": {
+        "valor": "Fala de valor",
+        "prazo": "Fala de prazo",
+        "promessa": "Parece promessa",
+        "dado_pessoal": "Tem dado pessoal"
+      }
     }
   },
   "SEARCH": {

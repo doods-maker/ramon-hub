@@ -24,3 +24,4 @@ class Captain::FaqSuggestionApprovalService
 
   attr_reader :suggestion, :attributes
 end
+Captain::FaqSuggestionApprovalService.prepend(Ramon::AprovacaoDeFaq) # FORK(ramon): atualiza a resposta existente

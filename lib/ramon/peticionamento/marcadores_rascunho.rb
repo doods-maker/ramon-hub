@@ -14,10 +14,13 @@ module Ramon::Peticionamento::MarcadoresRascunho
     LISTA.select { |m| limpo.include?(m) }
   end
 
-  # Texto de todas as páginas; '' se o PDF for criptografado, corrompido ou escaneado (sem texto).
+  # Um PDF montado para isso prende o pdf-reader para sempre (GHSA-c435-jmvx-qpw9, sem correção até 25/12/2026).
+  LIMITE_LEITURA = 10 # segundos
+
+  # Texto de todas as páginas; '' se o PDF for criptografado, corrompido, escaneado (sem texto) ou passar do limite.
   def self.texto_do_pdf(bytes)
     require 'pdf/reader'
-    PDF::Reader.new(StringIO.new(bytes.to_s)).pages.map(&:text).join("\n")
+    Timeout.timeout(LIMITE_LEITURA) { PDF::Reader.new(StringIO.new(bytes.to_s)).pages.map(&:text).join("\n") }
   rescue StandardError
     ''
   end
