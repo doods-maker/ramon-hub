@@ -15,10 +15,10 @@ class Ramon::Roteiro::Registro
              segunda|terca|quarta|quinta|sexta|natal|pascoa|carnaval|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|
              setembro|outubro|novembro|dezembro)\b}x
   # Anotação da IA no lugar da resposta ("texto livre pendente", "Pergunta feita junto com o passo..."): nunca vale.
-  ANOTACAO = /\A(?:pendente|texto\ livre|pergunta(?:r|da|do)?|passo)\b/x
+  ANOTACAO = /\A(?:pendente|texto|pergunta(?:r|da|do)?|passo)\b/x
   # Sem resposta: só vale se a pessoa foi perguntada e não quis dizer.
   SEM_RESPOSTA = %r{\A(?:sem\ resposta|desconhecid[oa]|n/?a|[-?.]+|a\ (?:confirmar|definir|perguntar|informar)|
-                    nao\ (?:informad[oa]|informou|perguntad[oa]|respondid[oa]|respondeu|mencionad[oa]|mencionou|disse))\.?\z}x
+                    nao\ (?:informad[oa]|informou|perguntad[oa]|respondid[oa]|respondeu|mencionad[oa]|mencionou|disse)(?:\ ainda)?)\.?\z}x
   private_constant :ANOTACAO, :SEM_RESPOSTA, :TEMPO, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)

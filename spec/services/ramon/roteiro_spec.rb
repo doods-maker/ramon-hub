@@ -275,7 +275,7 @@ RSpec.describe Ramon::Roteiro do
     passo('funcao', 9, tipo_resposta: 'texto')
     funcao = ->(valor, turno) { Ramon::Roteiro.registrar(lead.reload, chave: 'funcao', valor: valor, turno: { 'id' => 't1', **turno }) }
 
-    ['pendente', 'Não informado', 'a confirmar', '-'].each do |valor|
+    ['pendente', 'Não informado ainda', 'a confirmar', '-'].each do |valor|
       expect(funcao.call(valor, 'passo' => 'tem_advogado')).to match(erro: include('a pessoa ainda nao respondeu'))
     end
     expect(funcao.call('texto livre pendente', 'passo' => 'funcao')).to match(erro: include('a pessoa ainda nao respondeu'))
