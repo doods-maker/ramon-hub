@@ -40,6 +40,13 @@ pt_BR:
     pasta_sem_titulo: pasta sem título
   ramon_esteira:
     snooze_task_title: Retomar contato (adiado na Esteira)
+  ramon_vigia:
+    nota: "Vigia da IA: esta conversa pede atenção.\n\n%{avisos}\n\nSó um aviso interno; nada foi enviado ao cliente."
+    tipos:
+      irritado: Cliente irritado
+      desistir: Cliente falando em desistir
+      promessa: Promessa ou valor a conferir
+      retorno: Retorno prometido e não dado
   ramon_sugestao_encerramento:
     nota: 'Sugestão da IA: esta conversa parece resolvida. Motivo: %{motivo} Se concordar, clique em Resolver; se o cliente escrever, ela reabre sozinha.'
   ramon_bi:
