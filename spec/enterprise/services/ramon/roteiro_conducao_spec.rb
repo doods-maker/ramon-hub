@@ -112,22 +112,31 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
     end
 
     describe 'quando a pessoa já deixou claro, sem ninguém perguntar' do
-      let(:turno) { { 'id' => 't1', 'passo' => nil, 'falas' => ['Oi', 'Tô ruim do joelho, mas  Não me impede de trabalhar'] } }
+      before do
+        create(:roteiro_passo, account: account, thesis: thesis, chave: 'tem_advogado', position: 2, tipo_resposta: 'sim_nao',
+                               saidas: [{ 'id' => 'sim', 'quando' => 'sim', 'acao' => 'desqualificar', 'motivo' => 'tem advogado' },
+                                        { 'id' => 'nao', 'quando' => 'nao', 'acao' => 'seguir' }])
+      end
 
-      it 'dispensa na hora, com o trecho que ela escreveu' do
-        res = registrar('historia', turno: turno, valor: 'trabalha normal', saida_id: 'nao_impede', trecho: 'nao me impede de trabalhar')
+      def ja_tem(fala, trecho)
+        registrar('tem_advogado', valor: 'sim', trecho: trecho, turno: { 'id' => 't1', 'passo' => nil, 'falas' => ['Oi', fala] })
+      end
+
+      it 'dispensa na hora, com a frase que ela escreveu' do
+        res = ja_tem('Caí da moto. Meu advogado já entrou com o pedido, mas não me responde', 'meu advogado ja entrou com o pedido.')
         expect(res[:estado]['desfecho']).to eq('desqualificado')
       end
 
-      it 'trecho que ela não escreveu, curto demais ou vazio manda perguntar' do
-        ['consigo trabalhar bem', 'Oi', nil].each do |trecho|
-          res = registrar('historia', turno: turno, valor: 'trabalha normal', saida_id: 'nao_impede', trecho: trecho)
-          expect(res[:erro]).to include('Nao deduza')
+      it 'meia frase, frase de outro assunto, inventada ou vazia manda perguntar' do
+        [['não tenho advogado', 'tenho advogado'], ['preciso de um advogado', 'um advogado'], ['Boa tarde, caí da moto', 'Boa tarde'],
+         ['caí da moto', 'meu advogado entrou'], ['meu advogado entrou', nil]].each do |fala, trecho|
+          expect(ja_tem(fala, trecho)[:erro]).to include('Nao deduza')
         end
       end
 
-      it 'não serve para passar o caso à equipe' do
-        res = registrar('historia', turno: turno, valor: 'joelho', saida_id: 'vago', trecho: 'tô ruim do joelho')
+      it 'nos outros passos continua esperando a pergunta' do
+        res = registrar('historia', valor: 'normal', saida_id: 'nao_impede', trecho: 'trabalho normal',
+                                    turno: { 'id' => 't1', 'passo' => nil, 'falas' => ['trabalho normal'] })
         expect(res[:erro]).to include('Nao deduza')
       end
     end
@@ -191,6 +200,14 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
     it 'registrar atualiza a situação que a próxima skill do turno lê' do
       Captain::Tools::RoteiroRegistrarTool.new(assistant).execute(contexto, chave: 'historia', valor: 'não fica em pé', saida_id: 'impede')
       expect(state[:ramon_situacao]).to include('chave: um_ano')
+    end
+
+    it 'registrar leva o trecho da pessoa e dispensa sem perguntar' do
+      create(:roteiro_passo, account: account, thesis: thesis, chave: 'aposentado', position: 2, tipo_resposta: 'sim_nao',
+                             saidas: [{ 'id' => 'sim', 'quando' => 'sim', 'acao' => 'desqualificar', 'motivo' => 'aposentado' }])
+      state[:ramon_turno] = { 'id' => 't1', 'passo' => nil, 'falas' => ['Sou aposentado desde 2019'] }
+      Captain::Tools::RoteiroRegistrarTool.new(assistant).execute(contexto, chave: 'aposentado', valor: 'sim', trecho: 'sou aposentado')
+      expect(Ramon::Roteiro.estado(lead.reload)['desfecho']).to eq('desqualificado')
     end
 
     it 'caso qualificado é convidado para a reunião antes de ir para a equipe' do

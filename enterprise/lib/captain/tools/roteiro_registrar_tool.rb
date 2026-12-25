@@ -13,7 +13,8 @@ class Captain::Tools::RoteiroRegistrarTool < Captain::Tools::RamonBaseTool
   param :valor, type: 'string', desc: 'Resposta do lead, no formato do passo', required: false
   param :saida_id, type: 'string', desc: 'Id da saida escolhida (passo de texto livre)', required: false
   param :trecho, type: 'string', required: false,
-                 desc: 'Palavras do lead, copiadas da mensagem dele, que deixam a resposta clara sem voce ter perguntado'
+                 desc: 'So quando o lead ja deixou claro, sem voce perguntar, que tem advogado neste caso ou que e aposentado: ' \
+                       'a frase dele, copiada da mensagem'
 
   def perform(tool_context, chave: nil, lead_id: nil, **resposta)
     return HUMANO_ASSUMIU if humano_assumiu?(tool_context.state)
