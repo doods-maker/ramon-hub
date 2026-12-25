@@ -1,5 +1,7 @@
 # TODO: Wrap the schema lib under ai-agents
 # So we can extend it as Agents::Schema
+# FORK(ramon): sem min_length nem minimum, que o Claude recusa (400); Captain::Assistant::ResponseParts já descarta texto
+# vazio e índice que não é positivo.
 class Captain::ResponseSchema < Schematist::Schema
   # Schematist keeps properties per class, so a subclass declares its fields again through this method.
   def self.define_response_fields(handoff:)
@@ -14,10 +16,10 @@ class Captain::ResponseSchema < Schematist::Schema
           description: 'Ordered parts of the message to send to the user. Keep all customer-visible text within each part text field.',
           min_items: 1 do
       object do
-        string :text, description: 'Customer-visible response text without citation markers or source URLs.', min_length: 1
+        string :text, description: 'Customer-visible response text without citation markers or source URLs.'
         array :citation_indexes,
               description: 'Numeric citation indexes from FAQ results that support this text. Use an empty array when none apply.' do
-          integer minimum: 1
+          integer
         end
       end
     end

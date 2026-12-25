@@ -261,7 +261,7 @@ RSpec.describe Concerns::Agentable do
       expect(response_parts).to include('type' => 'array', 'minItems' => 1)
       expect(response_part.dig('text', 'type')).to eq('string')
       expect(response_part.dig('citation_indexes', 'items', 'type')).to eq('integer')
-      expect(response_part.dig('citation_indexes', 'items', 'minimum')).to eq(1)
+      expect(response_part.dig('citation_indexes', 'items')).not_to have_key('minimum') # FORK(ramon): o Claude recusa
       expect(schema['properties']).not_to have_key('response')
     end
 
