@@ -7,11 +7,10 @@ class Ramon::Roteiro::Registro
   PERGUNTE_DE_NOVO = 'Nao registrei: a resposta ainda nao decide o caso. Pergunte mais uma vez, de outro jeito, pedindo um ' \
                      'exemplo do dia a dia, e registre com a resposta. Nao passe para a equipe ainda.'.freeze
   ESCOLHA_A_SAIDA = 'Nao registrei: escolha o saida_id que descreve a resposta. Saidas: '.freeze
-  # Passos que a pessoa pode responder sem ninguém perguntar, e a palavra que a frase dela precisa ter.
-  PISTAS = { 'tem_advogado' => /\b(advog|adv\b|defensor)/, 'aposentado' => /\baposent/ }.freeze
-  # "não tenho advogado", "preciso de um advogado": a palavra está lá, mas não diz que a pessoa tem.
-  NAO_AFIRMA = /\b(nao|n|nem|nunca|sem|nenhum\w*|preciso|precisando|quero|queria|procur\w*|gostaria)\b/
-  private_constant :PISTAS, :NAO_AFIRMA, :PERGUNTE, :PERGUNTE_DE_NOVO, :ESCOLHA_A_SAIDA
+  EXEMPLO = 'Nao registrei: antes de encerrar o caso, pergunte mais uma vez, de forma aberta, pedindo um exemplo do dia a dia ' \
+            '(ou, se for doenca, o nome que o medico deu). Nao sugira sintoma nem diga o que conta. Se a resposta for a ' \
+            'mesma, aceite e registre.'.freeze
+  private_constant :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)
     @lead = lead
@@ -71,32 +70,26 @@ class Ramon::Roteiro::Registro
   end
 
   # A IA registrava "não sabe" ou "já tem advogado" sem ter perguntado, e o caso bom ia embora (25/12/2026). Resposta que
-  # encerra o caso só vale depois de a pessoa ter sido perguntada, ou de ela mesma ter dito (#trecho_confere?); a que
+  # encerra o caso só vale depois de a pessoa ter sido perguntada, ou de ela mesma ter dito (Encerramento.disse?); a que
   # passa para a equipe por texto livre, depois de uma segunda pergunta.
   # Conta feita (calculadora) não é opinião da IA: vale na hora.
   def insistir(saida)
     return if @turno.nil? || %w[humano desqualificar].exclude?(saida['acao']) || sem_pergunta?
     return recusar_adiantada(saida) if @turno['passo'] != @passo.chave
 
-    insistir_no_texto(saida) if saida['acao'] == 'humano'
+    return insistir_no_texto(saida) if saida['acao'] == 'humano'
+
+    adiar(@passo.chave, EXEMPLO) if Ramon::Roteiro::Encerramento.duas_vezes?(@passo, saida)
   end
 
   # A pessoa deixou claro sem ninguém perguntar ("meu advogado já entrou com o pedido"): não se gasta mensagem perguntando.
+  # No nível 3 a insistência da IA não conta como pergunta feita: espera a vez do passo (correção de resposta dada, não).
   def recusar_adiantada(saida)
-    adiar("#{@passo.chave}?", PERGUNTE) unless saida['acao'] == 'desqualificar' && trecho_confere?
+    return if Ramon::Roteiro::Encerramento.disse?(@passo, saida, @trecho, @turno['falas'])
+    return PERGUNTE if Ramon::Roteiro::Encerramento.duas_vezes?(@passo, saida) && !@estado['respostas'].key?(@passo.chave)
+
+    adiar("#{@passo.chave}?", PERGUNTE)
   end
-
-  # O trecho tem que estar no que ela escreveu, falar do assunto do passo e não estar negado na frase inteira: a IA não
-  # encerra um caso por algo que inventou nem por meia frase.
-  def trecho_confere?
-    pista = PISTAS[@passo.chave]
-    return false unless pista && simples(@trecho).match?(pista)
-
-    fala = @turno['falas'].to_a.reverse.find { |f| simples(f).include?(simples(@trecho)) }
-    fala.present? && fala.split(/[.,;!?\n]/).none? { |frase| simples(frase).match?(/#{NAO_AFIRMA}.*#{pista}/) }
-  end
-
-  def simples(texto) = Ramon::Roteiro::Resposta.normal(texto).gsub(/[^a-z0-9 ]/, ' ').squish
 
   # Passo que a IA avalia sozinha (sem_perguntar) ou que é conta: não há pergunta a esperar.
   def sem_pergunta? = @passo.sem_perguntar || @passo.calculadora.present? || assunto?
