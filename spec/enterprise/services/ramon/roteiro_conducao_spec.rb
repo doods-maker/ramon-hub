@@ -104,6 +104,18 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(registrar('um_ano', turno: { 'id' => 't2', 'passo' => 'um_ano' }, valor: 'Não sabe')[:estado]['desfecho']).to eq('humano')
     end
 
+    it 'resposta que dispensa a pessoa também espera a pergunta, e vale na primeira resposta' do
+      cedo = registrar('historia', turno: turno.merge('passo' => nil), valor: 'nada', saida_id: 'nao_impede')
+      expect(cedo[:erro]).to include('Nao deduza')
+      depois = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'trabalho normal', saida_id: 'nao_impede')
+      expect(depois[:estado]['desfecho']).to eq('desqualificado')
+    end
+
+    it 'no passo que a IA avalia sem perguntar, vale na hora' do
+      RoteiroPasso.find_by!(thesis: thesis, chave: 'historia').update!(sem_perguntar: true)
+      expect(registrar('historia', turno: turno.merge('passo' => nil), valor: 'dúvida', saida_id: 'vago')[:estado]['desfecho']).to eq('humano')
+    end
+
     it 'texto livre sem saída escolhida pede a saída em vez de encerrar' do
       expect(registrar('historia', turno: turno, valor: 'dói')[:erro]).to include('escolha o saida_id', 'vago = resposta vaga')
     end

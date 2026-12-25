@@ -2,8 +2,8 @@
 # os efeitos (spec 2026-10-13 §3.4 e §5). Porta de entrada: Ramon::Roteiro.registrar.
 class Ramon::Roteiro::Registro
   SEGUIR = { 'id' => 'seguir', 'acao' => 'seguir' }.freeze
-  PERGUNTE = 'Nao registrei: a pessoa ainda nao respondeu isso. Nao deduza: faca a pergunta deste passo agora e registre ' \
-             'com a resposta dela.'.freeze
+  PERGUNTE = 'Nao registrei: a pessoa ainda nao respondeu isso. Nao deduza: faca a pergunta deste passo agora (se ' \
+             'ela ja contou, confirme em uma frase) e registre com a resposta dela.'.freeze
   PERGUNTE_DE_NOVO = 'Nao registrei: a resposta ainda nao decide o caso. Pergunte mais uma vez, de outro jeito, pedindo um ' \
                      'exemplo do dia a dia, e registre com a resposta. Nao passe para a equipe ainda.'.freeze
   ESCOLHA_A_SAIDA = 'Nao registrei: escolha o saida_id que descreve a resposta. Saidas: '.freeze
@@ -56,25 +56,30 @@ class Ramon::Roteiro::Registro
   end
 
   # Uma mensagem do lead responde vários passos (regra 11, 24/12). Resposta adiantada que só segue é gravada, e a que
-  # desqualifica vale na hora (filtro). As outras ("vai para", concluir, equipe) deixariam sem pergunta os passos que
-  # faltam antes dela, ou fariam a conta sem o dado deles: esperam a vez.
+  # desqualifica vale na hora (filtro; com a IA, depois de confirmada: #insistir). As outras ("vai para", concluir,
+  # equipe) deixariam sem pergunta os passos que faltam antes dela, ou fariam a conta sem o dado deles: esperam a vez.
   def pularia_passos?(saida)
     return false if passo_da_vez.nil? || %w[seguir desqualificar].include?(saida['acao'])
 
     @passos.index(passo_da_vez) < @passos.index(@passo)
   end
 
-  # A IA registrava "não sabe" ou "resposta vaga" sem ter perguntado, e o caso bom ia para a equipe (25/12/2026). Resposta
-  # que passa para a equipe só vale depois de a pessoa ter sido perguntada; em texto livre, depois de uma segunda pergunta.
+  # A IA registrava "não sabe" ou "já tem advogado" sem ter perguntado, e o caso bom ia embora (25/12/2026). Resposta que
+  # encerra o caso só vale depois de a pessoa ter sido perguntada; a que passa para a equipe por texto livre, depois de uma
+  # segunda pergunta.
   # Conta feita (calculadora) não é opinião da IA: vale na hora.
   def insistir(saida)
-    return if @turno.nil? || saida['acao'] != 'humano' || @passo.calculadora.present? || assunto?
+    return if @turno.nil? || %w[humano desqualificar].exclude?(saida['acao']) || sem_pergunta?
     return adiar("#{@passo.chave}?", PERGUNTE) if @turno['passo'] != @passo.chave
 
-    insistir_no_texto(saida) if @passo.tipo_resposta == 'texto'
+    insistir_no_texto(saida) if saida['acao'] == 'humano'
   end
 
+  # Passo que a IA avalia sozinha (sem_perguntar) ou que é conta: não há pergunta a esperar.
+  def sem_pergunta? = @passo.sem_perguntar || @passo.calculadora.present? || assunto?
+
   def insistir_no_texto(saida)
+    return if @passo.tipo_resposta != 'texto'
     return adiar(@passo.chave, PERGUNTE_DE_NOVO) unless saida['id'] == Ramon::Roteiro::SEM_SAIDA
 
     ESCOLHA_A_SAIDA + @passo.saidas.map { |s| "#{s['id']} = #{s['quando']}" }.join('; ')
