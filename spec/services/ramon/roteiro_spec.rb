@@ -261,6 +261,16 @@ RSpec.describe Ramon::Roteiro do
     expect(res).to match(erro: include('a pessoa ainda nao respondeu'))
   end
 
+  it 'a data de uma pergunta não vale para outra que ninguém fez', :aggregate_failures do
+    passo('aposentadoria', 9, tipo_resposta: 'data')
+    registrar('data_acidente', '2021-03-15')
+    turno = { 'id' => 't1', 'falas' => ['foi em 2021'] }
+    com = ->(valor) { Ramon::Roteiro.registrar(lead.reload, chave: 'aposentadoria', valor: valor, turno: turno) }
+
+    expect(com.call('15/03/2021')).to match(erro: include('a pessoa ainda nao respondeu'))
+    expect(com.call('2025-06-10')).to include(:estado)
+  end
+
   it '"pendente" não é resposta de pergunta que ninguém fez', :aggregate_failures do
     passo('funcao', 9, tipo_resposta: 'texto')
     funcao = ->(valor, turno) { Ramon::Roteiro.registrar(lead.reload, chave: 'funcao', valor: valor, turno: { 'id' => 't1', **turno }) }
@@ -268,6 +278,7 @@ RSpec.describe Ramon::Roteiro do
     ['pendente', 'Não informado', 'a confirmar', '-'].each do |valor|
       expect(funcao.call(valor, 'passo' => 'tem_advogado')).to match(erro: include('a pessoa ainda nao respondeu'))
     end
+    expect(funcao.call('texto livre pendente', 'passo' => 'funcao')).to match(erro: include('a pessoa ainda nao respondeu'))
     expect(funcao.call('pedreiro', 'passo' => 'tem_advogado')).to include(:estado)
     expect(funcao.call('não informou', 'passo' => 'funcao')).to include(:estado) # perguntada, e a pessoa não quis dizer
   end

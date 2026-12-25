@@ -14,10 +14,12 @@ class Ramon::Roteiro::Registro
   TEMPO = %r{\b(?:(?:19|20)\d\d|\d{1,2}[/.-]\d{1,2}|hoje|hj|ontem|anteontem|agora|dias?|seman\w*|mes|meses|anos?|sabado|domingo|
              segunda|terca|quarta|quinta|sexta|natal|pascoa|carnaval|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|
              setembro|outubro|novembro|dezembro)\b}x
-  # O que a IA escreve quando não tem a resposta: é pergunta por fazer, não resposta.
-  SEM_RESPOSTA = %r{\A(?:pendente|sem\ resposta|desconhecid[oa]|n/?a|[-?.]+|a\ (?:confirmar|definir|perguntar|informar)|
+  # Anotação da IA no lugar da resposta ("texto livre pendente", "Pergunta feita junto com o passo..."): nunca vale.
+  ANOTACAO = /\A(?:pendente|texto\ livre|pergunta(?:r|da|do)?|passo)\b/x
+  # Sem resposta: só vale se a pessoa foi perguntada e não quis dizer.
+  SEM_RESPOSTA = %r{\A(?:sem\ resposta|desconhecid[oa]|n/?a|[-?.]+|a\ (?:confirmar|definir|perguntar|informar)|
                     nao\ (?:informad[oa]|informou|perguntad[oa]|respondid[oa]|respondeu|mencionad[oa]|mencionou|disse))\.?\z}x
-  private_constant :SEM_RESPOSTA, :TEMPO, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
+  private_constant :ANOTACAO, :SEM_RESPOSTA, :TEMPO, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)
     @lead = lead
@@ -57,12 +59,22 @@ class Ramon::Roteiro::Registro
 
   # Antes da pergunta, "quebrei meu pé no serviço" virava acidente com a data de hoje e função "pendente" (25/12/2026).
   def inventada?(valor)
-    return false if @turno.nil? || [@turno['passo'], @turno['junto']].include?(@passo.chave)
+    return false if @turno.nil?
+    return texto_inventado?(Ramon::Roteiro::Resposta.normal(valor)) if @passo.tipo_resposta == 'texto'
 
-    case @passo.tipo_resposta
-    when 'texto' then Ramon::Roteiro::Resposta.normal(valor).match?(SEM_RESPOSTA)
-    when 'data' then !@estado['respostas'].key?(@passo.chave) && @turno['falas'].present? && sem_tempo?(@turno['falas'])
-    end
+    @passo.tipo_resposta == 'data' && !perguntado? && data_inventada?(valor)
+  end
+
+  def perguntado? = [@turno['passo'], @turno['junto']].include?(@passo.chave)
+
+  def texto_inventado?(texto) = texto.match?(ANOTACAO) || (!perguntado? && texto.match?(SEM_RESPOSTA))
+
+  # Sem ninguém falar de tempo, ou copiada de outra pergunta (a do acidente virava a da aposentadoria).
+  def data_inventada?(valor)
+    return false if @estado['respostas'].key?(@passo.chave) || @turno['falas'].blank?
+
+    copiada = @estado['respostas'].values.pluck('valor').include?(Ramon::Roteiro::Resposta.normalizar(@passo, valor).first)
+    copiada || sem_tempo?(@turno['falas'])
   end
 
   def sem_tempo?(falas) = falas.none? { |fala| Ramon::Roteiro::Resposta.normal(fala).match?(TEMPO) }
