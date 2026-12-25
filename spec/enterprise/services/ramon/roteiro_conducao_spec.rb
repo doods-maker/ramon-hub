@@ -114,11 +114,19 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(registrar('um_ano', turno: { 'id' => 't2', 'passo' => 'um_ano' }, valor: 'Não sabe')[:estado]['desfecho']).to eq('humano')
     end
 
-    it 'resposta que dispensa a pessoa também espera a pergunta, e vale na primeira resposta' do
+    it 'dizer que está bem espera a pergunta e mais um exemplo antes de dispensar' do
       cedo = registrar('historia', turno: turno.merge('passo' => nil), valor: 'nada', saida_id: 'nao_impede')
       expect(cedo[:erro]).to include('Nao deduza')
-      depois = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'trabalho normal', saida_id: 'nao_impede')
-      expect(depois[:estado]['desfecho']).to eq('desqualificado')
+      primeira = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'trabalho normal', saida_id: 'nao_impede')
+      expect(primeira[:erro]).to include('pedindo um exemplo', 'Nao sugira sintoma')
+      segunda = registrar('historia', turno: turno.merge('id' => 't3'), valor: 'faço tudo igual', saida_id: 'nao_impede')
+      expect(segunda[:estado]['desfecho']).to eq('desqualificado')
+    end
+
+    it 'mudou a resposta no exemplo: o caso continua' do
+      registrar('historia', turno: turno, valor: 'estou bem', saida_id: 'nao_impede')
+      res = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'não ergo mais peso', saida_id: 'impede')
+      expect(res[:proximo].chave).to eq('um_ano')
     end
 
     describe 'quando a pessoa já deixou claro, sem ninguém perguntar' do
@@ -142,6 +150,22 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
          ['caí da moto', 'meu advogado entrou'], ['meu advogado entrou', nil]].each do |fala, trecho|
           expect(ja_tem(fala, trecho)[:erro]).to include('Nao deduza')
         end
+      end
+
+      it 'processo perdido e salário-maternidade recebido também; perda ou recebimento de outra coisa, não' do
+        saidas = ->(id) { [{ 'id' => id, 'quando' => 'sim', 'acao' => 'desqualificar', 'motivo' => 'm' }] }
+        { 'processo_anterior' => 'perdeu', 'ja_recebeu' => 'sim' }.each.with_index(3) do |(chave, id), n|
+          create(:roteiro_passo, account: account, thesis: thesis, chave: chave, position: n, tipo_resposta: 'sim_nao', saidas: saidas[id])
+        end
+        vale = lambda do |chave, fala|
+          lead.reload.update!(custom_attributes: {})
+          registrar(chave, valor: 'sim', trecho: fala, turno: { 'id' => 't1', 'passo' => nil, 'falas' => [fala] })[:erro].nil?
+        end
+        expect(vale['processo_anterior', 'entrei na justiça contra eles e perdi']).to be(true)
+        expect(vale['processo_anterior', 'entrei na justiça e não perdi']).to be(false)
+        expect(vale['processo_anterior', 'perdi dois dedos na prensa']).to be(false)
+        expect(vale['ja_recebeu', 'já recebi o salário-maternidade dele']).to be(true)
+        expect(vale['ja_recebeu', 'nunca recebi nada']).to be(false)
       end
 
       it 'nos outros passos continua esperando a pergunta' do
