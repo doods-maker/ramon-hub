@@ -14,13 +14,15 @@ module Ramon::Roteiro::Encerramento
     'processo_anterior/perdeu' => /\b(perdi|perdemos)\ ((o|a|na|esse|essa|meu|minha)\ )*(processo|justica|acao|causa)\b|
                                    \b(processo|justica|acao|causa|pau)\b.*\b(perdi|perdemos)\z/x
   }.freeze
+  # Assunto das perguntas que servem de filtro: sem nenhuma destas palavras, a pessoa não falou disso.
+  FALA_DE = { 'tem_advogado' => /\b(advogad\w*|adv|defensor\w*|processo\w*|justica)\b/, 'aposentado' => /\baposent/ }.freeze
   DUAS_VEZES = %w[sequela/recuperado historia/nao_impede ajuda/nao_precisa deficiencia/nao_tem doenca/fora_da_lista
                   nexo/sem_relacao].freeze
   # Antes da pista, na mesma frase: negação, desejo ou outra pessoa ("não tenho advogado", "meu marido é aposentado").
   NAO_E_DELA = /\b(nao|n|nem|nunca|sem|nenhum\w*|preciso|precisando|quero|queria|procur\w*|gostaria|
                    marido|esposa?|mulher|mae|pai|filh[oa]|irma|irmao|amig[oa])\b/x
   OUTRO_PARTO = /\b(outr[oa]|primeir[oa]|mais\ velh[oa]|anterior)\b/x
-  private_constant :NA_HORA, :DUAS_VEZES, :NAO_E_DELA, :OUTRO_PARTO
+  private_constant :NA_HORA, :FALA_DE, :DUAS_VEZES, :NAO_E_DELA, :OUTRO_PARTO
 
   module_function
 
@@ -30,6 +32,11 @@ module Ramon::Roteiro::Encerramento
 
   def duas_vezes?(passo, saida)
     DUAS_VEZES.include?(chave(passo, saida))
+  end
+
+  # Pergunta de filtro de que a pessoa não disse nada: a resposta não existe ainda.
+  def calou?(passo, falas)
+    FALA_DE.key?(passo.chave) && falas.present? && falas.none? { |fala| simples(fala).match?(FALA_DE[passo.chave]) }
   end
 
   # O trecho tem que estar no que a pessoa escreveu, falar do assunto e não estar negado: a IA não encerra um caso por algo
