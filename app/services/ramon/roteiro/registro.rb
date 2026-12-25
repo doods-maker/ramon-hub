@@ -10,7 +10,16 @@ class Ramon::Roteiro::Registro
   EXEMPLO = 'Nao registrei: antes de encerrar o caso, pergunte mais uma vez, de forma aberta, pedindo um exemplo do dia a dia ' \
             '(ou, se for doenca, o nome que o medico deu). Nao sugira sintoma nem diga o que conta. Se a resposta for a ' \
             'mesma, aceite e registre.'.freeze
-  private_constant :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
+  # Pista de tempo na fala da pessoa: sem nenhuma, a data que a IA mandou foi inventada.
+  TEMPO = %r{\b(?:(?:19|20)\d\d|\d{1,2}[/.-]\d{1,2}|hoje|hj|ontem|anteontem|agora|dias?|seman\w*|mes|meses|anos?|sabado|domingo|
+             segunda|terca|quarta|quinta|sexta|natal|pascoa|carnaval|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|
+             setembro|outubro|novembro|dezembro)\b}x
+  # Anotação da IA no lugar da resposta ("texto livre pendente", "Pergunta feita junto com o passo..."): nunca vale.
+  ANOTACAO = /\A(?:pendente|texto|pergunta(?:r|da|do)?|passo)\b/x
+  # Sem resposta: só vale se a pessoa foi perguntada e não quis dizer.
+  SEM_RESPOSTA = %r{\A(?:sem\ resposta|desconhecid[oa]|n/?a|[-?.]+|a\ (?:confirmar|definir|perguntar|informar)|
+                    nao\ (?:informad[oa]|informou|perguntad[oa]|respondid[oa]|respondeu|mencionad[oa]|mencionou|disse)(?:\ ainda)?)\.?\z}x
+  private_constant :ANOTACAO, :SEM_RESPOSTA, :TEMPO, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)
     @lead = lead
@@ -41,10 +50,34 @@ class Ramon::Roteiro::Registro
   private
 
   def normalizar_resposta(valor, saida_id)
+    return [nil, PERGUNTE] if inventada?(valor)
+
     normal, erro = Ramon::Roteiro::Resposta.normalizar(@passo, valor)
     erro ||= 'Informe o valor da resposta ou o saida_id.' if normal.nil? && saida_id.blank?
     [normal, erro]
   end
+
+  # Antes da pergunta, "quebrei meu pé no serviço" virava acidente com a data de hoje e função "pendente" (25/12/2026).
+  def inventada?(valor)
+    return false if @turno.nil?
+    return texto_inventado?(Ramon::Roteiro::Resposta.normal(valor)) if @passo.tipo_resposta == 'texto'
+
+    @passo.tipo_resposta == 'data' && !perguntado? && data_inventada?(valor)
+  end
+
+  def perguntado? = [@turno['passo'], @turno['junto']].include?(@passo.chave)
+
+  def texto_inventado?(texto) = texto.match?(ANOTACAO) || (!perguntado? && texto.match?(SEM_RESPOSTA))
+
+  # Sem ninguém falar de tempo, ou copiada de outra pergunta (a do acidente virava a da aposentadoria).
+  def data_inventada?(valor)
+    return false if @estado['respostas'].key?(@passo.chave) || @turno['falas'].blank?
+
+    copiada = @estado['respostas'].values.pluck('valor').include?(Ramon::Roteiro::Resposta.normalizar(@passo, valor).first)
+    copiada || sem_tempo?(@turno['falas'])
+  end
+
+  def sem_tempo?(falas) = falas.none? { |fala| Ramon::Roteiro::Resposta.normal(fala).match?(TEMPO) }
 
   def motivo_da_recusa(chave)
     return 'Este caso nao tem roteiro.' if @passos.empty?
@@ -183,12 +216,9 @@ class Ramon::Roteiro::Registro
   end
 
   def guardar_resposta(valor, calc, saida)
-    # Correção de um passo já respondido: vale a nova resposta e o roteiro volta a seguir dali (decisão 13/10) —
-    # se o passo estiver antes do cursor; resposta adiantada corrigida não pula os anteriores.
-    if (antiga = @estado['respostas'][@passo.chave])
-      Ramon::Roteiro.voltar_cursor(@passos, @estado, @passo.chave)
-      refazer_contas if antiga['valor'] != valor
-    end
+    # Correção de um passo já respondido: vale a nova resposta e o caminho é refeito com ela (decisão 13/10).
+    antiga = @estado['respostas'][@passo.chave]
+    refazer_contas if antiga && antiga['valor'] != valor
     @estado['respostas'][@passo.chave] = { 'valor' => valor, 'calc' => calc&.stringify_keys, 'saida' => saida['id'],
                                            'em' => Time.zone.now.iso8601 }.compact
   end
@@ -199,14 +229,12 @@ class Ramon::Roteiro::Registro
     @estado['respostas'] = @estado['respostas'].except(*dependentes.map(&:chave))
   end
 
-  # ir_para move o cursor; seguir/ir_para sem passo pela frente = concluir (qualificado) — menos numa tese sem
-  # passos próprios: ao fim dos comuns a IA volta para a triagem de sempre, sem desfecho (decisão 13/10).
+  # seguir/ir_para sem passo pela frente = concluir (qualificado) — menos numa tese sem passos próprios:
+  # ao fim dos comuns a IA volta para a triagem de sempre, sem desfecho (decisão 13/10).
   def avancar(saida)
-    if saida['acao'] == 'ir_para'
-      return avancar(sem_saida("destino #{saida['alvo']} nao existe")) if @passos.none? { |p| p.chave == saida['alvo'] }
+    sem_destino = saida['acao'] == 'ir_para' && @passos.none? { |p| p.chave == saida['alvo'] }
+    return avancar(sem_saida("destino #{saida['alvo']} nao existe")) if sem_destino
 
-      @estado['cursor'] = saida['alvo']
-    end
     saida = saida.merge('acao' => 'concluir') if acabou?(saida)
     encerrar(saida)
     saida

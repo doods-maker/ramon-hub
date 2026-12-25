@@ -28,7 +28,8 @@ module Ramon::TurnoDoAgente
     return estado unless @turno
 
     estado.merge(ramon_situacao: @turno[:situacao],
-                 ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @turno[:passo], 'bloqueadas' => tools_bloqueadas, 'falas' => @falas })
+                 ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @turno[:passo], 'junto' => @turno[:junto],
+                                'bloqueadas' => tools_bloqueadas, 'falas' => @falas })
   end
 
   def gatilhos_do_turno = Ramon::PerfilIa.textos_do_turno(@conversation, @assistant.account)

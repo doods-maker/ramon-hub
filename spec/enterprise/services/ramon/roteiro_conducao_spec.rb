@@ -58,6 +58,13 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(da_vez(triagem)[:passo]).to eq('historia')
     end
 
+    it 'guarda o que foi perguntado junto com o passo da vez' do
+      create(:roteiro_passo, account: account, thesis: thesis, chave: 'funcao', position: -2, tipo_resposta: 'texto')
+      create(:roteiro_passo, account: account, thesis: thesis, chave: 'quando', position: -1, tipo_resposta: 'data')
+      expect(da_vez(triagem)).to include(passo: 'funcao', junto: 'quando')
+      expect(da_vez).to include(passo: nil, junto: nil)
+    end
+
     it 'não é conduzido quando a pessoa já é cliente e vê o andamento' do
       expect(da_vez(skill('Andamento', %w[consulta_andamento]))).to be_nil
     end
