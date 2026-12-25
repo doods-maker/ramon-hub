@@ -41,6 +41,9 @@ class Captain::Tools::BasePublicTool < Agents::Tool
   # AgentRunnerService devolve 'ferramenta_falhou' e o ResponseBuilderJob faz a resposta do turno virar rascunho.
   FALHOU = :ramon_ferramenta_falhou
 
+  # ramon: o roteiro recusou a passagem para a equipe neste turno (Ramon::TurnoDoAgente#track_handoff_usage).
+  PASSAGEM_RECUSADA = :ramon_passagem_recusada
+
   # ramon (roteiro F5, LGPD): dado pessoal fora da tela Execuções. A tool que recebe mais dado pessoal redefine a lista.
   PARAMS_SENSIVEIS = %i[cpf].freeze
 
@@ -87,7 +90,36 @@ class Captain::Tools::BasePublicTool < Agents::Tool
     return SO_EQUIPE if self.class.so_equipe? && atendimento?(tool_context&.state)
     return self.class.simulacao(id_catalogo, params) if escreve_em_teste?(tool_context)
 
-    failure_result(NEWER_MESSAGE_ARRIVED, tool_context.state) if superada?(tool_context)
+    return failure_result(NEWER_MESSAGE_ARRIVED, tool_context.state) if superada?(tool_context)
+
+    recusa_do_roteiro(tool_context)
+  end
+
+  # Reunião, contrato e passagem esperam o roteiro (Ramon::Roteiro::Conducao). A passagem é recusada uma vez por turno: na
+  # segunda, vale a decisão da IA.
+  def recusa_do_roteiro(tool_context)
+    turno = tool_context.state&.dig(:ramon_turno)
+    return unless turno && ::Ramon::Roteiro::Conducao::ESPERAM.include?(id_catalogo)
+
+    recusa = no_lead_do_turno(tool_context.state) do |lead|
+      ::Ramon::Roteiro::Conducao.new(lead, bloqueadas: turno['bloqueadas']).recusa(id_catalogo)
+    end
+    id_catalogo == ::Ramon::Roteiro::Conducao::EQUIPE ? passagem_recusada(recusa, turno, tool_context.state) : recusa
+  end
+
+  def passagem_recusada(recusa, turno, state)
+    return if recusa.nil? || turno['passagem_avisada']
+
+    turno['passagem_avisada'] = state[PASSAGEM_RECUSADA] = true
+    recusa
+  end
+
+  # O lead da conversa em atendimento, ou o descartável do Testar com roteiro; nos outros lugares, nenhum.
+  def no_lead_do_turno(state, &)
+    return ::Ramon::Roteiro::Teste.com_lead(@assistant.account, state[:roteiro_teste], &) if state&.dig(:roteiro_teste)
+
+    lead = account_scoped(::Lead).find_by(conversation_id: state.dig(:conversation, :id)) if atendimento?(state)
+    yield lead if lead
   end
 
   # Atendimento ao cliente = a IA respondendo na conversa (ResponseBuilderJob: conversa no state e sem source).

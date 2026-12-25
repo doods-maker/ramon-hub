@@ -5,7 +5,7 @@ module Ramon::PerfilIa::Gatilhos
   TODOS = {
     'pediu_pessoa' => {
       'nome' => 'Pediu para falar com uma pessoa',
-      'texto' => 'Se o lead pedir para falar com uma pessoa ou com um advogado, passe para humano.'
+      'texto' => 'Se o lead pedir para falar com um advogado e o roteiro já encerrou como qualificado, siga a skill Agendar conversa com o advogado e ofereça dois horários. Se pedir para falar com uma pessoa, ou com um advogado antes disso, passe para humano.'
     },
     'juridica' => {
       'nome' => 'Dúvida ou decisão jurídica',
@@ -21,7 +21,7 @@ module Ramon::PerfilIa::Gatilhos
     },
     'honorario_de_novo' => {
       'nome' => 'Perguntou o honorário de novo',
-      'texto' => 'Se o lead perguntar o valor do honorário pela segunda vez depois da sua resposta, passe para humano.'
+      'texto' => 'Se o lead perguntar o honorário e você ainda não tiver dito o número, responda com o número. Só passe para humano por causa de honorário se você já disse o número, ele entendeu e quer negociar.'
     },
     'nao_le' => {
       'nome' => 'Não consegue ler ou escrever',

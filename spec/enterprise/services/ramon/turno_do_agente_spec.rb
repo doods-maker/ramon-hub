@@ -75,6 +75,41 @@ RSpec.describe Ramon::TurnoDoAgente do
     end
   end
 
+  describe 'roteiro em aberto' do
+    let(:triagem) { instance_double(Agents::Agent, register_handoffs: nil, tools: [], name: scenario.handoff_key) }
+    let(:principal) { instance_double(Agents::Agent, register_handoffs: nil, tools: [], name: 'atendimento') }
+    let(:historico) do
+      [{ role: 'user', content: 'Oi' }, { role: 'assistant', content: 'Olá', agent_name: 'atendimento' }, { role: 'user', content: 'sim' }]
+    end
+
+    before do
+      thesis = create(:thesis, account: account)
+      create(:roteiro_passo, account: account, thesis: thesis, chave: 'sequela', tipo_resposta: 'texto')
+      create(:lead, account: account, thesis: thesis, conversation: conversation)
+      scenario.update_columns(tools: ['roteiro_registrar']) # rubocop:disable Rails/SkipsModelValidations
+      allow(assistant).to receive(:agent).and_return(principal)
+      allow(scenario).to receive(:agent).and_return(triagem)
+      [principal, triagem].each { |falso| allow(falso).to receive(:clone).and_return(falso) } # o Testar copia o agente
+    end
+
+    it 'a triagem começa o turno, continua a conversa e recebe o passo da vez' do
+      responder
+
+      expect(Agents::Runner).to have_received(:with_agents).with(triagem, principal)
+      expect(runner).to have_received(:run) do |_mensagem, context:, **|
+        expect(context[:conversation_history].last[:agent_name]).to eq(scenario.handoff_key)
+        expect(context[:state][:ramon_situacao]).to include('chave: sequela')
+        expect(context[:state][:ramon_turno]).to include('passo' => 'sequela')
+      end
+    end
+
+    it 'fora do atendimento ao cliente, nada muda' do
+      responder(source: 'playground')
+
+      expect(Agents::Runner).to have_received(:with_agents).with(principal, triagem)
+    end
+  end
+
   describe 'o que o turno devolve' do
     let(:estado) { { :ramon_tools_usadas => ['simular_honorario'], Captain::Tools::BasePublicTool::FALHOU => true } }
 
@@ -110,6 +145,13 @@ RSpec.describe Ramon::TurnoDoAgente do
 
       expect(ao_terminar('captain-tools-roteiro_registrar')).to be_handoff_completed
       expect(contexto.context[:captain_v2_handoff_tool_called]).to be(true)
+    end
+
+    it 'a passagem que o roteiro recusou não conta como passagem' do
+      contexto.context[:state][Captain::Tools::BasePublicTool::PASSAGEM_RECUSADA] = true
+
+      expect(ao_terminar('captain-tools-handoff')).not_to be_handoff_completed
+      expect(contexto.context[:captain_v2_handoff_tool_called]).to be_nil
     end
 
     it 'ferramenta comum não conta como passagem' do

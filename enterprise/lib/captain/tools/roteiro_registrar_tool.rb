@@ -16,11 +16,22 @@ class Captain::Tools::RoteiroRegistrarTool < Captain::Tools::RamonBaseTool
   def perform(tool_context, chave: nil, valor: nil, saida_id: nil, lead_id: nil)
     return HUMANO_ASSUMIU if humano_assumiu?(tool_context.state)
 
-    res = no_roteiro(tool_context, lead_id) { |lead| ::Ramon::Roteiro.registrar(lead, chave: chave, valor: valor, saida_id: saida_id) }
+    res = no_roteiro(tool_context, lead_id) do |lead|
+      ::Ramon::Roteiro.registrar(lead, chave: chave, valor: valor, saida_id: saida_id, turno: tool_context.state[:ramon_turno])
+                      .tap { atualizar_situacao(tool_context.state, lead) }
+    end
     return res if res.is_a?(String) # SEM_LEAD
 
     tool_context.state[HANDOFF] = true if res[:handoff]
     tool_context.state[Captain::Tools::RoteiroPassoAtualTool::MOSTRADO] = res[:proximo]&.chave unless res[:erro]
     res[:erro] || ::Ramon::Roteiro.resumo(res)
+  end
+
+  private
+
+  # A skill que assumir ainda neste turno lê o passo novo, não o que acabou de ser respondido.
+  def atualizar_situacao(state, lead)
+    turno = state[:ramon_turno]
+    state[:ramon_situacao] = ::Ramon::Roteiro::Conducao.new(lead, bloqueadas: turno['bloqueadas']).situacao if turno
   end
 end

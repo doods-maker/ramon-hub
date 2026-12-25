@@ -38,7 +38,7 @@ module Concerns::Agentable
         campaign: state[:campaign] || {},
         message_length_limit: state[:message_length_limit]
       )
-      enhanced_context = com_gatilhos(enhanced_context, state[:ramon_gatilhos])
+      enhanced_context = com_gatilhos(enhanced_context, [*state[:ramon_gatilhos], *state[:ramon_situacao]])
     end
 
     Captain::PromptRenderer.render(prompt_template, enhanced_context.with_indifferent_access)
@@ -52,7 +52,7 @@ module Concerns::Agentable
 
   private
 
-  # ramon: Gatilhos de equipe ligados na Etapa da conversa (Ramon::PerfilIa#textos_dos_gatilhos) entram nas diretrizes.
+  # ramon: Gatilhos de equipe ligados na Etapa da conversa (Ramon::PerfilIa#textos_dos_gatilhos) e a situação do roteiro entram nas diretrizes.
   def com_gatilhos(contexto, gatilhos)
     return contexto if gatilhos.blank?
 

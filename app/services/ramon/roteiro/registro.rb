@@ -2,9 +2,16 @@
 # os efeitos (spec 2026-10-13 §3.4 e §5). Porta de entrada: Ramon::Roteiro.registrar.
 class Ramon::Roteiro::Registro
   SEGUIR = { 'id' => 'seguir', 'acao' => 'seguir' }.freeze
+  PERGUNTE = 'Nao registrei: a pessoa ainda nao respondeu isso. Nao deduza: faca a pergunta deste passo agora (se ' \
+             'ela ja contou, confirme em uma frase) e registre com a resposta dela.'.freeze
+  PERGUNTE_DE_NOVO = 'Nao registrei: a resposta ainda nao decide o caso. Pergunte mais uma vez, de outro jeito, pedindo um ' \
+                     'exemplo do dia a dia, e registre com a resposta. Nao passe para a equipe ainda.'.freeze
+  ESCOLHA_A_SAIDA = 'Nao registrei: escolha o saida_id que descreve a resposta. Saidas: '.freeze
+  private_constant :PERGUNTE, :PERGUNTE_DE_NOVO, :ESCOLHA_A_SAIDA
 
-  def initialize(lead)
+  def initialize(lead, turno: nil)
     @lead = lead
+    @turno = turno
     @passos = Ramon::Roteiro.passos(lead)
     @estado = Ramon::Roteiro.estado(lead)
   end
@@ -45,16 +52,48 @@ class Ramon::Roteiro::Registro
   def recusa_da_saida(saida, saida_id)
     return "A saida #{saida_id} nao existe neste passo." if saida.nil?
 
-    fora_da_vez if pularia_passos?(saida)
+    pularia_passos?(saida) ? fora_da_vez : insistir(saida)
   end
 
   # Uma mensagem do lead responde vários passos (regra 11, 24/12). Resposta adiantada que só segue é gravada, e a que
-  # desqualifica vale na hora (filtro). As outras ("vai para", concluir, equipe) deixariam sem pergunta os passos que
-  # faltam antes dela, ou fariam a conta sem o dado deles: esperam a vez.
+  # desqualifica vale na hora (filtro; com a IA, depois de confirmada: #insistir). As outras ("vai para", concluir,
+  # equipe) deixariam sem pergunta os passos que faltam antes dela, ou fariam a conta sem o dado deles: esperam a vez.
   def pularia_passos?(saida)
     return false if passo_da_vez.nil? || %w[seguir desqualificar].include?(saida['acao'])
 
     @passos.index(passo_da_vez) < @passos.index(@passo)
+  end
+
+  # A IA registrava "não sabe" ou "já tem advogado" sem ter perguntado, e o caso bom ia embora (25/12/2026). Resposta que
+  # encerra o caso só vale depois de a pessoa ter sido perguntada; a que passa para a equipe por texto livre, depois de uma
+  # segunda pergunta.
+  # Conta feita (calculadora) não é opinião da IA: vale na hora.
+  def insistir(saida)
+    return if @turno.nil? || %w[humano desqualificar].exclude?(saida['acao']) || sem_pergunta?
+    return adiar("#{@passo.chave}?", PERGUNTE) if @turno['passo'] != @passo.chave
+
+    insistir_no_texto(saida) if saida['acao'] == 'humano'
+  end
+
+  # Passo que a IA avalia sozinha (sem_perguntar) ou que é conta: não há pergunta a esperar.
+  def sem_pergunta? = @passo.sem_perguntar || @passo.calculadora.present? || assunto?
+
+  def insistir_no_texto(saida)
+    return if @passo.tipo_resposta != 'texto'
+    return adiar(@passo.chave, PERGUNTE_DE_NOVO) unless saida['id'] == Ramon::Roteiro::SEM_SAIDA
+
+    ESCOLHA_A_SAIDA + @passo.saidas.map { |s| "#{s['id']} = #{s['quando']}" }.join('; ')
+  end
+
+  # Recusa no turno em que a marca nasce; no turno seguinte, vale o que a pessoa respondeu. Marcas do passo: "chave?" =
+  # mandamos perguntar; "chave" = mandamos perguntar de novo.
+  def adiar(marca, recado)
+    marcas = @estado['insistiu'] ||= {}
+    return if marcas[marca] && marcas[marca] != @turno['id']
+
+    marcas[marca] = @turno['id']
+    @lead.update!(custom_attributes: (@lead.custom_attributes || {}).merge('roteiro' => @estado))
+    recado
   end
 
   def passo_da_vez = Ramon::Roteiro.proximo(@passos, @estado)
@@ -82,10 +121,12 @@ class Ramon::Roteiro::Registro
     @passo.saidas.find { |s| Ramon::Roteiro::Resposta.casa?(s['quando'], comparado) } || sem_saida('nenhuma saida casou')
   end
 
+  # O saida_id só escolhe em texto livre: a IA mandava "Acidente" com o id da saída de doença, e o caso bom era dispensado.
   def saida_de(saida_id, normal, calc)
     return assunto(normal) if assunto?
 
-    escolher(saida_id, calc ? calc[:resultado] : normal)
+    comparado = calc ? calc[:resultado] : normal
+    escolher((saida_id if comparado.nil? || @passo.tipo_resposta == 'texto'), comparado)
   end
 
   def assunto?

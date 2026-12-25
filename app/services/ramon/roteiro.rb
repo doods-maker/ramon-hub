@@ -4,7 +4,8 @@
 # velho nas mãos do spec, e a busca curta ali dá NameError.
 # Estado em lead.custom_attributes['roteiro']:
 #   tese_id · cursor (chave; muda no ir_para e na correção) · desfecho (qualificado|desqualificado|humano) · motivo ·
-#   decisivo (passo que encerrou) · aguarda_equipe (Perdido virou sugestão) · respostas { chave => { valor, calc, saida, em } }
+#   decisivo (passo que encerrou) · aguarda_equipe (Perdido virou sugestão) ·
+#   insistiu { chave => id do turno } · respostas { chave => { valor, calc, saida, em } }
 # Passo atual = o 1º sem resposta a partir do cursor: resposta adiantada pelo lead não é perguntada de novo.
 # ponytail: last-write-wins no custom_attributes (duas respostas no mesmo instante); with_lock se aparecer corrida.
 module Ramon::Roteiro
@@ -73,8 +74,9 @@ module Ramon::Roteiro
     atual && descrever(atual[:passo], atual[:estado])
   end
 
-  def registrar(lead, chave:, valor: nil, saida_id: nil)
-    Ramon::Roteiro::Registro.new(lead).call(chave: chave, valor: valor, saida_id: saida_id)
+  # turno = { 'id', 'passo' que a pessoa está respondendo }, só quando é a IA que registra (Registro#insistir).
+  def registrar(lead, chave:, valor: nil, saida_id: nil, turno: nil)
+    Ramon::Roteiro::Registro.new(lead, turno: turno).call(chave: chave, valor: valor, saida_id: saida_id)
   end
 
   # Reabre no passo que decidiu (as outras respostas ficam) e devolve a conversa ao modo de antes (decisões 13/10).
@@ -85,7 +87,7 @@ module Ramon::Roteiro
 
     est['respostas'].delete(est['decisivo'])
     voltar_cursor(passos(lead), est, est['decisivo'])
-    novo = est.except('desfecho', 'motivo', 'decisivo', 'aguarda_equipe')
+    novo = est.except('desfecho', 'motivo', 'decisivo', 'aguarda_equipe', 'insistiu')
     novo['passo'] = proximo(passos(lead), novo)&.chave # bi_roteiro: mesmo valor que Registro#gravar escreveria
     lead.update!(custom_attributes: (lead.custom_attributes || {}).merge('roteiro' => novo))
     Ramon::Roteiro::Efeitos.reabrir(lead, est['desfecho'])

@@ -79,9 +79,9 @@ passos:
 
   - chave: regime
     titulo: "Como trabalhava na época"
-    orientacao: "Pergunte como trabalhava na data do acidente (ou quando a doença começou): carteira assinada, na roça ou na pesca, autônomo/MEI, servidor público ou desempregado. Doméstica com carteira e trabalhador avulso contam como carteira assinada."
+    orientacao: "Pergunte como trabalhava na data do acidente (ou quando a doença começou): carteira assinada, na roça ou na pesca, autônomo/MEI, servidor público, desempregado ou por fora, sem carteira. Doméstica com carteira e trabalhador avulso contam como carteira assinada. Quem trabalhava para um patrão ou encarregado sem registro é 'Sem carteira, por fora', nunca 'Carteira assinada'."
     tipo_resposta: escolha
-    opcoes: ["Carteira assinada", "Rural ou pescador", "Servidor público", "Autônomo ou MEI", "Desempregado", "Não sabe"]
+    opcoes: ["Carteira assinada", "Rural ou pescador", "Servidor público", "Autônomo ou MEI", "Desempregado", "Sem carteira, por fora", "Não sabe"]
     saidas:
       - id: carteira
         quando: "Carteira assinada"
@@ -102,6 +102,12 @@ passos:
         quando: "Desempregado"
         acao: ir_para
         alvo: teve_carteira_antes
+      - id: sem_carteira
+        quando: "Sem carteira, por fora"
+        acao: desqualificar # regra do Eduardo de 24/12/2026, texto aprovado em 25/12
+        motivo: "trabalhava sem carteira na época: sem vínculo que dê auxílio-acidente"
+        motivo_perda: "Sem viabilidade"
+        mensagem: "Entendi. Em regra, o auxílio-acidente do INSS é para quem trabalha de carteira, na roça ou na pesca. Como na época você trabalhava sem carteira, pelo que contou hoje não dá para pedir esse benefício. Se tiver outra dúvida sobre o INSS, pode me chamar."
       - id: nao_sabe
         quando: "*"
         acao: humano
