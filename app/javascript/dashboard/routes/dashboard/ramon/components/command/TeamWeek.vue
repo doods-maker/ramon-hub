@@ -64,7 +64,13 @@ const npsMedia = media =>
         <template v-else>—</template>
       </span>
       <span class="text-xs tabular-nums whitespace-nowrap text-n-slate-10">
-        {{ t('RAMON.COMMAND.TEAM.ACTIONS', { count: row.activities_count }) }}
+        {{
+          t(
+            'RAMON.COMMAND.TEAM.ACTIONS',
+            { count: row.activities_count },
+            row.activities_count
+          )
+        }}
       </span>
     </div>
     <p v-if="!team.length" class="text-xs text-n-slate-10">
@@ -77,10 +83,11 @@ const npsMedia = media =>
       class="mt-1 text-[11px] text-n-slate-10"
     >
       {{
-        t('RAMON.COMMAND.TEAM.NPS_LINE', {
-          media: npsMedia(nps.media),
-          count: nps.respostas,
-        })
+        t(
+          'RAMON.COMMAND.TEAM.NPS_LINE',
+          { media: npsMedia(nps.media), count: nps.respostas },
+          nps.respostas
+        )
       }}
     </p>
   </div>

@@ -162,7 +162,7 @@
 | ~~`app/javascript/dashboard/routes/dashboard/ramon/pages/RamonOverview.vue`~~ | **REMOVIDO na PR-B t3** — placeholder substituído pelo `CommandCenter.vue` | 1A → PR-B t3 |
 | `app/javascript/dashboard/api/ramonDashboard.js` | client account-scoped (ApiClient, endpoint singular `ramon_dashboard`, método `get()`) | API client do Centro de Comando | PR-B t3 |
 | `app/javascript/dashboard/store/modules/ramonDashboard.js` | módulo Vuex: state `{ data, uiFlags }`, action `fetch`, getters `getData`/`getUIFlags` | estado do Centro de Comando | PR-B t3 |
-| `app/javascript/dashboard/routes/dashboard/ramon/pages/CommandCenter.vue` | tela do Centro de Comando: blocos Hoje (5 StatBlocks), Funil (etapas clicáveis) e Semana; skeleton + recarregar | UI do Centro de Comando | PR-B t3 |
+| `app/javascript/dashboard/routes/dashboard/ramon/pages/Hoje.vue` | tela Hoje (25/12/2026): junta o Centro de Comando e a Esteira numa tela; os números foram para `pages/FunilEmNumeros.vue` | UI do Hoje | feat/hoje-uma-tela |
 | `app/javascript/dashboard/routes/dashboard/ramon/components/command/StatBlock.vue` | cartão de número grande + rótulo + slot da lista | componente do Centro de Comando | PR-B t3 |
 | `app/javascript/dashboard/routes/dashboard/ramon/components/command/LeadList.vue` | lista clicável de itens (task usa `lead_id`, lead usa `id`) → emite `select` | componente do Centro de Comando | PR-B t3 |
 | `app/javascript/dashboard/store/modules/specs/ramonDashboard/{actions,mutations}.spec.js` | specs vitest: fetch popula data e cicla isFetching; mutations | cobertura do módulo ramonDashboard | PR-B t3 |

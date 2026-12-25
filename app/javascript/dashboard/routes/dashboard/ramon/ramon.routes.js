@@ -1,5 +1,5 @@
 import { frontendURL } from '../../../helper/URLHelper';
-import CommandCenter from './pages/CommandCenter.vue';
+import Hoje from './pages/Hoje.vue';
 
 // Radar, Pós-venda e Validação viraram filas do Funil (links, favoritos e notificações
 // antigas continuam valendo).
@@ -13,13 +13,19 @@ export const routes = [
   {
     path: frontendURL('accounts/:accountId/ramon'),
     name: 'ramon_index',
-    component: CommandCenter,
+    component: Hoje,
     meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
   },
   {
     path: frontendURL('accounts/:accountId/ramon/esteira'),
     name: 'ramon_esteira',
-    component: () => import('./pages/Esteira.vue'),
+    // A Esteira virou a fila do Hoje (links e favoritos antigos continuam valendo).
+    redirect: to => ({ name: 'ramon_index', params: to.params }),
+  },
+  {
+    path: frontendURL('accounts/:accountId/ramon/funil-em-numeros'),
+    name: 'ramon_funil_numeros',
+    component: () => import('./pages/FunilEmNumeros.vue'),
     meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
   },
   {

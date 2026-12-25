@@ -2,12 +2,15 @@
 # Junta as fontes que já alimentam o Centro de Comando (Ramon::LeadRadar),
 # mescla motivos por lead (um lead aparece UMA vez) e pontua cada item.
 class Ramon::EsteiraBuilder
+  include Fontes
+
   # Pesos de urgência; lead.value desempata (maior primeiro).
   WEIGHTS = {
     'PRESCRIPTION_BLEEDING' => 100,
     'PRESCRIPTION_LOST' => 100,
     'PRESCRIPTION_SOON' => 85,
     'SLA_BREACH' => 82,
+    'CLIENT_WAITING' => 81,
     'TASK_OVERDUE' => 80,
     'TASK_TODAY' => 75,
     'NEW_FROM_LP' => 70,
@@ -20,11 +23,15 @@ class Ramon::EsteiraBuilder
     'PRESCRIPTION_LOST' => 'contact',
     'PRESCRIPTION_SOON' => 'contact',
     'SLA_BREACH' => 'reply',
+    'CLIENT_WAITING' => 'reply',
     'TASK_OVERDUE' => 'task',
     'TASK_TODAY' => 'task',
     'NEW_FROM_LP' => 'reply',
     'STALLED' => 'follow_up'
   }.freeze
+
+  # Motivos em que alguém espera uma resposta nossa: vêm antes de tudo na fila (grupo 'responder').
+  ESPERA = %w[SLA_BREACH CLIENT_WAITING NEW_FROM_LP].freeze
 
   PRESCRIPTION_SOON_MONTHS = 6
   DONE_KIND = 'esteira_done'.freeze
@@ -62,6 +69,7 @@ class Ramon::EsteiraBuilder
     collect_tasks
     collect_prescription
     collect_sla_breach
+    collect_client_waiting
     collect_new_from_lp
     collect_stalled
     items = build_items
@@ -69,60 +77,6 @@ class Ramon::EsteiraBuilder
   end
 
   private
-
-  # ---- Fontes ------------------------------------------------------------
-
-  def collect_tasks
-    @account.lead_tasks.overdue.order(:due_at).includes(lead: [:lead_stage, :contact]).each do |task|
-      add(task.lead, 'TASK_OVERDUE', { title: task.title }, task: task)
-    end
-    @account.lead_tasks.due_today.order(:due_at).includes(lead: [:lead_stage, :contact]).each do |task|
-      add(task.lead, 'TASK_TODAY', { title: task.title }, task: task)
-    end
-  end
-
-  def collect_prescription
-    Ramon::LeadRadar.active_leads(@account).where.not(dcb_em: nil).find_each do |lead|
-      add_prescription_reason(lead, lead.prescription)
-    end
-  end
-
-  def add_prescription_reason(lead, info)
-    return if info.blank?
-
-    if info[:lost_installments].positive?
-      return add(lead, 'PRESCRIPTION_BLEEDING', { monthly: lead.benefit_monthly_value.to_f }) if lead.benefit_monthly_value.present?
-
-      add(lead, 'PRESCRIPTION_LOST', { count: info[:lost_installments] })
-    else
-      months_to_cliff = Lead::PRESCRIPTION_WINDOW_MONTHS - info[:months_since_dcb]
-      add(lead, 'PRESCRIPTION_SOON', { months: months_to_cliff }) if months_to_cliff <= PRESCRIPTION_SOON_MONTHS
-    end
-  end
-
-  # SLA de 1º contato estourado (mock 3a): conversa aberta, sem 1ª resposta,
-  # além do SLA da inbox (ou do padrão do env) — o lead sobe na Esteira.
-  def collect_sla_breach
-    Ramon::LeadRadar.active_leads(@account)
-                    .joins(:conversation).includes(conversation: :inbox)
-                    .where(conversations: { first_reply_created_at: nil, status: Conversation.statuses[:open] })
-                    .find_each do |lead|
-      sla = lead.sla_info
-      add(lead, 'SLA_BREACH', { minutes: sla[:minutes] }) if sla.present? && sla[:due_at] < Time.current
-    end
-  end
-
-  def collect_new_from_lp
-    Ramon::LeadRadar.new_from_lp_leads(@account).each do |lead|
-      add(lead, 'NEW_FROM_LP', { source: lead.source })
-    end
-  end
-
-  def collect_stalled
-    Ramon::LeadRadar.stalled_leads(@account).each do |lead|
-      add(lead, 'STALLED', { days: days_in_stage(lead) })
-    end
-  end
 
   # ---- Montagem ----------------------------------------------------------
 
@@ -148,10 +102,10 @@ class Ramon::EsteiraBuilder
   end
 
   def build_items
-    entries = @entries.slice(*leads_da_fila.where(id: @entries.keys).pluck(:id)).except(*feitos_hoje.pluck(:lead_id), *adiados_ids).values
+    entries = @entries.slice(*leads_da_fila.where(id: @entries.keys).pluck(:id)).except(*feitos_ids, *adiados_ids).values
     messages = last_messages_for(entries)
     entries.map { |entry| item_for(entry, messages) }
-           .sort_by { |item| [-item[:score], -item[:value].to_f] }
+           .sort_by { |item| [item[:grupo] == 'responder' ? 0 : 1, -item[:score], -item[:value].to_f] }
   end
 
   def item_for(entry, messages)
@@ -161,8 +115,16 @@ class Ramon::EsteiraBuilder
       task_id: entry[:task_id], task_kind: entry[:task_kind],
       score: WEIGHTS.fetch(reasons.first[:key]),
       suggested_action: ACTIONS.fetch(reasons.first[:key]),
+      grupo: grupo_de(entry), esperando_desde: entry[:esperando_desde]&.to_i,
       reasons: reasons
     ).merge(context_fields(lead, messages))
+  end
+
+  # O tipo de trabalho do item (a cor na tela Hoje).
+  def grupo_de(entry)
+    return 'responder' if entry[:reasons].any? { |r| ESPERA.include?(r[:key]) }
+
+    entry[:task_kind] == 'meeting' ? 'reuniao' : 'retomar'
   end
 
   def lead_fields(lead)
@@ -175,13 +137,16 @@ class Ramon::EsteiraBuilder
     }
   end
 
-  # Contexto de trabalho do item: tese, última simulação e última mensagem.
+  # Contexto de trabalho do item: tese e última mensagem.
   def context_fields(lead, messages)
     {
-      thesis_id: lead.thesis_id,
-      ultima_simulacao: (lead.custom_attributes || {})['ultima_simulacao'],
+      thesis_name: teses[lead.thesis_id],
       last_message: last_message_payload(messages[lead.conversation_id])
     }
+  end
+
+  def teses
+    @teses ||= @account.theses.pluck(:id, :name).to_h
   end
 
   # Última mensagem visível (não-privada) de cada conversa da fila, numa query
@@ -221,6 +186,14 @@ class Ramon::EsteiraBuilder
   # "Feito" tira o lead da fila do dia, independente da fonte, e conta no placar.
   def feitos_hoje
     atividades(DONE_KIND).where(created_at: Time.current.in_time_zone(TIME_ZONE).all_day)
+  end
+
+  # O Feito não esconde quem voltou a falar depois dele: o cliente está esperando de novo.
+  def feitos_ids
+    feitos_hoje.group(:lead_id).maximum(:created_at).filter_map do |lead_id, feito_em|
+      desde = @entries.dig(lead_id, :esperando_desde)
+      lead_id unless desde && desde > feito_em
+    end
   end
 
   # "Adiar" tira o lead da fila até a data escolhida (ISO compara como texto).

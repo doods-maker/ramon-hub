@@ -1,52 +1,82 @@
+import { formatDistance } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { brlCompact } from './currency';
-import { PONTO } from './ui';
 
-// Item da Esteira na tela: compartilhado pela Esteira e pela fila do Centro de
-// Comando, pra o motivo, o tom e o valor saírem iguais nas duas telas.
+// A fila do dia na tela Hoje: grupos, motivo por extenso e o lembrete.
 
-// Motivo legível: chaves i18n vindas do backend; moeda formatada aqui.
-export const reasonLabel = (t, reason) =>
-  t(
-    `RAMON.ESTEIRA.REASON.${reason.key}`,
-    reason.key === 'PRESCRIPTION_BLEEDING'
-      ? { value: brlCompact(reason.params.monthly) }
-      : reason.params
-  );
-
-// Uma cor por motivo, em todo o hub (7.5): Esteira e Centro (chip, filete e ponto), o número de
-// parados do Centro e o Risco de esfriar do painel do lead (risco = lead parado). Prescrição é
-// perigo; tarefa e lead parado, atenção; o resto, neutro.
+// Uma cor por motivo, em todo o hub (7.5): o número de parados e o Risco de esfriar do painel do lead.
 export const TOM_DO_MOTIVO = {
   prescricao: 'ruby',
   tarefa: 'amber',
   parado: 'amber',
 };
 
-export const tomMotivo = (key = '') => {
-  if (key.startsWith('PRESCRIPTION')) return TOM_DO_MOTIVO.prescricao;
-  if (key.startsWith('TASK')) return TOM_DO_MOTIVO.tarefa;
-  if (key === 'STALLED') return TOM_DO_MOTIVO.parado;
-  return 'slate';
+// Os quatro tipos de trabalho do Hoje, na ordem dos blocos. O servidor diz o grupo de cada lead (Ramon::EsteiraBuilder);
+// "decisao" não vem da fila: são contratos, peças e sugestões. A cor mora em .ramon-grupo-<nome> (_ramon-brand.scss).
+export const GRUPOS = [
+  { nome: 'responder', icone: 'i-lucide-message-square' },
+  { nome: 'retomar', icone: 'i-lucide-clock' },
+  { nome: 'reuniao', icone: 'i-lucide-calendar' },
+  { nome: 'decisao', icone: 'i-lucide-shield-check' },
+];
+export const iconeDoGrupo = nome => GRUPOS.find(g => g.nome === nome)?.icone;
+
+const PRIMEIRO_CONTATO = ['SLA_BREACH', 'NEW_FROM_LP'];
+
+const textoDoMotivo = (t, { key, params }, item) => {
+  if (item.task_kind === 'meeting' && key.startsWith('TASK'))
+    return t(`RAMON.HOJE.MOTIVO.REUNIAO_${key.slice(5)}`);
+  if (key === 'PRESCRIPTION_BLEEDING')
+    return t('RAMON.HOJE.MOTIVO.PRESCRIPTION_BLEEDING', {
+      value: brlCompact(params.monthly),
+    });
+  const n = params?.count ?? params?.months ?? params?.days ?? 1;
+  return t(`RAMON.HOJE.MOTIVO.${key}`, params || {}, n);
 };
 
-// Ponto da lista dos próximos: o tom do 1º motivo (HJ-14).
-export const severityDotClass = item => PONTO[tomMotivo(item.reasons[0]?.key)];
+// O motivo que abre o cartão. Quem espera resposta mostra há quanto tempo, na hora de `agora`.
+export const motivoDoItem = (t, item, agora) => {
+  if (item.grupo !== 'responder' || !item.esperando_desde)
+    return textoDoMotivo(t, item.reasons[0], item);
+  const tempo = formatDistance(item.esperando_desde * 1000, agora, {
+    addSuffix: true,
+    locale: ptBR,
+  });
+  const novo = item.reasons.some(r => PRIMEIRO_CONTATO.includes(r.key));
+  return t(`RAMON.HOJE.MOTIVO.${novo ? 'CHEGOU' : 'ESPERA'}`, { tempo });
+};
 
-// Data de volta do "Adiar" (YYYY-MM-DD, dia local): amanhã, a segunda que vem
-// ou a escolhida; sem data escolhida, null (o servidor usa amanhã).
-const isoLocal = d =>
+// Os outros motivos do mesmo lead, para a linha cinza embaixo do nome.
+export const outrosMotivos = (t, item) =>
+  item.grupo === 'responder' && item.esperando_desde
+    ? item.reasons
+        .filter(r => ![...PRIMEIRO_CONTATO, 'CLIENT_WAITING'].includes(r.key))
+        .map(r => textoDoMotivo(t, r, item))
+    : item.reasons.slice(1).map(r => textoDoMotivo(t, r, item));
+
+// "Se não responder, me lembra": as três datas, no dia local. `ate` = YYYY-MM-DD (o servidor volta o lead nele).
+const doisDigitos = n => String(n).padStart(2, '0');
+export const opcoesDeLembrete = (hoje = new Date()) =>
   [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-  ].join('-');
-export const dataDeVolta = (opcao, escolhida, hoje = new Date()) => {
-  if (opcao === 'data') return escolhida || null;
-  const dia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-  const dias = opcao === 'segunda' ? (8 - dia.getDay()) % 7 || 7 : 1;
-  dia.setDate(dia.getDate() + dias);
-  return isoLocal(dia);
-};
+    ['AMANHA', 1],
+    ['TRES_DIAS', 3],
+    ['UMA_SEMANA', 7],
+  ].map(([nome, dias]) => {
+    const dia = new Date(
+      hoje.getFullYear(),
+      hoje.getMonth(),
+      hoje.getDate() + dias
+    );
+    return {
+      nome,
+      ate: `${dia.getFullYear()}-${doisDigitos(dia.getMonth() + 1)}-${doisDigitos(dia.getDate())}`,
+      rotulo: new Intl.DateTimeFormat('pt-BR', {
+        weekday: 'short',
+        day: '2-digit',
+        month: '2-digit',
+      }).format(dia),
+    };
+  });
 
 // Recarregou a fila (voltou à aba, trocou de fila): o lead que estava na frente continua na frente,
 // se ainda está na fila. A pessoa não perde o lead em que estava (HJ-22, HJ-11).

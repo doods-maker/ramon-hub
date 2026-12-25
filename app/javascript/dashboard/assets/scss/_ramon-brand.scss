@@ -330,6 +330,67 @@ summary:focus-visible {
   color: color-mix(in srgb, var(--stage) 55%, white);
 }
 
+// Tipos de trabalho da tela Hoje: a cor de cada grupo (--c), o bloco tingido que filtra, o ícone de cor cheia e o cartão
+// "Agora". Cor como informação: vermelho espera resposta, amarelo é retomada, azul é reunião, roxo é decisão da pessoa.
+.ramon-grupo-responder {
+  --c: #ef4444;
+}
+
+.ramon-grupo-retomar {
+  --c: #f59e0b;
+}
+
+.ramon-grupo-reuniao {
+  --c: #3b82f6;
+}
+
+.ramon-grupo-decisao {
+  --c: #8b5cf6;
+}
+
+.ramon-grupo-peca {
+  --c: #14b8a6;
+}
+
+.ramon-bloco {
+  background-color: color-mix(in srgb, var(--c) 18%, rgb(var(--solid-1)));
+}
+
+button.ramon-bloco:hover {
+  background-color: color-mix(in srgb, var(--c) 26%, rgb(var(--solid-1)));
+}
+
+button.ramon-bloco[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 80%, black);
+}
+
+.dark button.ramon-bloco[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+
+.ramon-bloco-icone {
+  background-color: color-mix(in srgb, var(--c) 82%, black);
+  color: white;
+}
+
+.ramon-agora {
+  border-color: color-mix(in srgb, var(--c) 40%, rgb(var(--solid-1)));
+}
+
+.ramon-agora-topo {
+  background-color: color-mix(in srgb, var(--c) 26%, rgb(var(--solid-1)));
+}
+
+// Anel da meta do dia: --v = quanto já foi (0% a 100%).
+.ramon-anel {
+  background: radial-gradient(
+      closest-side,
+      rgb(var(--background-color)) 78%,
+      transparent 80%
+    ),
+    conic-gradient(rgb(var(--teal-9)) var(--v, 0%), rgb(var(--slate-5)) 0);
+}
+
 // Cartão arrastado (D19), ligado no vuedraggable por opcoesDeArrasto (helpers/ui.js).
 .ramon-drag-lift {
   transform: rotate(2deg);

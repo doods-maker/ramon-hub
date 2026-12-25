@@ -21,7 +21,7 @@ describe('AtalhosHub.vue', () => {
 
   it('lista as teclas que as telas do hub escutam, lidas das chaves de tecla das telas', () => {
     const T = 'RAMON.ATALHOS_HUB.';
-    const E = 'RAMON.ESTEIRA.KEY.';
+    const H = 'RAMON.HOJE.TECLA.';
     const K = 'RAMON.KANBAN.TECLA.';
     expect(linhas()).toEqual([
       { nome: `${T}BUSCA`, teclas: [`${T}TECLA.CTRL`, `${T}TECLA.K`] },
@@ -29,13 +29,10 @@ describe('AtalhosHub.vue', () => {
       { nome: `${T}FUNIL_NAVEGAR`, teclas: [`${K}PROXIMO`, `${K}ANTERIOR`] },
       { nome: `${T}FUNIL_FICHA`, teclas: [`${K}FICHA`] },
       { nome: `${T}FUNIL_CONVERSA`, teclas: [`${K}CONVERSA`] },
-      { nome: `${T}ESTEIRA_CONVERSA`, teclas: [`${E}OPEN`] },
-      { nome: `${T}ESTEIRA_FEITO`, teclas: [`${E}DONE`] },
-      { nome: `${T}ESTEIRA_ADIAR`, teclas: [`${E}SNOOZE`] },
-      { nome: `${T}ESTEIRA_PULAR`, teclas: [`${E}SKIP`] },
-      { nome: `${T}ESTEIRA_SAIR`, teclas: [`${E}EXIT`] },
-      { nome: `${T}CENTRO_FEITO`, teclas: [`${E}DONE`] },
-      { nome: `${T}CENTRO_PULAR`, teclas: [`${E}SKIP`] },
+      { nome: `${T}HOJE_CONVERSA`, teclas: [`${H}ABRIR`] },
+      { nome: `${T}HOJE_FEITO`, teclas: [`${H}FEITO`] },
+      { nome: `${T}HOJE_LEMBRAR`, teclas: [`${H}LEMBRAR`] },
+      { nome: `${T}HOJE_PROXIMA`, teclas: [`${H}PROXIMA`] },
     ]);
   });
 });

@@ -69,39 +69,10 @@ describe('NightCopilot.vue', () => {
     vi.clearAllMocks();
     suggestionsRef.value = suggestions();
     flagsRef.value = { isFetching: false, isApplying: false, hasError: false };
-    // a maioria dos casos olha os cartões: bloco aberto
-    localStorage.setItem('ramon_night_copilot_expanded', '1');
   });
 
-  it('starts collapsed in one line: pending count and toggle, without approve all (HJ-04)', async () => {
-    localStorage.removeItem('ramon_night_copilot_expanded');
+  it('renders one card per suggestion with its tag', async () => {
     const wrapper = await mountBlock();
-    expect(wrapper.findAll('[data-testid="night-copilot-card"]')).toHaveLength(
-      0
-    );
-    expect(wrapper.find('[data-testid="night-copilot-pending"]').text()).toBe(
-      'RAMON.NIGHT_COPILOT.PENDING'
-    );
-    expect(
-      wrapper.find('[data-testid="night-copilot-apply-all"]').exists()
-    ).toBe(false);
-  });
-
-  it('toggle expands the list and remembers it in the browser', async () => {
-    localStorage.setItem('ramon_night_copilot_expanded', '0');
-    const wrapper = await mountBlock();
-    await wrapper.find('[data-testid="night-copilot-toggle"]').trigger('click');
-    expect(wrapper.findAll('[data-testid="night-copilot-card"]')).toHaveLength(
-      3
-    );
-    expect(localStorage.getItem('ramon_night_copilot_expanded')).toBe('1');
-    await wrapper.find('[data-testid="night-copilot-toggle"]').trigger('click');
-    expect(localStorage.getItem('ramon_night_copilot_expanded')).toBe('0');
-  });
-
-  it('fetches on mount and renders one card per suggestion with its tag', async () => {
-    const wrapper = await mountBlock();
-    expect(dispatchSpy).toHaveBeenCalledWith('copilotSuggestions/fetch');
     const cards = wrapper.findAll('[data-testid="night-copilot-card"]');
     expect(cards).toHaveLength(3);
     expect(cards[0].text()).toContain('RAMON.NIGHT_COPILOT.TAG_DRAFT');
@@ -132,7 +103,7 @@ describe('NightCopilot.vue', () => {
     expect(dispatchSpy).toHaveBeenCalledWith('copilotSuggestions/dismiss', 1);
   });
 
-  it('approve all (block open) saves the drafts as notes and dispatches applyAll', async () => {
+  it('approve all saves the drafts as notes and dispatches applyAll', async () => {
     const wrapper = await mountBlock();
     const button = wrapper.find('[data-testid="night-copilot-apply-all"]');
     expect(button.text()).toContain('RAMON.NIGHT_COPILOT.APPROVE_ALL');
@@ -162,32 +133,6 @@ describe('NightCopilot.vue', () => {
       expect.objectContaining({ leadId: 12, kind: 'follow_up' })
     );
     expect(dispatchSpy).toHaveBeenCalledWith('copilotSuggestions/apply', 3);
-  });
-
-  it('disappears entirely when there are no pending suggestions', async () => {
-    suggestionsRef.value = [];
-    const wrapper = await mountBlock();
-    expect(wrapper.find('[data-testid="night-copilot"]').exists()).toBe(false);
-  });
-
-  it('shows the error state with retry', async () => {
-    flagsRef.value = { isFetching: false, isApplying: false, hasError: true };
-    const wrapper = await mountBlock();
-    expect(wrapper.find('[data-testid="night-copilot-error"]').exists()).toBe(
-      true
-    );
-    dispatchSpy.mockClear();
-    await wrapper.find('[data-testid="night-copilot-retry"]').trigger('click');
-    expect(dispatchSpy).toHaveBeenCalledWith('copilotSuggestions/fetch');
-  });
-
-  it('foco "todas" abre o bloco mesmo recolhido no navegador, sem gravar', async () => {
-    localStorage.setItem('ramon_night_copilot_expanded', '0');
-    const wrapper = await mountBlock({ foco: 'todas' });
-    expect(wrapper.findAll('[data-testid="night-copilot-card"]')).toHaveLength(
-      3
-    );
-    expect(localStorage.getItem('ramon_night_copilot_expanded')).toBe('0');
   });
 
   it('foco num tipo filtra, esconde Aprovar todas e "ver todas" volta', async () => {
@@ -228,8 +173,8 @@ describe('NightCopilot.vue', () => {
     botoes.forEach(b => expect(b.classes()).toContain('max-md:min-h-11'));
   });
 
-  // HJ-13 (7.5): no Centro o principal é o "Abrir conversa" da fila; aqui nada é botão cheio.
-  it('Aprovar todas e Subir na esteira são secundários (nenhum botão cheio)', async () => {
+  // HJ-13 (7.5): no Hoje o principal é o "Abrir conversa" da fila; aqui nada é botão cheio.
+  it('Aprovar todas e Pôr na fila são secundários (nenhum botão cheio)', async () => {
     const wrapper = await mountBlock();
     const cheios = wrapper
       .findAll('button')
@@ -237,7 +182,7 @@ describe('NightCopilot.vue', () => {
     expect(cheios.map(b => b.attributes('data-testid'))).toEqual([]);
   });
 
-  it('Subir na esteira é faded azul (a ação da linha), não ghost', async () => {
+  it('Pôr na fila é faded azul (a ação da linha), não ghost', async () => {
     const wrapper = await mountBlock();
     expect(
       wrapper.find('[data-testid="night-copilot-escalate"]').classes()

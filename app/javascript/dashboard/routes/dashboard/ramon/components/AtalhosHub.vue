@@ -3,13 +3,13 @@ import { useI18n } from 'vue-i18n';
 import Hotkey from 'dashboard/components/base/Hotkey.vue';
 
 // GL-16: seção "Hub" da lista de atalhos (Ctrl+/). Lista estática: quem muda
-// uma tecla na tela (KanbanBoard, Esteira, CommandCenter, BuscaDaLista,
+// uma tecla na tela (KanbanBoard, Hoje, BuscaDaLista,
 // commandbar) muda aqui também. Mesma grade e tecla da lista nativa.
 const { t } = useI18n();
 
-// As teclas vêm das mesmas chaves que as telas imprimem (KANBAN.TECLA, ESTEIRA.KEY).
+// As teclas vêm das mesmas chaves que as telas imprimem (KANBAN.TECLA, HOJE.TECLA).
 const T = 'RAMON.ATALHOS_HUB.';
-const E = 'RAMON.ESTEIRA.KEY.';
+const H = 'RAMON.HOJE.TECLA.';
 const K = 'RAMON.KANBAN.TECLA.';
 const ATALHOS = [
   { nome: 'BUSCA', teclas: [`${T}TECLA.CTRL`, `${T}TECLA.K`] },
@@ -17,13 +17,10 @@ const ATALHOS = [
   { nome: 'FUNIL_NAVEGAR', teclas: [`${K}PROXIMO`, `${K}ANTERIOR`] },
   { nome: 'FUNIL_FICHA', teclas: [`${K}FICHA`] },
   { nome: 'FUNIL_CONVERSA', teclas: [`${K}CONVERSA`] },
-  { nome: 'ESTEIRA_CONVERSA', teclas: [`${E}OPEN`] },
-  { nome: 'ESTEIRA_FEITO', teclas: [`${E}DONE`] },
-  { nome: 'ESTEIRA_ADIAR', teclas: [`${E}SNOOZE`] },
-  { nome: 'ESTEIRA_PULAR', teclas: [`${E}SKIP`] },
-  { nome: 'ESTEIRA_SAIR', teclas: [`${E}EXIT`] },
-  { nome: 'CENTRO_FEITO', teclas: [`${E}DONE`] },
-  { nome: 'CENTRO_PULAR', teclas: [`${E}SKIP`] },
+  { nome: 'HOJE_CONVERSA', teclas: [`${H}ABRIR`] },
+  { nome: 'HOJE_FEITO', teclas: [`${H}FEITO`] },
+  { nome: 'HOJE_LEMBRAR', teclas: [`${H}LEMBRAR`] },
+  { nome: 'HOJE_PROXIMA', teclas: [`${H}PROXIMA`] },
 ];
 
 const TECLA =

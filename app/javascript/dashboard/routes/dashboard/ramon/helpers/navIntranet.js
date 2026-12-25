@@ -77,7 +77,8 @@ const SECOES = [
         key: 'hoje',
         label: 'RAMON.NAV.HOJE',
         icon: 'i-lucide-layout-dashboard',
-        abas: [aba('ramon_index', 'OVERVIEW'), aba('ramon_esteira', 'ESTEIRA')],
+        // A fila do dia (antiga Esteira) mora dentro dele (25/12/2026).
+        abas: [aba('ramon_index', 'OVERVIEW')],
       },
       {
         key: 'funil',
@@ -154,6 +155,7 @@ const SECOES = [
         icon: 'i-lucide-bar-chart-3',
         abas: [
           aba('ramon_painel_time', 'PAINEL_TIME'),
+          aba('ramon_funil_numeros', 'FUNIL_NUMEROS'),
           aba('ramon_extrato', 'EXTRATO'),
           // Nosso SLA (GL-17): substitui o SLA nativo do plano pago; o cartão "SLA" de Configurações aponta para cá.
           aba('ramon_sla', 'SLA', { adminOnly: true }),

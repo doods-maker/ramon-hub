@@ -382,9 +382,9 @@ const trocarVisao = mode => {
   if (fila.value) escolherFila('');
 };
 
-// Fila do dia: uma só, a da Esteira (decisão 3a de 09/12); o Funil não monta outra.
+// Fila do dia: uma só, a do Hoje (decisões de 09/12 e 25/12); o Funil não monta outra.
 // Rota por nome herda o accountId da atual (como o dossiê acima).
-const abrirFilaDoDia = () => router.push({ name: 'ramon_esteira' });
+const abrirFilaDoDia = () => router.push({ name: 'ramon_index' });
 
 // Aplicar um quadro remonta as colunas (:key) para relerem o colapso salvo.
 // "Todos"/"Limpar filtros" (board nulo) mantêm a visão e o agrupamento (FU-12).

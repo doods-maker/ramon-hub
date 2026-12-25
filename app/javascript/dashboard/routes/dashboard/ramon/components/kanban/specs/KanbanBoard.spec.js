@@ -1119,12 +1119,12 @@ describe('KanbanBoard.vue', () => {
       expect(grupo.attributes('style') ?? '').not.toContain('display: none');
     });
 
-    it('"Fila do dia" leva à Esteira, a fila única (decisão 3a), e o Funil não monta outra', async () => {
+    it('"Fila do dia" leva ao Hoje, a fila única (decisão 3a), e o Funil não monta outra', async () => {
       LeadsAPI.get.mockClear();
       const { wrapper } = montarComEstado({});
       await wrapper.find('[data-testid="fila-do-dia"]').trigger('click');
       await flushPromises();
-      expect(routerPush).toHaveBeenCalledWith({ name: 'ramon_esteira' });
+      expect(routerPush).toHaveBeenCalledWith({ name: 'ramon_index' });
       expect(LeadsAPI.get).not.toHaveBeenCalledWith(
         expect.objectContaining({ ordem: 'fila' })
       );

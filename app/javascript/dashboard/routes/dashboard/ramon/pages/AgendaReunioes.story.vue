@@ -11,7 +11,6 @@ import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
 import Agenda from './Agenda.vue';
 import Reunioes from './Reunioes.vue';
-import Esteira from './Esteira.vue';
 import LeadNextAction from '../components/lead/LeadNextAction.vue';
 import AgendaToday from '../components/command/AgendaToday.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
@@ -234,35 +233,7 @@ API.leads = {
     },
   ],
 };
-// Esteira com o item de reunião no topo (Remarcar no lead em vez de Adiar)
 API.theses = [];
-API.ramon_esteira = {
-  board: { done_today: 2 },
-  items: [
-    {
-      lead_id: 7,
-      name: 'João Carlos Pereira',
-      value: 38400,
-      stage_name: 'Qualificação',
-      suggested_action: 'task',
-      conversation_id: 101,
-      task_id: 70,
-      task_kind: 'meeting',
-      reasons: [
-        { key: 'TASK_OVERDUE', params: { title: 'Reunião de fechamento' } },
-      ],
-    },
-    {
-      lead_id: 2,
-      name: 'José Ribeiro da Silva',
-      value: 12000,
-      task_id: 12,
-      task_kind: 'follow_up',
-      suggested_action: 'follow_up',
-      reasons: [{ key: 'STALLED', params: { days: 5 } }],
-    },
-  ],
-};
 
 let respostas = API;
 const responder = async (url, config) => {
@@ -443,9 +414,6 @@ const ComRota = {
         </div>
       </ComRota>
     </Variant>
-    <Variant title="A1 Esteira">
-      <ComRota :params="{}"><Esteira /></ComRota>
-    </Variant>
     <Variant
       title="A2 Cancelar"
       :init-state="clicar('[data-testid=&quot;next-action-cancelar&quot;]')"
@@ -491,7 +459,7 @@ const ComRota = {
       <div class="h-screen p-8 bg-n-background">
         <div class="w-[420px] mx-auto">
           <h2 :class="TITULO" class="mb-2.5">
-            {{ $t('RAMON.COMMAND.AGENDA.TITLE') }}
+            {{ $t('RAMON.HOJE.AGENDA.TITULO') }}
           </h2>
           <AgendaToday :items="AGENDA_HOJE" />
         </div>

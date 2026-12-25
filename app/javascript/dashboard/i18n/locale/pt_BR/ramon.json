@@ -425,7 +425,6 @@
       "SIMULATE": "Simular benefício (S)"
     },
     "MEU_DIA": {
-      "ESTEIRA": "Peças da esteira para revisar",
       "PECA_PRONTA": "Peça pronta",
       "PAROU": "Parou",
       "HOJE": "Hoje no ADVBOX",
@@ -438,18 +437,12 @@
       "ABRIR_AGENDA": "Abrir a Agenda"
     },
     "COMMAND": {
-      "TITLE": "Centro de Comando",
       "RELOAD": "Recarregar",
       "TIMES_ERRO": "Não consegui carregar seu time.",
       "PLACAR": "Placar da TV",
       "GREETING_MORNING": "Bom dia, {name}",
       "GREETING_AFTERNOON": "Boa tarde, {name}",
       "GREETING_EVENING": "Boa noite, {name}",
-      "GOAL_LABEL": "Sua meta do dia · follow-ups",
-      "GOAL_LABEL_TIME": "Meta do escritório · follow-ups",
-      "GOAL_PESSOAL": "Seus: {done} de {target}",
-      "GOAL_PROGRESS": "{done}/{target}",
-      "START_DAY": "Começar o dia",
       "KPI": {
         "OVERDUE": "Vencidas",
         "TODAY": "Para hoje",
@@ -463,23 +456,6 @@
         "AVG": "1ª resposta média: {minutes}min",
         "AVG_EMPTY": "1ª resposta média: —"
       },
-      "QUEUE": {
-        "TITLE": "Sua fila agora",
-        "SORTED_BY": "mesma fila da Esteira · urgência × dinheiro",
-        "OPEN_CONVERSATION": "Abrir conversa",
-        "AI_DRAFT": "Rascunho da IA",
-        "AI_DRAFT_ERROR": "Não foi possível gerar o rascunho da IA — tente de novo ou escreva na conversa",
-        "DONE": "Feito ✓",
-        "HINT": "Espaço pula · F feito",
-        "EMPTY_TITLE": "Fila zerada",
-        "EMPTY_BODY": "Nada vencido nem parado — o funil está andando."
-      },
-      "AGENDA": {
-        "TITLE": "Hoje na agenda",
-        "EMPTY": "Sem reuniões hoje.",
-        "VIEW_WEEK": "ver semana inteira → Agenda",
-        "OVERDUE": "vencida {data}"
-      },
       "FUNNEL": {
         "TITLE": "Funil · conversão",
         "EMPTY": "Nenhuma etapa configurada — monte o funil primeiro.",
@@ -489,18 +465,18 @@
       "TEAM": {
         "TITLE": "Semana · time",
         "WON": "{count} · {value}",
-        "ACTIONS": "{count} ações",
+        "ACTIONS": "{count} ação | {count} ações",
         "EMPTY": "Sem atividade do time na semana.",
-        "NPS_LINE": "NPS da semana: {media} · {count} respostas"
+        "NPS_LINE": "NPS da semana: {media} · {count} resposta | NPS da semana: {media} · {count} respostas"
       },
       "LOSSES": {
         "TITLE": "Perdas · últimos {days} dias",
-        "TOTAL": "{count} leads perdidos",
+        "TOTAL": "{count} lead perdido | {count} leads perdidos",
         "ALL": "Todas as teses",
-        "DELTA_UP": "{count} perdas · ↑ {pct}% vs. trimestre",
-        "DELTA_DOWN": "{count} perdas · ↓ {pct}% vs. trimestre",
-        "DELTA_STABLE": "{count} perdas · estável",
-        "DELTA_NONE": "{count} perdas",
+        "DELTA_UP": "{count} perda · ↑ {pct}% vs. trimestre | {count} perdas · ↑ {pct}% vs. trimestre",
+        "DELTA_DOWN": "{count} perda · ↓ {pct}% vs. trimestre | {count} perdas · ↓ {pct}% vs. trimestre",
+        "DELTA_STABLE": "{count} perda · estável | {count} perdas · estável",
+        "DELTA_NONE": "{count} perda | {count} perdas",
         "SIGNAL": "Sinal: {pct}% das perdas caem por \"{reason}\" — revisar o script da tese."
       },
       "HISTORY": {
@@ -508,34 +484,26 @@
         "LATEST": "hoje: {leads} leads ativos · {value} em pipeline",
         "LEADS": "{count} leads",
         "CHANGE": "variação no período"
-      },
-      "LOAD_ERROR": "Não foi possível carregar o Centro de Comando"
+      }
     },
     "NIGHT_COPILOT": {
-      "TITLE": "Enquanto você dormia",
-      "SUBTITLE": "o copiloto revisou {leads} leads às {time} · {count} sugestões aguardam aprovação",
-      "PENDING": "{count} sugestões aguardam aprovação",
-      "EXPAND": "Ver sugestões",
-      "COLLAPSE": "Recolher sugestões",
-      "APPROVE_ALL": "Salvar {count} rascunhos como nota",
+      "APPROVE_ALL": "Salvar {count} rascunho como nota | Salvar {count} rascunhos como nota",
       "TAG_DRAFT": "Rascunho",
       "TAG_MOVE_STAGE": "Mover etapa",
       "TAG_ALERT": "Alerta",
       "TAG_ACAO": "Ação da IA",
       "MOVE_TO": "Sugestão: mover para {stage}",
-      "STALLED_FOR": "parado há {days} dias",
+      "STALLED_FOR": "parado há {days} dia | parado há {days} dias",
       "SAVE_NOTE": "Salvar como nota",
       "APPLY": "Aplicar",
       "DISMISS": "Descartar",
       "OK": "Marcar como visto",
-      "ESCALATE": "Subir na esteira",
+      "ESCALATE": "Pôr na fila de hoje",
       "ESCALATE_TASK_TITLE": "Priorizar contato (alerta do copiloto)",
       "APPLIED": "Sugestão aplicada",
       "APPLIED_ALL": "Rascunhos salvos como nota nos leads — nada foi enviado ao cliente",
-      "ESCALATED": "Tarefa criada — o lead subiu na esteira de hoje",
-      "APPLY_ERROR": "Não foi possível aplicar a sugestão — tente de novo",
-      "LOAD_ERROR": "Não foi possível carregar as sugestões do copiloto",
-      "RETRY": "Tentar de novo"
+      "ESCALATED": "Tarefa criada: o lead entrou na fila de hoje",
+      "APPLY_ERROR": "Não foi possível aplicar a sugestão — tente de novo"
     },
     "BI_ESCRITORIO": {
       "TITULO": "BI do escritório",
@@ -552,82 +520,6 @@
       "NOT_CONFIGURED": "A BI ainda não está configurada neste ambiente. Defina RAMON_METABASE_SITE_URL, RAMON_METABASE_SECRET_KEY e RAMON_METABASE_DASHBOARD_ID.",
       "LOAD_ERROR": "Não foi possível carregar o relatório.",
       "RETRY": "Tentar de novo"
-    },
-    "ESTEIRA": {
-      "EYEBROW": "Linha de produção",
-      "TITLE": "Esteira",
-      "RELOAD": "Recarregar",
-      "BOARD": {
-        "ACTIONS": "Ações na fila",
-        "VALUE": "R$ em jogo",
-        "DONE": "Feitas hoje"
-      },
-      "ACTION": {
-        "CONTACT": "Falar com o lead agora",
-        "TASK": "Cumprir a tarefa",
-        "REPLY": "Responder",
-        "FOLLOW_UP": "Retomar contato"
-      },
-      "REASON": {
-        "PRESCRIPTION_BLEEDING": "{value}/mês prescrevendo",
-        "PRESCRIPTION_LOST": "{count} parcelas já prescritas",
-        "PRESCRIPTION_SOON": "prescreve em {months} meses",
-        "TASK_OVERDUE": "tarefa vencida: {title}",
-        "TASK_TODAY": "tarefa de hoje: {title}",
-        "NEW_FROM_LP": "lead novo da LP ({source}) sem resposta",
-        "SLA_BREACH": "sem 1ª resposta — SLA de {minutes}min estourado",
-        "STALLED": "{days} dias parado na etapa"
-      },
-      "OPEN_CONVERSATION": "Abrir conversa",
-      "OPEN_LIFELINE": "Linha da Vida",
-      "DONE": "Feito",
-      "SKIP": "Pular",
-      "SNOOZE": "Adiar",
-      "DONE_TOAST": "Registrado — próximo!",
-      "SNOOZED_TOAST": "Adiado até {date}",
-      "SNOOZE_UNTIL": {
-        "LABEL": "Adiar até",
-        "AMANHA": "Amanhã",
-        "SEGUNDA": "Segunda que vem",
-        "DATA": "Escolher a data",
-        "DATE_LABEL": "Adiar até a data"
-      },
-      "NEXT_TITLE": "Próximos na fila",
-      "EMPTY_TITLE": "Esteira zerada",
-      "EMPTY_BODY": "Nada urgente agora — veja o funil.",
-      "EMPTY_CTA": "Abrir funil",
-      "LOAD_ERROR": "Não foi possível carregar a esteira",
-      "ACTION_ERROR": "Não deu certo — tente de novo",
-      "FOCUS_TITLE": "Esteira do dia",
-      "FILA": {
-        "LABEL": "De quem é a fila",
-        "MINHA": "Minha fila",
-        "TIME": "Fila do time"
-      },
-      "FOCUS_EXIT": "Sair do foco · Esc",
-      "PROGRESS": "{done} de {total}",
-      "AT_STAKE": "{value} em jogo",
-      "SUGGESTED": "Ação sugerida · {action}",
-      "SCRIPT_TITLE": "Script do playbook · {thesis}",
-      "SCRIPT_OBJECTIONS_SHOW": "ver objeções ▸",
-      "SCRIPT_OBJECTIONS_HIDE": "esconder objeções ▾",
-      "LAST_MESSAGE": "Última mensagem",
-      "LAST_SIMULATION": "Simulador · última simulação",
-      "LAST_SIMULATION_HINT": "atrasados estimados",
-      "LAST_SIMULATION_EMPTY": "Sem simulação ainda — rode uma na conversa do lead.",
-      "LAST_SIMULATION_RMI": "benefício mensal estimado (valor de hoje) ~{value}",
-      "LAST_SIMULATION_DER": "DER {value}",
-      "LAST_SIMULATION_FEE": "honorário ~{value}",
-      "LAST_SIMULATION_AT": "em {date}",
-      "AFTER_THIS": "Depois desta",
-      "KEY": {
-        "OPEN": "C",
-        "DONE": "F",
-        "SNOOZE": "A",
-        "SKIP": "Espaço",
-        "EXIT": "Esc"
-      },
-      "REMARCAR": "Remarcar no lead"
     },
     "SHORTCUTS": {
       "TITLE": "Atalhos externos",
@@ -3515,8 +3407,7 @@
       "CONFIGURACOES": "Configurações",
       "JURIDICO": "Jurídico",
       "INTELIGENCIA": "Inteligência",
-      "OVERVIEW": "Centro de Comando",
-      "ESTEIRA": "Esteira",
+      "OVERVIEW": "Hoje",
       "FUNIL": "Funil",
       "AGENDA": "Agenda",
       "TRIAGEM": "Triagem de Iniciais",
@@ -3572,7 +3463,8 @@
       "QUEM_VE": "Quem vê o quê",
       "MOTIVOS_PERDA": "Motivos de perda",
       "IA_HIST_AUTOMACOES": "Automações",
-      "CONEXOES": "Conexões"
+      "CONEXOES": "Conexões",
+      "FUNIL_NUMEROS": "Funil em números"
     },
     "RAIL": {
       "INTERNOS": "Internos",
@@ -4193,13 +4085,10 @@
       "FUNIL_NAVEGAR": "Funil: próximo e anterior cartão",
       "FUNIL_FICHA": "Funil: abrir a ficha do cartão",
       "FUNIL_CONVERSA": "Funil: abrir a conversa do cartão",
-      "ESTEIRA_CONVERSA": "Esteira: abrir a conversa",
-      "ESTEIRA_FEITO": "Esteira: marcar feito",
-      "ESTEIRA_ADIAR": "Esteira: adiar",
-      "ESTEIRA_PULAR": "Esteira: pular",
-      "ESTEIRA_SAIR": "Esteira: sair do Modo Foco",
-      "CENTRO_FEITO": "Centro: marcar feito",
-      "CENTRO_PULAR": "Centro: pular",
+      "HOJE_CONVERSA": "Hoje: abrir a conversa",
+      "HOJE_FEITO": "Hoje: marcar feito",
+      "HOJE_LEMBRAR": "Hoje: me lembrar se não responder",
+      "HOJE_PROXIMA": "Hoje: próximo lead",
       "TECLA": {
         "CTRL": "Ctrl",
         "K": "K"
@@ -4312,6 +4201,102 @@
       },
       "ABRIR_CAIXA": "Abrir a caixa",
       "SEM_TESTE": "O hub não consegue testar esta caixa, mas ela não tem nenhum aviso de erro."
+    },
+    "HOJE": {
+      "META": "de {target} follow-up feito hoje | de {target} follow-ups feitos hoje",
+      "SEM_TESE": "Tese a definir",
+      "ABRIR_CONVERSA": "Abrir conversa",
+      "ABRIR_HISTORICO": "Abrir histórico",
+      "ABRIR_LEAD": "Abrir lead",
+      "FEITO": "Feito",
+      "LEMBRAR": "Se não responder, me lembra",
+      "REMARCAR": "Remarcar no lead",
+      "PROXIMA": "Próxima",
+      "DEPOIS": "Depois",
+      "VER_MAIS": "Ver mais {count} | Ver mais {count}",
+      "VER_TUDO": "Ver os outros grupos",
+      "ABRIR_FUNIL": "Abrir o Funil",
+      "NOSSA_MENSAGEM": "Última mensagem foi nossa",
+      "FEITO_AVISO": "{nome}: feito",
+      "LEMBRETE_AVISO": "{nome}: se não responder, volta {dia}",
+      "ERRO_ACAO": "Não deu certo. Tente de novo.",
+      "ERRO_CARGA": "Não consegui carregar a fila do dia.",
+      "VAZIO": "Tudo em dia por aqui",
+      "VAZIO_TEXTO": {
+        "GRUPO": "Ninguém mais espera você neste grupo.",
+        "TUDO": "Ninguém espera você agora."
+      },
+      "TECLA": {
+        "ABRIR": "A",
+        "FEITO": "F",
+        "LEMBRAR": "L",
+        "PROXIMA": "P"
+      },
+      "VER_FILA": {
+        "MINHA": "Ver só os meus",
+        "TIME": "Ver os do time"
+      },
+      "GRUPO": {
+        "ROTULO": "Tipo de trabalho",
+        "RESPONDER": "Esperam resposta",
+        "RETOMAR": "Para retomar",
+        "REUNIAO": "Reuniões",
+        "DECISAO": "Sua decisão"
+      },
+      "LEMBRETE": {
+        "AMANHA": "Amanhã",
+        "TRES_DIAS": "Em 3 dias",
+        "UMA_SEMANA": "Em 1 semana",
+        "AJUDA": "Se a pessoa responder antes, o lembrete some sozinho."
+      },
+      "MOTIVO": {
+        "ESPERA": "Espera resposta {tempo}",
+        "CHEGOU": "Chegou {tempo} e ninguém respondeu",
+        "SLA_BREACH": "Ninguém respondeu ainda",
+        "CLIENT_WAITING": "Espera resposta",
+        "NEW_FROM_LP": "Chegou pelo site e ninguém respondeu",
+        "PRESCRIPTION_BLEEDING": "Perdendo {value} por mês",
+        "PRESCRIPTION_LOST": "{count} parcela já perdida | {count} parcelas já perdidas",
+        "PRESCRIPTION_SOON": "Prescreve em {months} mês | Prescreve em {months} meses",
+        "TASK_OVERDUE": "Tarefa vencida: {title}",
+        "TASK_TODAY": "Tarefa de hoje: {title}",
+        "REUNIAO_OVERDUE": "Reunião passou sem resultado",
+        "REUNIAO_TODAY": "Reunião hoje",
+        "STALLED": "Parado há {days} dia na etapa | Parado há {days} dias na etapa"
+      },
+      "AGENDA": {
+        "TITULO": "Agenda de hoje",
+        "VAZIA": "Sem reuniões hoje.",
+        "ERRO": "Não consegui carregar a agenda.",
+        "AGORA": "{hora} agora",
+        "FEITA": "Reunião feita",
+        "VENCIDA": "de {data}",
+        "VER_SEMANA": "Ver a semana"
+      },
+      "DECISAO": {
+        "TITULO": "Espera a sua decisão",
+        "CONTRATOS": "{count} contrato para validar | {count} contratos para validar",
+        "PECAS": "{count} peça da esteira | {count} peças da esteira",
+        "SUGESTOES": "{count} sugestão da IA | {count} sugestões da IA",
+        "ATRASADOS": "{count} atrasado | {count} atrasados",
+        "NO_PRAZO": "Todos no prazo",
+        "PECAS_APOIO": "Prontas ou paradas, para você revisar",
+        "SUGESTOES_APOIO": "Aprovar ou descartar",
+        "VAZIO": "Nada espera a sua decisão",
+        "VAZIO_TEXTO": "Contratos para validar, peças para revisar e sugestões da IA aparecem aqui.",
+        "FALHA": {
+          "CONTRATOS": "Não consegui carregar os contratos.",
+          "PECAS": "O ADVBOX não respondeu.",
+          "SUGESTOES": "Não consegui carregar as sugestões da IA."
+        }
+      }
+    },
+    "FUNIL_NUMEROS": {
+      "TITULO": "Funil em números",
+      "SUBTITULO": "Como o funil está agora e o que mudou",
+      "VAZIO": "Estes números são de quem vende",
+      "VAZIO_TEXTO": "O gestor, o SDR e o Closer veem o funil aqui.",
+      "ERRO": "Não consegui carregar os números."
     }
   },
   "CAPTAIN_RAMON": {

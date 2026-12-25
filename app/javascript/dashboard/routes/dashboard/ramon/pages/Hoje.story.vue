@@ -1,22 +1,21 @@
 <script setup>
-// Story do Centro de Comando + Esteira (aprovação visual por print,
+// Story do Hoje e do Funil em números (aprovação visual por print,
 // claro/escuro). Sem rede: window.axios responde com dados de exemplo por URL.
-import { provide, reactive } from 'vue';
-import { routeLocationKey } from 'vue-router';
+import { provide, reactive, ref } from 'vue';
+import { routeLocationKey, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
-import CommandCenter from './CommandCenter.vue';
-import Esteira from './Esteira.vue';
+import FunilEmNumeros from './FunilEmNumeros.vue';
+import Hoje from './Hoje.vue';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
 
-// I-WD2: o Centro lê ?sugestoes= da rota (vindo da Visão geral).
+// I-WD2: o Hoje lê ?sugestoes= da rota (vindo da Visão geral).
 const rota = reactive({ query: {} });
 provide(routeLocationKey, rota);
 const sugestoesFiltradas = () => {
-  localStorage.setItem('ramon_night_copilot_expanded', '0');
   rota.query = { sugestoes: 'move_stage' };
 };
 
@@ -255,73 +254,80 @@ const SUGESTOES = {
   ],
 };
 
+const haMinutos = n => Math.floor(Date.now() / 1000) - n * 60;
 const ESTEIRA = {
-  board: { done_today: 3 },
+  board: { fila: 'time', done_today: 3 },
   items: [
     {
       lead_id: 1,
       name: 'Maria Aparecida Souza',
-      value: 16900,
-      thesis_id: 1,
+      grupo: 'responder',
+      esperando_desde: haMinutos(40),
+      thesis_name: 'Auxílio-acidente',
       stage_name: 'Qualificação',
-      suggested_action: 'contact',
       conversation_id: 101,
       reasons: [
+        { key: 'CLIENT_WAITING' },
         { key: 'PRESCRIPTION_BLEEDING', params: { monthly: 1412 } },
-        { key: 'TASK_OVERDUE', params: { title: 'Cobrar CNIS' } },
       ],
       last_message: {
-        content: 'Oi doutor, vou ver se acho o papel do INSS e te mando.',
-        at: Math.floor(Date.now() / 1000) - 3 * 3600,
+        content: 'Oi doutor, achei o papel do INSS. Posso mandar por aqui?',
         incoming: true,
-      },
-      ultima_simulacao: {
-        atrasados: 38400,
-        mensal: 1412,
-        parametros: { der: '2024-03-12' },
-        honorario_valor: 11520,
-        em: diasAtras(4),
       },
     },
     {
-      lead_id: 2,
-      name: 'José Ribeiro da Silva',
-      value: 12000,
-      reasons: [{ key: 'STALLED', params: { days: 5 } }],
-      suggested_action: 'follow_up',
+      lead_id: 5,
+      name: 'Rosana Beltrão',
+      grupo: 'responder',
+      esperando_desde: haMinutos(12),
+      thesis_name: 'BPC/LOAS',
+      stage_name: 'Novo',
+      conversation_id: 105,
+      reasons: [{ key: 'NEW_FROM_LP', params: {} }],
     },
     {
       lead_id: 3,
       name: 'Ana Paula Martins',
-      value: null,
-      reasons: [{ key: 'NEW_FROM_LP', params: { source: 'auxílio-acidente' } }],
-      suggested_action: 'reply',
+      grupo: 'reuniao',
+      thesis_name: 'Isenção de IR',
+      stage_name: 'Proposta',
+      task_id: 21,
+      task_kind: 'meeting',
+      conversation_id: 103,
+      reasons: [{ key: 'TASK_TODAY', params: { title: 'Fechamento' } }],
+    },
+    {
+      lead_id: 2,
+      name: 'José Ribeiro da Silva',
+      grupo: 'retomar',
+      thesis_name: 'Auxílio-acidente',
+      stage_name: 'Assinatura',
+      reasons: [{ key: 'STALLED', params: { days: 5 } }],
     },
     {
       lead_id: 4,
       name: 'Carlos Eduardo Lima',
-      value: 9000,
-      reasons: [{ key: 'PRESCRIPTION_SOON', params: { months: 4 } }],
-      suggested_action: 'task',
+      grupo: 'retomar',
+      stage_name: 'Qualificação',
+      reasons: [{ key: 'TASK_OVERDUE', params: { title: 'Cobrar CNIS' } }],
     },
   ],
 };
-
-const TESE = {
-  id: 1,
-  name: 'Auxílio-acidente',
-  items: [
+const CONTRATOS = Array.from({ length: 4 }, (_, i) => ({
+  id: 40 + i,
+  name: ['Ivone Castro', 'Pedro Nunes', 'Lúcia Prado', 'Davi Rocha'][i],
+  apto_situacao: 'aguardando',
+  apto_dias_restantes: i - 1,
+}));
+const MEU_DIA = {
+  hoje: [],
+  semana: [],
+  esteira: [
     {
-      id: 1,
-      section: 'abertura',
-      content:
-        'Oi, {nome}! Aqui é do escritório Ramon Antonio. Vi que você falou do acidente no trabalho — posso te fazer duas perguntas rápidas?',
-    },
-    {
-      id: 2,
-      section: 'objecao',
-      content:
-        'Entendo a dúvida sobre o custo: você só paga se o benefício sair, e o valor é combinado por escrito antes.',
+      advbox_post_id: 8,
+      cliente_nome: 'Marcos Vieira',
+      situacao: 'Peça pronta para revisar',
+      peca: 'Petição inicial, Marcos Vieira.docx',
     },
   ],
 };
@@ -330,11 +336,9 @@ const API = {
   ramon_dashboard: DASHBOARD,
   copilot_suggestions: SUGESTOES,
   ramon_esteira: ESTEIRA,
-  theses: [TESE],
-  'theses/1': TESE,
-  'conversations/101/ramon_copilot': {
-    content: 'Oi, Maria! Conseguiu achar o papel do INSS?',
-  },
+  teams: [],
+  leads: { payload: CONTRATOS },
+  'ramon_chegadas/meu_dia': { payload: MEU_DIA },
 };
 const VAZIO = {
   ramon_dashboard: {
@@ -347,12 +351,17 @@ const VAZIO = {
     agenda_today: [],
   },
   copilot_suggestions: { payload: [] },
-  ramon_esteira: { board: { done_today: 7 }, items: [] },
+  ramon_esteira: { board: { fila: 'time', done_today: 7 }, items: [] },
+  teams: [],
+  leads: { payload: [] },
+  'ramon_chegadas/meu_dia': {
+    payload: { hoje: [], semana: [], esteira: [] },
+  },
 };
 
 let respostas = API;
 const responder = async url => {
-  const path = url.replace(/^\/api\/v1\/(accounts\/\d+\/)?/, '');
+  const path = url.replace(/^\/api\/v1\/(accounts\/\d+\/)?/, '').split('?')[0];
   return { data: respostas[path] ?? {} };
 };
 window.axios = {
@@ -364,68 +373,40 @@ window.axios = {
 };
 
 const store = useStore();
-// sem router: getCurrentAccountId lê a conta de rootState.route
-store.registerModule('route', { state: { params: { accountId: 1 } } });
+// getCurrentAccountId lê a conta da rota: a tela só monta depois que ela está lá
+const contaPronta = ref(false);
+const router = useRouter();
+router.addRoute({
+  path: '/conta/:accountId',
+  component: { render: () => null },
+});
+router.push('/conta/1').then(() => {
+  contaPronta.value = true;
+});
 store.commit(types.SET_CURRENT_USER, {
   id: 1,
   name: 'Eduardo Schlata',
   accounts: [{ id: 1, role: 'administrator' }],
 });
-store.dispatch('theses/get');
 
 const vazio = () => {
   respostas = VAZIO;
 };
-// "Enquanto você dormia" abre recolhido; a variante aberta grava a escolha.
-const copiloto = aberto => () =>
-  localStorage.setItem('ramon_night_copilot_expanded', aberto ? '1' : '0');
-const objecoes = () =>
-  setTimeout(
-    () =>
-      document
-        .querySelector('[data-testid="esteira-script-objections-toggle"]')
-        ?.click(),
-    2000
-  );
 </script>
 
 <template>
-  <Story
-    title="Ramon/Centro de Comando"
-    :layout="{ type: 'single', iframe: true }"
-  >
-    <Variant title="Centro" :init-state="copiloto(false)">
-      <div class="h-screen">
-        <CommandCenter />
-      </div>
+  <Story title="Ramon/Hoje" :layout="{ type: 'single', iframe: true }">
+    <Variant title="Hoje">
+      <div class="h-screen"><Hoje v-if="contaPronta" /></div>
     </Variant>
-    <Variant title="Centro copiloto aberto" :init-state="copiloto(true)">
-      <div class="h-screen">
-        <CommandCenter />
-      </div>
+    <Variant title="Hoje sugestoes filtradas" :init-state="sugestoesFiltradas">
+      <div class="h-screen"><Hoje v-if="contaPronta" /></div>
     </Variant>
-    <Variant
-      title="Centro sugestoes filtradas"
-      :init-state="sugestoesFiltradas"
-    >
-      <div class="h-screen">
-        <CommandCenter />
-      </div>
+    <Variant title="Hoje vazio" :init-state="vazio">
+      <div class="h-screen"><Hoje v-if="contaPronta" /></div>
     </Variant>
-    <Variant title="Centro vazio" :init-state="vazio">
-      <div class="h-screen">
-        <CommandCenter />
-      </div>
-    </Variant>
-    <Variant title="Esteira" :init-state="objecoes">
-      <div class="h-screen">
-        <Esteira />
-      </div>
-    </Variant>
-    <Variant title="Esteira vazia" :init-state="vazio">
-      <div class="h-screen">
-        <Esteira />
-      </div>
+    <Variant title="Funil em numeros">
+      <div class="h-screen"><FunilEmNumeros v-if="contaPronta" /></div>
     </Variant>
   </Story>
 </template>

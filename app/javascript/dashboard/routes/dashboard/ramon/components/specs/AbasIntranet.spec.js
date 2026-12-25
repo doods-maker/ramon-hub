@@ -78,7 +78,7 @@ describe('AbasIntranet.vue', () => {
   });
 
   it('7.4: no cabeçalho da página, a fila é a FILA_ABAS do kit (a mesma das abas dentro da tela)', () => {
-    rota.name = 'ramon_esteira'; // item só com telas nossas: abas no cabeçalho
+    rota.name = 'ramon_extrato'; // item só com telas nossas: abas no cabeçalho
     const nav = montar({ lugar: 'pagina' }).find('nav');
     expect(nav.classes()).toEqual(expect.arrayContaining(FILA_ABAS.split(' ')));
   });

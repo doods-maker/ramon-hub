@@ -82,7 +82,7 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 
 ## Celular
 **Hub:** a equipe usa o hub no PC. No celular só entram as telas escolhidas
-(dashboard, Centro de Comando e aceites do painel dos agentes); estas regras valem para elas.
+(Hoje, Funil em números e aceites do painel dos agentes); estas regras valem para elas.
 - [ ] Área de toque de pelo menos 44×44px.
 - [ ] Ação principal embaixo, onde o polegar alcança.
 - [ ] Campo de texto com 16px (abaixo disso o iPhone dá zoom).
@@ -134,9 +134,10 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 ### Densidade e hierarquia
 - [ ] Muitos itens do mesmo formato = tabela densa com linha que expande, não pilha de cartões idênticos.
 - [ ] Detalhe de um item = propriedades em lista + o resto em seções recolhíveis. A mesma informação não aparece duas vezes na tela.
-- [ ] Cor de status só para status; metadado não vira etiqueta colorida (no Dossiê, tese · canal · cidade numa linha de texto). O mesmo motivo tem a mesma cor em todo o hub: `TOM_DO_MOTIVO` (`helpers/esteira.js`) manda no chip, no filete e no ponto da Esteira e do Centro, no número de parados do Centro e no Risco de esfriar do painel do lead (risco = lead parado = âmbar). **Exceção (Eduardo, 25/12):** no cartão do Funil, passar do limite de dias da etapa é ruby (dias, filete e pílula) e âmbar fica para o próximo passo vencido; o mesmo tom em outra peça sai de `TOM`/`FILETE`/`PONTO`/`TEXTO_TOM` do kit.
+- [ ] Cor de status só para status; metadado não vira etiqueta colorida (no Dossiê, tese · canal · cidade numa linha de texto). O mesmo motivo tem a mesma cor em todo o hub: `TOM_DO_MOTIVO` (`helpers/esteira.js`) manda no número de parados do Funil em números e no Risco de esfriar do painel do lead (risco = lead parado = âmbar). **Exceção (Eduardo, 25/12):** no cartão do Funil, passar do limite de dias da etapa é ruby (dias, filete e pílula) e âmbar fica para o próximo passo vencido; o mesmo tom em outra peça sai de `TOM`/`FILETE`/`PONTO`/`TEXTO_TOM` do kit.
 - [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida"). Agenda: etiqueta neutra com `AvatarIniciais` de 16.
-- [ ] Um botão cheio por tela: na Esteira e no Centro é o "Abrir conversa"; "Feito", "Subir na esteira" e "Chegou" são `faded` azul, "Aprovar todas" é `faded slate`, e "Começar o dia" é o `BOTAO_CABECALHO` com lead na fila e volta a ser o principal sem lead (fila vazia, carregando ou com erro): a tela nunca fica sem um.
+- [ ] Um botão cheio por tela: no Hoje é o "Abrir conversa" (sem ninguém na fila, o "Abrir o Funil"); "Feito" e o lembrete são contorno cinza, "Chegou" e "Pôr na fila de hoje" são `faded` azul, "Aprovar todas" é `faded slate`.
+- [ ] Tipo de trabalho do dia (Hoje) tem cor própria: `.ramon-grupo-responder` vermelho, `-retomar` amarelo, `-reuniao` azul, `-decisao` roxo. Bloco tingido (`.ramon-bloco`) e ícone de cor cheia (`IconeDoGrupo`) usam a mesma cor em todos os lugares da tela. Exceção aprovada pelo Eduardo em 25/12/2026 ("mais visual, mais cores").
 - [ ] Nada de texto esmaecido por transparência; usar o cinza da escala.
 
 ### Teclado, foco e leitor de tela

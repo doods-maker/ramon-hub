@@ -54,7 +54,7 @@ describe('secoesIntranet', () => {
       [
         'RAMON.NAV.OPERACAO',
         [
-          ['hoje', ['ramon_index', 'ramon_esteira']],
+          ['hoje', ['ramon_index']],
           ['funil', ['ramon_funil']],
           ['agenda', ['ramon_agenda', 'ramon_reunioes']],
           [
@@ -87,6 +87,7 @@ describe('secoesIntranet', () => {
             'resultados',
             [
               'ramon_painel_time',
+              'ramon_funil_numeros',
               'ramon_extrato',
               'ramon_sla',
               'ramon_relatorios',
@@ -124,12 +125,17 @@ describe('secoesIntranet', () => {
     ]);
   });
 
-  it('agente: sem Conteúdo e Configurações; Resultados com Painel do time e Extrato', () => {
+  it('agente: sem Conteúdo e Configurações; Resultados com Painel do time, Funil em números e Extrato', () => {
     const gestao = secoesIntranet(false)[1];
     expect(mapa([gestao])).toEqual([
       [
         'RAMON.NAV.GESTAO',
-        [['resultados', ['ramon_painel_time', 'ramon_extrato']]],
+        [
+          [
+            'resultados',
+            ['ramon_painel_time', 'ramon_funil_numeros', 'ramon_extrato'],
+          ],
+        ],
       ],
     ]);
     expect(secoesIntranet(false)[0].grupos).toHaveLength(4);
@@ -150,7 +156,8 @@ describe('painel dos agentes', () => {
 
 describe('grupoDaRota', () => {
   it.each([
-    ['ramon_esteira', 'hoje'],
+    ['ramon_index', 'hoje'],
+    ['ramon_funil_numeros', 'resultados'],
     ['ramon_funil', 'funil'],
     ['ramon_reuniao', 'agenda'],
     ['ramon_linha_da_vida', 'clientes'],
@@ -177,7 +184,7 @@ describe('grupoDaRota', () => {
   it('agente não acha grupo de rota só de admin; fora da intranet = nada', () => {
     expect(grupoDaRota('ramon_funil_config', false)).toBeUndefined();
     expect(grupoDaRota('ramon_registro_acoes', false)).toBeUndefined();
-    expect(grupoDaRota('ramon_extrato', false).abas).toHaveLength(2);
+    expect(grupoDaRota('ramon_extrato', false).abas).toHaveLength(3);
     expect(grupoDaRota('ramon_external_shortcuts', true)).toBeUndefined();
   });
 });
@@ -387,10 +394,7 @@ describe('telasDaPessoa (o mesmo filtro do menu da Intranet)', () => {
     expect(hoje).toEqual({
       key: 'hoje',
       label: 'RAMON.NAV.HOJE',
-      abas: [
-        { name: 'ramon_index', label: 'RAMON.NAV.OVERVIEW' },
-        { name: 'ramon_esteira', label: 'RAMON.NAV.ESTEIRA' },
-      ],
+      abas: [{ name: 'ramon_index', label: 'RAMON.NAV.OVERVIEW' }],
     });
   });
 });
@@ -402,7 +406,8 @@ describe('abasNoCabecalho', () => {
   it.each([
     ['ramon_funil'],
     ['ramon_lead_dossie'],
-    ['ramon_esteira'],
+    ['ramon_index'],
+    ['ramon_funil_numeros'],
     ['ramon_extrato'],
     ['captain_execucoes_index'],
   ])('%s: item só com telas nossas, abas no cabeçalho', rota => {

@@ -34,6 +34,7 @@ class RamonLeadListener < BaseListener
     return if lead.blank?
 
     Ramon::LeadDaConversa.origem(lead, message)
+    Ramon::EsteiraBuilder::Acoes.respondeu!(lead) # "se não responder, me lembra": respondeu, o lembrete some
     agendar_vigias(message)
   end
 
