@@ -172,7 +172,7 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
   end
 
   # "N de M" do Funil (FU-03): M = a base do quadro sem os filtros, no mesmo universo do N: filtro que fura a janela
-  # dos 90 dias (busca, etapa, closed_all, won_since) conta o M também sem ela.
+  # dos 90 dias (busca, etapa, fila, closed_all, won_since) conta o M também sem ela.
   def total_quadro
     Ramon::LeadRadar.closed_window(Current.account, base_do_quadro, sem_janela: sem_janela?).count
   end
@@ -195,6 +195,7 @@ class Api::V1::Accounts::LeadsController < Api::V1::Accounts::BaseController
   end
 
   def apply_cadence_filters(leads)
+    leads = Ramon::FilasDoFunil.new(account: Current.account, user: Current.user, leads: base_do_quadro).filtrar(leads, params[:fila])
     leads = Ramon::Cadencia.parados(leads) if params[:stalled].present?
     leads = leads.where.not(id: Current.account.lead_tasks.open_tasks.select(:lead_id)) if params[:no_open_task].present?
     Ramon::LeadRadar.kpi_filters(Current.account, leads, params)

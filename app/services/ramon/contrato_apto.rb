@@ -1,11 +1,10 @@
-# Contrato apto (regulamento de remuneração §3; decisão do Eduardo 09/11/2026; plano 2026-11-09-extrato-duas-grades):
-# contrato limpo (assinado + documentos mínimos + 7 dias, Ramon::ContratoLimpoJob) → aguarda o jurídico → apto ou
-# devolvido com motivo. Sem resposta em 5 dias úteis (seg–sex, sem feriados; conta do dia seguinte e vence no FIM do 5º
-# dia, como prazo) o caso fica apto sozinho, na hora do prazo (apto_por_id nil). Depois de apto a comissão é devida:
-# cancelar o contrato não tira o apto.
-# Apto por prazo exige assinatura conferida no ZapSign (decisão de 11/11/2026): o "ganho" pode vir de arrasto manual no
-# Kanban, e apto gera comissão. Sem o selo o caso espera a validação de um advogado (cobre o contrato em papel).
-# Só entram na fila os contratos limpos a partir de VALE_DESDE: o estoque anterior não vira "apto por prazo" no 1º deploy.
+# Contrato apto (regulamento de remuneração §3): contrato limpo (assinado + documentos mínimos + 7 dias,
+# Ramon::ContratoLimpoJob) → aguarda o jurídico → apto ou devolvido com motivo. Só uma pessoa dá o apto (decisão do Eduardo
+# de 25/12/2026, que revoga o "apto sozinho" de 09/11): os 5 dias úteis (seg–sex, sem feriados; conta do dia seguinte e
+# vence no FIM do 5º dia) são meta, com aviso na véspera e a cada dia útil de atraso. A comissão conta no dia em que a
+# pessoa valida (apto_em). Depois de apto a comissão é devida: cancelar o contrato não tira o apto.
+# 'apto_por_prazo' (apto_por_id nil) não nasce mais; continua legível nos casos antigos.
+# Só entram na fila os contratos limpos a partir de VALE_DESDE: o estoque anterior não vira pendência do jurídico.
 # Quem valida: o advogado designado no lead → os advogados da tese (Playbooks) → os administradores. O admin sempre pode
 # validar. Tese sem advogado fixo (ex.: IR): ao entrar na fila, o responsável do processo no ADVBOX (usuário do hub com o
 # mesmo e-mail) vira o designado; o admin troca no painel do lead.
@@ -14,7 +13,7 @@ module Ramon::ContratoApto
   ZONA = 'America/Sao_Paulo'.freeze
   AVISO = 'ramon_fluxo_aviso'.freeze
   VALE_DESDE = Time.find_zone(ZONA).local(2026, 11, 10).freeze
-  # A exigência da assinatura vale só para contrato limpo a partir daqui (decisão de 12/11/2026): o estoque da fila segue a regra antiga.
+  # A assinatura conferida no ZapSign só é exigida no lote, e do contrato limpo a partir daqui (decisão de 12/11/2026).
   ASSINATURA_DESDE = Time.find_zone(ZONA).local(2026, 11, 12).freeze
 
   class Proibido < StandardError; end
@@ -35,11 +34,11 @@ module Ramon::ContratoApto
 
   def pode_validar?(lead, user) = user.present? && (admin?(lead, user) || validadores(lead).include?(user.id))
 
-  # Lista "Aguardando validação": aguardando ou devolvidos que a pessoa pode validar (o admin vê todos).
+  # Fila "Para eu validar": o que a pessoa pode validar (o admin vê tudo), do prazo mais curto ao mais longo; devolvidos no fim.
   # ponytail: filtra em Ruby; SQL se a fila passar de algumas dezenas.
   def fila(account, user)
     account.leads.includes(:thesis, :closer).where(apto_em: nil).where.not(validacao_desde: nil)
-           .where(contrato_limpo_em: VALE_DESDE..).order(:validacao_desde)
+           .where(contrato_limpo_em: VALE_DESDE..).reorder(Arel.sql('devolvido_em IS NOT NULL'), :validacao_desde, :id)
            .select { |lead| pode_validar?(lead, user) }
   end
 
@@ -63,8 +62,9 @@ module Ramon::ContratoApto
 
   # O que o painel e o card leem (vai no comercial_event_data do lead). Quem pode validar vai no jbuilder (depende de quem pede).
   def dados(lead)
-    { apto_situacao: situacao(lead), apto_prazo: prazo(lead)&.iso8601, apto_em: lead.apto_em&.iso8601,
-      devolvido_motivo: lead.devolvido_motivo, validador_id: lead.validador_id, assinatura_conferida: assinatura_ok?(lead) }
+    { apto_situacao: situacao(lead), apto_prazo: prazo(lead)&.iso8601, apto_dias_restantes: dias_restantes(lead),
+      apto_em: lead.apto_em&.iso8601, devolvido_motivo: lead.devolvido_motivo, validador_id: lead.validador_id,
+      assinatura_conferida: assinatura_ok?(lead) }
   end
 
   # 'signed' é o que Ramon::ZapsignLeadStatusJob grava depois de conferir o documento no ZapSign.
@@ -73,11 +73,22 @@ module Ramon::ContratoApto
   def assinatura_ok?(lead) = lead.contrato_limpo_em&.before?(ASSINATURA_DESDE) || lead.custom_attributes&.dig('zapsign', 'status') == 'signed'
 
   def prazo(lead)
-    return unless situacao(lead) == 'aguardando' && assinatura_ok?(lead)
+    return unless situacao(lead) == 'aguardando'
 
     dia = lead.validacao_desde.in_time_zone(ZONA).to_date
-    DIAS_UTEIS.times { dia = proximo_dia_util(dia) }
-    Time.find_zone(ZONA).local(dia.year, dia.month, dia.day, 23, 59, 59) # sem fração: o banco guarda microssegundos
+    DIAS_UTEIS.times { dia = Ramon::Agenda::Feriados.proximo_dia_util(dia) }
+    Time.find_zone(ZONA).local(dia.year, dia.month, dia.day, 23, 59, 59)
+  end
+
+  # Dias úteis até o prazo: positivo = faltam; 0 = vence hoje; negativo = atrasado (venceu na sexta, no sábado já é -1).
+  def dias_restantes(lead, agora = Time.current)
+    fim = prazo(lead)&.to_date
+    return unless fim
+
+    hoje = agora.in_time_zone(ZONA).to_date
+    return Ramon::Agenda::Feriados.dias_uteis_entre(hoje, fim) if hoje <= fim
+
+    -[Ramon::Agenda::Feriados.dias_uteis_entre(fim, hoje), 1].max
   end
 
   def validar!(lead, user)
@@ -114,20 +125,14 @@ module Ramon::ContratoApto
     avisar_validadores(lead) if validador && situacao(lead) == 'aguardando'
   end
 
-  # Job horário: contrato limpo entra na fila (relógio = carimbo) e o prazo vencido vira apto.
+  # Job horário: contrato limpo entra na fila (relógio = carimbo) e quem valida é lembrado do prazo.
   def rodar!(agora = Time.current)
     sem_apto = Lead.where(apto_em: nil).where(contrato_limpo_em: VALE_DESDE..)
     sem_apto.where(validacao_desde: nil).find_each do |lead|
       lead.update!(validacao_desde: lead.contrato_limpo_em, validador_id: lead.validador_id || responsavel_advbox(lead))
       avisar_validadores(lead)
     end
-    sem_apto.where(devolvido_em: nil).where.not(validacao_desde: nil).find_each do |lead|
-      next unless (vence = prazo(lead)) && vence <= agora # prazo nil: fora da fila ou assinatura não conferida
-
-      lead.update!(apto_em: vence, apto_por_id: nil)
-      registrar(lead, nil, 'apto_por_prazo')
-      avisar_closer(lead, "Contrato apto por prazo (5 dias úteis sem resposta do jurídico): #{lead.name}")
-    end
+    sem_apto.where(devolvido_em: nil).where.not(validacao_desde: nil).find_each { |lead| AvisoDePrazo.avisar(lead, agora) }
   end
 
   def exigir!(lead, user, esperada)
@@ -139,14 +144,6 @@ module Ramon::ContratoApto
   def responsavel_advbox(lead) = (Ramon::ResponsavelAdvbox.usuario_id(lead) if lead.thesis&.validador_ids.blank?)
 
   def admin?(lead, user) = user.present? && Ramon::Papeis.gestor_ids(lead.account).include?(user.id)
-
-  def dia_util?(dia) = !dia.on_weekend? && !Ramon::Agenda::Feriados.feriado?(dia)
-
-  def proximo_dia_util(dia)
-    dia += 1
-    dia += 1 until dia_util?(dia)
-    dia
-  end
 
   # Histórico do lead; a devolução também é a base da constância do Programa de Metas (devolvidos no trimestre).
   def registrar(lead, user, kind, valor = nil) = lead.lead_activities.create!(account: lead.account, user: user, kind: kind, to_value: valor)

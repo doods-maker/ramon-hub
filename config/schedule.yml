@@ -192,7 +192,7 @@ ramon_contrato_limpo_job:
   class: 'Ramon::ContratoLimpoJob'
   queue: scheduled_jobs
 
-# executed hourly at minute 15 — contrato limpo entra na fila do jurídico; 5 dias úteis sem resposta = apto
+# executed hourly at minute 15 — contrato limpo entra na fila do jurídico e o prazo de 5 dias úteis é lembrado
 ramon_contrato_apto_job:
   cron: '15 * * * *'
   class: 'Ramon::ContratoAptoJob'

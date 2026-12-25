@@ -28,6 +28,8 @@ RSpec.describe Ramon::ContratoApto do
     limpo(**attrs).tap { |lead| lead.update_columns(validacao_desde: lead.contrato_limpo_em) } # rubocop:disable Rails/SkipsModelValidations
   end
 
+  def as(dia, hora) = Time.find_zone('America/Sao_Paulo').local(2026, 11, dia, hora)
+
   def avisos_de(user) = user.notifications.where(notification_type: 'ramon_fluxo_aviso')
 
   describe '.validadores / .pode_validar?' do
@@ -64,12 +66,32 @@ RSpec.describe Ramon::ContratoApto do
       expect(described_class.prazo(limpo)).to be_nil
     end
 
-    it 'não existe sem assinatura conferida no ZapSign; o painel recebe o motivo', :aggregate_failures do
+    it 'contrato sem assinatura conferida também tem prazo; o painel recebe o motivo', :aggregate_failures do
       lead = aguardando(assinado: false)
 
-      expect(described_class.prazo(lead)).to be_nil
-      expect(described_class.dados(lead)).to include(apto_situacao: 'aguardando', apto_prazo: nil, assinatura_conferida: false)
+      expect(described_class.prazo(lead)).to eq(as(23, 23).change(min: 59, sec: 59))
+      expect(described_class.dados(lead)).to include(apto_situacao: 'aguardando', assinatura_conferida: false)
       expect(described_class.dados(aguardando)).to include(assinatura_conferida: true)
+    end
+  end
+
+  describe '.dias_restantes' do
+    it 'conta dias úteis: falta, vence hoje e atrasado', :aggregate_failures do
+      lead = aguardando
+
+      expect(described_class.dias_restantes(lead, as(19, 9))).to eq(1) # sexta 20 é feriado
+      expect(described_class.dias_restantes(lead, as(23, 9))).to eq(0)
+      expect(described_class.dias_restantes(lead, as(25, 9))).to eq(-2)
+    end
+
+    it 'prazo que venceu na sexta já está atrasado no sábado' do
+      lead = aguardando(carimbo: as(20, 10)) # prazo = sexta 27/11
+
+      expect(described_class.dias_restantes(lead, as(28, 9))).to eq(-1)
+    end
+
+    it 'só existe enquanto aguarda validação' do
+      expect(described_class.dias_restantes(limpo)).to be_nil
     end
   end
 
@@ -86,7 +108,7 @@ RSpec.describe Ramon::ContratoApto do
       expect(avisos_de(outra).count).to eq(0)
     end
 
-    it 'contrato limpo de antes da regra não entra na fila (o estoque não vira apto por prazo no deploy)' do
+    it 'contrato limpo de antes da regra não entra na fila (o estoque não vira pendência do jurídico)' do
       lead = limpo(carimbo: Time.find_zone('America/Sao_Paulo').local(2026, 10, 20, 10))
 
       described_class.rodar!(sexta)
@@ -122,53 +144,57 @@ RSpec.describe Ramon::ContratoApto do
       expect { described_class.rodar!(sexta + 2.hours) }.not_to(change { avisos_de(rafaela).count })
     end
 
-    it 'vencido o prazo sem resposta, fica apto sozinho na hora do prazo e avisa o Closer', :aggregate_failures do
+    it 'prazo vencido não dá apto: o caso espera uma pessoa', :aggregate_failures do
       lead = aguardando
-      prazo = described_class.prazo(lead)
 
-      described_class.rodar!(prazo - 1.minute)
-      expect(lead.reload.apto_em).to be_nil
+      described_class.rodar!(sexta + 31.days)
 
-      described_class.rodar!(prazo + 1.hour)
-      expect(lead.reload).to have_attributes(apto_em: prazo, apto_por_id: nil)
-      expect(described_class.situacao(lead)).to eq('apto_por_prazo')
-      expect(avisos_de(closer).count).to eq(1)
-    end
-
-    it 'sem assinatura conferida no ZapSign o prazo vencido não vira apto: espera o advogado', :aggregate_failures do
-      lead = aguardando(assinado: false)
-
-      described_class.rodar!(sexta + 30.days)
-
-      expect(lead.reload.apto_em).to be_nil
+      expect(lead.reload).to have_attributes(apto_em: nil, apto_por_id: nil)
       expect(described_class.situacao(lead)).to eq('aguardando')
-      expect(lead.lead_activities.where(kind: 'apto_por_prazo')).to be_empty
       expect(avisos_de(closer).count).to eq(0)
     end
 
-    it 'documento recusado no ZapSign também não fica apto por prazo' do
-      lead = aguardando(assinado: false, custom_attributes: { 'zapsign' => { 'status' => 'refused' } })
+    it 'véspera: avisa só quem valida, uma vez no dia, a partir das 8h', :aggregate_failures do
+      aguardando(name: 'Cliente Fictício')
 
-      described_class.rodar!(sexta + 30.days)
+      described_class.rodar!(as(19, 7))
+      expect(avisos_de(rafaela).count).to eq(0)
 
-      expect(lead.reload.apto_em).to be_nil
+      [8, 9].each { |hora| described_class.rodar!(as(19, hora)) }
+      expect(avisos_de(rafaela).pluck(:meta)).to eq([{ 'label' => 'Falta 1 dia útil para validar: Cliente Fictício' }])
+      expect(avisos_de(admin).count).to eq(0)
     end
 
-    it 'contrato limpo antes da regra da assinatura (estoque da fila) segue a regra antiga: apto por prazo sem o selo', :aggregate_failures do
-      lead = aguardando(assinado: false, carimbo: Time.find_zone('America/Sao_Paulo').local(2026, 11, 11, 10))
+    it 'no dia do vencimento não avisa de novo' do
+      aguardando
 
-      expect(described_class.dados(lead)).to include(assinatura_conferida: true) # sem o aviso no painel
-      described_class.rodar!(sexta + 30.days)
-
-      expect(described_class.situacao(lead.reload)).to eq('apto_por_prazo')
+      expect { described_class.rodar!(as(23, 9)) }.not_to(change(Notification, :count))
     end
 
-    it 'devolvido não fica apto por prazo' do
-      lead = aguardando(devolvido_em: sexta + 1.day, devolvido_motivo: 'Falta o laudo')
+    it 'vencido: avisa quem valida e os administradores a cada dia útil', :aggregate_failures do
+      aguardando(validador_id: admin.id)
+      aguardando(name: 'Cliente Fictício')
 
-      described_class.rodar!(sexta + 30.days)
+      [24, 25, 28].each { |dia| described_class.rodar!(as(dia, 9)) } # 28 = sábado
 
-      expect(lead.reload.apto_em).to be_nil
+      expect(avisos_de(rafaela).order(:id).pluck(:meta).pluck('label'))
+        .to eq(['Validação atrasada há 1 dia útil: Cliente Fictício', 'Validação atrasada há 2 dias úteis: Cliente Fictício'])
+      expect(avisos_de(admin).count).to eq(4) # 2 casos em 2 dias: validador e administrador ao mesmo tempo recebe um só
+    end
+
+    it 'devolvido não recebe aviso de atraso' do
+      aguardando(devolvido_em: sexta + 1.day, devolvido_motivo: 'Falta o laudo')
+
+      expect { described_class.rodar!(as(24, 9)) }.not_to(change(Notification, :count))
+    end
+  end
+
+  describe '.situacao' do
+    it 'o apto por prazo dos casos antigos continua legível' do
+      lead = aguardando
+      lead.update_columns(apto_em: sexta, apto_por_id: nil) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(described_class.situacao(lead)).to eq('apto_por_prazo')
     end
   end
 
@@ -226,6 +252,7 @@ RSpec.describe Ramon::ContratoApto do
 
       expect(lead.reload).to have_attributes(validacao_desde: sexta + 3.days, devolvido_em: nil, devolvido_motivo: nil)
       expect(described_class.situacao(lead)).to eq('aguardando')
+      expect(described_class.prazo(lead)).to eq(as(24, 23).change(min: 59, sec: 59)) # recomeça na segunda 16/11
       expect(avisos_de(rafaela).count).to eq(1)
     end
 
@@ -255,6 +282,14 @@ RSpec.describe Ramon::ContratoApto do
 
       expect(described_class.fila(account, rafaela)).to eq([meu])
       expect(described_class.fila(account, admin)).to contain_exactly(meu, de_outra)
+    end
+
+    it 'o prazo mais curto vem primeiro e o devolvido vai para o fim' do
+      devolvido = aguardando(carimbo: sexta - 2.days, devolvido_em: sexta, devolvido_motivo: 'Falta o laudo')
+      novo = aguardando
+      antigo = aguardando(carimbo: sexta - 1.day)
+
+      expect(described_class.fila(account, rafaela)).to eq([antigo, novo, devolvido])
     end
 
     it 'valida em lote só o que a pessoa pode validar e diz o que ficou de fora', :aggregate_failures do

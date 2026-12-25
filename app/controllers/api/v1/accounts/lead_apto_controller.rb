@@ -5,7 +5,7 @@
 class Api::V1::Accounts::LeadAptoController < Api::V1::Accounts::BaseController
   before_action :fetch_lead, only: [:create]
 
-  # Lista "Aguardando validação": os casos que a pessoa pode validar (o admin vê todos, inclusive os devolvidos).
+  # Fila "Para eu validar": os casos que a pessoa pode validar (o admin vê todos, inclusive os devolvidos).
   def index
     authorize(Lead, :index?)
     render json: Ramon::ContratoApto.fila(Current.account, Current.user).map { |lead| item(lead) }
@@ -43,20 +43,13 @@ class Api::V1::Accounts::LeadAptoController < Api::V1::Accounts::BaseController
 
   def item(lead)
     { id: lead.id, name: lead.name, tese: lead.thesis&.name, closer: lead.closer&.name, contrato_limpo_em: lead.contrato_limpo_em&.iso8601,
-      validador_id: lead.validador_id, sem_validador: lead.validador_id.nil? && lead.thesis&.validador_ids.blank?,
-      dias_restantes: dias_restantes(lead) }.merge(Ramon::ContratoApto.dados(lead)).merge(contrato(lead))
+      sem_validador: lead.validador_id.nil? && lead.thesis&.validador_ids.blank?,
+      **Ramon::ContratoApto.dados(lead), **contrato(lead) }
   end
 
   # O contrato à vista na linha: a pasta do Drive (onde fica o assinado) e o selo do ZapSign, no formato da Passagem ao jurídico.
   def contrato(lead)
     { drive_url: Ramon::DossiePassagem.drive_url(lead), contrato: Ramon::DossiePassagem.fatia(lead, 'zapsign', Ramon::DossiePassagem::CONTRATO) }
-  end
-
-  # dias úteis que faltam até o prazo (0 = vence hoje); nil fora da fila
-  def dias_restantes(lead)
-    fim = Ramon::ContratoApto.prazo(lead)&.to_date
-    hoje = Time.current.in_time_zone(Ramon::ContratoApto::ZONA).to_date
-    fim && ((hoje + 1)..fim).count { |dia| Ramon::ContratoApto.dia_util?(dia) }
   end
 
   def erro(codigo)
