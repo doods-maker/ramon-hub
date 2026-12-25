@@ -43,6 +43,16 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(da_vez[:situacao]).to include('chave: historia', 'nunca cite para o cliente')
     end
 
+    it 'mostra desde a primeira mensagem o que encerra o caso na hora, até a pessoa responder' do
+      expect(da_vez[:situacao]).not_to include('JÁ DISSE')
+      create(:roteiro_passo, account: account, thesis: thesis, chave: 'tem_advogado', titulo: 'Já tem advogado', position: 2,
+                             tipo_resposta: 'sim_nao', saidas: [{ 'id' => 'sim', 'quando' => 'sim', 'acao' => 'desqualificar', 'motivo' => 'm' },
+                                                                { 'id' => 'nao', 'quando' => 'nao', 'acao' => 'seguir' }])
+      expect(da_vez[:situacao]).to include('JÁ DISSE', 'Já tem advogado (chave: tem_advogado, valor: sim)')
+      registrar('tem_advogado', valor: 'nao')
+      expect(da_vez[:situacao]).not_to include('JÁ DISSE')
+    end
+
     it 'só conta o passo como perguntado depois que a IA já falou' do
       expect(da_vez[:passo]).to be_nil
       expect(da_vez(triagem)[:passo]).to eq('historia')
@@ -114,11 +124,21 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(registrar('um_ano', turno: { 'id' => 't2', 'passo' => 'um_ano' }, valor: 'Não sabe')[:estado]['desfecho']).to eq('humano')
     end
 
-    it 'resposta que dispensa a pessoa também espera a pergunta, e vale na primeira resposta' do
-      cedo = registrar('historia', turno: turno.merge('passo' => nil), valor: 'nada', saida_id: 'nao_impede')
-      expect(cedo[:erro]).to include('Nao deduza')
-      depois = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'trabalho normal', saida_id: 'nao_impede')
-      expect(depois[:estado]['desfecho']).to eq('desqualificado')
+    it 'dizer que está bem espera a pergunta e mais um exemplo antes de dispensar' do
+      %w[t0 t1].each do |id|
+        cedo = registrar('historia', turno: { 'id' => id, 'passo' => nil }, valor: 'nada', saida_id: 'nao_impede')
+        expect(cedo[:erro]).to include('Nao deduza')
+      end
+      primeira = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'trabalho normal', saida_id: 'nao_impede')
+      expect(primeira[:erro]).to include('pedindo um exemplo', 'Nao sugira sintoma')
+      segunda = registrar('historia', turno: turno.merge('id' => 't3'), valor: 'faço tudo igual', saida_id: 'nao_impede')
+      expect(segunda[:estado]['desfecho']).to eq('desqualificado')
+    end
+
+    it 'mudou a resposta no exemplo: o caso continua' do
+      registrar('historia', turno: turno, valor: 'estou bem', saida_id: 'nao_impede')
+      res = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'não ergo mais peso', saida_id: 'impede')
+      expect(res[:proximo].chave).to eq('um_ano')
     end
 
     describe 'quando a pessoa já deixou claro, sem ninguém perguntar' do
