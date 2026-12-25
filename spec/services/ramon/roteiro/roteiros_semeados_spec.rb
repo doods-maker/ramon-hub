@@ -93,6 +93,13 @@ RSpec.describe 'Ramon::Roteiro (roteiros semeados)' do # rubocop:disable RSpec/D
     expect(account.copilot_suggestions.pending.where(lead: lead, kind: 'acao')).to be_empty
   end
 
+  it 'auxílio-acidente: sem carteira, por fora, na época → desqualificado sem perguntar mais nada' do
+    res = responder(lead_da(acidente), *comuns, %w[evento Acidente], %w[funcao telhadista], %w[data_evento 2025-07-15],
+                    %w[auxilio_doenca não], ['regime', 'Sem carteira, por fora'])
+
+    expect(res[:estado]).to include('desfecho' => 'desqualificado', 'aguarda_equipe' => true)
+  end
+
   # Review Focus 4 (D10) e 3 (auxílio-doença pula o vínculo).
   it 'auxílio-acidente: autônomo sem carteira anterior → Perdido sugerido; com auxílio-doença pula o vínculo' do
     lead_autonomo = lead_da(acidente)
