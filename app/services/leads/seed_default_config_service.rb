@@ -10,10 +10,10 @@ class Leads::SeedDefaultConfigService
     { name: 'Perdido', label: 'fase-perdido', color: '#71717a', is_won: false, is_lost: true }
   ].freeze
 
-  # [probability, stalled_after_days] por etapa — os valores da migração AddCadenceToRamonCrm, mais a Assinatura 75/5
-  # (decisão do Eduardo, 07/12/2026).
+  # [probability, stalled_after_days] por etapa — a migração AddCadenceToRamonCrm, a Assinatura (07/12/2026) e os
+  # limites de dias de 25/12/2026 (migração LimitesDeDiasDoFunil).
   STAGE_CADENCE = {
-    'Novo' => [10, 2], 'Qualificação' => [20, 3], 'Negociação' => [75, 5], 'Assinatura' => [75, 5],
+    'Novo' => [10, 2], 'Qualificação' => [20, 5], 'Negociação' => [75, 7], 'Assinatura' => [75, 3],
     'Última chance' => [50, 7],
     'Fechado' => [100, nil], 'Perdido' => [0, nil]
   }.freeze

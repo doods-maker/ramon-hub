@@ -4,7 +4,7 @@
 # ponytail: conta nova não ganha as duas pelo seed — fork de uma conta só; levar ao seed se surgir 2ª conta.
 module Ramon::EtapasPosVenda
   ETAPAS = [
-    { label: Ramon::EtapaDeGanho::DOCUMENTOS, name: 'Documentos', color: '#14b8a6' },
+    { label: Ramon::EtapaDeGanho::DOCUMENTOS, name: 'Documentos', color: '#14b8a6', stalled_after_days: 10 },
     { label: Ramon::EtapaDeGanho::JURIDICO, name: 'Jurídico', color: '#0ea5e9' }
   ].freeze
 
@@ -22,7 +22,7 @@ module Ramon::EtapasPosVenda
   # Reaproveitada pelo label: vira ganho (is_won/probability), mas nome e cor ficam como a equipe deixou.
   def criar_etapa!(account, attrs)
     stage = account.lead_stages.find_or_create_by!(label: attrs[:label]) do |nova|
-      nova.assign_attributes(name: attrs[:name], color: attrs[:color])
+      nova.assign_attributes(attrs.except(:label))
     end
     stage.update!(is_won: true, probability: 100)
     stage

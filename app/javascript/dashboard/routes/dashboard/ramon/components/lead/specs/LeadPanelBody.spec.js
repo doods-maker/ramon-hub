@@ -1726,6 +1726,15 @@ describe('LeadPanelBody', () => {
       expect(risco.html()).not.toMatch(/ruby/);
     });
 
+    it('em Documentos (ganho) o limite de dias não vira Risco nem retomada', () => {
+      const wrapper = mountBody({
+        props: { lead: { ...lead, lead_stage_id: 7, stalled: true } },
+      });
+      expect(wrapper.find('[data-testid="panel-card-risco"]').exists()).toBe(
+        false
+      );
+    });
+
     // CV-12 (7.5): Temperatura, Risco e Quiz numa seção "Sinais", recolhível.
     it('Risco mora na seção Sinais, que recolhe e abre', async () => {
       const wrapper = mountBody({

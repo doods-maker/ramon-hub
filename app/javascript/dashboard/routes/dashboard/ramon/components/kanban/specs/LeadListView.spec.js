@@ -148,16 +148,16 @@ describe('LeadListView', () => {
     expect(valores[2].text()).not.toContain('—');
   });
 
-  it('próximo passo atrasado em perigo-texto com "· atrasado"; sem tarefa, "Sem próximo passo"', () => {
+  it('próximo passo atrasado em atenção-texto com "· atrasado"; sem tarefa, "Sem próximo passo"', () => {
     const w = mountList();
     const passos = w.findAll('[data-testid="list-passo"]');
     // Caio atrasado, Bia futuro, Ana vazio
     expect(passos[0].text()).toContain('PASSO_ATRASADO');
     expect(passos[0].classes()).toContain(
-      'text-[rgb(var(--ramon-perigo-texto))]'
+      'text-[rgb(var(--ramon-atencao-texto))]'
     );
     expect(passos[1].classes()).not.toContain(
-      'text-[rgb(var(--ramon-perigo-texto))]'
+      'text-[rgb(var(--ramon-atencao-texto))]'
     );
     expect(passos[2].text()).toBe('RAMON.KANBAN.CARD.SEM_PROXIMO_PASSO');
   });
@@ -166,7 +166,7 @@ describe('LeadListView', () => {
     const w = mountList({
       leads: [
         leads[2], // SLA estourado = perigo
-        { ...leads[0], stalled: true }, // alerta
+        { ...leads[0], next_task_due_at: '2020-01-01T09:00:00Z' }, // alerta
         leads[1], // nada
       ],
     });

@@ -40,20 +40,57 @@ export const estadoSla = (lead, etapas, agora) => {
     : { tipo: 'estourado', ms: -restante };
 };
 
-// Filete do cartão: perigo (prescrevendo, apodrecido = mais de 2× o prazo de
-// parado da etapa, SLA estourado) vence alerta (parado).
-export const riscoDoCartao = (lead, etapas, agora) => {
-  const etapa = etapas?.find(e => e.id === lead.lead_stage_id);
-  const limite = etapa?.stalled_after_days;
+// Dias na etapa contra o limite dela. No limite já passou, como o "parado" do servidor (Ramon::Cadencia).
+export const prazoNaEtapa = (lead, etapas, agora) => {
   const dias = diasNaEtapa(lead, agora);
-  const apodrecido = limite != null && dias != null && dias > 2 * limite;
+  if (dias === null) return null;
+  const limite =
+    etapas?.find(e => e.id === lead.lead_stage_id)?.stalled_after_days ?? null;
+  return { dias, limite, passou: limite !== null && dias >= limite };
+};
+
+const validacaoAtrasada = lead =>
+  lead.apto_situacao === 'aguardando' && lead.apto_dias_restantes < 0;
+
+const passoVencido = (lead, agora) =>
+  Boolean(lead.next_task_due_at) &&
+  new Date(lead.next_task_due_at).getTime() < agora;
+
+// Filete do cartão: perigo (SLA estourado, validação atrasada, prescrevendo, limite da etapa)
+// vence alerta (próximo passo vencido).
+export const riscoDoCartao = (lead, etapas, agora) => {
   if (
     prescrevendo(lead, agora) ||
-    apodrecido ||
+    validacaoAtrasada(lead) ||
+    prazoNaEtapa(lead, etapas, agora)?.passou ||
     estadoSla(lead, etapas, agora)?.tipo === 'estourado'
   )
     return 'perigo';
-  return lead.stalled ? 'alerta' : null;
+  return passoVencido(lead, agora) ? 'alerta' : null;
+};
+
+// A pílula do pé do cartão: uma só, a primeira que valer (spec 2026-12-25-funil-cartao-e-colunas).
+export const pilulaDoCartao = (lead, etapas, agora) => {
+  const sla = estadoSla(lead, etapas, agora);
+  if (sla?.tipo === 'estourado')
+    // a espera do cliente começa antes: o prazo venceu `minutes` depois da mensagem
+    return {
+      chave: 'ESPERA',
+      tom: 'ruby',
+      ms: sla.ms + (lead.sla.minutes || 0) * 60000,
+    };
+  if (validacaoAtrasada(lead)) return { chave: 'VALIDACAO', tom: 'ruby' };
+  if (lead.next_task_title || lead.next_task_due_at)
+    return {
+      chave: 'PASSO',
+      tom: passoVencido(lead, agora) ? 'amber' : 'slate',
+    };
+  if (prescrevendo(lead, agora)) return { chave: 'PRESCREVENDO', tom: 'ruby' };
+  if (prazoNaEtapa(lead, etapas, agora)?.passou)
+    return { chave: 'LIMITE', tom: 'ruby' };
+  // lead perdido não tem próximo passo a marcar
+  const etapa = etapas?.find(e => e.id === lead.lead_stage_id);
+  return etapa?.is_lost ? null : { chave: 'MARCAR', tom: null };
 };
 
 export const duracaoCurta = ms =>
@@ -67,17 +104,18 @@ export const duracaoCurta = ms =>
 export const closerNoCartao = (lead, etapa) =>
   (!etapa?.is_lost && lead?.closer_name) || null;
 
-const sinalDocs = lead => {
+// Documentos do lead, para a barra do cartão: { recebidos, total } + rótulo (textoDoRotulo).
+export const docsDoCartao = lead => {
   const total = Number(lead.docs_total) || 0;
+  const recebidos = Number(lead.docs_received) || 0;
   const pendencias = lead.pendencias_docs || [];
-  if (!total && !pendencias.length) return null;
+  if (!total) return null;
   return {
-    chave: 'docs',
-    icone: 'i-lucide-file-check',
-    ...(total && { numero: `${lead.docs_received || 0}/${total}` }),
+    recebidos,
+    total,
     rotulo: {
       key: 'RAMON.DOCS.CARD_TITLE',
-      params: { received: lead.docs_received || 0, total },
+      params: { received: recebidos, total },
     },
     ...(pendencias.length && {
       complemento: {
@@ -87,6 +125,18 @@ const sinalDocs = lead => {
     }),
   };
 };
+
+// Pendência pedida ao cliente sem lista de documentos da tese: não há barra, fica o ícone.
+const sinalPendencias = lead =>
+  !Number(lead.docs_total) &&
+  lead.pendencias_docs?.length > 0 && {
+    chave: 'docs',
+    icone: 'i-lucide-file-check',
+    rotulo: {
+      key: 'RAMON.FUNIL_AUTO.AGUARDANDO',
+      params: { itens: lead.pendencias_docs.join(', ') },
+    },
+  };
 
 const sinalFollowups = lead => {
   const count = Number(lead.follow_up_count) || 0;
@@ -229,7 +279,7 @@ export const seloValidacao = lead => {
 // Ordem fixa do mockup; os 3 primeiros ficam no cartão, o resto vira "+N".
 export const sinaisDoCartao = (lead, { etapa, agora }) => {
   const todos = [
-    sinalDocs(lead),
+    sinalPendencias(lead),
     sinalFollowups(lead),
     sinalZapsign(lead),
     sinalContrato(lead, agora),

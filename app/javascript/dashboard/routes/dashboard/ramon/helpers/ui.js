@@ -60,6 +60,8 @@ export const TOM = {
   amber: 'bg-n-amber-9/15 text-[rgb(var(--ramon-atencao-texto))]',
   ruby: 'bg-n-ruby-9/10 text-[rgb(var(--ramon-perigo-texto))]',
   iris: 'bg-n-iris-9/15 text-n-iris-11',
+  // Roxo de "espera a sua decisão": o iris do tema é azulado e se confunde com o blue.
+  violeta: 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD]',
   // Verde do WhatsApp: só no que imita o WhatsApp (não lida, Nova conversa).
   verde:
     'bg-[rgb(var(--ramon-nao-lida)/0.16)] text-[rgb(var(--ramon-nao-lida-texto))]',

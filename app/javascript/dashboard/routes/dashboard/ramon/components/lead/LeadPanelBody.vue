@@ -351,7 +351,12 @@ const temperatura = computed(() =>
     inConversation.value ? nivelLocal.value : null
   )
 );
-const risco = computed(() => Boolean(props.lead?.stalled));
+// Esfriar é de quem ainda não fechou: em Documentos o limite de dias não vira risco nem retomada.
+const risco = computed(
+  () =>
+    Boolean(props.lead?.stalled) &&
+    !stages.value?.find(s => s.id === props.lead.lead_stage_id)?.is_won
+);
 const followUpPending = ref(false);
 const RECUSAS = ['no_conversation', 'open_follow_up', 'recent_follow_up'];
 const prepararRetomada = async () => {

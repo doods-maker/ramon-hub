@@ -147,7 +147,9 @@ const route = useRoute();
 const rotaDoQuadro = route.name;
 const fila = computed(() => filters.value.fila || '');
 const filaDaRota = () =>
-  FILAS_DO_FUNIL.includes(route.query.fila) ? route.query.fila : '';
+  FILAS_DO_FUNIL.some(({ nome }) => nome === route.query.fila)
+    ? route.query.fila
+    : '';
 const escolherFila = nome =>
   nome
     ? carregar('leads/setFilters', { ...EMPTY_FILTERS, fila: nome })
@@ -340,7 +342,7 @@ const onOpenDossie = lead =>
 const selectedIds = computed(
   () => getters['leads/getSelectedIds']?.value ?? []
 );
-// Soma × Ponderado do rodapé das colunas: um só para o quadro, não persiste.
+// Soma × Ponderado do topo das colunas: um só para o quadro, não persiste.
 const modoSoma = ref('soma');
 const onToggleSelect = lead => store.dispatch('leads/toggleSelection', lead.id);
 

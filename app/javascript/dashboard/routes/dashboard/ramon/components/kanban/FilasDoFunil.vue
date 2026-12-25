@@ -12,13 +12,8 @@ import RamonPrescriptionRadarAPI from 'dashboard/api/ramonPrescriptionRadar';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConfirmModal from '../ConfirmModal.vue';
 import { brlCompact } from '../../helpers/currency';
-import { TEXTO_TOM, TEXTO_UI } from '../../helpers/ui';
-import {
-  ABA_QUADRO,
-  ABA_QUADRO_ATIVA,
-  ABA_QUADRO_INATIVA,
-  FILAS_DO_FUNIL,
-} from '../../helpers/quadroFunil';
+import { TEXTO_TOM, TEXTO_UI, TOM } from '../../helpers/ui';
+import { ABA_QUADRO, FILAS_DO_FUNIL } from '../../helpers/quadroFunil';
 
 const props = defineProps({
   // GET ramon_filas; vazio enquanto não chega: os botões abrem a fila mesmo sem número
@@ -35,7 +30,7 @@ const { isAdmin } = useAdmin();
 
 // "Para eu validar" é só de quem valida: espera a resposta (se ela falhou, aparece, e o servidor filtra).
 const filas = computed(() =>
-  FILAS_DO_FUNIL.map(nome => ({ nome, ...props.resumo[nome] })).filter(
+  FILAS_DO_FUNIL.map(f => ({ ...f, ...props.resumo[f.nome] })).filter(
     fila => fila.nome !== 'para_validar' || (fila.visivel ?? props.falhou)
   )
 );
@@ -90,17 +85,20 @@ const resgatar = async () => {
         :key="fila.nome"
         type="button"
         :data-testid="`fila-${fila.nome}`"
-        class="inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:!bg-transparent disabled:!text-n-slate-10"
-        :class="[
-          ABA_QUADRO,
-          fila.nome === ativa ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
-        ]"
+        class="inline-flex items-center gap-1.5 aria-pressed:ring-2 aria-pressed:ring-current disabled:cursor-not-allowed disabled:!bg-transparent disabled:!text-n-slate-10"
+        :class="[ABA_QUADRO, TOM[fila.tom]]"
         :aria-pressed="fila.nome === ativa"
         :disabled="fila.total === 0 && fila.nome !== ativa"
         @click="emit('escolher', fila.nome === ativa ? '' : fila.nome)"
       >
-        {{ t(`RAMON.FUNIL.FILAS.${fila.nome.toUpperCase()}`) }}
-        <span v-if="fila.total !== undefined" class="font-mono tabular-nums">
+        <span class="size-3.5" :class="fila.icone" aria-hidden="true" />
+        <span :class="fila.total !== 0 && 'text-n-slate-12'">
+          {{ t(`RAMON.FUNIL.FILAS.${fila.nome.toUpperCase()}`) }}
+        </span>
+        <span
+          v-if="fila.total !== undefined"
+          class="font-semibold tabular-nums"
+        >
           {{ fila.total }}
         </span>
       </button>

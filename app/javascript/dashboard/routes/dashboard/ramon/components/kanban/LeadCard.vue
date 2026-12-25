@@ -8,7 +8,10 @@ import { brlInteiro } from '../../helpers/currency';
 import { proximoPasso } from '../../helpers/nextAction';
 import {
   responsavelDoLead,
-  diasNaEtapa,
+  docsDoCartao,
+  duracaoCurta,
+  pilulaDoCartao,
+  prazoNaEtapa,
   prioridadeNoCartao,
   estadoSla,
   riscoDoCartao,
@@ -18,7 +21,6 @@ import {
 import { useRelogio } from '../../composables/useRelogio';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
-import MiniEsteira from '../lead/MiniEsteira.vue';
 import PilulaSla from './PilulaSla.vue';
 import SeloValidacao from './SeloValidacao.vue';
 import AcoesDoCartao from './AcoesDoCartao.vue';
@@ -31,7 +33,9 @@ import {
   FOCO_ANEL,
   AVATAR_IA,
   CHIP_NEUTRO,
+  TEXTO_TOM,
   TEXTO_UI,
+  TOM,
 } from '../../helpers/ui';
 
 const props = defineProps({
@@ -107,7 +111,22 @@ const temValor = computed(() => {
   const v = props.lead.value;
   return v !== null && v !== undefined && v !== '';
 });
-const dias = computed(() => diasNaEtapa(props.lead, agora.value));
+const prazo = computed(() =>
+  prazoNaEtapa(props.lead, stages.value, agora.value)
+);
+const textoPrazo = computed(() => {
+  const { dias, limite, passou } = prazo.value;
+  if (passou)
+    return t('RAMON.KANBAN.CARD.PRAZO_PASSOU', { n: dias, limite }, dias);
+  if (dias === 0) return t('RAMON.KANBAN.CARD.PRAZO_HOJE');
+  return limite === null
+    ? t('RAMON.KANBAN.CARD.PRAZO_DIAS', { n: dias }, dias)
+    : t('RAMON.KANBAN.CARD.PRAZO_DE', { dias, limite });
+});
+const docs = computed(() => {
+  const d = docsDoCartao(props.lead);
+  return d && { ...d, texto: textoDoRotulo(t, d) };
+});
 const responsavel = computed(() => responsavelDoLead(props.lead));
 const rotuloResponsavel = computed(() =>
   responsavel.value.ia
@@ -115,6 +134,21 @@ const rotuloResponsavel = computed(() =>
     : t('RAMON.KANBAN.CARD.RESPONSAVEL', { nome: responsavel.value.nome })
 );
 const passo = computed(() => proximoPasso(props.lead, t, agora.value));
+const pilula = computed(() =>
+  pilulaDoCartao(props.lead, stages.value, agora.value)
+);
+const textoPilula = computed(() => {
+  const { chave, ms } = pilula.value;
+  if (chave === 'PASSO') return passo.value.texto;
+  if (chave !== 'ESPERA') return t(`RAMON.KANBAN.CARD.PILULA_${chave}`);
+  const { n, unidade } = duracaoCurta(ms);
+  const tempo = t(`RAMON.KANBAN.CARD.DURACAO_${unidade.toUpperCase()}`, { n });
+  return t('RAMON.KANBAN.CARD.PILULA_ESPERA', { tempo });
+});
+// "Marcar próximo passo" abre o agendamento da barra de ações, ancorado na própria pílula.
+const acoesRef = ref(null);
+const marcarPasso = e =>
+  acoesRef.value.agendarEm(e.currentTarget.getBoundingClientRect());
 const prioridade = computed(() => prioridadeNoCartao(props.lead));
 const rotuloPrioridade = computed(
   () =>
@@ -234,12 +268,12 @@ const mostraCheckbox = computed(
   >
     <!-- Linha 1: avatar (ou checkbox de lote) + nome + SLA + subtítulo + conversa -->
     <div class="flex items-start gap-2.5">
-      <div class="relative size-6 shrink-0 mt-0.5">
+      <div class="relative size-7 shrink-0 mt-0.5">
         <!-- [.ramon-drag-lift_&] fica no class estático: o eslint --fix o quebra dentro de :class em array -->
         <AvatarIniciais
           :nome="lead.name"
-          :tamanho="24"
-          tipo="pessoa"
+          :tamanho="28"
+          forte
           aria-hidden="true"
           class="[.ramon-drag-lift_&]:!visible"
           :class="{ invisible: selectable && mostraCheckbox }"
@@ -251,7 +285,7 @@ const mostraCheckbox = computed(
           role="checkbox"
           :aria-checked="String(selected)"
           :aria-label="t('RAMON.KANBAN.LIST.SELECT', { name: lead.name })"
-          class="absolute inset-1 place-items-center rounded-[4px] border-[1.5px] border-solid p-0 [.ramon-drag-lift_&]:!hidden"
+          class="absolute inset-1.5 place-items-center rounded-[4px] border-[1.5px] border-solid p-0 [.ramon-drag-lift_&]:!hidden"
           :class="[
             mostraCheckbox ? 'grid' : CHECKBOX_NO_HOVER,
             selected
@@ -292,7 +326,8 @@ const mostraCheckbox = computed(
               {{ t('RAMON.KANBAN.TECLA.FICHA') }}
             </kbd>
           </button>
-          <PilulaSla :estado="sla" />
+          <!-- estourado vai para a pílula do pé -->
+          <PilulaSla v-if="!slaEstourado" :estado="sla" />
         </div>
         <p
           v-if="lead.thesis_name"
@@ -318,35 +353,29 @@ const mostraCheckbox = computed(
       />
     </div>
 
-    <!-- Linha 2: valor + tempo na etapa + responsável -->
+    <!-- Linha 2: valor (se há) + dias contra o limite da etapa + responsável -->
     <div class="flex items-center gap-2 mt-2.5 h-5">
       <span
         v-if="temValor"
         data-testid="lead-value"
-        class="flex-1 font-mono tabular-nums font-semibold text-n-slate-12"
+        class="whitespace-nowrap tabular-nums font-semibold text-n-slate-12"
         :class="TEXTO_UI"
       >
         {{ brlInteiro(lead.value) }}
       </span>
+      <span class="flex-1" />
       <span
-        v-else
-        data-testid="lead-value"
-        class="flex-1 text-xs text-n-slate-10"
-      >
-        {{ $t('RAMON.KANBAN.CARD.SEM_VALOR') }}
-      </span>
-      <span
-        v-if="dias !== null"
+        v-if="prazo"
         data-testid="stage-age"
         :title="$t('RAMON.KANBAN.CARD.AGE_TIP')"
-        class="inline-flex items-center gap-1 font-mono tabular-nums text-xs text-n-slate-10"
+        class="truncate tabular-nums text-xs"
+        :class="
+          prazo.passou
+            ? [TEXTO_TOM.ruby, 'font-semibold']
+            : 'text-n-slate-11 dark:text-n-slate-10'
+        "
       >
-        <span class="i-lucide-clock size-3" />
-        {{
-          dias === 0
-            ? $t('RAMON.KANBAN.CARD.AGE_NOW')
-            : $t('RAMON.KANBAN.CARD.AGE', { days: dias })
-        }}
+        {{ textoPrazo }}
       </span>
       <span
         data-testid="lead-responsavel"
@@ -358,27 +387,38 @@ const mostraCheckbox = computed(
         <AvatarIniciais
           :nome="responsavel.ia ? rotuloResponsavel : responsavel.nome"
           :tamanho="20"
+          forte
           :tipo="responsavel.ia ? 'ia' : 'pessoa'"
           aria-hidden="true"
         />
       </span>
     </div>
 
-    <!-- Linha 3: próximo passo -->
+    <!-- Linha 3: documentos recebidos -->
     <div
-      :data-testid="passo.vazio ? 'no-next-action' : 'next-action'"
-      class="flex items-center gap-1.5 mt-2 text-xs leading-4"
-      :class="
-        passo.atrasado
-          ? 'text-[rgb(var(--ramon-perigo-texto))]'
-          : 'text-n-slate-10'
-      "
+      v-if="docs"
+      data-testid="docs-barra"
+      role="img"
+      :title="docs.texto"
+      :aria-label="docs.texto"
+      class="flex items-center gap-[3px] mt-2.5"
     >
-      <span class="i-lucide-calendar size-3 shrink-0" />
-      <span class="truncate">{{ passo.texto }}</span>
+      <span
+        v-for="n in docs.total"
+        :key="n"
+        class="h-1.5 flex-1 rounded-sm"
+        :class="n <= docs.recebidos ? 'bg-n-teal-9' : 'bg-n-sunken'"
+      />
+      <span class="ms-1.5 text-xs tabular-nums text-n-slate-11">
+        {{ `${docs.recebidos}/${docs.total}` }}
+      </span>
     </div>
 
-    <SeloValidacao :lead="lead" class="mt-2" />
+    <SeloValidacao
+      v-if="pilula?.chave !== 'VALIDACAO'"
+      :lead="lead"
+      class="mt-2"
+    />
 
     <!-- Sinais: só quando há algum -->
     <div
@@ -462,12 +502,36 @@ const mostraCheckbox = computed(
       </span>
     </div>
 
-    <!-- Linha 4: mini esteira -->
-    <MiniEsteira
-      class="mt-2.5"
-      :stages="stages"
-      :current-id="lead.lead_stage_id"
-    />
+    <!-- Pé: uma pílula só, a mais urgente (pilulaDoCartao) -->
+    <button
+      v-if="pilula?.chave === 'MARCAR'"
+      type="button"
+      data-testid="marcar-passo"
+      aria-haspopup="true"
+      class="flex w-full items-center gap-1.5 mt-2.5 px-2 py-1 rounded-md border border-dashed border-n-strong text-xs leading-4 text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12"
+      :class="FOCO_ANEL"
+      @click.stop="marcarPasso"
+    >
+      <span class="i-lucide-calendar-plus size-3.5 shrink-0" />
+      {{ textoPilula }}
+    </button>
+    <div
+      v-else-if="pilula"
+      data-testid="pilula"
+      :title="passo.vazio ? textoPilula : passo.texto"
+      class="flex items-center gap-1.5 mt-2.5 px-2 py-1 rounded-md text-xs leading-4"
+      :class="
+        pilula.tom === 'slate' ? 'bg-n-sunken text-n-slate-12' : TOM[pilula.tom]
+      "
+    >
+      <span
+        class="size-3.5 shrink-0"
+        :class="
+          pilula.tom === 'slate' ? 'i-lucide-calendar' : 'i-lucide-clock-alert'
+        "
+      />
+      <span class="truncate">{{ textoPilula }}</span>
+    </div>
 
     <div
       data-testid="card-actions-wrap"
@@ -475,6 +539,7 @@ const mostraCheckbox = computed(
       :class="barraFixa ? '!flex' : BARRA_NO_HOVER"
     >
       <AcoesDoCartao
+        ref="acoesRef"
         :lead="lead"
         :teclas="focused"
         :stages="stages"

@@ -186,11 +186,17 @@ const copiar = () => {
   fechar(viaTeclado.value);
 };
 // O ⋯ cede o lugar ao menu do sino, ancorado nele; 'sino' mantém a barra à vista.
-const agendar = () => {
-  const rect = maisRef.value.getBoundingClientRect();
+const abrirSino = rect => {
   menu.value = 'sino';
   sinoRef.value.abrirEm(rect);
 };
+const agendar = () => abrirSino(maisRef.value.getBoundingClientRect());
+// "Marcar próximo passo" do cartão: o mesmo menu, ancorado na pílula.
+const agendarEm = rect => {
+  emit('menuChange', true);
+  abrirSino(rect);
+};
+defineExpose({ agendarEm });
 const sinoFechou = () => {
   if (menu.value === 'sino') fechar();
 };

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, onBeforeUnmount } from 'vue';
+import { nextTick, ref, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -42,6 +42,10 @@ const localNow = () =>
     .slice(0, 16);
 const minDate = ref(localNow());
 
+// Aberto por fora, o foco entra no menu (que mora no body) e o Esc o devolve a quem abriu.
+const menuRef = ref(null);
+let quemAbriu = null;
+
 const close = () => {
   const estavaAberto = open.value;
   open.value = false;
@@ -51,7 +55,9 @@ const close = () => {
 };
 
 const onDocKeydown = e => {
-  if (e.key === 'Escape') close();
+  if (e.key !== 'Escape') return;
+  close();
+  if (quemAbriu?.isConnected) quemAbriu.focus();
 };
 // Qualquer scroll (coluna, board, página) desalinha o menu fixo → fecha.
 const onAnyScroll = () => close();
@@ -68,11 +74,15 @@ const unbindGlobal = () => {
 };
 
 // rect = retângulo âncora (o sino, ou o botão que abre o menu por fora).
-const abrirEm = rect => {
+const abrirEm = async rect => {
+  quemAbriu = document.activeElement;
   dentroDeJanela.value = !!raiz.value?.closest('dialog[open]');
   pos.value = posicaoDoMenu(rect, TAMANHO);
   minDate.value = localNow();
   open.value = true;
+  if (!props.semGatilho) return;
+  await nextTick();
+  menuRef.value?.querySelector('button')?.focus({ preventScroll: true });
 };
 
 const toggle = () => {
@@ -130,6 +140,7 @@ const confirmCustom = () => {
     <Teleport to="body" :disabled="dentroDeJanela">
       <div
         v-if="open"
+        ref="menuRef"
         v-on-click-outside="[close, { ignore: [bellRef] }]"
         data-testid="task-bell-menu"
         class="fixed w-56"
