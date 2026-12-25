@@ -4301,6 +4301,10 @@
         "agente": {
           "NOME": "Agent {'@'}claude",
           "PARA_QUE": "Requests made in private notes"
+        },
+        "deepseek": {
+          "NOME": "DeepSeek",
+          "PARA_QUE": "AI option for the hub functions"
         }
       },
       "ABRIR_CAIXA": "Open inbox",

@@ -22,6 +22,7 @@ class Ramon::Conexoes
                 Errno::ECONNRESET, Errno::ETIMEDOUT, Faraday::Error, Google::Apis::ServerError, Google::Apis::TransmissionError].freeze
   TOKEN_VENCIDO = 190 # error.code da Meta, que vem com HTTP 400
   ANTHROPIC = 'https://api.anthropic.com/v1/models'.freeze
+  DEEPSEEK = 'https://api.deepseek.com/models'.freeze
 
   def initialize(account)
     @account = account
@@ -111,6 +112,7 @@ class Ramon::Conexoes
       conexao('anthropic', 'inteligencia', env?('ANTHROPIC_API_KEY')) do
         ler(ANTHROPIC, { 'x-api-key' => ENV.fetch('ANTHROPIC_API_KEY'), 'anthropic-version' => '2023-06-01' })
       end,
+      conexao('deepseek', 'inteligencia', Ramon::LlmEscolha.chave?('deepseek')) { ler(DEEPSEEK, bearer(ENV.fetch('DEEPSEEK_API_KEY'))) },
       conexao('transcricao', 'inteligencia', true) { ler(URI.join(audio, '/health')) },
       conexao('agente', 'inteligencia', env?('RAMON_AGENTE_RUNNER_URL')) do
         raise Falha, 'pausado' if ler(URI.join(ENV.fetch('RAMON_AGENTE_RUNNER_URL'), '/saude'))['pausado']

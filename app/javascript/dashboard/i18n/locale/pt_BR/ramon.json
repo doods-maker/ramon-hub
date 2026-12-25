@@ -4301,6 +4301,10 @@
         "agente": {
           "NOME": "Agente {'@'}claude",
           "PARA_QUE": "Pedidos feitos em nota interna"
+        },
+        "deepseek": {
+          "NOME": "DeepSeek",
+          "PARA_QUE": "Opção de IA para as funções do hub"
         }
       },
       "ABRIR_CAIXA": "Abrir a caixa",
