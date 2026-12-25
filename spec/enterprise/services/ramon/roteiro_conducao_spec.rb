@@ -125,8 +125,10 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
     end
 
     it 'dizer que está bem espera a pergunta e mais um exemplo antes de dispensar' do
-      cedo = registrar('historia', turno: turno.merge('passo' => nil), valor: 'nada', saida_id: 'nao_impede')
-      expect(cedo[:erro]).to include('Nao deduza')
+      %w[t0 t1].each do |id|
+        cedo = registrar('historia', turno: { 'id' => id, 'passo' => nil }, valor: 'nada', saida_id: 'nao_impede')
+        expect(cedo[:erro]).to include('Nao deduza')
+      end
       primeira = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'trabalho normal', saida_id: 'nao_impede')
       expect(primeira[:erro]).to include('pedindo um exemplo', 'Nao sugira sintoma')
       segunda = registrar('historia', turno: turno.merge('id' => 't3'), valor: 'faço tudo igual', saida_id: 'nao_impede')
@@ -160,22 +162,6 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
          ['caí da moto', 'meu advogado entrou'], ['meu advogado entrou', nil]].each do |fala, trecho|
           expect(ja_tem(fala, trecho)[:erro]).to include('Nao deduza')
         end
-      end
-
-      it 'processo perdido e salário-maternidade recebido também; perda ou recebimento de outra coisa, não' do
-        saidas = ->(id) { [{ 'id' => id, 'quando' => 'sim', 'acao' => 'desqualificar', 'motivo' => 'm' }] }
-        { 'processo_anterior' => 'perdeu', 'ja_recebeu' => 'sim' }.each.with_index(3) do |(chave, id), n|
-          create(:roteiro_passo, account: account, thesis: thesis, chave: chave, position: n, tipo_resposta: 'sim_nao', saidas: saidas[id])
-        end
-        vale = lambda do |chave, fala|
-          lead.reload.update!(custom_attributes: {})
-          registrar(chave, valor: 'sim', trecho: fala, turno: { 'id' => 't1', 'passo' => nil, 'falas' => [fala] })[:erro].nil?
-        end
-        expect(vale['processo_anterior', 'entrei na justiça contra eles e perdi']).to be(true)
-        expect(vale['processo_anterior', 'entrei na justiça e não perdi']).to be(false)
-        expect(vale['processo_anterior', 'perdi dois dedos na prensa']).to be(false)
-        expect(vale['ja_recebeu', 'já recebi o salário-maternidade dele']).to be(true)
-        expect(vale['ja_recebeu', 'nunca recebi nada']).to be(false)
       end
 
       it 'nos outros passos continua esperando a pergunta' do
