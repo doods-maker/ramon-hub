@@ -98,7 +98,7 @@ features:
       ]
     default: gpt-6-luna
     internal: true
-  # ramon: os botões de reescrever, resumir e sugerir resposta usam o Claude (não há chave da OpenAI aqui).
+  # ramon: os botões de IA da caixa de resposta e os resumos de relatório usam o Claude (não há chave da OpenAI aqui).
   editor:
     models:
       [
