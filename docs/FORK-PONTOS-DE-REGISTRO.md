@@ -703,6 +703,7 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 | `enterprise/app/services/llm/speech_to_text_service.rb` | - | Whisper da VPS, sem cota nem crédito; substitui o que estava em `audio_transcription_service.rb` |
 | `WhatsAppCampaignFormPage.vue` | `Custom::Whatsapp::OneoffCampaignService` | **LGPD:** só quem autorizou marketing, com opção de mandar a todos |
 | `db/migrate/20260714123000_purge_pending_captain_assistant_responses.rb` | - | **esvaziada:** a do oficial apaga as FAQs pendentes |
+| `db/migrate/20261123065557_remove_old_copilot_model_settings.rb` | - | **esvaziada:** a do oficial apaga o modelo escolhido para o nosso Copiloto |
 | `db/migrate/20260706000011_*`, `20260728000011_*` | - | do oficial, renumeradas: a versão batia com migração nossa |
 | `.github/workflows/migration_version_check.yml` | - | sem a regra contra versão arredondada |
 | `app/models/data_import.rb` | `Ramon::LeadsCsvImport` | `process_data_import` também enfileira `data_type: 'leads'` |

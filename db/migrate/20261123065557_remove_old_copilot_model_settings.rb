@@ -1,8 +1,7 @@
 class RemoveOldCopilotModelSettings < ActiveRecord::Migration[7.2]
-  # Runs inline because a queued job can reach Sidekiq workers still on the previous release, which don't have the job class yet.
-  def up
-    Migration::RemoveOldCopilotModelSettingsJob.perform_now
-  end
+  # FORK(ramon): esvaziada. A do oficial apaga a escolha de modelo do Copiloto antigo dele, e a chave `copilot` aqui é a
+  # do Copiloto do escritório (Ramon::LlmEscolha), que continua valendo.
+  def up; end
 
   def down; end
 end
