@@ -20,7 +20,7 @@ import {
 // Opção A (Eduardo, 20/10): na tela Hoje da recepção, os atendimentos do dia
 // no ADVBOX com "Chegou" de 1 clique (avisa direto quem atende) e, em cima,
 // "Chegou alguém sem horário" (abre o painel de busca). Quem monta esta
-// lista é o CommandCenter, só pra quem é do time recepção.
+// lista é a tela Hoje, só pra quem é do time recepção.
 const { t } = useI18n();
 const chegadas = useChegadasStore();
 

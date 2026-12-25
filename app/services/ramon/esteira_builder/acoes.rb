@@ -22,6 +22,24 @@ module Ramon::EsteiraBuilder::Acoes
     end
   end
 
+  # O cliente respondeu: o lembrete ("se não responder, me lembra") acaba. A atividade deixa de segurar o lead e a tarefa
+  # dele é concluída, só se ainda está no dia do lembrete (remarcada depois por alguém, é compromisso e fica).
+  def self.respondeu!(lead)
+    hoje = Ramon::EsteiraBuilder.hoje.iso8601
+    lead.lead_activities.where(kind: SNOOZE).where('to_value >= ?', hoje).reorder(nil).find_each do |adiamento|
+      LeadActivity.transaction do
+        concluir_lembrete(adiamento)
+        adiamento.update!(to_value: hoje)
+      end
+    end
+  end
+
+  def self.concluir_lembrete(adiamento)
+    task_id = JSON.parse(adiamento.from_value.presence || '{}')['task_id']
+    task = adiamento.lead.lead_tasks.open_tasks.find_by(id: task_id)
+    task.complete!(nil) if task && dia(task.due_at).iso8601 == adiamento.to_value
+  end
+
   def self.mover_ou_criar(lead, task, volta, user)
     if task
       antes = { tipo: 'moveu', task_id: task.id, due_at: task.due_at.iso8601(6) }

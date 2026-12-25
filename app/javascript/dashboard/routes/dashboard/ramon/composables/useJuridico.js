@@ -1,4 +1,4 @@
-// Jurídico = time `advogados` (Ramon::Papeis::JURIDICO, mesma fonte do CommandCenter).
+// Jurídico = time `advogados` (Ramon::Papeis::JURIDICO, mesma fonte da tela Hoje).
 // Na Intranet o NextSidebar não monta, então ninguém carregou os times: busca aqui.
 import { computed, onMounted } from 'vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';

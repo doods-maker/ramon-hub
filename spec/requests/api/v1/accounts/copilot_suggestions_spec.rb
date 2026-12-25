@@ -31,7 +31,6 @@ RSpec.describe 'Copilot Suggestions API', type: :request do
     expect(response).to have_http_status(:success)
     expect(response.parsed_body['payload'].pluck('id')).to eq([suggestion.id])
     expect(response.parsed_body['payload'].first['lead_name']).to eq(lead.name)
-    expect(response.parsed_body).to have_key('reviewed_count')
   end
 
   it 'applies a draft: creates a RASCUNHO note and marks applied' do

@@ -77,7 +77,7 @@ const chips = computed(() => {
   if (f.stalled) push('stalled', rot('STALLED'), '', { stalled: false });
   if (f.noOpenTask)
     push('noOpenTask', rot('NO_OPEN_TASK'), '', { noOpenTask: false });
-  // atalhos dos KPIs do Centro de Comando (sem controle no painel de filtros)
+  // atalhos dos números do Funil em números (sem controle no painel de filtros)
   if (f.overdueTask)
     push('overdueTask', rot('OVERDUE_TASK'), '', { overdueTask: false });
   if (f.taskDueToday)

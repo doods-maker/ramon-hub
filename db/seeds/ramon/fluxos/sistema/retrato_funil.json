@@ -5,7 +5,7 @@
   "descricao": "No código: Ramon::DailyFunnelSnapshotJob (todo dia às 00:05) → Ramon::FunnelSnapshotService.\n\nO desenho não consegue mostrar:\n• guarda o retrato agregado do funil do dia para os relatórios — é da conta, não de um lead; não há passo de relatório.",
   "resumo": "Todo dia, logo após a meia-noite, guarda uma foto do funil para os relatórios.",
   "ficha": {
-    "o_que_faz": "Toda noite tira uma \"foto\" do funil: quantos leads e quanto valor há em cada etapa e tese. É dessas fotos que sai o gráfico \"Funil nos últimos 30 dias\" do Centro de Comando.",
+    "o_que_faz": "Toda noite tira uma \"foto\" do funil: quantos leads e quanto valor há em cada etapa e tese. É dessas fotos que sai o gráfico \"Funil nos últimos 30 dias\" do Funil em números.",
     "quando": "Todo dia às 00:05 (horário de Brasília).",
     "o_que_mexe": [
       "O retrato do dia (rodar de novo no mesmo dia substitui o retrato).",
@@ -24,7 +24,7 @@
         "app/jobs/ramon/daily_funnel_snapshot_job.rb",
         "app/services/ramon/funnel_snapshot_service.rb",
         "config/schedule.yml",
-        "app/javascript/dashboard/routes/dashboard/ramon/pages/CommandCenter.vue"
+        "app/javascript/dashboard/routes/dashboard/ramon/pages/FunilEmNumeros.vue"
       ],
       "impacto": "Vale a partir do retrato seguinte; os dias passados não são refeitos — por um mês o gráfico mistura o antigo e o novo."
     }

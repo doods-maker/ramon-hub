@@ -1,17 +1,16 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { CARTAO, CHIP, SECAO, TOM, TOQUE_CELULAR } from '../../helpers/ui';
+import { CHIP, SECAO, TOM, TOQUE_CELULAR } from '../../helpers/ui';
 
-// I-WD2: a Visão geral abre o Centro com ?sugestoes=todas|<tipo> — o bloco já
-// vem aberto (sem gravar a preferência), rolado até aqui e, com tipo, filtrado.
+// I-WD2: a Visão geral abre o Hoje com ?sugestoes=todas|<tipo>; com tipo, a lista vem filtrada.
 const props = defineProps({ foco: { type: String, default: '' } });
 
-// "Enquanto você dormia" (mock 4b): sugestões do copiloto noturno no topo do
-// Cockpit. Nada é enviado ao cliente — aplicar rascunho vira NOTA no lead.
+// As sugestões do copiloto noturno, dentro de "Espera a sua decisão" (quem busca, e mostra a falha, é a tela Hoje).
+// Nada é enviado ao cliente: aplicar rascunho vira NOTA no lead.
 const { t } = useI18n();
 const store = useStore();
 const getters = useStoreGetters();
@@ -19,32 +18,9 @@ const getters = useStoreGetters();
 const suggestions = computed(
   () => getters['copilotSuggestions/getSuggestions'].value
 );
-const meta = computed(() => getters['copilotSuggestions/getMeta'].value);
-const uiFlags = computed(() => getters['copilotSuggestions/getUIFlags'].value);
 
-onMounted(() => store.dispatch('copilotSuggestions/fetch'));
-
-// Recolhido por padrão (uma linha); aberto/fechado fica lembrado no navegador.
-const EXPANDED_KEY = 'ramon_night_copilot_expanded';
-const readExpanded = () => {
-  try {
-    return localStorage.getItem(EXPANDED_KEY) === '1';
-  } catch (e) {
-    return false;
-  }
-};
-const expanded = ref(props.foco ? true : readExpanded());
-const toggleExpanded = () => {
-  expanded.value = !expanded.value;
-  try {
-    localStorage.setItem(EXPANDED_KEY, expanded.value ? '1' : '0');
-  } catch (e) {
-    // localStorage indisponível: vale só nesta visita
-  }
-};
-
-// O lote só salva rascunhos como nota (nada vai ao cliente) e só com o bloco
-// aberto, lendo a lista (HJ-04). Alerta pede decisão (subir ou marcar visto),
+// O lote só salva rascunhos como nota (nada vai ao cliente) e só com a
+// lista à vista (HJ-04). Alerta pede decisão (subir ou marcar visto),
 // move_stage e acao tocam funil e sistema externo: todos cartão a cartão.
 const bulkCount = computed(
   () => suggestions.value.filter(s => s.kind === 'draft').length
@@ -61,30 +37,6 @@ const visiveis = computed(() =>
 const rotuloTipo = computed(() =>
   t(`CAPTAIN_RAMON.VISAO_GERAL.APROVACOES.TIPO.${tipoFiltro.value}`)
 );
-
-// Rola até o bloco quando as sugestões chegam (o bloco só existe com > 0).
-const raiz = ref(null);
-let rolou = false;
-watch(
-  () => suggestions.value.length,
-  total => {
-    if (!total || !props.foco || rolou) return;
-    rolou = true;
-    nextTick(() =>
-      raiz.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
-    );
-  },
-  { immediate: true }
-);
-
-const runTime = computed(() => {
-  const withRun = suggestions.value.find(s => s.run_at);
-  if (!withRun) return '';
-  return new Intl.DateTimeFormat('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(withRun.run_at));
-});
 
 const TAGS = {
   draft: {
@@ -142,7 +94,7 @@ const dismiss = async suggestion => {
   }
 };
 
-// Alerta → tarefa follow_up pra hoje (Esteira) + marca como aplicada.
+// Alerta → tarefa follow_up pra hoje (fila do Hoje) + marca como aplicada.
 const escalate = async suggestion => {
   if (actingId.value) return;
   actingId.value = suggestion.id;
@@ -174,104 +126,24 @@ const applyAll = async () => {
     isBulkActing.value = false;
   }
 };
-
-const retry = () => store.dispatch('copilotSuggestions/fetch');
 </script>
 
 <template>
-  <!-- Erro de carga: retry explícito em vez de sumir calado -->
-  <div
-    v-if="uiFlags.hasError"
-    data-testid="night-copilot-error"
-    :class="CARTAO"
-    class="text-sm"
-  >
-    <p class="text-n-ruby-11">{{ t('RAMON.NIGHT_COPILOT.LOAD_ERROR') }}</p>
+  <div data-testid="night-copilot" class="flex flex-col items-start gap-3">
     <Button
+      v-if="bulkCount && !tipoFiltro"
       :class="TOQUE_CELULAR"
-      data-testid="night-copilot-retry"
-      link
-      xs
-      class="mt-1"
-      :label="t('RAMON.NIGHT_COPILOT.RETRY')"
-      @click="retry"
+      data-testid="night-copilot-apply-all"
+      sm
+      faded
+      slate
+      :label="
+        t('RAMON.NIGHT_COPILOT.APPROVE_ALL', { count: bulkCount }, bulkCount)
+      "
+      :disabled="isBulkActing"
+      @click="applyAll"
     />
-  </div>
-
-  <!-- Bloco some quando não há sugestão pendente -->
-  <section
-    v-else-if="suggestions.length"
-    ref="raiz"
-    data-testid="night-copilot"
-    :class="CARTAO"
-    class="!p-4"
-  >
-    <div class="flex items-center gap-2.5" :class="{ 'mb-1': expanded }">
-      <span
-        class="flex items-center justify-center flex-none rounded-lg size-8"
-        :class="TOM.blue"
-      >
-        <span class="i-lucide-bot size-4" />
-      </span>
-      <div class="min-w-0">
-        <p class="text-sm font-semibold truncate text-n-slate-12">
-          {{ t('RAMON.NIGHT_COPILOT.TITLE') }}
-          <span
-            v-if="!expanded"
-            data-testid="night-copilot-pending"
-            class="ml-1.5 text-xs font-normal text-n-slate-10"
-          >
-            {{
-              t('RAMON.NIGHT_COPILOT.PENDING', { count: suggestions.length })
-            }}
-          </span>
-        </p>
-        <p v-if="expanded" class="text-[11px] text-n-slate-10 truncate">
-          {{
-            t('RAMON.NIGHT_COPILOT.SUBTITLE', {
-              leads: meta.reviewedCount,
-              time: runTime,
-              count: suggestions.length,
-            })
-          }}
-        </p>
-      </div>
-      <div class="flex items-center flex-none gap-1.5 ml-auto">
-        <Button
-          v-if="expanded && bulkCount && !tipoFiltro"
-          :class="TOQUE_CELULAR"
-          data-testid="night-copilot-apply-all"
-          sm
-          faded
-          slate
-          :label="t('RAMON.NIGHT_COPILOT.APPROVE_ALL', { count: bulkCount })"
-          :disabled="isBulkActing"
-          @click="applyAll"
-        />
-        <Button
-          v-tooltip.top="
-            expanded
-              ? t('RAMON.NIGHT_COPILOT.COLLAPSE')
-              : t('RAMON.NIGHT_COPILOT.EXPAND')
-          "
-          :class="TOQUE_CELULAR"
-          data-testid="night-copilot-toggle"
-          sm
-          ghost
-          slate
-          :icon="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-          :aria-label="
-            expanded
-              ? t('RAMON.NIGHT_COPILOT.COLLAPSE')
-              : t('RAMON.NIGHT_COPILOT.EXPAND')
-          "
-          :aria-expanded="expanded"
-          @click="toggleExpanded"
-        />
-      </div>
-    </div>
-
-    <div v-if="expanded" class="flex flex-col gap-3">
+    <div class="flex w-full flex-col gap-3">
       <div
         v-if="tipoFiltro"
         data-testid="night-copilot-filtro"
@@ -310,9 +182,11 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
             class="ml-auto text-[11px] text-n-slate-10 flex-none"
           >
             {{
-              t('RAMON.NIGHT_COPILOT.STALLED_FOR', {
-                days: suggestion.payload.days_stalled,
-              })
+              t(
+                'RAMON.NIGHT_COPILOT.STALLED_FOR',
+                { days: suggestion.payload.days_stalled },
+                suggestion.payload.days_stalled
+              )
             }}
           </span>
         </div>
@@ -391,5 +265,5 @@ const retry = () => store.dispatch('copilotSuggestions/fetch');
         </div>
       </div>
     </div>
-  </section>
+  </div>
 </template>

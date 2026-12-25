@@ -1,9 +1,8 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
-import ChegadasAPI from 'dashboard/api/ramonChegadas';
 import AvisoFalha from '../AvisoFalha.vue';
 import EsqueletoLinhas from '../EsqueletoLinhas.vue';
 import EstadoVazio from '../EstadoVazio.vue';
@@ -18,22 +17,20 @@ import {
   textoFeito,
 } from '../../helpers/ui';
 
-// Tela Hoje (09/11/2026): as tarefas do ADVBOX de quem está logado.
-// comAgenda (time advogados) = hoje + próximos 7 dias. As peças da esteira
-// aparecem para quem tiver tarefa da esteira aberta (por ora, só o Eduardo) e
-// somem quando a tarefa é concluída no ADVBOX.
-const props = defineProps({ comAgenda: { type: Boolean, default: false } });
+// Tela Hoje do jurídico (09/11/2026): as tarefas do ADVBOX de quem está logado, hoje e nos próximos 7 dias.
+// Quem busca é a tela (useMeuDiaAdvbox): a mesma resposta traz as peças de "Espera a sua decisão".
+const props = defineProps({
+  dados: { type: Object, required: true },
+  carregando: { type: Boolean, default: false },
+  fora: { type: Boolean, default: false },
+});
+const emit = defineEmits(['tentar']);
 const { t } = useI18n();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 
-const dados = ref({ hoje: [], semana: [], esteira: [] });
-const advboxFora = ref(false);
-// O vazio só depois da resposta (HJ-15): até lá, esqueleto do tamanho da lista.
-const carregando = ref(true);
-
 const porDia = computed(() =>
-  dados.value.semana.reduce((dias, item) => {
+  props.dados.semana.reduce((dias, item) => {
     (dias[item.data] ||= []).push(item);
     return dias;
   }, {})
@@ -46,81 +43,17 @@ const diaCurto = data =>
     day: '2-digit',
     month: '2-digit',
   });
-
-// ponytail: busca pelo nome do arquivo no Drive de quem abre (sem chamada à
-// API); se a advogada não tiver acesso à pasta, a busca volta vazia.
-const linkDrive = peca =>
-  `https://drive.google.com/drive/search?q=${encodeURIComponent(peca)}`;
-
-const carregar = async () => {
-  carregando.value = true;
-  try {
-    const { data } = await ChegadasAPI.meuDia();
-    dados.value = data.payload;
-    advboxFora.value = false;
-  } catch {
-    advboxFora.value = true;
-  } finally {
-    carregando.value = false;
-  }
-};
-
-onMounted(carregar);
 </script>
 
 <template>
-  <section
-    v-if="dados.esteira.length"
-    data-testid="meu-dia-esteira-bloco"
-    class="flex flex-col gap-2.5"
-  >
-    <h2 :class="TITULO">{{ t('RAMON.MEU_DIA.ESTEIRA') }}</h2>
-    <div :class="CARTAO" class="flex flex-col gap-1">
-      <div
-        v-for="item in dados.esteira"
-        :key="item.advbox_post_id"
-        data-testid="meu-dia-esteira"
-        class="flex items-start gap-3 px-2 py-2"
-      >
-        <div class="min-w-0 flex-1">
-          <p class="truncate font-medium text-n-slate-12" :class="TEXTO_UI">
-            {{ item.cliente_nome }}
-          </p>
-          <p class="truncate text-[11px] text-n-slate-10">
-            {{ item.situacao }}
-          </p>
-          <a
-            v-if="item.peca"
-            :href="linkDrive(item.peca)"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex min-h-11 items-center text-xs text-n-blue-11 underline sm:min-h-0 sm:pt-1"
-          >
-            <span class="truncate">{{ item.peca }}</span>
-          </a>
-        </div>
-        <span v-if="item.peca" :class="[CHIP, TOM.teal]">
-          {{ t('RAMON.MEU_DIA.PECA_PRONTA') }}
-        </span>
-        <span v-else :class="[CHIP, TOM.amber]">
-          {{ t('RAMON.MEU_DIA.PAROU') }}
-        </span>
-      </div>
-    </div>
-  </section>
-
-  <section
-    v-if="props.comAgenda"
-    data-testid="meu-dia-agenda"
-    class="flex flex-col gap-2.5"
-  >
+  <section data-testid="meu-dia-agenda" class="flex flex-col gap-2.5">
     <h2 :class="TITULO">{{ t('RAMON.MEU_DIA.HOJE') }}</h2>
     <div :class="CARTAO" class="flex flex-col gap-1">
       <EsqueletoLinhas v-if="carregando" data-testid="meu-dia-carregando" />
-      <div v-else-if="advboxFora" data-testid="meu-dia-fora">
+      <div v-else-if="fora" data-testid="meu-dia-fora">
         <AvisoFalha
           :frase="t('RAMON.MEU_DIA.ADVBOX_FORA')"
-          @tentar="carregar"
+          @tentar="emit('tentar')"
         />
       </div>
       <EstadoVazio
@@ -170,7 +103,7 @@ onMounted(carregar);
     </div>
 
     <!-- ADVBOX fora: o aviso de cima basta; a semana não diz "sem tarefas" junto (HJ-15) -->
-    <template v-if="!advboxFora">
+    <template v-if="!fora">
       <h2 :class="TITULO" class="mt-2.5">{{ t('RAMON.MEU_DIA.SEMANA') }}</h2>
       <div :class="CARTAO" class="flex flex-col gap-3">
         <EsqueletoLinhas

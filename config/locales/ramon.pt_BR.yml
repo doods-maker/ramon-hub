@@ -39,7 +39,7 @@ pt_BR:
       ramon_pasta_pronta: 'Pasta pronta para revisar: %{label}'
     pasta_sem_titulo: pasta sem título
   ramon_esteira:
-    snooze_task_title: Retomar contato (adiado na Esteira)
+    snooze_task_title: Retomar contato
   ramon_vigia:
     nota: "Vigia da IA: esta conversa pede atenção.\n\n%{avisos}\n\nSó um aviso interno; nada foi enviado ao cliente."
     tipos:

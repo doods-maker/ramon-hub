@@ -5,13 +5,11 @@ import CopilotSuggestionsAPI from '../../api/copilotSuggestions';
 // descartar remove do array (o bloco some sozinho quando zera).
 export const state = {
   records: [],
-  meta: { reviewedCount: 0 },
   uiFlags: { isFetching: false, isApplying: false, hasError: false },
 };
 
 export const getters = {
   getSuggestions: _state => _state.records,
-  getMeta: _state => _state.meta,
   getUIFlags: _state => _state.uiFlags,
 };
 
@@ -68,7 +66,6 @@ export const mutations = {
   },
   [types.SET_COPILOT_SUGGESTIONS](_state, data) {
     _state.records = data.payload || [];
-    _state.meta = { reviewedCount: data.reviewed_count || 0 };
   },
   [types.DELETE_COPILOT_SUGGESTION](_state, id) {
     _state.records = _state.records.filter(s => s.id !== id);

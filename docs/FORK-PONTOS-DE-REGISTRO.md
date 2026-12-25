@@ -98,7 +98,7 @@
 | `app/javascript/dashboard/store/modules/leads.js` | +filtros de cadência no state (`leadStageId`, `createdAfter`, `createdBefore`, `stalled`, `noOpenTask`) e no `toParams` (mapeia p/ `lead_stage_id`/`created_after`/`created_before`/`stalled`/`no_open_task`, booleanos só quando true) | filtros de cadência no Kanban | PR-A t4 |
 | `app/javascript/dashboard/store/index.js` | +import e registro de `modules/ramonDashboard` (após `leadTasks`) | registra módulo Vuex do Centro de Comando | PR-B t3 |
 | `app/javascript/dashboard/store/mutation-types.js` | +bloco `// Ramon — Centro de Comando (dashboard agregado)` (SET_RAMON_DASHBOARD_UI_FLAG, SET_RAMON_DASHBOARD) antes do bloco Teses | mutation types do módulo ramonDashboard | PR-B t3 |
-| `app/javascript/dashboard/routes/dashboard/ramon/ramon.routes.js` | `ramon_index` passa a renderizar `CommandCenter.vue` (import estático) no lugar de `RamonOverview.vue` | Centro de Comando substitui o placeholder | PR-B t3 |
+| `app/javascript/dashboard/routes/dashboard/ramon/ramon.routes.js` | `ramon_index` renderiza `Hoje.vue` (import estático) no lugar de `RamonOverview.vue`; `ramon_esteira` redireciona para ela | Hoje substitui o placeholder | PR-B t3 |
 | `app/javascript/dashboard/i18n/locale/en/ramon.json` e `pt_BR/ramon.json` | bloco `OVERVIEW` (órfão) trocado por `COMMAND.*` (EYEBROW, TITLE, RELOAD, TODAY, FUNNEL, WEEK) | i18n do Centro de Comando | PR-B t3 |
 | `config/routes.rb` | `resource :ramon_copilot, only: [:create], controller: 'ramon_copilot'` dentro do `scope module: :conversations` (após `resource :draft_messages`) | endpoint do Copilot da conversa (resumo + rascunho sugerido) | copilot |
 | `app/javascript/dashboard/i18n/locale/en/ramon.json` e `pt_BR/ramon.json` | +bloco `COPILOT.*` dentro de `RAMON` | i18n do Copilot da conversa | copilot |
@@ -162,7 +162,7 @@
 | ~~`app/javascript/dashboard/routes/dashboard/ramon/pages/RamonOverview.vue`~~ | **REMOVIDO na PR-B t3** — placeholder substituído pelo `CommandCenter.vue` | 1A → PR-B t3 |
 | `app/javascript/dashboard/api/ramonDashboard.js` | client account-scoped (ApiClient, endpoint singular `ramon_dashboard`, método `get()`) | API client do Centro de Comando | PR-B t3 |
 | `app/javascript/dashboard/store/modules/ramonDashboard.js` | módulo Vuex: state `{ data, uiFlags }`, action `fetch`, getters `getData`/`getUIFlags` | estado do Centro de Comando | PR-B t3 |
-| `app/javascript/dashboard/routes/dashboard/ramon/pages/CommandCenter.vue` | tela do Centro de Comando: blocos Hoje (5 StatBlocks), Funil (etapas clicáveis) e Semana; skeleton + recarregar | UI do Centro de Comando | PR-B t3 |
+| `app/javascript/dashboard/routes/dashboard/ramon/pages/Hoje.vue` | tela Hoje (25/12/2026): junta o Centro de Comando e a Esteira numa tela; os números foram para `pages/FunilEmNumeros.vue` | UI do Hoje | feat/hoje-uma-tela |
 | `app/javascript/dashboard/routes/dashboard/ramon/components/command/StatBlock.vue` | cartão de número grande + rótulo + slot da lista | componente do Centro de Comando | PR-B t3 |
 | `app/javascript/dashboard/routes/dashboard/ramon/components/command/LeadList.vue` | lista clicável de itens (task usa `lead_id`, lead usa `id`) → emite `select` | componente do Centro de Comando | PR-B t3 |
 | `app/javascript/dashboard/store/modules/specs/ramonDashboard/{actions,mutations}.spec.js` | specs vitest: fetch popula data e cicla isFetching; mutations | cobertura do módulo ramonDashboard | PR-B t3 |

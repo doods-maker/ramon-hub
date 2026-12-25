@@ -32,15 +32,23 @@ const deltaPct = th => {
 const deltaLabel = th => {
   const pct = deltaPct(th);
   if (pct === null)
-    return t('RAMON.COMMAND.LOSSES.DELTA_NONE', { count: th.total });
+    return t('RAMON.COMMAND.LOSSES.DELTA_NONE', { count: th.total }, th.total);
   if (pct > 0)
-    return t('RAMON.COMMAND.LOSSES.DELTA_UP', { count: th.total, pct });
+    return t(
+      'RAMON.COMMAND.LOSSES.DELTA_UP',
+      { count: th.total, pct },
+      th.total
+    );
   if (pct < 0)
-    return t('RAMON.COMMAND.LOSSES.DELTA_DOWN', {
-      count: th.total,
-      pct: Math.abs(pct),
-    });
-  return t('RAMON.COMMAND.LOSSES.DELTA_STABLE', { count: th.total });
+    return t(
+      'RAMON.COMMAND.LOSSES.DELTA_DOWN',
+      {
+        count: th.total,
+        pct: Math.abs(pct),
+      },
+      th.total
+    );
+  return t('RAMON.COMMAND.LOSSES.DELTA_STABLE', { count: th.total }, th.total);
 };
 const deltaClass = th => {
   const pct = deltaPct(th);
@@ -92,7 +100,7 @@ const signal = th => {
           </option>
         </select>
         <span>{{
-          t('RAMON.COMMAND.LOSSES.TOTAL', { count: totalCount })
+          t('RAMON.COMMAND.LOSSES.TOTAL', { count: totalCount }, totalCount)
         }}</span>
       </div>
     </div>

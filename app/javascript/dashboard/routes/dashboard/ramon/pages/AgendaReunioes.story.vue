@@ -11,11 +11,8 @@ import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
 import Agenda from './Agenda.vue';
 import Reunioes from './Reunioes.vue';
-import Esteira from './Esteira.vue';
 import LeadNextAction from '../components/lead/LeadNextAction.vue';
-import AgendaToday from '../components/command/AgendaToday.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
-import { TITULO } from '../helpers/ui';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
@@ -234,35 +231,7 @@ API.leads = {
     },
   ],
 };
-// Esteira com o item de reunião no topo (Remarcar no lead em vez de Adiar)
 API.theses = [];
-API.ramon_esteira = {
-  board: { done_today: 2 },
-  items: [
-    {
-      lead_id: 7,
-      name: 'João Carlos Pereira',
-      value: 38400,
-      stage_name: 'Qualificação',
-      suggested_action: 'task',
-      conversation_id: 101,
-      task_id: 70,
-      task_kind: 'meeting',
-      reasons: [
-        { key: 'TASK_OVERDUE', params: { title: 'Reunião de fechamento' } },
-      ],
-    },
-    {
-      lead_id: 2,
-      name: 'José Ribeiro da Silva',
-      value: 12000,
-      task_id: 12,
-      task_kind: 'follow_up',
-      suggested_action: 'follow_up',
-      reasons: [{ key: 'STALLED', params: { days: 5 } }],
-    },
-  ],
-};
 
 let respostas = API;
 const responder = async (url, config) => {
@@ -320,44 +289,6 @@ const vincularLead = () => {
   digitar('[data-testid="reuniao-vincular-busca"]', 'Sebast', 1800);
   clicar('[data-testid="reuniao-vincular-pessoa"]', 3000)();
 };
-
-// Centro "Hoje na agenda": vencida fixada, feita apagada, a próxima em azul
-const hojeAs = (hora, min = 0) => {
-  const d = new Date();
-  d.setHours(hora, min, 0, 0);
-  return d.toISOString();
-};
-const AGENDA_HOJE = [
-  {
-    id: 1,
-    lead_id: 8,
-    lead_name: 'Marcos Antunes',
-    title: 'Reunião de documentos',
-    due_at: diasAtras(3),
-    user_name: 'Eduardo Schlata',
-    source: 'Indicação',
-    vencida: true,
-  },
-  {
-    id: 2,
-    lead_id: 3,
-    lead_name: 'Ana Paula Martins',
-    title: 'Reunião de fechamento',
-    due_at: hojeAs(0, 5),
-    user_name: 'Eduardo Schlata',
-    source: 'Meta Ads',
-    completed_at: hojeAs(0, 40),
-  },
-  {
-    id: 3,
-    lead_id: 4,
-    lead_name: 'José Ribeiro da Silva',
-    title: 'Reunião Cal.com: Consulta inicial',
-    due_at: hojeAs(23, 50),
-    user_name: 'Lucas Pereira',
-    source: 'calcom-agenda',
-  },
-];
 
 const visao = v => () => {
   localStorage.setItem('ramon_agenda_view', v);
@@ -443,9 +374,6 @@ const ComRota = {
         </div>
       </ComRota>
     </Variant>
-    <Variant title="A1 Esteira">
-      <ComRota :params="{}"><Esteira /></ComRota>
-    </Variant>
     <Variant
       title="A2 Cancelar"
       :init-state="clicar('[data-testid=&quot;next-action-cancelar&quot;]')"
@@ -486,16 +414,6 @@ const ComRota = {
     </Variant>
     <Variant title="A8 Agenda dia" :init-state="diaDoTime">
       <ComRota :params="{}"><Agenda /></ComRota>
-    </Variant>
-    <Variant title="A8 Centro hoje">
-      <div class="h-screen p-8 bg-n-background">
-        <div class="w-[420px] mx-auto">
-          <h2 :class="TITULO" class="mb-2.5">
-            {{ $t('RAMON.COMMAND.AGENDA.TITLE') }}
-          </h2>
-          <AgendaToday :items="AGENDA_HOJE" />
-        </div>
-      </div>
     </Variant>
     <Variant title="A6 Reunioes busca" :init-state="buscarReunioes">
       <ComRota :params="{}"><Reunioes /></ComRota>

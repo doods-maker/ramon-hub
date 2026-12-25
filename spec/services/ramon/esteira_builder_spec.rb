@@ -18,7 +18,6 @@ RSpec.describe Ramon::EsteiraBuilder do
     expect(items.first[:task_kind]).to eq(task.kind)
     expect(items.first[:reasons].first).to eq({ key: 'TASK_OVERDUE', params: { title: 'Ligar' } })
     expect(items.first[:score]).to eq(80)
-    expect(items.first[:suggested_action]).to eq('task')
   end
 
   it 'flags bleeding prescription as the most urgent reason' do
@@ -26,7 +25,6 @@ RSpec.describe Ramon::EsteiraBuilder do
                   dcb_em: 65.months.ago.to_date, benefit_monthly_value: 1350)
     item = build[:items].first
     expect(item[:score]).to eq(100)
-    expect(item[:suggested_action]).to eq('contact')
     expect(item[:reasons].first[:key]).to eq('PRESCRIPTION_BLEEDING')
     expect(item[:reasons].first[:params]).to eq({ monthly: 1350.0 })
   end
@@ -76,12 +74,11 @@ RSpec.describe Ramon::EsteiraBuilder do
       expect(item[:lead_id]).to eq(lead.id)
       expect(item[:reasons].first).to eq({ key: 'SLA_BREACH', params: { minutes: 30 } })
       expect(item[:score]).to eq(82)
-      expect(item[:suggested_action]).to eq('reply')
     end
 
     it 'skips replied and still-within-SLA conversations' do
       replied = conversation_created_at(2.hours.ago)
-      replied.update!(first_reply_created_at: Time.current)
+      replied.update!(first_reply_created_at: Time.current, waiting_since: nil)
       fresh = create(:conversation, account: account, inbox: inbox)
       create(:lead, account: account, lead_stage: active_stage, conversation: replied)
       create(:lead, account: account, lead_stage: active_stage, conversation: fresh, name: 'Fresca')
@@ -89,40 +86,39 @@ RSpec.describe Ramon::EsteiraBuilder do
     end
   end
 
-  it 'orders by score then by value and sums the board' do
+  it 'quem espera resposta vem antes; dentro do grupo, pontuação e valor; soma o placar' do
     cheap = create(:lead, account: account, lead_stage: active_stage, source: 'lp-x', value: 100)
     rich = create(:lead, account: account, lead_stage: active_stage, source: 'lp-y', value: 9000)
     bleeding = create(:lead, account: account, lead_stage: active_stage,
                              dcb_em: 65.months.ago.to_date, benefit_monthly_value: 500, value: 50)
     result = build
-    expect(result[:items].pluck(:lead_id)).to eq([bleeding.id, rich.id, cheap.id])
+    expect(result[:items].pluck(:lead_id)).to eq([rich.id, cheap.id, bleeding.id])
+    expect(result[:items].pluck(:grupo)).to eq(%w[responder responder retomar])
     expect(result[:board][:total]).to eq(3)
     expect(result[:board][:value_sum]).to eq(9150.0)
   end
 
-  it 'exposes thesis, persisted simulation and the last visible message' do
+  it 'leva o nome da tese e a última mensagem visível' do
     thesis = create(:thesis, account: account)
     conversation = create(:conversation, account: account)
     lead = create(:lead, account: account, lead_stage: active_stage, source: 'lp-x',
-                         thesis: thesis, conversation: conversation,
-                         custom_attributes: { 'ultima_simulacao' => { 'atrasados' => '17000.00' } })
+                         thesis: thesis, conversation: conversation)
     # o lead precisa entrar na fila por algum coletor: task vencida
     create(:lead_task, account: account, lead: lead, due_at: 2.days.ago)
     create(:message, account: account, conversation: conversation, message_type: :incoming, content: 'a' * 300)
     create(:message, account: account, conversation: conversation, message_type: :outgoing, private: true, content: 'nota interna')
     item = build[:items].first
     expect(item[:lead_id]).to eq(lead.id)
-    expect(item[:thesis_id]).to eq(thesis.id)
-    expect(item[:ultima_simulacao]).to eq({ 'atrasados' => '17000.00' })
+    expect(item[:thesis_name]).to eq(thesis.name)
     expect(item[:last_message]).to include(incoming: true, content: "#{'a' * 197}...")
     expect(item[:last_message][:at]).to be_a(Integer)
   end
 
-  it 'returns nil last_message and ultima_simulacao when the lead has neither' do
+  it 'sem conversa nem tese, os dois vêm nulos' do
     create(:lead, account: account, lead_stage: active_stage, source: 'lp-x')
     item = build[:items].first
     expect(item[:last_message]).to be_nil
-    expect(item[:ultima_simulacao]).to be_nil
+    expect(item[:thesis_name]).to be_nil
   end
 
   it 'drops leads already marked done today and counts them on the board' do
@@ -133,6 +129,51 @@ RSpec.describe Ramon::EsteiraBuilder do
     expect(result[:items].size).to eq(1)
     expect(result[:items].first[:name]).to eq('Fica')
     expect(result[:board][:done_today]).to eq(1)
+  end
+
+  describe 'cliente esperando a equipe (CLIENT_WAITING)' do
+    let(:conversation) { create(:conversation, account: account, status: :open) }
+    let!(:lead) { create(:lead, account: account, lead_stage: active_stage, conversation: conversation) }
+
+    def espera_desde(hora, **attrs)
+      # rubocop:disable Rails/SkipsModelValidations
+      conversation.update_columns({ first_reply_created_at: 1.day.ago, waiting_since: hora }.merge(attrs))
+      # rubocop:enable Rails/SkipsModelValidations
+    end
+
+    it 'entra no grupo responder com a hora em que o cliente começou a esperar', :aggregate_failures do
+      desde = 40.minutes.ago
+      espera_desde(desde)
+      item = build[:items].first
+      expect(item).to include(lead_id: lead.id, grupo: 'responder', esperando_desde: desde.to_i)
+      expect(item[:reasons].first[:key]).to eq('CLIENT_WAITING')
+    end
+
+    it 'fora: já respondida, ou com a IA (pendente)', :aggregate_failures do
+      espera_desde(nil)
+      expect(build[:items]).to be_empty
+      espera_desde(40.minutes.ago, status: Conversation.statuses[:pending])
+      expect(build[:items]).to be_empty
+    end
+
+    it 'o Feito tira da fila, mas quem escreveu de novo depois dele volta no mesmo dia', :aggregate_failures do
+      travel_to(Time.utc(2026, 12, 10, 15, 0, 0)) do
+        espera_desde(20.minutes.ago)
+        lead.lead_activities.create!(account: account, kind: described_class::DONE_KIND, created_at: 10.minutes.ago)
+        expect(build[:items]).to be_empty
+        # a espera começou antes do Feito e continua a mesma: o que conta é a mensagem nova
+        create(:message, account: account, conversation: conversation, message_type: :incoming, created_at: 5.minutes.ago)
+        expect(build[:items].pluck(:lead_id)).to eq([lead.id])
+      end
+    end
+  end
+
+  it 'reunião de hoje é o grupo reuniao' do
+    travel_to(Time.utc(2026, 12, 10, 13, 0, 0)) do
+      lead = create(:lead, account: account, lead_stage: active_stage)
+      create(:lead_task, account: account, lead: lead, kind: 'meeting', due_at: 2.hours.from_now)
+      expect(build[:items].first).to include(grupo: 'reuniao', task_kind: 'meeting', esperando_desde: nil)
+    end
   end
 
   describe 'fila por pessoa (HJ-05)' do

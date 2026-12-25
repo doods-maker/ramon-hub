@@ -7,8 +7,6 @@ class Api::V1::Accounts::CopilotSuggestionsController < Api::V1::Accounts::BaseC
 
   def index
     @copilot_suggestions = pending_scope.includes(:lead)
-    # "revisou N leads": o universo que o job noturno varre (leads parados) — dos que a pessoa vê
-    @reviewed_count = Ramon::LeadRadar.stalled_leads(Current.account).where(id: leads_visiveis.select(:id)).count
   end
 
   def apply
@@ -24,8 +22,8 @@ class Api::V1::Accounts::CopilotSuggestionsController < Api::V1::Accounts::BaseC
     render :apply
   end
 
-  # Só draft (vira nota RASCUNHO, nada vai ao cliente). move_stage mexe no funil e alert pede decisão (subir na
-  # Esteira ou dispensar): os dois são cartão a cartão (HJ-04). Lead que a pessoa não pode alterar fica de fora.
+  # Só draft (vira nota RASCUNHO, nada vai ao cliente). move_stage mexe no funil e alert pede decisão (pôr na
+  # fila de hoje ou dispensar): os dois são cartão a cartão (HJ-04). Lead que a pessoa não pode alterar fica de fora.
   def apply_all
     @copilot_suggestions = pending_scope.where(kind: 'draft').includes(:lead).select { |s| policy(s.lead).update? }
     @copilot_suggestions.each { |suggestion| suggestion.apply!(user: Current.user) }

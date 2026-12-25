@@ -425,7 +425,6 @@
       "SIMULATE": "Simulate benefit (S)"
     },
     "MEU_DIA": {
-      "ESTEIRA": "Pipeline drafts to review",
       "PECA_PRONTA": "Draft ready",
       "PAROU": "Stopped",
       "HOJE": "Today in ADVBOX",
@@ -438,18 +437,12 @@
       "ABRIR_AGENDA": "Open the Calendar"
     },
     "COMMAND": {
-      "TITLE": "Command Center",
       "RELOAD": "Reload",
       "TIMES_ERRO": "Couldn't load your team.",
       "PLACAR": "TV scoreboard",
       "GREETING_MORNING": "Good morning, {name}",
       "GREETING_AFTERNOON": "Good afternoon, {name}",
       "GREETING_EVENING": "Good evening, {name}",
-      "GOAL_LABEL": "Your daily goal · follow-ups",
-      "GOAL_LABEL_TIME": "Office daily goal · follow-ups",
-      "GOAL_PESSOAL": "Yours: {done} of {target}",
-      "GOAL_PROGRESS": "{done}/{target}",
-      "START_DAY": "Start the day",
       "KPI": {
         "OVERDUE": "Overdue",
         "TODAY": "Due today",
@@ -463,23 +456,6 @@
         "AVG": "Avg. first response: {minutes}min",
         "AVG_EMPTY": "Avg. first response: —"
       },
-      "QUEUE": {
-        "TITLE": "Your queue now",
-        "SORTED_BY": "same queue as the Esteira · urgency × money",
-        "OPEN_CONVERSATION": "Open conversation",
-        "AI_DRAFT": "AI draft",
-        "AI_DRAFT_ERROR": "Couldn't generate the AI draft — try again or write in the conversation",
-        "DONE": "Done ✓",
-        "HINT": "Space skips · F done",
-        "EMPTY_TITLE": "Queue cleared",
-        "EMPTY_BODY": "Nothing overdue or stalled — the pipeline is moving."
-      },
-      "AGENDA": {
-        "TITLE": "Today's agenda",
-        "EMPTY": "No meetings today.",
-        "VIEW_WEEK": "see the whole week → Agenda",
-        "OVERDUE": "overdue {data}"
-      },
       "FUNNEL": {
         "TITLE": "Pipeline · conversion",
         "EMPTY": "No stages configured yet — set up the funnel first.",
@@ -489,18 +465,18 @@
       "TEAM": {
         "TITLE": "Week · team",
         "WON": "{count} · {value}",
-        "ACTIONS": "{count} actions",
+        "ACTIONS": "{count} action | {count} actions",
         "EMPTY": "No team activity this week.",
-        "NPS_LINE": "Week NPS: {media} · {count} responses"
+        "NPS_LINE": "This week's NPS: {media} · {count} answer | This week's NPS: {media} · {count} answers"
       },
       "LOSSES": {
         "TITLE": "Losses · last {days} days",
-        "TOTAL": "{count} leads lost",
+        "TOTAL": "{count} lost lead | {count} lost leads",
         "ALL": "All theses",
-        "DELTA_UP": "{count} losses · ↑ {pct}% vs. quarter",
-        "DELTA_DOWN": "{count} losses · ↓ {pct}% vs. quarter",
-        "DELTA_STABLE": "{count} losses · stable",
-        "DELTA_NONE": "{count} losses",
+        "DELTA_UP": "{count} loss · ↑ {pct}% vs. quarter | {count} losses · ↑ {pct}% vs. quarter",
+        "DELTA_DOWN": "{count} loss · ↓ {pct}% vs. quarter | {count} losses · ↓ {pct}% vs. quarter",
+        "DELTA_STABLE": "{count} loss · stable | {count} losses · stable",
+        "DELTA_NONE": "{count} loss | {count} losses",
         "SIGNAL": "Signal: {pct}% of losses come from \"{reason}\" — review the thesis script."
       },
       "HISTORY": {
@@ -508,34 +484,26 @@
         "LATEST": "today: {leads} active leads · {value} in pipeline",
         "LEADS": "{count} leads",
         "CHANGE": "change over the period"
-      },
-      "LOAD_ERROR": "Couldn't load the Command Center"
+      }
     },
     "NIGHT_COPILOT": {
-      "TITLE": "While you were sleeping",
-      "SUBTITLE": "the copilot reviewed {leads} leads at {time} · {count} suggestions awaiting approval",
-      "PENDING": "{count} suggestions awaiting approval",
-      "EXPAND": "Show suggestions",
-      "COLLAPSE": "Hide suggestions",
-      "APPROVE_ALL": "Save {count} drafts as notes",
+      "APPROVE_ALL": "Save {count} draft as a note | Save {count} drafts as notes",
       "TAG_DRAFT": "Draft",
       "TAG_MOVE_STAGE": "Move stage",
       "TAG_ALERT": "Alert",
       "TAG_ACAO": "AI action",
       "MOVE_TO": "Suggestion: move to {stage}",
-      "STALLED_FOR": "stalled for {days} days",
+      "STALLED_FOR": "stalled for {days} day | stalled for {days} days",
       "SAVE_NOTE": "Save as note",
       "APPLY": "Apply",
       "DISMISS": "Dismiss",
       "OK": "Mark as seen",
-      "ESCALATE": "Push to pipeline",
+      "ESCALATE": "Add to today's queue",
       "ESCALATE_TASK_TITLE": "Prioritize contact (copilot alert)",
       "APPLIED": "Suggestion applied",
       "APPLIED_ALL": "Drafts saved as notes on the leads — nothing was sent to the client",
-      "ESCALATED": "Task created — the lead is on today's pipeline",
-      "APPLY_ERROR": "Couldn't apply the suggestion — try again",
-      "LOAD_ERROR": "Couldn't load the copilot suggestions",
-      "RETRY": "Retry"
+      "ESCALATED": "Task created: the lead is in today's queue",
+      "APPLY_ERROR": "Couldn't apply the suggestion — try again"
     },
     "BI_ESCRITORIO": {
       "TITULO": "Office BI",
@@ -552,82 +520,6 @@
       "NOT_CONFIGURED": "BI is not configured in this environment yet. Set RAMON_METABASE_SITE_URL, RAMON_METABASE_SECRET_KEY and RAMON_METABASE_DASHBOARD_ID.",
       "LOAD_ERROR": "Could not load the report.",
       "RETRY": "Retry"
-    },
-    "ESTEIRA": {
-      "EYEBROW": "Production line",
-      "TITLE": "Esteira",
-      "RELOAD": "Reload",
-      "BOARD": {
-        "ACTIONS": "Actions queued",
-        "VALUE": "Value at stake",
-        "DONE": "Done today"
-      },
-      "ACTION": {
-        "CONTACT": "Contact the lead now",
-        "TASK": "Complete the task",
-        "REPLY": "Reply",
-        "FOLLOW_UP": "Follow up"
-      },
-      "REASON": {
-        "PRESCRIPTION_BLEEDING": "{value}/mo prescribing",
-        "PRESCRIPTION_LOST": "{count} installments already lost",
-        "PRESCRIPTION_SOON": "prescribes in {months} months",
-        "TASK_OVERDUE": "overdue task: {title}",
-        "TASK_TODAY": "task due today: {title}",
-        "NEW_FROM_LP": "new LP lead ({source}) without reply",
-        "SLA_BREACH": "no first reply — {minutes}min SLA breached",
-        "STALLED": "{days} days stalled in stage"
-      },
-      "OPEN_CONVERSATION": "Open conversation",
-      "OPEN_LIFELINE": "Lifeline",
-      "DONE": "Done",
-      "SKIP": "Skip",
-      "SNOOZE": "Snooze",
-      "DONE_TOAST": "Logged — next!",
-      "SNOOZED_TOAST": "Snoozed until {date}",
-      "SNOOZE_UNTIL": {
-        "LABEL": "Snooze until",
-        "AMANHA": "Tomorrow",
-        "SEGUNDA": "Next Monday",
-        "DATA": "Pick a date",
-        "DATE_LABEL": "Snooze until the date"
-      },
-      "NEXT_TITLE": "Up next",
-      "EMPTY_TITLE": "All clear",
-      "EMPTY_BODY": "Nothing urgent right now — check the pipeline.",
-      "EMPTY_CTA": "Open pipeline",
-      "LOAD_ERROR": "Couldn't load the queue",
-      "ACTION_ERROR": "That didn't work — try again",
-      "FOCUS_TITLE": "Today's line",
-      "FILA": {
-        "LABEL": "Whose queue",
-        "MINHA": "My queue",
-        "TIME": "Team queue"
-      },
-      "FOCUS_EXIT": "Exit focus · Esc",
-      "PROGRESS": "{done} of {total}",
-      "AT_STAKE": "{value} at stake",
-      "SUGGESTED": "Suggested action · {action}",
-      "SCRIPT_TITLE": "Playbook script · {thesis}",
-      "SCRIPT_OBJECTIONS_SHOW": "see objections ▸",
-      "SCRIPT_OBJECTIONS_HIDE": "hide objections ▾",
-      "LAST_MESSAGE": "Last message",
-      "LAST_SIMULATION": "Simulator · last simulation",
-      "LAST_SIMULATION_HINT": "estimated arrears",
-      "LAST_SIMULATION_EMPTY": "No simulation yet — run one from the lead's conversation.",
-      "LAST_SIMULATION_RMI": "estimated monthly benefit (today's value) ~{value}",
-      "LAST_SIMULATION_DER": "DER {value}",
-      "LAST_SIMULATION_FEE": "fee ~{value}",
-      "LAST_SIMULATION_AT": "on {date}",
-      "AFTER_THIS": "After this one",
-      "KEY": {
-        "OPEN": "C",
-        "DONE": "F",
-        "SNOOZE": "A",
-        "SKIP": "Space",
-        "EXIT": "Esc"
-      },
-      "REMARCAR": "Reschedule on the lead"
     },
     "SHORTCUTS": {
       "TITLE": "External shortcuts",
@@ -1811,8 +1703,8 @@
           "TASK_COMPLETED": "completed task",
           "MEETING_SCHEDULED": "scheduled a meeting",
           "MEETING_CANCELLED": "cancelled the meeting",
-          "ESTEIRA_DONE": "resolved in the Esteira",
-          "ESTEIRA_ADIADO": "snoozed in the Esteira",
+          "ESTEIRA_DONE": "marked done in Today",
+          "ESTEIRA_ADIADO": "set a reminder in Today",
           "THESIS_CHANGED": "changed the thesis",
           "LP_RECAPTURED": "received a new landing page form",
           "REUNIAO_REGISTRADA": "recorded the meeting",
@@ -2167,10 +2059,10 @@
       "DEACTIVATE": "Deactivate thesis",
       "DOCUMENTO_CLIENTE": "Each document title is shown to the client in the portal (lead link), in the list of what is missing.",
       "APARECE_EM": {
-        "ABERTURA": "Shown in: Queue (first 2) · panel Scripts · agent",
+        "ABERTURA": "Shown in: panel Scripts · agent",
         "APRESENTACAO": "Shown in: panel Scripts · agent",
         "QUALIFICACAO": "Shown in: panel Scripts · lead Qualification checklist · agent",
-        "OBJECAO": "Shown in: Queue (first 2) · panel Scripts · objection coach · Dossier · agent",
+        "OBJECAO": "Shown in: panel Scripts · objection coach · Dossier · agent",
         "DOCUMENTO": "Shown in: document checklist · panel Scripts · client portal link · Drive export · agent",
         "ROTEIRO": "Shown in: panel Scripts · agent",
         "COLHEITA": "Shown in: AI extraction after the meeting (harvest checklist) · agent"
@@ -3515,8 +3407,7 @@
       "CONFIGURACOES": "Settings",
       "JURIDICO": "Legal",
       "INTELIGENCIA": "Intelligence",
-      "OVERVIEW": "Command Center",
-      "ESTEIRA": "Esteira",
+      "OVERVIEW": "Today",
       "FUNIL": "Pipeline",
       "AGENDA": "Agenda",
       "TRIAGEM": "Case Intake",
@@ -3572,7 +3463,8 @@
       "QUEM_VE": "Who sees what",
       "MOTIVOS_PERDA": "Lost reasons",
       "IA_HIST_AUTOMACOES": "Automations",
-      "CONEXOES": "Connections"
+      "CONEXOES": "Connections",
+      "FUNIL_NUMEROS": "Funnel in numbers"
     },
     "RAIL": {
       "INTERNOS": "Internal",
@@ -4193,13 +4085,10 @@
       "FUNIL_NAVEGAR": "Funnel: next and previous card",
       "FUNIL_FICHA": "Funnel: open the card details",
       "FUNIL_CONVERSA": "Funnel: open the card conversation",
-      "ESTEIRA_CONVERSA": "Queue: open the conversation",
-      "ESTEIRA_FEITO": "Queue: mark done",
-      "ESTEIRA_ADIAR": "Queue: snooze",
-      "ESTEIRA_PULAR": "Queue: skip",
-      "ESTEIRA_SAIR": "Queue: leave Focus Mode",
-      "CENTRO_FEITO": "Command center: mark done",
-      "CENTRO_PULAR": "Command center: skip",
+      "HOJE_CONVERSA": "Today: open the conversation",
+      "HOJE_FEITO": "Today: mark as done",
+      "HOJE_LEMBRAR": "Today: remind me if no reply",
+      "HOJE_PROXIMA": "Today: next lead",
       "TECLA": {
         "CTRL": "Ctrl",
         "K": "K"
@@ -4312,6 +4201,100 @@
       },
       "ABRIR_CAIXA": "Open inbox",
       "SEM_TESTE": "The hub cannot test this inbox, but it has no error reported."
+    },
+    "HOJE": {
+      "META": "of {target} follow-up done today | of {target} follow-ups done today",
+      "SEM_TESE": "Thesis to define",
+      "ABRIR_CONVERSA": "Open conversation",
+      "ABRIR_HISTORICO": "Open history",
+      "ABRIR_LEAD": "Open lead",
+      "FEITO": "Done",
+      "LEMBRAR": "Remind me if no reply",
+      "REMARCAR": "Reschedule in the lead",
+      "PROXIMA": "Next",
+      "DEPOIS": "Up next",
+      "VER_MAIS": "Show {count} more | Show {count} more",
+      "VER_TUDO": "See the other groups",
+      "ABRIR_FUNIL": "Open the funnel",
+      "NOSSA_MENSAGEM": "The last message was ours",
+      "FEITO_AVISO": "{nome}: done",
+      "LEMBRETE_AVISO": "{nome}: back on {dia} if there is no reply",
+      "ERRO_ACAO": "That did not work. Try again.",
+      "ERRO_CARGA": "Could not load today's queue.",
+      "VAZIO": "All caught up here",
+      "VAZIO_TEXTO": {
+        "GRUPO": "No one else is waiting for you in this group.",
+        "TUDO": "No one is waiting for you right now."
+      },
+      "TECLA": {
+        "ABRIR": "A",
+        "FEITO": "F",
+        "LEMBRAR": "L",
+        "PROXIMA": "P"
+      },
+      "VER_FILA": {
+        "MINHA": "Show only mine",
+        "TIME": "Show the team's"
+      },
+      "GRUPO": {
+        "ROTULO": "Type of work",
+        "RESPONDER": "Waiting for a reply",
+        "RETOMAR": "To follow up",
+        "REUNIAO": "Meetings",
+        "DECISAO": "Your decision"
+      },
+      "LEMBRETE": {
+        "AMANHA": "Tomorrow",
+        "TRES_DIAS": "In 3 days",
+        "UMA_SEMANA": "In 1 week",
+        "AJUDA": "If the person replies first, the reminder goes away on its own."
+      },
+      "MOTIVO": {
+        "ESPERA": "Waiting for a reply {tempo}",
+        "CHEGOU": "Arrived {tempo} and no one replied",
+        "PRESCRIPTION_BLEEDING": "Losing {value} per month",
+        "PRESCRIPTION_LOST": "{count} installment already lost | {count} installments already lost",
+        "PRESCRIPTION_SOON": "Time-barred in {months} month | Time-barred in {months} months",
+        "TASK_OVERDUE": "Overdue task: {title}",
+        "TASK_TODAY": "Today's task: {title}",
+        "REUNIAO_OVERDUE": "Meeting passed without an outcome",
+        "REUNIAO_TODAY": "Meeting today",
+        "STALLED": "{days} day stalled in the stage | {days} days stalled in the stage"
+      },
+      "AGENDA": {
+        "TITULO": "Today's agenda",
+        "VAZIA": "No meetings today.",
+        "ERRO": "Could not load the agenda.",
+        "AGORA": "{hora} now",
+        "FEITA": "Meeting done",
+        "VENCIDA": "from {data}",
+        "VER_SEMANA": "See the week"
+      },
+      "DECISAO": {
+        "TITULO": "Waiting for your decision",
+        "CONTRATOS": "{count} contract to validate | {count} contracts to validate",
+        "PECAS": "{count} pipeline document | {count} pipeline documents",
+        "SUGESTOES": "{count} AI suggestion | {count} AI suggestions",
+        "ATRASADOS": "{count} overdue | {count} overdue",
+        "NO_PRAZO": "All on time",
+        "PECAS_APOIO": "Ready or stopped, for you to review",
+        "SUGESTOES_APOIO": "Approve or discard",
+        "VAZIO": "Nothing is waiting for your decision",
+        "VAZIO_TEXTO": "Contracts to validate, documents to review and AI suggestions show up here.",
+        "FALHA": {
+          "CONTRATOS": "Could not load the contracts.",
+          "PECAS": "ADVBOX did not respond.",
+          "SUGESTOES": "Could not load the AI suggestions."
+        }
+      }
+    },
+    "FUNIL_NUMEROS": {
+      "TITULO": "Funnel in numbers",
+      "SUBTITULO": "How the funnel is now and what changed",
+      "VAZIO": "These numbers are for whoever sells",
+      "VAZIO_TEXTO": "The manager, the SDR and the Closer see the funnel here.",
+      "ERRO": "Could not load the numbers.",
+      "META_PESSOAL": "Your follow-ups today: {done} of {target}"
     }
   },
   "CAPTAIN_RAMON": {
@@ -4505,7 +4488,7 @@
           "reuniao": "meeting",
           "perdido": "mark as lost"
         },
-        "ABRIR_SUGESTOES": "Open in Command Center",
+        "ABRIR_SUGESTOES": "Open in Today",
         "FAQS": "Pending FAQs: {n}",
         "ABRIR_FAQS": "Review pending FAQs"
       },
@@ -4698,7 +4681,7 @@
         "acao_chatwoot": "Conversation action",
         "nota_privada": "Private note",
         "mover_etapa": "Move stage",
-        "criar_tarefa": "Create task in the Queue",
+        "criar_tarefa": "Create task for Today",
         "avisar_sino": "Hub bell",
         "avisar_push": "Phone push",
         "esperar": "Wait",
@@ -4759,7 +4742,7 @@
         "acao_chatwoot": "Other conversation action",
         "nota_privada": "Private note",
         "mover_etapa": "Move stage",
-        "criar_tarefa": "Create task in the Queue",
+        "criar_tarefa": "Create task for Today",
         "avisar_sino": "Hub bell",
         "avisar_push": "Phone push",
         "esperar": "Wait",
@@ -5123,7 +5106,7 @@
         "pesquisa_nps": "Draft in the lead notes, with the usual text and Google link. Asked once per lead (the success one is separate).",
         "pesquisa_nps_exito": "Draft in the lead notes, with the usual text and Google link. Asked once per lead (the win one is separate).",
         "abrir_caso_advbox": "Writes to ADVBOX for real: client, lawsuit in the CONTRATO FECHADO stage and the 1º CONTATO COM O LEAD task. Only with the ADVBOX token; never opens a case twice; if ADVBOX is down, tries again in 1, 5 and 15 min.",
-        "concluir_tarefas": "Completes every open task of the lead in the pipeline.",
+        "concluir_tarefas": "Completes every open task of the lead.",
         "resumo_do_dia": "The same summary as the code: \"your day\" push to the team (only if the day has something and ntfy is on) and the management e-mail with yesterday's numbers (only with SMTP).",
         "escalar_chegada": "If nobody answered, the alert rings again on the screen of who announced it (live, not the bell). Already answered: does nothing. Put it after a wait. Only for the client arrival trigger."
       },

@@ -16,7 +16,7 @@ const props = defineProps({
   suspendEsc: { type: Boolean, default: false },
   // A ficha do lead está aberta à direita (Funil): o dock anda para o lado dela. Quem monta decide.
   comFicha: { type: Boolean, default: false },
-  // A tela tem a ficha do lead (Funil): o "Painel do lead" do ⋯ a abre ali. Sem ela (Esteira,
+  // A tela tem a ficha do lead (Funil): o "Painel do lead" do ⋯ a abre ali. Sem ela (Hoje,
   // Agenda), o item leva ao lead no Funil.
   abreFicha: { type: Boolean, default: false },
 });

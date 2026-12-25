@@ -44,7 +44,7 @@ en:
         historico_midia: '[mídia do histórico — ver no celular]'
         historico_nao_importado: '[%{tipo} — conteúdo não importado]'
   ramon_esteira:
-    snooze_task_title: Get back in touch (snoozed in the Esteira)
+    snooze_task_title: Get back in touch
   ramon_vigia:
     nota: "AI watch: this conversation needs attention.\n\n%{avisos}\n\nInternal note only; nothing was sent to the customer."
     tipos:

@@ -1,15 +1,11 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import MeuDiaAdvbox from '../MeuDiaAdvbox.vue';
-import ChegadasAPI from 'dashboard/api/ramonChegadas';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 const push = vi.fn();
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
-}));
-vi.mock('dashboard/api/ramonChegadas', () => ({
-  default: { meuDia: vi.fn() },
 }));
 
 const payload = () => ({
@@ -56,28 +52,10 @@ const payload = () => ({
       concluida: false,
     },
   ],
-  esteira: [
-    {
-      advbox_post_id: 8,
-      cliente_nome: 'MARIA SILVA',
-      situacao: 'Esteira concluída com rascunho.',
-      peca: 'Petição inicial — Maria Silva.docx',
-    },
-    {
-      advbox_post_id: 9,
-      cliente_nome: 'DIEGO',
-      situacao: 'Parou por falta de laudo',
-      peca: null,
-    },
-  ],
 });
 
-const montar = async (props = { comAgenda: true }, dados = payload()) => {
-  ChegadasAPI.meuDia.mockResolvedValue({ data: { payload: dados } });
-  const wrapper = mount(MeuDiaAdvbox, { props });
-  await flushPromises();
-  return wrapper;
-};
+const montar = (props = {}) =>
+  mount(MeuDiaAdvbox, { props: { dados: payload(), ...props } });
 
 describe('MeuDiaAdvbox.vue', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -100,52 +78,12 @@ describe('MeuDiaAdvbox.vue', () => {
     expect(dias[1].text()).toContain('CAIO');
   });
 
-  it('peças da esteira: peça pronta com busca no Drive; caso parado sem link', async () => {
-    const wrapper = await montar();
-    const linhas = wrapper.findAll('[data-testid="meu-dia-esteira"]');
-    expect(linhas).toHaveLength(2);
-    const link = linhas[0].find('a');
-    expect(link.text()).toBe('Petição inicial — Maria Silva.docx');
-    expect(link.attributes('href')).toBe(
-      `https://drive.google.com/drive/search?q=${encodeURIComponent('Petição inicial — Maria Silva.docx')}`
-    );
-    expect(link.attributes('target')).toBe('_blank');
-    expect(linhas[1].find('a').exists()).toBe(false);
-    expect(linhas[1].text()).toContain('Parou por falta de laudo');
-  });
-
-  it('sem agenda (fora do jurídico): só o bloco da esteira, e nada quando ela está vazia', async () => {
-    const comEsteira = await montar({ comAgenda: false });
-    expect(comEsteira.find('[data-testid="meu-dia-hoje"]').exists()).toBe(
-      false
-    );
-    expect(comEsteira.findAll('[data-testid="meu-dia-esteira"]')).toHaveLength(
-      2
-    );
-
-    const vazio = await montar(
-      { comAgenda: false },
-      { hoje: [], semana: [], esteira: [] }
-    );
-    expect(vazio.html()).not.toContain('section');
-  });
-
-  it('ADVBOX fora: avisa só quem tem a agenda', async () => {
-    ChegadasAPI.meuDia.mockRejectedValue(new Error('503'));
-    const agenda = mount(MeuDiaAdvbox, { props: { comAgenda: true } });
-    await flushPromises();
-    expect(agenda.find('[data-testid="meu-dia-fora"]').exists()).toBe(true);
-
-    const semAgenda = mount(MeuDiaAdvbox, { props: { comAgenda: false } });
-    await flushPromises();
-    expect(semAgenda.html()).not.toContain('section');
-  });
-
   // HJ-15 (7.2): "nenhuma tarefa" só depois da resposta; ADVBOX fora não diz também "sem tarefas".
-  it('carregando: esqueleto nos dois blocos, nunca "nenhuma tarefa"', async () => {
-    ChegadasAPI.meuDia.mockReturnValue(new Promise(() => {}));
-    const wrapper = mount(MeuDiaAdvbox, { props: { comAgenda: true } });
-    await flushPromises();
+  it('carregando: esqueleto nos dois blocos, nunca "nenhuma tarefa"', () => {
+    const wrapper = montar({
+      dados: { hoje: [], semana: [] },
+      carregando: true,
+    });
     expect(wrapper.findAll('[data-testid="meu-dia-carregando"]')).toHaveLength(
       2
     );
@@ -154,15 +92,10 @@ describe('MeuDiaAdvbox.vue', () => {
   });
 
   it('ADVBOX fora: um aviso com Tentar de novo, sem o "sem tarefas na semana" junto', async () => {
-    ChegadasAPI.meuDia.mockRejectedValueOnce(new Error('503'));
-    const wrapper = mount(MeuDiaAdvbox, { props: { comAgenda: true } });
-    await flushPromises();
-    expect(wrapper.find('[data-testid="aviso-falha"]').exists()).toBe(true);
+    const wrapper = montar({ dados: { hoje: [], semana: [] }, fora: true });
     expect(wrapper.text()).not.toContain('RAMON.MEU_DIA.SEM_SEMANA');
-    ChegadasAPI.meuDia.mockResolvedValue({ data: { payload: payload() } });
     await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
-    await flushPromises();
-    expect(wrapper.findAll('[data-testid="meu-dia-hoje"]')).toHaveLength(2);
+    expect(wrapper.emitted('tentar')).toHaveLength(1);
   });
 
   it('concluída: riscada no cinza da escala, sem transparência', async () => {
@@ -174,10 +107,7 @@ describe('MeuDiaAdvbox.vue', () => {
 
   // 7.2: vazio completo (título + porquê + ação).
   it('sem tarefa hoje: o porquê e "Abrir a Agenda"', async () => {
-    const wrapper = await montar(
-      { comAgenda: true },
-      { hoje: [], semana: [], esteira: [] }
-    );
+    const wrapper = await montar({ dados: { hoje: [], semana: [] } });
     const vazio = wrapper.find('[data-testid="meu-dia-vazio"]');
     expect(vazio.text()).toContain('RAMON.MEU_DIA.SEM_HOJE_TEXTO');
     await vazio.find('button').trigger('click');
