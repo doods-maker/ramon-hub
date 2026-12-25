@@ -45,6 +45,13 @@ en:
         historico_nao_importado: '[%{tipo} — conteúdo não importado]'
   ramon_esteira:
     snooze_task_title: Get back in touch (snoozed in the Esteira)
+  ramon_vigia:
+    nota: "AI watch: this conversation needs attention.\n\n%{avisos}\n\nInternal note only; nothing was sent to the customer."
+    tipos:
+      irritado: Upset customer
+      desistir: Customer thinking of leaving
+      promessa: Promise or fee to check
+      retorno: Promised follow-up not done
   ramon_sugestao_encerramento:
     nota: 'AI suggestion: this conversation looks resolved. Reason: %{motivo} If you agree, click Resolve; it reopens if the customer writes again.'
   ramon_bi:
