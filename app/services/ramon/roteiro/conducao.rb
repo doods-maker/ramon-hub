@@ -12,7 +12,11 @@ class Ramon::Roteiro::Conducao
   ESPERAM = [AGENDAR, CONTRATO, EQUIPE].freeze
   # Sem isto a IA oferecia horário que não existe na agenda.
   CONVIDE = 'Explique o direito e convide para a conversa com o advogado. Dia e hora, so os da ferramenta de horarios; ' \
-            'sem ela, pergunte se pode ver um horario.'.freeze
+            'sem ela, pergunte se pode ver um horario. Se a pessoa ja quer contratar ou assinar, quem responde e a skill ' \
+            'de fechar contrato: passe a conversa para ela agora (de outra skill, volte ao assistente principal). Nunca ' \
+            'diga que a equipe continua sem ter chamado a ferramenta de passar para humano.'.freeze
+  # Quem pede para fechar vai direto para a skill de contrato: a de agendar respondia "a equipe continua" e ninguém era chamado.
+  QUER_FECHAR = /\b(fechar|contratar|assin(o|ar|a|atura)|contrato)\b/
   # A passagem é recusada uma vez por turno, também quando a IA diz que a pessoa pediu: ela marcava o pedido sem ter havido.
   SO_SE_PEDIU = 'Se nesta mensagem a pessoa pediu alguem da equipe, ou se uma regra manda passar, chame de novo agora. ' \
                 'Se nao, siga o atendimento.'.freeze
@@ -26,8 +30,9 @@ class Ramon::Roteiro::Conducao
 
   # O que muda no turno: { skill (nil = quem a IA escolher), situacao, passo que a pessoa está respondendo }. nil = o turno
   # não é conduzido e nenhuma trava vale: sem roteiro, com a equipe, com contrato gerado ou cliente vendo o andamento.
-  # ultimo = agent_name da última resposta da IA; sem ele a IA ainda não perguntou nada.
-  def turno(assistant, ultimo)
+  # ultimo = agent_name da última resposta da IA; sem ele a IA ainda não perguntou nada. fala = a mensagem de agora.
+  def turno(assistant, ultimo, fala = nil)
+    @quer_fechar = Ramon::Roteiro::Resposta.normal(fala).match?(QUER_FECHAR)
     skills = assistant.scenarios.enabled.to_a
     dona = skills.find { |s| s.id == ultimo.to_s[/\Ascenario_(\d+)_/, 1].to_i }
     return if situacao.nil? || usa?(dona, ANDAMENTO)
@@ -60,7 +65,7 @@ class Ramon::Roteiro::Conducao
   # A Tool da skill da vez. Desqualificado fica com a triagem, que explica o motivo.
   def etapa(dona)
     return TRIAGEM unless desfecho == Ramon::Roteiro::QUALIFICADO
-    return CONTRATO if usa?(dona, CONTRATO)
+    return CONTRATO if usa?(dona, CONTRATO) || (@quer_fechar && @bloqueadas.exclude?(CONTRATO))
 
     depois_do_roteiro unless @bloqueadas.include?(depois_do_roteiro)
   end

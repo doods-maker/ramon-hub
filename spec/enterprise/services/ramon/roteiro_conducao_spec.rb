@@ -52,6 +52,10 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(da_vez(skill('Andamento', %w[consulta_andamento]))).to be_nil
     end
 
+    it 'pedir o contrato com o roteiro aberto não pula a triagem' do
+      expect(Ramon::Roteiro::Conducao.new(lead).turno(assistant, triagem.handoff_key, 'quero assinar o contrato')[:skill]).to eq(triagem)
+    end
+
     it 'desqualificado fica com a triagem, que explica o motivo' do
       registrar('historia', valor: 'trabalha normal', saida_id: 'nao_impede')
       expect(da_vez(agendar)).to include(skill: triagem, situacao: include('não impede'))
@@ -72,6 +76,12 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
         expect(da_vez(triagem)[:skill]).to eq(agendar)
         create(:lead_task, account: account, lead: lead, kind: 'meeting', due_at: 1.hour.ago)
         expect(da_vez(agendar)[:skill]).to eq(contrato)
+      end
+
+      it 'quem pede para fechar vai para a de contrato, mesmo sem reunião' do
+        conducao = Ramon::Roteiro::Conducao.new(lead.reload)
+        expect(conducao.turno(assistant, agendar.handoff_key, 'Não precisa de reunião, quero ASSINAR logo')[:skill]).to eq(contrato)
+        expect(conducao.turno(assistant, agendar.handoff_key, 'Pode ser segunda às 14h')[:skill]).to eq(agendar)
       end
 
       it 'não tira a conversa da de contrato' do
