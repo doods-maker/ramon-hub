@@ -87,6 +87,17 @@ describe('FilterChips', () => {
     );
   });
 
+  it('a fila aberta aparece pelo nome, e o ✕ sai só dela', async () => {
+    const wrapper = mountChips({ fila: 'para_validar' });
+    expect(wrapper.find('[data-testid="filter-chip-fila"]').text()).toContain(
+      'RAMON.FUNIL.FILAS.PARA_VALIDAR'
+    );
+    await wrapper
+      .find('[data-testid="filter-chip-remove-fila"]')
+      .trigger('click');
+    expect(wrapper.emitted('update')).toEqual([[{ fila: '' }]]);
+  });
+
   it('o ✕ do chip tem o hover e o anel de foco do kit', () => {
     const x = mountChips({ agentId: 3 }).find(
       '[data-testid="filter-chip-remove-agentId"]'

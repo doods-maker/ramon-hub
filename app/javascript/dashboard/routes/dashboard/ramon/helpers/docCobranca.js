@@ -1,4 +1,4 @@
-// Rascunho do "Cobrar pendentes" (painel do lead e Pós-venda) e do "Pedir
+// Rascunho do "Cobrar pendentes" (painel do lead) e do "Pedir
 // documentos das lacunas" da colheita: saudação, um item por linha, fecho. O
 // texto vem do namespace i18n (cada um com o seu). Só monta — quem envia é
 // sempre uma pessoa.

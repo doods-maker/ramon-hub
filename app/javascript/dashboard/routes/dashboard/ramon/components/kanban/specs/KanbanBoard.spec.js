@@ -53,10 +53,20 @@ vi.mock('dashboard/api/leads', () => ({
 }));
 import LeadsAPI from 'dashboard/api/leads';
 
-const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
+vi.mock('dashboard/api/ramonFilas', () => ({
+  default: { get: vi.fn(() => Promise.reject(new Error('sem rede'))) },
+}));
+import RamonFilasAPI from 'dashboard/api/ramonFilas';
+
+const { routerPush, routerReplace, rota } = vi.hoisted(() => ({
+  routerPush: vi.fn(),
+  routerReplace: vi.fn(),
+  rota: { atual: null },
+}));
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
-  useRouter: () => ({ push: routerPush }),
+  useRouter: () => ({ push: routerPush, replace: routerReplace }),
+  useRoute: () => rota.atual,
 }));
 
 const dispatch = vi.fn();
@@ -145,6 +155,7 @@ const mountBoard = (options, { pt = false, attachTo } = {}) => {
         LeadDrawer: true,
         ConversationDock: true,
         SavedViews: true,
+        FilaValidacao: true,
         // sem stub, o leave dos modais em <Transition> atrasa o unmount
         transition: true,
         // LostReasonModal linka pra Config do Funil; sem router no teste
@@ -157,6 +168,8 @@ const mountBoard = (options, { pt = false, attachTo } = {}) => {
 describe('KanbanBoard.vue', () => {
   beforeEach(() => {
     dispatch.mockClear();
+    routerReplace.mockClear();
+    rota.atual = reactive({ name: 'ramon_funil', query: {} });
     // visão (Colunas/Raias/Lista) e quadro ativo persistem no localStorage
     localStorage.clear();
   });
@@ -1128,6 +1141,207 @@ describe('KanbanBoard.vue', () => {
         'view-toggle-lanes',
         'view-toggle-list',
       ]);
+    });
+  });
+
+  describe('filas do funil', () => {
+    const RESUMO = {
+      prescrevendo: {
+        total: 2,
+        mensal_prescrevendo: 0,
+        mensal_em_risco: 0,
+        contatos_resgate: 0,
+      },
+      falta_documento: { total: 1 },
+      para_validar: { total: 1, visivel: true },
+    };
+    // a fila 2 vem antes da 1: a ordem é a do servidor, não a da etapa
+    const NA_FILA = [
+      { id: 11, name: 'Ana', lead_stage_id: 2 },
+      { id: 10, name: 'Bia', lead_stage_id: 1 },
+    ];
+    const comFila = fila =>
+      reactive({
+        isFetching: false,
+        leads: NA_FILA,
+        filters: { ...EMPTY_FILTERS, fila },
+      });
+    const lista = w => w.findComponent({ name: 'LeadListView' });
+    const botao = (w, nome) => w.find(`[data-testid="fila-${nome}"]`);
+    const cargas = tipo =>
+      dispatch.mock.calls.filter(([acao]) => acao === tipo);
+
+    beforeEach(() => {
+      RamonFilasAPI.get.mockClear();
+      RamonFilasAPI.get.mockResolvedValue({ data: RESUMO });
+    });
+    afterEach(() => {
+      RamonFilasAPI.get.mockRejectedValue(new Error('sem rede'));
+    });
+
+    it('escolher a fila zera os outros filtros', async () => {
+      const wrapper = mountBoard();
+      await flushPromises();
+      await botao(wrapper, 'prescrevendo').trigger('click');
+      expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
+        ...EMPTY_FILTERS,
+        fila: 'prescrevendo',
+      });
+    });
+
+    it('com fila aberta mostra a lista na ordem do servidor, mesmo com Colunas salvo', async () => {
+      localStorage.setItem(
+        'ramon_kanban_view',
+        JSON.stringify({ view: 'columns' })
+      );
+      const wrapper = mountBoard({ estado: comFila('prescrevendo') });
+      await flushPromises();
+      expect(lista(wrapper).props('ordemDoServidor')).toBe(true);
+      expect(
+        lista(wrapper)
+          .props('leads')
+          .map(l => l.id)
+      ).toEqual([11, 10]);
+      expect(
+        wrapper
+          .find('[data-testid="view-toggle-list"]')
+          .attributes('aria-pressed')
+      ).toBe('true');
+      expect(wrapper.findComponent(KanbanColumn).exists()).toBe(false);
+    });
+
+    it.each(['columns', 'lanes'])(
+      'clicar em %s sai da fila e volta aos filtros salvos',
+      async visao => {
+        const wrapper = mountBoard({ estado: comFila('prescrevendo') });
+        await flushPromises();
+        dispatch.mockClear();
+        await wrapper
+          .find(`[data-testid="view-toggle-${visao}"]`)
+          .trigger('click');
+        expect(dispatch.mock.calls).toEqual([['leads/loadFilters']]);
+      }
+    );
+
+    it('clicar na fila aberta, ou no × do chip dela, também sai', async () => {
+      const wrapper = mountBoard({ estado: comFila('prescrevendo') });
+      await flushPromises();
+      dispatch.mockClear();
+      await botao(wrapper, 'prescrevendo').trigger('click');
+      await wrapper
+        .find('[data-testid="filter-chip-remove-fila"]')
+        .trigger('click');
+      expect(dispatch.mock.calls).toEqual([
+        ['leads/loadFilters'],
+        ['leads/loadFilters'],
+      ]);
+    });
+
+    it('?fila= na rota abre a fila ao montar e ao mudar', async () => {
+      rota.atual.query = { fila: 'falta_documento' };
+      mountBoard();
+      expect(cargas('leads/loadFilters')).toEqual([
+        ['leads/loadFilters', { fila: 'falta_documento' }],
+      ]);
+      rota.atual.query = { fila: 'para_validar' };
+      await flushPromises();
+      expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
+        ...EMPTY_FILTERS,
+        fila: 'para_validar',
+      });
+    });
+
+    it('?fila= desconhecida não abre fila nenhuma', () => {
+      rota.atual.query = { fila: 'xyz' };
+      mountBoard();
+      expect(cargas('leads/loadFilters')).toEqual([['leads/loadFilters']]);
+    });
+
+    it('sair da página não mexe na fila (a rota nova não tem ?fila=)', async () => {
+      rota.atual.query = { fila: 'prescrevendo' };
+      mountBoard({ estado: comFila('prescrevendo') });
+      await flushPromises();
+      dispatch.mockClear();
+      Object.assign(rota.atual, { name: 'ramon_lead_dossie', query: {} });
+      await flushPromises();
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('a fila vai para o endereço: voltar do Dossiê reabre a mesma', async () => {
+      const estado = comFila('');
+      mountBoard({ estado });
+      estado.filters = { ...EMPTY_FILTERS, fila: 'para_validar' };
+      await flushPromises();
+      expect(routerReplace).toHaveBeenCalledWith({
+        query: { fila: 'para_validar' },
+      });
+    });
+
+    it('Para eu validar mostra a fila de validação; mudou refaz contadores e leads', async () => {
+      const wrapper = mountBoard({ estado: comFila('para_validar') });
+      await flushPromises();
+      expect(lista(wrapper).exists()).toBe(false);
+      const fila = wrapper.findComponent({ name: 'FilaValidacao' });
+      expect(fila.exists()).toBe(true);
+      RamonFilasAPI.get.mockClear();
+      fila.vm.$emit('mudou');
+      await flushPromises();
+      expect(RamonFilasAPI.get).toHaveBeenCalledTimes(1);
+      expect(dispatch).toHaveBeenCalledWith('leads/get');
+    });
+
+    it('buscar com a fila de validação aberta procura no funil inteiro', async () => {
+      const wrapper = mountBoard({ estado: comFila('para_validar') });
+      wrapper
+        .findComponent({ name: 'KanbanFilters' })
+        .vm.$emit('update', { q: 'ana' });
+      expect(dispatch).toHaveBeenCalledWith('leads/setFilters', {
+        ...EMPTY_FILTERS,
+        q: 'ana',
+      });
+    });
+
+    it('com fila aberta o quadro salvo não aparece ligado', async () => {
+      const wrapper = mountBoard({ estado: comFila('prescrevendo') });
+      wrapper
+        .findComponent({ name: 'SavedViews' })
+        .vm.$emit('update:quadro', { id: 1, name: 'BPC' });
+      await flushPromises();
+      expect(
+        wrapper.findComponent({ name: 'SavedViews' }).props('emFila')
+      ).toBe(true);
+      expect(wrapper.find('[data-testid="filter-chip-quadro"]').exists()).toBe(
+        false
+      );
+    });
+
+    it('falha ao abrir a fila mostra o erro, nunca o funil como se fosse a fila', async () => {
+      const wrapper = mountBoard();
+      await flushPromises();
+      dispatch.mockRejectedValueOnce(new Error('x'));
+      await botao(wrapper, 'prescrevendo').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="board-load-error"]').exists()).toBe(
+        true
+      );
+    });
+
+    it('contadores: ao montar e ao trocar de fila', async () => {
+      const estado = comFila('');
+      mountBoard({ estado });
+      await flushPromises();
+      expect(RamonFilasAPI.get).toHaveBeenCalledTimes(1);
+      estado.filters = { ...EMPTY_FILTERS, fila: 'prescrevendo' };
+      await flushPromises();
+      expect(RamonFilasAPI.get).toHaveBeenCalledTimes(2);
+    });
+
+    it('falha nos contadores: os botões somem e o quadro segue de pé', async () => {
+      RamonFilasAPI.get.mockRejectedValue(new Error('x'));
+      const wrapper = mountBoard();
+      await flushPromises();
+      expect(botao(wrapper, 'prescrevendo').exists()).toBe(false);
+      expect(wrapper.findComponent(KanbanColumn).exists()).toBe(true);
     });
   });
 

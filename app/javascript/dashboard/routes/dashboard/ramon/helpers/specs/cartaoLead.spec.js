@@ -10,6 +10,7 @@ import {
   riscoDoCartao,
   sinaisDoCartao,
   textoDoRotulo,
+  seloValidacao,
 } from '../cartaoLead';
 
 const agora = new Date(2026, 11, 6, 10, 0).getTime();
@@ -325,5 +326,43 @@ describe('textoDoRotulo (i18n pt_BR de verdade)', () => {
     expect(textoDoRotulo(t, docs)).toBe(
       'Documentos: 2 de 5 recebidos · Aguardando: RG'
     );
+  });
+});
+
+describe('seloValidacao', () => {
+  const selo = (dias, extra = {}) =>
+    seloValidacao({
+      apto_situacao: 'aguardando',
+      apto_dias_restantes: dias,
+      ...extra,
+    });
+
+  it('aguardando: falta, vence hoje, atrasado', () => {
+    expect(selo(3)).toMatchObject({ chave: 'FALTAM', count: 3, tom: 'slate' });
+    expect(selo(0)).toMatchObject({ chave: 'HOJE', tom: 'amber' });
+    expect(selo(-2)).toMatchObject({
+      chave: 'ATRASADO',
+      count: 2,
+      tom: 'ruby',
+    });
+  });
+
+  it('devolvido leva o motivo no título', () => {
+    expect(
+      seloValidacao({
+        apto_situacao: 'devolvido',
+        devolvido_motivo: 'Falta o laudo',
+      })
+    ).toMatchObject({
+      chave: 'DEVOLVIDO',
+      tom: 'amber',
+      titulo: 'Falta o laudo',
+    });
+  });
+
+  it('apto, fora do jurídico ou sem prazo: sem selo', () => {
+    expect(seloValidacao({ apto_situacao: 'apto' })).toBeNull();
+    expect(seloValidacao({})).toBeNull();
+    expect(selo(null)).toBeNull();
   });
 });

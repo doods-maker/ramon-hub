@@ -55,7 +55,7 @@ describe('secoesIntranet', () => {
         'RAMON.NAV.OPERACAO',
         [
           ['hoje', ['ramon_index', 'ramon_esteira']],
-          ['funil', ['ramon_funil', 'ramon_radar', 'ramon_pos_venda']],
+          ['funil', ['ramon_funil']],
           ['agenda', ['ramon_agenda', 'ramon_reunioes']],
           [
             'clientes',
@@ -65,7 +65,6 @@ describe('secoesIntranet', () => {
               'ramon_conferencia_fases',
               'ramon_calculos',
               'ramon_protocolos',
-              'ramon_validacao_apto',
             ],
           ],
         ],
@@ -152,7 +151,7 @@ describe('painel dos agentes', () => {
 describe('grupoDaRota', () => {
   it.each([
     ['ramon_esteira', 'hoje'],
-    ['ramon_pos_venda', 'funil'],
+    ['ramon_funil', 'funil'],
     ['ramon_reuniao', 'agenda'],
     ['ramon_linha_da_vida', 'clientes'],
     ['ramon_lead_dossie', 'clientes'],
@@ -325,15 +324,14 @@ describe('Conteúdo para a advogada', () => {
   });
 });
 
-describe('Clientes: Protocolos e Validação de apto (CL-11)', () => {
+describe('Clientes: Protocolos (CL-11)', () => {
   const clientes = (admin, juridico) =>
     secoesIntranet(admin, false, juridico)
       .flatMap(s => s.grupos)
       .find(g => g.key === 'clientes')
       .abas.map(a => a.name);
-  const SO_JURIDICO = ['ramon_protocolos', 'ramon_validacao_apto'];
 
-  it('SDR/Closer (agente fora do jurídico) não vê as duas abas', () => {
+  it('SDR/Closer (agente fora do jurídico) não vê a aba', () => {
     expect(clientes(false, false)).toEqual([
       'ramon_pessoas',
       'ramon_portal_clientes',
@@ -344,8 +342,8 @@ describe('Clientes: Protocolos e Validação de apto (CL-11)', () => {
   });
 
   it('time advogados e admin seguem vendo', () => {
-    expect(clientes(false, true)).toEqual(expect.arrayContaining(SO_JURIDICO));
-    expect(clientes(true, false)).toEqual(expect.arrayContaining(SO_JURIDICO));
+    expect(clientes(false, true)).toContain('ramon_protocolos');
+    expect(clientes(true, false)).toContain('ramon_protocolos');
     expect(grupoDaRota('ramon_protocolo', false, false, {}, true).key).toBe(
       'clientes'
     );
@@ -403,7 +401,6 @@ describe('telasDaPessoa (o mesmo filtro do menu da Intranet)', () => {
 describe('abasNoCabecalho', () => {
   it.each([
     ['ramon_funil'],
-    ['ramon_radar'],
     ['ramon_lead_dossie'],
     ['ramon_esteira'],
     ['ramon_extrato'],

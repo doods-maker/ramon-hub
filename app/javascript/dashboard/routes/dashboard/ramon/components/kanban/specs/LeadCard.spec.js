@@ -47,7 +47,7 @@ const mountCard = (props = {}, { stages, store } = {}) =>
   shallowMount(LeadCard, {
     props: { lead, ...props },
     global: {
-      stubs: { PilulaSla: false },
+      stubs: { PilulaSla: false, SeloValidacao: false },
       plugins: [
         createI18n({
           legacy: false,
@@ -102,6 +102,34 @@ describe('LeadCard.vue', () => {
     expect(byId(w, 'sinais').exists()).toBe(false);
     expect(w.text()).not.toContain('—');
     expect(w.text()).not.toContain('Auxílio');
+  });
+
+  it.each([
+    [{ apto_dias_restantes: 1 }, 'Validar · falta 1 dia'],
+    [{ apto_dias_restantes: 3 }, 'Validar · faltam 3 dias'],
+    [{ apto_dias_restantes: 0 }, 'Validar · vence hoje'],
+    [{ apto_dias_restantes: -1 }, 'Validar · atrasado há 1 dia'],
+    [{ apto_dias_restantes: -2 }, 'Validar · atrasado há 2 dias'],
+    [
+      {
+        apto_situacao: 'devolvido',
+        apto_dias_restantes: null,
+        devolvido_motivo: 'Falta o laudo',
+      },
+      'Devolvido',
+      'Falta o laudo',
+    ],
+  ])('selo da validação do jurídico: %o', (extra, texto, titulo) => {
+    const w = mountCard({
+      lead: { ...lead, apto_situacao: 'aguardando', ...extra },
+    });
+    const selo = byId(w, 'selo-validacao');
+    expect(selo.text()).toBe(texto);
+    expect(selo.attributes('title')).toBe(titulo);
+  });
+
+  it('sem validação pendente, sem selo', () => {
+    expect(byId(mountCard(), 'selo-validacao').exists()).toBe(false);
   });
 
   it('"agora" com menos de 1 dia e "3d" com 3 dias', () => {

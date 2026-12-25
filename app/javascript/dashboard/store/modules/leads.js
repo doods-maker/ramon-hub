@@ -40,6 +40,8 @@ export const toParams = (filters = {}) => {
     vou_pensar_sem_retorno: filters.vouPensarSemRetorno,
     // ganhos/perdidos de todas as datas (padrão do server: últimos 90 dias)
     closed_all: filters.closedAll || undefined,
+    // fila do Funil (Ramon::FilasDoFunil): quem está nela e a ordem são do servidor
+    fila: filters.fila,
   };
   return Object.fromEntries(
     Object.entries(map).filter(
@@ -70,6 +72,7 @@ export const EMPTY_FILTERS = {
   semResposta: false,
   vouPensarSemRetorno: null,
   closedAll: false,
+  fila: '',
 };
 
 // Há filtro ativo? Todas as chaves do EMPTY_FILTERS.
@@ -117,7 +120,7 @@ const aoVivo = (ctx, lead, opcoes) => {
 export const state = {
   records: [],
   selectedId: null,
-  // Leads conhecidos que não cabem no quadro (ganho antigo, perdido do Radar,
+  // Leads conhecidos que não cabem no quadro (ganho antigo, perdido da fila Prescrevendo,
   // fora do filtro salvo): a gaveta e o painel da conversa os acham aqui, sem
   // sujar o quadro, os totais e o CSV.
   foraDoQuadro: [],
@@ -199,27 +202,46 @@ export const actions = {
       if (vale()) commit(types.SET_LEAD_UI_FLAG, { isFetching: false });
     }
   },
-  setFilters: async ({ commit, dispatch }, partial) => {
+  // Com uma fila aberta nada é gravado: ela é uma visão à parte, e os filtros
+  // que a pessoa tinha voltam quando ela sai (loadFilters).
+  setFilters: async (
+    { commit, dispatch, state: moduleState = {} },
+    partial
+  ) => {
+    const { fila = moduleState.filters?.fila, ...paraGravar } = partial;
     commit(types.SET_LEAD_FILTERS, partial);
     // Filtro novo = outro universo de cards: seleção em lote antiga não vale.
     commit(types.SET_LEAD_SELECTION, []);
-    try {
-      const merged = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
-      localStorage.setItem(
-        FILTERS_KEY,
-        JSON.stringify({ ...merged, ...partial })
-      );
-    } catch (e) {
-      // localStorage indisponível: seguimos sem persistir
+    if (!fila) {
+      try {
+        const merged = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
+        localStorage.setItem(
+          FILTERS_KEY,
+          JSON.stringify({ ...merged, ...paraGravar })
+        );
+      } catch (e) {
+        // localStorage indisponível: seguimos sem persistir
+      }
     }
     await dispatch('get');
   },
-  loadFilters: async ({ commit, dispatch }) => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
-      if (Object.keys(saved).length) commit(types.SET_LEAD_FILTERS, saved);
-    } catch (e) {
-      // localStorage indisponível/corrompido: ignora
+  // Com `fila` (link ?fila=) abre a fila sem os filtros salvos, que esconderiam
+  // caso dela; sem `fila`, sai da que estiver aberta e volta aos salvos.
+  loadFilters: async (
+    { commit, dispatch, state: moduleState = {} },
+    { fila = '' } = {}
+  ) => {
+    if (fila || moduleState.filters?.fila) {
+      commit(types.SET_LEAD_FILTERS, { ...EMPTY_FILTERS, fila });
+      commit(types.SET_LEAD_SELECTION, []);
+    }
+    if (!fila) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
+        if (Object.keys(saved).length) commit(types.SET_LEAD_FILTERS, saved);
+      } catch (e) {
+        // localStorage indisponível/corrompido: ignora
+      }
     }
     await dispatch('get');
   },

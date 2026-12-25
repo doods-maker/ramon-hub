@@ -83,11 +83,8 @@ const SECOES = [
         key: 'funil',
         label: 'RAMON.NAV.FUNIL',
         icon: 'i-lucide-filter',
-        abas: [
-          aba('ramon_funil', 'FUNIL'),
-          aba('ramon_radar', 'RADAR'),
-          aba('ramon_pos_venda', 'POS_VENDA'),
-        ],
+        // Radar, Pós-venda e Validação são filas dentro dele (25/12/2026).
+        abas: [aba('ramon_funil', 'FUNIL')],
       },
       {
         key: 'agenda',
@@ -117,10 +114,6 @@ const SECOES = [
             adminOnly: true,
             soJuridico: true,
           }),
-          aba('ramon_validacao_apto', 'VALIDACAO_APTO', {
-            adminOnly: true,
-            soJuridico: true,
-          }),
         ],
       },
     ],
@@ -147,7 +140,7 @@ const SECOES = [
           }),
           aba('ramon_marketing_trafego', 'TRAFEGO', { adminOnly: true }),
           aba('ramon_marketing_custos', 'CUSTOS_METAS', { adminOnly: true }),
-          // Campanhas do Chatwoot: só a do WhatsApp (resgate do Radar); SMS e chat do site
+          // Campanhas do Chatwoot: só a do WhatsApp (resgate da fila Prescrevendo); SMS e chat do site
           // não têm canal aqui e saíram do menu (2026-11-22). Precisa do número oficial.
           aba('campaigns_whatsapp_index', 'CAMPANHAS_WHATSAPP', {
             adminOnly: true,

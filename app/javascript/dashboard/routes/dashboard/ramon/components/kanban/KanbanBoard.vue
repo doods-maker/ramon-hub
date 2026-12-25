@@ -2,13 +2,14 @@
 import { computed, ref, nextTick, onMounted, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import { useI18n, I18nT } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import Draggable from 'vuedraggable';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
 import { hojeBr } from '../../helpers/dataLocal';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
+import RamonFilasAPI from 'dashboard/api/ramonFilas';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import {
@@ -17,6 +18,7 @@ import {
   ESQUELETO,
   FOCO_ANEL,
   LINK,
+  RECARREGANDO,
   SEGMENTADO,
   SEGMENTADO_ATIVO,
   SEGMENTADO_BOTAO,
@@ -30,6 +32,7 @@ import {
   ABA_QUADRO,
   ABA_QUADRO_ATIVA,
   ABA_QUADRO_INATIVA,
+  FILAS_DO_FUNIL,
   buscaCompacta,
   colunasDoCarregando,
   contaFiltros,
@@ -47,6 +50,8 @@ import FunilSemResultado from './FunilSemResultado.vue';
 import SavedViews from './SavedViews.vue';
 import SwimlaneBoard from './SwimlaneBoard.vue';
 import LeadListView from './LeadListView.vue';
+import FilasDoFunil from './FilasDoFunil.vue';
+import FilaValidacao from './FilaValidacao.vue';
 import BulkActionsBar from './BulkActionsBar.vue';
 import LeadDrawer from './LeadDrawer.vue';
 import ConversationDock from './ConversationDock.vue';
@@ -105,14 +110,18 @@ const initialLoading = computed(
   () => uiFlags.value.isFetching && !hasLoadedOnce.value
 );
 const loadError = ref(false);
-const loadLeads = async () => {
+const carregar = async (...pedido) => {
   loadError.value = false;
   try {
-    await store.dispatch('leads/loadFilters');
+    await store.dispatch(...pedido);
   } catch (e) {
     loadError.value = true;
   }
 };
+const loadLeads = fila =>
+  fila
+    ? carregar('leads/loadFilters', { fila })
+    : carregar('leads/loadFilters');
 
 // Bump para forçar o recomputo de stageLeads e devolver o card à origem quando
 // o usuário cancela um movimento para etapa de perda (o store não mudou).
@@ -129,7 +138,59 @@ const stageLeads = stageId => {
   return version >= 0 ? getters['leads/getLeadsByStage'].value(stageId) : [];
 };
 const filters = computed(() => getters['leads/getFilters'].value);
-const onFilterUpdate = partial => store.dispatch('leads/setFilters', partial);
+
+// Filas do Funil (Prescrevendo, Falta documento, Para eu validar): abrir uma zera os
+// outros filtros; sair volta aos salvos. A fila mora também no endereço (?fila=), para
+// o link antigo cair nela e o "voltar" do Dossiê reabrir a mesma.
+const router = useRouter();
+const route = useRoute();
+const rotaDoQuadro = route.name;
+const fila = computed(() => filters.value.fila || '');
+const filaDaRota = () =>
+  FILAS_DO_FUNIL.includes(route.query.fila) ? route.query.fila : '';
+const escolherFila = nome =>
+  nome
+    ? carregar('leads/setFilters', { ...EMPTY_FILTERS, fila: nome })
+    : loadLeads();
+
+// null = sem contadores (falhou ou não chegou): os botões não aparecem.
+const filas = ref(null);
+const buscarFilas = async () => {
+  try {
+    const { data } = await RamonFilasAPI.get();
+    filas.value = data;
+  } catch (e) {
+    filas.value = null;
+  }
+};
+const onValidacaoMudou = () => {
+  buscarFilas();
+  carregar('leads/get');
+};
+
+watch(
+  () => route.query.fila,
+  () => {
+    // indo para outra página, a rota nova não tem ?fila=: não é sair da fila
+    if (route.name === rotaDoQuadro && filaDaRota() !== fila.value)
+      escolherFila(filaDaRota());
+  }
+);
+watch(fila, nome => {
+  buscarFilas();
+  if (nome !== filaDaRota())
+    router.replace({ query: { ...route.query, fila: nome || undefined } });
+});
+
+const onFilterUpdate = partial => {
+  if (Object.keys(partial).join() === 'fila') return escolherFila(partial.fila);
+  // A fila de validação tem lista própria, que os filtros não alcançam: filtrar ou
+  // buscar nela procura no funil inteiro.
+  return store.dispatch(
+    'leads/setFilters',
+    fila.value === 'para_validar' ? { ...EMPTY_FILTERS, ...partial } : partial
+  );
+};
 
 // Largura da área do quadro (não da janela): abaixo de 1050 a busca vira lupa.
 const area = ref(null);
@@ -268,7 +329,6 @@ const onOpenLead = lead => {
   store.dispatch('leads/select', lead.id);
 };
 const onOpenConversation = id => store.dispatch('leads/toggleDock', id);
-const router = useRouter();
 const onOpenDossie = lead =>
   router.push({ name: 'ramon_lead_dossie', params: { leadId: lead.id } });
 
@@ -309,6 +369,14 @@ watch([viewMode, groupBy], ([view, group]) => {
   }
 });
 
+// Fila aberta é sempre lista, sem mexer na visão salva; Colunas e Raias saem dela.
+const visao = computed(() => (fila.value ? 'list' : viewMode.value));
+const trocarVisao = mode => {
+  if (mode === visao.value) return;
+  viewMode.value = mode;
+  if (fila.value) escolherFila('');
+};
+
 // Fila do dia: uma só, a da Esteira (decisão 3a de 09/12); o Funil não monta outra.
 // Rota por nome herda o accountId da atual (como o dossiê acima).
 const abrirFilaDoDia = () => router.push({ name: 'ramon_esteira' });
@@ -331,8 +399,11 @@ const onApplyBoard = board => {
 const focusedLeadId = ref(null);
 
 // Lista achatada na ordem visual das colunas — também alimenta raias e lista.
+// Com fila aberta, a ordem que veio do servidor.
 const allLeads = computed(() =>
-  orderedStages.value.flatMap(s => stageLeads(s.id))
+  fila.value
+    ? getters['leads/getLeads'].value
+    : orderedStages.value.flatMap(s => stageLeads(s.id))
 );
 const flatLeads = () => allLeads.value;
 
@@ -342,6 +413,7 @@ const flatLeads = () => allLeads.value;
 const quadro = ref(null);
 // Renomear/Excluir o quadro ativo saem do "⋯" da página e abrem as janelas do SavedViews (7.1)
 const quadrosRef = ref(null);
+const quadroLigado = computed(() => (fila.value ? null : quadro.value));
 const totalSemFiltro = computed(() => getters['leads/getTotalQuadro']?.value);
 const filtrado = computed(() => temFiltro(filters.value) || !!quadro.value);
 // "Limpar filtros": com quadro ativo, só volta para "Todos" (o applyBoard do
@@ -359,7 +431,9 @@ const semResultado = computed(
 // A busca sozinha já aparece no campo; com o quadro vazio, os chips ficam no
 // cartão central.
 const mostrarFiltrosAtivos = computed(
-  () => (activeFilterCount.value > 0 || !!quadro.value) && !semResultado.value
+  () =>
+    (activeFilterCount.value > 0 || !!quadroLigado.value) &&
+    (!semResultado.value || fila.value === 'para_validar')
 );
 // A busca fura a janela de 90 dias: N maior que M não vira "N de M".
 const resumoFiltrado = computed(
@@ -391,7 +465,7 @@ const anyModalOpen = () =>
 // FU-08: só as Colunas mostram o foco; e atalho não age por trás da ficha do
 // lead, da conversa aberta no dock (GL-16) nem de uma Janela aberta.
 const atalhosMudos = () =>
-  viewMode.value !== 'columns' ||
+  visao.value !== 'columns' ||
   anyModalOpen() ||
   haJanelaAberta() ||
   !!getters['leads/getSelectedId']?.value ||
@@ -516,7 +590,8 @@ provideRelogio();
 
 onMounted(() => {
   store.dispatch('leadConfig/get');
-  loadLeads();
+  loadLeads(filaDaRota());
+  buscarFilas();
   store.dispatch('agents/get');
 });
 
@@ -585,7 +660,7 @@ const exportCsv = () => {
         <span class="i-lucide-download size-4 text-n-slate-11" />
         {{ $t('RAMON.FUNIL.EXPORT_CSV') }}
       </button>
-      <template v-if="quadro">
+      <template v-if="quadroLigado">
         <button
           type="button"
           role="menuitem"
@@ -682,10 +757,10 @@ const exportCsv = () => {
           :class="[
             SEGMENTADO_BOTAO,
             FOCO_ANEL,
-            viewMode === mode && [SEGMENTADO_ATIVO, SOMBRA_XS],
+            visao === mode && [SEGMENTADO_ATIVO, SOMBRA_XS],
           ]"
-          :aria-pressed="viewMode === mode"
-          @click="viewMode = mode"
+          :aria-pressed="visao === mode"
+          @click="trocarVisao(mode)"
         >
           {{ $t(`RAMON.KANBAN.VIEW.${mode.toUpperCase()}`) }}
         </button>
@@ -702,17 +777,20 @@ const exportCsv = () => {
       </button>
     </template>
     <div ref="area" class="flex min-h-0 flex-1 flex-col">
-      <!-- faixa de quadros: abas + "Agrupar por" (só nas Raias) + atalho para a Fila do dia (Esteira) -->
-      <div class="flex items-center gap-1 h-11 px-4 shrink-0">
+      <!-- faixa de quadros: abas + filas + "Agrupar por" (só nas Raias) + atalho para a Fila do dia (Esteira) -->
+      <div
+        class="flex flex-wrap items-center gap-x-1 min-h-11 px-4 py-2 shrink-0"
+      >
         <SavedViews
           ref="quadrosRef"
           v-model:quadro="quadro"
           :view="viewMode"
           :group-by="groupBy"
+          :em-fila="!!fila"
           @apply="onApplyBoard"
         />
         <div
-          v-show="viewMode === 'lanes'"
+          v-show="visao === 'lanes'"
           data-testid="lanes-group-by"
           class="flex items-center gap-1 text-[13px] text-n-slate-11"
         >
@@ -732,6 +810,13 @@ const exportCsv = () => {
             {{ $t(`RAMON.KANBAN.VIEW.GROUP.${group.toUpperCase()}`) }}
           </button>
         </div>
+        <FilasDoFunil
+          v-if="filas"
+          :resumo="filas"
+          :ativa="fila"
+          @escolher="escolherFila"
+          @resgatado="buscarFilas"
+        />
         <div class="flex-1" />
         <Button
           data-testid="fila-do-dia"
@@ -750,7 +835,7 @@ const exportCsv = () => {
       >
         <FilterChips
           :filters="filters"
-          :quadro="quadro"
+          :quadro="quadroLigado"
           @update="onFilterUpdate"
           @remover-quadro="quadro = null"
         />
@@ -773,9 +858,10 @@ const exportCsv = () => {
           @limpar="limparFiltros"
         />
       </div>
+      <FilaValidacao v-if="fila === 'para_validar'" @mudou="onValidacaoMudou" />
       <!-- fetch inicial falhou: mensagem + retry no lugar de um board vazio -->
       <div
-        v-if="loadError"
+        v-else-if="loadError"
         data-testid="board-load-error"
         class="flex flex-col items-center justify-center flex-1 gap-3 px-4 pb-4"
       >
@@ -788,7 +874,7 @@ const exportCsv = () => {
           faded
           slate
           :label="$t('RAMON.LEAD_PANEL.RETRY')"
-          @click="loadLeads"
+          @click="loadLeads(fila)"
         />
       </div>
       <!-- primeiro fetch: as colunas reais com esqueleto; sem etapas ainda, colunas-esqueleto -->
@@ -810,7 +896,7 @@ const exportCsv = () => {
       <!-- min-h-0 permite a faixa encolher dentro do flex pai; sem isso a coluna
          cresce além da viewport e os cards abaixo da dobra ficam inacessíveis -->
       <div
-        v-else-if="viewMode === 'columns'"
+        v-else-if="visao === 'columns'"
         class="relative flex flex-1 min-h-0 gap-3 px-4 pb-4 overflow-x-auto"
       >
         <Draggable
@@ -880,13 +966,13 @@ const exportCsv = () => {
         class="mx-auto mt-24 w-[400px]"
         :total="totalSemFiltro"
         :filters="filters"
-        :quadro="quadro"
+        :quadro="quadroLigado"
         @update="onFilterUpdate"
         @remover-quadro="quadro = null"
         @limpar="limparFiltros"
       />
       <SwimlaneBoard
-        v-else-if="viewMode === 'lanes'"
+        v-else-if="visao === 'lanes'"
         :stages="orderedStages"
         :leads="allLeads"
         :group-by="groupBy"
@@ -900,6 +986,9 @@ const exportCsv = () => {
       />
       <LeadListView
         v-else
+        :key="fila"
+        :class="fila && uiFlags.isFetching && RECARREGANDO"
+        :ordem-do-servidor="!!fila"
         :leads="allLeads"
         :stages="orderedStages"
         :selected-lead-ids="selectedIds"

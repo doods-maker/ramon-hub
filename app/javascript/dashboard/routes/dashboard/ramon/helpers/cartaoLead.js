@@ -209,6 +209,23 @@ const sinalTemperatura = lead =>
     },
   };
 
+// Selo da validação do jurídico (Ramon::ContratoApto): RAMON.APTO.SELO.<chave>.
+// apto_dias_restantes em dias úteis: positivo = faltam, 0 = vence hoje, negativo = atrasado.
+export const seloValidacao = lead => {
+  if (lead?.apto_situacao === 'devolvido')
+    return {
+      chave: 'DEVOLVIDO',
+      count: 0,
+      tom: 'amber',
+      titulo: lead.devolvido_motivo,
+    };
+  const dias = lead?.apto_dias_restantes;
+  if (lead?.apto_situacao !== 'aguardando' || dias == null) return null;
+  if (dias < 0) return { chave: 'ATRASADO', count: -dias, tom: 'ruby' };
+  if (dias === 0) return { chave: 'HOJE', count: 0, tom: 'amber' };
+  return { chave: 'FALTAM', count: dias, tom: 'slate' };
+};
+
 // Ordem fixa do mockup; os 3 primeiros ficam no cartão, o resto vira "+N".
 export const sinaisDoCartao = (lead, { etapa, agora }) => {
   const todos = [

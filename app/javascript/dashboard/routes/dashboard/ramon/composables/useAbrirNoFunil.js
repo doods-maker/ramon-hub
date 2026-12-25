@@ -3,7 +3,7 @@ import { useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import wootConstants from 'dashboard/constants/globals';
 
-// Abrir um caso de qualquer tela (Centro de Comando, Esteira, Pós-venda, Agenda, Radar, Dossiê, IA):
+// Abrir um caso de qualquer tela (Centro de Comando, Esteira, Agenda, Dossiê, IA):
 // abrir(item) decide sozinho: com conversation_id, a conversa no dock do Funil; sem, a ficha do lead.
 // abrirLead e abrirConversa fazem só um dos dois. A conversa só abre, nunca alterna: o dock pode ter
 // ficado aberto nela (HJ-02). abrirNaCaixa é para quem só tem o número da conversa (display_id, telas

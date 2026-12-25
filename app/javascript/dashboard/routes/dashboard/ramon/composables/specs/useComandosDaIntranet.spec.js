@@ -64,9 +64,9 @@ describe('useComandosDaIntranet (GL-03)', () => {
   });
 
   it('aba com nome diferente do item mostra onde mora, e o item vira palavra-chave', () => {
-    const radar = porRota(comandos(false), 'ramon_radar');
-    expect(radar.title).toBe('RAMON.NAV.RADAR — RAMON.NAV.FUNIL');
-    expect(radar.keywords).toContain('RAMON.NAV.FUNIL');
+    const reunioes = porRota(comandos(false), 'ramon_reunioes');
+    expect(reunioes.title).toBe('RAMON.NAV.REUNIOES — RAMON.NAV.AGENDA');
+    expect(reunioes.keywords).toContain('RAMON.NAV.AGENDA');
   });
 
   it('ids únicos mesmo com a mesma rota em dois itens', () => {

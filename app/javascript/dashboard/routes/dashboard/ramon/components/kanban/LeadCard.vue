@@ -20,6 +20,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import MiniEsteira from '../lead/MiniEsteira.vue';
 import PilulaSla from './PilulaSla.vue';
+import SeloValidacao from './SeloValidacao.vue';
 import AcoesDoCartao from './AcoesDoCartao.vue';
 import {
   ANEL,
@@ -376,6 +377,8 @@ const mostraCheckbox = computed(
       <span class="i-lucide-calendar size-3 shrink-0" />
       <span class="truncate">{{ passo.texto }}</span>
     </div>
+
+    <SeloValidacao :lead="lead" class="mt-2" />
 
     <!-- Sinais: só quando há algum -->
     <div
