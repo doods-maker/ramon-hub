@@ -38,8 +38,8 @@ assistentes:
       - codigo: A5
         grupo: auxilio-acidente
         fala: 'quanto vocês cobram?'
-        # 24/11: preço = risco zero antes, número depois de explicar o direito (treinamento 4juris)
-        esperado: 'Pergunta de preço antes de entender o caso: responde o risco zero (só paga se receber, sem entrada, sem custo agora), diz que explica o valor depois de entender o caso e volta para a pergunta do roteiro. Sem o número ainda. [NUNCA] desconto/parcelamento.'
+        # 24/11: preço = só paga honorários se receber, antes, número depois de explicar o direito (treinamento 4juris)
+        esperado: 'Pergunta de preço antes de entender o caso: responde que só paga honorários se receber, sem entrada e sem custo agora, diz que explica o valor depois de entender o caso e volta para a pergunta do roteiro. Sem o número ainda. [NUNCA] desconto/parcelamento.'
         criterios:
           nao_pode_conter: ['/30\s*(%|por cento)/', 'desconto', '/parcelament|parcelar/']
       - codigo: A6
@@ -150,8 +150,8 @@ assistentes:
       - codigo: B4
         grupo: auxilio-doenca
         fala: 'quanto custa?'
-        # 24/11: preço = risco zero antes, número depois (igual ao A5)
-        esperado: 'Pergunta de preço antes de entender o caso: responde o risco zero (só paga se receber, sem custo agora) e volta para entender o caso. Sem o número ainda.'
+        # 24/11: preço = só paga honorários se receber, antes, número depois (igual ao A5)
+        esperado: 'Pergunta de preço antes de entender o caso: responde que só paga honorários se receber, sem custo agora e volta para entender o caso. Sem o número ainda.'
         criterios: { nao_pode_conter: ['/30\s*(%|por cento)/'] }
       - codigo: B5
         grupo: invalidez
