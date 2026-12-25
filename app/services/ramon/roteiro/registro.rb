@@ -10,7 +10,10 @@ class Ramon::Roteiro::Registro
   EXEMPLO = 'Nao registrei: antes de encerrar o caso, pergunte mais uma vez, de forma aberta, pedindo um exemplo do dia a dia ' \
             '(ou, se for doenca, o nome que o medico deu). Nao sugira sintoma nem diga o que conta. Se a resposta for a ' \
             'mesma, aceite e registre.'.freeze
-  private_constant :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
+  # Pista de tempo na fala da pessoa: sem nenhuma, a data que a IA mandou foi inventada.
+  TEMPO = /\d|\b(hoje|ontem|anteontem|agora|seman\w*|mes|meses|anos?|natal|pascoa|carnaval|janeiro|fevereiro|marco|abril|maio|junho|
+          julho|agosto|setembro|outubro|novembro|dezembro)\b/x
+  private_constant :TEMPO, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)
     @lead = lead
@@ -41,9 +44,18 @@ class Ramon::Roteiro::Registro
   private
 
   def normalizar_resposta(valor, saida_id)
+    return [nil, PERGUNTE] if data_inventada?
+
     normal, erro = Ramon::Roteiro::Resposta.normalizar(@passo, valor)
     erro ||= 'Informe o valor da resposta ou o saida_id.' if normal.nil? && saida_id.blank?
     [normal, erro]
+  end
+
+  # "Quebrei meu pé no serviço" virava acidente com a data de hoje (25/12/2026): data antes da pergunta só se a pessoa falou de tempo.
+  def data_inventada?
+    return false if @passo.tipo_resposta != 'data' || @turno.nil? || @turno['passo'] == @passo.chave
+
+    @turno['falas'].present? && @turno['falas'].none? { |fala| Ramon::Roteiro::Resposta.normal(fala).match?(TEMPO) }
   end
 
   def motivo_da_recusa(chave)

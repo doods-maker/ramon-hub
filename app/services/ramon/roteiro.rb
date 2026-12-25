@@ -46,8 +46,20 @@ module Ramon::Roteiro
     { 'tese_id' => lead.thesis_id, 'respostas' => (salvo['respostas'] || {}).slice(*comuns).except(salvo['decisivo']) }
   end
 
-  def proximo(lista, est)
-    lista[indice(lista, est['cursor'])..].find { |p| !est['respostas'].key?(p.chave) }
+  # Anda pelas respostas dadas, refazendo o "vai para" de cada uma: depois de uma correção lá atrás, o passo que uma resposta
+  # já tinha pulado não volta a ser perguntado ("aposentou antes ou depois?" a quem disse que não é aposentado).
+  def proximo(lista, est, desde = indice(lista, est['cursor']))
+    while (passo = lista[desde])
+      return passo unless (resposta = est['respostas'][passo.chave])
+
+      desde = depois_da_resposta(lista, desde, resposta)
+    end
+  end
+
+  # Só para a frente: destino anterior (ou que sumiu) não prende o roteiro num círculo.
+  def depois_da_resposta(lista, posicao, resposta)
+    saida = lista[posicao].saidas.to_a.find { |s| s['id'] == resposta['saida'] && s['acao'] == 'ir_para' }
+    [posicao + 1, saida ? indice(lista, saida['alvo']) : 0].max
   end
 
   # cursor nil (ou passo que sumiu) = 1º passo.
@@ -113,7 +125,7 @@ module Ramon::Roteiro
     return if passo.saidas.present?
 
     lista = passos_de(passo.account_id, est['tese_id'])
-    seguinte = lista[(lista.index { |p| p.id == passo.id } || lista.size)..].drop(1).find { |p| !est['respostas'].key?(p.chave) }
+    seguinte = proximo(lista, est, (lista.index { |p| p.id == passo.id } || lista.size) + 1)
     seguinte unless seguinte.nil? || seguinte.saidas.present? || seguinte.sem_perguntar
   end
 

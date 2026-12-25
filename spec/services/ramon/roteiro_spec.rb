@@ -210,6 +210,30 @@ RSpec.describe Ramon::Roteiro do
     expect(res[:estado].dig('respostas', 'recebeu_auxilio', 'valor')).to eq('nao')
   end
 
+  it 'corrigir um passo de trás não traz de volta o que uma resposta já tinha pulado', :aggregate_failures do
+    registrar('tem_advogado', 'nao')
+    registrar('recebeu_auxilio', 'sim') # pulou data_acidente e graca
+
+    expect(registrar('tem_advogado', 'nao')[:proximo].chave).to eq('sequela')
+  end
+
+  it 'destino do "vai para" que sumiu não prende o roteiro' do
+    registrar('tem_advogado', 'nao')
+    registrar('recebeu_auxilio', 'sim')
+    thesis.roteiro_passos.find_by!(chave: 'sequela').destroy!
+
+    expect(registrar('tem_advogado', 'nao')[:proximo].chave).to eq('data_acidente')
+  end
+
+  it 'a IA não registra data que a pessoa não disse', :aggregate_failures do
+    turno = ->(fala) { { 'id' => 't1', 'passo' => 'tem_advogado', 'falas' => [fala] } }
+    com = ->(fala) { Ramon::Roteiro.registrar(lead.reload, chave: 'data_acidente', turno: turno.call(fala), valor: '2026-12-25') }
+
+    expect(com.call('quebrei meu pé no serviço')).to match(erro: include('a pessoa ainda nao respondeu'))
+    expect(com.call('quebrei meu pé ontem no serviço')).to include(:estado)
+    expect(com.call('foi em março, no serviço')).to include(:estado)
+  end
+
   it 'corrigir uma resposta adiantada não pula os passos anteriores' do
     registrar('data_acidente', '10/01/2026')
     registrar('data_acidente', '11/01/2026')
