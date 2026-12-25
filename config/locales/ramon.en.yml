@@ -45,6 +45,8 @@ en:
         historico_nao_importado: '[%{tipo} — conteúdo não importado]'
   ramon_esteira:
     snooze_task_title: Get back in touch (snoozed in the Esteira)
+  ramon_sugestao_encerramento:
+    nota: 'AI suggestion: this conversation looks resolved. Reason: %{motivo} If you agree, click Resolve; it reopens if the customer writes again.'
   ramon_bi:
     errors:
       missing_file: Upload the BI file.
