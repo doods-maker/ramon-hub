@@ -67,6 +67,7 @@ export const GRUPOS_CONFIGURACAO = [
     cartoes: [
       cartao('ramon_registro_acoes', 'REGISTRO', 'i-lucide-history'),
       cartao('ramon_quem_ve', 'QUEM_VE', 'i-lucide-eye'),
+      cartao('ramon_conexoes', 'CONEXOES', 'i-lucide-plug-zap'),
       cartao('general_settings_index', 'CONTA', 'i-lucide-briefcase'),
     ],
   },

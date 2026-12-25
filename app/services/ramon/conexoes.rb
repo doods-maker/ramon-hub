@@ -2,8 +2,8 @@
 # Todo teste só lê: nada é criado, enviado nem cobrado. A mensagem do erro pode trazer senha ou dado de cliente, então
 # só o motivo sai daqui.
 class Ramon::Conexoes
-  Conexao = Data.define(:chave, :grupo, :ligada, :teste, :nome) do
-    def initialize(nome: nil, **) = super
+  Conexao = Data.define(:chave, :grupo, :ligada, :teste, :nome, :inbox_id) do
+    def initialize(nome: nil, inbox_id: nil, **) = super
   end
 
   class HttpError < StandardError
@@ -26,7 +26,7 @@ class Ramon::Conexoes
     @account = account
   end
 
-  def lista = todas.map { |c| { chave: c.chave, grupo: c.grupo, nome: c.nome, ligada: c.ligada } }
+  def lista = todas.map { |c| { chave: c.chave, grupo: c.grupo, nome: c.nome, ligada: c.ligada, inbox_id: c.inbox_id } }
 
   # nil = chave que não existe.
   def testar(chave)
@@ -47,7 +47,8 @@ class Ramon::Conexoes
 
   def caixas
     @account.inboxes.includes(:channel).order(:name).select { |i| i.channel.respond_to?(:reauthorization_required?) }.map do |caixa|
-      Conexao.new(chave: "caixa_#{caixa.id}", grupo: 'caixas', nome: caixa.name, ligada: true, teste: -> { testar_caixa(caixa.channel) })
+      Conexao.new(chave: "caixa_#{caixa.id}", grupo: 'caixas', nome: caixa.name, inbox_id: caixa.id, ligada: true,
+                  teste: -> { testar_caixa(caixa.channel) })
     end
   end
 
