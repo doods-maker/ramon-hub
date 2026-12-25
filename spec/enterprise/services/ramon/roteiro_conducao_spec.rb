@@ -132,6 +132,11 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
     end
   end
 
+  it 'em passo de opção, vale a resposta da pessoa, e não o saida_id que a IA mandou junto' do
+    registrar('historia', valor: 'não fica em pé', saida_id: 'impede')
+    expect(registrar('um_ano', valor: 'Sim', saida_id: 'resto')[:estado]['desfecho']).to eq('qualificado')
+  end
+
   describe 'as Tools fora de hora' do
     let(:state) { { conversation: { id: conversation.id }, ramon_turno: turno } }
     let(:contexto) { Struct.new(:state).new(state) }

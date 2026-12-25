@@ -121,10 +121,12 @@ class Ramon::Roteiro::Registro
     @passo.saidas.find { |s| Ramon::Roteiro::Resposta.casa?(s['quando'], comparado) } || sem_saida('nenhuma saida casou')
   end
 
+  # O saida_id só escolhe em texto livre: a IA mandava "Acidente" com o id da saída de doença, e o caso bom era dispensado.
   def saida_de(saida_id, normal, calc)
     return assunto(normal) if assunto?
 
-    escolher(saida_id, calc ? calc[:resultado] : normal)
+    comparado = calc ? calc[:resultado] : normal
+    escolher((saida_id if comparado.nil? || @passo.tipo_resposta == 'texto'), comparado)
   end
 
   def assunto?
