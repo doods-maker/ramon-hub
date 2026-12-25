@@ -52,6 +52,15 @@ RSpec.describe Captain::IaAvaliadorService do
     expect(Ramon::LlmClient).to have_received(:complete).with(hash_including(provider: 'anthropic', sensitive: true))
   end
 
+  it 'com o Copiloto na DeepSeek, o juiz segue no Claude: a conversa vai sem máscara', :aggregate_failures do
+    allow(Ramon::LlmEscolha).to receive(:para).and_return(provider: 'deepseek', model: 'deepseek-chat')
+    allow(Ramon::LlmClient).to receive(:complete)
+      .and_return(Ramon::LlmClient::Result.new(content: '{"passou": true}', input_tokens: 1, output_tokens: 1))
+
+    expect(avaliar('rubrica' => 'Acolhe.')[:passou]).to be(true)
+    expect(Ramon::LlmClient).to have_received(:complete).with(hash_including(provider: 'anthropic', model: 'claude-haiku-5-5'))
+  end
+
   it 'juiz aprovando passa; juiz fora do ar reprova com motivo', :aggregate_failures do
     allow(Ramon::LlmClient).to receive(:complete)
       .and_return(Ramon::LlmClient::Result.new(content: '{"passou": true, "motivo": "ok"}', input_tokens: 1, output_tokens: 1))

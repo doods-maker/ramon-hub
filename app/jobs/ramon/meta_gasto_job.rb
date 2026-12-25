@@ -6,6 +6,12 @@ class Ramon::MetaGastoJob < ApplicationJob
     Rails.logger.warn("MetaGastoJob: #{erro.class.name} esgotou as tentativas")
   end
 
+  # Também usado pela tela Conexões.
+  def self.token_de(account)
+    ENV['RAMON_META_ADS_TOKEN'].presence ||
+      Channel::Whatsapp.where(account_id: account.id).order(:id).first&.provider_config.to_h['api_key']
+  end
+
   def perform(dias = 7)
     return if ENV.fetch('RAMON_META_GASTO', 'off') != 'on'
 
@@ -18,7 +24,7 @@ class Ramon::MetaGastoJob < ApplicationJob
     return if ad_account_id.nil?
 
     account = Account.find(ENV.fetch('RAMON_META_ACCOUNT_ID', 2))
-    token = token_de(account)
+    token = self.class.token_de(account)
     return if token.blank?
 
     hoje = Time.zone.today
@@ -28,12 +34,5 @@ class Ramon::MetaGastoJob < ApplicationJob
   rescue Ramon::MetaCapi::Recusado => e
     Rails.logger.warn("MetaGastoJob: #{e.class.name} HTTP #{e.http} code #{e.codigo || '-'}")
     nil
-  end
-
-  private
-
-  def token_de(account)
-    ENV['RAMON_META_ADS_TOKEN'].presence ||
-      Channel::Whatsapp.where(account_id: account.id).order(:id).first&.provider_config.to_h['api_key']
   end
 end

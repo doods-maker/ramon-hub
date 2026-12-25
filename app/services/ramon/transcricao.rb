@@ -16,6 +16,12 @@ module Ramon::Transcricao
     lines.presence && "Conversa (WhatsApp/chat):\n#{lines.join("\n")}"
   end
 
+  # A mesma transcrição, com hora e pseudonimizada (LGPD): o que vai para a IA nas rotinas que releem conversas.
+  def self.mascarada(conversation, limite:)
+    texto = de(conversation, limite: limite, com_hora: true)
+    texto && Ramon::Pseudonymizer.mask(texto, names: Ramon::FaqDeConversa.nomes(conversation))
+  end
+
   def self.linha(message, text, com_hora)
     hora = "[#{message.created_at.in_time_zone('America/Sao_Paulo').strftime('%d/%m %H:%M')}] " if com_hora
     "#{hora}#{message.incoming? ? 'Cliente' : 'Atendimento'}: #{text}"

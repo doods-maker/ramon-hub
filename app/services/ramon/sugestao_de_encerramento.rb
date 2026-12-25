@@ -108,11 +108,11 @@ class Ramon::SugestaoDeEncerramento
 
   # Pseudonimizado (LGPD). {} = sem texto ou resposta inválida: não sugere.
   def decidir(conversa)
-    texto = Ramon::Transcricao.de(conversa, limite: 60, com_hora: true)
+    texto = Ramon::Transcricao.mascarada(conversa, limite: 60)
     return {} if texto.blank?
 
     resposta = Ramon::LlmClient.complete(**Ramon::LlmEscolha.para(@account, 'copiloto'),
-                                         system: SYSTEM_PROMPT, user: Ramon::Pseudonymizer.mask(texto, names: Ramon::FaqDeConversa.nomes(conversa)),
+                                         system: SYSTEM_PROMPT, user: texto,
                                          funcao: 'sugestao_encerramento', account_id: @account.id, conversation_id: conversa.id)
     decisao = JSON.parse(resposta.content.to_s[/\{.*\}/m].to_s)
     decisao.is_a?(Hash) ? decisao : {}

@@ -161,6 +161,9 @@ resource :ramon_tv_link, only: [:show, :create, :destroy], controller: 'ramon_tv
 resource :ramon_sla, only: [:show], controller: 'ramon_sla'
 resources :ramon_registro_acoes, only: [:index], controller: 'ramon_registro_acoes'
 resource :ramon_quem_ve, only: [:show], controller: 'ramon_quem_ve'
+resource :ramon_conexoes, only: [:show], controller: 'ramon_conexoes' do
+  post :testar
+end
 resources :ramon_conferencia_fases, only: [:index, :update], controller: 'ramon_conferencia_fases' do
   post :aplicar, on: :collection
 end

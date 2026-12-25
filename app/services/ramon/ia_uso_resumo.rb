@@ -93,15 +93,16 @@ class Ramon::IaUsoResumo
     FUNCOES_ESCOLHA.map do |funcao|
       feature = Ramon::LlmEscolha::FEATURES[funcao]
       { funcao: funcao, feature: feature, fonte: Ramon::LlmEscolha.fonte(@account, funcao),
-        salvo: feature && @account.captain_models&.dig(feature), modelos: modelos(feature) }
+        salvo: feature && @account.captain_models&.dig(feature), modelos: modelos(feature, funcao) }
         .merge(Ramon::LlmEscolha.para(@account, funcao))
     end
   end
 
   # A assinatura (claude-vps) não está em feature nenhuma do llm.yml: nunca aparece aqui.
-  def modelos(feature)
+  # Provedor que a função não pode usar (LGPD) também não.
+  def modelos(feature, funcao)
     return [] if feature.nil?
 
-    Llm::Models.feature_config(feature)[:models].reject { |modelo| modelo[:coming_soon] }
+    Llm::Models.feature_config(feature)[:models].select { |modelo| !modelo[:coming_soon] && Ramon::LlmEscolha.permitido?(modelo[:provider], funcao) }
   end
 end
