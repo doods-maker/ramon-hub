@@ -13,12 +13,14 @@
 #  updated_at   :datetime         not null
 #  account_id   :bigint           not null
 #  assistant_id :bigint           not null
+#  response_id  :bigint
 #
 class Captain::FaqSuggestion < ApplicationRecord
   self.table_name = 'captain_faq_suggestions'
 
   belongs_to :assistant, class_name: 'Captain::Assistant'
   belongs_to :account
+  belongs_to :response, class_name: 'Captain::AssistantResponse', optional: true # FORK(ramon): a resposta que ela atualiza
   has_many :observations,
            class_name: 'Captain::FaqObservation',
            dependent: :delete_all,

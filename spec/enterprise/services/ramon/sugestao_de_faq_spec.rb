@@ -11,6 +11,10 @@ RSpec.describe Ramon::SugestaoDeFaq do
     instance_double(RubyLLM::Message, content: { faqs: faqs }.to_json)
   end
 
+  def comparacao(json)
+    allow(Ramon::LlmClient).to receive(:complete).and_return(Ramon::LlmClient::Result.new(content: json, input_tokens: 1, output_tokens: 1))
+  end
+
   def gerar = Captain::Llm::ConversationFaqService.new(assistente, conversa).generate_suggestions
 
   before do
@@ -32,10 +36,53 @@ RSpec.describe Ramon::SugestaoDeFaq do
 
   it 'pergunta que já está na base não vira sugestão, sem diferenciar maiúscula', :aggregate_failures do
     create(:captain_assistant_response, assistant: assistente, account: assistente.account, question: 'ATENDEM JOINVILLE?', answer: 'x')
+    comparacao('{"id": null, "mudou": false}')
 
     gerar
 
     expect(assistente.faq_suggestions.pluck(:question)).to eq(['Precisa ir aí?'])
+  end
+
+  describe 'a pergunta já está na base com outra resposta' do
+    let!(:atual) do
+      create(:captain_assistant_response, assistant: assistente, account: assistente.account, question: 'Vocês atendem Joinville?', answer: 'Não.')
+    end
+
+    it 'sugere atualizar a resposta, sem mexer nela; aprovar troca o texto', :aggregate_failures do
+      comparacao({ id: atual.id, mudou: true }.to_json)
+      gerar
+
+      sugestao = assistente.faq_suggestions.open.find_by!(response: atual)
+      expect(sugestao).to have_attributes(question: 'Vocês atendem Joinville?', answer: 'Sim, online.', source_count: 1)
+      expect(atual.reload.answer).to eq('Não.')
+
+      Captain::FaqSuggestionApprovalService.new(sugestao).perform
+      expect(atual.reload.answer).to eq('Sim, online.')
+      expect(assistente.responses.count).to eq(1)
+      expect(sugestao.reload).to be_approved
+    end
+
+    it 'a mesma orientação dita de outro jeito não vira sugestão' do
+      comparacao({ id: atual.id, mudou: false }.to_json)
+      gerar
+
+      expect(assistente.faq_suggestions).to be_empty
+    end
+
+    it 'troca recusada não volta enquanto a resposta não mudar' do
+      comparacao({ id: atual.id, mudou: true }.to_json)
+      assistente.faq_suggestions.create!(question: 'x', answer: 'y', response: atual, status: :dismissed)
+      gerar
+
+      expect(assistente.faq_suggestions.open).to be_empty
+    end
+
+    it 'id que não veio da base é ignorado' do
+      comparacao({ id: 0, mudou: true }.to_json)
+      gerar
+
+      expect(assistente.faq_suggestions.where.not(response_id: nil)).to be_empty
+    end
   end
 
   it 'a mesma pergunta em outra conversa soma na sugestão que já existe' do

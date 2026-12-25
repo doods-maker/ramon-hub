@@ -71,9 +71,11 @@ class Captain::Documents::ResponseBuilderJob < ApplicationJob
   def sugerir(faq, document)
     document.assistant.faq_suggestions.find_or_create_by!(question: faq['question'], status: :open) do |sugestao|
       sugestao.answer = faq['answer']
-      sugestao.language = document.account.locale.to_s.tr('-', '_').split('_').first.presence || 'pt'
+      sugestao.language = idioma(document)
     end
   end
+
+  def idioma(document) = document.account.locale.to_s.tr('-', '_').split('_').first.presence || 'pt'
 
   def create_response(faq, document)
     return sugerir(faq, document) if Ramon::FaqParaRevisar.motivo(faq['question'], faq['answer'])
@@ -88,3 +90,4 @@ class Captain::Documents::ResponseBuilderJob < ApplicationJob
     Rails.logger.error I18n.t('captain.documents.response_creation_error', error: e.message)
   end
 end
+Captain::Documents::ResponseBuilderJob.prepend(Ramon::FaqDeDocumento) # FORK(ramon): documento que mudou passa pela revisão

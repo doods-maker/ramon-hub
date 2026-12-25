@@ -170,9 +170,26 @@ defineExpose({ dialogRef });
           :label="$t('CAPTAIN.RESPONSES.FORM.QUESTION.LABEL')"
           :placeholder="$t('CAPTAIN.RESPONSES.FORM.QUESTION.PLACEHOLDER')"
         />
+        <!-- FORK(ramon): a resposta de hoje, quando a sugestão a troca -->
+        <div v-if="suggestion.current_response" class="flex flex-col gap-1">
+          <h4 class="mb-0 text-sm font-medium text-n-slate-12">
+            {{ $t('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.CURRENT') }}
+          </h4>
+          <p
+            class="mb-0 max-h-40 overflow-y-auto whitespace-pre-line rounded-lg bg-n-alpha-2 p-3 text-sm text-n-slate-11"
+          >
+            {{ suggestion.current_response.answer }}
+          </p>
+        </div>
         <TextArea
           v-model="state.answer"
-          :label="$t('CAPTAIN.RESPONSES.FORM.ANSWER.LABEL')"
+          :label="
+            $t(
+              suggestion.current_response
+                ? 'CAPTAIN.FAQ_SUGGESTIONS.UPDATE.PROPOSED'
+                : 'CAPTAIN.RESPONSES.FORM.ANSWER.LABEL'
+            )
+          "
           :placeholder="$t('CAPTAIN.RESPONSES.FORM.ANSWER.PLACEHOLDER')"
           auto-height
           resize
@@ -327,7 +344,13 @@ defineExpose({ dialogRef });
             @click="handleSave"
           />
           <Button
-            :label="$t('CAPTAIN.FAQ_SUGGESTIONS.APPROVE_FAQ')"
+            :label="
+              $t(
+                suggestion.current_response
+                  ? 'CAPTAIN.FAQ_SUGGESTIONS.UPDATE.APPROVE'
+                  : 'CAPTAIN.FAQ_SUGGESTIONS.APPROVE_FAQ'
+              )
+            "
             icon="i-lucide-circle-check-big"
             :is-loading="isSaving"
             :disabled="isFetching || isInvalid || isSaving || isDismissing"

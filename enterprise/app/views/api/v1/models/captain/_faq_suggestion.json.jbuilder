@@ -5,6 +5,8 @@ json.answer resource.answer
 json.language resource.language
 json.source_count resource.source_count
 json.status resource.status
+json.current_response resource.response&.slice(:id, :question, :answer) # FORK(ramon): a resposta de hoje, quando a sugestão a atualiza
+json.review_reason Ramon::FaqParaRevisar.motivo(resource.question, resource.answer) # FORK(ramon): valor, prazo, promessa ou dado pessoal
 json.created_at resource.created_at.to_i
 json.updated_at resource.updated_at.to_i
 json.assistant do
