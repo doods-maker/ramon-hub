@@ -1281,6 +1281,9 @@ describe('KanbanBoard.vue', () => {
       const wrapper = mountBoard({ estado: comFila('para_validar') });
       await flushPromises();
       expect(lista(wrapper).exists()).toBe(false);
+      expect(wrapper.find('[data-testid="pipeline-summary"]').exists()).toBe(
+        false
+      );
       const fila = wrapper.findComponent({ name: 'FilaValidacao' });
       expect(fila.exists()).toBe(true);
       RamonFilasAPI.get.mockClear();

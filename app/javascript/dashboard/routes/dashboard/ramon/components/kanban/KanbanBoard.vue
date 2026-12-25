@@ -611,7 +611,8 @@ const exportCsv = () => {
 <template>
   <PaginaIntranet :titulo="$t('RAMON.FUNIL.TITLE')" largura="quadro">
     <template #subtitulo>
-      <span data-testid="pipeline-summary">
+      <!-- a fila de validação tem lista própria: a conta do quadro diria "0 leads" -->
+      <span v-if="fila !== 'para_validar'" data-testid="pipeline-summary">
         <template v-if="initialLoading">
           <span
             class="!inline-block h-2.5 w-[132px] align-middle"
