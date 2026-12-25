@@ -62,7 +62,7 @@ RSpec.describe Captain::Tools::PlaybookDaTeseTool, type: :model do
     it 'tese fora da tabela manda nao citar valor' do
       create(:thesis, account: account, name: 'Maternidade')
 
-      expect(tool.perform(tool_context, tese: 'Maternidade')).to include('Honorario: tese fora da tabela', 'não cite valor')
+      expect(tool.perform(tool_context, tese: 'Maternidade')).to include('Honorario: tese fora da tabela', 'só cite valor se a FAQ')
     end
 
     it 'recusa secao invalida' do
