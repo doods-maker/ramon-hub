@@ -10,19 +10,18 @@ module Ramon::Roteiro::Painel
 
     est = atual[:estado]
     lista = Ramon::Roteiro.passos(lead)
-    cursor = lista.index { |passo| passo.chave == est['cursor'] } || 0
-    passos = lista.each_with_index.map { |passo, i| linha(passo, est, situacao(passo, i, cursor, atual[:passo], est)) }
+    vez = lista.index(atual[:passo]) || lista.size
+    passos = lista.each_with_index.map { |passo, i| linha(passo, est, situacao(passo, i, vez, est)) }
     { 'desfecho' => est['desfecho'], 'motivo' => est['motivo'], 'decisivo' => est['decisivo'],
       'aguarda_equipe' => est['aguarda_equipe'] == true && lead.lost_at.nil?,
       'so_comuns' => lista.none?(&:thesis_id), 'passos' => passos }
   end
 
-  def situacao(passo, indice, cursor, passo_atual, est)
+  def situacao(passo, indice, vez, est)
     return 'respondido' if est['respostas'].key?(passo.chave)
-    return 'atual' if passo_atual&.chave == passo.chave
-    return 'fora' if est['desfecho'] || indice < cursor
+    return 'atual' if indice == vez
 
-    'pendente'
+    indice < vez ? 'fora' : 'pendente'
   end
 
   def linha(passo, est, situacao)

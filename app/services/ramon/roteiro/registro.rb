@@ -11,8 +11,9 @@ class Ramon::Roteiro::Registro
             '(ou, se for doenca, o nome que o medico deu). Nao sugira sintoma nem diga o que conta. Se a resposta for a ' \
             'mesma, aceite e registre.'.freeze
   # Pista de tempo na fala da pessoa: sem nenhuma, a data que a IA mandou foi inventada.
-  TEMPO = /\d|\b(hoje|ontem|anteontem|agora|seman\w*|mes|meses|anos?|natal|pascoa|carnaval|janeiro|fevereiro|marco|abril|maio|junho|
-          julho|agosto|setembro|outubro|novembro|dezembro)\b/x
+  TEMPO = %r{\b(?:(?:19|20)\d\d|\d{1,2}[/.-]\d{1,2}|hoje|hj|ontem|anteontem|agora|dias?|seman\w*|mes|meses|anos?|sabado|domingo|
+             segunda|terca|quarta|quinta|sexta|natal|pascoa|carnaval|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|
+             setembro|outubro|novembro|dezembro)\b}x
   private_constant :TEMPO, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)
@@ -53,9 +54,15 @@ class Ramon::Roteiro::Registro
 
   # "Quebrei meu pé no serviço" virava acidente com a data de hoje (25/12/2026): data antes da pergunta só se a pessoa falou de tempo.
   def data_inventada?
-    return false if @passo.tipo_resposta != 'data' || @turno.nil? || @turno['passo'] == @passo.chave
+    return false if @passo.tipo_resposta != 'data' || @turno.nil? || @estado['respostas'].key?(@passo.chave) || perguntado?
 
     @turno['falas'].present? && @turno['falas'].none? { |fala| Ramon::Roteiro::Resposta.normal(fala).match?(TEMPO) }
+  end
+
+  # O passo da vez, ou o que foi perguntado junto com ele na mesma mensagem.
+  def perguntado?
+    da_vez = @passos.find { |p| p.chave == @turno['passo'] }
+    da_vez && [da_vez, Ramon::Roteiro.junto(da_vez, @estado)].include?(@passo)
   end
 
   def motivo_da_recusa(chave)
@@ -195,12 +202,9 @@ class Ramon::Roteiro::Registro
   end
 
   def guardar_resposta(valor, calc, saida)
-    # Correção de um passo já respondido: vale a nova resposta e o roteiro volta a seguir dali (decisão 13/10) —
-    # se o passo estiver antes do cursor; resposta adiantada corrigida não pula os anteriores.
-    if (antiga = @estado['respostas'][@passo.chave])
-      Ramon::Roteiro.voltar_cursor(@passos, @estado, @passo.chave)
-      refazer_contas if antiga['valor'] != valor
-    end
+    # Correção de um passo já respondido: vale a nova resposta e o caminho é refeito com ela (decisão 13/10).
+    antiga = @estado['respostas'][@passo.chave]
+    refazer_contas if antiga && antiga['valor'] != valor
     @estado['respostas'][@passo.chave] = { 'valor' => valor, 'calc' => calc&.stringify_keys, 'saida' => saida['id'],
                                            'em' => Time.zone.now.iso8601 }.compact
   end
@@ -211,14 +215,12 @@ class Ramon::Roteiro::Registro
     @estado['respostas'] = @estado['respostas'].except(*dependentes.map(&:chave))
   end
 
-  # ir_para move o cursor; seguir/ir_para sem passo pela frente = concluir (qualificado) — menos numa tese sem
-  # passos próprios: ao fim dos comuns a IA volta para a triagem de sempre, sem desfecho (decisão 13/10).
+  # seguir/ir_para sem passo pela frente = concluir (qualificado) — menos numa tese sem passos próprios:
+  # ao fim dos comuns a IA volta para a triagem de sempre, sem desfecho (decisão 13/10).
   def avancar(saida)
-    if saida['acao'] == 'ir_para'
-      return avancar(sem_saida("destino #{saida['alvo']} nao existe")) if @passos.none? { |p| p.chave == saida['alvo'] }
+    sem_destino = saida['acao'] == 'ir_para' && @passos.none? { |p| p.chave == saida['alvo'] }
+    return avancar(sem_saida("destino #{saida['alvo']} nao existe")) if sem_destino
 
-      @estado['cursor'] = saida['alvo']
-    end
     saida = saida.merge('acao' => 'concluir') if acabou?(saida)
     encerrar(saida)
     saida
