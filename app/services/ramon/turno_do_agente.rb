@@ -1,6 +1,10 @@
 # O que o escritório acrescenta à execução do agente (Captain::Assistant::AgentRunnerService), por prepend no fim do
 # arquivo dele: custo de cada execução, gatilhos e ações do Perfil da IA e o que o turno devolve para quem decide o envio.
 module Ramon::TurnoDoAgente
+  # A frase com que as nossas skills passam a conversa ("alguém da equipe continua a conversa por aqui").
+  PROMESSA = /algu[eé]m da (nossa )?equipe (j[aá] )?(continua|segue|assume|vai continuar)/i
+  private_constant :PROMESSA
+
   private
 
   # Tela Uso e custo: uma linha por execução, inclusive a que falhou e a repetida por vazamento de ferramenta.
@@ -97,9 +101,18 @@ module Ramon::TurnoDoAgente
   # passo_a_passo: a imagem que vai com a resposta. Só entra o que aconteceu no turno.
   def process_agent_result(run_result)
     estado = Hash(run_result.context.to_h[:state])
-    super.merge({ 'ferramenta_falhou' => estado[Captain::Tools::BasePublicTool::FALHOU],
-                  'roteiro_passo' => estado[Captain::Tools::RoteiroPassoAtualTool::MOSTRADO],
-                  'tools_usadas' => estado[:ramon_tools_usadas],
-                  'passo_a_passo' => estado[Ramon::Documentos::PassoAPasso::ESTADO] }.compact_blank)
+    cumprir_promessa(super).merge({ 'ferramenta_falhou' => estado[Captain::Tools::BasePublicTool::FALHOU],
+                                    'roteiro_passo' => estado[Captain::Tools::RoteiroPassoAtualTool::MOSTRADO],
+                                    'tools_usadas' => estado[:ramon_tools_usadas],
+                                    'passo_a_passo' => estado[Ramon::Documentos::PassoAPasso::ESTADO] }.compact_blank)
+  end
+
+  # A IA dizia que a equipe continua (e marcava o campo handoff) sem chamar a ferramenta: ninguém era avisado (25/12/2026).
+  # Sem passagem concluída, quem passa é o ResponseBuilderJob (process_failure_handoff). Só no atendimento ao cliente.
+  def cumprir_promessa(resposta)
+    return resposta if @source.present? && @source != 'playground'
+
+    prometeu = resposta['handoff'] == true || resposta['response'].to_s.match?(PROMESSA)
+    prometeu ? resposta.merge('handoff_tool_called' => true) : resposta
   end
 end

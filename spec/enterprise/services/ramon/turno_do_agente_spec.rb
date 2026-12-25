@@ -134,6 +134,32 @@ RSpec.describe Ramon::TurnoDoAgente do
     end
   end
 
+  describe 'promessa de passar para a equipe' do
+    def responde(texto, handoff: false)
+      allow(resultado).to receive(:output).and_return('response_parts' => [{ 'text' => texto, 'citation_indexes' => [] }], 'handoff' => handoff)
+    end
+
+    it 'marcou o campo sem chamar a ferramenta: a conversa passa' do
+      responde('Claro, Paulo.', handoff: true)
+      expect(responder['handoff_tool_called']).to be(true)
+    end
+
+    it 'só escreveu que a equipe continua: a conversa passa' do
+      responde('Entendi. Alguém da equipe continua a conversa por aqui.')
+      expect(responder['handoff_tool_called']).to be(true)
+    end
+
+    it 'falar da equipe sem prometer não passa' do
+      responde('Um advogado da equipe confere isso antes de encerrarmos. Quer que alguém da equipe continue a conversa?')
+      expect(responder['handoff_tool_called']).to be(false)
+    end
+
+    it 'sugestão de resposta para a equipe não passa a conversa' do
+      responde('Alguém da equipe continua a conversa por aqui.')
+      expect(responder(source: 'copilot')['handoff_tool_called']).to be(false)
+    end
+  end
+
   describe 'ferramentas durante o turno' do
     let(:contexto) { Struct.new(:context).new({ state: {} }) }
 
