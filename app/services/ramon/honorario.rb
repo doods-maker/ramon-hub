@@ -3,8 +3,9 @@
 # tools simular_honorario/playbook_da_tese e dossiê. calcular devolve o mesmo Hash do endpoint.
 class Ramon::Honorario
   SEM_CONFIG = 'tese do lead sem honorário configurado (% e nº de mensalidades, ou só o mínimo no preço fixo)'.freeze
-  FORA_DA_TABELA = 'tese fora da tabela de honorários do escritório (POP JUR-02) — não cite valor; ' \
-                   'o advogado explica o honorário na conversa'.freeze
+  # A isenção de IR tem preço no POP que a fórmula não cobre (fixo em faixa + % da restituição): ele mora na FAQ da tese.
+  FORA_DA_TABELA = 'tese fora da tabela de honorários do escritório (POP JUR-02) — só cite valor se a FAQ de honorários ' \
+                   'desta tese trouxer; sem ele, o advogado explica o honorário na conversa'.freeze
 
   def self.calcular(tese, atrasados:, mensal:)
     return { valor: nil, motivo: FORA_DA_TABELA } if tese && !tese.honorario_na_tabela
