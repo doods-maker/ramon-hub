@@ -27,7 +27,7 @@ class Ramon::Roteiro::Registro
                   nexo/sem_relacao].freeze
   # "não tenho advogado", "preciso de um advogado": a palavra está lá, mas não diz que a pessoa tem.
   NAO_AFIRMA = /\b(nao|n|nem|nunca|sem|nenhum\w*|preciso|precisando|quero|queria|procur\w*|gostaria)\b/
-  private_constant :NA_HORA, :DUAS_VEZES, :PROCESSO, :PERDEU, :NAO_AFIRMA, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
+  private_constant :DUAS_VEZES, :PROCESSO, :PERDEU, :NAO_AFIRMA, :PERGUNTE, :PERGUNTE_DE_NOVO, :EXEMPLO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)
     @lead = lead

@@ -15,6 +15,9 @@ class Ramon::Roteiro::Conducao
             'sem ela, pergunte se pode ver um horario. Se a pessoa ja quer contratar ou assinar, quem responde e a skill ' \
             'de fechar contrato: passe a conversa para ela agora (de outra skill, volte ao assistente principal). Nunca ' \
             'diga que a equipe continua sem ter chamado a ferramenta de passar para humano.'.freeze
+  ENCERRA_NA_HORA = 'Se a pessoa JÁ DISSE com clareza, em qualquer mensagem, uma das coisas a seguir sobre este caso, registre esse ' \
+                    'passo agora, fora da ordem, com o valor e o trecho dela, sem pedir o nome nem perguntar mais nada (se o ' \
+                    'advogado puder ser do nosso escritório, pergunte só isso antes):'.freeze
   # Quem pede para fechar vai direto para a skill de contrato: a de agendar respondia "a equipe continua" e ninguém era chamado.
   QUER_FECHAR = /\b(fechar|contratar|assin(o|ar|a|atura)|contrato)\b/
   # A passagem é recusada uma vez por turno, também quando a IA diz que a pessoa pediu: ela marcava o pedido sem ter havido.
@@ -91,9 +94,19 @@ class Ramon::Roteiro::Conducao
   end
 
   def proxima_acao
-    return 'Se a última mensagem respondeu este passo, registre com a ferramenta antes de responder.' if @atual[:passo]
+    return "Se a última mensagem respondeu este passo, registre com a ferramenta antes de responder.#{na_hora}" if @atual[:passo]
 
     "Próximo: #{CONVIDE}" if etapa(nil) == AGENDAR
+  end
+
+  # A IA só vê o passo da vez (o nome, no começo): sem isto, quem abre a conversa dizendo que já tem advogado respondia tudo.
+  def na_hora
+    abertos = Ramon::Roteiro.passos(@lead).reject { |p| @atual[:estado]['respostas'].key?(p.chave) }
+    casos = abertos.flat_map do |p|
+      saidas = Array(p.saidas).select { |s| Ramon::Roteiro::Registro::NA_HORA.key?("#{p.chave}/#{s['id']}") }
+      saidas.map { |s| "#{p.titulo} (chave: #{p.chave}, valor: #{s['quando']})" }
+    end
+    " #{ENCERRA_NA_HORA} #{casos.join('; ')}." if casos.any?
   end
 
   def recusa_da_passagem

@@ -43,6 +43,16 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(da_vez[:situacao]).to include('chave: historia', 'nunca cite para o cliente')
     end
 
+    it 'mostra desde a primeira mensagem o que encerra o caso na hora, até a pessoa responder' do
+      expect(da_vez[:situacao]).not_to include('JÁ DISSE')
+      create(:roteiro_passo, account: account, thesis: thesis, chave: 'tem_advogado', titulo: 'Já tem advogado', position: 2,
+                             tipo_resposta: 'sim_nao', saidas: [{ 'id' => 'sim', 'quando' => 'sim', 'acao' => 'desqualificar', 'motivo' => 'm' },
+                                                                { 'id' => 'nao', 'quando' => 'nao', 'acao' => 'seguir' }])
+      expect(da_vez[:situacao]).to include('JÁ DISSE', 'Já tem advogado (chave: tem_advogado, valor: sim)')
+      registrar('tem_advogado', valor: 'nao')
+      expect(da_vez[:situacao]).not_to include('JÁ DISSE')
+    end
+
     it 'só conta o passo como perguntado depois que a IA já falou' do
       expect(da_vez[:passo]).to be_nil
       expect(da_vez(triagem)[:passo]).to eq('historia')
