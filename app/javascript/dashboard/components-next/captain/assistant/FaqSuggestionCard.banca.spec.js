@@ -39,9 +39,10 @@ describe('FaqSuggestionCard (escritório)', () => {
   });
 
   it('resposta nova não fala em troca, e o motivo de revisar aparece', () => {
-    const texto = montar({ review_reason: 'valor' }).text();
+    const texto = montar({ review_reasons: ['valor', 'prazo'] }).text();
 
     expect(texto).not.toContain('UPDATE');
     expect(texto).toContain('REVIEW_REASON.valor');
+    expect(texto).toContain('REVIEW_REASON.prazo');
   });
 });

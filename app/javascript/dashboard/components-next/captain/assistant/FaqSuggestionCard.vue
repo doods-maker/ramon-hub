@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useAdmin } from 'dashboard/composables/useAdmin'; // ramon
+import { CHIP, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // ramon
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -56,23 +57,17 @@ const language = computed(() =>
             <Icon icon="i-lucide-messages-square" class="size-3.5" />
             {{ sourceLabel }}
           </span>
-          <span
-            v-if="suggestion.current_response"
-            class="inline-flex items-center gap-1.5 rounded-full bg-n-amber-3 px-2.5 py-1 text-xs font-medium text-n-amber-11"
-          >
+          <span v-if="suggestion.current_response" :class="[CHIP, TOM.slate]">
             <Icon icon="i-lucide-replace" class="size-3.5" />
             {{ $t('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.BADGE') }}
           </span>
           <span
-            v-if="suggestion.review_reason"
-            class="inline-flex items-center gap-1.5 rounded-full bg-n-ruby-3 px-2.5 py-1 text-xs font-medium text-n-ruby-11"
+            v-for="motivo in suggestion.review_reasons"
+            :key="motivo"
+            :class="[CHIP, TOM.amber]"
           >
             <Icon icon="i-lucide-triangle-alert" class="size-3.5" />
-            {{
-              $t(
-                `CAPTAIN.FAQ_SUGGESTIONS.REVIEW_REASON.${suggestion.review_reason}`
-              )
-            }}
+            {{ $t(`CAPTAIN.FAQ_SUGGESTIONS.REVIEW_REASON.${motivo}`) }}
           </span>
           <span
             v-if="language"
@@ -105,7 +100,7 @@ const language = computed(() =>
         <dt class="text-xs font-medium text-n-slate-11">
           {{ $t('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.CURRENT') }}
         </dt>
-        <dd class="m-0 mt-1 line-clamp-4 text-n-slate-11">
+        <dd class="m-0 mt-1 whitespace-pre-line text-n-slate-11">
           {{ suggestion.current_response.answer }}
         </dd>
       </div>
@@ -113,7 +108,7 @@ const language = computed(() =>
         <dt class="text-xs font-medium text-n-slate-11">
           {{ $t('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.PROPOSED') }}
         </dt>
-        <dd class="m-0 mt-1 line-clamp-4 text-n-slate-12">
+        <dd class="m-0 mt-1 whitespace-pre-line text-n-slate-12">
           {{ suggestion.answer }}
         </dd>
       </div>

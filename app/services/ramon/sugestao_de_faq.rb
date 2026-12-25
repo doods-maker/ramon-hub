@@ -26,11 +26,11 @@ module Ramon::SugestaoDeFaq
 
   def route_candidate(faq)
     base = Ramon::FaqNaBase.new(assistant)
-    achado = base.buscar(faq) if Ramon::FaqBusca.textual?
+    achado = base.buscar(faq)
     return super if achado.nil?
+    return discard_observation(faq) if achado.recusada || !achado.mudou
 
-    troca = base.sugerir_troca(achado.resposta, faq, faq_language) if achado.mudou
-    troca ? attach_observation(troca, faq, nil) : discard_observation(faq)
+    attach_observation(base.sugerir_troca(achado.resposta, faq, faq_language), faq, nil)
   end
 
   def embedding_service = Ramon::FaqBusca.textual? ? SemEmbedding : super

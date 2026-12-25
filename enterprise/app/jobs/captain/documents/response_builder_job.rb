@@ -69,16 +69,14 @@ class Captain::Documents::ResponseBuilderJob < ApplicationJob
 
   # ramon: valor, prazo, promessa ou dado pessoal passa pela aprovação (Ramon::FaqParaRevisar); o resto entra direto
   def sugerir(faq, document)
-    document.assistant.faq_suggestions.find_or_create_by!(question: faq['question'], status: :open) do |sugestao|
-      sugestao.answer = faq['answer']
-      sugestao.language = idioma(document)
-    end
+    sugestao = document.assistant.faq_suggestions.open.find_or_initialize_by(question: faq['question'], response: nil)
+    sugestao.update!(answer: faq['answer'], language: idioma(document))
   end
 
   def idioma(document) = document.account.locale.to_s.tr('-', '_').split('_').first.presence || 'pt'
 
   def create_response(faq, document)
-    return sugerir(faq, document) if Ramon::FaqParaRevisar.motivo(faq['question'], faq['answer'])
+    return sugerir(faq, document) if Ramon::FaqParaRevisar.motivos(faq['question'], faq['answer']).any?
 
     document.responses.create!(
       question: faq['question'],

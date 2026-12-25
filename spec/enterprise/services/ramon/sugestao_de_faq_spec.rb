@@ -15,6 +15,10 @@ RSpec.describe Ramon::SugestaoDeFaq do
     allow(Ramon::LlmClient).to receive(:complete).and_return(Ramon::LlmClient::Result.new(content: json, input_tokens: 1, output_tokens: 1))
   end
 
+  def uma_faq
+    allow(resposta).to receive(:content).and_return({ faqs: [{ question: 'Atendem Joinville?', answer: 'Sim, online.' }] }.to_json)
+  end
+
   def gerar = Captain::Llm::ConversationFaqService.new(assistente, conversa).generate_suggestions
 
   before do
@@ -49,6 +53,7 @@ RSpec.describe Ramon::SugestaoDeFaq do
     end
 
     it 'sugere atualizar a resposta, sem mexer nela; aprovar troca o texto', :aggregate_failures do
+      uma_faq
       comparacao({ id: atual.id, mudou: true }.to_json)
       gerar
 
@@ -69,9 +74,25 @@ RSpec.describe Ramon::SugestaoDeFaq do
       expect(assistente.faq_suggestions).to be_empty
     end
 
-    it 'troca recusada não volta enquanto a resposta não mudar' do
+    it 'correção mais nova atualiza a sugestão aberta, sem abrir outra' do
+      uma_faq
       comparacao({ id: atual.id, mudou: true }.to_json)
-      assistente.faq_suggestions.create!(question: 'x', answer: 'y', response: atual, status: :dismissed)
+      aberta = assistente.faq_suggestions.create!(question: atual.question, answer: 'Só às sextas.', response: atual)
+      gerar
+
+      expect(assistente.faq_suggestions.open.pluck(:id, :answer)).to eq([[aberta.id, 'Sim, online.']])
+    end
+
+    it 'aprovar com a resposta já apagada cria a resposta' do
+      sugestao = assistente.faq_suggestions.create!(question: 'Atendem Joinville?', answer: 'Sim.', response: atual)
+      atual.destroy!
+      Captain::FaqSuggestionApprovalService.new(sugestao.reload).perform
+
+      expect(assistente.responses.pluck(:answer)).to eq(['Sim.'])
+    end
+
+    it 'conteúdo já recusado não volta, mesmo com outras palavras' do
+      comparacao({ id: atual.id, mudou: true, antiga: 'a1', antiga_diz: 'igual' }.to_json)
       gerar
 
       expect(assistente.faq_suggestions.open).to be_empty

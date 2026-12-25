@@ -683,10 +683,10 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 |---|---|---|
 | `enterprise/.../assistant/agent_runner_service.rb` | `Ramon::TurnoDoAgente` | custo, Perfil da IA, roteiro e o que o turno devolve |
 | `enterprise/.../copilot/conversation_access.rb` | `Ramon::AcessoDoCopiloto` | caixa Equipe fora da IA e escopo do agente |
-| `enterprise/.../llm/conversation_faq_service.rb` | `Ramon::SugestaoDeFaq` | LGPD, teto de gasto e busca por texto |
+| `enterprise/.../llm/conversation_faq_service.rb` | `Ramon::SugestaoDeFaq` | LGPD, teto de gasto e busca por texto; resposta diferente da base vira sugestão de atualizar |
 | `app/actions/contact_merge_action.rb` | `Ramon::ContactMergePessoa` | leads e CPF/nascimento/sexo |
 | `app/presenters/conversations/event_data_presenter.rb` | `Conversations::RamonEventData` | dados do lead e da Equipe |
-| `enterprise/.../documents/response_builder_job.rb` | `Ramon::FaqParaRevisar`, `prepend(Ramon::FaqDeDocumento)` | FAQ de valor, prazo, promessa ou dado pessoal vira sugestão; documento que mudou não troca resposta sozinho: vira sugestão |
+| `enterprise/.../documents/response_builder_job.rb` | `Ramon::FaqParaRevisar`, `prepend(Ramon::FaqDeDocumento)` | FAQ de valor, prazo, promessa ou dado pessoal vira sugestão; gera antes de gravar; documento que mudou não troca resposta sozinho: vira sugestão |
 | `enterprise/config/premium_features.yml` | - | sem `captain_integration`; senão a reconciliação desliga a nossa IA (tem teste) |
 | `app/models/notification.rb` | - | `voice_call_missed` = 20 (no oficial é 9, que aqui é o lead novo) |
 | `dashboard/i18n/index.js` | `i18n/ramon/index.js` | textos do escritório por cima; "Captain" vira "IA" e "Copilot" vira "Copiloto" na carga |

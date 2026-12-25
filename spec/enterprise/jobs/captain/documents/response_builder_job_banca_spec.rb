@@ -34,6 +34,24 @@ RSpec.describe Captain::Documents::ResponseBuilderJob, type: :job do
       .to contain_exactly(['Atendem Joinville?', 'Sim, online.', antiga.id], ['Abrem sábado?', 'Não abrimos.', nil])
   end
 
+  it 'documento que mudou: sugestão nova já recusada não volta' do
+    create(:captain_assistant_response, documentable: document, assistant: document.assistant, account: document.account)
+    document.assistant.faq_suggestions.create!(question: 'Atendem aos sábados?', answer: 'Não.', status: :dismissed)
+    comparacao('{"id": null, "mudou": false, "antiga": "a1", "antiga_diz": "igual"}')
+
+    gerar([{ 'question' => 'Abrem sábado?', 'answer' => 'Não abrimos.' }])
+
+    expect(document.assistant.faq_suggestions.open).to be_empty
+  end
+
+  it 'primeira geração só com sugestões: a mudança seguinte também passa pela revisão', :aggregate_failures do
+    gerar([{ 'question' => 'Quanto custa?', 'answer' => 'São 30% de honorários.' }])
+    gerar([{ 'question' => 'Quanto custa?', 'answer' => 'São 25% de honorários.' }, { 'question' => 'Abrem sábado?', 'answer' => 'Não abrimos.' }])
+
+    expect(document.assistant.responses.count).to eq(0)
+    expect(document.assistant.faq_suggestions.open.pluck(:answer)).to contain_exactly('São 25% de honorários.', 'Não abrimos.')
+  end
+
   it 'FAQ de valor vira sugestão, a comum entra direto, e repetir não duplica a sugestão' do
     comparacao('{"id": null, "mudou": false}')
     faqs = [{ 'question' => 'Quanto custa?', 'answer' => 'São 30% de honorários.' },

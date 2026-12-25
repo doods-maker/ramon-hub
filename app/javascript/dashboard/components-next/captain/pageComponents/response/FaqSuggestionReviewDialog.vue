@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin'; // ramon
+import { CHIP, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // ramon
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { dynamicTime } from 'shared/helpers/timeHelper';
@@ -197,6 +198,14 @@ defineExpose({ dialogRef });
           max-height="20rem"
         />
         <div class="flex flex-wrap items-center gap-2 text-xs text-n-slate-10">
+          <span
+            v-for="motivo in suggestion.review_reasons"
+            :key="motivo"
+            :class="[CHIP, TOM.amber]"
+          >
+            <Icon icon="i-lucide-triangle-alert" class="size-3.5" />
+            {{ $t(`CAPTAIN.FAQ_SUGGESTIONS.REVIEW_REASON.${motivo}`) }}
+          </span>
           <span
             class="inline-flex items-center gap-1.5 rounded-full bg-n-alpha-2 px-2.5 py-1"
           >
