@@ -8,11 +8,14 @@ class Ramon::Roteiro::Conducao
   CONTRATO = 'preparar_contrato_zapsign'.freeze
   EQUIPE = 'handoff'.freeze
   ANDAMENTO = 'consulta_andamento'.freeze
-  PEDIU_PESSOA = 'customer_request'.freeze
   # As Tools que esperam o roteiro (Captain::Tools::BasePublicTool#recusa_do_roteiro).
   ESPERAM = [AGENDAR, CONTRATO, EQUIPE].freeze
-  OFERECA = 'Nao passei: o roteiro qualificou o caso. Explique o direito e ofereca dois horarios com o advogado.'.freeze
-  SO_SE_PEDIU = 'So chame de novo se a pessoa pediu alguem da equipe ou se uma regra mandar passar.'.freeze
+  # Sem isto a IA oferecia horário que não existe na agenda.
+  CONVIDE = 'Explique o direito e convide para a conversa com o advogado. Dia e hora, so os da ferramenta de horarios; ' \
+            'sem ela, pergunte se pode ver um horario.'.freeze
+  # A passagem é recusada uma vez por turno, também quando a IA diz que a pessoa pediu: ela marcava o pedido sem ter havido.
+  SO_SE_PEDIU = 'Se nesta mensagem a pessoa pediu alguem da equipe, ou se uma regra manda passar, chame de novo agora. ' \
+                'Se nao, siga o atendimento.'.freeze
 
   # bloqueadas = Tools que o Perfil da IA deixou em "nunca": a skill delas não é chamada nem oferecida.
   def initialize(lead, bloqueadas: [])
@@ -42,9 +45,9 @@ class Ramon::Roteiro::Conducao
   end
 
   # Por que a Tool ainda não roda (texto para a IA); nil = pode. Quem já tem reunião ou contrato passou do roteiro.
-  def recusa(tool, motivo: nil)
+  def recusa(tool)
     return if @atual.nil? || @lead.contrato_enviado? || reuniao
-    return recusa_da_passagem(motivo) if tool == EQUIPE
+    return recusa_da_passagem if tool == EQUIPE
     return passo_aberto if @atual[:passo]
 
     desqualificado if desfecho == Ramon::Roteiro::DESQUALIFICADO
@@ -85,14 +88,13 @@ class Ramon::Roteiro::Conducao
   def proxima_acao
     return 'Se a última mensagem respondeu este passo, registre com a ferramenta antes de responder.' if @atual[:passo]
 
-    'Próximo: explique o direito e ofereça dois horários com o advogado.' if etapa(nil) == AGENDAR
+    "Próximo: #{CONVIDE}" if etapa(nil) == AGENDAR
   end
 
-  def recusa_da_passagem(motivo)
-    return if motivo.to_s == PEDIU_PESSOA
+  def recusa_da_passagem
     return "#{passo_aberto} #{SO_SE_PEDIU}" if @atual[:passo]
 
-    "#{OFERECA} #{SO_SE_PEDIU}" if desfecho == Ramon::Roteiro::QUALIFICADO && etapa(nil) == AGENDAR
+    "Nao passei: o roteiro qualificou o caso. #{CONVIDE} #{SO_SE_PEDIU}" if desfecho == Ramon::Roteiro::QUALIFICADO && etapa(nil) == AGENDAR
   end
 
   def passo_aberto

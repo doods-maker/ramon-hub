@@ -92,17 +92,17 @@ class Captain::Tools::BasePublicTool < Agents::Tool
 
     return failure_result(NEWER_MESSAGE_ARRIVED, tool_context.state) if superada?(tool_context)
 
-    recusa_do_roteiro(tool_context, params)
+    recusa_do_roteiro(tool_context)
   end
 
   # Reunião, contrato e passagem esperam o roteiro (Ramon::Roteiro::Conducao). A passagem é recusada uma vez por turno: na
   # segunda, vale a decisão da IA.
-  def recusa_do_roteiro(tool_context, params)
+  def recusa_do_roteiro(tool_context)
     turno = tool_context.state&.dig(:ramon_turno)
     return unless turno && ::Ramon::Roteiro::Conducao::ESPERAM.include?(id_catalogo)
 
     recusa = no_lead_do_turno(tool_context.state) do |lead|
-      ::Ramon::Roteiro::Conducao.new(lead, bloqueadas: turno['bloqueadas']).recusa(id_catalogo, motivo: params[:reason_category])
+      ::Ramon::Roteiro::Conducao.new(lead, bloqueadas: turno['bloqueadas']).recusa(id_catalogo)
     end
     id_catalogo == ::Ramon::Roteiro::Conducao::EQUIPE ? passagem_recusada(recusa, turno, tool_context.state) : recusa
   end

@@ -81,7 +81,7 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       it 'com reunião em "nunca", não chama a de agendar nem manda oferecer horário' do
         turno = da_vez(triagem, bloqueadas: ['agendar_reuniao'])
         expect(turno[:skill]).to be_nil
-        expect(turno[:situacao]).not_to include('dois horários')
+        expect(turno[:situacao]).not_to include('convide')
       end
 
       it 'com o contrato gerado, volta a decisão para a IA' do
@@ -149,7 +149,7 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(Captain::Tools::AgendarReuniaoTool.new(assistant).execute(contexto, quando: '2030-01-10 10:00')).to include('desqualificou')
     end
 
-    it 'a passagem é recusada uma vez no turno, e nunca quando a pessoa pediu' do
+    it 'a passagem é recusada uma vez no turno' do
       tool = Captain::Tools::HandoffTool.new(assistant)
       expect(tool.execute(contexto, reason_category: 'missing_knowledge')).to include('ainda nao terminou')
       expect(state[Captain::Tools::BasePublicTool::PASSAGEM_RECUSADA]).to be(true)
@@ -171,7 +171,7 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       registrar('historia', valor: 'não fica em pé', saida_id: 'impede')
       registrar('um_ano', valor: 'Sim')
       tool = Captain::Tools::HandoffTool.new(assistant)
-      expect(tool.execute(contexto, reason_category: 'other')).to include('ofereca dois horarios')
+      expect(tool.execute(contexto, reason_category: 'other')).to include('convide para a conversa')
       expect(tool.execute(contexto, reason_category: 'other')).to include('handed off')
     end
 
@@ -182,8 +182,10 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(Captain::Tools::HandoffTool.new(assistant).execute(contexto, reason_category: 'other')).to include('handed off')
     end
 
-    it 'quem pediu uma pessoa passa na hora' do
-      expect(Captain::Tools::HandoffTool.new(assistant).execute(contexto, reason_category: 'customer_request')).to include('handed off')
+    it 'quem pediu uma pessoa passa no mesmo turno, depois de a IA confirmar o pedido' do
+      tool = Captain::Tools::HandoffTool.new(assistant)
+      expect(tool.execute(contexto, reason_category: 'customer_request')).to include('pediu alguem da equipe')
+      expect(tool.execute(contexto, reason_category: 'customer_request')).to include('handed off')
     end
   end
 end
