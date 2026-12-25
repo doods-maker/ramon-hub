@@ -16,8 +16,8 @@ class Ramon::Roteiro::Conducao
             'de fechar contrato: passe a conversa para ela agora (de outra skill, volte ao assistente principal). Nunca ' \
             'diga que a equipe continua sem ter chamado a ferramenta de passar para humano.'.freeze
   ENCERRA_NA_HORA = 'Se a pessoa JÁ DISSE com clareza, em qualquer mensagem, uma das coisas a seguir sobre este caso, registre esse ' \
-                    'passo agora, fora da ordem, com o valor e o trecho dela, sem pedir o nome nem perguntar mais nada (se o ' \
-                    'advogado puder ser do nosso escritório, pergunte só isso antes):'.freeze
+                    'passo agora, fora da ordem, com o valor e o trecho dela, sem pedir o nome nem perguntar mais nada, ' \
+                    'nem de qual escritório é o advogado:'.freeze
   # Quem pede para fechar vai direto para a skill de contrato: a de agendar respondia "a equipe continua" e ninguém era chamado.
   QUER_FECHAR = /\b(fechar|contratar|assin(o|ar|a|atura)|contrato)\b/
   # A passagem é recusada uma vez por turno, também quando a IA diz que a pessoa pediu: ela marcava o pedido sem ter havido.
