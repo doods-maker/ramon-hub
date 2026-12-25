@@ -6,12 +6,12 @@ import { useI18n } from 'vue-i18n';
 import RamonConexoesAPI from 'dashboard/api/ramonConexoes';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import {
-  AVISO,
   CARTAO,
   CHIP,
-  ESQUELETO,
   LINK,
   TEXTO_META,
   TEXTO_NOME,
@@ -27,6 +27,7 @@ const TOM_DO_ESTADO = {
   desligada: TOM.slate,
   testando: TOM.blue,
   ok: TOM.teal,
+  sem_teste: TOM.slate,
   falhou: TOM.ruby,
 };
 
@@ -58,8 +59,13 @@ const testar = async chave => {
     const { data } = await RamonConexoesAPI.testar(chave);
     resultados.value[chave] = data;
   } catch {
-    resultados.value[chave] = { estado: 'falhou', motivo: 'sem_teste' };
+    resultados.value[chave] = { estado: 'falhou', motivo: 'hub' };
   }
+};
+
+const explicacao = resultado => {
+  if (resultado?.estado === 'sem_teste') return t(`${P}.SEM_TESTE`);
+  return resultado?.motivo ? t(`${P}.MOTIVO.${resultado.motivo}`) : '';
 };
 
 const linhas = computed(() =>
@@ -71,7 +77,7 @@ const linhas = computed(() =>
       estado,
       titulo: c.nome || t(`${P}.ITEM.${c.chave}.NOME`),
       paraQue: c.nome ? '' : t(`${P}.ITEM.${c.chave}.PARA_QUE`),
-      motivo: resultado?.motivo ? t(`${P}.MOTIVO.${resultado.motivo}`) : '',
+      motivo: explicacao(resultado),
     };
   })
 );
@@ -85,7 +91,12 @@ const ligadas = computed(() => linhas.value.filter(l => l.ligada));
 const testando = computed(() =>
   linhas.value.some(l => l.estado === 'testando')
 );
-const testarTodas = () => Promise.all(ligadas.value.map(l => testar(l.chave)));
+// Uma de cada vez: todas juntas ocupariam o servidor de quem está atendendo.
+const testarTodas = () =>
+  ligadas.value.reduce(
+    (anterior, l) => anterior.then(() => testar(l.chave)),
+    Promise.resolve()
+  );
 
 onMounted(carregar);
 </script>
@@ -104,28 +115,14 @@ onMounted(carregar);
       />
     </template>
 
-    <div
+    <EsqueletoLinhas
       v-if="carregando"
       data-testid="conexoes-carregando"
       :class="CARTAO"
-      class="flex flex-col gap-3"
-    >
-      <span v-for="n in 5" :key="n" :class="ESQUELETO" class="h-10" />
-    </div>
-    <div
-      v-else-if="erro"
-      :class="[AVISO, TOM.ruby]"
-      class="flex items-center gap-2 self-start"
-    >
-      <span>{{ t(`${P}.ERRO`) }}</span>
-      <Button
-        link
-        xs
-        data-testid="conexoes-tentar"
-        :label="t(`${P}.TENTAR`)"
-        @click="carregar"
-      />
-    </div>
+      :n="5"
+      acao
+    />
+    <AvisoFalha v-else-if="erro" :frase="t(`${P}.ERRO`)" @tentar="carregar" />
     <template v-else>
       <section
         v-for="grupo in grupos"

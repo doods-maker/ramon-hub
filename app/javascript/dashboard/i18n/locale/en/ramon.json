@@ -4238,7 +4238,6 @@
       "TESTAR": "Test",
       "TESTAR_TODAS": "Test all",
       "ERRO": "Could not load the connections.",
-      "TENTAR": "Try again",
       "GRUPO": {
         "caixas": "Inboxes",
         "escritorio": "Office",
@@ -4250,13 +4249,17 @@
         "desligada": "Not configured",
         "testando": "Testing…",
         "ok": "Working",
-        "falhou": "Has a problem"
+        "falhou": "Has a problem",
+        "sem_teste": "No error reported"
       },
       "MOTIVO": {
         "autorizacao": "Access expired or was removed. Connect again.",
         "fora_do_ar": "No answer. It may be temporary: test again in a few minutes.",
         "recusou": "It answered but refused the request. Check the setup.",
-        "sem_teste": "The hub could not run the test. Try again."
+        "hub": "The hub could not run the test. Try again.",
+        "configuracao": "Something is missing in the hub setup. Waiting will not fix it.",
+        "restrito": "Meta restricted or disconnected this number. Check the reason in WhatsApp Manager.",
+        "pausado": "The agent is paused."
       },
       "ITEM": {
         "advbox": {
@@ -4291,10 +4294,6 @@
           "NOME": "Claude",
           "PARA_QUE": "AI for support and texts"
         },
-        "deepseek": {
-          "NOME": "DeepSeek",
-          "PARA_QUE": "Supporting AI"
-        },
         "transcricao": {
           "NOME": "Audio transcription",
           "PARA_QUE": "WhatsApp audio and meetings"
@@ -4304,7 +4303,8 @@
           "PARA_QUE": "Requests made in private notes"
         }
       },
-      "ABRIR_CAIXA": "Open inbox"
+      "ABRIR_CAIXA": "Open inbox",
+      "SEM_TESTE": "The hub cannot test this inbox, but it has no error reported."
     }
   },
   "CAPTAIN_RAMON": {

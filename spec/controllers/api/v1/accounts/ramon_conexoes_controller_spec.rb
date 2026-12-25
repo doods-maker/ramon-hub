@@ -46,12 +46,54 @@ RSpec.describe 'Ramon Conexões API', type: :request do
     expect(testar('anthropic')).to eq('estado' => 'falhou', 'motivo' => 'fora_do_ar')
   end
 
-  it 'caixa do WhatsApp com o acesso vencido na Meta: autorização', :aggregate_failures do
-    canal = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
-    stub_request(:get, /graph.facebook.com/)
-      .to_return(status: 400, body: { error: { code: 190, message: 'expired' } }.to_json, headers: { 'Content-Type' => 'application/json' })
+  describe 'caixa do WhatsApp' do
+    let(:caixa) do
+      create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false).inbox
+    end
 
-    expect(testar("caixa_#{canal.inbox.id}")).to eq('estado' => 'falhou', 'motivo' => 'autorizacao')
+    def meta_responde(status, corpo)
+      stub_request(:get, /graph.facebook.com/).to_return(status: status, body: corpo.to_json, headers: { 'Content-Type' => 'application/json' })
+    end
+
+    it 'acesso vencido na Meta (HTTP 400, código 190): autorização' do
+      meta_responde(400, { error: { code: 190, message: 'expired' } })
+      expect(testar("caixa_#{caixa.id}")).to eq('estado' => 'falhou', 'motivo' => 'autorizacao')
+    end
+
+    it 'número banido responde 200, mas não está funcionando' do
+      meta_responde(200, { status: 'BANNED' })
+      expect(testar("caixa_#{caixa.id}")).to eq('estado' => 'falhou', 'motivo' => 'restrito')
+    end
+
+    it 'número conectado: ok, com o token no cabeçalho e fora da URL', :aggregate_failures do
+      meta_responde(200, { status: 'CONNECTED' })
+      expect(testar("caixa_#{caixa.id}")).to eq('estado' => 'ok')
+      expect(a_request(:get, /access_token/)).not_to have_been_made
+    end
+  end
+
+  it 'caixa de e-mail: sem teste direto, não diz que funciona' do
+    canal = create(:channel_email, account: account)
+    expect(testar("caixa_#{canal.inbox.id}")).to eq('estado' => 'sem_teste')
+  end
+
+  it 'Drive: pasta-raiz que o Google não abre é problema' do
+    allow(Ramon::DriveClient).to receive_messages(configured?: true, root_id: 'raiz', pasta?: false)
+    expect(testar('drive')).to eq('estado' => 'falhou', 'motivo' => 'recusou')
+  end
+
+  it 'erro que não é de rede: configuração' do
+    allow(Ramon::DriveClient).to receive_messages(configured?: true, root_id: 'raiz')
+    allow(Ramon::DriveClient).to receive(:pasta?).and_raise(Errno::ENOENT)
+    expect(testar('drive')).to eq('estado' => 'falhou', 'motivo' => 'configuracao')
+  end
+
+  it 'agente pausado responde, mas não está atendendo' do
+    stub_request(:get, 'http://agente.test/saude')
+      .to_return(status: 200, body: { pausado: true }.to_json, headers: { 'Content-Type' => 'application/json' })
+    with_modified_env(RAMON_AGENTE_RUNNER_URL: 'http://agente.test/hub') do
+      expect(testar('agente')).to eq('estado' => 'falhou', 'motivo' => 'pausado')
+    end
   end
 
   it 'atendente não entra', :aggregate_failures do

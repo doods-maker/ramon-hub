@@ -76,10 +76,22 @@ describe('Conexoes', () => {
     ).toEqual([{ name: 'settings_inbox_show', params: { inboxId: 5 } }]);
   });
 
+  it('caixa sem teste direto não aparece como funcionando', async () => {
+    RamonConexoesAPI.testar.mockResolvedValue({
+      data: { estado: 'sem_teste' },
+    });
+    const wrapper = await montar();
+    await wrapper.find('[data-testid="conexao-testar"]').trigger('click');
+    await flushPromises();
+
+    expect(estados(wrapper)[0]).toBe('sem_teste');
+    expect(wrapper.text()).toContain('RAMON.CONEXOES.SEM_TESTE');
+  });
+
   it('erro ao carregar oferece tentar de novo', async () => {
     RamonConexoesAPI.carregar.mockRejectedValueOnce(new Error('x'));
     const wrapper = await montar();
-    await wrapper.find('[data-testid="conexoes-tentar"]').trigger('click');
+    await wrapper.find('[data-testid="aviso-falha-tentar"]').trigger('click');
     await flushPromises();
 
     expect(wrapper.findAll('[data-testid="conexao"]')).toHaveLength(3);
