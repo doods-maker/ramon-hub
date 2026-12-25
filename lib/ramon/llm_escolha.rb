@@ -51,7 +51,13 @@ module Ramon::LlmEscolha
 
   def vetado?(modelo, funcao)
     provider = provedor_de(modelo)
-    (provider == ASSINATURA && FUNCOES_INTERNAS.exclude?(funcao)) || !chave?(provider)
+    (provider == ASSINATURA && FUNCOES_INTERNAS.exclude?(funcao)) || !chave?(provider) || !permitido?(provider, funcao)
+  end
+
+  # O Atendimento manda a conversa sem máscara: só provedor autorizado a receber dado pessoal (LGPD,
+  # RAMON_LLM_SENSITIVE_OK_PROVIDERS). Copiloto e Documentos mandam o texto pseudonimizado.
+  def permitido?(provider, funcao)
+    funcao != 'atendimento' || Ramon::LlmClient.sensitive_ok_providers.include?(provider)
   end
 
   # Sem escolha válida na tela: o env de cada caminho e, no copiloto, o modelo interno.

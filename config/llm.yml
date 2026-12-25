@@ -54,7 +54,12 @@ models:
     credit_multiplier: 1
   # ramon: provedor e modelo por função (Inteligência → Uso e custo). IDs = os do
   # registro do RubyLLM (config/llm_models.json), que dá o provedor e o preço.
-  # ramon: DeepSeek é opção em Atendimento, Copiloto e Documentos (decisão do Eduardo, 25/12/2026).
+  # ramon: DeepSeek é opção (decisão do Eduardo, 25/12/2026) com os dois modelos vigentes; `chat` e `v4-flash` são nomes
+  # antigos e ficam só pelo histórico de custo. No Atendimento, ver Ramon::LlmEscolha.permitido?.
+  deepseek-flash:
+    provider: deepseek
+    display_name: 'DeepSeek Flash'
+    credit_multiplier: 1
   deepseek-chat:
     provider: deepseek
     display_name: 'DeepSeek Chat'
@@ -119,8 +124,7 @@ features:
         claude-haiku-5-5,
         claude-haiku-4-5,
         claude-sonnet-4-6,
-        deepseek-chat,
-        deepseek-v4-flash,
+        deepseek-flash,
         deepseek-v4-pro,
         gpt-6-luna,
         gpt-6.1-terra,
@@ -222,8 +226,7 @@ features:
         claude-haiku-5-5,
         claude-haiku-4-5,
         claude-sonnet-4-6,
-        deepseek-chat,
-        deepseek-v4-flash,
+        deepseek-flash,
         deepseek-v4-pro,
         gpt-6-luna,
         gpt-6.1-terra,
@@ -238,8 +241,7 @@ features:
         claude-haiku-5-5,
         claude-haiku-4-5,
         claude-sonnet-4-6,
-        deepseek-chat,
-        deepseek-v4-flash,
+        deepseek-flash,
         deepseek-v4-pro,
         gpt-6-luna,
         gpt-6.1-terra,

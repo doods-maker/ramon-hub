@@ -58,6 +58,8 @@ RSpec.describe 'Ramon IA Uso API', type: :request do
     expect(escolhas['agente']).to include('provider' => 'claude_vps', 'modelos' => [])
     modelos = escolhas.values_at('atendimento', 'copiloto', 'documentos').flat_map { |escolha| escolha['modelos'] }
     expect(modelos.pluck('provider').uniq).not_to include('claude_vps')
+    expect(escolhas['copiloto']['modelos'].pluck('id')).to include('deepseek-flash')
+    expect(escolhas['atendimento']['modelos'].pluck('provider')).not_to include('deepseek')
     expect(response.parsed_body['chaves']).to include('deepseek' => true, 'openai' => false)
   end
 

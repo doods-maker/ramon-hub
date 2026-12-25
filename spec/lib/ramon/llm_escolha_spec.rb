@@ -42,16 +42,26 @@ RSpec.describe Ramon::LlmEscolha do
       end
     end
 
-    it 'DeepSeek é opção nas três funções, e só vale com a chave no servidor', :aggregate_failures do
-      account.update!(captain_models: { 'assistant' => 'deepseek-chat', 'copilot' => 'deepseek-v4-flash', 'documentos' => 'deepseek-v4-pro' })
+    it 'DeepSeek é opção no Copiloto e em Documentos, e só vale com a chave no servidor', :aggregate_failures do
+      account.update!(captain_models: { 'copilot' => 'deepseek-flash', 'documentos' => 'deepseek-v4-pro' })
 
       with_modified_env DEEPSEEK_API_KEY: 'k' do
-        modelos = %w[atendimento copiloto documentos].map { |funcao| described_class.para(account, funcao) }
-        expect(modelos.pluck(:provider)).to all(eq('deepseek'))
-        expect(modelos.pluck(:model)).to eq(%w[deepseek-chat deepseek-v4-flash deepseek-v4-pro])
+        expect(described_class.para(account, 'copiloto')).to eq(provider: 'deepseek', model: 'deepseek-flash')
+        expect(described_class.para(account, 'documentos')).to eq(provider: 'deepseek', model: 'deepseek-v4-pro')
       end
       with_modified_env DEEPSEEK_API_KEY: nil, RAMON_COPILOT_MODEL: nil do
         expect(described_class.para(account, 'copiloto')).to eq(provider: 'anthropic', model: 'claude-haiku-5-5')
+      end
+    end
+
+    it 'no Atendimento a conversa vai sem máscara: DeepSeek só com o provedor autorizado (LGPD)', :aggregate_failures do
+      account.update!(captain_models: { 'assistant' => 'deepseek-flash' })
+
+      with_modified_env DEEPSEEK_API_KEY: 'k', RAMON_CAPTAIN_MODEL: 'claude-haiku-4-5', RAMON_LLM_SENSITIVE_OK_PROVIDERS: 'anthropic' do
+        expect(described_class.para(account, 'atendimento')).to eq(provider: 'anthropic', model: 'claude-haiku-4-5')
+      end
+      with_modified_env DEEPSEEK_API_KEY: 'k', RAMON_LLM_SENSITIVE_OK_PROVIDERS: 'anthropic,deepseek' do
+        expect(described_class.para(account, 'atendimento')).to eq(provider: 'deepseek', model: 'deepseek-flash')
       end
     end
 
