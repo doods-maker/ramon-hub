@@ -40,6 +40,13 @@ const chips = computed(() => {
   const rot = chave => t(`RAMON.FUNIL.FILTERS.${chave}`);
   if (props.quadro)
     push('quadro', t('RAMON.FUNIL.CHIPS.QUADRO'), props.quadro.name, null);
+  if (f.fila)
+    push(
+      'fila',
+      t('RAMON.FUNIL.CHIPS.FILA'),
+      t(`RAMON.FUNIL.FILAS.${f.fila.toUpperCase()}`),
+      { fila: '' }
+    );
   if (f.priority)
     push('priority', rot('PRIORITY'), t(chavePrioridade(f.priority)), {
       priority: null,

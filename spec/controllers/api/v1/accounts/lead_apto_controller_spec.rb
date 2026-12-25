@@ -67,7 +67,9 @@ RSpec.describe Api::V1::Accounts::LeadAptoController, type: :request do
   it 'lista Aguardando validação e valida em lote', :aggregate_failures do
     lead
     get "/api/v1/accounts/#{account.id}/lead_aptos", headers: advogada.create_new_auth_token, as: :json
-    expect(response.parsed_body).to contain_exactly(include('id' => lead.id, 'apto_situacao' => 'aguardando', 'tese' => 'Tese do endpoint'))
+    expect(response.parsed_body).to contain_exactly(
+      include('id' => lead.id, 'apto_situacao' => 'aguardando', 'tese' => 'Tese do endpoint', 'apto_dias_restantes' => a_value < 0)
+    )
 
     get "/api/v1/accounts/#{account.id}/lead_aptos", headers: outra.create_new_auth_token, as: :json
     expect(response.parsed_body).to eq([])

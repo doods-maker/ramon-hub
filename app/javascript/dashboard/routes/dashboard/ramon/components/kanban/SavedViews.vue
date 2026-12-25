@@ -28,6 +28,9 @@ import ConfirmModal from '../ConfirmModal.vue';
 const props = defineProps({
   view: { type: String, default: 'columns' },
   groupBy: { type: String, default: 'thesis' },
+  // Fila do Funil aberta: ela não é quadro. Nenhuma aba fica ligada e o menu de
+  // salvar some, para não gravar a fila por cima dos filtros do quadro.
+  emFila: { type: Boolean, default: false },
 });
 const emit = defineEmits(['apply']);
 // Quadro ativo (objeto ou null = Todos): o pai lê; se ele puser null com um
@@ -212,10 +215,10 @@ const confirmRemove = () => {
       <button
         type="button"
         data-testid="board-item-all"
-        :aria-pressed="!activeBoard"
+        :aria-pressed="!activeBoard && !emFila"
         :class="[
           ABA_QUADRO,
-          activeBoard ? ABA_QUADRO_INATIVA : ABA_QUADRO_ATIVA,
+          activeBoard || emFila ? ABA_QUADRO_INATIVA : ABA_QUADRO_ATIVA,
         ]"
         @click="applyBoard(null)"
       >
@@ -226,10 +229,12 @@ const confirmRemove = () => {
         :key="board.id"
         type="button"
         data-testid="board-item"
-        :aria-pressed="board.id === activeBoardId"
+        :aria-pressed="board.id === activeBoardId && !emFila"
         :class="[
           ABA_QUADRO,
-          board.id === activeBoardId ? ABA_QUADRO_ATIVA : ABA_QUADRO_INATIVA,
+          board.id === activeBoardId && !emFila
+            ? ABA_QUADRO_ATIVA
+            : ABA_QUADRO_INATIVA,
         ]"
         @click="applyBoard(board)"
       >
@@ -237,6 +242,7 @@ const confirmRemove = () => {
       </button>
     </div>
     <button
+      v-if="!emFila"
       type="button"
       data-testid="board-dropdown-toggle"
       class="grid size-7 shrink-0 place-items-center rounded-lg text-n-slate-10 hover:bg-n-hover hover:text-n-slate-12"

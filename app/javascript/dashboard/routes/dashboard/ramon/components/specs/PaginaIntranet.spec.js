@@ -3,7 +3,7 @@ import { reactive, h } from 'vue';
 import PaginaIntranet from '../PaginaIntranet.vue';
 import AbasIntranet from '../AbasIntranet.vue';
 
-const rota = reactive({ name: 'ramon_radar', query: {} });
+const rota = reactive({ name: 'ramon_agenda', query: {} });
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 vi.mock('vue-router', () => ({ useRoute: () => rota }));
@@ -38,7 +38,7 @@ const global = {
 
 const montar = (props = {}, slots = {}) =>
   mount(PaginaIntranet, {
-    props: { titulo: 'Radar de prescrição', ...props },
+    props: { titulo: 'Agenda', ...props },
     slots,
     global,
     attachTo: document.body,
@@ -46,20 +46,18 @@ const montar = (props = {}, slots = {}) =>
 
 describe('PaginaIntranet.vue', () => {
   beforeEach(() => {
-    rota.name = 'ramon_radar';
+    rota.name = 'ramon_agenda';
   });
 
   it('um título só, sempre 24 (TEXTO_DESTAQUE), com o subtítulo embaixo', () => {
-    const wrapper = montar({ subtitulo: 'Benefícios perto de prescrever' });
+    const wrapper = montar({ subtitulo: 'Reuniões e prazos' });
     const titulo = wrapper.find('h1');
-    expect(titulo.text()).toBe('Radar de prescrição');
+    expect(titulo.text()).toBe('Agenda');
     expect(titulo.classes()).toEqual(
       expect.arrayContaining(['text-2xl', 'leading-8', 'font-semibold'])
     );
     expect(wrapper.findAll('h1')).toHaveLength(1);
-    expect(wrapper.find('header').text()).toContain(
-      'Benefícios perto de prescrever'
-    );
+    expect(wrapper.find('header').text()).toContain('Reuniões e prazos');
     wrapper.unmount();
   });
 
@@ -151,8 +149,8 @@ describe('PaginaIntranet.vue', () => {
     const wrapper = montar();
     const nav = wrapper.find('header nav');
     expect(nav.exists()).toBe(true);
-    expect(nav.text()).toContain('RAMON.NAV.FUNIL');
-    expect(nav.find('a[aria-current="page"]').text()).toBe('RAMON.NAV.RADAR');
+    expect(nav.text()).toContain('RAMON.NAV.REUNIOES');
+    expect(nav.find('a[aria-current="page"]').text()).toBe('RAMON.NAV.AGENDA');
     wrapper.unmount();
   });
 
@@ -191,7 +189,7 @@ describe('PaginaIntranet.vue', () => {
 
   describe('as abas não pulam: a rota decide onde elas moram', () => {
     it('item só com telas nossas: na página, e a faixa do topo fica vazia', () => {
-      rota.name = 'ramon_radar';
+      rota.name = 'ramon_agenda';
       const faixa = mount(AbasIntranet, { global });
       const pagina = montar();
       expect(faixa.find('nav').exists()).toBe(false);
@@ -218,7 +216,7 @@ describe('PaginaIntranet.vue', () => {
       montar({ titulo: 'Funil', largura: 'quadro' }, slots);
 
     it('cabeçalho de uma linha de 52: título, abas e ações juntos, sem a margem da página', () => {
-      rota.name = 'ramon_funil';
+      rota.name = 'ramon_agenda';
       const wrapper = montarQuadro({
         acoes: () => h('button', { 'data-testid': 'novo' }, 'Novo'),
       });
@@ -234,7 +232,7 @@ describe('PaginaIntranet.vue', () => {
       // título 24, abas e a ação na mesma linha (filhos do mesmo cabeçalho flex)
       expect(cab.find('h1').classes()).toContain('text-2xl');
       expect(cab.find('nav a[aria-current="page"]').text()).toBe(
-        'RAMON.NAV.FUNIL'
+        'RAMON.NAV.AGENDA'
       );
       expect(cab.find('[data-testid="novo"]').exists()).toBe(true);
       // o miolo vai de borda a borda e ocupa a altura que sobra
@@ -247,7 +245,7 @@ describe('PaginaIntranet.vue', () => {
     });
 
     it('com as abas na linha, os filtros descem para uma faixa de 44', () => {
-      rota.name = 'ramon_funil';
+      rota.name = 'ramon_agenda';
       const wrapper = montarQuadro({
         filtros: () => h('input', { 'data-testid': 'busca' }),
       });

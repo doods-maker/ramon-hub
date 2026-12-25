@@ -771,7 +771,8 @@
         "BUSCA": "Search",
         "BUSCA_VALOR": "“{q}”",
         "TIRAR": "Remove the {nome} filter",
-        "LIMPAR_BUSCA": "Clear the search"
+        "LIMPAR_BUSCA": "Clear the search",
+        "FILA": "Queue"
       },
       "SEM_RESULTADO": {
         "TITULO": "No leads with these filters",
@@ -793,7 +794,17 @@
       },
       "DOCK_CLOSE": "Close conversation",
       "LOAD_ERROR": "Couldn't load the pipeline",
-      "CONVERSATION_ERROR": "Couldn't load the conversation"
+      "CONVERSATION_ERROR": "Couldn't load the conversation",
+      "FILAS": {
+        "ERRO": "Could not load the queue numbers.",
+        "ROTULO": "Funnel queues",
+        "PRESCREVENDO": "Prescribing",
+        "FALTA_DOCUMENTO": "Missing documents",
+        "PARA_VALIDAR": "For me to review",
+        "SEM_TESE": "No thesis",
+        "SEM_TESE_DICA": "Without a thesis there is no document list to request and no clean contract.",
+        "DOCS": "docs {received}/{total}"
+      }
     },
     "KANBAN": {
       "CARD_ACOES": {
@@ -2783,8 +2794,8 @@
     "APTO": {
       "TITULO": "Ready for filing (legal review)",
       "ERRO": "Could not save the legal review.",
-      "PRAZO": "auto-approved on {data}",
-      "SEM_ASSINATURA": "Signature not verified in ZapSign. Without legal review, this contract is not auto-approved by deadline.",
+      "PRAZO": "review by {data}",
+      "SEM_ASSINATURA": "Signature not verified in ZapSign. Check the contract before approving.",
       "VALIDAR": "Ready for filing",
       "DEVOLVER": "Send back",
       "DEVOLVER_CONFIRMAR": "Send back with reason",
@@ -2800,7 +2811,13 @@
       },
       "CONFIRMAR_SEM_ASSINATURA": "Approve the contract without a verified ZapSign signature?",
       "CONFIRMAR_SEM_ASSINATURA_MSG": "The approval cannot be undone.",
-      "VALIDAR_MESMO_ASSIM": "Approve anyway"
+      "VALIDAR_MESMO_ASSIM": "Approve anyway",
+      "SELO": {
+        "FALTAM": "Review · {count} day left | Review · {count} days left",
+        "HOJE": "Review · due today",
+        "ATRASADO": "Review · {count} day overdue | Review · {count} days overdue",
+        "DEVOLVIDO": "Sent back"
+      }
     },
     "CONTRATO": {
       "LIMPO": "Clean contract ✓",
@@ -3284,40 +3301,15 @@
     },
     "RADAR": {
       "PER_MONTH": "/mo",
-      "SHOWING": "Showing {n} of {total} leads.",
-      "PRAZO_CONSUMIDO": "{pct}% of the deadline used",
-      "SUMMARY_BLEEDING": "prescribing across {count} leads",
+      "SUMMARY_BLEEDING": "already losing installments",
       "SUMMARY_RISK": "become at risk in the next 90 days",
-      "DCB": "DCB {date}",
-      "LOST_CHIP": "We lost them (reactivate?)",
-      "CAMPAIGN_CTA": "Create rescue campaign ({count})",
-      "CAMPAIGN_TOOLTIP": "contacts with WhatsApp ({n} of {m} on the radar)",
-      "CAMPAIGN_MODAL_TITLE": "Create rescue campaign",
-      "CAMPAIGN_MODAL_MESSAGE": "We will add the resgate-prescricao label to the {n} contacts with WhatsApp (of {m} leads on the radar) and open the WhatsApp campaigns screen. Nothing is sent: you build the campaign and send it.",
+      "CAMPAIGN_CTA": "Prepare rescue campaign ({count})",
+      "CAMPAIGN_TOOLTIP": "contacts with WhatsApp ({n} of {m} in the queue)",
+      "CAMPAIGN_MODAL_TITLE": "Prepare rescue campaign",
+      "CAMPAIGN_MODAL_MESSAGE": "We will add the resgate-prescricao label to the {n} contacts with WhatsApp (of {m} leads in the queue) and open the WhatsApp campaigns screen. Nothing is sent: you build the campaign and send it.",
       "CAMPAIGN_MODAL_CONFIRM": "Label contacts",
-      "LOAD_ERROR": "Could not load the radar.",
-      "TITLE": "Prescription radar",
-      "SUBTITLE": "whole base · updated now",
-      "RETRY": "Retry",
-      "EMPTY": "No leads at risk.",
-      "CLIENT_CHIP": "Client — documents pending",
       "CAMPAIGN_DONE": "{n} contacts labeled resgate-prescricao — build the campaign and send it yourself",
       "CAMPAIGN_ERROR": "Could not label the contacts. Try again."
-    },
-    "POS_VENDA": {
-      "DIAS": "{dias} days since the win",
-      "ERROR": "Could not load post-sale.",
-      "CONCLUIDOS": "Completed ({count})",
-      "DRIVE_CHIP": "on Drive",
-      "TITLE": "Post-sale",
-      "SUBTITLE": "Wins awaiting documents — most urgent prescription first",
-      "DOCS": "docs {received}/{total}",
-      "EMPTY": "No wins with pending documents 🎉",
-      "RETRY": "Retry",
-      "OPEN_CONVERSATION": "Conversation",
-      "SEM_TESE": "Wins without a thesis — set the thesis ({count})",
-      "SEM_TESE_HINT": "Without a thesis there is no document list to request and no clean contract.",
-      "CONCLUIDOS_RECENTES": "showing the {count} most recent"
     },
     "PETICOES": {
       "TITLE": "Filings",
@@ -3529,8 +3521,6 @@
       "PORTAL": "Client portal",
       "CONFERENCIA_FASES": "Phase review",
       "PROTOCOLOS": "Filings",
-      "RADAR": "Prescription radar",
-      "POS_VENDA": "Post-sale",
       "TV": "TV scoreboard",
       "RELATORIOS": "Reports",
       "BI_ESCRITORIO": "Office BI",
@@ -3541,7 +3531,6 @@
       "MARKETING": "Marketing",
       "TRAFEGO": "Traffic",
       "CUSTOS_METAS": "Costs and targets",
-      "VALIDACAO_APTO": "Legal review",
       "IA_VISAO_GERAL": "Overview",
       "IA_COMO_ATENDE": "How the AI responds",
       "IA_TESES": "Theses",
@@ -3794,8 +3783,10 @@
       }
     },
     "VALIDACAO_APTO": {
-      "TITLE": "Waiting for legal review",
-      "SUBTITLE": "Clean contracts you review as ready for filing. With no answer in 5 business days, the case becomes ready on its own.",
+      "SUBTITLE": "Contracts waiting for your review. None becomes ready on its own.",
+      "VAZIA_TEXTO": "When a clean contract reaches the legal team, it shows up here.",
+      "CONFIRMA_TITULO": "Approve the selected contract? | Approve the selected contract? | Approve the {count} selected contracts?",
+      "CONFIRMA_TEXTO": "The commission counts from now on, and the approval cannot be undone.",
       "VAZIA": "No contract waiting for your review.",
       "VALIDAR_LOTE": "Approve selected | Approve selected | Approve {count} selected",
       "VALIDADOS": "{count} contract approved | {count} contract approved | {count} contracts approved",
@@ -3810,7 +3801,8 @@
       "SEM_ASSINATURA_UM_A_UM": "To approve, open the Dossier and check the contract.",
       "ABRIR_PASTA": "Open contract folder",
       "CANCELAR": "Cancel",
-      "SEM_CLOSER": "no Closer"
+      "SEM_CLOSER": "no Closer",
+      "ATRASADO": "{count} business day overdue | {count} business days overdue"
     },
     "PLANNER": {
       "TITLE": "Planner",

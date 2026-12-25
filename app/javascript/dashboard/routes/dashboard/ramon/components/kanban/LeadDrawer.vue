@@ -17,7 +17,7 @@ const lead = computed(() => getters['leads/getSelectedLead'].value);
 
 // Busca o lead completo pelo id ao abrir: o índice do Kanban vem slim (sem
 // custom_attributes) e o lead pode nem estar no quadro (ganho antigo, perdido
-// do Radar, fora do filtro salvo — "Abrir lead" de outras telas, FU-01).
+// da fila Prescrevendo, fora do filtro salvo — "Abrir lead" de outras telas, FU-01).
 // Broadcasts seguem atualizando ao vivo por cima.
 watch(
   () => getters['leads/getSelectedId'].value,

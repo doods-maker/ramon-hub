@@ -1,8 +1,8 @@
 <script setup>
 // Contrato apto (Ramon::ContratoApto): depois do contrato limpo, o advogado da
-// tese valida ("Apto para protocolo") ou devolve com motivo; sem resposta em 5
-// dias úteis o backend dá o apto sozinho (só com assinatura conferida no
-// ZapSign; sem ela o caso espera o advogado e a tela avisa). O Closer do lead reenvia o devolvido;
+// tese valida ("Apto para protocolo") ou devolve com motivo. O prazo é uma meta de
+// 5 dias úteis: vencido, o caso continua esperando uma pessoa (decisão do Eduardo,
+// 25/12/2026). Sem assinatura conferida no ZapSign a tela avisa. O Closer do lead reenvia o devolvido;
 // o admin designa o advogado do lead (tese sem advogado fixo, ex.: IR). Quem
 // pode cada ação o backend confere (apto_pode_validar vem do servidor).
 // Também no Dossiê (CL-10): `atualizado` devolve o lead com a situação nova,

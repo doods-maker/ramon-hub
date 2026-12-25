@@ -117,10 +117,10 @@ resources :calculos, only: [:index, :destroy] do
   end
 end
 resources :ramon_lead_imports, only: [:create, :show]
-resource :ramon_prescription_radar, only: [:show], controller: 'ramon_prescription_radar' do
+resource :ramon_prescription_radar, only: [], controller: 'ramon_prescription_radar' do
   post :resgate
 end
-resource :ramon_pos_venda, only: [:show], controller: 'ramon_pos_venda'
+resource :ramon_filas, only: [:show], controller: 'ramon_filas'
 resource :ramon_watchdog, only: [:show], controller: 'ramon_watchdog'
 resource :ramon_painel_agentes, only: [:show], controller: 'ramon_painel_agentes'
 resources :ramon_aprovacoes_agente, only: [:index, :update], controller: 'ramon_aprovacoes_agente'

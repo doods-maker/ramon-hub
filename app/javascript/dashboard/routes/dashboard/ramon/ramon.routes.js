@@ -1,6 +1,14 @@
 import { frontendURL } from '../../../helper/URLHelper';
 import CommandCenter from './pages/CommandCenter.vue';
 
+// Radar, Pós-venda e Validação viraram filas do Funil (links, favoritos e notificações
+// antigas continuam valendo).
+const paraFila = fila => to => ({
+  name: 'ramon_funil',
+  params: to.params,
+  query: { fila },
+});
+
 export const routes = [
   {
     path: frontendURL('accounts/:accountId/ramon'),
@@ -104,14 +112,12 @@ export const routes = [
   {
     path: frontendURL('accounts/:accountId/ramon/radar'),
     name: 'ramon_radar',
-    component: () => import('./pages/RadarPrescricao.vue'),
-    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
+    redirect: paraFila('prescrevendo'),
   },
   {
     path: frontendURL('accounts/:accountId/ramon/pos-venda'),
     name: 'ramon_pos_venda',
-    component: () => import('./pages/PosVenda.vue'),
-    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
+    redirect: paraFila('falta_documento'),
   },
   {
     path: frontendURL('accounts/:accountId/ramon/lead/:leadId/dossie'),
@@ -242,11 +248,9 @@ export const routes = [
     meta: { permissions: ['administrator'], world: 'intranet' },
   },
   {
-    // Advogados e admin: o backend devolve só os casos que a pessoa pode validar.
     path: frontendURL('accounts/:accountId/ramon/validacao-apto'),
     name: 'ramon_validacao_apto',
-    component: () => import('./pages/ValidacaoApto.vue'),
-    meta: { permissions: ['administrator', 'agent'], world: 'intranet' },
+    redirect: paraFila('para_validar'),
   },
   {
     // Agente também entra: o backend só devolve o próprio extrato.

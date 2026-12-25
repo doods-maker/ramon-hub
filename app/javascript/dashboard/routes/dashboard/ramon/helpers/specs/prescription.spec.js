@@ -71,7 +71,7 @@ describe('prescriptionChip', () => {
     });
   });
 
-  it('prazo longo só aparece com soonMonths maior (Radar)', () => {
+  it('prazo longo só aparece com soonMonths maior (fila do Funil)', () => {
     const longe = { lostInstallments: 0, monthsToCliff: 20 };
     expect(prescriptionChip(t, longe)).toBeNull();
     expect(prescriptionChip(t, longe, Infinity).bleeding).toBe(false);

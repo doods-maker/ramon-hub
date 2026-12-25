@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { brlInteiro } from '../../helpers/currency';
 import { DEFAULT_STAGE_COLOR, ordemNaColuna } from '../../helpers/stage';
 import { proximoPasso } from '../../helpers/nextAction';
+import { prescriptionChip, prescriptionInfo } from '../../helpers/prescription';
 import {
   diasNaEtapa,
   estadoSla,
@@ -13,21 +14,27 @@ import {
   riscoDoCartao,
 } from '../../helpers/cartaoLead';
 import {
+  CHIP,
   FILETE_CELULA,
   FILETE_CELULA_RECUADO,
   SELECIONADO_LINHA,
   TEXTO_META,
   TEXTO_UI,
+  TOM,
 } from '../../helpers/ui';
 import { useRelogio } from '../../composables/useRelogio';
 import AvatarIniciais from '../AvatarIniciais.vue';
 import PilulaSla from './PilulaSla.vue';
+import SeloValidacao from './SeloValidacao.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
   leads: { type: Array, default: () => [] },
   stages: { type: Array, default: () => [] },
   selectedLeadIds: { type: Array, default: () => [] },
+  // Fila aberta: a ordem recebida é a de urgência e vale até a pessoa clicar numa
+  // coluna; a linha diz também por que o caso está ali (prescrição e documentos).
+  ordemDoServidor: { type: Boolean, default: false },
 });
 const emit = defineEmits([
   'openLead',
@@ -47,7 +54,7 @@ const indiceDaEtapa = computed(
   () => new Map(props.stages.map((stage, i) => [stage.id, i]))
 );
 
-const sortKey = ref('stage');
+const sortKey = ref(props.ordemDoServidor ? null : 'stage');
 const sortDir = ref(1);
 const setSort = key => {
   if (sortKey.value === key) {
@@ -91,8 +98,9 @@ const comparar = (va, vb) => {
   return va < vb ? -1 : 1;
 };
 
-const sorted = computed(() =>
-  [...props.leads].sort((a, b) => {
+const sorted = computed(() => {
+  if (!sortKey.value) return props.leads;
+  return [...props.leads].sort((a, b) => {
     const principal = comparar(sortValue(a), sortValue(b)) * sortDir.value;
     if (principal) return principal;
     // desempate (sempre ↑): a ordem das etapas; dentro da mesma etapa, a
@@ -101,8 +109,22 @@ const sorted = computed(() =>
     const ib = indiceDaEtapa.value.get(b.lead_stage_id) ?? props.stages.length;
     if (ia !== ib) return ia - ib;
     return ordemNaColuna(stageById.value.get(a.lead_stage_id))(a, b);
-  })
-);
+  });
+});
+
+// Infinity: na fila o prazo da prescrição aparece por longe que esteja.
+const motivoNaFila = lead =>
+  props.ordemDoServidor
+    ? {
+        prescricao: prescriptionChip(t, prescriptionInfo(lead), Infinity),
+        docs: lead.docs_total
+          ? t('RAMON.FUNIL.FILAS.DOCS', {
+              received: lead.docs_received || 0,
+              total: lead.docs_total,
+            })
+          : '',
+      }
+    : {};
 
 const linhas = computed(() =>
   sorted.value.map(lead => ({
@@ -114,6 +136,7 @@ const linhas = computed(() =>
     sla: estadoSla(lead, props.stages, agora.value),
     passo: proximoPasso(lead, t, agora.value),
     dias: diasNaEtapa(lead, agora.value),
+    motivo: motivoNaFila(lead),
   }))
 );
 
@@ -249,7 +272,16 @@ const FOCO_LINHA =
       </thead>
       <tbody>
         <tr
-          v-for="{ lead, etapa, resp, risco, sla, passo, dias } in linhas"
+          v-for="{
+            lead,
+            etapa,
+            resp,
+            risco,
+            sla,
+            passo,
+            dias,
+            motivo,
+          } in linhas"
           :key="lead.id"
           data-testid="list-row"
           tabindex="0"
@@ -295,7 +327,7 @@ const FOCO_LINHA =
             </button>
           </td>
           <td
-            class="px-3 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak"
+            class="px-3 py-1.5 overflow-hidden text-ellipsis whitespace-nowrap border-b border-n-weak"
           >
             <div class="flex items-center gap-2.5 min-w-0">
               <AvatarIniciais
@@ -310,6 +342,35 @@ const FOCO_LINHA =
                 {{ lead.name }}
               </span>
               <PilulaSla :estado="sla" />
+            </div>
+            <!-- sob o nome: a coluna da tese é estreita demais para selo -->
+            <div class="flex flex-wrap gap-1 pt-1 ps-[34px] empty:hidden">
+              <span
+                v-if="ordemDoServidor && etapa?.is_won && !lead.thesis_name"
+                data-testid="list-sem-tese"
+                :class="[CHIP, TOM.amber]"
+                :title="t('RAMON.FUNIL.FILAS.SEM_TESE_DICA')"
+              >
+                {{ t('RAMON.FUNIL.FILAS.SEM_TESE') }}
+              </span>
+              <SeloValidacao :lead="lead" />
+              <span
+                v-if="motivo.prescricao"
+                data-testid="list-prescricao"
+                :class="[
+                  CHIP,
+                  motivo.prescricao.bleeding ? TOM.ruby : TOM.amber,
+                ]"
+              >
+                {{ motivo.prescricao.text }}
+              </span>
+              <span
+                v-if="motivo.docs"
+                data-testid="list-docs"
+                :class="[CHIP, TOM.slate]"
+              >
+                {{ motivo.docs }}
+              </span>
             </div>
           </td>
           <td

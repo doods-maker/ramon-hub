@@ -771,7 +771,8 @@
         "BUSCA": "Busca",
         "BUSCA_VALOR": "“{q}”",
         "TIRAR": "Tirar o filtro {nome}",
-        "LIMPAR_BUSCA": "Limpar a busca"
+        "LIMPAR_BUSCA": "Limpar a busca",
+        "FILA": "Fila"
       },
       "SEM_RESULTADO": {
         "TITULO": "Nenhum lead com estes filtros",
@@ -793,7 +794,17 @@
       },
       "DOCK_CLOSE": "Fechar conversa",
       "LOAD_ERROR": "Não foi possível carregar o funil",
-      "CONVERSATION_ERROR": "Não foi possível carregar a conversa"
+      "CONVERSATION_ERROR": "Não foi possível carregar a conversa",
+      "FILAS": {
+        "ERRO": "Não foi possível carregar os números das filas.",
+        "ROTULO": "Filas do funil",
+        "PRESCREVENDO": "Prescrevendo",
+        "FALTA_DOCUMENTO": "Falta documento",
+        "PARA_VALIDAR": "Para eu validar",
+        "SEM_TESE": "Sem tese",
+        "SEM_TESE_DICA": "Sem tese não há lista de documentos para cobrar nem contrato limpo.",
+        "DOCS": "docs {received}/{total}"
+      }
     },
     "KANBAN": {
       "CARD_ACOES": {
@@ -2783,8 +2794,8 @@
     "APTO": {
       "TITULO": "Apto para protocolo (jurídico)",
       "ERRO": "Não foi possível salvar a validação.",
-      "PRAZO": "apto sozinho em {data}",
-      "SEM_ASSINATURA": "Assinatura não conferida no ZapSign. Sem validação do jurídico, este contrato não fica apto por prazo.",
+      "PRAZO": "validar até {data}",
+      "SEM_ASSINATURA": "Assinatura não conferida no ZapSign. Confira o contrato antes de validar.",
       "VALIDAR": "Apto para protocolo",
       "DEVOLVER": "Devolver",
       "DEVOLVER_CONFIRMAR": "Devolver com motivo",
@@ -2800,7 +2811,13 @@
       },
       "CONFIRMAR_SEM_ASSINATURA": "Validar o contrato sem a assinatura conferida no ZapSign?",
       "CONFIRMAR_SEM_ASSINATURA_MSG": "O apto não volta atrás.",
-      "VALIDAR_MESMO_ASSIM": "Validar mesmo assim"
+      "VALIDAR_MESMO_ASSIM": "Validar mesmo assim",
+      "SELO": {
+        "FALTAM": "Validar · falta {count} dia | Validar · faltam {count} dias",
+        "HOJE": "Validar · vence hoje",
+        "ATRASADO": "Validar · atrasado há {count} dia | Validar · atrasado há {count} dias",
+        "DEVOLVIDO": "Devolvido"
+      }
     },
     "CONTRATO": {
       "LIMPO": "Contrato limpo ✓",
@@ -3284,40 +3301,15 @@
     },
     "RADAR": {
       "PER_MONTH": "/mês",
-      "SHOWING": "Mostrando {n} de {total} leads.",
-      "PRAZO_CONSUMIDO": "{pct}% do prazo consumido",
-      "SUMMARY_BLEEDING": "prescrevendo em {count} leads",
+      "SUMMARY_BLEEDING": "já perdendo parcela",
       "SUMMARY_RISK": "entram em risco nos próximos 90 dias",
-      "DCB": "DCB {date}",
-      "LOST_CHIP": "Perdemos (reativar?)",
-      "CAMPAIGN_CTA": "Criar campanha de resgate ({count})",
-      "CAMPAIGN_TOOLTIP": "contatos com WhatsApp ({n} de {m} no radar)",
-      "CAMPAIGN_MODAL_TITLE": "Criar campanha de resgate",
-      "CAMPAIGN_MODAL_MESSAGE": "Vamos colocar a etiqueta resgate-prescricao nos {n} contatos com WhatsApp (de {m} leads no radar) e abrir a tela de campanhas do WhatsApp. Nada é enviado: você monta a campanha e envia.",
+      "CAMPAIGN_CTA": "Preparar campanha de resgate ({count})",
+      "CAMPAIGN_TOOLTIP": "contatos com WhatsApp ({n} de {m} na fila)",
+      "CAMPAIGN_MODAL_TITLE": "Preparar campanha de resgate",
+      "CAMPAIGN_MODAL_MESSAGE": "Vamos colocar a etiqueta resgate-prescricao nos {n} contatos com WhatsApp (de {m} leads na fila) e abrir a tela de campanhas do WhatsApp. Nada é enviado: você monta a campanha e envia.",
       "CAMPAIGN_MODAL_CONFIRM": "Etiquetar contatos",
-      "LOAD_ERROR": "Não deu para carregar o radar.",
-      "TITLE": "Radar de prescrição",
-      "SUBTITLE": "toda a base · atualizado agora",
-      "RETRY": "Tentar de novo",
-      "EMPTY": "Nenhum lead em risco.",
-      "CLIENT_CHIP": "Cliente — docs pendentes",
       "CAMPAIGN_DONE": "{n} contatos com a etiqueta resgate-prescricao — monte a campanha e envie você",
       "CAMPAIGN_ERROR": "Não deu para etiquetar os contatos. Tente de novo."
-    },
-    "POS_VENDA": {
-      "DIAS": "{dias} dias desde o ganho",
-      "ERROR": "Não deu para carregar o pós-venda.",
-      "CONCLUIDOS": "Concluídos ({count})",
-      "DRIVE_CHIP": "no Drive",
-      "TITLE": "Pós-venda",
-      "SUBTITLE": "Ganhos aguardando documentos — os mais urgentes na prescrição primeiro",
-      "DOCS": "docs {received}/{total}",
-      "EMPTY": "Nenhum ganho com documentos pendentes 🎉",
-      "RETRY": "Tentar de novo",
-      "OPEN_CONVERSATION": "Conversa",
-      "SEM_TESE": "Ganhos sem tese — defina a tese ({count})",
-      "SEM_TESE_HINT": "Sem tese não há lista de documentos para cobrar nem contrato limpo.",
-      "CONCLUIDOS_RECENTES": "mostrando os {count} mais recentes"
     },
     "PETICOES": {
       "TITLE": "Protocolos",
@@ -3529,8 +3521,6 @@
       "PORTAL": "Painel do cliente",
       "CONFERENCIA_FASES": "Conferência de fases",
       "PROTOCOLOS": "Protocolos",
-      "RADAR": "Radar de prescrição",
-      "POS_VENDA": "Pós-venda",
       "TV": "Placar da TV",
       "RELATORIOS": "Relatórios",
       "BI_ESCRITORIO": "BI do escritório",
@@ -3541,7 +3531,6 @@
       "MARKETING": "Marketing",
       "TRAFEGO": "Tráfego",
       "CUSTOS_METAS": "Custos e metas",
-      "VALIDACAO_APTO": "Validação do jurídico",
       "IA_VISAO_GERAL": "Visão geral",
       "IA_COMO_ATENDE": "Como atende",
       "IA_TESES": "Teses",
@@ -3794,8 +3783,10 @@
       }
     },
     "VALIDACAO_APTO": {
-      "TITLE": "Aguardando validação do jurídico",
-      "SUBTITLE": "Contratos limpos que você valida como aptos para protocolo. Sem resposta em 5 dias úteis, o caso fica apto sozinho.",
+      "SUBTITLE": "Contratos que esperam a sua validação. Nenhum fica apto sozinho.",
+      "VAZIA_TEXTO": "Quando um contrato limpo chegar ao jurídico, ele aparece aqui.",
+      "CONFIRMA_TITULO": "Validar o contrato marcado? | Validar o contrato marcado? | Validar os {count} contratos marcados?",
+      "CONFIRMA_TEXTO": "A comissão conta a partir de agora, e a validação não volta atrás.",
       "VAZIA": "Nenhum contrato aguardando a sua validação.",
       "VALIDAR_LOTE": "Validar marcado | Validar marcado | Validar {count} marcados",
       "VALIDADOS": "{count} contrato validado | {count} contrato validado | {count} contratos validados",
@@ -3810,7 +3801,8 @@
       "SEM_ASSINATURA_UM_A_UM": "Para validar, abra o Dossiê e confira o contrato.",
       "ABRIR_PASTA": "Abrir pasta do contrato",
       "CANCELAR": "Cancelar",
-      "SEM_CLOSER": "sem Closer"
+      "SEM_CLOSER": "sem Closer",
+      "ATRASADO": "atrasado há {count} dia útil | atrasado há {count} dias úteis"
     },
     "PLANNER": {
       "TITLE": "Planner",

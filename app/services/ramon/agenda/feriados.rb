@@ -10,4 +10,15 @@ module Ramon::Agenda::Feriados
   def feriado?(date)
     NACIONAIS.include?([date.month, date.day]) || MOVEIS.include?(date) || MUNICIPAIS.include?(date)
   end
+
+  def dia_util?(dia) = !dia.on_weekend? && !feriado?(dia)
+
+  def proximo_dia_util(dia)
+    dia += 1
+    dia += 1 until dia_util?(dia)
+    dia
+  end
+
+  # não conta o primeiro dia
+  def dias_uteis_entre(inicio, fim) = ((inicio + 1)..fim).count { |dia| dia_util?(dia) }
 end

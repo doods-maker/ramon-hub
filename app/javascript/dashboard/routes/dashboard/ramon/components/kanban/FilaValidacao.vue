@@ -1,7 +1,8 @@
 <script setup>
-// Aguardando validação (Ramon::ContratoApto): os contratos limpos que o advogado
-// da tese (ou o admin) precisa validar. Valida em lote os marcados; devolve um a
-// um, com motivo. Sem resposta em 5 dias úteis o backend dá o apto sozinho.
+// Fila "Para eu validar" do Funil (Ramon::ContratoApto): os contratos limpos que o
+// advogado da tese (ou o admin) precisa validar, do prazo mais curto ao mais longo e os
+// devolvidos no fim. Valida em lote os marcados; devolve um a um, com motivo. Nenhum fica
+// apto sozinho: vencido o prazo, o caso espera (decisão do Eduardo, 25/12/2026).
 // Sem assinatura conferida no ZapSign não entra no lote (decisão 1b, 09/12/2026):
 // a caixa fica desabilitada e o servidor recusa; o contrato em papel se valida
 // um a um, no Dossiê ou no painel do lead.
@@ -12,21 +13,27 @@ import { useStore } from 'dashboard/composables/store';
 import LeadAptosAPI from 'dashboard/api/leadAptos';
 import LeadsAPI from 'dashboard/api/leads';
 import Button from 'dashboard/components-next/button/Button.vue';
-import PaginaIntranet from '../components/PaginaIntranet.vue';
-import AvisoFalha from '../components/AvisoFalha.vue';
-import { seloContrato } from '../helpers/seloContrato';
+import AvisoFalha from '../AvisoFalha.vue';
+import ConfirmModal from '../ConfirmModal.vue';
+import EstadoVazio from '../EstadoVazio.vue';
+import { seloContrato } from '../../helpers/seloContrato';
+import { seloValidacao } from '../../helpers/cartaoLead';
 import {
   CAMPO,
   CARTAO,
   CHIP,
   ESQUELETO,
   LINK,
+  RECARREGANDO,
   ROTULO,
   TEXTAREA,
+  TEXTO_TOM,
+  TEXTO_UI,
   TOM,
-} from '../helpers/ui';
+} from '../../helpers/ui';
 
-defineOptions({ name: 'RamonValidacaoApto' });
+// mudou: validou, devolveu ou designou (o Funil refaz os contadores)
+const emit = defineEmits(['mudou']);
 
 const { t } = useI18n();
 const store = useStore();
@@ -44,6 +51,15 @@ const motivo = ref('');
 
 const dataBr = iso => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '');
 const selo = caso => seloContrato(t, caso.contrato);
+const diasDoPrazo = dias =>
+  dias < 0
+    ? t('RAMON.VALIDACAO_APTO.ATRASADO', { count: -dias })
+    : t('RAMON.VALIDACAO_APTO.DIAS_RESTANTES', { count: dias });
+// a mesma cor do selo do cartão; no prazo, o cinza do texto de apoio
+const corDoPrazo = caso => {
+  const tom = seloValidacao(caso)?.tom;
+  return tom && tom !== 'slate' ? TEXTO_TOM[tom] : 'text-n-slate-11';
+};
 
 const aguardando = caso => caso.apto_situacao === 'aguardando';
 const semAssinatura = caso =>
@@ -81,7 +97,10 @@ const carregar = async () => {
   }
 };
 
+// O apto não volta atrás: confirma antes.
+const confirmandoLote = ref(false);
 const validarLote = async () => {
+  confirmandoLote.value = false;
   salvando.value = true;
   try {
     const { data } = await LeadAptosAPI.validarLote(marcados.value);
@@ -93,6 +112,7 @@ const validarLote = async () => {
         ? `${validados}. ${t('RAMON.VALIDACAO_APTO.RECUSADOS', { count: data.recusados.length })}`
         : validados
     );
+    emit('mudou');
     await carregar();
   } catch {
     useAlert(t('RAMON.VALIDACAO_APTO.ERRO'));
@@ -106,6 +126,7 @@ const designar = async (id, event) => {
   const userId = Number(event.target.value) || null;
   try {
     await LeadsAPI.apto(id, { acao: 'designar', userId });
+    emit('mudou');
     await carregar();
   } catch {
     useAlert(t('RAMON.VALIDACAO_APTO.ERRO'));
@@ -118,6 +139,7 @@ const devolver = async id => {
     await LeadsAPI.apto(id, { acao: 'devolver', motivo: motivo.value.trim() });
     devolvendo.value = null;
     motivo.value = '';
+    emit('mudou');
     await carregar();
   } catch {
     useAlert(t('RAMON.VALIDACAO_APTO.ERRO'));
@@ -133,24 +155,31 @@ onMounted(() => {
 </script>
 
 <template>
-  <PaginaIntranet
-    :titulo="t('RAMON.VALIDACAO_APTO.TITLE')"
-    :subtitulo="t('RAMON.VALIDACAO_APTO.SUBTITLE')"
+  <div
+    class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4"
+    data-testid="fila-validacao"
   >
-    <div v-if="loading" class="h-32 !rounded-xl" :class="ESQUELETO" />
+    <p class="m-0 text-n-slate-11" :class="TEXTO_UI">
+      {{ t('RAMON.VALIDACAO_APTO.SUBTITLE') }}
+    </p>
+    <div
+      v-if="loading && !fila.length"
+      class="h-32 !rounded-xl"
+      :class="ESQUELETO"
+    />
     <AvisoFalha
       v-else-if="error"
       data-testid="validacao-erro"
       :frase="t('RAMON.VALIDACAO_APTO.ERRO')"
       @tentar="carregar"
     />
-    <p
+    <EstadoVazio
       v-else-if="!fila.length"
       data-testid="validacao-vazia"
-      class="m-0 text-sm text-n-slate-10"
-    >
-      {{ t('RAMON.VALIDACAO_APTO.VAZIA') }}
-    </p>
+      icone="i-lucide-shield-check"
+      :titulo="t('RAMON.VALIDACAO_APTO.VAZIA')"
+      :texto="t('RAMON.VALIDACAO_APTO.VAZIA_TEXTO')"
+    />
     <template v-else>
       <div class="flex flex-wrap items-center gap-3">
         <Button
@@ -165,11 +194,12 @@ onMounted(() => {
         <Button
           data-testid="validacao-lote"
           sm
+          faded
           :disabled="salvando || !marcados.length"
           :label="
             t('RAMON.VALIDACAO_APTO.VALIDAR_LOTE', { count: marcados.length })
           "
-          @click="validarLote"
+          @click="confirmandoLote = true"
         />
         <p
           v-if="pulados"
@@ -179,7 +209,11 @@ onMounted(() => {
           {{ t('RAMON.VALIDACAO_APTO.PULADOS', { count: pulados }) }}
         </p>
       </div>
-      <ul class="m-0 flex flex-col gap-2 p-0">
+      <ul
+        class="m-0 flex flex-col gap-2 p-0"
+        :class="loading && RECARREGANDO"
+        :aria-busy="loading"
+      >
         <li
           v-for="caso in fila"
           :key="caso.id"
@@ -207,7 +241,8 @@ onMounted(() => {
               "
             />
             <router-link
-              class="text-sm font-medium text-n-blue-11 underline"
+              class="font-medium"
+              :class="[LINK, TEXTO_UI]"
               :to="{ name: 'ramon_lead_dossie', params: { leadId: caso.id } }"
             >
               {{ caso.name }}
@@ -221,23 +256,16 @@ onMounted(() => {
               }}
             </span>
             <span
+              data-testid="validacao-prazo"
               class="ms-auto text-xs"
-              :class="
-                caso.apto_situacao === 'devolvido'
-                  ? 'text-n-amber-11'
-                  : 'text-n-slate-11'
-              "
+              :class="corDoPrazo(caso)"
             >
               {{ t(`RAMON.APTO.SITUACAO.${caso.apto_situacao}`) }}
               <template v-if="caso.apto_prazo">
                 ·
                 {{ t('RAMON.APTO.PRAZO', { data: dataBr(caso.apto_prazo) }) }}
                 ·
-                {{
-                  t('RAMON.VALIDACAO_APTO.DIAS_RESTANTES', {
-                    count: caso.dias_restantes,
-                  })
-                }}
+                {{ diasDoPrazo(caso.apto_dias_restantes) }}
               </template>
             </span>
           </div>
@@ -348,5 +376,18 @@ onMounted(() => {
         </li>
       </ul>
     </template>
-  </PaginaIntranet>
+    <ConfirmModal
+      v-if="confirmandoLote"
+      :title="
+        t('RAMON.VALIDACAO_APTO.CONFIRMA_TITULO', { count: marcados.length })
+      "
+      :message="t('RAMON.VALIDACAO_APTO.CONFIRMA_TEXTO')"
+      :confirm-label="
+        t('RAMON.VALIDACAO_APTO.VALIDAR_LOTE', { count: marcados.length })
+      "
+      confirm-color="blue"
+      @confirm="validarLote"
+      @cancel="confirmandoLote = false"
+    />
+  </div>
 </template>

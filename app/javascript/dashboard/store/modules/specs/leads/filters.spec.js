@@ -123,4 +123,59 @@ describe('leads filters', () => {
     expect(commit).toHaveBeenCalledWith(types.SET_LEAD_FILTERS, { q: 'x' });
     expect(dispatch).toHaveBeenCalledWith('get');
   });
+
+  // Fila do funil (Prescrevendo, Falta documento, Para eu validar): visão à parte.
+  describe('fila', () => {
+    const salvos = () => JSON.parse(localStorage.getItem('ramon_lead_filters'));
+
+    it('vai à API como fila', () => {
+      expect(toParams({ ...EMPTY_FILTERS, fila: 'prescrevendo' })).toEqual({
+        fila: 'prescrevendo',
+      });
+      expect(toParams(EMPTY_FILTERS)).toEqual({});
+    });
+
+    it('setFilters com fila não grava nada: os filtros salvos ficam como estavam', async () => {
+      localStorage.setItem('ramon_lead_filters', JSON.stringify({ q: 'x' }));
+      const partial = { ...EMPTY_FILTERS, fila: 'prescrevendo' };
+      await actions.setFilters({ commit, dispatch }, partial);
+      expect(commit).toHaveBeenCalledWith(types.SET_LEAD_FILTERS, partial);
+      expect(salvos()).toEqual({ q: 'x' });
+      // busca dentro da fila também não
+      const state = { filters: partial };
+      await actions.setFilters({ commit, dispatch, state }, { q: 'ana' });
+      expect(salvos()).toEqual({ q: 'x' });
+    });
+
+    it('zerar a fila junto com os filtros grava os filtros, sem a chave fila', async () => {
+      await actions.setFilters({ commit, dispatch }, { ...EMPTY_FILTERS });
+      expect(salvos()).toMatchObject({ q: '', stalled: false });
+      expect(salvos()).not.toHaveProperty('fila');
+    });
+
+    it('loadFilters({ fila }) ignora os filtros salvos e não os apaga', async () => {
+      localStorage.setItem('ramon_lead_filters', JSON.stringify({ q: 'x' }));
+      await actions.loadFilters({ commit, dispatch }, { fila: 'para_validar' });
+      expect(commit).toHaveBeenCalledWith(types.SET_LEAD_FILTERS, {
+        ...EMPTY_FILTERS,
+        fila: 'para_validar',
+      });
+      expect(commit).not.toHaveBeenCalledWith(types.SET_LEAD_FILTERS, {
+        q: 'x',
+      });
+      expect(commit).toHaveBeenCalledWith(types.SET_LEAD_SELECTION, []);
+      expect(salvos()).toEqual({ q: 'x' });
+      expect(dispatch).toHaveBeenCalledWith('get');
+    });
+
+    it('loadFilters sem fila sai da que estava aberta e volta aos filtros salvos', async () => {
+      localStorage.setItem('ramon_lead_filters', JSON.stringify({ q: 'x' }));
+      const state = { filters: { ...EMPTY_FILTERS, fila: 'prescrevendo' } };
+      await actions.loadFilters({ commit, dispatch, state });
+      const filtros = commit.mock.calls
+        .filter(([tipo]) => tipo === types.SET_LEAD_FILTERS)
+        .map(([, partial]) => partial);
+      expect(filtros).toEqual([{ ...EMPTY_FILTERS, fila: '' }, { q: 'x' }]);
+    });
+  });
 });

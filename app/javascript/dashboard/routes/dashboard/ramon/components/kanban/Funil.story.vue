@@ -2,6 +2,7 @@
 // Story do Funil (aprovação visual por print, claro/escuro). Sem rede:
 // window.axios responde com dados de exemplo por URL. Estados internos do
 // board (painel de filtros, menus) abrem por clique depois de montar.
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import types from 'dashboard/store/mutation-types';
@@ -13,6 +14,9 @@ import RemoveStageModal from './RemoveStageModal.vue';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
+
+// Router de memória do showcase: a fila aberta mora em ?fila=.
+const router = useRouter();
 
 const DIA = 86400000;
 const diasAtras = n => new Date(Date.now() - n * DIA).toISOString();
@@ -675,7 +679,79 @@ const CONVERSAO_ETAPAS = [
   { stage_id: 29, entered: 8, rate: 88 },
 ];
 
+// Filas do Funil: casos fictícios, na ordem em que o servidor devolve.
+const FILAS = {
+  prescrevendo: [
+    {
+      ...base,
+      id: 61,
+      name: 'Sebastião Exemplo',
+      lead_stage_id: 2,
+      thesis_id: 3,
+      thesis_name: 'Auxílio-acidente',
+      dcb_em: hojeMenos(5.5),
+      benefit_monthly_value: 1412,
+    },
+    {
+      ...base,
+      id: 62,
+      name: 'Terezinha Exemplo',
+      lead_stage_id: 6,
+      thesis_id: 3,
+      thesis_name: 'Auxílio-acidente',
+      dcb_em: hojeMenos(4.9),
+      benefit_monthly_value: 1830,
+    },
+  ],
+  falta_documento: [
+    {
+      ...base,
+      id: 63,
+      name: 'Osmar Exemplo',
+      lead_stage_id: 6,
+      docs_received: 0,
+      docs_total: 0,
+    },
+    {
+      ...base,
+      id: 64,
+      name: 'Ivone Exemplo',
+      lead_stage_id: 6,
+      thesis_id: 3,
+      thesis_name: 'Auxílio-acidente',
+      docs_received: 2,
+      docs_total: 6,
+      apto_situacao: 'devolvido',
+      apto_dias_restantes: null,
+      devolvido_motivo: 'Falta o laudo',
+    },
+  ],
+};
+const PARA_VALIDAR = [-2, 0, 3].map((dias, i) => ({
+  id: 71 + i,
+  name: ['Valdir Exemplo', 'Marlene Exemplo', 'Jair Exemplo'][i],
+  tese: 'Auxílio-acidente',
+  won_at: diasAtras(7 - i),
+  validador_id: 2,
+  advbox_lawsuit_url: null,
+  apto_situacao: 'aguardando',
+  apto_prazo: emDiasAs(dias, 18),
+  apto_dias_restantes: dias,
+  assinatura_conferida: i !== 1,
+}));
+
 const API = {
+  ramon_filas: {
+    prescrevendo: {
+      total: FILAS.prescrevendo.length,
+      mensal_prescrevendo: 1412,
+      mensal_em_risco: 1830,
+      contatos_resgate: 2,
+    },
+    falta_documento: { total: FILAS.falta_documento.length },
+    para_validar: { total: PARA_VALIDAR.length, visivel: true },
+  },
+  lead_aptos: PARA_VALIDAR,
   lead_config: {
     stages: STAGES,
     channels: [
@@ -727,6 +803,8 @@ const fechadoRecente = lead => {
 };
 const responder = async (url, config = {}) => {
   const path = url.replace(/^\/api\/v1\/(accounts\/\d+\/)?/, '');
+  if (path === 'leads' && config.params?.fila)
+    return { data: { payload: FILAS[config.params.fila] ?? [] } };
   if (path === 'leads' && config.params?.q) return { data: { payload: [] } };
   if (path === 'leads' && !config.params?.closed_all)
     return { data: { payload: LEADS.filter(fechadoRecente) } };
@@ -741,9 +819,8 @@ window.axios = {
 };
 
 const store = useStore();
-// Sem router no harness: o papel (getCurrentRole) lê a conta da rota.
-if (!store.hasModule('route'))
-  store.registerModule('route', { state: { params: { accountId: 1 } } });
+// O papel (getCurrentRole) lê a conta da rota, que no showcase não tem conta (null).
+const contaCom = role => [{ id: store.getters.getCurrentAccountId, role }];
 store.commit(types.SET_CURRENT_USER, {
   id: 1,
   ui_settings: {
@@ -762,7 +839,7 @@ store.commit(types.SET_CURRENT_USER, {
       groupBy: 'thesis',
     })),
   },
-  accounts: [{ id: 1, role: 'administrator' }],
+  accounts: contaCom('administrator'),
 });
 store.dispatch('leadConfig/get');
 store.dispatch('ramonDashboard/fetch');
@@ -784,7 +861,9 @@ const estado = ({
   groupBy = 'thesis',
   filtros = {},
   quadro = null,
+  fila,
 } = {}) => {
+  router.replace({ query: { fila } });
   restaurarFunil();
   window.axios.get = responder;
   localStorage.setItem('ramon_kanban_view', JSON.stringify({ view, groupBy }));
@@ -873,6 +952,13 @@ const raiasSdr = () => estado({ view: 'lanes', groupBy: 'sdr' });
 const raiasCloser = () => estado({ view: 'lanes', groupBy: 'closer' });
 // Sem linha marcada (o print do mockup não tem); o hover da linha não se força no headless.
 const lista = () => estado({ view: 'list' });
+const filaPrescrevendo = () => estado({ fila: 'prescrevendo' });
+const filaResgate = () => {
+  filaPrescrevendo();
+  clicar('[data-testid="fila-resgate"]');
+};
+const filaFaltaDocumento = () => estado({ fila: 'falta_documento' });
+const filaParaValidar = () => estado({ fila: 'para_validar' });
 // Barra de ações do cartão: Rosana com o menu "Mover para" aberto (o .click() dispara mesmo
 // com a barra escondida) e, 300 ms depois, foco de teclado no Gilmar (barra + anel).
 const hover = () => {
@@ -941,7 +1027,7 @@ const naoAdmin = () => {
   estado();
   store.commit(types.SET_CURRENT_USER, {
     ...store.getters.getCurrentUser,
-    accounts: [{ id: 1, role: 'agent' }],
+    accounts: contaCom('agent'),
   });
 };
 
@@ -1023,6 +1109,26 @@ const carregando = () => {
       </div>
     </Variant>
     <Variant title="lista" :init-state="lista">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="Fila prescrevendo" :init-state="filaPrescrevendo">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="Fila prescrevendo: resgate" :init-state="filaResgate">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="Fila falta documento" :init-state="filaFaltaDocumento">
+      <div class="h-screen flex flex-col bg-n-background">
+        <KanbanBoard />
+      </div>
+    </Variant>
+    <Variant title="Fila para eu validar" :init-state="filaParaValidar">
       <div class="h-screen flex flex-col bg-n-background">
         <KanbanBoard />
       </div>

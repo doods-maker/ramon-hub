@@ -2,6 +2,13 @@ import { EMPTY_FILTERS, temFiltro } from 'dashboard/store/modules/leads';
 import { estadoSla, prescrevendo } from './cartaoLead';
 import { FOCO_ANEL } from './ui';
 
+// Filas do Funil, na ordem dos botões (= Ramon::FilasDoFunil no servidor).
+export const FILAS_DO_FUNIL = [
+  'prescrevendo',
+  'falta_documento',
+  'para_validar',
+];
+
 // Esqueletos por coluna enquanto o quadro carrega (índice da coluna; fora = 1).
 export const ESQUELETOS_POR_COLUNA = [3, 2, 3, 2, 2, 2, 2, 1, 1];
 

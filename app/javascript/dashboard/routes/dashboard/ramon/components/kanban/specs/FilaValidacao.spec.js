@@ -1,6 +1,8 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
-import ValidacaoApto from '../ValidacaoApto.vue';
+import FilaValidacao from '../FilaValidacao.vue';
+import { TEXTO_TOM } from '../../../helpers/ui';
+import pt from 'dashboard/i18n/locale/pt_BR/ramon.json';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k) }),
@@ -26,7 +28,7 @@ const fila = [
     closer: 'Caio',
     apto_situacao: 'aguardando',
     apto_prazo: '2026-11-23T23:59:59-03:00',
-    dias_restantes: 3,
+    apto_dias_restantes: 3,
     sem_validador: true,
   },
   {
@@ -40,7 +42,7 @@ const fila = [
 ];
 
 const montar = (role = 'agent') =>
-  mount(ValidacaoApto, {
+  mount(FilaValidacao, {
     global: {
       plugins: [
         createStore({
@@ -57,12 +59,20 @@ const montar = (role = 'agent') =>
       mocks: { $t: k => k },
       stubs: {
         RouterLink: { template: '<a><slot /></a>' },
+        ConfirmModal: { name: 'ConfirmModal', template: '<div />' },
       },
     },
   });
 
-describe('ValidacaoApto.vue', () => {
+const janela = wrapper => wrapper.findComponent({ name: 'ConfirmModal' });
+const validarLote = async wrapper => {
+  await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+  janela(wrapper).vm.$emit('confirm');
+};
+
+describe('FilaValidacao.vue', () => {
   beforeEach(() => {
+    aptos.get.mockClear();
     aptos.get.mockResolvedValue({ data: fila });
     aptos.validarLote.mockClear();
     leads.apto.mockClear();
@@ -82,10 +92,10 @@ describe('ValidacaoApto.vue', () => {
     );
   });
 
-  it('sem assinatura conferida no ZapSign avisa que o caso não fica apto por prazo', async () => {
+  it('sem assinatura conferida no ZapSign avisa e mostra o prazo igual', async () => {
     aptos.get.mockResolvedValue({
       data: [
-        { ...fila[0], apto_prazo: null, assinatura_conferida: false },
+        { ...fila[0], assinatura_conferida: false },
         { ...fila[0], id: 3, assinatura_conferida: true },
         { ...fila[1], assinatura_conferida: false },
       ],
@@ -100,6 +110,11 @@ describe('ValidacaoApto.vue', () => {
       );
     expect(avisos).toEqual([true, false, false]);
     expect(wrapper.text()).toContain('RAMON.APTO.SEM_ASSINATURA');
+    expect(
+      wrapper
+        .find('[data-testid="validacao-linha"] [data-testid="validacao-prazo"]')
+        .text()
+    ).toContain('RAMON.VALIDACAO_APTO.DIAS_RESTANTES {"count":3}');
   });
 
   it('valida em lote os marcados e recarrega', async () => {
@@ -107,11 +122,25 @@ describe('ValidacaoApto.vue', () => {
     await flushPromises();
 
     await wrapper.find('[data-testid="validacao-marcar"]').setValue(true);
-    await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+    await validarLote(wrapper);
     await flushPromises();
 
     expect(aptos.validarLote).toHaveBeenCalledWith([1]);
     expect(aptos.get).toHaveBeenCalledTimes(2);
+    expect(wrapper.emitted('mudou')).toHaveLength(1);
+  });
+
+  it('o apto não volta atrás: sem confirmar, nada é validado', async () => {
+    const wrapper = montar();
+    await flushPromises();
+
+    await wrapper.find('[data-testid="validacao-marcar"]').setValue(true);
+    await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+    expect(janela(wrapper).exists()).toBe(true);
+    await janela(wrapper).vm.$emit('cancel');
+
+    expect(janela(wrapper).exists()).toBe(false);
+    expect(aptos.validarLote).not.toHaveBeenCalled();
   });
 
   it('devolve um caso com motivo obrigatório', async () => {
@@ -133,6 +162,7 @@ describe('ValidacaoApto.vue', () => {
       acao: 'devolver',
       motivo: 'Sem CAT',
     });
+    expect(wrapper.emitted('mudou')).toHaveLength(1);
   });
 
   it('mostra os dias úteis que faltam e marca o caso sem advogado', async () => {
@@ -161,6 +191,29 @@ describe('ValidacaoApto.vue', () => {
       acao: 'designar',
       userId: 9,
     });
+  });
+
+  it('atrasado diz há quantos dias úteis, em vermelho', async () => {
+    aptos.get.mockResolvedValue({
+      data: [{ ...fila[0], apto_dias_restantes: -2 }],
+    });
+    const wrapper = montar();
+    await flushPromises();
+    const prazo = wrapper.find('[data-testid="validacao-prazo"]');
+    expect(prazo.text()).toContain('RAMON.VALIDACAO_APTO.ATRASADO {"count":2}');
+    expect(prazo.classes()).toContain(TEXTO_TOM.ruby);
+    expect(pt.RAMON.VALIDACAO_APTO.ATRASADO.split(' | ')[1]).toBe(
+      'atrasado há {count} dias úteis'
+    );
+  });
+
+  it('ação que falha não emite mudou', async () => {
+    leads.apto.mockRejectedValueOnce(new Error('x'));
+    const wrapper = montar('administrator');
+    await flushPromises();
+    await wrapper.find('[data-testid="validacao-designar"]').setValue('9');
+    await flushPromises();
+    expect(wrapper.emitted('mudou')).toBeUndefined();
   });
 
   it('fila vazia mostra o aviso', async () => {
@@ -207,7 +260,7 @@ describe('ValidacaoApto.vue', () => {
       expect(
         wrapper.find('[data-testid="validacao-pulados"]').text()
       ).toContain('"count":1');
-      await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+      await validarLote(wrapper);
       await flushPromises();
       expect(aptos.validarLote).toHaveBeenCalledWith([3]);
     });
@@ -220,7 +273,7 @@ describe('ValidacaoApto.vue', () => {
       const wrapper = montar();
       await flushPromises();
       await wrapper.find('[data-testid="validacao-marcar"]').setValue(true);
-      await wrapper.find('[data-testid="validacao-lote"]').trigger('click');
+      await validarLote(wrapper);
       await flushPromises();
 
       expect(alerta).toHaveBeenCalledWith(

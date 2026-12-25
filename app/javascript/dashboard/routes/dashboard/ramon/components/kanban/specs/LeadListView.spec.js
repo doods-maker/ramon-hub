@@ -372,6 +372,81 @@ describe('LeadListView', () => {
     expect(nomes(w)).toEqual(['Yara', 'Zé', 'Xavier']);
   });
 
+  describe('fila aberta (ordemDoServidor)', () => {
+    const naFila = [leads[2], leads[0], leads[1]];
+
+    it('mantém a ordem recebida até a pessoa clicar numa coluna', async () => {
+      const w = mountList({
+        leads: [leads[1], leads[2], leads[0]],
+        ordemDoServidor: true,
+      });
+      expect(nomes(w)).toEqual(['Ana', 'Caio', 'Bia']);
+      w.findAll('th[aria-sort]').forEach(th =>
+        expect(th.attributes('aria-sort')).toBe('none')
+      );
+      await sort(w, 'name').trigger('click');
+      expect(nomes(w)).toEqual(['Ana', 'Bia', 'Caio']);
+    });
+
+    it('diz por que o caso está ali: prescrição (por longe que esteja) e documentos', () => {
+      const caso = {
+        ...leads[0],
+        dcb_em: diasAtras(365 * 4).slice(0, 10),
+        docs_received: 2,
+        docs_total: 6,
+      };
+      const linha = mountList({
+        leads: [caso, ...naFila.slice(2)],
+        ordemDoServidor: true,
+      });
+      expect(linha.find('[data-testid="list-prescricao"]').text()).toContain(
+        'RAMON.KANBAN.CARD.PRESCRIPTION_SOON'
+      );
+      expect(linha.find('[data-testid="list-docs"]').text()).toBe(
+        'RAMON.FUNIL.FILAS.DOCS {"received":2,"total":6}'
+      );
+      expect(
+        rows(linha)[1].find('[data-testid="list-prescricao"]').exists()
+      ).toBe(false);
+      // fora da fila a lista continua como era
+      const comum = mountList({ leads: [caso] });
+      expect(comum.find('[data-testid="list-prescricao"]').exists()).toBe(
+        false
+      );
+      expect(comum.find('[data-testid="list-docs"]').exists()).toBe(false);
+    });
+  });
+
+  it('na fila, ganho sem tese mostra o selo "Sem tese"; aberto sem tese, não', () => {
+    const etapas = [stages[0], { id: 7, name: 'Fechado', is_won: true }];
+    const w = mountList({
+      ordemDoServidor: true,
+      stages: etapas,
+      leads: [
+        { ...leads[1], lead_stage_id: 7 },
+        { ...leads[0], lead_stage_id: 7 },
+        { ...leads[1], id: 13, lead_stage_id: 1 },
+      ],
+    });
+    const selos = rows(w).filter(r =>
+      r.find('[data-testid="list-sem-tese"]').exists()
+    );
+    expect(selos).toHaveLength(1);
+    expect(selos[0].text()).toContain('RAMON.FUNIL.FILAS.SEM_TESE');
+    expect(selos[0].find('[data-testid="list-nome"]').text()).toBe('Ana');
+  });
+
+  it('mostra o selo da validação do jurídico', () => {
+    const w = mountList({
+      leads: [
+        { ...leads[0], apto_situacao: 'aguardando', apto_dias_restantes: 0 },
+      ],
+    });
+    expect(w.find('[data-testid="selo-validacao"]').text()).toContain(
+      'RAMON.APTO.SELO.HOJE'
+    );
+  });
+
   it('FU-13: a linha marcada para o lote muda de cara (fundo + anel)', () => {
     const w = mountList({ selectedLeadIds: [11] });
     const marcada = rows(w).find(

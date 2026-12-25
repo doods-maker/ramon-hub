@@ -45,7 +45,7 @@ export function prescriptionText(t, prescription, monthly) {
 // Frase do chip do card do funil e do painel do lead, a partir do
 // prescriptionInfo: "prescrevendo R$ X/mês" (sangrando com valor), "N parcelas
 // já prescritas" (sangrando sem valor) ou "prescreve em N meses" (até
-// `soonMonths`; o Radar passa Infinity). bleeding = tom ruby, senão âmbar.
+// `soonMonths`; a fila do Funil passa Infinity). bleeding = tom ruby, senão âmbar.
 export function prescriptionChip(t, p, soonMonths = 6) {
   if (!p) return null;
   if (p.lostInstallments > 0)

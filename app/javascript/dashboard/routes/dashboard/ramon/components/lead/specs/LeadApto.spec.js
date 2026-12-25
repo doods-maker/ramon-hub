@@ -1,5 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import pt from 'dashboard/i18n/locale/pt_BR/ramon.json';
+import en from 'dashboard/i18n/locale/en/ramon.json';
 import LeadApto from '../LeadApto.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
@@ -63,14 +65,14 @@ describe('LeadApto', () => {
     expect(wrapper.text()).toContain('RAMON.APTO.SITUACAO.aguardando');
   });
 
-  it('sem assinatura conferida no ZapSign avisa que não fica apto por prazo', () => {
+  it('sem assinatura conferida no ZapSign avisa, com ou sem prazo', () => {
     const aviso = lead =>
       botao(montar(lead), 'apto-sem-assinatura').exists() &&
       botao(montar(lead), 'apto-sem-assinatura').text();
 
-    expect(
-      aviso({ ...aguardando, apto_prazo: null, assinatura_conferida: false })
-    ).toBe('RAMON.APTO.SEM_ASSINATURA');
+    expect(aviso({ ...aguardando, assinatura_conferida: false })).toBe(
+      'RAMON.APTO.SEM_ASSINATURA'
+    );
     expect(aviso({ ...aguardando, assinatura_conferida: true })).toBe(false);
     // só enquanto aguarda: validado na mão (contrato em papel) não avisa mais
     expect(
@@ -80,6 +82,26 @@ describe('LeadApto', () => {
         assinatura_conferida: false,
       })
     ).toBe(false);
+  });
+
+  it('o prazo diz até quando validar, e nenhum texto promete apto sozinho', () => {
+    const $t = (k, p = {}) =>
+      Object.entries(p).reduce(
+        (texto, [nome, valor]) => texto.replace(`{${nome}}`, valor),
+        k.split('.').reduce((o, parte) => o[parte], pt)
+      );
+    const wrapper = mount(LeadApto, {
+      props: { lead: { ...aguardando, assinatura_conferida: false } },
+      global: { plugins: [build()], mocks: { $t } },
+    });
+    expect(botao(wrapper, 'apto-prazo').text()).toBe('validar até 23/11/2026');
+    [pt, en].forEach(({ RAMON: { APTO } }) => {
+      const { apto_por_prazo: antiga, ...SITUACAO } = APTO.SITUACAO;
+      expect(antiga).toBeTruthy(); // o histórico continua legível
+      expect(JSON.stringify({ ...APTO, SITUACAO })).not.toMatch(
+        /sozinho|por prazo|auto-approved|on its own|by deadline/i
+      );
+    });
   });
 
   it('devolver exige motivo antes de enviar', async () => {
