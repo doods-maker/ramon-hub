@@ -38,6 +38,17 @@ RSpec.describe 'Api::V1::Accounts::Captain::FaqSuggestions', type: :request do
       expect(response.parsed_body['meta']).to include('total_count' => 1)
     end
 
+    # FORK(ramon): a tela mostra a resposta de hoje e o motivo de revisar
+    it 'manda a resposta que a sugestão atualiza e o motivo de revisar' do
+      atual = create(:captain_assistant_response, assistant: assistant, account: account, question: 'Quanto custa?', answer: '20%')
+      suggestion.update!(response: atual, answer: 'São 30% de honorários.')
+
+      get "/api/v1/accounts/#{account.id}/captain/faq_suggestions", headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['payload'].first)
+        .to include('review_reasons' => ['valor'], 'current_response' => { 'id' => atual.id, 'question' => 'Quanto custa?', 'answer' => '20%' })
+    end
+
     it 'returns only suggestions backed by conversations the agent can access' do
       create(:inbox_member, user: agent, inbox: inbox)
       hidden_inbox = create(:inbox, account: account)

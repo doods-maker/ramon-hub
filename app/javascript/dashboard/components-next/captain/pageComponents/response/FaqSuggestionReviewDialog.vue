@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin'; // ramon
+import { CHIP, TOM } from 'dashboard/routes/dashboard/ramon/helpers/ui'; // ramon
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { dynamicTime } from 'shared/helpers/timeHelper';
@@ -170,9 +171,26 @@ defineExpose({ dialogRef });
           :label="$t('CAPTAIN.RESPONSES.FORM.QUESTION.LABEL')"
           :placeholder="$t('CAPTAIN.RESPONSES.FORM.QUESTION.PLACEHOLDER')"
         />
+        <!-- FORK(ramon): a resposta de hoje, quando a sugestão a troca -->
+        <div v-if="suggestion.current_response" class="flex flex-col gap-1">
+          <h4 class="mb-0 text-sm font-medium text-n-slate-12">
+            {{ $t('CAPTAIN.FAQ_SUGGESTIONS.UPDATE.CURRENT') }}
+          </h4>
+          <p
+            class="mb-0 max-h-40 overflow-y-auto whitespace-pre-line rounded-lg bg-n-alpha-2 p-3 text-sm text-n-slate-11"
+          >
+            {{ suggestion.current_response.answer }}
+          </p>
+        </div>
         <TextArea
           v-model="state.answer"
-          :label="$t('CAPTAIN.RESPONSES.FORM.ANSWER.LABEL')"
+          :label="
+            $t(
+              suggestion.current_response
+                ? 'CAPTAIN.FAQ_SUGGESTIONS.UPDATE.PROPOSED'
+                : 'CAPTAIN.RESPONSES.FORM.ANSWER.LABEL'
+            )
+          "
           :placeholder="$t('CAPTAIN.RESPONSES.FORM.ANSWER.PLACEHOLDER')"
           auto-height
           resize
@@ -180,6 +198,14 @@ defineExpose({ dialogRef });
           max-height="20rem"
         />
         <div class="flex flex-wrap items-center gap-2 text-xs text-n-slate-10">
+          <span
+            v-for="motivo in suggestion.review_reasons"
+            :key="motivo"
+            :class="[CHIP, TOM.amber]"
+          >
+            <Icon icon="i-lucide-triangle-alert" class="size-3.5" />
+            {{ $t(`CAPTAIN.FAQ_SUGGESTIONS.REVIEW_REASON.${motivo}`) }}
+          </span>
           <span
             class="inline-flex items-center gap-1.5 rounded-full bg-n-alpha-2 px-2.5 py-1"
           >
@@ -327,7 +353,13 @@ defineExpose({ dialogRef });
             @click="handleSave"
           />
           <Button
-            :label="$t('CAPTAIN.FAQ_SUGGESTIONS.APPROVE_FAQ')"
+            :label="
+              $t(
+                suggestion.current_response
+                  ? 'CAPTAIN.FAQ_SUGGESTIONS.UPDATE.APPROVE'
+                  : 'CAPTAIN.FAQ_SUGGESTIONS.APPROVE_FAQ'
+              )
+            "
             icon="i-lucide-circle-check-big"
             :is-loading="isSaving"
             :disabled="isFetching || isInvalid || isSaving || isDismissing"

@@ -5,10 +5,10 @@ module Ramon::FaqParaRevisar
   PRAZO = /\bprazos?\b|\bprescri|\bdecad[êe]ncia|\d+\s*(?:horas?|dias?|semanas?|m[êe]s|meses|anos?)\b/i
   PROMESSA = /\bgarant|\bcom certeza\b|\bcertamente\b|\bvai (?:ganhar|receber|conseguir)\b/i
 
-  def self.motivo(pergunta, resposta)
+  def self.motivos(pergunta, resposta)
     texto = "#{pergunta}\n#{resposta}"
-    return 'dado_pessoal' if Ramon::Pseudonymizer.mask(texto) != texto
-
-    { 'valor' => VALOR, 'prazo' => PRAZO, 'promessa' => PROMESSA }.find { |_, padrao| texto.match?(padrao) }&.first
+    motivos = { 'valor' => VALOR, 'prazo' => PRAZO, 'promessa' => PROMESSA }.select { |_, padrao| texto.match?(padrao) }.keys
+    motivos.unshift('dado_pessoal') if Ramon::Pseudonymizer.mask(texto) != texto
+    motivos
   end
 end
