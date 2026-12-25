@@ -70,8 +70,16 @@ class Captain::IaAvaliadorService
     I18n.transliterate(texto.to_s).downcase.squish
   end
 
+  # Lê a conversa sem máscara: provedor fora da lista de dado sensível (LGPD) dá lugar ao modelo interno.
+  def ia_do_juiz
+    escolha = Ramon::LlmEscolha.para(@caso.account, 'copiloto')
+    return escolha if Ramon::LlmClient.sensitive_ok_providers.include?(escolha[:provider])
+
+    Ramon::LlmEscolha.par_de(Ramon::LlmEscolha::MODELO_INTERNO)
+  end
+
   def juiz
-    resultado = Ramon::LlmClient.complete(**Ramon::LlmEscolha.para(@caso.account, 'copiloto'),
+    resultado = Ramon::LlmClient.complete(**ia_do_juiz,
                                           system: JUIZ, user: pergunta_ao_juiz, sensitive: true)
     veredito = JSON.parse(resultado.content.to_s[/\{.*\}/m].to_s)
     veredito['passou'] == true ? nil : "Juiz: #{veredito['motivo'].presence || 'reprovou'}"
