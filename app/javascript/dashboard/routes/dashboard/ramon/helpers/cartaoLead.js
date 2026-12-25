@@ -73,7 +73,12 @@ export const riscoDoCartao = (lead, etapas, agora) => {
 export const pilulaDoCartao = (lead, etapas, agora) => {
   const sla = estadoSla(lead, etapas, agora);
   if (sla?.tipo === 'estourado')
-    return { chave: 'ESPERA', tom: 'ruby', ms: sla.ms };
+    // a espera do cliente começa antes: o prazo venceu `minutes` depois da mensagem
+    return {
+      chave: 'ESPERA',
+      tom: 'ruby',
+      ms: sla.ms + (lead.sla.minutes || 0) * 60000,
+    };
   if (validacaoAtrasada(lead)) return { chave: 'VALIDACAO', tom: 'ruby' };
   if (lead.next_task_title || lead.next_task_due_at)
     return {

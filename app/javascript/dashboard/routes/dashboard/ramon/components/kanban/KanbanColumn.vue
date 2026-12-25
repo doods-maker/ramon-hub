@@ -332,6 +332,7 @@ const toggleCollapsed = () => {
           class="inline-flex items-center gap-0.5 h-5 px-1 -ms-1 rounded-md tabular-nums whitespace-nowrap hover:bg-n-hover"
           :class="FOCO_ANEL"
           :title="$t('RAMON.KANBAN.COLUMN.SOMA_TROCAR')"
+          :aria-label="`${textoTotal}. ${$t('RAMON.KANBAN.COLUMN.SOMA_TROCAR')}`"
           aria-haspopup="menu"
           :aria-expanded="somaMenuAberto"
           @click="somaMenuAberto = !somaMenuAberto"
@@ -344,17 +345,21 @@ const toggleCollapsed = () => {
           v-for="alerta in carregando ? [] : alertas"
           :key="alerta.chave"
           :data-testid="`column-alert-${alerta.chave}`"
-          class="inline-flex items-center gap-[3px] text-xs font-medium font-mono tabular-nums whitespace-nowrap"
-          :class="
-            alerta.perigo
-              ? 'text-[rgb(var(--ramon-perigo-texto))]'
-              : 'text-[rgb(var(--ramon-atencao-texto))]'
-          "
+          class="inline-flex items-center gap-[3px] text-xs font-medium tabular-nums whitespace-nowrap"
           role="img"
           :title="alerta.texto"
           :aria-label="alerta.texto"
         >
-          <span :class="alerta.icone" class="size-3.5" />
+          <!-- a cor fica só no ícone: em texto pequeno ela não contrasta com o topo colorido -->
+          <span
+            :class="[
+              alerta.icone,
+              alerta.perigo
+                ? 'text-[rgb(var(--ramon-perigo-texto))]'
+                : 'text-[rgb(var(--ramon-atencao-texto))]',
+            ]"
+            class="size-3.5"
+          />
           {{ alerta.n }}
         </span>
         <span

@@ -221,7 +221,7 @@ describe('pilulaDoCartao: uma só, a mais urgente', () => {
       etapas,
       agora
     );
-  const espera = { sla: { due_at: em(-2400000) } };
+  const espera = { sla: { due_at: em(-2100000), minutes: 5 } };
   const validacao = { apto_situacao: 'aguardando', apto_dias_restantes: -1 };
   const vencido = { next_task_title: 'Ligar', next_task_due_at: em(-60000) };
   const marcado = { next_task_title: 'Ligar', next_task_due_at: em(3600000) };
@@ -243,7 +243,7 @@ describe('pilulaDoCartao: uma só, a mais urgente', () => {
     const perdido = [{ id: 1, position: 1, is_lost: true }];
     expect(pilulaDoCartao({ lead_stage_id: 1 }, perdido, agora)).toBeNull();
   });
-  it('espera leva o tempo desde que o prazo venceu', () => {
+  it('espera conta desde a mensagem do cliente: prazo de 5 min vencido há 35 = 40 min', () => {
     expect(pilula(espera).ms).toBe(2400000);
   });
 });

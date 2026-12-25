@@ -56,7 +56,7 @@ export const alertasDaColuna = (leads, { aplicaSla, agora }) => {
     .slice(0, 2);
 };
 
-// Soma dos valores (resumo do topo e rodapé da coluna); vazio ou inválido = 0.
+// Soma dos valores (resumo do quadro e topo da coluna); vazio ou inválido = 0.
 export const somaDosValores = leads =>
   leads.reduce((s, l) => s + (Number(l.value) || 0), 0);
 

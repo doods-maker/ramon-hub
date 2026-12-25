@@ -41,6 +41,21 @@ describe('TaskBellMenu', () => {
     expect(menu.element.style.left).toBe('976px');
   });
 
+  it('aberto por fora: o foco entra no menu e o Esc devolve a quem abriu', async () => {
+    const botao = document.body.appendChild(document.createElement('button'));
+    botao.focus();
+    const w = mount(TaskBellMenu, {
+      props: { semGatilho: true },
+      attachTo: document.body,
+    });
+    await w.vm.abrirEm({ top: 0, bottom: 0, left: 0, right: 0 });
+    expect(document.activeElement.dataset.testid).toBe('task-bell-tomorrow');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(document.activeElement).toBe(botao);
+    w.unmount();
+    botao.remove();
+  });
+
   it('dentro de uma Janela aberta (<dialog>) o menu fica dentro dela, não atrás, no body', async () => {
     const janela = document.createElement('dialog');
     janela.setAttribute('open', '');

@@ -507,6 +507,7 @@ const mostraCheckbox = computed(
       v-if="pilula?.chave === 'MARCAR'"
       type="button"
       data-testid="marcar-passo"
+      aria-haspopup="true"
       class="flex w-full items-center gap-1.5 mt-2.5 px-2 py-1 rounded-md border border-dashed border-n-strong text-xs leading-4 text-n-slate-11 hover:bg-n-hover hover:text-n-slate-12"
       :class="FOCO_ANEL"
       @click.stop="marcarPasso"

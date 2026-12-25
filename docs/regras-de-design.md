@@ -20,7 +20,7 @@ Decisões nossas que vencem a regra genérica estão marcadas com **Hub:**.
 ## Cor
 - [ ] Uma cor de destaque só (azul `n-blue-9`) para ação; o resto neutro.
 - [ ] Erro nunca só pela cor: borda vermelha **e** texto dizendo o que corrigir.
-- [ ] Significado fixo: ruby = perigo/risco, amber = atenção, teal = ganho. Botão de excluir é vermelho; "manter" é neutro. **Hub:** verde do WhatsApp (`TOM.verde`) só no que imita o WhatsApp: bolha enviada, contador de não lidas e o botão "Nova conversa" da Equipe (09/11/2026).
+- [ ] Significado fixo: ruby = perigo/risco, amber = atenção, teal = ganho; violeta (`TOM.violeta`) = espera a decisão de quem lê (fila "Para eu validar"). Botão de excluir é vermelho; "manter" é neutro. **Hub:** verde do WhatsApp (`TOM.verde`) só no que imita o WhatsApp: bolha enviada, contador de não lidas e o botão "Nova conversa" da Equipe (09/11/2026).
 - [ ] Texto sobre botão colorido com 4,5:1 (azul + branco = 5,2:1).
 - [ ] Área grande com tom suave; cor forte só em detalhe. **Hub:** fundo colorido sempre translúcido (`TOM`, `AVISO`).
 - [ ] Link com cor **e** sublinhado.
@@ -134,7 +134,7 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 ### Densidade e hierarquia
 - [ ] Muitos itens do mesmo formato = tabela densa com linha que expande, não pilha de cartões idênticos.
 - [ ] Detalhe de um item = propriedades em lista + o resto em seções recolhíveis. A mesma informação não aparece duas vezes na tela.
-- [ ] Cor de status só para status; metadado não vira etiqueta colorida (no Dossiê, tese · canal · cidade numa linha de texto). O mesmo motivo tem a mesma cor em todo o hub: `TOM_DO_MOTIVO` (`helpers/esteira.js`) manda no chip, no filete e no ponto da Esteira e do Centro, no número de parados do Centro e no Risco de esfriar do painel do lead (risco = lead parado = âmbar); o mesmo tom em outra peça sai de `TOM`/`FILETE`/`PONTO`/`TEXTO_TOM` do kit.
+- [ ] Cor de status só para status; metadado não vira etiqueta colorida (no Dossiê, tese · canal · cidade numa linha de texto). O mesmo motivo tem a mesma cor em todo o hub: `TOM_DO_MOTIVO` (`helpers/esteira.js`) manda no chip, no filete e no ponto da Esteira e do Centro, no número de parados do Centro e no Risco de esfriar do painel do lead (risco = lead parado = âmbar). **Exceção (Eduardo, 25/12):** no cartão do Funil, passar do limite de dias da etapa é ruby (dias, filete e pílula) e âmbar fica para o próximo passo vencido; o mesmo tom em outra peça sai de `TOM`/`FILETE`/`PONTO`/`TEXTO_TOM` do kit.
 - [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida"). Agenda: etiqueta neutra com `AvatarIniciais` de 16.
 - [ ] Um botão cheio por tela: na Esteira e no Centro é o "Abrir conversa"; "Feito", "Subir na esteira" e "Chegou" são `faded` azul, "Aprovar todas" é `faded slate`, e "Começar o dia" é o `BOTAO_CABECALHO` com lead na fila e volta a ser o principal sem lead (fila vazia, carregando ou com erro): a tela nunca fica sem um.
 - [ ] Nada de texto esmaecido por transparência; usar o cinza da escala.
@@ -166,12 +166,12 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 | D3 | Fonte | **Geist** (+ Geist Mono), carregada como **variável** `wght@100..900` | ★ mockup |
 | D4 | Painel do lead | **híbrido**: ETAPA e VALOR grandes (40) lado a lado + linhas de 32 em ATENDIMENTO e CASO | ★ mockup |
 | D5 | Ícone da etapa | **bolinha** na cor da etapa (chip neutro) | ★ mockup |
-| D6 | Barra de progresso do cartão | **cor da etapa** | ★ mockup |
+| D6 | Barra de progresso do cartão | documentos recebidos, em **teal** | Eduardo, 25/12 |
 | D7 | Avatar | **redondo** = pessoa; quadrado-arredondado 25% = IA e integrações | ★ mockup |
 | D8 | Cor única da IA | **petróleo** #0B5560 / #0E6B73, robô #5EEAD4; só na identidade da IA | ★ mockup |
 | D9 | Bolha recebida | **branca com borda** (#FFF + #E8E8E8 / #222 + #2C2C2C) | ★ mockup |
 | D10 | Forma da bolha | **LiderHub**: raio 20, sem rabicho, hora fora, seguidas a 4 px | ★ mockup |
-| D11 | Números | **Geist Mono** só no número (horas, contadores, valores, identificadores), `tabular-nums` | ★ mockup |
+| D11 | Números | **Geist Mono** só no número (horas, contadores, valores, identificadores), `tabular-nums`; no Funil (cartão, topo da coluna e filas), Geist com `tabular-nums` | ★ mockup · Eduardo, 25/12 |
 | D12 | Selo de não lidas | **verde translúcido**, número #006B57 (claro) / #25D366 (escuro) | ★ mockup |
 | D13 | Conversa selecionada | **fundo** `bg-n-alpha-2`, sem filete | ★ mockup |
 | D14 | Status no topo da lista | **chips com número** (backend novo, seção 10.1) | Eduardo, 06/12 |

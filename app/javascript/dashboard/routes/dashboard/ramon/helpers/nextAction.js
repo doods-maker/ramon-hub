@@ -13,7 +13,7 @@ const horaCurta = date => {
 };
 
 // Próximo passo do cartão do Funil (mockup: "Retomar 09/12", "Reunião 10/12 14h
-// · Bruno", "Sem próximo passo"). Texto já montado; `atrasado` pinta ruby.
+// · Bruno", "Sem próximo passo"). Texto já montado; `atrasado` pinta âmbar.
 export const proximoPasso = (lead, t, agora) => {
   const due = lead.next_task_due_at ? new Date(lead.next_task_due_at) : null;
   const temData = due && !Number.isNaN(due.getTime());

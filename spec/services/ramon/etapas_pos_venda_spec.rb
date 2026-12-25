@@ -10,6 +10,7 @@ RSpec.describe Ramon::EtapasPosVenda do
     documentos, juridico = described_class.criar!(account)
 
     expect(account.lead_stages.reload.last(4).map(&:name)).to eq(%w[Fechado Documentos Jurídico Perdido])
+    expect([documentos, juridico].map(&:stalled_after_days)).to eq([10, nil])
     expect([documentos.label, juridico.label]).to eq(%w[fase-documentos fase-juridico])
     expect([documentos, juridico].map { |s| [s.is_won, s.probability] }).to eq([[true, 100], [true, 100]])
     expect(account.lead_stages.find_by!(label: 'fase-perdido')).to be_is_lost

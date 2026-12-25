@@ -15,8 +15,9 @@ as Teses vêm em PRs próprios.
   3. próximo passo: vencido em âmbar, no prazo em cinza
   4. prescrevendo, sem próximo passo (vermelho)
   5. passou do limite, sem próximo passo (vermelho)
-  6. "Marcar próximo passo", tracejado: abre o agendamento de follow-up
+  6. "Marcar próximo passo", tracejado: abre o agendamento de follow-up (lead perdido não mostra)
 - Borda à esquerda só com alerta: vermelha (1, 2, prescrevendo, passou do limite) ou âmbar (próximo passo vencido).
+- Na Lista, o próximo passo vencido também passa a âmbar (uma cor por motivo).
 - Sai a barra de etapas: a coluna já diz a etapa. O painel do lead continua com ela.
 
 O próximo passo marcado vence "passou do limite" na pílula porque os dias em vermelho já contam essa parte.
@@ -32,7 +33,9 @@ O próximo passo marcado vence "passou do limite" na pílula porque os dias em v
 Novo 2 · Qualificação 5 · Proposta 7 · Assinatura 3 · Documentos 10. Última chance fica em 7.
 A migração só troca quem ainda está no valor antigo de fábrica; limite mudado à mão fica como está.
 Efeito além da tela: `FunilTempoJob` usa o mesmo número. Proposta passa a esperar 7 dias (era 5) e Assinatura 3 (era 5)
-sem resposta antes de ir para Última chance.
+sem resposta antes de ir para Última chance. Fila do dia, vigia, resumo diário e fluxos "lead parado" também seguem o
+número novo nas etapas abertas. Documentos (ganho) continua fora de todos eles; o limite vale para o cartão, os alertas da
+coluna, o filtro "Parados" e a faixa da conversa, e não vira "Risco de esfriar" no painel.
 
 ## Exceções às regras de design (aprovadas no modelo)
 - Avatar de cor cheia (D21 é pastel).

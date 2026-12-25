@@ -298,7 +298,9 @@ describe('KanbanColumn.vue', () => {
       });
       const a = find(w, 'column-alert-sla');
       expect(a.text()).toBe('1');
-      expect(a.classes()).toContain('text-[rgb(var(--ramon-perigo-texto))]');
+      expect(a.find('span').classes()).toContain(
+        'text-[rgb(var(--ramon-perigo-texto))]'
+      );
       expect(a.attributes('aria-label')).toBe(
         '1 lead fora do SLA de 1º contato'
       );
@@ -343,7 +345,7 @@ describe('KanbanColumn.vue', () => {
       const w = mountFull({
         leads: [{ id: 1, lead_stage_id: 5, stalled: true }],
       });
-      expect(find(w, 'column-alert-stalled').classes()).toContain(
+      expect(find(w, 'column-alert-stalled').find('span').classes()).toContain(
         'text-[rgb(var(--ramon-atencao-texto))]'
       );
       const saudavel = mountFull();

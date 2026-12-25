@@ -418,7 +418,7 @@ describe('LeadCard.vue', () => {
       );
     });
 
-    it('apodrecido (> 2x stalled_after_days) = perigo', () => {
+    it('no limite de dias da etapa ou além = perigo', () => {
       const w = mountCard(
         {
           lead: {

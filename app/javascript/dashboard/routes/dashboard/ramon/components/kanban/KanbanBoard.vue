@@ -342,7 +342,7 @@ const onOpenDossie = lead =>
 const selectedIds = computed(
   () => getters['leads/getSelectedIds']?.value ?? []
 );
-// Soma × Ponderado do rodapé das colunas: um só para o quadro, não persiste.
+// Soma × Ponderado do topo das colunas: um só para o quadro, não persiste.
 const modoSoma = ref('soma');
 const onToggleSelect = lead => store.dispatch('leads/toggleSelection', lead.id);
 
