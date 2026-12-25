@@ -66,6 +66,25 @@ RSpec.describe Ramon::SugestaoDeEncerramento do
     expect(notas).to be_empty
   end
 
+  it 'cliente escreveu enquanto a IA pensava: a sugestão não sai' do
+    allow(Ramon::LlmClient).to receive(:complete) do
+      mensagem(:incoming, 'Só mais uma coisa', 1.minute.ago)
+      Ramon::LlmClient::Result.new(content: '{"encerrar": true, "motivo": "ok"}', input_tokens: 1, output_tokens: 1)
+    end
+
+    expect(described_class.new(account).perform).to eq(0)
+    expect(notas).to be_empty
+  end
+
+  it 'erro numa conversa não derruba a rodada; provedor fora do ar, sim', :aggregate_failures do
+    allow(Ramon::LlmClient).to receive(:complete).and_raise(StandardError, 'erro 400')
+    expect(described_class.new(account).perform).to eq(0)
+
+    mensagem(:outgoing, 'Até mais!', 25.hours.ago)
+    allow(Ramon::LlmClient).to receive(:complete).and_raise(Ramon::LlmClient::TransientError, 'fora do ar')
+    expect { described_class.new(account).perform }.to raise_error(Ramon::LlmClient::TransientError)
+  end
+
   describe 'travas: nem pergunta à IA' do
     travas = {
       'cliente falou por último' => -> { mensagem(:incoming, 'E o meu processo?', 30.hours.ago) },
@@ -75,6 +94,21 @@ RSpec.describe Ramon::SugestaoDeEncerramento do
       'contrato ganho que ainda não está apto' => -> { lead_em({ is_won: true }) },
       'reunião marcada, mesmo com o lead perdido' => lambda {
         create(:lead_task, account: account, lead: lead_em({ is_lost: true }), kind: 'meeting', due_at: 1.day.from_now)
+      },
+      'só o menu automático respondeu' => lambda {
+        mensagem(:incoming, 'E o meu processo?', 31.hours.ago)
+        conversa.messages.create!(account: account, inbox: conversa.inbox, message_type: :outgoing, content: 'Já te respondem',
+                                  created_at: 30.hours.ago)
+      },
+      'a resposta não chegou ao cliente' => -> { conversa.messages.outgoing.last.update!(status: :failed) },
+      'cliente mandou foto sem legenda' => lambda {
+        create(:message, :with_attachment, account: account, conversation: conversa, inbox: conversa.inbox, content: nil, created_at: 3.days.ago)
+        mensagem(:outgoing, 'Recebido!', 30.hours.ago)
+      },
+      'perícia marcada no Painel do Cliente' => lambda {
+        contato.update!(phone_number: '+5548999990000')
+        create(:portal_cliente, account: account, telefone: '(48) 99999-0000',
+                                processos: [{ 'agenda' => [{ 'tipo' => 'pericia', 'quando' => 5.days.from_now.iso8601 }] }])
       },
       'caixa Equipe' => -> { conversa.inbox.update!(equipe: true) }
     }
