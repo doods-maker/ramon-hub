@@ -137,7 +137,7 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 - [ ] Cor de status só para status; metadado não vira etiqueta colorida (no Dossiê, tese · canal · cidade numa linha de texto). O mesmo motivo tem a mesma cor em todo o hub: `TOM_DO_MOTIVO` (`helpers/esteira.js`) manda no número de parados do Funil em números e no Risco de esfriar do painel do lead (risco = lead parado = âmbar). **Exceção (Eduardo, 25/12):** no cartão do Funil, passar do limite de dias da etapa é ruby (dias, filete e pílula) e âmbar fica para o próximo passo vencido; o mesmo tom em outra peça sai de `TOM`/`FILETE`/`PONTO`/`TEXTO_TOM` do kit.
 - [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida"). Agenda: etiqueta neutra com `AvatarIniciais` de 16.
 - [ ] Um botão cheio por tela: no Hoje é o "Abrir conversa" (sem ninguém na fila, o "Abrir o Funil"); "Feito" e o lembrete são contorno cinza, "Chegou" e "Pôr na fila de hoje" são `faded` azul, "Aprovar todas" é `faded slate`.
-- [ ] Tipo de trabalho do dia (Hoje) tem cor própria: `.ramon-grupo-responder` vermelho, `-retomar` amarelo, `-reuniao` azul, `-decisao` roxo. Bloco tingido (`.ramon-bloco`) e ícone de cor cheia (`IconeDoGrupo`) usam a mesma cor em todos os lugares da tela. Exceção aprovada pelo Eduardo em 25/12/2026 ("mais visual, mais cores").
+- [ ] Tipo de trabalho do dia (Hoje) tem cor própria: `.ramon-grupo-responder` vermelho, `-retomar` amarelo, `-reuniao` azul, `-decisao` roxo (`-peca` verde-azulado na linha de peças). Bloco tingido (`.ramon-bloco`) e ícone de cor cheia (`IconeDoGrupo`) usam a mesma cor em todos os lugares da tela. Exceção aprovada pelo Eduardo em 25/12/2026 ("mais visual, mais cores"), assim como a lista "Depois" em cartões, com o ícone do tipo em cada um.
 - [ ] Nada de texto esmaecido por transparência; usar o cinza da escala.
 
 ### Teclado, foco e leitor de tela
@@ -172,7 +172,7 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 | D8 | Cor única da IA | **petróleo** #0B5560 / #0E6B73, robô #5EEAD4; só na identidade da IA | ★ mockup |
 | D9 | Bolha recebida | **branca com borda** (#FFF + #E8E8E8 / #222 + #2C2C2C) | ★ mockup |
 | D10 | Forma da bolha | **LiderHub**: raio 20, sem rabicho, hora fora, seguidas a 4 px | ★ mockup |
-| D11 | Números | **Geist Mono** só no número (horas, contadores, valores, identificadores), `tabular-nums`; no Funil (cartão, topo da coluna e filas), Geist com `tabular-nums` | ★ mockup · Eduardo, 25/12 |
+| D11 | Números | **Geist Mono** só no número (horas, contadores, valores, identificadores), `tabular-nums`; no Funil (cartão, topo da coluna e filas) e no Hoje, Geist com `tabular-nums` | ★ mockup · Eduardo, 25/12 |
 | D12 | Selo de não lidas | **verde translúcido**, número #006B57 (claro) / #25D366 (escuro) | ★ mockup |
 | D13 | Conversa selecionada | **fundo** `bg-n-alpha-2`, sem filete | ★ mockup |
 | D14 | Status no topo da lista | **chips com número** (backend novo, seção 10.1) | Eduardo, 06/12 |

@@ -1,5 +1,5 @@
 # A Esteira: fila única do dia ordenada por urgência x dinheiro.
-# Junta as fontes que já alimentam o Centro de Comando (Ramon::LeadRadar),
+# Junta as fontes do radar do dia (Ramon::LeadRadar),
 # mescla motivos por lead (um lead aparece UMA vez) e pontua cada item.
 class Ramon::EsteiraBuilder
   include Fontes
@@ -15,19 +15,6 @@ class Ramon::EsteiraBuilder
     'TASK_TODAY' => 75,
     'NEW_FROM_LP' => 70,
     'STALLED' => 40
-  }.freeze
-
-  # Ação sugerida deriva do motivo mais urgente do item.
-  ACTIONS = {
-    'PRESCRIPTION_BLEEDING' => 'contact',
-    'PRESCRIPTION_LOST' => 'contact',
-    'PRESCRIPTION_SOON' => 'contact',
-    'SLA_BREACH' => 'reply',
-    'CLIENT_WAITING' => 'reply',
-    'TASK_OVERDUE' => 'task',
-    'TASK_TODAY' => 'task',
-    'NEW_FROM_LP' => 'reply',
-    'STALLED' => 'follow_up'
   }.freeze
 
   # Motivos em que alguém espera uma resposta nossa: vêm antes de tudo na fila (grupo 'responder').
@@ -114,7 +101,6 @@ class Ramon::EsteiraBuilder
     lead_fields(lead).merge(
       task_id: entry[:task_id], task_kind: entry[:task_kind],
       score: WEIGHTS.fetch(reasons.first[:key]),
-      suggested_action: ACTIONS.fetch(reasons.first[:key]),
       grupo: grupo_de(entry), esperando_desde: entry[:esperando_desde]&.to_i,
       reasons: reasons
     ).merge(context_fields(lead, messages))
@@ -188,11 +174,16 @@ class Ramon::EsteiraBuilder
     atividades(DONE_KIND).where(created_at: Time.current.in_time_zone(TIME_ZONE).all_day)
   end
 
-  # O Feito não esconde quem voltou a falar depois dele: o cliente está esperando de novo.
+  # O Feito não esconde quem voltou a falar depois dele: o cliente está esperando de novo. Vale a última mensagem, não o
+  # começo da espera (o Feito de quem já esperava, resolvido por telefone, não zera o waiting_since).
   def feitos_ids
-    feitos_hoje.group(:lead_id).maximum(:created_at).filter_map do |lead_id, feito_em|
-      desde = @entries.dig(lead_id, :esperando_desde)
-      lead_id unless desde && desde > feito_em
+    feitos = feitos_hoje.group(:lead_id).maximum(:created_at)
+    esperando = @entries.slice(*feitos.keys).select { |_, entry| entry[:esperando_desde] }
+    falou_em = Message.incoming.where(conversation_id: esperando.values.map { |entry| entry[:lead].conversation_id })
+                      .reorder(nil).group(:conversation_id).maximum(:created_at)
+    feitos.filter_map do |lead_id, feito_em|
+      fala = falou_em[esperando.dig(lead_id, :lead)&.conversation_id]
+      lead_id unless fala && fala > feito_em
     end
   end
 

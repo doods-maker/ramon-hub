@@ -1,6 +1,6 @@
 import { onScopeDispose } from 'vue';
 
-// Tela que fica aberta o dia todo (Centro de Comando, Esteira) atualiza quando a pessoa volta à aba,
+// Tela que fica aberta o dia todo (Hoje, Funil em números) atualiza quando a pessoa volta à aba,
 // sem polling (HJ-22). Devolve `carregar`: a tela usa ela em toda carga (abrir, botão, tentar de novo),
 // e a volta à aba só pede de novo se a última carga tem pelo menos `minimoMs`.
 // Escuta nativa, sem o vueuse: o @vueuse/core 12 traz outra cópia do vue, e com ela o

@@ -10,7 +10,7 @@ describe('copilotSuggestions actions', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('fetch busca e faz SET_COPILOT_SUGGESTIONS com o payload', async () => {
-    const data = { reviewed_count: 32, payload: [{ id: 1, kind: 'draft' }] };
+    const data = { payload: [{ id: 1, kind: 'draft' }] };
     axios.get.mockResolvedValue({ data });
     await actions.fetch({ commit });
     expect(axios.get).toHaveBeenCalledWith(

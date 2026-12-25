@@ -222,7 +222,6 @@ const DASHBOARD = {
 };
 
 const SUGESTOES = {
-  reviewed_count: 32,
   payload: [
     {
       id: 1,

@@ -8,14 +8,14 @@ Modelo aprovado pelo Eduardo em 25/12/2026 (v5). O Hoje deixa de ser um painel d
 2. Quatro blocos coloridos, sem contorno, que também filtram (clicar de novo limpa):
    vermelho "Esperam resposta", amarelo "Para retomar", azul "Reuniões", roxo "Sua decisão".
 3. "Agora": um lead por vez. Faixa na cor do grupo com o motivo e "Próxima" [P]; avatar de cor cheia, nome, tese, última
-   mensagem do cliente; "Abrir conversa" [A], "Feito" [F] e "Se não responder, me lembra" [L] (amanhã, em 3 dias, em 1 semana,
+   mensagem da conversa (com aviso quando é nossa); "Abrir conversa" [A], "Feito" [F] e "Se não responder, me lembra" [L] (amanhã, em 3 dias, em 1 semana,
    com a data escrita). Reunião não se adia: no lugar do lembrete, "Remarcar".
 4. "Depois": a lista dos próximos; clicar traz para o "Agora". Mostra 6 e "Ver mais".
 5. Ao lado: "Agenda de hoje", com a linha vermelha do agora, e "Espera a sua decisão" (contratos para validar, peças para
    revisar, sugestões da IA), cada linha abre ali mesmo.
 6. Fila vazia: "Tudo em dia por aqui".
 
-As teclas não agem com um campo em foco, com ctrl/alt/meta ou com a conversa aberta ao lado; no celular elas não aparecem.
+As teclas não agem com um campo em foco, com ctrl/alt/meta, com o menu do lembrete aberto ou com a conversa aberta ao lado; no celular elas não aparecem.
 "Só os meus" ou "Os do time" fica no "⋯".
 
 ## Regras
@@ -33,13 +33,14 @@ As teclas não agem com um campo em foco, com ctrl/alt/meta ou com a conversa ab
 
 | Pessoa | Hoje |
 |---|---|
-| Administrador, SDR, Closer | tudo acima |
+| Administrador | tudo acima |
+| SDR, Closer | tudo acima, menos as peças (são tarefas do ADVBOX de quem revisa) |
 | Jurídico | "Espera a sua decisão" (contratos e peças) e a agenda do ADVBOX |
 | Recepção | atendimentos de hoje e a agenda |
 
 ## Para onde foi o resto
 
-Números do topo, funil e conversão, time da semana, perdas por tese, histórico e SLA do dia vão para a aba nova
+Meta pessoal do administrador, números do topo, funil e conversão, time da semana, perdas por tese, histórico e SLA do dia vão para a aba nova
 "Funil em números", em Resultados. A rota da Esteira redireciona para o Hoje. Saem: script da tese e última simulação no cartão
 (estão no painel da conversa) e o rascunho da IA (está no Copiloto).
 

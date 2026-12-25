@@ -36,7 +36,7 @@ const textoDoMotivo = (t, { key, params }, item) => {
 
 // O motivo que abre o cartão. Quem espera resposta mostra há quanto tempo, na hora de `agora`.
 export const motivoDoItem = (t, item, agora) => {
-  if (item.grupo !== 'responder' || !item.esperando_desde)
+  if (item.grupo !== 'responder')
     return textoDoMotivo(t, item.reasons[0], item);
   const tempo = formatDistance(item.esperando_desde * 1000, agora, {
     addSuffix: true,
@@ -48,7 +48,7 @@ export const motivoDoItem = (t, item, agora) => {
 
 // Os outros motivos do mesmo lead, para a linha cinza embaixo do nome.
 export const outrosMotivos = (t, item) =>
-  item.grupo === 'responder' && item.esperando_desde
+  item.grupo === 'responder'
     ? item.reasons
         .filter(r => ![...PRIMEIRO_CONTATO, 'CLIENT_WAITING'].includes(r.key))
         .map(r => textoDoMotivo(t, r, item))
@@ -56,7 +56,7 @@ export const outrosMotivos = (t, item) =>
 
 // "Se não responder, me lembra": as três datas, no dia local. `ate` = YYYY-MM-DD (o servidor volta o lead nele).
 const doisDigitos = n => String(n).padStart(2, '0');
-export const opcoesDeLembrete = (hoje = new Date()) =>
+export const opcoesDeLembrete = hoje =>
   [
     ['AMANHA', 1],
     ['TRES_DIAS', 3],

@@ -1703,8 +1703,8 @@
           "TASK_COMPLETED": "concluiu tarefa",
           "MEETING_SCHEDULED": "agendou reunião",
           "MEETING_CANCELLED": "cancelou a reunião",
-          "ESTEIRA_DONE": "resolveu na Esteira",
-          "ESTEIRA_ADIADO": "adiou na Esteira",
+          "ESTEIRA_DONE": "marcou feito no Hoje",
+          "ESTEIRA_ADIADO": "pediu lembrete no Hoje",
           "THESIS_CHANGED": "mudou a tese",
           "LP_RECAPTURED": "recebeu novo formulário da LP",
           "REUNIAO_REGISTRADA": "registrou a reunião",
@@ -2059,10 +2059,10 @@
       "DEACTIVATE": "Desativar tese",
       "DOCUMENTO_CLIENTE": "O título de cada documento aparece para o cliente no portal (link do lead), na lista do que falta enviar.",
       "APARECE_EM": {
-        "ABERTURA": "Aparece em: Esteira (2 primeiros) · Scripts do painel · agente",
+        "ABERTURA": "Aparece em: Scripts do painel · agente",
         "APRESENTACAO": "Aparece em: Scripts do painel · agente",
         "QUALIFICACAO": "Aparece em: Scripts do painel · checklist de Qualificação do lead · agente",
-        "OBJECAO": "Aparece em: Esteira (2 primeiros) · Scripts do painel · coach de objeções · Dossiê · agente",
+        "OBJECAO": "Aparece em: Scripts do painel · coach de objeções · Dossiê · agente",
         "DOCUMENTO": "Aparece em: checklist de documentos · Scripts do painel · link do portal do cliente · exportação ao Drive · agente",
         "ROTEIRO": "Aparece em: Scripts do painel · agente",
         "COLHEITA": "Aparece em: extração da IA depois da reunião (checklist da colheita) · agente"
@@ -4252,9 +4252,6 @@
       "MOTIVO": {
         "ESPERA": "Espera resposta {tempo}",
         "CHEGOU": "Chegou {tempo} e ninguém respondeu",
-        "SLA_BREACH": "Ninguém respondeu ainda",
-        "CLIENT_WAITING": "Espera resposta",
-        "NEW_FROM_LP": "Chegou pelo site e ninguém respondeu",
         "PRESCRIPTION_BLEEDING": "Perdendo {value} por mês",
         "PRESCRIPTION_LOST": "{count} parcela já perdida | {count} parcelas já perdidas",
         "PRESCRIPTION_SOON": "Prescreve em {months} mês | Prescreve em {months} meses",
@@ -4296,7 +4293,8 @@
       "SUBTITULO": "Como o funil está agora e o que mudou",
       "VAZIO": "Estes números são de quem vende",
       "VAZIO_TEXTO": "O gestor, o SDR e o Closer veem o funil aqui.",
-      "ERRO": "Não consegui carregar os números."
+      "ERRO": "Não consegui carregar os números.",
+      "META_PESSOAL": "Seus follow-ups hoje: {done} de {target}"
     }
   },
   "CAPTAIN_RAMON": {
@@ -4490,7 +4488,7 @@
           "reuniao": "reunião",
           "perdido": "marcar perdido"
         },
-        "ABRIR_SUGESTOES": "Abrir no Centro de Comando",
+        "ABRIR_SUGESTOES": "Abrir no Hoje",
         "FAQS": "FAQs pendentes: {n}",
         "ABRIR_FAQS": "Revisar FAQs pendentes"
       },
@@ -4683,7 +4681,7 @@
         "acao_chatwoot": "Ação da conversa",
         "nota_privada": "Nota privada",
         "mover_etapa": "Mover etapa",
-        "criar_tarefa": "Criar tarefa na Esteira",
+        "criar_tarefa": "Criar tarefa para o Hoje",
         "avisar_sino": "Sino do hub",
         "avisar_push": "Push no celular",
         "esperar": "Esperar",
@@ -4744,7 +4742,7 @@
         "acao_chatwoot": "Outra ação da conversa",
         "nota_privada": "Nota privada",
         "mover_etapa": "Mover etapa",
-        "criar_tarefa": "Criar tarefa na Esteira",
+        "criar_tarefa": "Criar tarefa para o Hoje",
         "avisar_sino": "Sino do hub",
         "avisar_push": "Push no celular",
         "esperar": "Esperar",
@@ -5108,7 +5106,7 @@
         "pesquisa_nps": "Rascunho nas notas do lead, com o texto e o link do Google de sempre. Pede uma vez só por lead (a do êxito é outra).",
         "pesquisa_nps_exito": "Rascunho nas notas do lead, com o texto e o link do Google de sempre. Pede uma vez só por lead (a do ganho é outra).",
         "abrir_caso_advbox": "Grava no ADVBOX de verdade: cliente, processo na etapa CONTRATO FECHADO e a tarefa 1º CONTATO COM O LEAD. Só com o token do ADVBOX; nunca abre o mesmo caso duas vezes; ADVBOX fora do ar, tenta de novo em 1, 5 e 15 min.",
-        "concluir_tarefas": "Conclui todas as tarefas abertas do lead na Esteira.",
+        "concluir_tarefas": "Conclui todas as tarefas abertas do lead.",
         "resumo_do_dia": "O mesmo resumo do código: push \"seu dia\" para a equipe (só se o dia tem algo e com o ntfy ligado) e o e-mail de gestão com os números de ontem (só com SMTP).",
         "escalar_chegada": "Se ninguém respondeu, o alerta volta a tocar na tela de quem avisou (ao vivo, não é o sino). Já respondida: não faz nada. Ponha depois de uma espera. Só serve no gatilho Chegada de cliente."
       },

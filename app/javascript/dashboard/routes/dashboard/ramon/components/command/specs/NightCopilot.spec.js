@@ -6,13 +6,11 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }));
 
 const dispatchSpy = vi.fn();
 const suggestionsRef = ref([]);
-const metaRef = ref({ reviewedCount: 32 });
 const flagsRef = ref({ isFetching: false, isApplying: false, hasError: false });
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: dispatchSpy }),
   useStoreGetters: () => ({
     'copilotSuggestions/getSuggestions': suggestionsRef,
-    'copilotSuggestions/getMeta': metaRef,
     'copilotSuggestions/getUIFlags': flagsRef,
   }),
 }));

@@ -26,7 +26,7 @@ module Ramon::EsteiraBuilder::Acoes
   # dele é concluída, só se ainda está no dia do lembrete (remarcada depois por alguém, é compromisso e fica).
   def self.respondeu!(lead)
     hoje = Ramon::EsteiraBuilder.hoje.iso8601
-    lead.lead_activities.where(kind: SNOOZE).where('to_value > ?', hoje).reorder(nil).find_each do |adiamento|
+    lead.lead_activities.where(kind: SNOOZE).where('to_value >= ?', hoje).reorder(nil).find_each do |adiamento|
       LeadActivity.transaction do
         concluir_lembrete(adiamento)
         adiamento.update!(to_value: hoje)

@@ -3,7 +3,7 @@ import { useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import wootConstants from 'dashboard/constants/globals';
 
-// Abrir um caso de qualquer tela (Centro de Comando, Esteira, Agenda, Dossiê, IA):
+// Abrir um caso de qualquer tela (Hoje, Agenda, Dossiê, IA):
 // abrir(item) decide sozinho: com conversation_id, a conversa no dock do Funil; sem, a ficha do lead.
 // abrirLead e abrirConversa fazem só um dos dois. A conversa só abre, nunca alterna: o dock pode ter
 // ficado aberto nela (HJ-02). abrirNaCaixa é para quem só tem o número da conversa (display_id, telas
@@ -15,7 +15,7 @@ export function useAbrirNoFunil() {
   const { accountScopedRoute } = useAccount();
 
   const irAoFunil = () => router.push(accountScopedRoute('ramon_funil'));
-  // Devolve a navegação: o dock da Esteira/Agenda espera chegar ao Funil para reabrir a conversa.
+  // Devolve a navegação: o dock do Hoje/Agenda espera chegar ao Funil para reabrir a conversa.
   const abrirLead = leadId => {
     if (!leadId) return undefined;
     const ida = irAoFunil();

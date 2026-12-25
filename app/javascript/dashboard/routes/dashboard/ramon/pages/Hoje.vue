@@ -3,7 +3,7 @@
 // e filtram; "Agora" é um lead por vez; ao lado, a agenda e o que espera a decisão da pessoa. Os números do funil moram em
 // Resultados → Funil em números. Quem vê o quê: painel comercial = gestor e quem vende (HJ-09); jurídico = decisões e a
 // agenda do ADVBOX; recepção = atendimentos e a agenda.
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
@@ -32,7 +32,14 @@ import { useMeuDiaAdvbox } from '../composables/useMeuDiaAdvbox';
 import { useRecarregarAoVoltar } from '../composables/useRecarregarAoVoltar';
 import { provideRelogio } from '../composables/useRelogio';
 import { dataPorExtenso } from '../helpers/dataLocal';
-import { CARTAO, ESQUELETO, ITEM_MENU, TOQUE_CELULAR } from '../helpers/ui';
+import {
+  CARTAO,
+  ESQUELETO,
+  ITEM_MENU,
+  TEXTO_NOME,
+  TEXTO_UI,
+  TOQUE_CELULAR,
+} from '../helpers/ui';
 
 const { t } = useI18n();
 const store = useStore();
@@ -75,7 +82,7 @@ const painel = computed(() => getters['ramonDashboard/getData'].value);
 const painelFalhou = computed(
   () => getters['ramonDashboard/getUIFlags'].value.hasError
 );
-const agenda = computed(() => painel.value?.agenda_today || []);
+const agenda = computed(() => painel.value?.agenda_today || null);
 const meta = computed(() => painel.value?.goal || null);
 const metaPct = computed(() =>
   meta.value?.target
@@ -99,18 +106,25 @@ const advbox = useMeuDiaAdvbox();
 const { dados: advboxDados, carregando: advboxCarregando } = advbox;
 const { fora: advboxFora } = advbox;
 
-const contratos = ref([]);
+const contratos = ref(null); // null = ainda não chegou
 const contratosErro = ref(false);
 const buscarContratos = async () => {
   try {
     const { data } = await LeadsAPI.get({ fila: 'para_validar' });
-    contratos.value = data.payload || [];
+    // o devolvido espera o Closer, não quem valida
+    contratos.value = (data.payload || []).filter(
+      c => c.apto_situacao === 'aguardando'
+    );
     contratosErro.value = false;
   } catch (e) {
     contratosErro.value = true;
   }
 };
-const buscarSugestoes = () => store.dispatch('copilotSuggestions/fetch');
+const sugestoesProntas = ref(false);
+const buscarSugestoes = async () => {
+  await store.dispatch('copilotSuggestions/fetch');
+  sugestoesProntas.value = true;
+};
 const sugestoes = computed(() =>
   comercial.value
     ? getters['copilotSuggestions/getSuggestions'].value.length
@@ -120,8 +134,7 @@ const pecas = computed(() => advboxDados.value.esteira || []);
 const falhas = computed(() =>
   [
     contratosErro.value && 'contratos',
-    // o jurídico já vê o aviso do ADVBOX na agenda dele
-    advboxFora.value && !ehJuridico.value && 'pecas',
+    advboxFora.value && 'pecas',
     comercial.value &&
       getters['copilotSuggestions/getUIFlags'].value.hasError &&
       'sugestoes',
@@ -134,16 +147,42 @@ const tentarDeNovo = nome =>
     sugestoes: buscarSugestoes,
   })[nome]();
 
+// cada leitura gasta cota do ADVBOX: só quem tem tarefa lá
+const usaAdvbox = computed(() => ehJuridico.value || isAdmin.value);
+const carregandoDecisao = computed(
+  () =>
+    (!contratos.value && !contratosErro.value) ||
+    (usaAdvbox.value && advboxCarregando.value) ||
+    (comercial.value && !sugestoesProntas.value)
+);
+const propsDecisao = computed(() => ({
+  contratos: contratos.value || [],
+  pecas: pecas.value,
+  sugestoes: sugestoes.value,
+  falhas: falhas.value,
+  carregando: carregandoDecisao.value,
+}));
+const propsAgenda = computed(() => ({
+  itens: agenda.value,
+  falhou: painelFalhou.value,
+  agora: agora.value,
+}));
+
 const carregandoFila = computed(() => carregando.value && !itens.value.length);
 const totais = computed(() => ({
-  ...(carregandoFila.value || erro.value
+  ...(!itens.value.length && (carregando.value || erro.value)
     ? {}
     : {
         responder: dia.contar('responder'),
         retomar: dia.contar('retomar'),
         reuniao: dia.contar('reuniao'),
       }),
-  decisao: contratos.value.length + pecas.value.length + sugestoes.value,
+  ...(carregandoDecisao.value
+    ? {}
+    : {
+        decisao:
+          (contratos.value?.length || 0) + pecas.value.length + sugestoes.value,
+      }),
 }));
 
 // I-WD2: a Visão geral da IA chega com ?sugestoes=todas|<tipo>.
@@ -153,23 +192,20 @@ const soDecisao = computed(() => grupo.value === 'decisao');
 
 // ---- Carga -------------------------------------------------------------------
 const buscarPainel = () => store.dispatch('ramonDashboard/fetch');
-const recarregar = useRecarregarAoVoltar(() => {
-  if (comercial.value || ehRecepcao.value) buscarPainel();
-  if (decide.value) buscarContratos();
-  if (comercial.value) {
-    dia.buscar();
-    buscarSugestoes();
-  }
-});
 // O que depende do time espera ele chegar (HJ-09); o gestor não espera.
 const carregarDoPapel = () => {
-  if (comercial.value) {
-    dia.buscar();
-    buscarSugestoes();
-  }
   if (decide.value) buscarContratos();
-  // cada abertura gasta cota do ADVBOX: só quem tem tarefa lá
-  if (ehJuridico.value || isAdmin.value) advbox.buscar();
+  if (!comercial.value) return;
+  dia.buscar();
+  buscarSugestoes();
+};
+const recarregar = useRecarregarAoVoltar(() => {
+  buscarPainel();
+  carregarDoPapel();
+});
+const abrirTela = () => {
+  carregarDoPapel();
+  if (usaAdvbox.value) advbox.buscar();
 };
 const carregarTimes = async () => {
   timesErro.value = false;
@@ -182,9 +218,9 @@ const carregarTimes = async () => {
 };
 const iniciar = async () => {
   const times = carregarTimes();
-  if (isAdmin.value) carregarDoPapel();
+  if (isAdmin.value) abrirTela();
   await times;
-  if (!isAdmin.value) carregarDoPapel();
+  if (!isAdmin.value) abrirTela();
 };
 onMounted(() => {
   buscarPainel();
@@ -208,31 +244,26 @@ const abrir = () => {
     router.push(accountScopedRoute('ramon_linha_da_vida', { contactId }));
   else abrirLead(lead);
 };
-// Mudou o lead da vez, a conversa do anterior fecha.
-const mudarLead =
-  acao =>
-  (...args) => {
-    if (conversaAberta.value) fecharConversa();
-    return acao(...args);
-  };
-const proxima = mudarLead(dia.proxima);
-const escolher = mudarLead(dia.paraFrente);
-const feito = mudarLead(dia.feito);
-const lembrar = mudarLead(dia.lembrar);
+// Mudou o lead da vez (ação, filtro, recarga ou Desfazer), a conversa do anterior fecha: o Feito não pode cair em outro.
+watch(
+  () => atual.value?.lead_id,
+  () => conversaAberta.value && fecharConversa()
+);
 
 const FILAS = { minha: 'time', time: 'minha' };
 const cartao = ref(null);
-// Com a conversa aberta ao lado, nenhuma tecla age: o foco pode estar numa mensagem.
+// Com a conversa aberta ao lado ou o menu do lembrete aberto, nenhuma tecla age: o foco está em outro lugar.
 const tecla = acao => ({
   action: () => {
-    if (atual.value && !soDecisao.value && !conversaAberta.value) acao();
+    if (atual.value && !conversaAberta.value && !cartao.value?.menuAberto)
+      acao();
   },
 });
 useKeyboardEvents({
   KeyA: tecla(abrir),
-  KeyF: tecla(feito),
+  KeyF: tecla(dia.feito),
   KeyL: tecla(() => cartao.value?.alternarLembrete()),
-  KeyP: tecla(proxima),
+  KeyP: tecla(dia.proxima),
 });
 </script>
 
@@ -245,13 +276,14 @@ useKeyboardEvents({
     <template v-if="comercial && meta" #acoes>
       <div data-testid="meta-do-dia" class="flex items-center gap-3">
         <span
-          class="ramon-anel grid size-14 shrink-0 place-items-center rounded-full text-sm font-semibold tabular-nums text-n-slate-12"
+          class="ramon-anel grid size-14 shrink-0 place-items-center rounded-full font-semibold tabular-nums text-n-slate-12"
+          :class="TEXTO_NOME"
           :style="{ '--v': `${metaPct}%` }"
           aria-hidden="true"
         >
           {{ meta.done }}
         </span>
-        <span class="max-w-[136px] text-[13px] leading-5 text-n-slate-11">
+        <span class="max-w-[136px] text-n-slate-11" :class="TEXTO_UI">
           <span class="sr-only">{{ meta.done }}</span>
           {{ t('RAMON.HOJE.META', { target: meta.target }, meta.target) }}
         </span>
@@ -306,14 +338,21 @@ useKeyboardEvents({
       v-if="comercial"
       class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]"
     >
-      <div class="flex min-w-0 flex-col gap-5">
+      <div
+        data-testid="hoje-coluna"
+        class="flex min-w-0 flex-col gap-5"
+        :class="{ 'opacity-50': carregando && itens.length }"
+      >
+        <AvisoFalha
+          v-if="erro && !soDecisao"
+          data-testid="hoje-erro"
+          :frase="t('RAMON.HOJE.ERRO_CARGA')"
+          @tentar="dia.buscar"
+        />
         <DecisaoHoje
           v-if="soDecisao"
-          :contratos="contratos"
-          :pecas="pecas"
-          :sugestoes="sugestoes"
+          v-bind="propsDecisao"
           :foco="focoSugestoes"
-          :falhas="falhas"
           @abrir="abrirLead"
           @tentar="tentarDeNovo"
         />
@@ -332,12 +371,6 @@ useKeyboardEvents({
           <span :class="ESQUELETO" class="h-10 w-3/4" />
           <EsqueletoLinhas class="-mx-2" />
         </div>
-        <AvisoFalha
-          v-else-if="erro"
-          data-testid="hoje-erro"
-          :frase="t('RAMON.HOJE.ERRO_CARGA')"
-          @tentar="dia.buscar"
-        />
         <template v-else-if="atual">
           <AgoraCard
             ref="cartao"
@@ -347,19 +380,19 @@ useKeyboardEvents({
             :agindo="agindo"
             :agora="agora"
             @abrir="abrir"
-            @feito="feito"
-            @lembrar="lembrar"
-            @proxima="proxima"
+            @feito="dia.feito"
+            @lembrar="dia.lembrar"
+            @proxima="dia.proxima"
             @remarcar="abrirLead(atual.lead_id)"
           />
           <DepoisLista
             v-if="proximos.length"
             :itens="proximos"
             :agora="agora"
-            @escolher="escolher"
+            @escolher="dia.paraFrente"
           />
         </template>
-        <div v-else data-testid="hoje-vazio" :class="CARTAO">
+        <div v-else-if="!erro" data-testid="hoje-vazio" :class="CARTAO">
           <EstadoVazio
             icone="i-lucide-check-check"
             :titulo="t('RAMON.HOJE.VAZIO')"
@@ -390,25 +423,15 @@ useKeyboardEvents({
         </div>
       </div>
       <div class="flex min-w-0 flex-col gap-5">
-        <AvisoFalha
-          v-if="painelFalhou"
-          data-testid="agenda-erro"
-          :frase="t('RAMON.HOJE.AGENDA.ERRO')"
-          @tentar="buscarPainel"
-        />
         <AgendaHoje
-          v-else-if="painel"
-          :itens="agenda"
-          :agora="agora"
+          v-bind="propsAgenda"
+          @tentar="buscarPainel"
           @abrir="abrirLead"
           @ver-semana="router.push(accountScopedRoute('ramon_agenda'))"
         />
         <DecisaoHoje
           v-if="!soDecisao"
-          :contratos="contratos"
-          :pecas="pecas"
-          :sugestoes="sugestoes"
-          :falhas="falhas"
+          v-bind="propsDecisao"
           @abrir="abrirLead"
           @tentar="tentarDeNovo"
         />
@@ -418,16 +441,14 @@ useKeyboardEvents({
     <template v-else>
       <DecisaoHoje
         v-if="ehJuridico"
-        :contratos="contratos"
-        :pecas="pecas"
-        :falhas="falhas"
+        v-bind="propsDecisao"
         @abrir="abrirLead"
         @tentar="tentarDeNovo"
       />
       <AgendaHoje
-        v-if="ehRecepcao && painel"
-        :itens="agenda"
-        :agora="agora"
+        v-if="ehRecepcao"
+        v-bind="propsAgenda"
+        @tentar="buscarPainel"
         @abrir="abrirLead"
         @ver-semana="router.push(accountScopedRoute('ramon_agenda'))"
       />

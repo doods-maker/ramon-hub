@@ -38,6 +38,12 @@ RSpec.describe Ramon::EsteiraBuilder::Acoes do
     expect(task.reload.completed_at).to be_nil
   end
 
+  it 'no próprio dia do lembrete, a resposta também o conclui' do
+    travel_to(Time.utc(2026, 12, 10, 15, 0, 0)) { described_class.adiar!(lead, nil, hoje + 1.day, user) }
+    travel_to(Time.utc(2026, 12, 11, 15, 0, 0)) { responder }
+    expect(lead.lead_tasks.open_tasks).to be_empty
+  end
+
   it 'mensagem nossa não mexe no lembrete' do
     described_class.adiar!(lead, nil, hoje + 3.days, user)
     message = create(:message, account: account, conversation: conversation, message_type: :outgoing)

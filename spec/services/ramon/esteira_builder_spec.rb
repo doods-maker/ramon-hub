@@ -18,7 +18,6 @@ RSpec.describe Ramon::EsteiraBuilder do
     expect(items.first[:task_kind]).to eq(task.kind)
     expect(items.first[:reasons].first).to eq({ key: 'TASK_OVERDUE', params: { title: 'Ligar' } })
     expect(items.first[:score]).to eq(80)
-    expect(items.first[:suggested_action]).to eq('task')
   end
 
   it 'flags bleeding prescription as the most urgent reason' do
@@ -26,7 +25,6 @@ RSpec.describe Ramon::EsteiraBuilder do
                   dcb_em: 65.months.ago.to_date, benefit_monthly_value: 1350)
     item = build[:items].first
     expect(item[:score]).to eq(100)
-    expect(item[:suggested_action]).to eq('contact')
     expect(item[:reasons].first[:key]).to eq('PRESCRIPTION_BLEEDING')
     expect(item[:reasons].first[:params]).to eq({ monthly: 1350.0 })
   end
@@ -76,7 +74,6 @@ RSpec.describe Ramon::EsteiraBuilder do
       expect(item[:lead_id]).to eq(lead.id)
       expect(item[:reasons].first).to eq({ key: 'SLA_BREACH', params: { minutes: 30 } })
       expect(item[:score]).to eq(82)
-      expect(item[:suggested_action]).to eq('reply')
     end
 
     it 'skips replied and still-within-SLA conversations' do
@@ -148,7 +145,7 @@ RSpec.describe Ramon::EsteiraBuilder do
       desde = 40.minutes.ago
       espera_desde(desde)
       item = build[:items].first
-      expect(item).to include(lead_id: lead.id, grupo: 'responder', esperando_desde: desde.to_i, suggested_action: 'reply')
+      expect(item).to include(lead_id: lead.id, grupo: 'responder', esperando_desde: desde.to_i)
       expect(item[:reasons].first[:key]).to eq('CLIENT_WAITING')
     end
 
@@ -164,7 +161,8 @@ RSpec.describe Ramon::EsteiraBuilder do
         espera_desde(20.minutes.ago)
         lead.lead_activities.create!(account: account, kind: described_class::DONE_KIND, created_at: 10.minutes.ago)
         expect(build[:items]).to be_empty
-        espera_desde(5.minutes.ago)
+        # a espera começou antes do Feito e continua a mesma: o que conta é a mensagem nova
+        create(:message, account: account, conversation: conversation, message_type: :incoming, created_at: 5.minutes.ago)
         expect(build[:items].pluck(:lead_id)).to eq([lead.id])
       end
     end

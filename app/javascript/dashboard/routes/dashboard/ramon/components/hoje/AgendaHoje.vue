@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../AvisoFalha.vue';
+import EsqueletoLinhas from '../EsqueletoLinhas.vue';
 import {
   CARTAO,
   CHIP,
@@ -15,10 +17,12 @@ import {
 
 // As reuniões do dia, com a linha vermelha do agora entre a que passou e a próxima.
 const props = defineProps({
-  itens: { type: Array, default: () => [] },
+  // null = ainda não chegou (esqueleto)
+  itens: { type: Array, default: null },
+  falhou: { type: Boolean, default: false },
   agora: { type: Number, required: true },
 });
-const emit = defineEmits(['abrir', 'verSemana']);
+const emit = defineEmits(['abrir', 'tentar', 'verSemana']);
 const { t } = useI18n();
 
 const hora = quando =>
@@ -55,15 +59,22 @@ const apoio = item =>
     <h2 class="m-0" :class="TITULO_CARTAO">
       {{ t('RAMON.HOJE.AGENDA.TITULO') }}
     </h2>
+    <AvisoFalha
+      v-if="falhou"
+      data-testid="agenda-erro"
+      :frase="t('RAMON.HOJE.AGENDA.ERRO')"
+      @tentar="emit('tentar')"
+    />
+    <EsqueletoLinhas v-else-if="!itens" data-testid="agenda-carregando" />
     <p
-      v-if="!itens.length"
+      v-if="itens && !itens.length"
       data-testid="agenda-vazia"
       class="m-0 text-n-slate-11"
       :class="TEXTO_UI"
     >
       {{ t('RAMON.HOJE.AGENDA.VAZIA') }}
     </p>
-    <div v-else class="flex flex-col gap-2">
+    <div v-else-if="itens" class="flex flex-col gap-2">
       <template v-for="item in linhas" :key="item?.id ?? 'agora'">
         <p
           v-if="!item"

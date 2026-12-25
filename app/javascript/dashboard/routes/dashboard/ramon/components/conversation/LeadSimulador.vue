@@ -281,8 +281,8 @@ const removeCnis = async () => {
   }
 };
 
-// Persiste o essencial da última simulação no lead (o Modo Foco da Esteira
-// lê custom_attributes.ultima_simulacao; o PATCH faz deep_merge no server).
+// Persiste o essencial da última simulação no lead (o painel do lead e o Dossiê
+// leem custom_attributes.ultima_simulacao; o PATCH faz deep_merge no server).
 // Vira o VALOR do lead no funil (LeadValorEstimado), então só acontece no
 // clique explícito em "Salvar como valor deste lead" — simular não grava.
 // `f` = formulário do momento em que o resultado saiu (não o de agora).

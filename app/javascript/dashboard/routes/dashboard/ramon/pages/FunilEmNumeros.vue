@@ -38,6 +38,7 @@ const data = computed(() => getters['ramonDashboard/getData'].value);
 const hasError = computed(
   () => getters['ramonDashboard/getUIFlags'].value.hasError
 );
+const metaPessoal = computed(() => data.value?.goal_pessoal || null);
 const semAcesso = computed(() => data.value?.painel === 'enxuto');
 
 const section = key => data.value?.today?.[key] || { count: 0, items: [] };
@@ -212,6 +213,13 @@ const abrirNoFunil = filtros => {
             {{ t('RAMON.COMMAND.SLA.BREACHED', { count: sla.breached }) }}
           </span>
           {{ ` · ${slaAvgLabel}` }}
+        </p>
+        <p
+          v-if="metaPessoal"
+          data-testid="meta-pessoal"
+          class="mt-0.5 text-[11px] text-n-slate-10"
+        >
+          {{ t('RAMON.FUNIL_NUMEROS.META_PESSOAL', metaPessoal) }}
         </p>
       </div>
 

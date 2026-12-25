@@ -27,18 +27,23 @@ export function useFilaDoDia() {
   const depois = computed(() => visiveis.value.slice(1));
   const contar = nome => itens.value.filter(i => i.grupo === nome).length;
 
+  // Só a resposta do último pedido vale: trocar de fila e recarregar podem se cruzar.
+  let pedido = 0;
   const buscar = async () => {
+    pedido += 1;
+    const este = pedido;
     carregando.value = true;
-    erro.value = false;
     try {
       const { data } = await RamonEsteiraAPI.get(escolhida.value);
+      if (este !== pedido) return;
+      erro.value = false;
       itens.value = manterNaFrente(data.items || [], atual.value?.lead_id);
       fila.value = data.board?.fila || null;
     } catch (e) {
       // Erro de API não pode virar "tudo em dia".
-      erro.value = true;
+      if (este === pedido) erro.value = true;
     } finally {
-      carregando.value = false;
+      if (este === pedido) carregando.value = false;
     }
   };
 
@@ -47,8 +52,9 @@ export function useFilaDoDia() {
     return buscar();
   };
 
+  // Pelo lead, não pelo objeto: recarregar troca os objetos da fila.
   const tirar = item => {
-    itens.value = itens.value.filter(i => i !== item);
+    itens.value = itens.value.filter(i => i.lead_id !== item.lead_id);
   };
   const proxima = () => {
     const item = atual.value;
@@ -71,6 +77,8 @@ export function useFilaDoDia() {
       const { data } = await pedir(item);
       tirar(item);
       relerMeta();
+      // uma leitura pedida antes da ação ainda traria este lead: pede outra
+      if (carregando.value) buscar();
       oferecerDesfazerNaEsteira(aviso(item), data?.atividade_id, () => {
         paraFrente(item);
         relerMeta();

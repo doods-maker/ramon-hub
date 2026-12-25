@@ -15,6 +15,8 @@ import {
   ATALHO,
   ITEM_MENU,
   MENU,
+  RAIO_BOLHA,
+  TEXTO_CORPO,
   TEXTO_DESTAQUE,
   TEXTO_META,
   TEXTO_UI,
@@ -78,7 +80,7 @@ const escolher = opcao => {
   menuAberto.value = false;
   emit('lembrar', opcao);
 };
-defineExpose({ alternarLembrete });
+defineExpose({ alternarLembrete, menuAberto });
 </script>
 
 <template>
@@ -132,8 +134,12 @@ defineExpose({ alternarLembrete });
       </div>
       <div v-if="item.last_message?.content" data-testid="agora-mensagem">
         <p
-          class="m-0 w-fit max-w-[60ch] whitespace-pre-line break-words rounded-2xl border border-solid border-n-weak px-4 py-2.5 text-sm leading-[22px] text-n-slate-12"
-          :class="item.last_message.incoming ? 'rounded-ss-md' : 'bg-n-sunken'"
+          class="m-0 w-fit max-w-[60ch] whitespace-pre-line break-words border border-solid border-n-weak px-4 py-2.5 text-n-slate-12"
+          :class="[
+            RAIO_BOLHA,
+            TEXTO_CORPO,
+            item.last_message.incoming ? 'rounded-ss-md' : 'bg-n-sunken',
+          ]"
         >
           <span
             v-if="!item.last_message.incoming"

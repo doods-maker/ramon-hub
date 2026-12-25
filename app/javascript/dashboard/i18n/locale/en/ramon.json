@@ -1703,8 +1703,8 @@
           "TASK_COMPLETED": "completed task",
           "MEETING_SCHEDULED": "scheduled a meeting",
           "MEETING_CANCELLED": "cancelled the meeting",
-          "ESTEIRA_DONE": "resolved in the Esteira",
-          "ESTEIRA_ADIADO": "snoozed in the Esteira",
+          "ESTEIRA_DONE": "marked done in Today",
+          "ESTEIRA_ADIADO": "set a reminder in Today",
           "THESIS_CHANGED": "changed the thesis",
           "LP_RECAPTURED": "received a new landing page form",
           "REUNIAO_REGISTRADA": "recorded the meeting",
@@ -2059,10 +2059,10 @@
       "DEACTIVATE": "Deactivate thesis",
       "DOCUMENTO_CLIENTE": "Each document title is shown to the client in the portal (lead link), in the list of what is missing.",
       "APARECE_EM": {
-        "ABERTURA": "Shown in: Queue (first 2) · panel Scripts · agent",
+        "ABERTURA": "Shown in: panel Scripts · agent",
         "APRESENTACAO": "Shown in: panel Scripts · agent",
         "QUALIFICACAO": "Shown in: panel Scripts · lead Qualification checklist · agent",
-        "OBJECAO": "Shown in: Queue (first 2) · panel Scripts · objection coach · Dossier · agent",
+        "OBJECAO": "Shown in: panel Scripts · objection coach · Dossier · agent",
         "DOCUMENTO": "Shown in: document checklist · panel Scripts · client portal link · Drive export · agent",
         "ROTEIRO": "Shown in: panel Scripts · agent",
         "COLHEITA": "Shown in: AI extraction after the meeting (harvest checklist) · agent"
@@ -4252,9 +4252,6 @@
       "MOTIVO": {
         "ESPERA": "Waiting for a reply {tempo}",
         "CHEGOU": "Arrived {tempo} and no one replied",
-        "SLA_BREACH": "No one has replied yet",
-        "CLIENT_WAITING": "Waiting for a reply",
-        "NEW_FROM_LP": "Came from the site and no one replied",
         "PRESCRIPTION_BLEEDING": "Losing {value} per month",
         "PRESCRIPTION_LOST": "{count} installment already lost | {count} installments already lost",
         "PRESCRIPTION_SOON": "Time-barred in {months} month | Time-barred in {months} months",
@@ -4296,7 +4293,8 @@
       "SUBTITULO": "How the funnel is now and what changed",
       "VAZIO": "These numbers are for whoever sells",
       "VAZIO_TEXTO": "The manager, the SDR and the Closer see the funnel here.",
-      "ERRO": "Could not load the numbers."
+      "ERRO": "Could not load the numbers.",
+      "META_PESSOAL": "Your follow-ups today: {done} of {target}"
     }
   },
   "CAPTAIN_RAMON": {
@@ -4490,7 +4488,7 @@
           "reuniao": "meeting",
           "perdido": "mark as lost"
         },
-        "ABRIR_SUGESTOES": "Open in Command Center",
+        "ABRIR_SUGESTOES": "Open in Today",
         "FAQS": "Pending FAQs: {n}",
         "ABRIR_FAQS": "Review pending FAQs"
       },
@@ -4683,7 +4681,7 @@
         "acao_chatwoot": "Conversation action",
         "nota_privada": "Private note",
         "mover_etapa": "Move stage",
-        "criar_tarefa": "Create task in the Queue",
+        "criar_tarefa": "Create task for Today",
         "avisar_sino": "Hub bell",
         "avisar_push": "Phone push",
         "esperar": "Wait",
@@ -4744,7 +4742,7 @@
         "acao_chatwoot": "Other conversation action",
         "nota_privada": "Private note",
         "mover_etapa": "Move stage",
-        "criar_tarefa": "Create task in the Queue",
+        "criar_tarefa": "Create task for Today",
         "avisar_sino": "Hub bell",
         "avisar_push": "Phone push",
         "esperar": "Wait",
@@ -5108,7 +5106,7 @@
         "pesquisa_nps": "Draft in the lead notes, with the usual text and Google link. Asked once per lead (the success one is separate).",
         "pesquisa_nps_exito": "Draft in the lead notes, with the usual text and Google link. Asked once per lead (the win one is separate).",
         "abrir_caso_advbox": "Writes to ADVBOX for real: client, lawsuit in the CONTRATO FECHADO stage and the 1º CONTATO COM O LEAD task. Only with the ADVBOX token; never opens a case twice; if ADVBOX is down, tries again in 1, 5 and 15 min.",
-        "concluir_tarefas": "Completes every open task of the lead in the pipeline.",
+        "concluir_tarefas": "Completes every open task of the lead.",
         "resumo_do_dia": "The same summary as the code: \"your day\" push to the team (only if the day has something and ntfy is on) and the management e-mail with yesterday's numbers (only with SMTP).",
         "escalar_chegada": "If nobody answered, the alert rings again on the screen of who announced it (live, not the bell). Already answered: does nothing. Put it after a wait. Only for the client arrival trigger."
       },

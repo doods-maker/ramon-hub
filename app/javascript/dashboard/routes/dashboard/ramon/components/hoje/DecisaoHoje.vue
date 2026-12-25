@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AvisoFalha from '../AvisoFalha.vue';
+import EsqueletoLinhas from '../EsqueletoLinhas.vue';
 import EstadoVazio from '../EstadoVazio.vue';
 import IconeDoGrupo from './IconeDoGrupo.vue';
 import NightCopilot from '../command/NightCopilot.vue';
@@ -29,6 +30,7 @@ const props = defineProps({
   foco: { type: String, default: '' },
   // nomes das fontes que não responderam: 'contratos' | 'pecas' | 'sugestoes'
   falhas: { type: Array, default: () => [] },
+  carregando: { type: Boolean, default: false },
 });
 const emit = defineEmits(['abrir', 'tentar']);
 const { t } = useI18n();
@@ -96,8 +98,13 @@ const linkDrive = peca =>
       :frase="t(`RAMON.HOJE.DECISAO.FALHA.${nome.toUpperCase()}`)"
       @tentar="emit('tentar', nome)"
     />
+    <EsqueletoLinhas
+      v-if="carregando"
+      data-testid="decisao-carregando"
+      :n="linhas.length ? 1 : 3"
+    />
     <EstadoVazio
-      v-if="!linhas.length && !falhas.length"
+      v-else-if="!linhas.length && !falhas.length"
       data-testid="decisao-vazia"
       icone="i-lucide-check-check"
       :titulo="t('RAMON.HOJE.DECISAO.VAZIO')"

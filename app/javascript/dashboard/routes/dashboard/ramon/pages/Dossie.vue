@@ -195,7 +195,7 @@ const historicoRestante = computed(
   () => atividades.value.length - atividadesVisiveis.value.length
 );
 
-// Volta pro lead no funil (abre o painel dele), como o Centro de Comando faz.
+// Volta pro lead no funil (abre o painel dele), como o Hoje faz.
 const { abrirLead } = useAbrirNoFunil();
 </script>
 

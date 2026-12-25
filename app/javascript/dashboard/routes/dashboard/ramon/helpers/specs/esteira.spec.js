@@ -37,11 +37,6 @@ describe('motivoDoItem', () => {
     expect(outrosMotivos(t, item)).toEqual([]);
   });
 
-  it('responder sem o horário: a frase sem tempo', () => {
-    const item = { grupo: 'responder', reasons: [{ key: 'SLA_BREACH' }] };
-    expect(motivoDoItem(t, item, AGORA)).toBe('SLA_BREACH');
-  });
-
   it('reunião fala de reunião, não de tarefa', () => {
     const item = {
       grupo: 'reuniao',

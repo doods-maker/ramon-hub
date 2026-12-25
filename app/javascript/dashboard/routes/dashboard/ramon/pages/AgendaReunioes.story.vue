@@ -12,9 +12,7 @@ import types from 'dashboard/store/mutation-types';
 import Agenda from './Agenda.vue';
 import Reunioes from './Reunioes.vue';
 import LeadNextAction from '../components/lead/LeadNextAction.vue';
-import AgendaToday from '../components/command/AgendaToday.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
-import { TITULO } from '../helpers/ui';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
@@ -292,44 +290,6 @@ const vincularLead = () => {
   clicar('[data-testid="reuniao-vincular-pessoa"]', 3000)();
 };
 
-// Centro "Hoje na agenda": vencida fixada, feita apagada, a próxima em azul
-const hojeAs = (hora, min = 0) => {
-  const d = new Date();
-  d.setHours(hora, min, 0, 0);
-  return d.toISOString();
-};
-const AGENDA_HOJE = [
-  {
-    id: 1,
-    lead_id: 8,
-    lead_name: 'Marcos Antunes',
-    title: 'Reunião de documentos',
-    due_at: diasAtras(3),
-    user_name: 'Eduardo Schlata',
-    source: 'Indicação',
-    vencida: true,
-  },
-  {
-    id: 2,
-    lead_id: 3,
-    lead_name: 'Ana Paula Martins',
-    title: 'Reunião de fechamento',
-    due_at: hojeAs(0, 5),
-    user_name: 'Eduardo Schlata',
-    source: 'Meta Ads',
-    completed_at: hojeAs(0, 40),
-  },
-  {
-    id: 3,
-    lead_id: 4,
-    lead_name: 'José Ribeiro da Silva',
-    title: 'Reunião Cal.com: Consulta inicial',
-    due_at: hojeAs(23, 50),
-    user_name: 'Lucas Pereira',
-    source: 'calcom-agenda',
-  },
-];
-
 const visao = v => () => {
   localStorage.setItem('ramon_agenda_view', v);
   localStorage.setItem('ramon_agenda_kind', 'all');
@@ -454,16 +414,6 @@ const ComRota = {
     </Variant>
     <Variant title="A8 Agenda dia" :init-state="diaDoTime">
       <ComRota :params="{}"><Agenda /></ComRota>
-    </Variant>
-    <Variant title="A8 Centro hoje">
-      <div class="h-screen p-8 bg-n-background">
-        <div class="w-[420px] mx-auto">
-          <h2 :class="TITULO" class="mb-2.5">
-            {{ $t('RAMON.HOJE.AGENDA.TITULO') }}
-          </h2>
-          <AgendaToday :items="AGENDA_HOJE" />
-        </div>
-      </div>
     </Variant>
     <Variant title="A6 Reunioes busca" :init-state="buscarReunioes">
       <ComRota :params="{}"><Reunioes /></ComRota>

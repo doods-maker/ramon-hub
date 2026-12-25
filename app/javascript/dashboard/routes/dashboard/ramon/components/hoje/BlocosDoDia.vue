@@ -1,6 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { FOCO_ANEL } from '../../helpers/ui';
+import { FOCO_ANEL, TEXTO_DESTAQUE, TEXTO_UI } from '../../helpers/ui';
 import { GRUPOS } from '../../helpers/esteira';
 import IconeDoGrupo from './IconeDoGrupo.vue';
 
@@ -31,12 +31,10 @@ const { t } = useI18n();
     >
       <IconeDoGrupo :grupo="nome" :tamanho="36" />
       <span class="min-w-0">
-        <b
-          class="block text-2xl font-semibold leading-7 tabular-nums text-n-slate-12"
-        >
+        <b class="block tabular-nums text-n-slate-12" :class="TEXTO_DESTAQUE">
           {{ totais[nome] ?? '–' }}
         </b>
-        <span class="block text-[13px] leading-5 text-n-slate-12">
+        <span class="block text-n-slate-12" :class="TEXTO_UI">
           {{ t(`RAMON.HOJE.GRUPO.${nome.toUpperCase()}`) }}
         </span>
       </span>

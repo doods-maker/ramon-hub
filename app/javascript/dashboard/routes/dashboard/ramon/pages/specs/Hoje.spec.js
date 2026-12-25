@@ -139,7 +139,17 @@ describe('Hoje.vue', () => {
     RamonEsteiraAPI.done.mockResolvedValue({ data: { atividade_id: 55 } });
     RamonEsteiraAPI.snooze.mockResolvedValue({ data: { atividade_id: 56 } });
     LeadsAPI.get.mockResolvedValue({
-      data: { payload: [{ id: 30, name: 'Rosana', apto_dias_restantes: 2 }] },
+      data: {
+        payload: [
+          {
+            id: 30,
+            name: 'Rosana',
+            apto_situacao: 'aguardando',
+            apto_dias_restantes: 2,
+          },
+          { id: 31, name: 'Davi', apto_situacao: 'devolvido' },
+        ],
+      },
     });
     ChegadasAPI.meuDia.mockResolvedValue({
       data: { payload: { hoje: [], semana: [], esteira: [] } },
@@ -266,6 +276,78 @@ describe('Hoje.vue', () => {
     expect(agora(wrapper)).toBe('Sebastião Ramos');
   });
 
+  it('recarregar que falha mantém a fila na tela, com o aviso', async () => {
+    const wrapper = await montar();
+    let falhar;
+    RamonEsteiraAPI.get.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        falhar = reject;
+      })
+    );
+    await wrapper.find(id('pagina-mais-acoes')).trigger('click');
+    await wrapper.find(id('recarregar')).trigger('click');
+    expect(wrapper.find(id('hoje-coluna')).classes()).toContain('opacity-50');
+    falhar(new Error('500'));
+    await flushPromises();
+    expect(wrapper.find(id('hoje-erro')).exists()).toBe(true);
+    expect(agora(wrapper)).toBe('Sebastião Ramos');
+  });
+
+  it('Feito com uma leitura no meio: o lead não volta', async () => {
+    const wrapper = await montar();
+    let responder;
+    RamonEsteiraAPI.get.mockReturnValueOnce(
+      new Promise(r => {
+        responder = r;
+      })
+    );
+    await wrapper.find(id('pagina-mais-acoes')).trigger('click');
+    await wrapper.find(id('recarregar')).trigger('click');
+    const semEle = { ...fila(), items: fila().items.slice(1) };
+    RamonEsteiraAPI.get.mockResolvedValue({ data: semEle });
+    await wrapper.find(id('agora-feito')).trigger('click');
+    await flushPromises();
+    responder({ data: fila() });
+    await flushPromises();
+    expect(agora(wrapper)).toBe('Maria de Lourdes');
+  });
+
+  it('Desfazer de quem já voltou à fila não repete o lead', async () => {
+    const wrapper = await montar();
+    await wrapper.find(id('agora-feito')).trigger('click');
+    await flushPromises();
+    await wrapper.find(id('pagina-mais-acoes')).trigger('click');
+    await wrapper.find(id('recarregar')).trigger('click');
+    await flushPromises();
+    RamonEsteiraAPI.desfazer.mockResolvedValue({});
+    await oferecerDesfazer.mock.calls[0].find(a => typeof a === 'function')();
+    await flushPromises();
+    expect(agora(wrapper)).toBe('Sebastião Ramos');
+    expect(wrapper.findAll(id('depois-item'))).toHaveLength(2);
+  });
+
+  it('mudou o lead da vez, a conversa do anterior fecha', async () => {
+    const wrapper = await montar();
+    conversaAberta.value = 9;
+    await wrapper.find(id('grupo-retomar')).trigger('click');
+    expect(fecharConversa).toHaveBeenCalled();
+  });
+
+  it('com o menu do lembrete aberto, as teclas não agem', async () => {
+    const wrapper = await montar();
+    await wrapper.find(id('agora-lembrar')).trigger('click');
+    teclas.KeyF.action();
+    expect(RamonEsteiraAPI.done).not.toHaveBeenCalled();
+  });
+
+  it('decisões ainda chegando: esqueleto e "–", nunca "nada espera"', async () => {
+    LeadsAPI.get.mockReturnValue(new Promise(() => {}));
+    const wrapper = await montar();
+    expect(wrapper.find(id('decisao-vazia')).exists()).toBe(false);
+    expect(wrapper.find(id('decisao-carregando')).exists()).toBe(true);
+    expect(wrapper.find(`${id('grupo-decisao')} b`).text()).toBe('–');
+  });
+
   it('?sugestoes= abre direto nas sugestões da IA', async () => {
     query = { sugestoes: 'todas' };
     sugestoes.value = [{ id: 1, kind: 'alert', lead_name: 'Ana', payload: {} }];
@@ -291,6 +373,16 @@ describe('Hoje.vue', () => {
     expect(wrapper.find(id('decisao')).exists()).toBe(false);
     expect(RamonEsteiraAPI.get).not.toHaveBeenCalled();
     expect(ChegadasAPI.meuDia).not.toHaveBeenCalled();
+  });
+
+  it('recepção: a agenda que não carregou avisa e deixa tentar de novo', async () => {
+    papel.value = 'agent';
+    times.value = [{ name: 'recepção' }];
+    painel.value = null;
+    painelFlags.value = { hasError: true };
+    const wrapper = await montar();
+    expect(wrapper.find(id('agenda-erro')).exists()).toBe(true);
+    expect(wrapper.find(id('agenda-vazia')).exists()).toBe(false);
   });
 
   it('times não carregaram: o agente fica no mais restrito, com o aviso', async () => {
