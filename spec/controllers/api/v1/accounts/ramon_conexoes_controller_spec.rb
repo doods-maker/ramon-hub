@@ -10,7 +10,7 @@ RSpec.describe 'Ramon Conexões API', type: :request do
 
   def testar(chave, usuario = admin)
     post "#{url}/testar", params: { chave: chave }, headers: usuario.create_new_auth_token, as: :json
-    response.parsed_body
+    response.parsed_body if response.body.present? # 404 volta sem corpo
   end
 
   it 'lista o que está ligado e o que não está, sem mostrar chave nenhuma', :aggregate_failures do
