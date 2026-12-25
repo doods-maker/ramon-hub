@@ -261,5 +261,21 @@
   "SIDEBAR": {
     "RAMON": "Intranet",
     "KANBAN_BOARD": "Kanban Board"
+  },
+  "CHAT_LIST": {
+    "ATTACHMENTS": {
+      "share": {
+        "CONTENT": "Shared post"
+      },
+      "story_mention": {
+        "CONTENT": "Mentioned you in a story"
+      },
+      "ig_post": {
+        "CONTENT": "Instagram post"
+      },
+      "ig_story": {
+        "CONTENT": "Instagram story"
+      }
+    }
   }
 }

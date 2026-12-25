@@ -1,4 +1,5 @@
 import languagesConfig from '../../../../../config/initializers/languages.rb?raw';
+import attachmentModel from '../../../../models/attachment.rb?raw'; // FORK(ramon)
 import messages from '../index';
 import { comTextosDoEscritorio } from '../ramon'; // FORK(ramon)
 
@@ -33,5 +34,18 @@ describe('dashboard i18n', () => {
         expect(messages[locale][key], `${path} ${key}`).toEqual(value);
       });
     });
+  });
+
+  // FORK(ramon): sem o texto, a lista de conversas mostra a chave crua (stories do Instagram)
+  it.each(['en', 'pt_BR'])('names every attachment type in %s', locale => {
+    const enumDeTipos = attachmentModel.match(
+      /enum :file_type, \{([^}]+)\}/
+    )[1];
+    const tipos = Array.from(enumDeTipos.matchAll(/(\w+): \d+/g), m => m[1]);
+
+    expect(tipos).toContain('ig_story');
+    expect(Object.keys(messages[locale].CHAT_LIST.ATTACHMENTS)).toEqual(
+      expect.arrayContaining(tipos)
+    );
   });
 });

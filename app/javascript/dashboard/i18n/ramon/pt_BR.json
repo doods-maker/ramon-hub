@@ -43,6 +43,20 @@
         "LONGEST_WAITING": "Maior espera primeiro",
         "SHORTEST_WAITING": "Menor espera primeiro"
       }
+    },
+    "ATTACHMENTS": {
+      "share": {
+        "CONTENT": "Publicação compartilhada"
+      },
+      "story_mention": {
+        "CONTENT": "Mencionou você em um story"
+      },
+      "ig_post": {
+        "CONTENT": "Publicação do Instagram"
+      },
+      "ig_story": {
+        "CONTENT": "Story do Instagram"
+      }
     }
   },
   "CONTACTS_LAYOUT": {
