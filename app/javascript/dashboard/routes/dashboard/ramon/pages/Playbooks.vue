@@ -1,1004 +1,364 @@
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+// Teses: a galeria e, com ?tese=<id>, a tese aberta. ?aba= escolhe o roteiro da IA (padrão), os textos da equipe ou os
+// dados e honorários. A tese aberta mora no endereço: voltar do navegador volta à galeria.
+import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
-import Button from 'dashboard/components-next/button/Button.vue';
-import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
-import ConfirmModal from '../components/ConfirmModal.vue';
-import PaginaIntranet from '../components/PaginaIntranet.vue';
-import { THESIS_SECTIONS as SECTIONS } from '../helpers/sections';
-import { mensagemErro } from '../helpers/erro';
 import RoteiroPassosAPI from 'dashboard/api/roteiroPassos';
-import LeadsAPI from 'dashboard/api/leads';
-import RoteiroEditor from '../components/roteiro/RoteiroEditor.vue';
-import { textoParaLista } from '../helpers/roteiro';
+import Button from 'dashboard/components-next/button/Button.vue';
+import AvisoFalha from '../components/AvisoFalha.vue';
+import ConfirmModal from '../components/ConfirmModal.vue';
+import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
+import EstadoVazio from '../components/EstadoVazio.vue';
+import NamePromptModal from '../components/NamePromptModal.vue';
+import PaginaIntranet from '../components/PaginaIntranet.vue';
+import RoteiroDaTese from '../components/roteiro/RoteiroDaTese.vue';
+import GaleriaTeses from '../components/teses/GaleriaTeses.vue';
+import IconeCheio from '../components/IconeCheio.vue';
+import TeseDados from '../components/teses/TeseDados.vue';
+import TeseTextos from '../components/teses/TeseTextos.vue';
+import { mensagemErro } from '../helpers/erro';
 import {
-  ABA_PAGINA_ALINHADA,
-  ABA_PAGINA_ATIVA,
-  ABA_PAGINA_INATIVA,
-  AVISO,
-  CAMPO,
-  CAMPO_GRANDE,
-  CARTAO,
-  CHIP,
-  FILA_ABAS,
-  ROTULO,
-  SECAO,
-  TEXTAREA,
-  TITULO,
-  TOM,
-} from '../helpers/ui';
+  estaAtiva,
+  nomeCurto,
+  resumoDaTese,
+  visualDaTese,
+} from '../helpers/teses';
+import { CAMPO, DIVISOR_MENU, ITEM_MENU, ITEM_PERIGO } from '../helpers/ui';
 
-// os mesmos de Thesis::OPCOES_BOTOES (backend); cada um tem rótulo em RAMON.PLAYBOOKS.OPCOES_BOTOES_MODO
-const OPCOES_BOTOES = ['desligado', 'ligado', 'teste_ab'];
+const ABAS = ['roteiro', 'textos', 'dados'];
 
 const store = useStore();
 const getters = useStoreGetters();
-const agentes = computed(() => getters['agents/getAgents']?.value || []);
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
+const falhou = e => useAlert(mensagemErro(e, t('RAMON.FUNIL.SAVE_ERROR')));
 
-const theses = computed(() => getters['theses/getTheses'].value);
-const uiFlags = computed(() => getters['theses/getUIFlags'].value);
-
-const selectedId = ref(null);
-const selectedThesis = computed(() =>
-  selectedId.value ? getters['theses/getThesis'].value(selectedId.value) : null
+const teses = computed(() => getters['theses/getTheses'].value);
+const tese = computed(() =>
+  teses.value.find(x => String(x.id) === String(route.query.tese))
 );
+const aba = computed(() =>
+  ABAS.includes(route.query.aba) ? route.query.aba : ABAS[0]
+);
+const visual = computed(() => visualDaTese(tese.value));
+const resumo = computed(() => resumoDaTese(tese.value, t));
+const abrir = (id, outra) =>
+  router.push({ query: { tese: id, ...(outra ? { aba: outra } : {}) } });
+const fechar = () => router.push({ query: {} });
 
-const newThesisName = ref('');
-
-const detail = reactive({
-  name: '',
-  description: '',
-  area: '',
-  active: true,
-  honorarioPercentual: '',
-  honorarioNMensalidades: '',
-  honorarioMinimoQtd: '',
-  honorarioMinimoBase: '',
-  honorarioNaTabela: false,
-  palavrasChave: [],
-  zapsignTemplateId: '',
-  opcoesBotoes: 'desligado',
-  passaDocumentos: false,
-  validadorIds: [],
-  comissaoApto: '',
-});
-
-const syncDetail = () => {
-  const thesis = selectedThesis.value;
-  if (!thesis) return;
-  detail.name = thesis.name || '';
-  detail.description = thesis.description || '';
-  detail.area = thesis.area || '';
-  detail.active = thesis.active !== false;
-  detail.honorarioPercentual = thesis.honorario_percentual ?? '';
-  detail.honorarioNMensalidades = thesis.honorario_n_mensalidades ?? '';
-  detail.honorarioMinimoQtd = thesis.honorario_minimo_qtd ?? '';
-  detail.honorarioMinimoBase = thesis.honorario_minimo_base ?? '';
-  detail.honorarioNaTabela = !!thesis.honorario_na_tabela;
-  detail.palavrasChave = [...(thesis.palavras_chave || [])];
-  detail.zapsignTemplateId = thesis.zapsign_template_id || '';
-  detail.opcoesBotoes = thesis.opcoes_botoes || 'desligado';
-  detail.passaDocumentos = !!thesis.passa_documentos;
-  detail.validadorIds = [...(thesis.validador_ids || [])];
-  detail.comissaoApto = thesis.comissao_apto ?? '';
-};
-
-// Observa só o ID: resposta de PATCH mutando o record no store não pode
-// resetar os campos enquanto o usuário digita.
-watch(selectedId, syncDetail);
-
-const selectThesis = async thesis => {
-  selectedId.value = thesis.id;
-  if (!thesis.items) {
-    await store.dispatch('theses/show', thesis.id);
-    // show() pode trazer campos que o index não traz — resync pontual, sem raça.
-    syncDetail();
-  }
-};
-
-const addingThesis = ref(false);
-const addThesis = async () => {
-  const name = newThesisName.value.trim();
-  if (!name || addingThesis.value) return;
-  addingThesis.value = true;
+const carregando = ref(true);
+const erroTeses = ref(false);
+const carregarTeses = async () => {
+  carregando.value = true;
+  erroTeses.value = false;
   try {
-    const created = await store.dispatch('theses/create', { name });
-    newThesisName.value = '';
-    if (created?.id) {
-      selectThesis(created);
-    }
+    await store.dispatch('theses/get');
   } catch {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
+    erroTeses.value = true;
   } finally {
-    addingThesis.value = false;
+    carregando.value = false;
   }
 };
 
-const thesisToRemove = ref(null);
-const thesisInUse = ref(null);
-const removeThesis = thesis => {
-  thesisToRemove.value = thesis;
-};
-const confirmRemoveThesis = async () => {
-  const thesis = thesisToRemove.value;
-  if (!thesis) return;
-  // Fecha o modal antes do await: sem janela pra duplo-clique despachar 2x.
-  thesisToRemove.value = null;
+// Roteiro: todos os passos da conta numa busca só; null = ainda não chegou.
+const roteiro = ref(null);
+const erroRoteiro = ref(false);
+const carregarRoteiro = async () => {
+  erroRoteiro.value = false;
   try {
-    await store.dispatch('theses/delete', thesis.id);
-    if (selectedId.value === thesis.id) selectedId.value = null;
+    const { data } = await RoteiroPassosAPI.get();
+    roteiro.value = {
+      passos: data.payload || [],
+      calculadoras: data.calculadoras || {},
+      paradas: data.paradas || {},
+    };
+  } catch {
+    erroRoteiro.value = true;
+  }
+};
+
+// A lista não traz os itens; os textos e os dados esperam a tese inteira.
+const erroTese = ref(null); // id da tese que não carregou
+const carregarTese = async () => {
+  if (!tese.value || tese.value.items) return;
+  const { id } = tese.value;
+  erroTese.value = null;
+  try {
+    await store.dispatch('theses/show', id);
+  } catch {
+    if (tese.value?.id === id) erroTese.value = id;
+  }
+};
+watch(() => tese.value?.id, carregarTese);
+
+const busca = ref('');
+const criando = ref(false);
+const criar = async nome => {
+  criando.value = false;
+  try {
+    const criada = await store.dispatch('theses/create', { name: nome });
+    if (criada?.id) abrir(criada.id);
+  } catch (e) {
+    falhou(e);
+  }
+};
+
+const posicao = computed(() =>
+  teses.value.findIndex(x => x.id === tese.value?.id)
+);
+const movendo = ref(false);
+const mover = async direcao => {
+  if (movendo.value) return;
+  const ids = teses.value.map(x => x.id);
+  const de = posicao.value;
+  const para = de + direcao;
+  if (para < 0 || para >= ids.length) return;
+  [ids[de], ids[para]] = [ids[para], ids[de]];
+  movendo.value = true;
+  await store.dispatch('theses/reorder', ids).catch(falhou);
+  movendo.value = false;
+};
+const ativar = (id, active) =>
+  store.dispatch('theses/update', { id, active }).catch(falhou);
+
+const aExcluir = ref(null);
+const emUso = ref(null);
+const excluir = async () => {
+  const alvo = aExcluir.value;
+  // Fecha a janela antes do await: sem espaço para duplo clique despachar 2x.
+  aExcluir.value = null;
+  try {
+    await store.dispatch('theses/delete', alvo.id);
+    fechar();
   } catch (e) {
     // tese com leads: o servidor recusa (422 + leads_count) → oferecer desativar
     const count = e?.response?.data?.leads_count;
-    if (count) thesisInUse.value = { thesis, count };
-    else useAlert(mensagemErro(e, t('RAMON.FUNIL.SAVE_ERROR')));
+    if (count) emUso.value = { ...alvo, count };
+    else falhou(e);
   }
 };
-
-const deactivateThesisInUse = () => {
-  const { thesis } = thesisInUse.value;
-  thesisInUse.value = null;
-  store
-    .dispatch('theses/update', { id: thesis.id, active: false })
-    .then(() => {
-      if (selectedId.value === thesis.id) detail.active = false;
-    })
-    .catch(e => useAlert(mensagemErro(e, t('RAMON.FUNIL.SAVE_ERROR'))));
+const desativarEmUso = () => {
+  const { id } = emUso.value;
+  emUso.value = null;
+  ativar(id, false);
 };
 
-const moveThesis = (thesis, direction) => {
-  const ordered = [...theses.value];
-  const index = ordered.findIndex(th => th.id === thesis.id);
-  const targetIndex = index + direction;
-  if (index < 0 || targetIndex < 0 || targetIndex >= ordered.length) return;
-  const ids = ordered.map(th => th.id);
-  [ids[index], ids[targetIndex]] = [ids[targetIndex], ids[index]];
-  store
-    .dispatch('theses/reorder', ids)
-    .catch(e => useAlert(mensagemErro(e, t('RAMON.FUNIL.SAVE_ERROR'))));
-};
-
-const saveDetail = () => {
-  if (!selectedThesis.value) return;
-  store
-    .dispatch('theses/update', {
-      id: selectedThesis.value.id,
-      name: detail.name,
-      description: detail.description,
-      area: detail.area,
-      honorario_percentual: detail.honorarioPercentual,
-      honorario_n_mensalidades: detail.honorarioNMensalidades,
-      honorario_minimo_qtd: detail.honorarioMinimoQtd,
-      honorario_minimo_base: detail.honorarioMinimoBase || null,
-      honorario_na_tabela: detail.honorarioNaTabela,
-      palavras_chave: detail.palavrasChave,
-      zapsign_template_id: detail.zapsignTemplateId || null,
-      opcoes_botoes: detail.opcoesBotoes,
-      passa_documentos: detail.passaDocumentos,
-      validador_ids: detail.validadorIds,
-      comissao_apto: detail.comissaoApto === '' ? null : detail.comissaoApto,
-    })
-    .catch(() => useAlert(t('RAMON.FUNIL.SAVE_ERROR')));
-};
-
-// O TagInput muda a lista no lugar e não emite update:modelValue (mesma referência) — grava pelos eventos add/remove.
-// Etiqueta colada com vírgulas vira várias; repetida some.
-const salvarPalavrasChave = lista => {
-  detail.palavrasChave = [...new Set(textoParaLista(lista.join(',')))];
-  saveDetail();
-};
-
-const saveActive = () => {
-  if (!selectedThesis.value) return;
-  store
-    .dispatch('theses/update', {
-      id: selectedThesis.value.id,
-      active: detail.active,
-    })
-    .catch(() => useAlert(t('RAMON.FUNIL.SAVE_ERROR')));
-};
-
-// Modelos do ZapSign (a mesma lista do painel do lead) — o modo "sozinha até o contrato" usa o da tese. Valor salvo que
-// não vier na lista (ZapSign fora do ar, modelo apagado) aparece pelo id.
-const modelosZapsign = ref([]);
-const modelosErro = ref(false);
-const carregarModelos = async () => {
-  try {
-    const { data } = await LeadsAPI.zapsignTemplates();
-    modelosZapsign.value = data;
-  } catch {
-    modelosErro.value = true;
-  }
-};
-const opcoesModelo = computed(() => {
-  const atual = detail.zapsignTemplateId;
-  const lista = modelosZapsign.value;
-  return atual && !lista.some(tpl => tpl.token === atual)
-    ? [...lista, { token: atual, name: atual }]
-    : lista;
-});
-
-const itemsBySection = computed(() => {
-  const items = selectedThesis.value?.items || [];
-  return SECTIONS.reduce((acc, section) => {
-    acc[section] = items.filter(item => item.section === section);
-    return acc;
-  }, {});
-});
-
-const newItemDrafts = reactive(
-  SECTIONS.reduce((acc, section) => {
-    acc[section] = { title: '', content: '' };
-    return acc;
-  }, {})
-);
-
-const addingItem = ref('');
-const addItem = async section => {
-  const draft = newItemDrafts[section];
-  const content = draft.content.trim();
-  if (!content || addingItem.value === section) return;
-  addingItem.value = section;
-  try {
-    await store.dispatch('theses/createItem', {
-      thesisId: selectedThesis.value.id,
-      section,
-      title: draft.title.trim(),
-      content,
-    });
-    draft.title = '';
-    draft.content = '';
-  } catch {
-    useAlert(t('RAMON.FUNIL.SAVE_ERROR'));
-  } finally {
-    addingItem.value = '';
-  }
-};
-
-// Rascunho local por item: o refetch pós-save (show) não pode re-sincronizar
-// um campo focado no meio da digitação. flush sync = draft existe antes do render.
-const itemDrafts = reactive({});
-watch(
-  () => selectedThesis.value?.items,
-  items => {
-    (items || []).forEach(item => {
-      if (!itemDrafts[item.id]) {
-        itemDrafts[item.id] = {
-          title: item.title || '',
-          content: item.content || '',
-        };
-      }
-    });
-  },
-  { immediate: true, flush: 'sync' }
-);
-
-const saveItem = item => {
-  const draft = itemDrafts[item.id];
-  if (
-    draft.title === (item.title || '') &&
-    draft.content === (item.content || '')
-  )
-    return;
-  store
-    .dispatch('theses/updateItem', {
-      thesisId: selectedThesis.value.id,
-      id: item.id,
-      title: draft.title,
-      content: draft.content,
-    })
-    .catch(() => useAlert(t('RAMON.FUNIL.SAVE_ERROR')));
-};
-
-const itemToRemove = ref(null);
-const removeItem = item => {
-  itemToRemove.value = item;
-};
-const confirmRemoveItem = () => {
-  const item = itemToRemove.value;
-  itemToRemove.value = null;
-  // o draft só pode sumir DEPOIS do item sair do store (o template lê
-  // itemDrafts[item.id] enquanto o refetch não resolve)
-  store
-    .dispatch('theses/deleteItem', {
-      thesisId: selectedThesis.value.id,
-      id: item.id,
-    })
-    .then(() => delete itemDrafts[item.id])
-    .catch(() => useAlert(t('RAMON.FUNIL.SAVE_ERROR')));
-};
-
-// Troca o item com o vizinho da mesma seção e manda a ordem da tese inteira
-// (as posições são da tese, não da seção) pelo reorder já existente.
-const moveItem = (section, index, direction) => {
-  const daSecao = itemsBySection.value[section];
-  const vizinho = daSecao[index + direction];
-  if (!vizinho) return;
-  const ids = (selectedThesis.value.items || []).map(item => item.id);
-  const a = ids.indexOf(daSecao[index].id);
-  const b = ids.indexOf(vizinho.id);
-  [ids[a], ids[b]] = [ids[b], ids[a]];
-  store
-    .dispatch('theses/reorderItems', {
-      thesisId: selectedThesis.value.id,
-      ids,
-    })
-    .catch(e => useAlert(mensagemErro(e, t('RAMON.FUNIL.SAVE_ERROR'))));
-};
-
-const sectionUsoKey = section =>
-  `RAMON.PLAYBOOKS.APARECE_EM.${section.toUpperCase()}`;
-
-// marcador literal: dentro do template, as chaves duplas fechariam o {{ }}
-const MARCADOR_NOME = '{{nome}}';
-
-const sectionLabelKey = section =>
-  `RAMON.PLAYBOOKS.SECTIONS.${section.toUpperCase()}`;
-
-// Roteiro da IA (F2): todos os passos da conta numa busca só; cada editor filtra o seu escopo.
-const passos = ref([]);
-const calculadoras = ref({});
-const carregarPassos = async () => {
-  try {
-    const { data } = await RoteiroPassosAPI.get();
-    passos.value = data.payload || [];
-    calculadoras.value = data.calculadoras || {};
-  } catch (e) {
-    useAlert(mensagemErro(e, t('RAMON.FUNIL.SAVE_ERROR')));
-  }
-};
-const abaDetalhe = ref('playbook');
-const faqsDaTese = computed(() => ({
+// A tela de FAQs, já filtrada pela tese (o resolvedor escolhe o assistente das FAQs).
+const faqs = computed(() => ({
   name: 'captain_assistants_index',
   params: { navigationPath: 'captain_assistants_responses_index' },
-  query: { tese: selectedId.value },
+  query: { tese: tese.value.id },
 }));
-const passosDaTese = computed(
-  () => passos.value.filter(p => p.thesis_id === selectedId.value).length
-);
 
-// ?tese=<id>&aba=roteiro (avisos da tela Como a IA atende): já abre na tese e na aba.
-const abrirDaQuery = () => {
-  const tese = theses.value.find(x => String(x.id) === route.query.tese);
-  if (!tese) return;
-  selectThesis(tese);
-  if (route.query.aba === 'roteiro') abaDetalhe.value = 'roteiro';
-};
-
-onMounted(() => {
-  store.dispatch('theses/get').then(abrirDaQuery);
+onMounted(async () => {
+  carregarRoteiro();
   // etapas e motivos de perda das saídas do roteiro
   store.dispatch('leadConfig/get');
-  // advogados que validam o apto da tese
-  if (!agentes.value.length) store.dispatch('agents/get');
-  carregarModelos();
-  carregarPassos();
+  await carregarTeses();
+  carregarTese();
 });
 </script>
 
 <template>
-  <PaginaIntranet :titulo="$t('RAMON.PLAYBOOKS.TITLE')">
-    <section
-      class="flex flex-col gap-3 !p-4"
-      :class="CARTAO"
-      data-testid="roteiro-comuns"
-    >
-      <div>
-        <h2 class="m-0" :class="TITULO">
-          {{ $t('RAMON.ROTEIRO_IA.EDITOR.COMUNS_TITULO') }}
-        </h2>
-        <p class="m-0 mt-1 text-xs text-n-slate-10">
-          {{ $t('RAMON.ROTEIRO_IA.EDITOR.COMUNS_AJUDA') }}
-        </p>
-      </div>
-      <RoteiroEditor
-        :thesis-id="null"
-        :passos="passos"
-        :calculadoras="calculadoras"
-        @mudou="carregarPassos"
+  <PaginaIntranet
+    v-if="!tese"
+    :titulo="t('RAMON.PLAYBOOKS.TITLE')"
+    :subtitulo="t('RAMON.TESES.SUBTITULO')"
+  >
+    <template #filtros>
+      <input
+        v-model="busca"
+        type="search"
+        data-testid="teses-busca"
+        class="!w-56"
+        :class="CAMPO"
+        :aria-label="t('RAMON.TESES.BUSCAR')"
+        :placeholder="t('RAMON.TESES.BUSCAR')"
       />
-    </section>
-
-    <div class="flex flex-col items-start gap-5 md:flex-row">
-      <!-- Teses: cartão fixo à esquerda enquanto o detalhe rola -->
-      <aside
-        class="flex w-full flex-col gap-3 md:sticky md:top-0 md:w-80 md:shrink-0"
-        :class="CARTAO"
-      >
-        <h2 class="m-0" :class="TITULO">
-          {{ $t('RAMON.PLAYBOOKS.LIST_TITLE') }}
-        </h2>
-
-        <ul
-          data-testid="playbooks-list"
-          class="m-0 flex list-none flex-col gap-0.5 p-0"
-        >
-          <li
-            v-for="(thesis, index) in theses"
-            :key="thesis.id"
-            data-testid="playbooks-item"
-            class="flex cursor-pointer items-center gap-1 rounded-lg py-1 pe-1 ps-2"
-            :class="selectedId === thesis.id ? TOM.blue : 'hover:bg-n-alpha-2'"
-            @click="selectThesis(thesis)"
-          >
-            <span
-              class="min-w-0 flex-1 truncate text-sm"
-              :class="
-                selectedId === thesis.id ? 'font-medium' : 'text-n-slate-12'
-              "
-            >
-              {{ thesis.name }}
-            </span>
-            <span
-              class="shrink-0"
-              :class="[CHIP, thesis.active !== false ? TOM.teal : TOM.slate]"
-            >
-              {{
-                thesis.active !== false
-                  ? $t('RAMON.PLAYBOOKS.ACTIVE')
-                  : $t('RAMON.PLAYBOOKS.INACTIVE')
-              }}
-            </span>
-            <Button
-              data-testid="playbooks-item-up"
-              xs
-              ghost
-              slate
-              icon="i-lucide-chevron-up"
-              :aria-label="$t('RAMON.PLAYBOOKS.MOVE_UP')"
-              :disabled="index === 0"
-              @click.stop="moveThesis(thesis, -1)"
-            />
-            <Button
-              data-testid="playbooks-item-down"
-              xs
-              ghost
-              slate
-              icon="i-lucide-chevron-down"
-              :aria-label="$t('RAMON.PLAYBOOKS.MOVE_DOWN')"
-              :disabled="index === theses.length - 1"
-              @click.stop="moveThesis(thesis, 1)"
-            />
-            <Button
-              data-testid="playbooks-item-remove"
-              xs
-              ghost
-              slate
-              icon="i-lucide-trash-2"
-              :aria-label="$t('RAMON.PLAYBOOKS.DELETE')"
-              :title="$t('RAMON.PLAYBOOKS.DELETE')"
-              @click.stop="removeThesis(thesis)"
-            />
-          </li>
-          <li
-            v-if="!uiFlags.isFetching && !theses.length"
-            class="px-2 py-1.5 text-sm text-n-slate-10"
-          >
-            {{ $t('RAMON.PLAYBOOKS.EMPTY_LIST') }}
-          </li>
-        </ul>
-
-        <div class="flex gap-2" :class="SECAO">
-          <input
-            v-model="newThesisName"
-            data-testid="playbooks-add-input"
-            class="min-w-0 flex-1"
-            :class="CAMPO"
-            :placeholder="$t('RAMON.PLAYBOOKS.ADD_PLACEHOLDER')"
-            @keyup.enter="addThesis"
-          />
-          <Button
-            data-testid="playbooks-add-button"
-            sm
-            class="shrink-0"
-            :label="$t('RAMON.PLAYBOOKS.ADD')"
-            :disabled="addingThesis"
-            @click="addThesis"
-          />
-        </div>
-      </aside>
-
-      <div class="flex w-full min-w-0 flex-1 flex-col gap-5">
-        <p
-          v-if="!selectedThesis"
-          data-testid="playbooks-empty-detail"
-          class="m-0 py-6 text-center text-sm text-n-slate-10"
-          :class="CARTAO"
-        >
-          {{ $t('RAMON.PLAYBOOKS.EMPTY_DETAIL') }}
-        </p>
-
-        <template v-else>
-          <div
-            class="flex flex-col gap-3 !p-4"
-            :class="CARTAO"
-            data-testid="playbooks-detail"
-          >
-            <div class="flex flex-wrap items-end gap-3">
-              <label class="min-w-0 flex-1 md:min-w-64" :class="ROTULO">
-                {{ $t('RAMON.PLAYBOOKS.NAME') }}
-                <input
-                  v-model="detail.name"
-                  data-testid="playbooks-name-input"
-                  class="!text-base font-medium"
-                  :class="CAMPO_GRANDE"
-                  :placeholder="$t('RAMON.PLAYBOOKS.NAME')"
-                  @blur="saveDetail"
-                />
-              </label>
-              <label
-                class="flex items-center gap-2 whitespace-nowrap pb-2.5 text-sm text-n-slate-12"
-              >
-                <input
-                  v-model="detail.active"
-                  type="checkbox"
-                  data-testid="playbooks-active-toggle"
-                  @change="saveActive"
-                />
-                {{ $t('RAMON.PLAYBOOKS.ACTIVE_TOGGLE') }}
-              </label>
-            </div>
-            <label :class="ROTULO">
-              {{ $t('RAMON.PLAYBOOKS.DESCRIPTION') }}
-              <textarea
-                v-model="detail.description"
-                data-testid="playbooks-description-input"
-                rows="2"
-                :class="TEXTAREA"
-                :placeholder="$t('RAMON.PLAYBOOKS.DESCRIPTION')"
-                @blur="saveDetail"
-              />
-            </label>
-            <div :class="ROTULO">
-              {{ $t('RAMON.ROTEIRO_IA.PALAVRAS_CHAVE') }}
-              <div
-                class="rounded-xl border border-n-weak px-3 py-2"
-                data-testid="playbooks-palavras-chave"
-              >
-                <TagInput
-                  :model-value="detail.palavrasChave"
-                  :placeholder="
-                    $t('RAMON.ROTEIRO_IA.PALAVRAS_CHAVE_PLACEHOLDER')
-                  "
-                  :auto-open-dropdown="false"
-                  allow-create
-                  @add="
-                    ({ value }) =>
-                      salvarPalavrasChave([...detail.palavrasChave, value])
-                  "
-                  @remove="salvarPalavrasChave(detail.palavrasChave)"
-                />
-              </div>
-              {{ $t('RAMON.ROTEIRO_IA.PALAVRAS_CHAVE_AJUDA') }}
-            </div>
-            <div class="grid gap-3 md:grid-cols-3">
-              <label :class="ROTULO">
-                {{ $t('RAMON.PLAYBOOKS.AREA') }}
-                <input
-                  v-model="detail.area"
-                  data-testid="playbooks-area-input"
-                  :class="CAMPO"
-                  :placeholder="$t('RAMON.PLAYBOOKS.AREA')"
-                  @blur="saveDetail"
-                />
-              </label>
-              <label :class="ROTULO">
-                {{ $t('RAMON.PLAYBOOKS.HONORARIO_PERCENT') }}
-                <input
-                  v-model="detail.honorarioPercentual"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.5"
-                  data-testid="playbooks-honorario-percentual-input"
-                  class="font-mono"
-                  :class="CAMPO"
-                  :placeholder="$t('RAMON.PLAYBOOKS.HONORARIO_PERCENT')"
-                  @blur="saveDetail"
-                />
-              </label>
-              <label :class="ROTULO">
-                {{ $t('RAMON.PLAYBOOKS.HONORARIO_INSTALLMENTS') }}
-                <input
-                  v-model="detail.honorarioNMensalidades"
-                  type="number"
-                  min="0"
-                  step="1"
-                  data-testid="playbooks-honorario-mensalidades-input"
-                  class="font-mono"
-                  :class="CAMPO"
-                  :placeholder="$t('RAMON.PLAYBOOKS.HONORARIO_INSTALLMENTS')"
-                  @blur="saveDetail"
-                />
-              </label>
-            </div>
-            <div class="grid gap-3 md:grid-cols-3">
-              <label :class="ROTULO">
-                {{ $t('RAMON.PLAYBOOKS.HONORARIO_MINIMO') }}
-                <input
-                  v-model="detail.honorarioMinimoQtd"
-                  type="number"
-                  min="0"
-                  step="1"
-                  data-testid="playbooks-honorario-minimo-qtd-input"
-                  class="font-mono"
-                  :class="CAMPO"
-                  @blur="saveDetail"
-                />
-              </label>
-              <label :class="ROTULO">
-                {{ $t('RAMON.PLAYBOOKS.HONORARIO_MINIMO_BASE') }}
-                <select
-                  v-model="detail.honorarioMinimoBase"
-                  data-testid="playbooks-honorario-minimo-base"
-                  :class="CAMPO"
-                  @change="saveDetail"
-                >
-                  <option value="">—</option>
-                  <option value="sm">
-                    {{ $t('RAMON.PLAYBOOKS.BASE_SM') }}
-                  </option>
-                  <option value="sb">
-                    {{ $t('RAMON.PLAYBOOKS.BASE_SB') }}
-                  </option>
-                </select>
-              </label>
-              <label :class="ROTULO" class="flex items-center gap-2 self-end">
-                <input
-                  v-model="detail.honorarioNaTabela"
-                  type="checkbox"
-                  data-testid="playbooks-honorario-na-tabela"
-                  @change="saveDetail"
-                />
-                {{ $t('RAMON.PLAYBOOKS.HONORARIO_NA_TABELA') }}
-              </label>
-            </div>
-            <p
-              data-testid="playbooks-honorario-padrao"
-              class="m-0 text-xs text-n-slate-10"
-            >
-              {{ $t('RAMON.PLAYBOOKS.HONORARIO_PADRAO') }}
-            </p>
-            <label
-              :class="ROTULO"
-              :title="$t('RAMON.PLAYBOOKS.ZAPSIGN_MODELO_AJUDA')"
-            >
-              {{ $t('RAMON.PLAYBOOKS.ZAPSIGN_MODELO') }}
-              <select
-                v-model="detail.zapsignTemplateId"
-                data-testid="playbooks-zapsign-modelo"
-                :class="CAMPO"
-                @change="saveDetail"
-              >
-                <option value="">
-                  {{ $t('RAMON.PLAYBOOKS.ZAPSIGN_SEM_MODELO') }}
-                </option>
-                <option
-                  v-for="tpl in opcoesModelo"
-                  :key="tpl.token"
-                  :value="tpl.token"
-                >
-                  {{ tpl.name }}
-                </option>
-              </select>
-            </label>
-            <p
-              v-if="modelosErro"
-              data-testid="playbooks-zapsign-erro"
-              :class="[AVISO, TOM.amber]"
-            >
-              {{ $t('RAMON.PLAYBOOKS.ZAPSIGN_MODELOS_ERRO') }}
-            </p>
-            <label
-              :class="ROTULO"
-              :title="$t('RAMON.PLAYBOOKS.OPCOES_BOTOES_AJUDA')"
-            >
-              {{ $t('RAMON.PLAYBOOKS.OPCOES_BOTOES') }}
-              <select
-                v-model="detail.opcoesBotoes"
-                data-testid="playbooks-opcoes-botoes"
-                :class="CAMPO"
-                @change="saveDetail"
-              >
-                <option v-for="modo in OPCOES_BOTOES" :key="modo" :value="modo">
-                  {{ $t(`RAMON.PLAYBOOKS.OPCOES_BOTOES_MODO.${modo}`) }}
-                </option>
-              </select>
-            </label>
-            <label
-              :class="ROTULO"
-              class="flex items-center gap-2"
-              :title="$t('RAMON.PLAYBOOKS.PASSA_DOCUMENTOS_AJUDA')"
-            >
-              <input
-                v-model="detail.passaDocumentos"
-                type="checkbox"
-                data-testid="playbooks-passa-documentos"
-                @change="saveDetail"
-              />
-              {{ $t('RAMON.PLAYBOOKS.PASSA_DOCUMENTOS') }}
-            </label>
-          </div>
-
-          <!-- Contrato apto: quem valida (POP RCP-01) e a comissão do híbrido por contrato apto -->
-          <div class="grid gap-3 md:grid-cols-2" data-testid="playbooks-apto">
-            <fieldset :class="ROTULO">
-              <legend>{{ $t('RAMON.PLAYBOOKS.VALIDADORES') }}</legend>
-              <label
-                v-for="agente in agentes"
-                :key="agente.id"
-                class="flex items-center gap-2"
-              >
-                <input
-                  v-model="detail.validadorIds"
-                  type="checkbox"
-                  :value="agente.id"
-                  :data-testid="`playbooks-validador-${agente.id}`"
-                  @change="saveDetail"
-                />
-                {{ agente.name }}
-              </label>
-            </fieldset>
-            <label
-              :class="ROTULO"
-              :title="$t('RAMON.PLAYBOOKS.COMISSAO_APTO_AJUDA')"
-            >
-              {{ $t('RAMON.PLAYBOOKS.COMISSAO_APTO') }}
-              <input
-                v-model="detail.comissaoApto"
-                type="number"
-                min="0"
-                step="0.01"
-                data-testid="playbooks-comissao-apto"
-                class="font-mono"
-                :class="CAMPO"
-                @change="saveDetail"
-              />
-            </label>
-          </div>
-
-          <nav :class="FILA_ABAS" data-testid="playbooks-abas">
-            <button
-              type="button"
-              data-testid="playbooks-aba-playbook"
-              :class="[
-                ABA_PAGINA_ALINHADA,
-                abaDetalhe === 'playbook'
-                  ? ABA_PAGINA_ATIVA
-                  : ABA_PAGINA_INATIVA,
-              ]"
-              @click="abaDetalhe = 'playbook'"
-            >
-              {{ $t('RAMON.ROTEIRO_IA.EDITOR.ABA_PLAYBOOK') }}
-            </button>
-            <button
-              type="button"
-              data-testid="playbooks-aba-roteiro"
-              :class="[
-                ABA_PAGINA_ALINHADA,
-                abaDetalhe === 'roteiro'
-                  ? ABA_PAGINA_ATIVA
-                  : ABA_PAGINA_INATIVA,
-              ]"
-              @click="abaDetalhe = 'roteiro'"
-            >
-              {{ $t('RAMON.ROTEIRO_IA.EDITOR.ABA_ROTEIRO') }}
-              <span class="font-mono text-[11px]">{{ passosDaTese }}</span>
-            </button>
-            <!-- FAQs da tese: a tela de FAQs, já filtrada (resolvedor escolhe o assistente das FAQs). -->
-            <router-link
-              data-testid="playbooks-aba-faqs"
-              :to="faqsDaTese"
-              :class="[ABA_PAGINA_ALINHADA, ABA_PAGINA_INATIVA]"
-            >
-              {{ $t('RAMON.PLAYBOOKS.ABA_FAQS') }}
-              <span class="i-lucide-arrow-up-right size-3" />
-            </router-link>
-          </nav>
-
-          <section
-            v-if="abaDetalhe === 'roteiro'"
-            class="flex flex-col gap-3 !p-4"
-            :class="CARTAO"
-            data-testid="playbooks-roteiro"
-          >
-            <p class="m-0 text-xs text-n-slate-10">
-              {{ $t('RAMON.ROTEIRO_IA.EDITOR.ROTEIRO_AJUDA') }}
-            </p>
-            <RoteiroEditor
-              :thesis-id="selectedThesis.id"
-              :passos="passos"
-              :calculadoras="calculadoras"
-              @mudou="carregarPassos"
-            />
-          </section>
-
-          <template v-else>
-            <p
-              data-testid="playbooks-nome-hint"
-              class="m-0 flex items-center gap-1.5 text-xs text-n-slate-10"
-            >
-              <span class="i-lucide-info size-3.5 shrink-0" />
-              {{ $t('RAMON.PLAYBOOKS.NOME_HINT', { marcador: MARCADOR_NOME }) }}
-            </p>
-
-            <!-- Seções em coluna única: roteiro longo pede linha larga (lado a lado
-                 o campo de novo item ficava estreito demais) -->
-            <div class="flex flex-col gap-5">
-              <section
-                v-for="section in SECTIONS"
-                :key="section"
-                class="flex flex-col gap-3 !p-4"
-                :class="CARTAO"
-                data-testid="playbooks-section"
-              >
-                <div>
-                  <h3 class="m-0" :class="TITULO">
-                    {{ $t(sectionLabelKey(section)) }}
-                  </h3>
-                  <!-- onde o item desta seção é usado (conferido no código) -->
-                  <p
-                    data-testid="playbooks-section-uso"
-                    class="m-0 mt-1 text-xs text-n-slate-10"
-                  >
-                    {{ $t(sectionUsoKey(section)) }}
-                  </p>
-                </div>
-                <p
-                  v-if="section === 'documento'"
-                  data-testid="playbooks-documento-aviso"
-                  class="m-0"
-                  :class="[AVISO, TOM.amber]"
-                >
-                  {{ $t('RAMON.PLAYBOOKS.DOCUMENTO_CLIENTE') }}
-                </p>
-
-                <!-- itens separados por linha, sem caixa dentro do cartão -->
-                <ul
-                  class="m-0 flex list-none flex-col divide-y divide-n-weak p-0"
-                >
-                  <li
-                    v-for="(item, itemIndex) in itemsBySection[section]"
-                    :key="item.id"
-                    data-testid="playbooks-item-row"
-                    class="flex flex-col gap-1.5 py-3 first:pt-0"
-                  >
-                    <div class="flex items-center gap-1">
-                      <input
-                        v-model="itemDrafts[item.id].title"
-                        data-testid="playbooks-item-title-input"
-                        class="flex-1 font-medium"
-                        :class="CAMPO"
-                        :placeholder="
-                          $t('RAMON.PLAYBOOKS.ITEM_TITLE_PLACEHOLDER')
-                        "
-                        @blur="saveItem(item)"
-                      />
-                      <Button
-                        data-testid="playbooks-item-move-up"
-                        xs
-                        ghost
-                        slate
-                        icon="i-lucide-chevron-up"
-                        :aria-label="$t('RAMON.PLAYBOOKS.MOVE_UP')"
-                        :disabled="itemIndex === 0"
-                        @click="moveItem(section, itemIndex, -1)"
-                      />
-                      <Button
-                        data-testid="playbooks-item-move-down"
-                        xs
-                        ghost
-                        slate
-                        icon="i-lucide-chevron-down"
-                        :aria-label="$t('RAMON.PLAYBOOKS.MOVE_DOWN')"
-                        :disabled="
-                          itemIndex === itemsBySection[section].length - 1
-                        "
-                        @click="moveItem(section, itemIndex, 1)"
-                      />
-                      <Button
-                        data-testid="playbooks-item-remove-item"
-                        xs
-                        ghost
-                        slate
-                        icon="i-lucide-trash-2"
-                        :aria-label="$t('RAMON.PLAYBOOKS.ITEM_DELETE')"
-                        :title="$t('RAMON.PLAYBOOKS.ITEM_DELETE')"
-                        @click="removeItem(item)"
-                      />
-                    </div>
-                    <!-- field-sizing: auto-cresce com o roteiro (fallback = rows fixo) -->
-                    <textarea
-                      v-model="itemDrafts[item.id].content"
-                      data-testid="playbooks-item-content-input"
-                      rows="2"
-                      class="max-h-64 min-h-16 [field-sizing:content]"
-                      :class="TEXTAREA"
-                      :placeholder="
-                        $t('RAMON.PLAYBOOKS.ITEM_CONTENT_PLACEHOLDER')
-                      "
-                      @blur="saveItem(item)"
-                    />
-                  </li>
-                  <li
-                    v-if="!itemsBySection[section].length"
-                    class="text-xs text-n-slate-10"
-                  >
-                    {{ $t('RAMON.PLAYBOOKS.ITEM_EMPTY') }}
-                  </li>
-                </ul>
-
-                <div class="flex gap-2" :class="SECAO">
-                  <input
-                    v-model="newItemDrafts[section].title"
-                    data-testid="playbooks-item-add-title"
-                    class="!w-40 shrink-0"
-                    :class="CAMPO"
-                    :placeholder="$t('RAMON.PLAYBOOKS.ITEM_TITLE_PLACEHOLDER')"
-                    @keyup.enter="addItem(section)"
-                  />
-                  <input
-                    v-model="newItemDrafts[section].content"
-                    data-testid="playbooks-item-add-content"
-                    class="min-w-0 flex-1"
-                    :class="CAMPO"
-                    :placeholder="
-                      $t('RAMON.PLAYBOOKS.ITEM_CONTENT_PLACEHOLDER')
-                    "
-                    @keyup.enter="addItem(section)"
-                  />
-                  <Button
-                    data-testid="playbooks-item-add"
-                    sm
-                    faded
-                    slate
-                    icon="i-lucide-plus"
-                    class="shrink-0"
-                    :label="$t('RAMON.PLAYBOOKS.ITEM_ADD')"
-                    :disabled="addingItem === section"
-                    @click="addItem(section)"
-                  />
-                </div>
-              </section>
-            </div>
-          </template>
-        </template>
-      </div>
-    </div>
-    <ConfirmModal
-      v-if="thesisToRemove"
-      :title="$t('RAMON.PLAYBOOKS.DELETE_CONFIRM')"
-      :confirm-label="$t('RAMON.PLAYBOOKS.DELETE')"
-      @confirm="confirmRemoveThesis"
-      @cancel="thesisToRemove = null"
+    </template>
+    <template #acoes>
+      <Button
+        data-testid="tese-nova"
+        sm
+        :label="t('RAMON.TESES.NOVA')"
+        @click="criando = true"
+      />
+    </template>
+    <AvisoFalha
+      v-if="erroTeses"
+      :frase="t('RAMON.TESES.ERRO_CARGA')"
+      @tentar="carregarTeses"
     />
-    <ConfirmModal
-      v-if="thesisInUse"
-      data-testid="playbooks-thesis-in-use"
-      :title="
-        $t(
-          'RAMON.PLAYBOOKS.DELETE_IN_USE',
-          { count: thesisInUse.count },
-          thesisInUse.count
-        )
-      "
-      :message="$t('RAMON.PLAYBOOKS.DELETE_IN_USE_HINT')"
-      :confirm-label="$t('RAMON.PLAYBOOKS.DEACTIVATE')"
-      confirm-color="blue"
-      @confirm="deactivateThesisInUse"
-      @cancel="thesisInUse = null"
+    <EsqueletoLinhas v-else-if="carregando && !teses.length" :n="6" />
+    <EstadoVazio
+      v-else-if="!teses.length"
+      icone="i-lucide-scale"
+      :titulo="t('RAMON.PLAYBOOKS.EMPTY_LIST')"
     />
-    <ConfirmModal
-      v-if="itemToRemove"
-      :title="$t('RAMON.PLAYBOOKS.ITEM_DELETE_CONFIRM')"
-      :confirm-label="$t('RAMON.PLAYBOOKS.ITEM_DELETE')"
-      @confirm="confirmRemoveItem"
-      @cancel="itemToRemove = null"
+    <GaleriaTeses
+      v-else
+      :teses="teses"
+      :passos="roteiro?.passos"
+      :busca="busca"
+      @abrir="abrir($event.id)"
+      @limpar="busca = ''"
     />
   </PaginaIntranet>
+
+  <PaginaIntranet
+    v-else
+    :key="tese.id"
+    :titulo="nomeCurto(tese.name)"
+    :subtitulo="resumo"
+  >
+    <template #antes>
+      <Button
+        data-testid="teses-voltar"
+        sm
+        ghost
+        slate
+        icon="i-lucide-arrow-left"
+        class="-ms-3 mb-2"
+        :label="
+          aba === 'roteiro'
+            ? t('RAMON.TESES.TODAS')
+            : t('RAMON.TESES.VOLTAR_ROTEIRO')
+        "
+        @click="aba === 'roteiro' ? fechar() : abrir(tese.id)"
+      />
+    </template>
+    <template #icone>
+      <IconeCheio
+        grande
+        :cor="`ramon-tese-${visual.familia}`"
+        :icone="visual.icone"
+      />
+    </template>
+    <template #menu="{ gatilho }">
+      <button
+        v-for="outra in ABAS.filter(x => x !== aba)"
+        :key="outra"
+        type="button"
+        role="menuitem"
+        :data-testid="`tese-aba-${outra}`"
+        :class="ITEM_MENU"
+        @click="abrir(tese.id, outra)"
+      >
+        {{ t(`RAMON.TESES.ABA.${outra.toUpperCase()}`) }}
+      </button>
+      <router-link
+        role="menuitem"
+        data-testid="tese-faqs"
+        :to="faqs"
+        :class="ITEM_MENU"
+      >
+        {{ t('RAMON.TESES.ABA.FAQS') }}
+      </router-link>
+      <div role="separator" :class="DIVISOR_MENU" />
+      <button
+        v-if="posicao > 0"
+        type="button"
+        role="menuitem"
+        data-testid="tese-subir"
+        :class="ITEM_MENU"
+        @click="mover(-1)"
+      >
+        {{ t('RAMON.PLAYBOOKS.MOVE_UP') }}
+      </button>
+      <button
+        v-if="posicao < teses.length - 1"
+        type="button"
+        role="menuitem"
+        data-testid="tese-descer"
+        :class="ITEM_MENU"
+        @click="mover(1)"
+      >
+        {{ t('RAMON.PLAYBOOKS.MOVE_DOWN') }}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="tese-ativar"
+        :class="ITEM_MENU"
+        @click="ativar(tese.id, !estaAtiva(tese))"
+      >
+        {{
+          estaAtiva(tese)
+            ? t('RAMON.PLAYBOOKS.DEACTIVATE')
+            : t('RAMON.TESES.ATIVAR')
+        }}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="tese-excluir"
+        :class="ITEM_PERIGO"
+        @click="aExcluir = { id: tese.id, origem: gatilho }"
+      >
+        {{ t('RAMON.PLAYBOOKS.DELETE') }}
+      </button>
+    </template>
+
+    <template v-if="aba === 'roteiro'">
+      <AvisoFalha
+        v-if="erroRoteiro"
+        :frase="t('RAMON.TESES.ERRO_ROTEIRO')"
+        @tentar="carregarRoteiro"
+      />
+      <EsqueletoLinhas v-if="!roteiro && !erroRoteiro" :n="6" />
+      <RoteiroDaTese
+        v-if="roteiro"
+        :thesis-id="tese.id"
+        :passos="roteiro.passos"
+        :calculadoras="roteiro.calculadoras"
+        :paradas="roteiro.paradas[tese.id]"
+        @mudou="carregarRoteiro"
+      />
+    </template>
+    <AvisoFalha
+      v-else-if="erroTese === tese.id"
+      :frase="t('RAMON.TESES.ERRO_CARGA')"
+      @tentar="carregarTese"
+    />
+    <EsqueletoLinhas v-else-if="!tese.items" :n="6" />
+    <template v-else>
+      <h2 class="sr-only">{{ t(`RAMON.TESES.ABA.${aba.toUpperCase()}`) }}</h2>
+      <TeseTextos v-if="aba === 'textos'" :tese="tese" />
+      <TeseDados v-else :tese="tese" />
+    </template>
+  </PaginaIntranet>
+
+  <NamePromptModal
+    v-if="criando"
+    :title="t('RAMON.TESES.NOVA')"
+    :placeholder="t('RAMON.PLAYBOOKS.ADD_PLACEHOLDER')"
+    :confirm-label="t('RAMON.TESES.CRIAR')"
+    @confirm="criar"
+    @cancel="criando = false"
+  />
+  <ConfirmModal
+    v-if="aExcluir"
+    :origem="aExcluir.origem"
+    :title="t('RAMON.PLAYBOOKS.DELETE_CONFIRM')"
+    :confirm-label="t('RAMON.PLAYBOOKS.DELETE')"
+    @confirm="excluir"
+    @cancel="aExcluir = null"
+  />
+  <ConfirmModal
+    v-if="emUso"
+    :origem="emUso.origem"
+    data-testid="tese-em-uso"
+    :title="
+      t('RAMON.PLAYBOOKS.DELETE_IN_USE', { count: emUso.count }, emUso.count)
+    "
+    :message="t('RAMON.PLAYBOOKS.DELETE_IN_USE_HINT')"
+    :confirm-label="t('RAMON.PLAYBOOKS.DEACTIVATE')"
+    confirm-color="blue"
+    @confirm="desativarEmUso"
+    @cancel="emUso = null"
+  />
 </template>

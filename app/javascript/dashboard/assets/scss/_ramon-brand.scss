@@ -352,6 +352,68 @@ summary:focus-visible {
   --c: #14b8a6;
 }
 
+.ramon-tese-incapacidade,
+.ramon-fase-historia {
+  --c: #0ea5e9;
+}
+
+.ramon-tese-familia {
+  --c: #ec4899;
+}
+
+.ramon-tese-aposentadoria,
+.ramon-fase-comeco {
+  --c: #8b5cf6;
+}
+
+.ramon-tese-trabalho,
+.ramon-fase-inss {
+  --c: #f59e0b;
+}
+
+.ramon-tese-outras {
+  --c: #64748b;
+}
+
+.ramon-fase-fim {
+  --c: #14b8a6;
+}
+
+// Fase do roteiro: trilho e título na cor da fase; a pergunta escolhida ganha o anel.
+.ramon-fase {
+  border-inline-start: 4px solid var(--c);
+}
+
+.ramon-fase-titulo {
+  color: color-mix(in srgb, var(--c) 62%, black);
+}
+
+.dark .ramon-fase-titulo {
+  color: color-mix(in srgb, var(--c) 72%, white);
+}
+
+.ramon-pergunta[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--c);
+}
+
+// Prévia "Assim o cliente recebe": as cores do WhatsApp, nos dois temas.
+.ramon-previa-topo {
+  background-color: #008069;
+  color: white;
+}
+
+.ramon-previa-fundo {
+  background-color: #efeae2;
+}
+
+.dark .ramon-previa-topo {
+  background-color: #202c33;
+}
+
+.dark .ramon-previa-fundo {
+  background-color: #0b141a;
+}
+
 .ramon-bloco {
   background-color: color-mix(in srgb, var(--c) 18%, rgb(var(--solid-1)));
 }

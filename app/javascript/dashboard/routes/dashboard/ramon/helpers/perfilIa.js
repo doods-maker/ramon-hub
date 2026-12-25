@@ -190,13 +190,13 @@ export const retomarTela = () => {
     : null;
 };
 
-// Aviso de dependência (Ramon::PerfilIa::Avisos) → para onde o link leva. A tese abre nos Playbooks (o Roteiro da IA
-// na aba dela); Caixas = Assistente → Caixas do último assistente aberto.
+// Aviso de dependência (Ramon::PerfilIa::Avisos) → para onde o link leva. A tese abre em Teses (dados e honorários, ou
+// o roteiro da IA); Caixas = Assistente → Caixas do último assistente aberto.
 export const rotaDoAviso = (aviso, alvoId) => {
   const [tipo, id] = alvoId.split(':');
   const tese = tipo === 'tese' ? { tese: id } : {};
   return {
-    playbooks: { name: 'ramon_playbooks', query: tese },
+    playbooks: { name: 'ramon_playbooks', query: { ...tese, aba: 'dados' } },
     roteiro: { name: 'ramon_playbooks', query: { ...tese, aba: 'roteiro' } },
     agenda: { name: 'ramon_agenda' },
     caixas: {

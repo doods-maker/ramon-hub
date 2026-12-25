@@ -3,6 +3,8 @@
 // claro/escuro. Sem rede: window.axios responde com dados FICTÍCIOS por URL.
 // As variantes que abrem tese/modal clicam pelo data-testid depois de montar
 // (serve no código antigo e no novo).
+import { provide, reactive } from 'vue';
+import { routeLocationKey, routerKey, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import Playbooks from './Playbooks.vue';
@@ -11,6 +13,22 @@ import LeadPlaybook from '../components/conversation/LeadPlaybook.vue';
 
 const { locale } = useI18n({ useScope: 'global' });
 locale.value = 'pt_BR';
+
+// A tela lê a tese aberta do endereço: aqui o endereço é este objeto, e o push troca a query.
+const rota = reactive({ query: {} });
+provide(routeLocationKey, rota);
+const router = useRouter();
+router.addRoute({
+  path: '/faqs/:navigationPath',
+  name: 'captain_assistants_index',
+  component: { render: () => null },
+});
+provide(routerKey, {
+  ...router,
+  push: ({ query }) => {
+    rota.query = query;
+  },
+});
 
 // Padrão da banca em todas as teses: 30% dos atrasados + 3 benefícios.
 const HONORARIO = { honorario_percentual: 30, honorario_n_mensalidades: 3 };
@@ -197,19 +215,6 @@ const API = {
   lead_config: LEAD_CONFIG,
 };
 
-// Tese criada pela tela: nasce com o honorário padrão (30% + 3).
-const TESE_NOVA = {
-  id: 6,
-  position: 6,
-  name: 'Revisão do teto',
-  description: null,
-  area: null,
-  active: true,
-  ...HONORARIO,
-};
-const POST = { theses: TESE_NOVA };
-API['theses/6'] = { ...TESE_NOVA, items: [] };
-
 let falhar = false;
 const caminho = url => url.replace(/^\/api\/v1\/(accounts\/\d+\/)?/, '');
 const responder = async url => {
@@ -233,7 +238,7 @@ const excluir = async url => {
 };
 window.axios = {
   get: responder,
-  post: async url => ({ data: POST[caminho(url)] ?? API[caminho(url)] ?? {} }),
+  post: responder,
   patch: responder,
   put: responder,
   delete: excluir,
@@ -260,28 +265,27 @@ const clicar = (testid, n = 0) =>
   document.querySelectorAll(`[data-testid="${testid}"]`)[n]?.click();
 const depois = (ms, fn) => () => setTimeout(fn, ms);
 
-const aberta = depois(1200, () => clicar('playbooks-item'));
-const editando = depois(1200, () => {
-  clicar('playbooks-item');
+const naTese = (tese, aba, fn) => () => {
+  rota.query = { tese, aba };
+  if (fn) depois(1200, fn)();
+};
+const dados = naTese(1, 'dados');
+const textos = naTese(1, 'textos');
+const pedirExclusao = then => () => {
+  clicar('pagina-mais-acoes');
   setTimeout(() => {
-    const campo = document.querySelectorAll(
-      '[data-testid="playbooks-item-content-input"]'
-    )[2];
-    campo?.focus();
-  }, 600);
-});
-const removerTese = depois(1200, () => clicar('playbooks-item-remove', 1));
+    clicar('tese-excluir');
+    if (then) setTimeout(then, 400);
+  }, 200);
+};
+const removerTese = naTese(2, 'roteiro', pedirExclusao());
+const teseEmUso = naTese(
+  2,
+  'roteiro',
+  pedirExclusao(() => clicar('confirm-modal-confirm'))
+);
 const removerBeneficio = depois(1200, () => clicar('benefit-remove', 1));
-const teseEmUso = depois(1200, () => {
-  clicar('playbooks-item-remove', 1);
-  setTimeout(() => clicar('confirm-modal-confirm'), 400);
-});
-const teseNova = depois(1200, () => {
-  const campo = document.querySelector('[data-testid="playbooks-add-input"]');
-  campo.value = 'Revisão do teto';
-  campo.dispatchEvent(new Event('input'));
-  setTimeout(() => clicar('playbooks-add-button'), 200);
-});
+const teseNova = depois(1200, () => clicar('tese-nova'));
 const erro = () => {
   falhar = true;
 };
@@ -289,13 +293,10 @@ const erro = () => {
 
 <template>
   <Story title="Ramon/Playbooks e Funil" :layout="{ type: 'single' }">
-    <Variant title="Playbooks">
+    <Variant title="Dados da tese" :init-state="dados">
       <div class="h-screen"><Playbooks /></div>
     </Variant>
-    <Variant title="Tese aberta" :init-state="aberta">
-      <div class="h-screen"><Playbooks /></div>
-    </Variant>
-    <Variant title="Editar roteiro" :init-state="editando">
+    <Variant title="Textos da equipe" :init-state="textos">
       <div class="h-screen"><Playbooks /></div>
     </Variant>
     <Variant title="Remover tese" :init-state="removerTese">

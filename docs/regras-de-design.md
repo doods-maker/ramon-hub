@@ -138,6 +138,8 @@ As regras acima (texto, botões, vazio) continuam valendo; aqui só o que o Astr
 - [ ] Pessoa identificada por cor neutra ou iniciais, nunca com uma cor que já signifique status (ex.: vermelho de "vencida"). Agenda: etiqueta neutra com `AvatarIniciais` de 16.
 - [ ] Um botão cheio por tela: no Hoje é o "Abrir conversa" (sem ninguém na fila, o "Abrir o Funil"); "Feito" e o lembrete são contorno cinza, "Chegou" e "Pôr na fila de hoje" são `faded` azul, "Aprovar todas" é `faded slate`.
 - [ ] Tipo de trabalho do dia (Hoje) tem cor própria: `.ramon-grupo-responder` vermelho, `-retomar` amarelo, `-reuniao` azul, `-decisao` roxo (`-peca` verde-azulado na linha de peças). Bloco tingido (`.ramon-bloco`) e ícone de cor cheia (`IconeDoGrupo`) usam a mesma cor em todos os lugares da tela. Exceção aprovada pelo Eduardo em 25/12/2026 ("mais visual, mais cores"), assim como a lista "Depois" em cartões, com o ícone do tipo em cada um.
+- [ ] Família de tese (tela Teses) tem cor própria: `.ramon-tese-incapacidade` azul, `-familia` rosa, `-aposentadoria` roxo, `-trabalho` âmbar, `-outras` cinza; fase do roteiro também (`.ramon-fase-*`: começo roxo, o que aconteceu azul, com o INSS âmbar, qualificado verde-azulado). Exceção aprovada pelo Eduardo em 25/12/2026: cor de assunto, não de status, sempre com o nome escrito ao lado.
+- [ ] Prévia "Assim o cliente recebe" (tela Teses): topo e fundo nas cores do WhatsApp (`.ramon-previa-*`), nos dois temas; as bolhas são as do kit. Exceção aprovada em 25/12/2026.
 - [ ] Nada de texto esmaecido por transparência; usar o cinza da escala.
 
 ### Teclado, foco e leitor de tela

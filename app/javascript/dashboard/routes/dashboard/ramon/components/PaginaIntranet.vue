@@ -3,7 +3,7 @@
 // largura máxima e o cabeçalho com um título só, sempre TEXTO_DESTAQUE (24).
 // Slots: #acoes = a ação principal, à direita (uma só); #menu = as secundárias no "⋯" (itens
 // role="menuitem" com ITEM_MENU/ITEM_PERIGO); #filtros = período, busca, visão (não são ação),
-// à esquerda das ações; #subtitulo vence a prop. As abas do item entram sozinhas quando a rota
+// à esquerda das ações; #subtitulo vence a prop; #antes = o caminho de volta, acima do título; #icone = antes do título. As abas do item entram sozinhas quando a rota
 // as leva para a página (abasNoCabecalho): abaixo do título, ou na linha dele no "quadro".
 // largura="quadro" (Funil, Como a IA atende, BI, iframe): cabeçalho de uma linha (52), miolo
 // de borda a borda ocupando a altura que sobra; quem está dentro cuida do próprio recuo.
@@ -119,6 +119,7 @@ const aoTeclar = async evento => {
             class="min-w-0"
             :class="quadro && 'flex shrink items-baseline gap-3'"
           >
+            <slot name="antes" />
             <p
               v-if="sobrescrito"
               class="m-0 shrink-0"
@@ -129,14 +130,23 @@ const aoTeclar = async evento => {
             <!-- min-h-8: título que ainda carrega (nome do lead) guarda a linha, nada pula -->
             <h1
               class="m-0 min-h-8 text-n-slate-12"
-              :class="[TEXTO_DESTAQUE, quadro && 'shrink-0 whitespace-nowrap']"
+              :class="[
+                TEXTO_DESTAQUE,
+                quadro && 'shrink-0 whitespace-nowrap',
+                $slots.icone && 'flex items-center gap-3',
+              ]"
             >
+              <slot name="icone" />
               {{ titulo }}
             </h1>
             <p
               v-if="subtitulo || $slots.subtitulo"
               class="m-0 text-n-slate-11"
-              :class="[TEXTO_UI, quadro ? 'min-w-0 truncate' : 'mt-0.5']"
+              :class="[
+                TEXTO_UI,
+                quadro ? 'min-w-0 truncate' : 'mt-0.5',
+                $slots.icone && 'ps-12',
+              ]"
             >
               <slot name="subtitulo">{{ subtitulo }}</slot>
             </p>
@@ -180,7 +190,7 @@ const aoTeclar = async evento => {
                 :class="MENU"
                 @click="menuAberto = false"
               >
-                <slot name="menu" />
+                <slot name="menu" :gatilho="botaoMenu?.$el" />
               </div>
             </div>
           </div>
