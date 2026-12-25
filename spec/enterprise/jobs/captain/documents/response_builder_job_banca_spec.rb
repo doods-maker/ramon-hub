@@ -53,11 +53,12 @@ RSpec.describe Captain::Documents::ResponseBuilderJob, type: :job do
   end
 
   it 'FAQ de valor vira sugestão, a comum entra direto, e repetir não duplica a sugestão' do
-    comparacao('{"id": null, "mudou": false}')
     faqs = [{ 'question' => 'Quanto custa?', 'answer' => 'São 30% de honorários.' },
             { 'question' => 'Atendem Joinville?', 'answer' => 'Sim, online.' }]
 
-    2.times { gerar(faqs) }
+    gerar(faqs)
+    comparacao({ id: document.responses.sole.id, mudou: false }.to_json)
+    gerar(faqs)
 
     expect(document.responses.reload.pluck(:question)).to eq(['Atendem Joinville?'])
     expect(document.assistant.faq_suggestions.open.pluck(:question)).to eq(['Quanto custa?'])

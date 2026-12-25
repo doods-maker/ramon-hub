@@ -68,6 +68,7 @@ RSpec.describe Ramon::SugestaoDeFaq do
     end
 
     it 'a mesma orientação dita de outro jeito não vira sugestão' do
+      uma_faq
       comparacao({ id: atual.id, mudou: false }.to_json)
       gerar
 
@@ -92,6 +93,7 @@ RSpec.describe Ramon::SugestaoDeFaq do
     end
 
     it 'conteúdo já recusado não volta, mesmo com outras palavras' do
+      uma_faq
       comparacao({ id: atual.id, mudou: true, antiga: 'a1', antiga_diz: 'igual' }.to_json)
       gerar
 
