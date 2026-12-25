@@ -1,4 +1,4 @@
-# Cadastro dos passos do roteiro da tese (F2) — tela Playbooks: passos comuns (thesis_id nulo) e por tese.
+# Cadastro dos passos do roteiro da tese (F2) — tela Teses: passos comuns (thesis_id nulo) e por tese.
 # Salvar passa pela Ramon::Roteiro::Conferencia; editado na tela = edited (o seed da F4 não sobrescreve).
 # A chave não muda depois de criada: respostas dos leads e "vai para" apontam por ela.
 class Api::V1::Accounts::RoteiroPassosController < Api::V1::Accounts::BaseController
@@ -8,7 +8,8 @@ class Api::V1::Accounts::RoteiroPassosController < Api::V1::Accounts::BaseContro
   before_action :fetch_passo, only: [:update, :destroy]
 
   def index
-    render json: { payload: escopo.map { |passo| passo.slice(*CAMPOS) }, calculadoras: Ramon::Roteiro::Calculadoras::CATALOGO }
+    render json: { payload: escopo.map { |passo| passo.slice(*CAMPOS).merge(insiste: insiste(passo)) },
+                   calculadoras: Ramon::Roteiro::Calculadoras::CATALOGO, paradas: Ramon::Roteiro::Paradas.por_tese(Current.account) }
   end
 
   def create
@@ -43,6 +44,13 @@ class Api::V1::Accounts::RoteiroPassosController < Api::V1::Accounts::BaseContro
 
   def escopo
     Current.account.roteiro_passos
+  end
+
+  # Ids das saídas que só encerram o caso depois de a IA pedir um exemplo (nível 3 do Encerramento).
+  def insiste(passo)
+    return [] if passo.sem_perguntar || passo.calculadora.present?
+
+    passo.saidas.select { |saida| saida['acao'] == 'desqualificar' && Ramon::Roteiro::Encerramento.duas_vezes?(passo, saida) }.pluck('id')
   end
 
   def fetch_passo

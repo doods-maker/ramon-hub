@@ -1,9 +1,20 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import RoteiroPassosAPI from 'dashboard/api/roteiroPassos';
 import Playbooks from '../Playbooks.vue';
 
-const rota = vi.hoisted(() => ({ query: {} }));
-vi.mock('vue-router', () => ({ useRoute: () => rota }));
+// O endereço manda na tela: push troca a query, como o router de verdade.
+const rota = vi.hoisted(() => ({ atual: null, push: null }));
+vi.mock('vue-router', async () => {
+  const { reactive } = await import('vue');
+  rota.atual = reactive({ query: {} });
+  rota.push = vi.fn(({ query }) => {
+    rota.atual.query = Object.fromEntries(
+      Object.entries(query).map(([k, v]) => [k, String(v)])
+    );
+  });
+  return { useRoute: () => rota.atual, useRouter: () => rota };
+});
 
 vi.mock('dashboard/api/roteiroPassos', () => ({
   default: {
@@ -86,7 +97,9 @@ const buildStore = () =>
     },
   });
 
-const mountPlaybooks = () => {
+const id = nome => `[data-testid="${nome}"]`;
+const mountPlaybooks = (query = {}) => {
+  rota.atual.query = query;
   const store = buildStore();
   store.dispatch = vi.fn().mockResolvedValue({});
   const wrapper = mount(Playbooks, {
@@ -100,58 +113,77 @@ const mountPlaybooks = () => {
 };
 
 describe('Playbooks.vue', () => {
-  it('renders the thesis list from the store', () => {
-    const { wrapper } = mountPlaybooks();
-    const items = wrapper.findAll('[data-testid="playbooks-item"]');
-    expect(items).toHaveLength(2);
-    expect(wrapper.text()).toContain('Auxílio-acidente');
-    expect(wrapper.text()).toContain('BPC/LOAS');
+  it('a galeria mostra as teses por família; clicar abre o roteiro dela', async () => {
+    const { wrapper, store } = mountPlaybooks();
+    await flushPromises();
+    expect(store.dispatch).toHaveBeenCalledWith('theses/get');
+    const cartoes = wrapper.findAll(id('tese-cartao'));
+    expect(cartoes).toHaveLength(2);
+    expect(cartoes[0].text()).toContain('Auxílio-acidente');
+
+    await cartoes[0].trigger('click');
+    expect(rota.push).toHaveBeenLastCalledWith({ query: { tese: 1 } });
+    const perguntas = wrapper.findAll(id('pergunta')).map(p => p.text());
+    expect(perguntas).toHaveLength(2);
+    expect(perguntas[0]).toContain('Tem advogado');
+    expect(perguntas[1]).toContain('Sequela');
+
+    await wrapper.find(id('teses-voltar')).trigger('click');
+    expect(wrapper.findAll(id('tese-cartao'))).toHaveLength(2);
   });
 
-  it('?tese=&aba=roteiro (aviso da tela Como a IA atende) abre na tese e na aba do roteiro', async () => {
-    rota.query = { tese: '1', aba: 'roteiro' };
+  it('a busca filtra os cartões', async () => {
     const { wrapper } = mountPlaybooks();
     await flushPromises();
-    rota.query = {};
-
-    expect(wrapper.find('[data-testid="playbooks-roteiro"]').exists()).toBe(
-      true
-    );
+    await wrapper.find(id('teses-busca')).setValue('loas');
+    expect(wrapper.findAll(id('tese-cartao'))).toHaveLength(1);
+    await wrapper.find(id('teses-busca')).setValue('xyz');
+    expect(wrapper.find(id('teses-vazio')).exists()).toBe(true);
   });
 
-  it('aba FAQs da tese leva às FAQs filtradas por ela (Inteligência num lugar só)', async () => {
-    rota.query = { tese: '1' };
-    const { wrapper } = mountPlaybooks();
+  it('?tese=&aba=roteiro (aviso da tela Como a IA atende) abre na tese e no roteiro', async () => {
+    const { wrapper } = mountPlaybooks({ tese: '1', aba: 'roteiro' });
     await flushPromises();
-    rota.query = {};
+    expect(wrapper.find(id('roteiro-da-tese')).exists()).toBe(true);
+  });
 
-    const faqs = wrapper.findComponent('[data-testid="playbooks-aba-faqs"]');
-    expect(faqs.props('to')).toEqual({
+  it('o "⋯" leva às FAQs filtradas pela tese (Inteligência num lugar só)', async () => {
+    const { wrapper } = mountPlaybooks({ tese: '1' });
+    await flushPromises();
+    await wrapper.find(id('pagina-mais-acoes')).trigger('click');
+    expect(wrapper.findComponent(id('tese-faqs')).props('to')).toEqual({
       name: 'captain_assistants_index',
       params: { navigationPath: 'captain_assistants_responses_index' },
       query: { tese: 1 },
     });
   });
 
-  it('fetches theses on mount', () => {
-    const { store } = mountPlaybooks();
-    expect(store.dispatch).toHaveBeenCalledWith('theses/get');
+  it('roteiro que não carregou avisa e deixa tentar de novo', async () => {
+    RoteiroPassosAPI.get.mockRejectedValueOnce(new Error('500'));
+    const { wrapper } = mountPlaybooks({ tese: '1' });
+    await flushPromises();
+    expect(wrapper.find(id('roteiro-da-tese')).exists()).toBe(false);
+    await wrapper.find(id('aviso-falha-tentar')).trigger('click');
+    await flushPromises();
+    expect(wrapper.find(id('roteiro-da-tese')).exists()).toBe(true);
   });
 
-  it('dispatches theses/create when adding a new thesis', async () => {
+  it('Nova tese cria e abre a tese criada', async () => {
     const { wrapper, store } = mountPlaybooks();
-    await wrapper
-      .find('[data-testid="playbooks-add-input"]')
-      .setValue('Trabalhista');
-    await wrapper.find('[data-testid="playbooks-add-button"]').trigger('click');
+    await flushPromises();
+    store.dispatch.mockResolvedValue({ id: 2 });
+    await wrapper.find(id('tese-nova')).trigger('click');
+    await wrapper.find(id('name-prompt-input')).setValue('Trabalhista');
+    await wrapper.find(id('name-prompt-confirm')).trigger('click');
+    await flushPromises();
     expect(store.dispatch).toHaveBeenCalledWith('theses/create', {
       name: 'Trabalhista',
     });
+    expect(rota.push).toHaveBeenLastCalledWith({ query: { tese: 2 } });
   });
 
   it('salva mínimo, base e "na tabela" da tese', async () => {
-    const { wrapper, store } = mountPlaybooks();
-    await wrapper.findAll('[data-testid="playbooks-item"]')[0].trigger('click');
+    const { wrapper, store } = mountPlaybooks({ tese: '1', aba: 'dados' });
     await wrapper
       .find('[data-testid="playbooks-honorario-na-tabela"]')
       .setValue(true);
@@ -173,8 +205,7 @@ describe('Playbooks.vue', () => {
   });
 
   it('salva "passa pela etapa Documentos" da tese', async () => {
-    const { wrapper, store } = mountPlaybooks();
-    await wrapper.findAll('[data-testid="playbooks-item"]')[0].trigger('click');
+    const { wrapper, store } = mountPlaybooks({ tese: '1', aba: 'dados' });
     await wrapper
       .find('[data-testid="playbooks-passa-documentos"]')
       .setValue(true);
@@ -185,8 +216,7 @@ describe('Playbooks.vue', () => {
   });
 
   it('salva quem valida o apto e a comissão do híbrido da tese', async () => {
-    const { wrapper, store } = mountPlaybooks();
-    await wrapper.findAll('[data-testid="playbooks-item"]')[0].trigger('click');
+    const { wrapper, store } = mountPlaybooks({ tese: '1', aba: 'dados' });
     await wrapper.find('[data-testid="playbooks-validador-9"]').setValue(true);
     await wrapper
       .find('[data-testid="playbooks-comissao-apto"]')
@@ -197,16 +227,8 @@ describe('Playbooks.vue', () => {
     );
   });
 
-  it('shows the empty detail state when no thesis is selected', () => {
-    const { wrapper } = mountPlaybooks();
-    expect(
-      wrapper.find('[data-testid="playbooks-empty-detail"]').exists()
-    ).toBe(true);
-  });
-
   it('desce um item dentro da seção mandando a ordem da tese inteira', async () => {
-    const { wrapper, store } = mountPlaybooks();
-    await wrapper.findAll('[data-testid="playbooks-item"]')[0].trigger('click');
+    const { wrapper, store } = mountPlaybooks({ tese: '1', aba: 'textos' });
     const rows = wrapper.findAll('[data-testid="playbooks-item-row"]');
     expect(
       rows[0].find('[data-testid="playbooks-item-move-up"]').attributes()
@@ -220,7 +242,8 @@ describe('Playbooks.vue', () => {
     });
   });
   it('tese com leads: oferece desativar em vez de excluir', async () => {
-    const { wrapper, store } = mountPlaybooks();
+    const { wrapper, store } = mountPlaybooks({ tese: '1' });
+    await flushPromises();
     store.dispatch.mockImplementation(action =>
       action === 'theses/delete'
         ? Promise.reject(
@@ -230,16 +253,13 @@ describe('Playbooks.vue', () => {
           )
         : Promise.resolve({})
     );
-    await wrapper
-      .findAll('[data-testid="playbooks-item-remove"]')[0]
-      .trigger('click');
+    await wrapper.find(id('pagina-mais-acoes')).trigger('click');
+    await wrapper.find(id('tese-excluir')).trigger('click');
     await wrapper
       .find('[data-testid="confirm-modal-confirm"]')
       .trigger('click');
     await flushPromises();
-    expect(
-      wrapper.find('[data-testid="playbooks-thesis-in-use"]').exists()
-    ).toBe(true);
+    expect(wrapper.find('[data-testid="tese-em-uso"]').exists()).toBe(true);
     await wrapper
       .find('[data-testid="confirm-modal-confirm"]')
       .trigger('click');
@@ -249,33 +269,8 @@ describe('Playbooks.vue', () => {
     });
   });
 
-  it('mostra os passos comuns no topo', async () => {
-    const { wrapper } = mountPlaybooks();
-    await flushPromises();
-    const comuns = wrapper.find('[data-testid="roteiro-comuns"]');
-    expect(comuns.text()).toContain('Tem advogado');
-    expect(comuns.text()).not.toContain('Sequela');
-  });
-
-  it('aba Roteiro da IA mostra só os passos da tese', async () => {
-    const { wrapper } = mountPlaybooks();
-    await flushPromises();
-    await wrapper.findAll('[data-testid="playbooks-item"]')[0].trigger('click');
-    await wrapper
-      .find('[data-testid="playbooks-aba-roteiro"]')
-      .trigger('click');
-    const passos = wrapper.findAll(
-      '[data-testid="playbooks-roteiro"] [data-testid="roteiro-passo-abrir"]'
-    );
-    expect(passos.map(p => p.text())).toEqual(['Sequela']);
-    expect(wrapper.find('[data-testid="playbooks-section"]').exists()).toBe(
-      false
-    );
-  });
-
   it('grava as palavras-chave ao incluir e ao tirar etiqueta (Enter e ×)', async () => {
-    const { wrapper, store } = mountPlaybooks();
-    await wrapper.findAll('[data-testid="playbooks-item"]')[0].trigger('click');
+    const { wrapper, store } = mountPlaybooks({ tese: '1', aba: 'dados' });
     await flushPromises();
     const caixa = wrapper.find('[data-testid="playbooks-palavras-chave"]');
     const incluir = async texto => {
@@ -304,9 +299,8 @@ describe('Playbooks.vue', () => {
   });
 
   it('escolhe o modelo de contrato do ZapSign da tese', async () => {
-    const { wrapper, store } = mountPlaybooks();
+    const { wrapper, store } = mountPlaybooks({ tese: '1', aba: 'dados' });
     await flushPromises();
-    await wrapper.findAll('[data-testid="playbooks-item"]')[0].trigger('click');
     const campo = wrapper.find('[data-testid="playbooks-zapsign-modelo"]');
     expect(campo.text()).toContain('Contrato auxílio-acidente');
 

@@ -17,6 +17,15 @@ RSpec.describe 'Roteiro passos API', type: :request do
     expect(response).to have_http_status(:success)
     expect(response.parsed_body['payload'].pluck('chave')).to eq(['nome'])
     expect(response.parsed_body.dig('calculadoras', 'periodo_de_graca', 'campos')).to include('ultimo_vinculo')
+    expect(response.parsed_body['paradas']).to eq({})
+  end
+
+  it 'diz quais saídas só encerram depois de a IA pedir um exemplo' do
+    create(:roteiro_passo, account: account, thesis: thesis, chave: 'sequela', tipo_resposta: 'texto',
+                           saidas: [{ id: 'recuperado', quando: 'nada mudou', acao: 'desqualificar', motivo: 'sem sequela' },
+                                    { id: 'limitacao', quando: 'ficou limitação', acao: 'seguir' }])
+    get url, headers: agent.create_new_auth_token
+    expect(response.parsed_body['payload'].first['insiste']).to eq(['recuperado'])
   end
 
   it 'cria passo comum e passo da tese no fim do escopo, marcados como editados' do

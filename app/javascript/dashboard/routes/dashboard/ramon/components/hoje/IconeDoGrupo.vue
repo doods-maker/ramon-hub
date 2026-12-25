@@ -1,7 +1,8 @@
 <script setup>
+import IconeCheio from '../IconeCheio.vue';
 import { iconeDoGrupo } from '../../helpers/esteira';
 
-// Quadradinho de cor cheia com o ícone branco; a cor vem do .ramon-grupo-<nome>.
+// O IconeCheio do tipo de trabalho do dia (.ramon-grupo-<nome>).
 defineProps({
   grupo: { type: String, required: true },
   icone: { type: String, default: '' },
@@ -10,16 +11,9 @@ defineProps({
 </script>
 
 <template>
-  <span
-    aria-hidden="true"
-    class="ramon-bloco-icone grid shrink-0 place-items-center rounded-lg"
-    :class="[`ramon-grupo-${grupo}`, tamanho === 36 ? 'size-9' : 'size-7']"
-  >
-    <span
-      :class="[
-        icone || iconeDoGrupo(grupo),
-        tamanho === 36 ? 'size-5' : 'size-4',
-      ]"
-    />
-  </span>
+  <IconeCheio
+    :cor="`ramon-grupo-${grupo}`"
+    :icone="icone || iconeDoGrupo(grupo)"
+    :grande="tamanho === 36"
+  />
 </template>
