@@ -60,6 +60,20 @@ RSpec.describe Concerns::Agentable do
       with_modified_env(OPENAI_API_KEY: 'k') { dummy_instance.agent } # FORK(ramon): a escolha só vale com a chave do provedor
     end
 
+    # FORK(ramon): sem isto a API recusa a conversa quando o assistente passa para um cenário no meio do turno.
+    { 'claude-haiku-5-5' => 'drop_block', 'claude-haiku-4-5' => nil }.each do |modelo, esperado|
+      it "no #{modelo}, #{esperado ? 'manda descartar' : 'não mexe em'} o raciocínio que não vale na passagem" do
+        allow(Ramon::LlmEscolha).to receive(:para).and_return(provider: 'anthropic', model: modelo)
+
+        dummy_instance.agent
+
+        expect(Agents::Agent).to have_received(:new) do |opcoes|
+          expect(opcoes.dig(:params, :thinking, :block_binding, :prefix_mismatch_behavior)).to eq(esperado)
+          expect(opcoes.dig(:headers, 'anthropic-beta')).to eq(esperado && 'thinking-binding-controls-2026-08-01')
+        end
+      end
+    end
+
     it 'uses default temperature when temperature is nil' do
       dummy_instance.temperature = nil
 
