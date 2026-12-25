@@ -111,6 +111,27 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(depois[:estado]['desfecho']).to eq('desqualificado')
     end
 
+    describe 'quando a pessoa já deixou claro, sem ninguém perguntar' do
+      let(:turno) { { 'id' => 't1', 'passo' => nil, 'falas' => ['Oi', 'Tô ruim do joelho, mas  Não me impede de trabalhar'] } }
+
+      it 'dispensa na hora, com o trecho que ela escreveu' do
+        res = registrar('historia', turno: turno, valor: 'trabalha normal', saida_id: 'nao_impede', trecho: 'nao me impede de trabalhar')
+        expect(res[:estado]['desfecho']).to eq('desqualificado')
+      end
+
+      it 'trecho que ela não escreveu, curto demais ou vazio manda perguntar' do
+        ['consigo trabalhar bem', 'Oi', nil].each do |trecho|
+          res = registrar('historia', turno: turno, valor: 'trabalha normal', saida_id: 'nao_impede', trecho: trecho)
+          expect(res[:erro]).to include('Nao deduza')
+        end
+      end
+
+      it 'não serve para passar o caso à equipe' do
+        res = registrar('historia', turno: turno, valor: 'joelho', saida_id: 'vago', trecho: 'tô ruim do joelho')
+        expect(res[:erro]).to include('Nao deduza')
+      end
+    end
+
     it 'no passo que a IA avalia sem perguntar, vale na hora' do
       RoteiroPasso.find_by!(thesis: thesis, chave: 'historia').update!(sem_perguntar: true)
       expect(registrar('historia', turno: turno.merge('passo' => nil), valor: 'dúvida', saida_id: 'vago')[:estado]['desfecho']).to eq('humano')

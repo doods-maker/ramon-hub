@@ -7,6 +7,7 @@ module Ramon::TurnoDoAgente
   def run_agents(message_history)
     inicio = Ramon::LlmUso.agora_ms
     @last_run_result = nil
+    @falas = message_history.select { |msg| msg[:role].to_s == 'user' }.map { |msg| extract_text_from_content(msg[:content]).to_s }
     super
   ensure
     Ramon::LlmUso.registrar_agente(assistant: @assistant, result: @last_run_result, inicio: inicio, source: @source, conversation: @conversation)
@@ -18,7 +19,7 @@ module Ramon::TurnoDoAgente
     return estado unless @turno
 
     estado.merge(ramon_situacao: @turno[:situacao],
-                 ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @turno[:passo], 'bloqueadas' => tools_bloqueadas })
+                 ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @turno[:passo], 'bloqueadas' => tools_bloqueadas, 'falas' => @falas })
   end
 
   def gatilhos_do_turno = Ramon::PerfilIa.textos_do_turno(@conversation, @assistant.account)

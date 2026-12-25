@@ -99,7 +99,7 @@ RSpec.describe Ramon::TurnoDoAgente do
       expect(runner).to have_received(:run) do |_mensagem, context:, **|
         expect(context[:conversation_history].last[:agent_name]).to eq(scenario.handoff_key)
         expect(context[:state][:ramon_situacao]).to include('chave: sequela')
-        expect(context[:state][:ramon_turno]).to include('passo' => 'sequela')
+        expect(context[:state][:ramon_turno]).to include('passo' => 'sequela', 'falas' => %w[Oi sim])
       end
     end
 
