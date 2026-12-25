@@ -323,7 +323,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
       expect(mock_runner).to receive(:run).with(
         'I need help with my account',
         context: expected_context,
-        max_turns: 10
+        max_turns: 20 # FORK(ramon): o roteiro gasta uma volta por resposta registrada
       )
 
       service.generate_response(message_history: message_history)
@@ -339,7 +339,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
       expect(mock_runner).to receive(:run).with(
         'I need help with my account',
         context: hash_including(state: hash_including(responding_to_message_id: 123)),
-        max_turns: 10
+        max_turns: 20 # FORK(ramon): o roteiro gasta uma volta por resposta registrada
       )
 
       service.generate_response(message_history: message_history)

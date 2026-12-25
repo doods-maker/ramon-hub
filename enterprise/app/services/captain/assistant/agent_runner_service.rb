@@ -70,9 +70,13 @@ class Captain::Assistant::AgentRunnerService
     raise LeakedToolCallError, 'Captain replied with tool call text' if leaked_tool_call?
   end
 
+  # FORK-PONTO (ramon): o oficial para em 10. O roteiro gasta uma volta por resposta registrada, e o cliente que conta tudo
+  # de uma vez estourava o limite: ficava sem a resposta do caso.
+  MAX_VOLTAS = 20
+
   def run_agents(message_history)
     message_to_process, context = run_payload(message_history)
-    @last_run_result = runner.run(message_to_process, context: context, max_turns: 10)
+    @last_run_result = runner.run(message_to_process, context: context, max_turns: MAX_VOLTAS)
     raise @last_run_result.error if @last_run_result.error
   end
 
