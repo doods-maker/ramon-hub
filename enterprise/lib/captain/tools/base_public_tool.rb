@@ -102,7 +102,7 @@ class Captain::Tools::BasePublicTool < Agents::Tool
     return unless turno && ::Ramon::Roteiro::Conducao::ESPERAM.include?(id_catalogo)
 
     recusa = no_lead_do_turno(tool_context.state) do |lead|
-      ::Ramon::Roteiro::Conducao.new(lead).recusa(id_catalogo, motivo: params[:reason_category])
+      ::Ramon::Roteiro::Conducao.new(lead, bloqueadas: turno['bloqueadas']).recusa(id_catalogo, motivo: params[:reason_category])
     end
     id_catalogo == ::Ramon::Roteiro::Conducao::EQUIPE ? passagem_recusada(recusa, turno, tool_context.state) : recusa
   end

@@ -11,6 +11,7 @@ class Ramon::Roteiro::Conducao
   PEDIU_PESSOA = 'customer_request'.freeze
   # As Tools que esperam o roteiro (Captain::Tools::BasePublicTool#recusa_do_roteiro).
   ESPERAM = [AGENDAR, CONTRATO, EQUIPE].freeze
+  OFERECA = 'Nao passei: o roteiro qualificou o caso. Explique o direito e ofereca dois horarios com o advogado.'.freeze
   SO_SE_PEDIU = 'So chame de novo se a pessoa pediu alguem da equipe ou se uma regra mandar passar.'.freeze
 
   # bloqueadas = Tools que o Perfil da IA deixou em "nunca": a skill delas não é chamada nem oferecida.
@@ -88,7 +89,10 @@ class Ramon::Roteiro::Conducao
   end
 
   def recusa_da_passagem(motivo)
-    "#{passo_aberto} #{SO_SE_PEDIU}" if @atual[:passo] && motivo.to_s != PEDIU_PESSOA
+    return if motivo.to_s == PEDIU_PESSOA
+    return "#{passo_aberto} #{SO_SE_PEDIU}" if @atual[:passo]
+
+    "#{OFERECA} #{SO_SE_PEDIU}" if desfecho == Ramon::Roteiro::QUALIFICADO && etapa(nil) == AGENDAR
   end
 
   def passo_aberto

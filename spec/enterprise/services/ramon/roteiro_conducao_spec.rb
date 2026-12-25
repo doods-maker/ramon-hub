@@ -155,6 +155,21 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(state[:ramon_situacao]).to include('chave: um_ano')
     end
 
+    it 'caso qualificado é convidado para a reunião antes de ir para a equipe' do
+      registrar('historia', valor: 'não fica em pé', saida_id: 'impede')
+      registrar('um_ano', valor: 'Sim')
+      tool = Captain::Tools::HandoffTool.new(assistant)
+      expect(tool.execute(contexto, reason_category: 'other')).to include('ofereca dois horarios')
+      expect(tool.execute(contexto, reason_category: 'other')).to include('handed off')
+    end
+
+    it 'com reunião em "nunca", o qualificado passa direto para a equipe' do
+      registrar('historia', valor: 'não fica em pé', saida_id: 'impede')
+      registrar('um_ano', valor: 'Sim')
+      turno['bloqueadas'] = ['agendar_reuniao']
+      expect(Captain::Tools::HandoffTool.new(assistant).execute(contexto, reason_category: 'other')).to include('handed off')
+    end
+
     it 'quem pediu uma pessoa passa na hora' do
       expect(Captain::Tools::HandoffTool.new(assistant).execute(contexto, reason_category: 'customer_request')).to include('handed off')
     end
