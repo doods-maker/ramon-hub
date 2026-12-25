@@ -76,6 +76,7 @@ describe('Configuracoes.vue', () => {
         'ramon_motivos_perda',
         'ramon_registro_acoes',
         'ramon_quem_ve',
+        'ramon_conexoes',
         'general_settings_index',
       ])
     );

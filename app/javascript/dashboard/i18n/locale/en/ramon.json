@@ -3571,7 +3571,8 @@
       "CONFIGURACOES_TODAS": "All settings",
       "QUEM_VE": "Who sees what",
       "MOTIVOS_PERDA": "Lost reasons",
-      "IA_HIST_AUTOMACOES": "Automations"
+      "IA_HIST_AUTOMACOES": "Automations",
+      "CONEXOES": "Connections"
     },
     "RAIL": {
       "INTERNOS": "Internal",
@@ -4079,6 +4080,10 @@
         "SLA": {
           "TITULO": "SLA",
           "FRASE": "First contact and next reply on time, the overruns and each inbox's minutes."
+        },
+        "CONEXOES": {
+          "TITULO": "Connections",
+          "FRASE": "The systems connected to the hub and whether each one is answering."
         }
       }
     },
@@ -4226,6 +4231,84 @@
       "ACAO": "Action",
       "STATUS": "Status",
       "BUSCA": "Search"
+    },
+    "CONEXOES": {
+      "TITLE": "Connections",
+      "SUBTITLE": "The systems connected to the hub. The test only reads: it creates, sends and spends nothing.",
+      "TESTAR": "Test",
+      "TESTAR_TODAS": "Test all",
+      "ERRO": "Could not load the connections.",
+      "GRUPO": {
+        "caixas": "Inboxes",
+        "escritorio": "Office",
+        "marketing": "Marketing",
+        "inteligencia": "Intelligence"
+      },
+      "ESTADO": {
+        "ligada": "Configured",
+        "desligada": "Not configured",
+        "testando": "Testing…",
+        "ok": "Working",
+        "falhou": "Has a problem",
+        "sem_teste": "No error reported"
+      },
+      "MOTIVO": {
+        "autorizacao": "Access expired or was removed. Connect again.",
+        "fora_do_ar": "No answer. It may be temporary: test again in a few minutes.",
+        "recusou": "It answered but refused the request. Check the setup.",
+        "hub": "The hub could not run the test. Try again.",
+        "configuracao": "Something is missing in the hub setup. Waiting will not fix it.",
+        "restrito": "Meta restricted or disconnected this number. Check the reason in WhatsApp Manager.",
+        "pausado": "The agent is paused."
+      },
+      "ITEM": {
+        "advbox": {
+          "NOME": "ADVBOX",
+          "PARA_QUE": "Lawsuits, tasks and updates"
+        },
+        "zapsign": {
+          "NOME": "ZapSign",
+          "PARA_QUE": "Contracts and signatures"
+        },
+        "drive": {
+          "NOME": "Google Drive",
+          "PARA_QUE": "Client folders and documents"
+        },
+        "calculos": {
+          "NOME": "Calculation engine",
+          "PARA_QUE": "Social security calculations and CNIS reading"
+        },
+        "instagram": {
+          "NOME": "Instagram (publishing)",
+          "PARA_QUE": "Publish and measure Planner posts"
+        },
+        "facebook": {
+          "NOME": "Facebook Page",
+          "PARA_QUE": "Publish Planner posts"
+        },
+        "anuncios": {
+          "NOME": "Meta ads",
+          "PARA_QUE": "Campaign spend and results"
+        },
+        "anthropic": {
+          "NOME": "Claude",
+          "PARA_QUE": "AI for support and texts"
+        },
+        "transcricao": {
+          "NOME": "Audio transcription",
+          "PARA_QUE": "WhatsApp audio and meetings"
+        },
+        "agente": {
+          "NOME": "Agent {'@'}claude",
+          "PARA_QUE": "Requests made in private notes"
+        },
+        "deepseek": {
+          "NOME": "DeepSeek",
+          "PARA_QUE": "AI option for the hub functions"
+        }
+      },
+      "ABRIR_CAIXA": "Open inbox",
+      "SEM_TESTE": "The hub cannot test this inbox, but it has no error reported."
     }
   },
   "CAPTAIN_RAMON": {

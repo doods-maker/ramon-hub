@@ -3571,7 +3571,8 @@
       "CONFIGURACOES_TODAS": "Todas as configurações",
       "QUEM_VE": "Quem vê o quê",
       "MOTIVOS_PERDA": "Motivos de perda",
-      "IA_HIST_AUTOMACOES": "Automações"
+      "IA_HIST_AUTOMACOES": "Automações",
+      "CONEXOES": "Conexões"
     },
     "RAIL": {
       "INTERNOS": "Internos",
@@ -4079,6 +4080,10 @@
         "SLA": {
           "TITULO": "SLA",
           "FRASE": "1º contato e próxima resposta no prazo, os estourados e os minutos de cada caixa."
+        },
+        "CONEXOES": {
+          "TITULO": "Conexões",
+          "FRASE": "Os sistemas ligados ao hub e se cada um está respondendo."
         }
       }
     },
@@ -4226,6 +4231,84 @@
       "ACAO": "Ação",
       "STATUS": "Status",
       "BUSCA": "Busca"
+    },
+    "CONEXOES": {
+      "TITLE": "Conexões",
+      "SUBTITLE": "Os sistemas ligados ao hub. O teste só consulta: não cria, não envia e não gasta nada.",
+      "TESTAR": "Testar",
+      "TESTAR_TODAS": "Testar todas",
+      "ERRO": "Não deu para carregar as conexões.",
+      "GRUPO": {
+        "caixas": "Caixas de entrada",
+        "escritorio": "Escritório",
+        "marketing": "Marketing",
+        "inteligencia": "Inteligência"
+      },
+      "ESTADO": {
+        "ligada": "Configurada",
+        "desligada": "Não configurada",
+        "testando": "Testando…",
+        "ok": "Funcionando",
+        "falhou": "Com problema",
+        "sem_teste": "Sem aviso de erro"
+      },
+      "MOTIVO": {
+        "autorizacao": "O acesso venceu ou foi retirado. É preciso conectar de novo.",
+        "fora_do_ar": "Não respondeu. Pode ser passageiro: teste de novo em alguns minutos.",
+        "recusou": "Respondeu, mas recusou a consulta. Vale conferir a configuração.",
+        "hub": "O hub não conseguiu fazer o teste. Tente de novo.",
+        "configuracao": "Falta algo na configuração do hub. Esperar não resolve.",
+        "restrito": "A Meta restringiu ou desligou este número. Veja o motivo no WhatsApp Manager.",
+        "pausado": "O agente está pausado."
+      },
+      "ITEM": {
+        "advbox": {
+          "NOME": "ADVBOX",
+          "PARA_QUE": "Processos, tarefas e andamentos"
+        },
+        "zapsign": {
+          "NOME": "ZapSign",
+          "PARA_QUE": "Contratos e assinaturas"
+        },
+        "drive": {
+          "NOME": "Google Drive",
+          "PARA_QUE": "Pastas e documentos dos clientes"
+        },
+        "calculos": {
+          "NOME": "Motor de cálculos",
+          "PARA_QUE": "Cálculos previdenciários e leitura do CNIS"
+        },
+        "instagram": {
+          "NOME": "Instagram (publicação)",
+          "PARA_QUE": "Publicar e medir os posts do Planner"
+        },
+        "facebook": {
+          "NOME": "Página do Facebook",
+          "PARA_QUE": "Publicar os posts do Planner"
+        },
+        "anuncios": {
+          "NOME": "Anúncios da Meta",
+          "PARA_QUE": "Gasto e resultado das campanhas"
+        },
+        "anthropic": {
+          "NOME": "Claude",
+          "PARA_QUE": "IA do atendimento e dos textos"
+        },
+        "transcricao": {
+          "NOME": "Transcrição de áudio",
+          "PARA_QUE": "Áudios do WhatsApp e reuniões"
+        },
+        "agente": {
+          "NOME": "Agente {'@'}claude",
+          "PARA_QUE": "Pedidos feitos em nota interna"
+        },
+        "deepseek": {
+          "NOME": "DeepSeek",
+          "PARA_QUE": "Opção de IA para as funções do hub"
+        }
+      },
+      "ABRIR_CAIXA": "Abrir a caixa",
+      "SEM_TESTE": "O hub não consegue testar esta caixa, mas ela não tem nenhum aviso de erro."
     }
   },
   "CAPTAIN_RAMON": {

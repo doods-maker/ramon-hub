@@ -68,6 +68,13 @@ export const routes = [
     meta: { permissions: ['administrator'], world: 'intranet' },
   },
   {
+    // Conexões: estado e teste dos sistemas ligados ao hub; só o gestor — o backend também barra.
+    path: frontendURL('accounts/:accountId/ramon/configuracoes/conexoes'),
+    name: 'ramon_conexoes',
+    component: () => import('./pages/Conexoes.vue'),
+    meta: { permissions: ['administrator'], world: 'intranet' },
+  },
+  {
     // Registro de ações (audit log): só o gestor — o backend também barra.
     path: frontendURL('accounts/:accountId/ramon/registro-de-acoes'),
     name: 'ramon_registro_acoes',
