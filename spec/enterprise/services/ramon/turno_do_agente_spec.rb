@@ -99,7 +99,7 @@ RSpec.describe Ramon::TurnoDoAgente do
       expect(runner).to have_received(:run) do |_mensagem, context:, **|
         expect(context[:conversation_history].last[:agent_name]).to eq(scenario.handoff_key)
         expect(context[:state][:ramon_situacao]).to include('chave: sequela')
-        expect(context[:state][:ramon_turno]).to include('passo' => 'sequela')
+        expect(context[:state][:ramon_turno]).to include('passo' => 'sequela', 'falas' => %w[Oi sim])
       end
     end
 
@@ -107,6 +107,21 @@ RSpec.describe Ramon::TurnoDoAgente do
       responder(source: 'playground')
 
       expect(Agents::Runner).to have_received(:with_agents).with(principal, triagem)
+    end
+  end
+
+  describe 'resposta em branco' do
+    let(:vazia) { instance_double(Agents::RunResult, output: { 'response_parts' => [] }, context: { state: {} }, error: nil, usage: nil) }
+
+    it 'tenta mais uma vez' do
+      allow(runner).to receive(:run).and_return(vazia, resultado)
+      expect(responder['response']).to eq('Ok')
+    end
+
+    it 'não repete o turno que já usou ferramenta' do
+      allow(runner).to receive(:run).and_return(vazia)
+      servico.tap { |s| s.instance_variable_set(:@tool_executed, true) }.generate_response(message_history: historico)
+      expect(runner).to have_received(:run).once
     end
   end
 

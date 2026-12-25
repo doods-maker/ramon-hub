@@ -7,7 +7,11 @@ class Ramon::Roteiro::Registro
   PERGUNTE_DE_NOVO = 'Nao registrei: a resposta ainda nao decide o caso. Pergunte mais uma vez, de outro jeito, pedindo um ' \
                      'exemplo do dia a dia, e registre com a resposta. Nao passe para a equipe ainda.'.freeze
   ESCOLHA_A_SAIDA = 'Nao registrei: escolha o saida_id que descreve a resposta. Saidas: '.freeze
-  private_constant :PERGUNTE, :PERGUNTE_DE_NOVO, :ESCOLHA_A_SAIDA
+  # Passos que a pessoa pode responder sem ninguém perguntar, e a palavra que a frase dela precisa ter.
+  PISTAS = { 'tem_advogado' => /\b(advog|adv\b|defensor)/, 'aposentado' => /\baposent/ }.freeze
+  # "não tenho advogado", "preciso de um advogado": a palavra está lá, mas não diz que a pessoa tem.
+  NAO_AFIRMA = /\b(nao|n|nem|nunca|sem|nenhum\w*|preciso|precisando|quero|queria|procur\w*|gostaria)\b/
+  private_constant :PISTAS, :NAO_AFIRMA, :PERGUNTE, :PERGUNTE_DE_NOVO, :ESCOLHA_A_SAIDA
 
   def initialize(lead, turno: nil)
     @lead = lead
@@ -17,7 +21,8 @@ class Ramon::Roteiro::Registro
   end
 
   # @return { erro: } | { estado:, proximo:, calc:, mensagem:, handoff: }
-  def call(chave:, valor: nil, saida_id: nil)
+  def call(chave:, valor: nil, saida_id: nil, trecho: nil)
+    @trecho = trecho
     @passo = @passos.find { |p| p.chave == chave.to_s }
     erro = motivo_da_recusa(chave)
     return { erro: erro } if erro
@@ -56,8 +61,9 @@ class Ramon::Roteiro::Registro
   end
 
   # Uma mensagem do lead responde vários passos (regra 11, 24/12). Resposta adiantada que só segue é gravada, e a que
-  # desqualifica vale na hora (filtro; com a IA, depois de confirmada: #insistir). As outras ("vai para", concluir,
-  # equipe) deixariam sem pergunta os passos que faltam antes dela, ou fariam a conta sem o dado deles: esperam a vez.
+  # desqualifica vale na hora (filtro; com a IA, depois de perguntada ou com o trecho da pessoa: #insistir). As outras
+  # ("vai para", concluir, equipe) deixariam sem pergunta os passos que faltam antes dela, ou fariam a conta sem o dado
+  # deles: esperam a vez.
   def pularia_passos?(saida)
     return false if passo_da_vez.nil? || %w[seguir desqualificar].include?(saida['acao'])
 
@@ -65,15 +71,32 @@ class Ramon::Roteiro::Registro
   end
 
   # A IA registrava "não sabe" ou "já tem advogado" sem ter perguntado, e o caso bom ia embora (25/12/2026). Resposta que
-  # encerra o caso só vale depois de a pessoa ter sido perguntada; a que passa para a equipe por texto livre, depois de uma
-  # segunda pergunta.
+  # encerra o caso só vale depois de a pessoa ter sido perguntada, ou de ela mesma ter dito (#trecho_confere?); a que
+  # passa para a equipe por texto livre, depois de uma segunda pergunta.
   # Conta feita (calculadora) não é opinião da IA: vale na hora.
   def insistir(saida)
     return if @turno.nil? || %w[humano desqualificar].exclude?(saida['acao']) || sem_pergunta?
-    return adiar("#{@passo.chave}?", PERGUNTE) if @turno['passo'] != @passo.chave
+    return recusar_adiantada(saida) if @turno['passo'] != @passo.chave
 
     insistir_no_texto(saida) if saida['acao'] == 'humano'
   end
+
+  # A pessoa deixou claro sem ninguém perguntar ("meu advogado já entrou com o pedido"): não se gasta mensagem perguntando.
+  def recusar_adiantada(saida)
+    adiar("#{@passo.chave}?", PERGUNTE) unless saida['acao'] == 'desqualificar' && trecho_confere?
+  end
+
+  # O trecho tem que estar no que ela escreveu, falar do assunto do passo e não estar negado na frase inteira: a IA não
+  # encerra um caso por algo que inventou nem por meia frase.
+  def trecho_confere?
+    pista = PISTAS[@passo.chave]
+    return false unless pista && simples(@trecho).match?(pista)
+
+    fala = @turno['falas'].to_a.reverse.find { |f| simples(f).include?(simples(@trecho)) }
+    fala.present? && fala.split(/[.,;!?\n]/).none? { |frase| simples(frase).match?(/#{NAO_AFIRMA}.*#{pista}/) }
+  end
+
+  def simples(texto) = Ramon::Roteiro::Resposta.normal(texto).gsub(/[^a-z0-9 ]/, ' ').squish
 
   # Passo que a IA avalia sozinha (sem_perguntar) ou que é conta: não há pergunta a esperar.
   def sem_pergunta? = @passo.sem_perguntar || @passo.calculadora.present? || assunto?

@@ -12,12 +12,15 @@ class Captain::Tools::RoteiroRegistrarTool < Captain::Tools::RamonBaseTool
   param :chave, type: 'string', desc: 'Chave do passo (vem do Passo atual do roteiro)', required: true
   param :valor, type: 'string', desc: 'Resposta do lead, no formato do passo', required: false
   param :saida_id, type: 'string', desc: 'Id da saida escolhida (passo de texto livre)', required: false
+  param :trecho, type: 'string', required: false,
+                 desc: 'So quando o lead ja deixou claro, sem voce perguntar, que tem advogado neste caso ou que e aposentado: ' \
+                       'a frase dele, copiada da mensagem'
 
-  def perform(tool_context, chave: nil, valor: nil, saida_id: nil, lead_id: nil)
+  def perform(tool_context, chave: nil, lead_id: nil, **resposta)
     return HUMANO_ASSUMIU if humano_assumiu?(tool_context.state)
 
     res = no_roteiro(tool_context, lead_id) do |lead|
-      ::Ramon::Roteiro.registrar(lead, chave: chave, valor: valor, saida_id: saida_id, turno: tool_context.state[:ramon_turno])
+      ::Ramon::Roteiro.registrar(lead, chave: chave, turno: tool_context.state[:ramon_turno], **resposta.slice(:valor, :saida_id, :trecho))
                       .tap { atualizar_situacao(tool_context.state, lead) }
     end
     return res if res.is_a?(String) # SEM_LEAD

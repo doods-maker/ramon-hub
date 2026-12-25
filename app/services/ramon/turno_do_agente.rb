@@ -7,10 +7,20 @@ module Ramon::TurnoDoAgente
   def run_agents(message_history)
     inicio = Ramon::LlmUso.agora_ms
     @last_run_result = nil
+    @falas = message_history.select { |msg| msg[:role].to_s == 'user' }.map { |msg| extract_text_from_content(msg[:content]).to_s }
     super
   ensure
     Ramon::LlmUso.registrar_agente(assistant: @assistant, result: @last_run_result, inicio: inicio, source: @source, conversation: @conversation)
   end
+
+  # O Haiku 5.5 às vezes devolve a resposta em branco (6 vezes nos testes de 25/12, nenhuma com ferramenta): sem a segunda
+  # tentativa, a conversa iria para a equipe. Com ferramenta já executada não se repete o turno.
+  def run_agents_with_leak_retry(message_history)
+    super
+    run_agents(message_history) if em_branco? && !@tool_executed && !response_discarded?
+  end
+
+  def em_branco? = Captain::Assistant::ResponseParts.from_response(@last_run_result.output).plain_text.blank?
 
   # Gatilhos da Etapa (Ramon::PerfilIa) e a situação do roteiro no prompt. Sem ramon_turno, nenhuma trava do roteiro vale.
   def build_state
@@ -18,7 +28,7 @@ module Ramon::TurnoDoAgente
     return estado unless @turno
 
     estado.merge(ramon_situacao: @turno[:situacao],
-                 ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @turno[:passo], 'bloqueadas' => tools_bloqueadas })
+                 ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @turno[:passo], 'bloqueadas' => tools_bloqueadas, 'falas' => @falas })
   end
 
   def gatilhos_do_turno = Ramon::PerfilIa.textos_do_turno(@conversation, @assistant.account)
@@ -27,7 +37,7 @@ module Ramon::TurnoDoAgente
   # dona da última resposta da IA (quem continua). Sem roteiro, nada muda.
   def build_context(message_history)
     ultimo = message_history.reverse.pluck(:agent_name).find(&:present?)
-    conduzir { |lead| @turno = Ramon::Roteiro::Conducao.new(lead, bloqueadas: tools_bloqueadas).turno(@assistant, ultimo) }
+    conduzir { |lead| @turno = Ramon::Roteiro::Conducao.new(lead, bloqueadas: tools_bloqueadas).turno(@assistant, ultimo, Array(@falas).last) }
     @skill_da_vez = @turno&.dig(:skill)&.handoff_key
     super.tap do |contexto|
       resposta = contexto[:conversation_history].reverse.find { |msg| msg[:agent_name].present? }

@@ -74,9 +74,9 @@ module Ramon::Roteiro
     atual && descrever(atual[:passo], atual[:estado])
   end
 
-  # turno = { 'id', 'passo' que a pessoa está respondendo }, só quando é a IA que registra (Registro#insistir).
-  def registrar(lead, chave:, valor: nil, saida_id: nil, turno: nil)
-    Ramon::Roteiro::Registro.new(lead, turno: turno).call(chave: chave, valor: valor, saida_id: saida_id)
+  # turno = { 'id', 'passo' que a pessoa está respondendo, 'falas' dela }, só quando é a IA que registra (Registro#insistir).
+  def registrar(lead, chave:, turno: nil, **resposta)
+    Ramon::Roteiro::Registro.new(lead, turno: turno).call(chave: chave, **resposta)
   end
 
   # Reabre no passo que decidiu (as outras respostas ficam) e devolve a conversa ao modo de antes (decisões 13/10).
