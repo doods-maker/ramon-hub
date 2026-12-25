@@ -3,10 +3,11 @@
 # Constantes irmãs sempre com o nome completo (Ramon::Roteiro::Registro): no CI a recarga de código deixa o módulo
 # velho nas mãos do spec, e a busca curta ali dá NameError.
 # Estado em lead.custom_attributes['roteiro']:
-#   tese_id · cursor (chave; muda no ir_para e na correção) · desfecho (qualificado|desqualificado|humano) · motivo ·
+#   tese_id · desfecho (qualificado|desqualificado|humano) · motivo ·
 #   decisivo (passo que encerrou) · aguarda_equipe (Perdido virou sugestão) ·
 #   insistiu { chave => id do turno } · respostas { chave => { valor, calc, saida, em } }
-# Passo atual = o 1º sem resposta a partir do cursor: resposta adiantada pelo lead não é perguntada de novo.
+# Passo atual = o 1º sem resposta, andando desde o começo e seguindo o "vai para" de cada resposta dada: a adiantada não é
+# perguntada de novo, e corrigir qualquer uma não traz de volta o que outra já tinha pulado.
 # ponytail: last-write-wins no custom_attributes (duas respostas no mesmo instante); with_lock se aparecer corrida.
 module Ramon::Roteiro
   TIPOS = { 'sim_nao' => 'sim ou nao', 'escolha' => 'uma das opcoes', 'numero' => 'numero',
@@ -46,18 +47,23 @@ module Ramon::Roteiro
     { 'tese_id' => lead.thesis_id, 'respostas' => (salvo['respostas'] || {}).slice(*comuns).except(salvo['decisivo']) }
   end
 
-  def proximo(lista, est)
-    lista[indice(lista, est['cursor'])..].find { |p| !est['respostas'].key?(p.chave) }
+  def proximo(lista, est, desde = 0)
+    while (passo = lista[desde])
+      return passo unless (resposta = est['respostas'][passo.chave])
+
+      desde = depois_da_resposta(lista, desde, resposta)
+    end
   end
 
-  # cursor nil (ou passo que sumiu) = 1º passo.
+  # Só para a frente: destino anterior (ou que sumiu) não prende o roteiro num círculo.
+  def depois_da_resposta(lista, posicao, resposta)
+    saida = lista[posicao].saidas.to_a.find { |s| s['id'] == resposta['saida'] && s['acao'] == 'ir_para' }
+    [posicao + 1, saida ? indice(lista, saida['alvo']) : 0].max
+  end
+
+  # Passo que sumiu = 0.
   def indice(lista, chave)
     lista.index { |p| p.chave == chave } || 0
-  end
-
-  # Correção e reabrir só VOLTAM o cursor: ir para frente pularia passos anteriores ainda sem resposta.
-  def voltar_cursor(lista, est, chave)
-    est['cursor'] = chave if indice(lista, chave) < indice(lista, est['cursor'])
   end
 
   def atual(lead)
@@ -86,7 +92,6 @@ module Ramon::Roteiro
     return false if est['desfecho'].nil? || (se && est['desfecho'] != se)
 
     est['respostas'].delete(est['decisivo'])
-    voltar_cursor(passos(lead), est, est['decisivo'])
     novo = est.except('desfecho', 'motivo', 'decisivo', 'aguarda_equipe', 'insistiu')
     novo['passo'] = proximo(passos(lead), novo)&.chave # bi_roteiro: mesmo valor que Registro#gravar escreveria
     lead.update!(custom_attributes: (lead.custom_attributes || {}).merge('roteiro' => novo))
@@ -113,7 +118,7 @@ module Ramon::Roteiro
     return if passo.saidas.present?
 
     lista = passos_de(passo.account_id, est['tese_id'])
-    seguinte = lista[(lista.index { |p| p.id == passo.id } || lista.size)..].drop(1).find { |p| !est['respostas'].key?(p.chave) }
+    seguinte = proximo(lista, est, (lista.index { |p| p.id == passo.id } || lista.size) + 1)
     seguinte unless seguinte.nil? || seguinte.saidas.present? || seguinte.sem_perguntar
   end
 

@@ -210,6 +210,91 @@ RSpec.describe Ramon::Roteiro do
     expect(res[:estado].dig('respostas', 'recebeu_auxilio', 'valor')).to eq('nao')
   end
 
+  it 'corrigir um passo de trás não traz de volta o que uma resposta já tinha pulado', :aggregate_failures do
+    registrar('tem_advogado', 'nao')
+    registrar('recebeu_auxilio', 'sim') # pulou data_acidente e graca
+
+    expect(registrar('tem_advogado', 'nao')[:proximo].chave).to eq('sequela')
+    situacoes = Ramon::Roteiro::Painel.montar(lead.reload)['passos'].to_h { |p| p.values_at('chave', 'situacao') }
+    expect(situacoes).to include('data_acidente' => 'fora', 'graca' => 'fora', 'sequela' => 'atual')
+  end
+
+  it 'corrigir uma resposta de dentro do trecho pulado não reabre o trecho' do
+    registrar('data_acidente', '10/01/2026')
+    registrar('tem_advogado', 'nao')
+    registrar('recebeu_auxilio', 'sim') # pulou data_acidente e graca
+
+    expect(registrar('data_acidente', '11/01/2026')[:proximo].chave).to eq('sequela')
+  end
+
+  it 'destino do "vai para" que sumiu não prende o roteiro' do
+    registrar('tem_advogado', 'nao')
+    registrar('recebeu_auxilio', 'sim')
+    thesis.roteiro_passos.find_by!(chave: 'sequela').destroy!
+
+    expect(registrar('tem_advogado', 'nao')[:proximo].chave).to eq('data_acidente')
+  end
+
+  it 'pergunta pulada por uma resposta adiantada também não entra no "pergunte junto"' do
+    cidade = passo('cidade', 0, tipo_resposta: 'texto')
+    est = { 'tese_id' => thesis.id, 'respostas' => { 'recebeu_auxilio' => { 'valor' => 'sim', 'saida' => 'sim' } } }
+
+    expect(Ramon::Roteiro.junto(cidade, est)).to be_nil # sem o salto, ofereceria data_acidente
+  end
+
+  it 'a IA não registra data que a pessoa não disse', :aggregate_failures do
+    turno = ->(fala) { { 'id' => 't1', 'passo' => 'tem_advogado', 'falas' => [fala] } }
+    com = ->(fala) { Ramon::Roteiro.registrar(lead.reload, chave: 'data_acidente', turno: turno.call(fala), valor: '2026-12-25') }
+
+    expect(com.call('quebrei meu pé no serviço')).to match(erro: include('a pessoa ainda nao respondeu'))
+    expect(com.call('quebrei meu pé ontem no serviço')).to include(:estado)
+    expect(com.call('na verdade me enganei')).to include(:estado) # corrige data que ela já deu
+  end
+
+  it 'registrar os passos do meio no mesmo turno não transforma a data em pergunta feita' do
+    passo('nome', 0, tipo_resposta: 'texto')
+    turno = { 'id' => 't1', 'passo' => 'nome', 'falas' => ['quebrei meu pé no serviço', 'Valdir Teste'] }
+    registrar('tem_advogado', 'nao')
+    registrar('recebeu_auxilio', 'nao')
+
+    res = Ramon::Roteiro.registrar(lead.reload, chave: 'data_acidente', turno: turno, valor: '2026-12-25')
+    expect(res).to match(erro: include('a pessoa ainda nao respondeu'))
+  end
+
+  it 'a data de uma pergunta não vale para outra que ninguém fez', :aggregate_failures do
+    passo('aposentadoria', 9, tipo_resposta: 'data')
+    registrar('data_acidente', '2021-03-15')
+    turno = { 'id' => 't1', 'falas' => ['foi em 2021'] }
+    com = ->(valor) { Ramon::Roteiro.registrar(lead.reload, chave: 'aposentadoria', valor: valor, turno: turno) }
+
+    expect(com.call('15/03/2021')).to match(erro: include('a pessoa ainda nao respondeu'))
+    expect(com.call('2025-06-10')).to include(:estado)
+  end
+
+  it '"pendente" não é resposta de pergunta que ninguém fez', :aggregate_failures do
+    passo('funcao', 9, tipo_resposta: 'texto')
+    funcao = ->(valor, turno) { Ramon::Roteiro.registrar(lead.reload, chave: 'funcao', valor: valor, turno: { 'id' => 't1', **turno }) }
+
+    ['pendente', 'Não informado ainda', 'a confirmar', '-'].each do |valor|
+      expect(funcao.call(valor, 'passo' => 'tem_advogado')).to match(erro: include('a pessoa ainda nao respondeu'))
+    end
+    expect(funcao.call('texto livre pendente', 'passo' => 'funcao')).to match(erro: include('a pessoa ainda nao respondeu'))
+    expect(funcao.call('pedreiro', 'passo' => 'tem_advogado')).to include(:estado)
+    expect(funcao.call('não informou', 'passo' => 'funcao')).to include(:estado) # perguntada, e a pessoa não quis dizer
+  end
+
+  it 'data perguntada, sozinha ou junto com a anterior, vale com qualquer fala', :aggregate_failures do
+    registrar('tem_advogado', 'nao')
+
+    [{ 'passo' => 'funcao', 'junto' => 'data_acidente' }, { 'passo' => 'data_acidente' }].each do |perguntado|
+      turno = { 'id' => 't1', 'falas' => ['pedreiro, foi no feriado'], **perguntado }
+      res = Ramon::Roteiro.registrar(lead.reload, chave: 'data_acidente', turno: turno, valor: '2026-04-03')
+      expect(res).to include(:estado)
+      lead.reload.custom_attributes['roteiro']['respostas'].delete('data_acidente')
+      lead.save!
+    end
+  end
+
   it 'corrigir uma resposta adiantada não pula os passos anteriores' do
     registrar('data_acidente', '10/01/2026')
     registrar('data_acidente', '11/01/2026')
