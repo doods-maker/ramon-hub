@@ -251,6 +251,18 @@ RSpec.describe Ramon::Roteiro do
     expect(com.call('na verdade me enganei')).to include(:estado) # corrige data que ela já deu
   end
 
+  it 'a IA não registra "não tem advogado" de quem não falou disso nem foi perguntado', :aggregate_failures do
+    passo('nome', 0, tipo_resposta: 'texto')
+    com = lambda do |fala, da_vez|
+      Ramon::Roteiro.registrar(lead.reload, chave: 'tem_advogado', valor: 'nao', turno: { 'id' => 't1', 'passo' => da_vez, 'falas' => [fala] })
+    end
+
+    expect(com.call('Pode me chamar de Ivo', 'nome')).to match(erro: include('a pessoa ainda nao respondeu'))
+    expect(com.call('não', 'tem_advogado')).to include(:estado)
+    lead.update!(custom_attributes: {})
+    expect(com.call('Sou o Ivo e ainda não tenho advogado', 'nome')).to include(:estado)
+  end
+
   it 'registrar os passos do meio no mesmo turno não transforma a data em pergunta feita' do
     passo('nome', 0, tipo_resposta: 'texto')
     turno = { 'id' => 't1', 'passo' => 'nome', 'falas' => ['quebrei meu pé no serviço', 'Valdir Teste'] }

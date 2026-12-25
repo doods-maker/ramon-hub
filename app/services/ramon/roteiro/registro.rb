@@ -62,8 +62,11 @@ class Ramon::Roteiro::Registro
     return false if @turno.nil?
     return texto_inventado?(Ramon::Roteiro::Resposta.normal(valor)) if @passo.tipo_resposta == 'texto'
 
-    @passo.tipo_resposta == 'data' && !perguntado? && data_inventada?(valor)
+    !perguntado? && (@passo.tipo_resposta == 'data' ? data_inventada?(valor) : filtro_inventado?)
   end
+
+  # "Não tem advogado" anotado sem perguntar deixava passar justamente quem o filtro procura (25/12/2026).
+  def filtro_inventado? = !@estado['respostas'].key?(@passo.chave) && Ramon::Roteiro::Encerramento.calou?(@passo, @turno['falas'])
 
   def perguntado? = [@turno['passo'], @turno['junto']].include?(@passo.chave)
 
