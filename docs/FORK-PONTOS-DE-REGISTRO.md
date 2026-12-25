@@ -683,10 +683,10 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 |---|---|---|
 | `enterprise/.../assistant/agent_runner_service.rb` | `Ramon::TurnoDoAgente` | custo, Perfil da IA, roteiro e o que o turno devolve |
 | `enterprise/.../copilot/conversation_access.rb` | `Ramon::AcessoDoCopiloto` | caixa Equipe fora da IA e escopo do agente |
-| `enterprise/.../llm/conversation_faq_service.rb` | `Ramon::SugestaoDeFaq` | LGPD, teto de gasto e busca por texto |
+| `enterprise/.../llm/conversation_faq_service.rb` | `Ramon::SugestaoDeFaq` | LGPD, teto de gasto e busca por texto; resposta diferente da base vira sugestão de atualizar |
 | `app/actions/contact_merge_action.rb` | `Ramon::ContactMergePessoa` | leads e CPF/nascimento/sexo |
 | `app/presenters/conversations/event_data_presenter.rb` | `Conversations::RamonEventData` | dados do lead e da Equipe |
-| `enterprise/.../documents/response_builder_job.rb` | `Ramon::FaqParaRevisar` | FAQ de valor, prazo, promessa ou dado pessoal vira sugestão; gera antes de apagar |
+| `enterprise/.../documents/response_builder_job.rb` | `Ramon::FaqParaRevisar`, `prepend(Ramon::FaqDeDocumento)` | FAQ de valor, prazo, promessa ou dado pessoal vira sugestão; gera antes de gravar; documento que mudou não troca resposta sozinho: vira sugestão |
 | `enterprise/config/premium_features.yml` | - | sem `captain_integration`; senão a reconciliação desliga a nossa IA (tem teste) |
 | `app/models/notification.rb` | - | `voice_call_missed` = 20 (no oficial é 9, que aqui é o lead novo) |
 | `dashboard/i18n/index.js` | `i18n/ramon/index.js` | textos do escritório por cima; "Captain" vira "IA" e "Copilot" vira "Copiloto" na carga |
@@ -700,7 +700,8 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 | `enterprise/.../conversation/response_scheduler_service.rb` | `Captain::AssistenteDaConversa` | assistente da etapa do lead, senão o da caixa; anexo espera 5 s (2 no oficial) |
 | `enterprise/.../conversation/message_history_builder_service.rb` | - | só as 40 últimas mensagens vão ao modelo |
 | `enterprise/.../assistant/agent_run_response.rb` | - | log só com o id da conversa (LGPD) |
-| `enterprise/app/models/captain/faq_suggestion.rb` | `Ramon::FaqBusca` | sem embedding quando a busca é por texto |
+| `enterprise/app/models/captain/faq_suggestion.rb`, `faq_suggestions_controller.rb`, `_faq_suggestion.json.jbuilder` | `Ramon::FaqBusca`, `Ramon::FaqParaRevisar` | sem embedding quando a busca é por texto; `response` = a resposta que a sugestão atualiza (antes e depois na tela); motivo de revisar |
+| `enterprise/app/services/captain/faq_suggestion_approval_service.rb` (fim do arquivo) | `prepend(Ramon::AprovacaoDeFaq)` | aprovar a troca muda o texto da resposta que já existe |
 | `enterprise/app/services/llm/speech_to_text_service.rb` | - | Whisper da VPS, sem cota nem crédito; substitui o que estava em `audio_transcription_service.rb` |
 | `WhatsAppCampaignFormPage.vue` | `Custom::Whatsapp::OneoffCampaignService` | **LGPD:** só quem autorizou marketing, com opção de mandar a todos |
 | `db/migrate/20260714123000_purge_pending_captain_assistant_responses.rb` | - | **esvaziada:** a do oficial apaga as FAQs pendentes |
@@ -709,7 +710,7 @@ Classe do oficial sem `prepend_mod_with`: arquivo igual ao dele e uma linha no f
 | `db/migrate/20260706000011_*`, `20260728000011_*` | - | do oficial, renumeradas: a versão batia com migração nossa |
 | `.github/workflows/migration_version_check.yml` | - | sem a regra contra versão arredondada |
 | `app/models/data_import.rb` | `Ramon::LeadsCsvImport` | `process_data_import` também enfileira `data_type: 'leads'` |
-| `enterprise/app/policies/captain/faq_suggestion_policy.rb`, `FaqSuggestionCard.vue`, `FaqSuggestionReviewDialog.vue` | - | atendente vê a sugestão; editar, aprovar e dispensar só administrador |
+| `enterprise/app/policies/captain/faq_suggestion_policy.rb`, `FaqSuggestionCard.vue`, `FaqSuggestionReviewDialog.vue` | - | atendente vê a sugestão; editar, aprovar e dispensar só administrador; antes e depois da resposta e motivo de revisar |
 | `db/migrate/20261224231800_liga_contadores_do_menu.rb` | - | liga os contadores do menu |
 | `config/llm.yml` | - | `providers` com Anthropic, DeepSeek e a assinatura; `editor` (reescrever, refinar e resumos de relatório) no Claude Haiku 5.5 |
 | `custom/app/services/custom/captain/base_task_service.rb` | - | mascara senha em todo texto que as tarefas mandam à IA |

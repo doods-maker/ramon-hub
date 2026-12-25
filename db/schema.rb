@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_24_231800) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_25_150000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -603,10 +603,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_231800) do
     t.integer "status", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "response_id"
     t.index ["account_id"], name: "index_captain_faq_suggestions_on_account_id"
     t.index ["account_id", "assistant_id", "status", "language"], name: "idx_cap_faq_suggestions_on_account_assistant_status_language"
     t.index ["assistant_id"], name: "index_captain_faq_suggestions_on_assistant_id"
     t.index ["embedding"], name: "vector_idx_captain_faq_suggestions_embedding", opclass: :vector_cosine_ops, using: :ivfflat
+    t.index ["response_id"], name: "index_captain_faq_suggestions_on_response_id"
   end
 
   create_table "captain_inboxes", force: :cascade do |t|
@@ -2957,6 +2959,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_231800) do
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
+  add_foreign_key "captain_faq_suggestions", "captain_assistant_responses", column: "response_id", on_delete: :nullify
   add_foreign_key "captain_tool_runs", "accounts"
   add_foreign_key "conversation_monitor_daily_usages", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "accounts", on_delete: :cascade
