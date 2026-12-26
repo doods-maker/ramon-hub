@@ -2,8 +2,8 @@
 # Todo teste só lê: nada é criado, enviado nem cobrado. A mensagem do erro pode trazer senha ou dado de cliente, então
 # só o motivo sai daqui. Conexão nova = um item aqui e o texto em RAMON.CONEXOES.ITEM.
 class Ramon::Conexoes
-  Conexao = Data.define(:chave, :grupo, :ligada, :teste, :nome, :inbox_id) do
-    def initialize(nome: nil, inbox_id: nil, **) = super
+  Conexao = Data.define(:chave, :grupo, :ligada, :teste, :nome, :inbox_id, :canal, :caiu) do
+    def initialize(nome: nil, inbox_id: nil, canal: nil, caiu: false, **) = super
   end
 
   # O teste respondeu, mas não serve: já sai com o motivo.
@@ -18,6 +18,7 @@ class Ramon::Conexoes
 
   # O rack-timeout corta o pedido em 15 s; o teste para antes, para a tela dizer o motivo certo.
   LIMITE = 12
+  GUARDA = 30.days.to_i
   FORA_DO_AR = [Timeout::Error, SocketError, EOFError, OpenSSL::SSL::SSLError, Errno::ECONNREFUSED, Errno::EHOSTUNREACH,
                 Errno::ECONNRESET, Errno::ETIMEDOUT, Faraday::Error, Google::Apis::ServerError, Google::Apis::TransmissionError].freeze
   TOKEN_VENCIDO = 190 # error.code da Meta, que vem com HTTP 400
@@ -28,10 +29,22 @@ class Ramon::Conexoes
     @account = account
   end
 
-  def lista = todas.map { |c| { chave: c.chave, grupo: c.grupo, nome: c.nome, ligada: c.ligada, inbox_id: c.inbox_id } }
+  def lista
+    todas.map do |c|
+      { chave: c.chave, grupo: c.grupo, nome: c.nome, ligada: c.ligada, inbox_id: c.inbox_id, canal: c.canal, ultimo: ultimo(c) }
+    end
+  end
 
   # nil = chave que não existe.
   def testar(chave)
+    resultado = resultado_do_teste(chave)
+    guardar(chave, resultado) if resultado && resultado[:estado] != 'desligada'
+    resultado
+  end
+
+  private
+
+  def resultado_do_teste(chave)
     conexao = todas.find { |c| c.chave == chave }
     return if conexao.nil?
     return { estado: 'desligada' } unless conexao.ligada
@@ -43,13 +56,27 @@ class Ramon::Conexoes
     { estado: 'falhou', motivo: motivo(e) }
   end
 
-  private
+  # Último teste, com a data. A caixa que o hub já sabe que caiu não espera um teste para avisar.
+  def ultimo(conexao)
+    return unless conexao.ligada
+    return { estado: 'falhou', motivo: 'autorizacao' } if conexao.caiu
+
+    guardado = Redis::Alfred.get(chave_do_ultimo(conexao.chave))
+    JSON.parse(guardado) if guardado
+  end
+
+  def guardar(chave, resultado)
+    Redis::Alfred.set(chave_do_ultimo(chave), resultado.merge(testada_em: Time.current.iso8601).to_json, ex: GUARDA)
+  end
+
+  def chave_do_ultimo(chave) = "ramon:conexoes:#{@account.id}:#{chave}"
 
   def todas = caixas + escritorio + marketing + inteligencia
 
   def caixas
     @account.inboxes.includes(:channel).order(:name).select { |i| i.channel.respond_to?(:reauthorization_required?) }.map do |caixa|
       Conexao.new(chave: "caixa_#{caixa.id}", grupo: 'caixas', nome: caixa.name, inbox_id: caixa.id, ligada: true,
+                  canal: caixa.channel_type, caiu: caixa.channel.reauthorization_required?,
                   teste: -> { testar_caixa(caixa.channel) })
     end
   end

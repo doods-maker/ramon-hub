@@ -52,6 +52,25 @@ describe('Conexoes', () => {
     expect(RamonConexoesAPI.testar).not.toHaveBeenCalled();
   });
 
+  it('abre com o último teste guardado, dizendo o dia', async () => {
+    RamonConexoesAPI.carregar.mockResolvedValue({
+      data: {
+        conexoes: [
+          {
+            ...CONEXOES[0],
+            ultimo: { estado: 'falhou', motivo: 'autorizacao' },
+          },
+          {
+            ...CONEXOES[1],
+            ultimo: { estado: 'ok', testada_em: new Date().toISOString() },
+          },
+        ],
+      },
+    });
+
+    expect(estados(await montar())).toEqual(['RECONECTAR', 'TESTADA']);
+  });
+
   it('testar todas: só as ligadas, cada uma com o próprio resultado e motivo', async () => {
     RamonConexoesAPI.testar.mockImplementation(async chave => ({
       data:
@@ -69,7 +88,7 @@ describe('Conexoes', () => {
       ['caixa_5'],
       ['advbox'],
     ]);
-    expect(estados(wrapper)).toEqual(['falhou', 'ok', 'desligada']);
+    expect(estados(wrapper)).toEqual(['RECONECTAR', 'ok', 'desligada']);
     expect(wrapper.text()).toContain('RAMON.CONEXOES.MOTIVO.autorizacao');
     expect(
       wrapper.findAllComponents(RouterLinkStub).map(l => l.props('to'))

@@ -4254,7 +4254,7 @@
       },
       "ESTADO": {
         "ligada": "Configurada",
-        "desligada": "Não configurada",
+        "desligada": "Não ligada",
         "testando": "Testando…",
         "ok": "Funcionando",
         "falhou": "Com problema",
@@ -4316,7 +4316,14 @@
         }
       },
       "ABRIR_CAIXA": "Abrir a caixa",
-      "SEM_TESTE": "O hub não consegue testar esta caixa, mas ela não tem nenhum aviso de erro."
+      "SEM_TESTE": "O hub não consegue testar esta caixa, mas ela não tem nenhum aviso de erro.",
+      "RECONECTAR": "Caiu · reconectar",
+      "TESTADA": "{estado} · testada {dia}",
+      "DIA": {
+        "hoje": "hoje",
+        "ontem": "ontem",
+        "data": "em {data}"
+      }
     },
     "HOJE": {
       "META": "de {target} follow-up feito hoje | de {target} follow-ups feitos hoje",

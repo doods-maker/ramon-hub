@@ -15,6 +15,7 @@ const cartao = (name, chave, icone, assistente = false) => ({
 export const GRUPOS_CONFIGURACAO = [
   {
     chave: 'ATENDIMENTO',
+    cor: 'ramon-cor-azul',
     cartoes: [
       cartao('settings_inbox_list', 'CAIXAS', 'i-lucide-inbox'),
       cartao('settings_teams_list', 'TIMES', 'i-lucide-users'),
@@ -32,6 +33,7 @@ export const GRUPOS_CONFIGURACAO = [
   {
     // As telas da IA moram no menu Inteligência; aqui entram como atalho.
     chave: 'IA',
+    cor: 'ramon-cor-roxo',
     cartoes: [
       cartao(
         'captain_assistants_create_index',
@@ -56,6 +58,7 @@ export const GRUPOS_CONFIGURACAO = [
   },
   {
     chave: 'FUNIL',
+    cor: 'ramon-cor-ambar',
     cartoes: [
       cartao('ramon_funil_config', 'ETAPAS', 'i-lucide-filter'),
       cartao('ramon_playbooks', 'TESES', 'i-lucide-book-open'),
@@ -64,6 +67,7 @@ export const GRUPOS_CONFIGURACAO = [
   },
   {
     chave: 'EQUIPE',
+    cor: 'ramon-cor-verde',
     cartoes: [
       cartao('ramon_registro_acoes', 'REGISTRO', 'i-lucide-history'),
       cartao('ramon_quem_ve', 'QUEM_VE', 'i-lucide-eye'),
