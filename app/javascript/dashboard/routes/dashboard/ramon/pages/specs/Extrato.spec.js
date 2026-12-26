@@ -344,6 +344,17 @@ describe('Extrato.vue (duas grades)', () => {
     expect(wrapper.find('[data-testid="extrato-vazio"]').exists()).toBe(false);
   });
 
+  it('meta em leitura: SDR vê o número, híbrido (sem meta) não vê a linha', async () => {
+    const wrapper = montar();
+    await flushPromises();
+    const [doSdr, doHibrido] = wrapper.findAll(
+      '[data-testid="extrato-pessoa"]'
+    );
+    const leitura = '[data-testid="extrato-meta-leitura"]';
+    expect(doSdr.find(leitura).text()).toContain('50');
+    expect(doHibrido.find(leitura).exists()).toBe(false);
+  });
+
   it('mês fechado: "Configurar metas" leva ao Programa, no fim da página', async () => {
     const rolar = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = rolar;

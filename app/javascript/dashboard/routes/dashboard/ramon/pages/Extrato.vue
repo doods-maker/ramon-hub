@@ -568,10 +568,14 @@ onMounted(() => {
               @click="salvarMeta(p)"
             />
           </template>
-          <span v-else class="text-n-slate-11">
+          <span
+            v-else-if="p.papel !== 'hibrido'"
+            data-testid="extrato-meta-leitura"
+            class="text-n-slate-11"
+          >
             {{ t('RAMON.EXTRATO.META') }}:
             <span class="font-mono tabular-nums text-n-slate-12">
-              {{ p.meta ?? t('RAMON.EXTRATO.SEM_META') }}
+              {{ p.meta }}
             </span>
             <template v-if="p.fator && p.fator !== 1">
               · {{ t('RAMON.EXTRATO.FATOR') }}

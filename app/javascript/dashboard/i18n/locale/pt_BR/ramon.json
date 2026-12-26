@@ -2931,7 +2931,6 @@
       "LOAD_ERROR": "Não foi possível carregar o extrato.",
       "VAZIO_GESTOR": "Ninguém no time ainda: crie os times \"sdr\" e \"closer\" em Configurações → Times e coloque as pessoas.",
       "META": "Meta do mês",
-      "SEM_META": "não lançada",
       "SALVAR": "Salvar meta",
       "META_SALVA": "Meta salva",
       "META_ERRO": "Não foi possível salvar a meta",
