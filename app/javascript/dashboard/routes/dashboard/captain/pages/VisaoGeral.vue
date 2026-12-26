@@ -375,7 +375,8 @@ const ir = (name, params = {}, query = {}) =>
           :class="CARTAO"
         >
           <div class="flex items-center justify-between gap-2">
-            <h2 :class="TITULO">
+            <h2 :class="TITULO" class="flex items-center gap-2">
+              <IconeCheio cor="ramon-cor-roxo" icone="i-lucide-pen-line" />
               {{ t(`INTEL.RASCUNHOS.TITULO.${listaDesfecho}`) }}
             </h2>
             <Button
@@ -447,7 +448,10 @@ const ir = (name, params = {}, query = {}) =>
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.TRANSFERENCIAS.TITULO') }}
           </h2>
           <p
-            class="mt-2 text-2xl font-semibold font-mono tabular-nums text-n-slate-12"
+            class="mt-2 text-2xl font-semibold font-mono tabular-nums"
+            :class="
+              transferencias.total ? 'text-n-slate-12' : 'text-n-slate-10'
+            "
           >
             {{ transferencias.total }}
           </p>

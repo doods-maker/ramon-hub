@@ -138,7 +138,9 @@ const kpis = computed(() => [
     icone: 'i-lucide-circle-dollar-sign',
     value: brlCompact(data.value?.forecast_total),
     label: t('RAMON.COMMAND.KPI.FORECAST'),
-    class: 'text-n-blue-11',
+    class: Number(data.value?.forecast_total)
+      ? 'text-n-blue-11'
+      : 'text-n-slate-10',
   },
 ]);
 

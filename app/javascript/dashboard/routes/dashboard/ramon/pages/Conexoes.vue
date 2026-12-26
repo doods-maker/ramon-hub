@@ -60,10 +60,7 @@ const MARCAS = {
   'Channel::FacebookPage': ['azul', 'i-lucide-facebook'],
 };
 const marcaDe = c => {
-  const [cor, icone] = MARCAS[c.canal || c.chave] || [
-    'cinza',
-    'i-lucide-inbox',
-  ];
+  const [cor, icone] = MARCAS[c.canal || c.chave] || ['azul', 'i-lucide-inbox'];
   return { cor: `ramon-cor-${c.ligada ? cor : 'cinza'}`, icone };
 };
 
@@ -111,10 +108,9 @@ const diaDoTeste = testadaEm => {
     : t(`${P}.DIA.data`, { data: diaCurto(diaSp(testadaEm)) });
 };
 const rotuloDe = (estado, resultado) => {
-  if (estado === 'falhou' && resultado.motivo === 'autorizacao')
-    return t(`${P}.RECONECTAR`);
-  const nome = t(`${P}.ESTADO.${estado}`);
-  return estado === 'ok' && resultado.testada_em
+  const caiu = estado === 'falhou' && resultado.motivo === 'autorizacao';
+  const nome = t(caiu ? `${P}.RECONECTAR` : `${P}.ESTADO.${estado}`);
+  return resultado?.testada_em
     ? t(`${P}.TESTADA`, { estado: nome, dia: diaDoTeste(resultado.testada_em) })
     : nome;
 };

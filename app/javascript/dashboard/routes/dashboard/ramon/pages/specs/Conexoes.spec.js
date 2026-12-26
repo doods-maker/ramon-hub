@@ -75,7 +75,7 @@ describe('Conexoes', () => {
     RamonConexoesAPI.testar.mockImplementation(async chave => ({
       data:
         chave === 'advbox'
-          ? { estado: 'ok' }
+          ? { estado: 'ok', testada_em: new Date().toISOString() }
           : { estado: 'falhou', motivo: 'autorizacao' },
     }));
     const wrapper = await montar();
@@ -88,7 +88,7 @@ describe('Conexoes', () => {
       ['caixa_5'],
       ['advbox'],
     ]);
-    expect(estados(wrapper)).toEqual(['RECONECTAR', 'ok', 'desligada']);
+    expect(estados(wrapper)).toEqual(['RECONECTAR', 'TESTADA', 'desligada']);
     expect(wrapper.text()).toContain('RAMON.CONEXOES.MOTIVO.autorizacao');
     expect(
       wrapper.findAllComponents(RouterLinkStub).map(l => l.props('to'))

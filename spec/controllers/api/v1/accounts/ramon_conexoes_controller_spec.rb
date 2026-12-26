@@ -10,7 +10,7 @@ RSpec.describe 'Ramon Conexões API', type: :request do
 
   def testar(chave, usuario = admin)
     post "#{url}/testar", params: { chave: chave }, headers: usuario.create_new_auth_token, as: :json
-    response.parsed_body if response.body.present? # 404 volta sem corpo
+    response.parsed_body.except('testada_em') if response.body.present? # 404 volta sem corpo
   end
 
   it 'lista o que está ligado e o que não está, sem mostrar chave nenhuma', :aggregate_failures do
@@ -42,6 +42,16 @@ RSpec.describe 'Ramon Conexões API', type: :request do
 
     caixa = response.parsed_body['conexoes'].find { |c| c['inbox_id'] == canal.inbox.id }
     expect(caixa).to include('canal' => 'Channel::Whatsapp', 'ultimo' => { 'estado' => 'falhou', 'motivo' => 'autorizacao' })
+  end
+
+  it 'caixa testada enquanto estava caída não continua caída depois de reconectar' do
+    canal = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+    canal.prompt_reauthorization!
+    testar("caixa_#{canal.inbox.id}")
+    canal.reauthorized!
+    get url, headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body['conexoes'].find { |c| c['inbox_id'] == canal.inbox.id }['ultimo']).to be_nil
   end
 
   it 'teste que responde: ok; sem configurar: desligada; chave que não existe: 404', :aggregate_failures do

@@ -330,8 +330,6 @@ summary:focus-visible {
   color: color-mix(in srgb, var(--stage) 55%, white);
 }
 
-// Tipos de trabalho da tela Hoje: a cor de cada grupo (--c), o bloco tingido que filtra, o ícone de cor cheia e o cartão
-// "Agora". Cor como informação: vermelho espera resposta, amarelo é retomada, azul é reunião, roxo é decisão da pessoa.
 // Cor de assunto do ícone cheio (IconeCheio) onde não há tipo próprio: Configurações, Conexões, Funil em números e
 // Visão geral da IA. Mesma paleta de baixo.
 .ramon-cor-azul {
@@ -366,6 +364,8 @@ summary:focus-visible {
   --c: #64748b;
 }
 
+// Tipos de trabalho da tela Hoje: a cor de cada grupo (--c), o bloco tingido que filtra, o ícone de cor cheia e o cartão
+// "Agora". Cor como informação: vermelho espera resposta, amarelo é retomada, azul é reunião, roxo é decisão da pessoa.
 .ramon-grupo-responder {
   --c: #ef4444;
 }
