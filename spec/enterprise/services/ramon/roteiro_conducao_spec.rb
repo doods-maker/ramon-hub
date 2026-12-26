@@ -75,7 +75,7 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
 
     it 'desqualificado fica com a triagem, que explica o motivo' do
       registrar('historia', valor: 'trabalha normal', saida_id: 'nao_impede')
-      expect(da_vez(agendar)).to include(skill: triagem, situacao: include('não impede', 'nao ofereca por conta propria'))
+      expect(da_vez(agendar)).to include(skill: triagem, situacao: include('não impede', 'nao ofereca por conta propria', 'passar para humano'))
     end
 
     it 'com a equipe não é conduzido' do

@@ -97,6 +97,34 @@ RSpec.describe Ramon::RespostaDaIa do
       expect(Ramon::RespostaIaAtrasadaJob).to have_received(:perform_later)
     end
 
+    describe 'a IA disse que a equipe continua, sem chamar a ferramenta' do
+      before { assistant.update!(config: assistant.config.merge('handoff_message' => 'Já chamei alguém.')) }
+
+      def responde(texto, **extra)
+        allow(mock_agent_runner_service).to receive(:generate_response).and_return({ 'response' => texto, **extra.stringify_keys })
+        job.perform_now(conversation, assistant)
+        [conversation.messages.outgoing.where(private: false).pluck(:content), conversation.reload.status]
+      end
+
+      it 'o texto dela chega inteiro, uma vez, e a conversa passa' do
+        texto = 'Esse caso não dá direito ao benefício. Alguém da equipe continua a conversa por aqui.'
+        expect(responde(texto)).to eq([[texto], 'open'])
+      end
+
+      it 'só marcou o campo: o texto sai com o aviso de passagem' do
+        expect(responde('Claro, Paulo.', handoff: true)).to eq([["Claro, Paulo.\n\nJá chamei alguém."], 'open'])
+      end
+
+      it 'o roteiro recusou a passagem: o campo sozinho não passa' do
+        expect(responde('Qual é a sua função?', handoff: true, passagem_recusada: true)).to eq([['Qual é a sua função?'], 'pending'])
+      end
+
+      ['Se preferir, alguém da equipe continua por aqui.', 'Alguém da equipe continua a conversa, tudo bem?',
+       'Reunião marcada: um advogado da equipe vai te atender às 14h.'].each do |texto|
+        it("não é promessa: #{texto}") { expect(responde(texto)).to eq([[texto], 'pending']) }
+      end
+    end
+
     # ramon (R8): "IA digitando" só para a equipe, do começo ao fim do turno v2
     describe 'IA digitando' do
       let(:ordem) { [] }
@@ -146,6 +174,16 @@ RSpec.describe Ramon::RespostaDaIa do
 
     expect(conversation.messages.where(private: true).last.content).to include('RASCUNHO').and include('Hey, welcome to Captain V2')
     expect(conversation.messages.outgoing.where(private: false).count).to eq(0)
+  end
+
+  it 'promessa de passar em rascunho não passa a conversa: o cliente ainda não leu' do
+    allow(mock_agent_runner_service).to receive(:generate_response)
+      .and_return({ 'response' => 'Alguém da equipe continua a conversa por aqui.', 'handoff' => true })
+
+    job.perform_now(conversation, assistant)
+
+    expect(conversation.messages.where(private: true).last.content).to include('RASCUNHO')
+    expect(conversation.reload.status).to eq('pending')
   end
 
   describe 'Perfil da IA' do

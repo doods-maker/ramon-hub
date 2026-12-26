@@ -1,6 +1,16 @@
 # Como a IA do escritório responde (Captain::Conversation::ResponseBuilderJob), por prepend no fim do arquivo dele: o Perfil
 # da IA e o freio antes de gastar LLM; depois, enviar com atraso ou deixar rascunho para a equipe.
 module Ramon::RespostaDaIa
+  # A frase com que as nossas skills passam a conversa ("alguém da equipe continua a conversa por aqui") e as variações
+  # do modelo. "Vai te atender" e "vai te chamar" ficam de fora: é assim que a IA fala de reunião marcada.
+  PROMESSA = /
+    \balgu[eé]m\sda\s(nossa\s)?equipe\s(j[aá]\s)?(continua|segue|assume|vai\s(continuar|seguir|assumir))\b |
+    \bequipe\s(j[aá]\s)?(continua|vai\scontinuar)\s(a|com\sa|essa|esta|nossa)\sconversa\b
+  /xi
+  # Oferta não é promessa: "se preferir, alguém da equipe continua", "quer que… ?".
+  CONDICIONAL = /\b(se|quando|assim que|depois que)\b/i
+  private_constant :PROMESSA, :CONDICIONAL
+
   def perform(conversation, assistant, responding_to_message_id = nil)
     @conversation = conversation
     @assistant = assistant
@@ -39,8 +49,31 @@ module Ramon::RespostaDaIa
     # Classifica ANTES da transação do super: a ida ao LLM não pode segurar o lock.
     memoizar_logistica(@response['response'])
     super
+    return unless @enviada_com_atraso
+
     # A mensagem ainda não nasceu: quem liga a sessão a ela é o envio (RespostaIaAtrasadaJob).
-    capture_assistant_session(result_message: nil, credits_consumed: 1.0) if @enviada_com_atraso
+    capture_assistant_session(result_message: nil, credits_consumed: 1.0)
+    cumprir_promessa if prometeu_equipe?
+  end
+
+  # A IA disse ao cliente que a equipe continua sem chamar a ferramenta: ninguém era avisado (25/12/2026). O texto dela
+  # vai ao cliente e a conversa passa. Rascunho não passa: o cliente ainda não leu a promessa.
+  def cumprir_promessa
+    @conversation.bot_handoff!
+    send_out_of_office_message_if_applicable
+    record_v2_failure_handoff(source: Captain::ConversationEvents::Sources::TOOL)
+  end
+
+  # O campo handoff sozinho não vale quando o roteiro recusou a passagem neste turno; a frase dita ao cliente, sim.
+  def prometeu_equipe?
+    promessa_no_texto? || (@response['handoff'] == true && !@response['passagem_recusada'])
+  end
+
+  def promessa_no_texto?
+    @response['response'].to_s.split(/(?<=[.!?])\s+|\n+/).any? do |frase|
+      dita = frase.match(PROMESSA)
+      dita && !frase.end_with?('?') && !dita.pre_match.match?(CONDICIONAL)
+    end
   end
 
   # Contadores do Chatwoot: rascunho não é resposta ao cliente; a que sai com atraso é registrada no envio.
@@ -63,10 +96,11 @@ module Ramon::RespostaDaIa
   # Troca o método inteiro: o texto da passagem é outro (o turno + a passagem numa mensagem só, na IA de andamento).
   def create_handoff_message(preserve_waiting_since: false)
     @enviando_handoff = true
-    padrao = @assistant.config['handoff_message'].presence || I18n.t('conversations.captain.handoff')
-    @handoff_message = create_outgoing_message(Ramon::MenuEscritorio.texto_do_handoff(@assistant, @response&.dig('response'), padrao),
+    @handoff_message = create_outgoing_message(Ramon::MenuEscritorio.texto_do_handoff(@assistant, @response&.dig('response'), frase_da_passagem),
                                                preserve_waiting_since: preserve_waiting_since)
   end
+
+  def frase_da_passagem = @assistant.config['handoff_message'].presence || I18n.t('conversations.captain.handoff', locale: account.locale)
 
   # Troca o método inteiro: quem decide entre enviar e rascunho é o Perfil da IA, com a Etapa do início do turno.
   # Devolve o rascunho, ou nil quando a mensagem ainda vai nascer no envio atrasado (é ele que registra a resposta).
@@ -75,6 +109,12 @@ module Ramon::RespostaDaIa
     decisao, motivo = @perfil.decidir_turno(@response, logistica: @logistica_ok, handoff: @enviando_handoff == true)
     return create_draft_note(message_content, motivo) if decisao == :rascunho
 
+    if !@enviando_handoff && prometeu_equipe?
+      # o envio atrasado só sai de conversa que já passou quando é aviso de passagem
+      @enviando_handoff = true
+      response_parts = nil
+      message_content = "#{message_content}\n\n#{frase_da_passagem}" unless promessa_no_texto?
+    end
     atributos = { 'agent_name' => agent_name, Captain::Assistant::ResponseParts::MESSAGE_ATTRIBUTE_KEY => response_parts }.compact
     enviar_com_atraso(message_content, atributos, preserve_waiting_since)
     @enviada_com_atraso = true

@@ -20,6 +20,7 @@ module Ramon::Roteiro
   QUALIFICADO = 'qualificado'.freeze
   DESQUALIFICADO = 'desqualificado'.freeze
   HUMANO = 'humano'.freeze
+  SO_ESTE_CASO = ' nem ofereca outro servico ou outra area, como a trabalhista'.freeze
   DESFECHO_DA_ACAO = { 'concluir' => QUALIFICADO, 'desqualificar' => DESQUALIFICADO, 'humano' => HUMANO }.freeze
   # Saída que o motor monta quando nada casa ou o destino não existe (spec §5: equipe + aviso ao admin).
   SEM_SAIDA = 'sem_saida'.freeze
@@ -136,7 +137,7 @@ module Ramon::Roteiro
 
     motivo = " (#{est['motivo']})" if est['motivo']
     espera = ' - aguardando a equipe confirmar' if est['aguarda_equipe']
-    "Roteiro encerrado: #{est['desfecho']}#{motivo}#{espera}. Nao faca mais perguntas do roteiro."
+    "Roteiro encerrado: #{est['desfecho']}#{motivo}#{espera}. Nao faca mais perguntas do roteiro#{SO_ESTE_CASO if est['desfecho'] == DESQUALIFICADO}."
   end
 
   # Texto para a IA depois de registrar.
