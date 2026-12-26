@@ -16,35 +16,36 @@ const mapa = secoes =>
 const INTELIGENCIA_ADMIN = [
   'RAMON.NAV.INTELIGENCIA',
   [
-    ['ia_visao_geral', ['captain_visao_geral_index']],
-    ['ia_como_atende', ['captain_como_ia_atende_index']],
-    ['ia_teses', ['ramon_playbooks', 'captain_assistants_responses_index']],
     [
-      'ia_assistentes',
+      'ia_visao_geral',
       [
-        'captain_assistants_create_index',
-        'captain_assistants_settings_index',
-        'captain_assistants_scenarios_index',
-        'captain_ferramentas_index',
-      ],
-    ],
-    ['ia_automacoes', ['captain_automacoes_index']],
-    [
-      'ia_testar',
-      [
-        'captain_assistants_playground_index',
-        'captain_assistants_casos_teste_index',
-      ],
-    ],
-    [
-      'ia_historico',
-      [
+        'captain_visao_geral_index',
         'captain_execucoes_index',
         'captain_execucoes_automacoes',
         'captain_ia_uso_index',
         'ramon_registro_acoes',
       ],
     ],
+    [
+      'ia_como_atende',
+      [
+        'captain_como_ia_atende_index',
+        'captain_assistants_create_index',
+        'captain_assistants_settings_index',
+        'captain_assistants_scenarios_index',
+        'captain_ferramentas_index',
+      ],
+    ],
+    [
+      'ia_teses',
+      [
+        'ramon_playbooks',
+        'captain_assistants_responses_index',
+        'captain_assistants_playground_index',
+        'captain_assistants_casos_teste_index',
+      ],
+    ],
+    ['ia_automacoes', ['captain_automacoes_index']],
   ],
 ];
 
@@ -198,10 +199,17 @@ describe('Inteligência', () => {
       [
         'RAMON.NAV.INTELIGENCIA',
         [
-          ['ia_visao_geral', ['captain_visao_geral_index']],
-          ['ia_teses', ['captain_assistants_responses_index']],
-          ['ia_testar', ['captain_assistants_playground_index']],
-          ['ia_historico', ['captain_execucoes_index']],
+          [
+            'ia_visao_geral',
+            ['captain_visao_geral_index', 'captain_execucoes_index'],
+          ],
+          [
+            'ia_teses',
+            [
+              'captain_assistants_responses_index',
+              'captain_assistants_playground_index',
+            ],
+          ],
         ],
       ],
     ]);
@@ -211,13 +219,13 @@ describe('Inteligência', () => {
     ['ramon_playbooks', 'ia_teses'],
     ['captain_assistants_faq_suggestions', 'ia_teses'],
     ['captain_assistants_documents_index', 'ia_teses'],
-    ['captain_assistants_guidelines_index', 'ia_assistentes'],
-    ['captain_assistants_guardrails_index', 'ia_assistentes'],
-    ['captain_tools_index', 'ia_assistentes'],
+    ['captain_assistants_guidelines_index', 'ia_como_atende'],
+    ['captain_assistants_guardrails_index', 'ia_como_atende'],
+    ['captain_tools_index', 'ia_como_atende'],
     ['captain_automacoes_editor', 'ia_automacoes'],
     ['captain_automacoes_execucao', 'ia_automacoes'],
-    // IA-20: a aba Caixas saiu do menu; a tela (aberta pelo cartão do assistente) acende Assistentes
-    ['captain_assistants_inboxes_index', 'ia_assistentes'],
+    // IA-20: a aba Caixas saiu do menu; a tela (aberta pelo cartão do assistente) acende Como atende
+    ['captain_assistants_inboxes_index', 'ia_como_atende'],
   ])('%s acende %s', (rota, grupo) => {
     expect(grupoDaRota(rota, true).key).toBe(grupo);
   });
@@ -239,11 +247,11 @@ describe('Inteligência', () => {
     }
   );
 
-  it('Registro com tipo=ia é "Mudanças da IA" no Histórico; sem filtro, segue em Configurações', () => {
-    const historico = grupoDaRota('ramon_registro_acoes', true, false, {
+  it('Registro com tipo=ia é "Mudanças da IA" na Visão geral; sem filtro, segue em Configurações', () => {
+    const grupo = grupoDaRota('ramon_registro_acoes', true, false, {
       tipo: 'ia',
     });
-    expect(historico.key).toBe('ia_historico');
+    expect(grupo.key).toBe('ia_visao_geral');
     expect(grupoDaRota('ramon_registro_acoes', true).key).toBe('configuracoes');
     expect(
       grupoDaRota('ramon_registro_acoes', true, false, { tipo: 'lead' }).key
@@ -275,7 +283,7 @@ describe('linkDaAba', () => {
 
   it('Mudanças da IA abre o Registro já filtrado', () => {
     expect(
-      linkDaAba(aba('ia_historico', 'ramon_registro_acoes')).query
+      linkDaAba(aba('ia_visao_geral', 'ramon_registro_acoes')).query
     ).toEqual({ tipo: 'ia' });
   });
 });
@@ -430,7 +438,7 @@ describe('abasNoCabecalho', () => {
     expect(abasNoCabecalho(rota)).toBe(false);
   });
 
-  it('Registro com tipo=ia é do Histórico da IA (só telas nossas); sem query, de Configurações', () => {
+  it('Registro com tipo=ia é da Visão geral da IA (só telas nossas); sem query, de Configurações', () => {
     expect(abasNoCabecalho('ramon_registro_acoes', { tipo: 'ia' })).toBe(true);
     expect(abasNoCabecalho('ramon_registro_acoes', {})).toBe(false);
   });

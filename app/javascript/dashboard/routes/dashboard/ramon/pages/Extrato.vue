@@ -4,7 +4,7 @@
 // CSV; SDR/Closer veem só o seu. Duas grades (09/11/2026): sdr/closer = modelo
 // A (valor até a meta e acima, × fator), hibrido = modelo B (comissão da tese +
 // Programa). DSR em linha própria; bônus do Programa sem DSR por cima.
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
@@ -19,6 +19,7 @@ import {
   CAMPO,
   CARTAO,
   CHIP,
+  ITEM_MENU,
   ESQUELETO,
   RECARREGANDO,
   ROTULO,
@@ -228,6 +229,10 @@ const exportarCsv = () => {
   URL.revokeObjectURL(link.href);
 };
 
+// Papel, meta, fator e Programa de Metas só abrem pelo "⋯": no dia a dia a tela é de leitura.
+const configurando = ref(false);
+const secaoPrograma = ref(null);
+
 // Programa de Metas do híbrido (um por trimestre; kit contratacao, doc 09)
 const programas = ref([]);
 const VAZIO = {
@@ -327,6 +332,14 @@ const salvarPrograma = async () => {
   }
 };
 
+const alternarConfiguracao = async () => {
+  configurando.value = !configurando.value;
+  if (!configurando.value || podeEditar.value) return;
+  // Mês fechado: os cartões não mudam, e o Programa abre no fim da página.
+  await nextTick();
+  secaoPrograma.value?.scrollIntoView({ block: 'nearest' });
+};
+
 watch(mes, carregar);
 onMounted(() => {
   carregar();
@@ -339,6 +352,23 @@ onMounted(() => {
     :titulo="t('RAMON.EXTRATO.TITLE')"
     :subtitulo="t('RAMON.EXTRATO.SUBTITLE')"
   >
+    <template v-if="isAdmin" #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="extrato-configurar"
+        :class="ITEM_MENU"
+        @click="alternarConfiguracao"
+      >
+        {{
+          t(
+            configurando
+              ? 'RAMON.EXTRATO.FECHAR_CONFIGURACAO'
+              : 'RAMON.EXTRATO.CONFIGURAR_METAS'
+          )
+        }}
+      </button>
+    </template>
     <div class="flex flex-wrap items-end gap-3">
       <label :class="ROTULO">
         {{ t('RAMON.EXTRATO.MES') }}
@@ -491,7 +521,7 @@ onMounted(() => {
         </div>
 
         <div class="flex flex-wrap items-end gap-3 text-sm">
-          <template v-if="podeEditar">
+          <template v-if="podeEditar && configurando">
             <label :class="ROTULO">
               {{ t('RAMON.EXTRATO.PAPEL_ROTULO') }}
               <select
@@ -538,10 +568,14 @@ onMounted(() => {
               @click="salvarMeta(p)"
             />
           </template>
-          <span v-else class="text-n-slate-11">
+          <span
+            v-else-if="p.papel !== 'hibrido'"
+            data-testid="extrato-meta-leitura"
+            class="text-n-slate-11"
+          >
             {{ t('RAMON.EXTRATO.META') }}:
             <span class="font-mono tabular-nums text-n-slate-12">
-              {{ p.meta ?? '—' }}
+              {{ p.meta }}
             </span>
             <template v-if="p.fator && p.fator !== 1">
               · {{ t('RAMON.EXTRATO.FATOR') }}
@@ -723,7 +757,8 @@ onMounted(() => {
     </div>
 
     <section
-      v-if="isAdmin"
+      v-if="isAdmin && configurando"
+      ref="secaoPrograma"
       data-testid="extrato-programa"
       :class="CARTAO"
       class="flex flex-col gap-4"

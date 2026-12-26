@@ -3014,7 +3014,9 @@
       "CONTA_SOMA": "Soma das unidades ({conta})",
       "CONTA_SOMA_VAZIA": "Soma das unidades",
       "VAZIO_TITULO": "Nenhum extrato neste mês",
-      "VAZIO_TEXTO": "Seu extrato aparece quando o gestor lançar a sua meta do mês."
+      "VAZIO_TEXTO": "Seu extrato aparece quando o gestor lançar a sua meta do mês.",
+      "CONFIGURAR_METAS": "Configurar metas",
+      "FECHAR_CONFIGURACAO": "Fechar configuração"
     },
     "CONFERENCIA": {
       "TITLE": "Conferência de fases",
@@ -3544,7 +3546,6 @@
       "IA_AUTOMACOES": "Automações",
       "IA_TESTAR": "Testar",
       "IA_CASOS": "Casos de teste",
-      "IA_HISTORICO": "Histórico",
       "IA_EXECUCOES": "Execuções",
       "IA_USO": "Uso e custo",
       "IA_MUDANCAS": "Mudanças da IA",
@@ -3562,7 +3563,7 @@
       "CONFIGURACOES_TODAS": "Todas as configurações",
       "QUEM_VE": "Quem vê o quê",
       "MOTIVOS_PERDA": "Motivos de perda",
-      "IA_HIST_AUTOMACOES": "Automações",
+      "IA_HIST_AUTOMACOES": "Histórico das automações",
       "CONEXOES": "Conexões",
       "FUNIL_NUMEROS": "Funil em números"
     },
