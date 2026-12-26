@@ -5,8 +5,7 @@
 # Estado em lead.custom_attributes['roteiro']:
 #   tese_id · desfecho (qualificado|desqualificado|humano) · motivo ·
 #   decisivo (passo que encerrou) · aguarda_equipe (Perdido virou sugestão) ·
-#   insistiu { chave => id do turno } · desde (quantas vezes a pessoa já tinha respondido quando o passo atual abriu) ·
-#   respostas { chave => { valor, calc, saida, em } }
+#   insistiu { chave => id do turno } · respostas { chave => { valor, calc, saida, em } }
 # Passo atual = o 1º sem resposta, andando desde o começo e seguindo o "vai para" de cada resposta dada: a adiantada não é
 # perguntada de novo, e corrigir qualquer uma não traz de volta o que outra já tinha pulado.
 # ponytail: last-write-wins no custom_attributes (duas respostas no mesmo instante); with_lock se aparecer corrida.
@@ -82,7 +81,7 @@ module Ramon::Roteiro
     atual && descrever(atual[:passo], atual[:estado])
   end
 
-  # turno = { 'id', 'passo' que a pessoa está respondendo, 'falas' dela, 'respostas' = quantas vezes respondeu },
+  # turno = { 'id', 'passo' que a pessoa está respondendo, 'falas' dela, 'vezes' = as falas juntas por resposta },
   # só quando é a IA que registra (Registro#insistir).
   def registrar(lead, chave:, turno: nil, **resposta)
     Ramon::Roteiro::Registro.new(lead, turno: turno).call(chave: chave, **resposta)
@@ -95,7 +94,7 @@ module Ramon::Roteiro
     return false if est['desfecho'].nil? || (se && est['desfecho'] != se)
 
     est['respostas'].delete(est['decisivo'])
-    novo = est.except('desfecho', 'motivo', 'decisivo', 'aguarda_equipe', 'insistiu', 'desde')
+    novo = est.except('desfecho', 'motivo', 'decisivo', 'aguarda_equipe', 'insistiu')
     novo['passo'] = proximo(passos(lead), novo)&.chave # bi_roteiro: mesmo valor que Registro#gravar escreveria
     lead.update!(custom_attributes: (lead.custom_attributes || {}).merge('roteiro' => novo))
     Ramon::Roteiro::Efeitos.reabrir(lead, est['desfecho'])

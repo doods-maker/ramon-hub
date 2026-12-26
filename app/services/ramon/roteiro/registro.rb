@@ -9,7 +9,8 @@ class Ramon::Roteiro::Registro
   ESCOLHA_A_SAIDA = 'Nao registrei: escolha o saida_id que descreve a resposta. Saidas: '.freeze
   EXEMPLO = 'Nao registrei: antes de encerrar o caso, pergunte mais uma vez, de forma aberta, pedindo um exemplo do dia a dia ' \
             '(ou, se for doenca, o nome que o medico deu). Nao sugira sintoma nem diga o que conta. Se a resposta for a ' \
-            'mesma, aceite e registre.'.freeze
+            'mesma, aceite e registre. Se nesta conversa ela JA respondeu a duas perguntas suas dizendo que nada mudou, nao ' \
+            'pergunte de novo: registre agora com as duas frases dela no trecho, copiadas e separadas por |.'.freeze
   # Pista de tempo na fala da pessoa: sem nenhuma, a data que a IA mandou foi inventada.
   TEMPO = %r{\b(?:(?:19|20)\d\d|\d{1,2}[/.-]\d{1,2}|hoje|hj|ontem|anteontem|agora|dias?|seman\w*|mes|meses|anos?|sabado|domingo|
              segunda|terca|quarta|quinta|sexta|natal|pascoa|carnaval|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|
@@ -115,7 +116,7 @@ class Ramon::Roteiro::Registro
 
     return insistir_no_texto(saida) if saida['acao'] == 'humano'
 
-    adiar(@passo.chave, EXEMPLO) if Ramon::Roteiro::Encerramento.falta_exemplo?(@passo, saida, @estado['desde'], @turno['respostas'])
+    adiar(@passo.chave, EXEMPLO) if Ramon::Roteiro::Encerramento.falta_exemplo?(@passo, saida, @trecho, @turno['vezes'])
   end
 
   # A pessoa deixou claro sem ninguém perguntar ("meu advogado já entrou com o pedido"): não se gasta mensagem perguntando.
@@ -203,7 +204,6 @@ class Ramon::Roteiro::Registro
     perda = desqualificacao(saida)
     @estado['aguarda_equipe'] = true if %i[sugerir equipe].include?(perda)
     proximo = @estado['desfecho'] ? nil : Ramon::Roteiro.proximo(@passos, @estado)
-    @estado['desde'] = @turno&.dig('respostas') if @estado['passo'] != proximo&.chave
     @estado['passo'] = proximo&.chave # bi_roteiro (F4): onde o lead parou
     ActiveRecord::Base.transaction do
       @lead.update!(custom_attributes: (@lead.custom_attributes || {}).merge('roteiro' => @estado))

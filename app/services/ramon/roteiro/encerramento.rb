@@ -34,10 +34,14 @@ module Ramon::Roteiro::Encerramento
     DUAS_VEZES.include?(chave(passo, saida))
   end
 
-  # A IA às vezes pergunta de novo antes de registrar: a segunda resposta já está na conversa, e pedir outra cansa a pessoa.
-  # desde = quantas vezes ela já tinha respondido quando o passo abriu; respostas = quantas vezes até agora.
-  def falta_exemplo?(passo, saida, desde, respostas)
-    duas_vezes?(passo, saida) && (desde.nil? || respostas.to_i - desde < 2)
+  # A IA às vezes pergunta de novo antes de registrar, e recusar o registro virava uma terceira pergunta (25/12/2026). As duas
+  # respostas valem quando ela cita as frases e cada uma está numa resposta diferente da pessoa.
+  def falta_exemplo?(passo, saida, trecho, vezes)
+    return false unless duas_vezes?(passo, saida)
+
+    frases = trecho.to_s.split('|').map { |frase| simples(frase) }.compact_blank
+    onde = frases.map { |frase| vezes.to_a.index { |vez| simples(vez).include?(frase) } }
+    onde.include?(nil) || onde.uniq.size < 2
   end
 
   # Pergunta de filtro de que a pessoa não disse nada: a resposta não existe ainda.
