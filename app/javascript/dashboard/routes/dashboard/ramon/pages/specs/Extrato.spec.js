@@ -344,6 +344,22 @@ describe('Extrato.vue (duas grades)', () => {
     expect(wrapper.find('[data-testid="extrato-vazio"]').exists()).toBe(false);
   });
 
+  it('mês fechado: "Configurar metas" leva ao Programa, no fim da página', async () => {
+    const rolar = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = rolar;
+    api.get.mockResolvedValueOnce({
+      data: { pessoas: [{ ...sdr, fechado_em: '2026-11-01T12:00:00Z' }] },
+    });
+    const wrapper = montar();
+    await flushPromises();
+    await configurar(wrapper);
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="extrato-meta"]').exists()).toBe(false);
+    expect(rolar).toHaveBeenCalledTimes(1);
+    delete window.HTMLElement.prototype.scrollIntoView;
+  });
+
   it('troca rápida de mês: a resposta do mês velho não sobrescreve a do novo', async () => {
     const wrapper = montar();
     await flushPromises();

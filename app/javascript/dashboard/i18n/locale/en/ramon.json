@@ -2931,6 +2931,7 @@
       "LOAD_ERROR": "Could not load the statement.",
       "VAZIO_GESTOR": "Nobody on the team yet: create the \"sdr\" and \"closer\" teams in Settings → Teams.",
       "META": "Monthly target",
+      "SEM_META": "not set",
       "SALVAR": "Save target",
       "META_SALVA": "Target saved",
       "META_ERRO": "Could not save the target",

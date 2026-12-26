@@ -4,7 +4,7 @@
 // CSV; SDR/Closer veem só o seu. Duas grades (09/11/2026): sdr/closer = modelo
 // A (valor até a meta e acima, × fator), hibrido = modelo B (comissão da tese +
 // Programa). DSR em linha própria; bônus do Programa sem DSR por cima.
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
@@ -231,6 +231,7 @@ const exportarCsv = () => {
 
 // Papel, meta, fator e Programa de Metas só abrem pelo "⋯": no dia a dia a tela é de leitura.
 const configurando = ref(false);
+const secaoPrograma = ref(null);
 
 // Programa de Metas do híbrido (um por trimestre; kit contratacao, doc 09)
 const programas = ref([]);
@@ -331,6 +332,14 @@ const salvarPrograma = async () => {
   }
 };
 
+const alternarConfiguracao = async () => {
+  configurando.value = !configurando.value;
+  if (!configurando.value || podeEditar.value) return;
+  // Mês fechado: os cartões não mudam, e o Programa abre no fim da página.
+  await nextTick();
+  secaoPrograma.value?.scrollIntoView({ block: 'nearest' });
+};
+
 watch(mes, carregar);
 onMounted(() => {
   carregar();
@@ -349,7 +358,7 @@ onMounted(() => {
         role="menuitem"
         data-testid="extrato-configurar"
         :class="ITEM_MENU"
-        @click="configurando = !configurando"
+        @click="alternarConfiguracao"
       >
         {{
           t(
@@ -562,7 +571,7 @@ onMounted(() => {
           <span v-else class="text-n-slate-11">
             {{ t('RAMON.EXTRATO.META') }}:
             <span class="font-mono tabular-nums text-n-slate-12">
-              {{ p.meta ?? '—' }}
+              {{ p.meta ?? t('RAMON.EXTRATO.SEM_META') }}
             </span>
             <template v-if="p.fator && p.fator !== 1">
               · {{ t('RAMON.EXTRATO.FATOR') }}
@@ -745,6 +754,7 @@ onMounted(() => {
 
     <section
       v-if="isAdmin && configurando"
+      ref="secaoPrograma"
       data-testid="extrato-programa"
       :class="CARTAO"
       class="flex flex-col gap-4"

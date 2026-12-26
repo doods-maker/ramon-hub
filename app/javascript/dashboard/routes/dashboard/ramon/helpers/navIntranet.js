@@ -115,11 +115,6 @@ const SECOES = [
             adminOnly: true,
             soJuridico: true,
           }),
-          // Era item próprio do menu.
-          aba('ramon_agentes', 'PAINEL_AGENTES', {
-            adminOnly: true,
-            soPainel: true,
-          }),
         ],
       },
     ],
@@ -198,6 +193,17 @@ const SECOES = [
           aba('csat_reports', 'REL_CSAT', NATIVA_ADMIN),
           // SLA nativo (plano pago) saiu: o nosso é Resultados → SLA (decisão 12, parte B).
           aba('bot_reports', 'REL_BOT', NATIVA_ADMIN),
+        ],
+      },
+      {
+        key: 'agentes',
+        label: 'RAMON.NAV.PAINEL_AGENTES',
+        icon: 'i-lucide-bot',
+        abas: [
+          aba('ramon_agentes', 'PAINEL_AGENTES', {
+            adminOnly: true,
+            soPainel: true,
+          }),
         ],
       },
       {

@@ -144,16 +144,14 @@ describe('secoesIntranet', () => {
 });
 
 describe('painel dos agentes', () => {
-  const abas = painel =>
-    secoesIntranet(true, painel)[0]
-      .grupos.find(grupo => grupo.key === 'clientes')
-      .abas.map(a => a.name);
+  const grupos = painel =>
+    secoesIntranet(true, painel)[1].grupos.map(grupo => grupo.key);
 
   it('só aparece para quem o backend liberou, mesmo sendo admin', () => {
-    expect(abas(false)).not.toContain('ramon_agentes');
-    expect(abas(true)).toContain('ramon_agentes');
+    expect(grupos(false)).not.toContain('agentes');
+    expect(grupos(true)).toContain('agentes');
     expect(grupoDaRota('ramon_agentes', true)).toBeUndefined();
-    expect(grupoDaRota('ramon_agentes', true, true).key).toBe('clientes');
+    expect(grupoDaRota('ramon_agentes', true, true).key).toBe('agentes');
   });
 });
 
@@ -250,10 +248,10 @@ describe('Inteligência', () => {
   );
 
   it('Registro com tipo=ia é "Mudanças da IA" na Visão geral; sem filtro, segue em Configurações', () => {
-    const historico = grupoDaRota('ramon_registro_acoes', true, false, {
+    const grupo = grupoDaRota('ramon_registro_acoes', true, false, {
       tipo: 'ia',
     });
-    expect(historico.key).toBe('ia_visao_geral');
+    expect(grupo.key).toBe('ia_visao_geral');
     expect(grupoDaRota('ramon_registro_acoes', true).key).toBe('configuracoes');
     expect(
       grupoDaRota('ramon_registro_acoes', true, false, { tipo: 'lead' }).key
@@ -440,7 +438,7 @@ describe('abasNoCabecalho', () => {
     expect(abasNoCabecalho(rota)).toBe(false);
   });
 
-  it('Registro com tipo=ia é do Histórico da IA (só telas nossas); sem query, de Configurações', () => {
+  it('Registro com tipo=ia é da Visão geral da IA (só telas nossas); sem query, de Configurações', () => {
     expect(abasNoCabecalho('ramon_registro_acoes', { tipo: 'ia' })).toBe(true);
     expect(abasNoCabecalho('ramon_registro_acoes', {})).toBe(false);
   });
