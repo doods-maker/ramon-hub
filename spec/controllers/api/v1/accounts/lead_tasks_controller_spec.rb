@@ -108,6 +108,13 @@ RSpec.describe 'Lead Tasks API', type: :request do
     expect(row['closer_name']).to eq('Clara Closer')
   end
 
+  it 'traz a tese do lead em cada tarefa (assunto do cartão na Agenda)' do
+    lead.update!(thesis: create(:thesis, account: account, name: 'Auxílio-acidente'))
+    create(:lead_task, account: account, lead: lead, due_at: 1.day.from_now)
+    get "/api/v1/accounts/#{account.id}/lead_tasks", headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload'].first['thesis_name']).to eq('Auxílio-acidente')
+  end
+
   it 'traz a conversa do lead em cada tarefa (Abrir conversa na Agenda)' do
     conversation = create(:conversation, account: account)
     com_conversa = create(:lead, account: account, conversation: conversation)

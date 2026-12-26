@@ -164,15 +164,9 @@ const startOfWeek = date => {
 const startOfMonth = date => new Date(date.getFullYear(), date.getMonth(), 1);
 
 const dayKey = d => d.toDateString();
-const isToday = d => dayKey(d) === dayKey(new Date());
+const isToday = d => dayKey(d) === dayKey(relogio.value);
 // fio entre um compromisso e o próximo
 const SEPARADO = 'border-t border-solid border-n-weak !rounded-none';
-const textoDoVazio = d => {
-  const feriado = feriados.value[diaIso(d)];
-  return feriado
-    ? t('RAMON.AGENDA.FERIADO', { nome: feriado })
-    : t('RAMON.AGENDA.EMPTY_DAY');
-};
 const isWeekend = d => d.getDay() === 0 || d.getDay() === 6;
 const inAnchorMonth = d => d.getMonth() === anchor.value.getMonth();
 
@@ -195,12 +189,12 @@ const matchesPessoa = task => {
 };
 
 const startOfToday = () => {
-  const d = new Date();
+  const d = new Date(agora.value);
   d.setHours(0, 0, 0, 0);
   return d;
 };
 // vencida = aberta de um dia que já passou (a de hoje fica no horário dela)
-const isOverdue = task =>
+const venceuEmOutroDia = task =>
   !task.google && !task.completed_at && new Date(task.due_at) < startOfToday();
 
 const compromissos = computed(() =>
@@ -209,14 +203,26 @@ const compromissos = computed(() =>
   )
 );
 // Vencida de outro dia sai da grade e vira o aviso do topo: não esconde o que é de hoje.
-const vencidas = computed(() => compromissos.value.filter(isOverdue));
+const vencidas = computed(() => compromissos.value.filter(venceuEmOutroDia));
 const verVencidas = ref(false);
+const vencidasDoDia = d =>
+  vencidas.value.filter(task => dayKey(new Date(task.due_at)) === dayKey(d))
+    .length;
+const textoDoVazio = d => {
+  const n = vencidasDoDia(d);
+  // o que era deste dia está na faixa do topo: não é um dia sem compromisso
+  if (n) return t('RAMON.AGENDA.VENCIDAS.NO_DIA', { n }, n);
+  const feriado = feriados.value[diaIso(d)];
+  return feriado
+    ? t('RAMON.AGENDA.FERIADO', { nome: feriado })
+    : t('RAMON.AGENDA.EMPTY_DAY');
+};
 
 // Cada compromisso no dia dele, por horário; o feito fica riscado.
 const tasksByDay = computed(() => {
   const map = {};
   compromissos.value
-    .filter(task => !isOverdue(task))
+    .filter(task => !venceuEmOutroDia(task))
     .forEach(task => {
       const key = dayKey(new Date(task.due_at));
       if (!map[key]) map[key] = [];
@@ -270,7 +276,6 @@ const loadGoogle = async (ini, fim) => {
       const filtrados = pessoas.value.filter(id => validos.includes(id));
       if (filtrados.length !== pessoas.value.length) pessoas.value = filtrados;
     }
-    feriados.value = data.feriados || {};
     googleErro.value = Boolean(data.erros?.length);
     googleItems.value = (data.payload || []).map((e, i) => ({
       id: `g-${e.user_id}-${i}`,
@@ -289,6 +294,21 @@ const loadGoogle = async (ini, fim) => {
   }
 };
 
+// Feriado é só a legenda do dia vazio: se falhar, a Agenda segue sem ela.
+const pedidosFeriados = useUltimoPedido();
+const loadFeriados = async (ini, fim) => {
+  const vale = pedidosFeriados.novo();
+  try {
+    const { data } = await ramonAgendaAPI.feriados({
+      from: ini.toISOString(),
+      to: fim.toISOString(),
+    });
+    if (vale()) feriados.value = data.feriados || {};
+  } catch (e) {
+    if (vale()) feriados.value = {};
+  }
+};
+
 const periodo = () => {
   const ini = new Date(days.value[0]);
   const fim = new Date(days.value[days.value.length - 1]);
@@ -296,12 +316,13 @@ const periodo = () => {
   return { ini, fim };
 };
 
-// Período visível inteiro (abertas + feitas hoje + vencidas); o store troca
+// Período visível inteiro (abertas e feitas dele + vencidas de qualquer dia); o store troca
 // as tarefas do período pelas do servidor — o que foi concluído ou cancelado
 // em outra tela some sem F5. Filtros de tipo e dono são client-side.
 const reload = () => {
   const { ini, fim } = periodo();
   loadGoogle(ini, fim);
+  loadFeriados(ini, fim);
   return store.dispatch('leadTasks/fetchAccountScope', {
     scope: 'agenda',
     from: ini.toISOString(),
@@ -345,12 +366,22 @@ const fullDayLabel = d =>
     month: 'long',
   }).format(d);
 
-// etiqueta do mês, no tom do tipo: feita e Google = cinza; reunião = azul; follow-up = âmbar
-const chipTom = task => {
-  if (task.google || task.completed_at) return TOM.slate;
-  if (sinalDoCompromisso(task, agora.value)?.tipo === 'vencida')
-    return TOM.ruby;
-  return task.kind === 'meeting' ? TOM.blue : TOM.amber;
+// etiqueta do mês: neutra com o ícone na cor do tipo; a vencida é ruby e troca o ícone
+const etiquetaDoMes = task => {
+  if (sinalDoCompromisso(task, agora.value)?.tipo === 'vencida') {
+    return {
+      tom: TOM.ruby,
+      icone: 'i-lucide-triangle-alert',
+      nome: t('RAMON.AGENDA.OVERDUE'),
+    };
+  }
+  const tipo = tipoDoCompromisso(task);
+  const { icone, cor } = TIPOS[tipo];
+  return {
+    tom: TOM.slate,
+    icone: cor ? `${icone} ${cor} text-[color:var(--c)]` : icone,
+    nome: t(`RAMON.AGENDA.TIPO.${tipo.toUpperCase()}`),
+  };
 };
 // evento de dia inteiro do Google: começa 00:00 e dura ≥ 24h
 const isDiaTodo = task => {
@@ -366,7 +397,7 @@ const isDiaTodo = task => {
 // vencida mostra o dia de origem junto da hora
 const horaDe = task => {
   if (isDiaTodo(task)) return t('RAMON.AGENDA.DIA_TODO');
-  if (isOverdue(task)) {
+  if (venceuEmOutroDia(task)) {
     return `${dateLabel(new Date(task.due_at))} ${timeLabel(task.due_at)}`;
   }
   return timeLabel(task.due_at);
@@ -472,7 +503,7 @@ const avisoDasVencidas = computed(() =>
 );
 
 const hasVisibleTasks = computed(() =>
-  days.value.some(day => tasksByDay.value[dayKey(day)])
+  days.value.some(day => tasksByDay.value[dayKey(day)] || vencidasDoDia(day))
 );
 
 // trocou a seleção de pessoas → refaz só o Google (as tarefas filtram no cliente)
@@ -656,7 +687,7 @@ watch(
         v-if="verVencidas"
         data-testid="agenda-vencidas-lista"
         :class="CARTAO"
-        class="grid max-h-80 grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1 overflow-y-auto !p-1.5"
+        class="grid max-h-80 grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1 overflow-y-auto !p-2"
       >
         <CompromissoAgenda
           v-for="task in vencidas"
@@ -825,18 +856,25 @@ watch(
               {{ day.getDate() }}
             </span>
             <span
+              v-if="feriados[diaIso(day)]"
+              class="truncate px-1.5 text-[11px] text-n-slate-11"
+            >
+              {{ feriados[diaIso(day)] }}
+            </span>
+            <span
               v-for="task in (tasksByDay[dayKey(day)] || []).slice(0, 3)"
               :key="task.id"
               class="flex items-center gap-1 px-1.5 py-0.5 text-[11px] rounded-md truncate"
               :class="[
-                chipTom(task),
-                { '!text-n-slate-10': task.completed_at },
+                etiquetaDoMes(task).tom,
+                task.completed_at && '!text-n-slate-10 line-through',
               ]"
             >
               <span
-                :class="TIPOS[tipoDoCompromisso(task)].icone"
+                :class="etiquetaDoMes(task).icone"
                 class="size-3 flex-shrink-0"
               />
+              <span class="sr-only">{{ etiquetaDoMes(task).nome }}</span>
               <span class="truncate">{{ task.lead_name || task.title }}</span>
             </span>
             <span

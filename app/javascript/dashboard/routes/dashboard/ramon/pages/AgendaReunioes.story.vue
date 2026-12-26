@@ -197,8 +197,8 @@ const API = {
       { id: 2, name: 'Gabriela Matos' },
       { id: 3, name: 'Lucas Pereira' },
     ],
-    feriados: { '2026-12-25': 'Natal' },
   },
+  'ramon_agenda/feriados': { feriados: { '2026-12-25': 'Natal' } },
   ramon_reunioes: { payload: REUNIOES },
   'ramon_reunioes/1': {
     ...REUNIOES[0],

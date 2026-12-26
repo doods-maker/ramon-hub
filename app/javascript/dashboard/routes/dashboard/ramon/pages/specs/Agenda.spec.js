@@ -37,9 +37,10 @@ vi.mock('dashboard/api/ramonAgenda', () => ({
   default: {
     google: vi.fn(() =>
       Promise.resolve({
-        data: { payload: googleEventos, membros: membrosGoogle, feriados },
+        data: { payload: googleEventos, membros: membrosGoogle },
       })
     ),
+    feriados: vi.fn(() => Promise.resolve({ data: { feriados } })),
   },
 }));
 
@@ -388,6 +389,16 @@ describe('Agenda.vue — a semana com ícones e avisos', () => {
     expect(feito.find('[data-testid="agenda-titulo"]').classes()).toContain(
       'line-through'
     );
+  });
+
+  it('dia cujo compromisso só está vencido aponta para o aviso, sem dizer que é vazio', async () => {
+    tasksRef.value = [{ ...reuniao(), id: 4, due_at: em(22, 9) }];
+    const wrapper = await montarSemana();
+    const textos = wrapper
+      .findAll('[data-testid="agenda-dia-vazio"]')
+      .map(p => p.text());
+    expect(textos[1]).toBe('RAMON.AGENDA.VENCIDAS.NO_DIA');
+    expect(wrapper.find('[data-testid="agenda-vazio"]').exists()).toBe(false);
   });
 
   it('dia vazio diz que está vazio, e o feriado diz que é feriado', async () => {

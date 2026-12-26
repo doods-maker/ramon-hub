@@ -74,7 +74,7 @@ const abrirMeet = () => window.open(props.task.meet_url, '_blank', 'noopener');
     :is="fixo ? 'div' : 'button'"
     :type="fixo ? undefined : 'button'"
     :data-testid="fixo ? 'agenda-item' : 'agenda-task'"
-    class="flex !py-2.5"
+    class="flex !py-2"
     :class="[
       fixo ? LINHA_FIXA : [LINHA, FOCO_ANEL],
       largo ? 'items-center gap-3' : 'flex-col items-start gap-1.5',

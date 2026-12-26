@@ -377,7 +377,6 @@
       "GOOGLE_ERRO": "Could not load or connect Google.",
       "DIA_TODO": "All day",
       "MEET": "Meet",
-      "WHATSAPP": "WhatsApp call",
       "SUGERIR_HORARIOS": "Suggest times",
       "ERRO": "Could not load available times — try again.",
       "SEM_HORARIOS": "No free slot in the next 5 business days.",
@@ -416,7 +415,8 @@
       "VENCIDAS": {
         "AVISO": "{n} appointment from another day is overdue and still open. It is from {data}. | {n} appointments from other days are overdue and still open. The oldest is from {data}.",
         "VER": "View | View all {n}",
-        "ESCONDER": "Hide"
+        "ESCONDER": "Hide",
+        "NO_DIA": "{n} overdue, in the notice above | {n} overdue, in the notice above"
       },
       "TIPO": {
         "VIDEO": "Video meeting",

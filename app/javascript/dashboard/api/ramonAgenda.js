@@ -10,6 +10,11 @@ class RamonAgendaAPI extends ApiClient {
   google(params = {}) {
     return axios.get(`${this.url}/google`, { params });
   }
+
+  // { 'AAAA-MM-DD': nome }, para qualquer pessoa da conta
+  feriados(params = {}) {
+    return axios.get(`${this.url}/feriados`, { params });
+  }
 }
 
 export default new RamonAgendaAPI();

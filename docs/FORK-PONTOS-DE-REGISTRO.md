@@ -278,7 +278,7 @@
 | `app/controllers/api/v1/accounts/titular_exports_controller.rb` | GET show → `render json` do `Ramon::TitularExport` | endpoint do export | 7c |
 | `app/policies/titular_export_policy.rb` | `show?` só administrator | autorização do export | 7c |
 | `spec/services/ramon/{contact_anonymizer,titular_export}_spec.rb` + `spec/controllers/api/v1/accounts/titular_exports_controller_spec.rb` + `spec/models/concerns/ramon_pessoa_spec.rb` | cobertura: anonimização + redação + purge de audits; export com conversas/mensagens; endpoint (admin ok / agent 401); audited grava PII e ignora não-PII | specs | 7c |
-| `app/javascript/dashboard/routes/dashboard/ramon/pages/Agenda.vue` | visão calendário semanal (7 colunas) das lead_tasks abertas; card → Funil + drawer do lead | aba Agenda | 9c-agenda |
+| `app/javascript/dashboard/routes/dashboard/ramon/pages/Agenda.vue` | dia, semana e mês das lead_tasks (abertas e feitas); vencidas de outro dia na faixa do topo; cartão abre as ações | aba Agenda | 9c-agenda |
 | `ramon.routes.js` + `IntranetSidebar.vue` + `ramon.json` (en/pt_BR) | rota `ramon_agenda`, item de menu e i18n (NAV.AGENDA, AGENDA.*, KIND.MEETING_*) | aba Agenda | 9c-agenda |
 | `lib/ramon/motor_client.rb` | NOVO: cliente HTTP (HTTParty) do motor de cálculos (`ENV MOTOR_CALCULOS_URL`, timeouts 5s/15s, `UnavailableError`/`ValidationError`) | integração hub↔motor | Onda 2 |
 | `app/controllers/api/v1/accounts/lead_simulacoes_controller.rb` | NOVO: `POST /leads/:id/simulacao` — monta payload do motor (12 competências do salário médio), estima atrasados (mensal × meses DER→hoje) e aplica honorário da tese; 422/503 com mensagem | Simulador ao vivo | Onda 2 |

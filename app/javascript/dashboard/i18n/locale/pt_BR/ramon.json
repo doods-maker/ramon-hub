@@ -377,7 +377,6 @@
       "GOOGLE_ERRO": "Não foi possível carregar ou conectar o Google.",
       "DIA_TODO": "Dia todo",
       "MEET": "Meet",
-      "WHATSAPP": "Ligação WhatsApp",
       "SUGERIR_HORARIOS": "Sugerir horários",
       "ERRO": "Não foi possível buscar os horários — tente de novo.",
       "SEM_HORARIOS": "Sem horário livre nos próximos 5 dias úteis.",
@@ -416,7 +415,8 @@
       "VENCIDAS": {
         "AVISO": "{n} compromisso de outro dia venceu e ninguém resolveu. É de {data}. | {n} compromissos de outros dias venceram e ninguém resolveu. O mais antigo é de {data}.",
         "VER": "Ver | Ver os {n}",
-        "ESCONDER": "Esconder"
+        "ESCONDER": "Esconder",
+        "NO_DIA": "{n} vencido, no aviso acima | {n} vencidos, no aviso acima"
       },
       "TIPO": {
         "VIDEO": "Reunião por vídeo",
