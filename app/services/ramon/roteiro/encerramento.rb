@@ -34,6 +34,12 @@ module Ramon::Roteiro::Encerramento
     DUAS_VEZES.include?(chave(passo, saida))
   end
 
+  # A IA às vezes pergunta de novo antes de registrar: a segunda resposta já está na conversa, e pedir outra cansa a pessoa.
+  # desde = quantas vezes ela já tinha respondido quando o passo abriu; respostas = quantas vezes até agora.
+  def falta_exemplo?(passo, saida, desde, respostas)
+    duas_vezes?(passo, saida) && (desde.nil? || respostas.to_i - desde < 2)
+  end
+
   # Pergunta de filtro de que a pessoa não disse nada: a resposta não existe ainda.
   def calou?(passo, falas)
     FALA_DE.key?(passo.chave) && falas.present? && falas.none? { |fala| simples(fala).match?(FALA_DE[passo.chave]) }

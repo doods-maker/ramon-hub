@@ -115,7 +115,7 @@ class Ramon::Roteiro::Registro
 
     return insistir_no_texto(saida) if saida['acao'] == 'humano'
 
-    adiar(@passo.chave, EXEMPLO) if Ramon::Roteiro::Encerramento.duas_vezes?(@passo, saida)
+    adiar(@passo.chave, EXEMPLO) if Ramon::Roteiro::Encerramento.falta_exemplo?(@passo, saida, @estado['desde'], @turno['respostas'])
   end
 
   # A pessoa deixou claro sem ninguém perguntar ("meu advogado já entrou com o pedido"): não se gasta mensagem perguntando.
@@ -203,6 +203,7 @@ class Ramon::Roteiro::Registro
     perda = desqualificacao(saida)
     @estado['aguarda_equipe'] = true if %i[sugerir equipe].include?(perda)
     proximo = @estado['desfecho'] ? nil : Ramon::Roteiro.proximo(@passos, @estado)
+    @estado['desde'] = @turno&.dig('respostas') if @estado['passo'] != proximo&.chave
     @estado['passo'] = proximo&.chave # bi_roteiro (F4): onde o lead parou
     ActiveRecord::Base.transaction do
       @lead.update!(custom_attributes: (@lead.custom_attributes || {}).merge('roteiro' => @estado))

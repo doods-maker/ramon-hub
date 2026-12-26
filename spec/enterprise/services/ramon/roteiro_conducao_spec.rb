@@ -142,6 +142,19 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(segunda[:estado]['desfecho']).to eq('desqualificado')
     end
 
+    it 'quem já respondeu duas vezes antes do registro não ouve a pergunta outra vez' do
+      registrar('historia', valor: 'cai da escada', saida_id: 'impede', turno: { 'id' => 't0', 'passo' => 'historia', 'respostas' => 3 })
+      create(:roteiro_passo, account: account, thesis: thesis, chave: 'sequela', position: 0, tipo_resposta: 'texto',
+                             saidas: [{ 'id' => 'recuperado', 'quando' => 'voltou 100%', 'acao' => 'desqualificar', 'motivo' => 'sem sequela' }])
+      lead.update!(custom_attributes: { 'roteiro' => lead.reload.custom_attributes['roteiro'].merge('passo' => 'sequela') })
+      bem = lambda do |vezes|
+        registrar('sequela', valor: 'tudo igual', saida_id: 'recuperado', turno: turno.merge('passo' => 'sequela', 'respostas' => vezes))
+      end
+
+      expect(bem.call(4)[:erro]).to include('pedindo um exemplo')
+      expect(bem.call(5)[:estado]['desfecho']).to eq('desqualificado')
+    end
+
     it 'mudou a resposta no exemplo: o caso continua' do
       registrar('historia', turno: turno, valor: 'estou bem', saida_id: 'nao_impede')
       res = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'não ergo mais peso', saida_id: 'impede')
