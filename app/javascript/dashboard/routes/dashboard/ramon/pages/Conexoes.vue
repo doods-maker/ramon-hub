@@ -1,6 +1,6 @@
 <script setup>
 // Conexões (Configurações, só admin): os sistemas ligados ao hub e um "Testar" por linha. O teste só
-// lê; o resultado vale para agora e some ao sair da tela.
+// lê; o último resultado fica guardado no servidor, com a data.
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RamonConexoesAPI from 'dashboard/api/ramonConexoes';
@@ -8,7 +8,10 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import EsqueletoLinhas from '../components/EsqueletoLinhas.vue';
+import IconeCheio from '../components/IconeCheio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
+import { diaCurto, diaSp } from '../helpers/dataLocal';
+import { diaRelativo } from '../helpers/listaConversas';
 import {
   CARTAO,
   CHIP,
@@ -29,6 +32,36 @@ const TOM_DO_ESTADO = {
   ok: TOM.teal,
   sem_teste: TOM.slate,
   falhou: TOM.ruby,
+};
+
+const ICONE_DO_ESTADO = {
+  ligada: 'i-lucide-plug',
+  desligada: 'i-lucide-plug',
+  testando: 'i-lucide-loader-circle',
+  ok: 'i-lucide-check',
+  sem_teste: 'i-lucide-info',
+  falhou: 'i-lucide-triangle-alert',
+};
+// Cor e ícone de cada sistema; caixa de entrada nova sem marca = o genérico.
+const MARCAS = {
+  advbox: ['azul', 'i-lucide-scale'],
+  zapsign: ['roxo', 'i-lucide-file-signature'],
+  drive: ['ambar', 'i-lucide-folder-open'],
+  calculos: ['verde', 'i-lucide-calculator'],
+  instagram: ['rosa', 'i-lucide-instagram'],
+  facebook: ['azul', 'i-lucide-facebook'],
+  anuncios: ['ciano', 'i-lucide-megaphone'],
+  anthropic: ['roxo', 'i-lucide-sparkles'],
+  deepseek: ['roxo', 'i-lucide-sparkles'],
+  transcricao: ['ciano', 'i-lucide-audio-lines'],
+  agente: ['roxo', 'i-lucide-bot'],
+  'Channel::Whatsapp': ['verde', 'i-lucide-message-circle'],
+  'Channel::Instagram': ['rosa', 'i-lucide-instagram'],
+  'Channel::FacebookPage': ['azul', 'i-lucide-facebook'],
+};
+const marcaDe = c => {
+  const [cor, icone] = MARCAS[c.canal || c.chave] || ['azul', 'i-lucide-inbox'];
+  return { cor: `ramon-cor-${c.ligada ? cor : 'cinza'}`, icone };
 };
 
 const { t } = useI18n();
@@ -68,9 +101,23 @@ const explicacao = resultado => {
   return resultado?.motivo ? t(`${P}.MOTIVO.${resultado.motivo}`) : '';
 };
 
+const diaDoTeste = testadaEm => {
+  const { tipo } = diaRelativo(new Date(testadaEm) / 1000, Date.now());
+  return ['hoje', 'ontem'].includes(tipo)
+    ? t(`${P}.DIA.${tipo}`)
+    : t(`${P}.DIA.data`, { data: diaCurto(diaSp(testadaEm)) });
+};
+const rotuloDe = (estado, resultado) => {
+  const caiu = estado === 'falhou' && resultado.motivo === 'autorizacao';
+  const nome = t(caiu ? `${P}.RECONECTAR` : `${P}.ESTADO.${estado}`);
+  return resultado?.testada_em
+    ? t(`${P}.TESTADA`, { estado: nome, dia: diaDoTeste(resultado.testada_em) })
+    : nome;
+};
+
 const linhas = computed(() =>
   conexoes.value.map(c => {
-    const resultado = resultados.value[c.chave];
+    const resultado = resultados.value[c.chave] ?? c.ultimo;
     const estado = resultado?.estado ?? (c.ligada ? 'ligada' : 'desligada');
     return {
       ...c,
@@ -78,6 +125,8 @@ const linhas = computed(() =>
       titulo: c.nome || t(`${P}.ITEM.${c.chave}.NOME`),
       paraQue: c.nome ? '' : t(`${P}.ITEM.${c.chave}.PARA_QUE`),
       motivo: explicacao(resultado),
+      marca: marcaDe(c),
+      rotulo: rotuloDe(estado, resultado),
     };
   })
 );
@@ -139,6 +188,7 @@ onMounted(carregar);
             data-testid="conexao"
             class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
           >
+            <IconeCheio v-bind="linha.marca" />
             <div class="min-w-0 flex-1 basis-60">
               <p class="m-0 font-medium text-n-slate-12" :class="TEXTO_NOME">
                 {{ linha.titulo }}
@@ -168,7 +218,15 @@ onMounted(carregar);
               data-testid="conexao-estado"
               :class="[CHIP, TOM_DO_ESTADO[linha.estado]]"
             >
-              {{ t(`${P}.ESTADO.${linha.estado}`) }}
+              <span
+                class="size-3"
+                :class="[
+                  ICONE_DO_ESTADO[linha.estado],
+                  { 'motion-safe:animate-spin': linha.estado === 'testando' },
+                ]"
+                aria-hidden="true"
+              />
+              {{ linha.rotulo }}
             </span>
             <Button
               v-if="linha.ligada"

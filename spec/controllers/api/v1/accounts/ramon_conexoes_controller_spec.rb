@@ -10,7 +10,7 @@ RSpec.describe 'Ramon Conexões API', type: :request do
 
   def testar(chave, usuario = admin)
     post "#{url}/testar", params: { chave: chave }, headers: usuario.create_new_auth_token, as: :json
-    response.parsed_body if response.body.present? # 404 volta sem corpo
+    response.parsed_body.except('testada_em') if response.body.present? # 404 volta sem corpo
   end
 
   it 'lista o que está ligado e o que não está, sem mostrar chave nenhuma', :aggregate_failures do
@@ -19,6 +19,39 @@ RSpec.describe 'Ramon Conexões API', type: :request do
     ligadas = response.parsed_body['conexoes'].to_h { |c| c.values_at('chave', 'ligada') }
     expect(ligadas).to include('advbox' => true, 'zapsign' => false, 'anthropic' => true)
     expect(response.body).not_to include('secret')
+  end
+
+  it 'guarda o último teste, com a data, para quem abrir a tela depois', :aggregate_failures do
+    stub_request(:get, 'https://api.anthropic.com/v1/models').to_return(status: 401, body: '')
+    ultimo = lambda do |chave|
+      get url, headers: admin.create_new_auth_token, as: :json
+      response.parsed_body['conexoes'].find { |c| c['chave'] == chave }['ultimo']
+    end
+
+    expect(ultimo.call('anthropic')).to be_nil
+    freeze_time do
+      testar('anthropic')
+      expect(ultimo.call('anthropic')).to eq('estado' => 'falhou', 'motivo' => 'autorizacao', 'testada_em' => Time.current.iso8601)
+    end
+  end
+
+  it 'caixa que pede reconexão já aparece caída, sem precisar testar' do
+    canal = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+    canal.prompt_reauthorization!
+    get url, headers: admin.create_new_auth_token, as: :json
+
+    caixa = response.parsed_body['conexoes'].find { |c| c['inbox_id'] == canal.inbox.id }
+    expect(caixa).to include('canal' => 'Channel::Whatsapp', 'ultimo' => { 'estado' => 'falhou', 'motivo' => 'autorizacao' })
+  end
+
+  it 'caixa testada enquanto estava caída não continua caída depois de reconectar' do
+    canal = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+    canal.prompt_reauthorization!
+    testar("caixa_#{canal.inbox.id}")
+    canal.reauthorized!
+    get url, headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body['conexoes'].find { |c| c['inbox_id'] == canal.inbox.id }['ultimo']).to be_nil
   end
 
   it 'teste que responde: ok; sem configurar: desligada; chave que não existe: 404', :aggregate_failures do

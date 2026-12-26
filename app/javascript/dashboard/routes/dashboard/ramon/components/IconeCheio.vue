@@ -1,5 +1,5 @@
 <script setup>
-// Quadradinho de cor cheia com o ícone branco; a cor vem da classe `cor` (.ramon-grupo-*, .ramon-tese-*, .ramon-fase-*).
+// Quadradinho de cor cheia com o ícone branco; a cor vem da classe `cor` (.ramon-cor-*, .ramon-grupo-*, .ramon-tese-*, .ramon-fase-*).
 defineProps({
   cor: { type: String, required: true },
   icone: { type: String, required: true },

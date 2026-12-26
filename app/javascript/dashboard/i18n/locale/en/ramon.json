@@ -4254,7 +4254,7 @@
       },
       "ESTADO": {
         "ligada": "Configured",
-        "desligada": "Not configured",
+        "desligada": "Not connected",
         "testando": "Testing…",
         "ok": "Working",
         "falhou": "Has a problem",
@@ -4316,7 +4316,14 @@
         }
       },
       "ABRIR_CAIXA": "Open inbox",
-      "SEM_TESTE": "The hub cannot test this inbox, but it has no error reported."
+      "SEM_TESTE": "The hub cannot test this inbox, but it has no error reported.",
+      "RECONECTAR": "Disconnected · reconnect",
+      "TESTADA": "{estado} · tested {dia}",
+      "DIA": {
+        "hoje": "today",
+        "ontem": "yesterday",
+        "data": "on {data}"
+      }
     },
     "HOJE": {
       "META": "of {target} follow-up done today | of {target} follow-ups done today",

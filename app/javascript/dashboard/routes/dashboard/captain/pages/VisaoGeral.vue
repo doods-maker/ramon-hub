@@ -11,6 +11,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AvisoFalha from 'dashboard/routes/dashboard/ramon/components/AvisoFalha.vue';
+import IconeCheio from 'dashboard/routes/dashboard/ramon/components/IconeCheio.vue';
 import Variacao from 'dashboard/routes/dashboard/ramon/components/Variacao.vue';
 import RamonInteligenciaAPI from 'dashboard/api/ramonInteligencia';
 import AssistenteDaBancaAPI from 'dashboard/api/captain/assistenteDaBanca';
@@ -225,7 +226,8 @@ const ir = (name, params = {}, query = {}) =>
           data-testid="vg-aprovacoes"
           :class="[CARTAO_STATUS, temAprovacao ? FILETE.amber : FILETE.teal]"
         >
-          <h2 :class="TITULO">
+          <h2 :class="TITULO" class="flex items-center gap-2">
+            <IconeCheio cor="ramon-cor-ambar" icone="i-lucide-circle-alert" />
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.APROVACOES.TITULO') }}
           </h2>
           <p v-if="!temAprovacao" class="mt-2 text-sm text-n-slate-11">
@@ -295,7 +297,8 @@ const ir = (name, params = {}, query = {}) =>
 
         <!-- rascunhos da IA: IA-09 o aproveitamento é o número grande (decide a IA sozinha numa etapa) -->
         <section data-testid="vg-rascunhos" :class="CARTAO">
-          <h2 :class="TITULO">
+          <h2 :class="TITULO" class="flex items-center gap-2">
+            <IconeCheio cor="ramon-cor-roxo" icone="i-lucide-pen-line" />
             {{ t('INTEL.VISAO_GERAL.APROVEITAMENTO') }}
           </h2>
           <p
@@ -372,7 +375,8 @@ const ir = (name, params = {}, query = {}) =>
           :class="CARTAO"
         >
           <div class="flex items-center justify-between gap-2">
-            <h2 :class="TITULO">
+            <h2 :class="TITULO" class="flex items-center gap-2">
+              <IconeCheio cor="ramon-cor-roxo" icone="i-lucide-pen-line" />
               {{ t(`INTEL.RASCUNHOS.TITULO.${listaDesfecho}`) }}
             </h2>
             <Button
@@ -394,7 +398,8 @@ const ir = (name, params = {}, query = {}) =>
 
         <!-- tempo até a 1ª resposta -->
         <section data-testid="vg-resposta" :class="CARTAO">
-          <h2 :class="TITULO">
+          <h2 :class="TITULO" class="flex items-center gap-2">
+            <IconeCheio cor="ramon-cor-azul" icone="i-lucide-timer" />
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.RESPOSTA.TITULO') }}
           </h2>
           <div class="grid grid-cols-2 gap-3 mt-2">
@@ -438,11 +443,15 @@ const ir = (name, params = {}, query = {}) =>
 
         <!-- transferências pra humano -->
         <section data-testid="vg-transferencias" :class="CARTAO">
-          <h2 :class="TITULO">
+          <h2 :class="TITULO" class="flex items-center gap-2">
+            <IconeCheio cor="ramon-cor-rosa" icone="i-lucide-hand" />
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.TRANSFERENCIAS.TITULO') }}
           </h2>
           <p
-            class="mt-2 text-2xl font-semibold font-mono tabular-nums text-n-slate-12"
+            class="mt-2 text-2xl font-semibold font-mono tabular-nums"
+            :class="
+              transferencias.total ? 'text-n-slate-12' : 'text-n-slate-10'
+            "
           >
             {{ transferencias.total }}
           </p>
@@ -477,7 +486,8 @@ const ir = (name, params = {}, query = {}) =>
 
         <!-- ferramentas 24h -->
         <section data-testid="vg-ferramentas" :class="CARTAO">
-          <h2 :class="TITULO">
+          <h2 :class="TITULO" class="flex items-center gap-2">
+            <IconeCheio cor="ramon-cor-verde" icone="i-lucide-blocks" />
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.FERRAMENTAS.TITULO') }}
           </h2>
           <AvisoFalha
@@ -550,7 +560,8 @@ const ir = (name, params = {}, query = {}) =>
 
         <!-- agente Claude -->
         <section data-testid="vg-agente" :class="CARTAO">
-          <h2 :class="TITULO">
+          <h2 :class="TITULO" class="flex items-center gap-2">
+            <IconeCheio cor="ramon-cor-ciano" icone="i-lucide-bot" />
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.AGENTE.TITULO') }}
           </h2>
           <p class="mt-2 text-sm text-n-slate-12">
@@ -596,7 +607,8 @@ const ir = (name, params = {}, query = {}) =>
 
         <!-- base de conhecimento -->
         <section data-testid="vg-base" :class="CARTAO">
-          <h2 :class="TITULO">
+          <h2 :class="TITULO" class="flex items-center gap-2">
+            <IconeCheio cor="ramon-cor-azul" icone="i-lucide-book-open" />
             {{ t('CAPTAIN_RAMON.VISAO_GERAL.BASE.TITULO') }}
           </h2>
           <AvisoFalha
@@ -668,7 +680,8 @@ const ir = (name, params = {}, query = {}) =>
           class="lg:col-span-2"
           :class="[CARTAO]"
         >
-          <h2 :class="TITULO">
+          <h2 :class="TITULO" class="flex items-center gap-2">
+            <IconeCheio cor="ramon-cor-ambar" icone="i-lucide-notebook-pen" />
             {{ t('INTEL.VISAO_GERAL.CADERNO.TITULO') }}
           </h2>
           <p v-if="!caderno.length" class="mt-2 text-sm text-n-slate-10">

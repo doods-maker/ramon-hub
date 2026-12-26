@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import IconeCheio from '../components/IconeCheio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import { GRUPOS_CONFIGURACAO } from '../helpers/configuracoes';
 import { linkDaAba } from '../helpers/navIntranet';
@@ -62,11 +63,7 @@ const destino = cartao => {
             data-testid="config-cartao"
             :class="CARTAO_LINK"
           >
-            <span
-              class="mt-0.5 size-5 shrink-0 text-n-slate-11"
-              :class="cartao.icone"
-              aria-hidden="true"
-            />
+            <IconeCheio :cor="grupo.cor" :icone="cartao.icone" />
             <span class="flex min-w-0 flex-col gap-1">
               <span :class="TITULO_CARTAO">
                 {{ t(`${P}.CARTAO.${cartao.chave}.TITULO`) }}

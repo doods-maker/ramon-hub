@@ -10,6 +10,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import { EMPTY_FILTERS } from 'dashboard/store/modules/leads';
 import AvisoFalha from '../components/AvisoFalha.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
+import IconeCheio from '../components/IconeCheio.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import Variacao from '../components/Variacao.vue';
 import FunnelConversion from '../components/command/FunnelConversion.vue';
@@ -80,6 +81,8 @@ const KPI_CLICAVEL =
 const kpis = computed(() => [
   {
     key: 'overdue',
+    cor: 'ramon-cor-vermelho',
+    icone: 'i-lucide-triangle-alert',
     value: section('tasks_overdue').count,
     label: t('RAMON.COMMAND.KPI.OVERDUE'),
     class:
@@ -88,6 +91,8 @@ const kpis = computed(() => [
   },
   {
     key: 'today',
+    cor: 'ramon-cor-azul',
+    icone: 'i-lucide-calendar-days',
     value: section('tasks_today').count,
     label: t('RAMON.COMMAND.KPI.TODAY'),
     class: 'text-n-slate-12',
@@ -95,6 +100,8 @@ const kpis = computed(() => [
   },
   {
     key: 'stalled',
+    cor: 'ramon-cor-ambar',
+    icone: 'i-lucide-clock-alert',
     value: section('stalled').count,
     label: t('RAMON.COMMAND.KPI.STALLED'),
     class:
@@ -103,6 +110,8 @@ const kpis = computed(() => [
   },
   {
     key: 'new_from_lp',
+    cor: 'ramon-cor-ciano',
+    icone: 'i-lucide-globe',
     value: section('new_from_lp').count,
     label: t('RAMON.COMMAND.KPI.NEW_FROM_LP'),
     class: 'text-n-slate-12',
@@ -110,6 +119,8 @@ const kpis = computed(() => [
   },
   {
     key: 'won_week',
+    cor: 'ramon-cor-verde',
+    icone: 'i-lucide-trophy',
     value: week.value.won || 0,
     label: t('RAMON.COMMAND.KPI.WON_WEEK'),
     class: 'text-n-teal-11',
@@ -123,9 +134,13 @@ const kpis = computed(() => [
   },
   {
     key: 'forecast',
+    cor: 'ramon-cor-roxo',
+    icone: 'i-lucide-circle-dollar-sign',
     value: brlCompact(data.value?.forecast_total),
     label: t('RAMON.COMMAND.KPI.FORECAST'),
-    class: 'text-n-blue-11',
+    class: Number(data.value?.forecast_total)
+      ? 'text-n-blue-11'
+      : 'text-n-slate-10',
   },
 ]);
 
@@ -188,12 +203,15 @@ const abrirNoFunil = filtros => {
             :class="[CARTAO, kpi.filter && KPI_CLICAVEL]"
             @click="kpi.filter && abrirNoFunil(kpi.filter)"
           >
-            <p
-              class="font-mono text-2xl leading-8 font-medium tabular-nums"
-              :class="kpi.class"
-            >
-              {{ kpi.value }}
-            </p>
+            <span class="flex items-center gap-2">
+              <IconeCheio :cor="kpi.cor" :icone="kpi.icone" />
+              <p
+                class="font-mono text-2xl leading-8 font-medium tabular-nums"
+                :class="kpi.value === 0 ? 'text-n-slate-10' : kpi.class"
+              >
+                {{ kpi.value }}
+              </p>
+            </span>
             <p class="mt-0.5 text-[11px] text-n-slate-10">{{ kpi.label }}</p>
             <Variacao
               v-if="kpi.variacao"
