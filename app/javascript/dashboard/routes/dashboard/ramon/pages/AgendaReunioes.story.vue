@@ -49,6 +49,7 @@ const DONOS = [
     closer_name: null,
   },
 ];
+const TESES = ['Auxílio-acidente', 'BPC', 'Aposentadoria'];
 let id = 0;
 const tarefa = (dia, hora, min, kind, title, leadName) => {
   id += 1;
@@ -62,6 +63,8 @@ const tarefa = (dia, hora, min, kind, title, leadName) => {
     completed_at: null,
     created_at: diasAtras(10),
     lead_name: leadName,
+    thesis_name: TESES[id % 3],
+    formato: id % 4 === 2 ? 'whatsapp' : 'video',
     ...DONOS[id % 3],
   };
 };
@@ -103,7 +106,7 @@ const TAREFAS = [
   tarefa(9, 14, 0, 'task', 'Cobrar CTPS digital', 'Marcos Antunes'),
   tarefa(-3, 9, 0, 'task', 'Conferir PPP', 'Elisa Cardoso'),
   tarefa(-5, 15, 0, 'meeting', 'Reunião de documentos', 'Marcos Antunes'),
-  // concluída: não aparece na Agenda
+  // concluída: riscada, no dia dela
   {
     ...tarefa(0, 11, 0, 'task', 'Ligar para o INSS', 'Ana Paula Martins'),
     completed_at: diasAtras(0),
@@ -169,7 +172,33 @@ const REUNIOES = [
 
 const AUDIO = 'data:audio/webm;base64,GkXfo0AgQoaBAUL3gQFC8oEEQvOBCA==';
 const API = {
-  lead_tasks: { payload: TAREFAS },
+  lead_tasks: {
+    payload: [
+      ...TAREFAS,
+      // hoje, uma daqui a 40 min: mostra o aviso da última hora
+      {
+        ...tarefa(
+          0,
+          0,
+          0,
+          'meeting',
+          'Reunião de fechamento',
+          'Marlene Fagundes'
+        ),
+        due_at: new Date(Date.now() + 40 * 60000).toISOString(),
+        meet_url: 'https://meet.example.com/abc',
+      },
+    ],
+  },
+  'ramon_agenda/google': {
+    payload: [],
+    membros: [
+      { id: 1, name: 'Eduardo Schlata' },
+      { id: 2, name: 'Gabriela Matos' },
+      { id: 3, name: 'Lucas Pereira' },
+    ],
+    feriados: { '2026-12-25': 'Natal' },
+  },
   ramon_reunioes: { payload: REUNIOES },
   'ramon_reunioes/1': {
     ...REUNIOES[0],
@@ -233,7 +262,8 @@ API.leads = {
 };
 API.theses = [];
 
-let respostas = API;
+// a variação aberta está no endereço: a "vazia" não pode esvaziar as outras
+const semTarefas = () => window.location.hash.includes('/agenda-vazia');
 const responder = async (url, config) => {
   const path = url.replace(/^\/api\/v1\/(accounts\/\d+\/)?/, '').split('?')[0];
   const q = config?.params?.q?.toLowerCase();
@@ -241,7 +271,8 @@ const responder = async (url, config) => {
     const achou = r => `${r.titulo} ${r.lead_name || ''}`.toLowerCase();
     return { data: { payload: REUNIOES.filter(r => achou(r).includes(q)) } };
   }
-  return { data: respostas[path] ?? {} };
+  if (path === 'lead_tasks' && semTarefas()) return { data: { payload: [] } };
+  return { data: API[path] ?? {} };
 };
 window.axios = {
   get: responder,
@@ -302,10 +333,6 @@ const diaDoTime = () => {
   visao('day')();
   localStorage.setItem('ramon_agenda_pessoas', '[]');
 };
-const vazia = () => {
-  visao('week')();
-  respostas = { ...API, lead_tasks: { payload: [] } };
-};
 const gravando = () => {
   window.MediaRecorder = GravadorFalso;
   Object.defineProperty(navigator, 'mediaDevices', {
@@ -338,7 +365,7 @@ const ComRota = {
     <Variant title="Agenda" :init-state="visao('week')">
       <ComRota :params="{}"><Agenda /></ComRota>
     </Variant>
-    <Variant title="Agenda vazia" :init-state="vazia">
+    <Variant title="Agenda vazia" :init-state="visao('week')">
       <ComRota :params="{}"><Agenda /></ComRota>
     </Variant>
     <Variant title="Agenda dia" :init-state="visao('day')">

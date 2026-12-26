@@ -31,12 +31,13 @@ vi.mock('dashboard/composables/useAccount', () => ({
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 const googleEventos = [];
+const feriados = {};
 const membrosGoogle = [];
 vi.mock('dashboard/api/ramonAgenda', () => ({
   default: {
     google: vi.fn(() =>
       Promise.resolve({
-        data: { payload: googleEventos, membros: membrosGoogle },
+        data: { payload: googleEventos, membros: membrosGoogle, feriados },
       })
     ),
   },
@@ -53,6 +54,8 @@ vi.mock('../../components/lead/LeadNextAction.vue', () => ({
     render: () => null,
   },
 }));
+
+enableAutoUnmount(afterEach);
 
 const hojeAs = hora => {
   const d = new Date();
@@ -85,8 +88,6 @@ const mountAgenda = async () => {
 };
 
 describe('Agenda.vue — ações no clique (HJ-10)', () => {
-  enableAutoUnmount(afterEach);
-
   beforeEach(() => {
     vi.clearAllMocks();
     tasksRef.value = [reuniao()];
@@ -270,11 +271,10 @@ describe('Agenda.vue — pessoa sem cor de status e sem transparência (HJ-17)',
     ];
   });
 
-  it('a etiqueta da pessoa é neutra, com as iniciais', async () => {
+  it('a pessoa é neutra, com as iniciais', async () => {
     const wrapper = await mountAgenda();
-    const chip = wrapper.find('[data-testid="agenda-pessoa-chip"]');
-    expect(chip.classes().some(c => c.includes('ruby'))).toBe(false);
-    expect(chip.classes()).toContain('bg-n-slate-9/10');
+    const chip = wrapper.find('[data-testid="agenda-responsavel"]');
+    expect(chip.classes()).toContain('text-n-slate-11');
     expect(chip.find('.ramon-avatar-iniciais').exists()).toBe(true);
   });
 
@@ -308,5 +308,94 @@ describe('Agenda.vue — semana sem compromisso', () => {
       name: 'ramon_funil',
       params: undefined,
     });
+  });
+});
+
+// Quarta, 23/12/2026, 10h20: semana de 21 a 27, com o Natal na sexta.
+describe('Agenda.vue — a semana com ícones e avisos', () => {
+  const em = (dia, hora, min = 0) =>
+    new Date(2026, 11, dia, hora, min).toISOString();
+  const montarSemana = async () => {
+    localStorage.setItem('ramon_agenda_view', 'week');
+    const wrapper = mount(Agenda, {
+      global: {
+        mocks: { $t: k => k },
+        stubs: { ConexaoGoogle: true, teleport: true },
+      },
+    });
+    await flushPromises();
+    return wrapper;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      now: new Date(2026, 11, 23, 10, 20),
+      toFake: ['Date'],
+    });
+    googleEventos.length = 0;
+    feriados['2026-12-25'] = 'Natal';
+    tasksRef.value = [
+      { ...reuniao(), id: 1, due_at: em(21, 9), completed_at: em(21, 10) },
+      { ...reuniao(), id: 2, due_at: em(23, 11), lead_name: 'Marlene' },
+      {
+        ...reuniao(),
+        id: 3,
+        due_at: new Date(2026, 7, 20, 14).toISOString(),
+        lead_name: 'Antiga',
+      },
+    ];
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    delete feriados['2026-12-25'];
+  });
+
+  it('o que venceu em outro dia sai da grade e fica no aviso, que abre a lista', async () => {
+    const wrapper = await montarSemana();
+    expect(wrapper.text()).not.toContain('Antiga');
+    expect(wrapper.find('[data-testid="agenda-vencidas"]').text()).toContain(
+      'RAMON.AGENDA.VENCIDAS.AVISO'
+    );
+    await wrapper.find('[data-testid="agenda-vencidas-ver"]').trigger('click');
+    const lista = wrapper.find('[data-testid="agenda-vencidas-lista"]');
+    expect(lista.text()).toContain('Antiga');
+    expect(lista.text()).toContain('20/08 14:00');
+    await lista.find('[data-testid="agenda-task"]').trigger('click');
+    expect(
+      wrapper.findComponent({ name: 'LeadNextAction' }).props('taskId')
+    ).toBe(3);
+  });
+
+  it('sem vencida de outro dia não há aviso', async () => {
+    tasksRef.value = tasksRef.value.slice(0, 2);
+    const wrapper = await montarSemana();
+    expect(wrapper.find('[data-testid="agenda-vencidas"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('nome da pessoa primeiro, aviso na última hora e o feito riscado no dia dele', async () => {
+    const wrapper = await montarSemana();
+    const proximo = wrapper.find('[data-testid="agenda-task"]');
+    expect(proximo.find('[data-testid="agenda-titulo"]').text()).toBe(
+      'Marlene'
+    );
+    expect(proximo.find('[data-testid="agenda-sinal-breve"]').exists()).toBe(
+      true
+    );
+    const feito = wrapper.find('[data-testid="agenda-item"]');
+    expect(feito.find('[data-testid="agenda-titulo"]').classes()).toContain(
+      'line-through'
+    );
+  });
+
+  it('dia vazio diz que está vazio, e o feriado diz que é feriado', async () => {
+    const wrapper = await montarSemana();
+    const vazios = wrapper
+      .findAll('[data-testid="agenda-dia-vazio"]')
+      .map(p => p.text());
+    expect(vazios).toHaveLength(5);
+    expect(vazios.filter(v => v === 'RAMON.AGENDA.FERIADO')).toHaveLength(1);
   });
 });

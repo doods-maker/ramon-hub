@@ -394,7 +394,7 @@
       "OWNER_MINE": "Minhas",
       "FILTER_FOLLOW_UP": "Follow-ups",
       "PICK_MONTH": "Mês",
-      "EMPTY_DAY": "Nada agendado neste dia.",
+      "EMPTY_DAY": "Sem compromisso",
       "MORE": "+{count} mais",
       "PREV": "Anterior",
       "NEXT": "Próximo",
@@ -409,7 +409,22 @@
       "GRUPO_VISAO": "Visão da agenda",
       "GRUPO_TIPO": "Tipo",
       "EMPTY_TEXTO": "Reuniões e follow-ups marcados no Funil aparecem aqui.",
-      "ABRIR_FUNIL": "Abrir o Funil"
+      "ABRIR_FUNIL": "Abrir o Funil",
+      "FERIADO": "Feriado · {nome}",
+      "AGORA": "agora",
+      "EM_MINUTOS": "em {min} min",
+      "VENCIDAS": {
+        "AVISO": "{n} compromisso de outro dia venceu e ninguém resolveu. É de {data}. | {n} compromissos de outros dias venceram e ninguém resolveu. O mais antigo é de {data}.",
+        "VER": "Ver | Ver os {n}",
+        "ESCONDER": "Esconder"
+      },
+      "TIPO": {
+        "VIDEO": "Reunião por vídeo",
+        "LIGACAO": "Ligação pelo WhatsApp",
+        "FOLLOWUP": "Follow-up",
+        "GOOGLE": "Compromisso do Google",
+        "FEITO": "Feito"
+      }
     },
     "AUDIO": {
       "TRANSCRIBED": "transcrito na hora"

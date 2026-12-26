@@ -9,7 +9,7 @@ class Api::V1::Accounts::RamonAgendaController < Api::V1::Accounts::BaseControll
   def google
     pedidos = params[:user_ids].present? ? Array(params[:user_ids]).map(&:to_i) & membro_ids : membro_ids
     payload, erros = coletar(GoogleAgendaConta.conectadas.where(user_id: pedidos))
-    render json: { payload: payload.sort_by { |e| e[:inicio] }, erros: erros, membros: membros }
+    render json: { payload: payload.sort_by { |e| e[:inicio] }, erros: erros, membros: membros, feriados: feriados }
   end
 
   private
@@ -33,6 +33,11 @@ class Api::V1::Accounts::RamonAgendaController < Api::V1::Accounts::BaseControll
                                   .reject { |e| e[:cancelado] || e[:hub_task_id].present? }
                                   .map { |e| { user_id: conta.user_id, inicio: e[:inicio], fim: e[:fim], titulo: e[:titulo], link: e[:link] } }
     end
+  end
+
+  def feriados
+    fuso = 'America/Sao_Paulo'
+    Ramon::Agenda::Feriados.do_periodo(@from.in_time_zone(fuso).to_date, @to.in_time_zone(fuso).to_date)
   end
 
   def membro_ids
