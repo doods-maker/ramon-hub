@@ -99,7 +99,16 @@ RSpec.describe Ramon::TurnoDoAgente do
       expect(runner).to have_received(:run) do |_mensagem, context:, **|
         expect(context[:conversation_history].last[:agent_name]).to eq(scenario.handoff_key)
         expect(context[:state][:ramon_situacao]).to include('chave: sequela')
-        expect(context[:state][:ramon_turno]).to include('passo' => 'sequela', 'falas' => %w[Oi sim])
+        expect(context[:state][:ramon_turno]).to include('passo' => 'sequela', 'falas' => %w[Oi sim], 'vezes' => %w[Oi sim])
+      end
+    end
+
+    it 'mensagens seguidas da pessoa são uma resposta só' do
+      historico.push({ role: 'user', content: 'trabalho normal' })
+      responder
+
+      expect(runner).to have_received(:run) do |_mensagem, context:, **|
+        expect(context[:state][:ramon_turno]['vezes']).to eq(['Oi', "sim\ntrabalho normal"])
       end
     end
 

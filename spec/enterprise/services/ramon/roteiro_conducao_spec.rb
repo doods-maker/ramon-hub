@@ -142,6 +142,22 @@ RSpec.describe 'Condução do atendimento pelo roteiro' do
       expect(segunda[:estado]['desfecho']).to eq('desqualificado')
     end
 
+    describe 'quando a IA já perguntou duas vezes antes de registrar' do
+      let(:vezes) { ['cai da escada', "Estou bem.\nVoltei a trabalhar", 'quanto vcs cobram', 'Não, faço tudo igual!'] }
+
+      def bem(trecho)
+        registrar('historia', valor: 'tudo igual', saida_id: 'nao_impede', trecho: trecho, turno: turno.merge('vezes' => vezes))
+      end
+
+      it 'as duas frases dela, em respostas diferentes, encerram sem outra pergunta' do
+        expect(bem('estou bem | faço tudo igual')[:estado]['desfecho']).to eq('desqualificado')
+      end
+
+      [nil, 'estou bem', 'estou bem | voltei a trabalhar', 'estou bem | não sinto nada', '|'].each do |trecho|
+        it("ainda pergunta com o trecho #{trecho.inspect}") { expect(bem(trecho)[:erro]).to include('pedindo um exemplo') }
+      end
+    end
+
     it 'mudou a resposta no exemplo: o caso continua' do
       registrar('historia', turno: turno, valor: 'estou bem', saida_id: 'nao_impede')
       res = registrar('historia', turno: turno.merge('id' => 't2'), valor: 'não ergo mais peso', saida_id: 'impede')

@@ -81,7 +81,8 @@ module Ramon::Roteiro
     atual && descrever(atual[:passo], atual[:estado])
   end
 
-  # turno = { 'id', 'passo' que a pessoa está respondendo, 'falas' dela }, só quando é a IA que registra (Registro#insistir).
+  # turno = { 'id', 'passo' que a pessoa está respondendo, 'falas' dela, 'vezes' = as falas juntas por resposta },
+  # só quando é a IA que registra (Registro#insistir).
   def registrar(lead, chave:, turno: nil, **resposta)
     Ramon::Roteiro::Registro.new(lead, turno: turno).call(chave: chave, **resposta)
   end

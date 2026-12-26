@@ -8,9 +8,17 @@ module Ramon::TurnoDoAgente
     inicio = Ramon::LlmUso.agora_ms
     @last_run_result = nil
     @falas = message_history.select { |msg| msg[:role].to_s == 'user' }.map { |msg| extract_text_from_content(msg[:content]).to_s }
+    @vezes = vezes_da_pessoa(message_history)
     super
   ensure
     Ramon::LlmUso.registrar_agente(assistant: @assistant, result: @last_run_result, inicio: inicio, source: @source, conversation: @conversation)
+  end
+
+  # Mensagens seguidas são uma resposta só ("estou bem" / "voltei a trabalhar").
+  def vezes_da_pessoa(message_history)
+    message_history.chunk_while { |antes, depois| antes[:role].to_s == depois[:role].to_s }
+                   .select { |vez| vez.first[:role].to_s == 'user' }
+                   .map { |vez| vez.map { |msg| extract_text_from_content(msg[:content]).to_s }.join("\n") }
   end
 
   # O Haiku 5.5 às vezes devolve a resposta em branco (6 vezes nos testes de 25/12, nenhuma com ferramenta): sem a segunda
@@ -29,7 +37,7 @@ module Ramon::TurnoDoAgente
 
     estado.merge(ramon_situacao: @turno[:situacao],
                  ramon_turno: { 'id' => SecureRandom.hex(4), 'passo' => @turno[:passo], 'junto' => @turno[:junto],
-                                'bloqueadas' => tools_bloqueadas, 'falas' => @falas })
+                                'bloqueadas' => tools_bloqueadas, 'falas' => @falas, 'vezes' => @vezes })
   end
 
   def gatilhos_do_turno = Ramon::PerfilIa.textos_do_turno(@conversation, @assistant.account)
