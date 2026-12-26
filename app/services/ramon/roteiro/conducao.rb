@@ -21,6 +21,11 @@ class Ramon::Roteiro::Conducao
                     'passo agora, fora da ordem, com o valor e o trecho dela, sem pedir o nome nem perguntar mais nada. ' \
                     'O advogado de quem ela fala é sempre de outro escritório, mesmo que reclame dele ou peça notícia: ' \
                     'não ofereça ver o andamento nem passe para a equipe.'.freeze
+  # Depois de encerrado a IA oferecia ver a parte trabalhista, que o escritório não oferece a esse lead, e tratava como
+  # encerrado o caso de quem corrigia o motivo ("o advogado desistiu").
+  ENCERRADO = 'O caso esta encerrado: nao ofereca por conta propria outro servico nem outra area, como a trabalhista. Se a ' \
+              'pessoa corrigir o que encerrou o caso, ou pedir alguem da equipe, chame agora a ferramenta de passar para ' \
+              'humano.'.freeze
   # Quem pede para fechar vai direto para a skill de contrato: a de agendar respondia "a equipe continua" e ninguém era chamado.
   QUER_FECHAR = /\b(fechar|contratar|assin(o|ar|a|atura)|contrato)\b/
   # A passagem é recusada uma vez por turno, também quando a IA diz que a pessoa pediu: ela marcava o pedido sem ter havido.
@@ -104,6 +109,7 @@ class Ramon::Roteiro::Conducao
 
   def proxima_acao
     return "#{REGISTRE}#{na_hora}" if @atual[:passo]
+    return ENCERRADO if desfecho == Ramon::Roteiro::DESQUALIFICADO
 
     "Próximo: #{CONVIDE}" if etapa(nil) == AGENDAR
   end

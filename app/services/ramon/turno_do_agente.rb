@@ -80,7 +80,7 @@ module Ramon::TurnoDoAgente
     anotar_tool_usada(tool_name, context_wrapper)
     # a passagem que o roteiro recusou não aconteceu: a conversa segue com a IA
     state = Hash(context_wrapper&.context)[:state] || {}
-    return if state.delete(Captain::Tools::BasePublicTool::PASSAGEM_RECUSADA)
+    return @passagem_recusada = true if state.delete(Captain::Tools::BasePublicTool::PASSAGEM_RECUSADA)
 
     pelo_roteiro = state[Captain::Tools::RoteiroRegistrarTool::HANDOFF]
     super(pelo_roteiro ? handoff_tool_name : tool_name, handoff_tool_name, context_wrapper)
@@ -100,6 +100,7 @@ module Ramon::TurnoDoAgente
     super.merge({ 'ferramenta_falhou' => estado[Captain::Tools::BasePublicTool::FALHOU],
                   'roteiro_passo' => estado[Captain::Tools::RoteiroPassoAtualTool::MOSTRADO],
                   'tools_usadas' => estado[:ramon_tools_usadas],
+                  'passagem_recusada' => @passagem_recusada,
                   'passo_a_passo' => estado[Ramon::Documentos::PassoAPasso::ESTADO] }.compact_blank)
   end
 end
