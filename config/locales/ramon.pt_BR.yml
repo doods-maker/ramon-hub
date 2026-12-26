@@ -64,3 +64,16 @@ pt_BR:
       contact: contato removido
       inbox: caixa removida
       captain_assistant: assistente removido
+  ramon_feriados:
+    ano_novo: Ano Novo
+    tiradentes: Tiradentes
+    trabalho: Dia do Trabalho
+    independencia: Independência
+    aparecida: Nossa Senhora Aparecida
+    finados: Finados
+    republica: Proclamação da República
+    consciencia_negra: Consciência Negra
+    natal: Natal
+    carnaval: Carnaval
+    sexta_santa: Sexta-feira Santa
+    corpus_christi: Corpus Christi

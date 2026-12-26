@@ -44,6 +44,14 @@ RSpec.describe 'Ramon Agenda Google API', type: :request do
     expect(body['membros'].pluck('id')).to contain_exactly(ana.id, bia.id)
   end
 
+  it 'diz o nome dos feriados do período, e só deles, também a quem é de fora do comercial', :aggregate_failures do
+    url = "/api/v1/accounts/#{account.id}/ramon_agenda/feriados"
+    get url, params: periodo, headers: fora.create_new_auth_token, as: :json
+    expect(response.parsed_body['feriados']).to eq({})
+    get url, params: { from: '2026-12-21T00:00:00-03:00', to: '2026-12-27T23:59:59-03:00' }, headers: fora.create_new_auth_token, as: :json
+    expect(response.parsed_body['feriados']).to eq('2026-12-25' => I18n.t('ramon_feriados.natal'))
+  end
+
   it 'filtra por pessoa e ignora ids fora do comercial' do
     get base, params: periodo.merge(user_ids: [bia.id, fora.id]), headers: admin.create_new_auth_token, as: :json
     expect(response.parsed_body['payload'].pluck('user_id')).to eq([bia.id])

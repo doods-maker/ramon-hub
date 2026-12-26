@@ -34,7 +34,7 @@ class Api::V1::Accounts::LeadTasksController < Api::V1::Accounts::BaseController
   def account_scope
     # Agenda/Hoje/atrasadas: só tarefas dos leads que a pessoa vê (LeadPolicy::Scope)
     scope = Current.account.lead_tasks.where(lead_id: policy_scope(Current.account.leads).select(:id))
-                   .includes(:agenda_user, lead: [:sdr, :closer])
+                   .includes(:agenda_user, lead: [:sdr, :closer, :thesis])
     case params[:scope]
     when 'overdue' then scope.overdue.order(:due_at)
     when 'today' then scope.due_today.order(:due_at)
@@ -43,13 +43,12 @@ class Api::V1::Accounts::LeadTasksController < Api::V1::Accounts::BaseController
     end
   end
 
-  # Período da Agenda (from..to): abertas do período + concluídas hoje (a
-  # Agenda mostra apagadas) + vencidas abertas de qualquer dia (fixadas em Hoje).
+  # Período da Agenda (from..to): abertas e feitas do período (a feita aparece
+  # riscada no dia dela) + vencidas abertas de qualquer dia (o aviso do topo).
   def agenda_scope(scope)
     # Sem from/to válidos é 422: nil viraria intervalo aberto (a conta inteira).
     periodo = scope.where(due_at: hora_do_parametro(:from)..hora_do_parametro(:to))
-    hoje = Time.current.in_time_zone('America/Sao_Paulo').all_day
-    periodo.open_tasks.or(periodo.where(completed_at: hoje)).or(scope.overdue)
+    periodo.or(scope.overdue)
   end
 
   def fetch_lead

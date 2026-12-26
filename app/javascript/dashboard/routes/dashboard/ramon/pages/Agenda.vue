@@ -5,11 +5,13 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAbrirNoFunil } from '../composables/useAbrirNoFunil';
 import { useDockNaTela } from '../composables/useDockNaTela';
 import { useI18n } from 'vue-i18n';
+import { useNow } from '@vueuse/core';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import ramonAgendaAPI from 'dashboard/api/ramonAgenda';
 import Button from 'dashboard/components-next/button/Button.vue';
+import CompromissoAgenda from '../components/agenda/CompromissoAgenda.vue';
 import ConexaoGoogle from '../components/agenda/ConexaoGoogle.vue';
 import ConversationDock from '../components/kanban/ConversationDock.vue';
 import AvatarIniciais from '../components/AvatarIniciais.vue';
@@ -21,15 +23,17 @@ import LeadNextAction from '../components/lead/LeadNextAction.vue';
 import PaginaIntranet from '../components/PaginaIntranet.vue';
 import Segmentado from '../components/Segmentado.vue';
 import {
+  TIPOS,
+  diaIso,
+  sinalDoCompromisso,
+  tipoDoCompromisso,
+} from '../helpers/agenda';
+import {
   BOTAO_CABECALHO,
   CAMPO,
   CARTAO,
   CHIP,
   ESQUELETO,
-  FOCO_ANEL,
-  LINHA,
-  LINHA_FIXA,
-  LINK,
   RODAPE_JANELA,
   FOCO_ANEL_DENTRO,
   ROTULO,
@@ -41,7 +45,6 @@ import {
   TITULO,
   TOM,
   TEXTO_UI,
-  textoFeito,
 } from '../helpers/ui';
 
 const { t } = useI18n();
@@ -65,6 +68,8 @@ const opcoesDeTipo = computed(() =>
   KIND_FILTERS.map(k => ({
     valor: k,
     rotulo: t(`RAMON.AGENDA.FILTER_${k.toUpperCase()}`),
+    // o ícone e a cor do tipo, os mesmos do cartão: o filtro é a legenda
+    tipo: { meeting: TIPOS.video, follow_up: TIPOS.followup }[k],
     testid: `agenda-filter-${k}`,
   }))
 );
@@ -107,6 +112,9 @@ const pessoas = ref(loadPessoas());
 const membros = ref([]);
 const googleItems = ref([]);
 const googleErro = ref(false);
+const feriados = ref({}); // { 'AAAA-MM-DD': nome }, do período visível
+const relogio = useNow({ interval: 60000 });
+const agora = computed(() => relogio.value.getTime());
 
 watch([view, kindFilter], () => {
   try {
@@ -124,11 +132,15 @@ watch(pessoas, () => {
   }
 });
 
-// Pessoa = etiqueta neutra com as iniciais (pastel por nome, AvatarIniciais). Cor de status
-// (ruby de "vencida", teal, âmbar) nunca identifica pessoa (HJ-17, Padrões Astryx "Densidade").
-const CHIP_PESSOA = `${CHIP} ${TOM.slate} !ps-0.5`;
 const nomeDe = userId => membros.value.find(m => m.id === userId)?.name;
 const primeiroNome = name => (name || '').split(' ')[0];
+// De quem é: dono da agenda da reunião, SDR ou Closer do lead, quem criou (a ordem de pessoasDaTarefa).
+const responsavelDe = task =>
+  task.agenda_user_name ||
+  task.sdr_name ||
+  task.closer_name ||
+  nomeDe(task.agenda_user_id || task.user_id) ||
+  '';
 
 const togglePessoa = id => {
   pessoas.value = pessoas.value.includes(id)
@@ -152,7 +164,9 @@ const startOfWeek = date => {
 const startOfMonth = date => new Date(date.getFullYear(), date.getMonth(), 1);
 
 const dayKey = d => d.toDateString();
-const isToday = d => dayKey(d) === dayKey(new Date());
+const isToday = d => dayKey(d) === dayKey(relogio.value);
+// fio entre um compromisso e o próximo
+const SEPARADO = 'border-t border-solid border-n-weak !rounded-none';
 const isWeekend = d => d.getDay() === 0 || d.getDay() === 6;
 const inAnchorMonth = d => d.getMonth() === anchor.value.getMonth();
 
@@ -175,43 +189,48 @@ const matchesPessoa = task => {
 };
 
 const startOfToday = () => {
-  const d = new Date();
+  const d = new Date(agora.value);
   d.setHours(0, 0, 0, 0);
   return d;
 };
 // vencida = aberta de um dia que já passou (a de hoje fica no horário dela)
-const isOverdue = task =>
+const venceuEmOutroDia = task =>
   !task.google && !task.completed_at && new Date(task.due_at) < startOfToday();
-const isDoneToday = task =>
-  Boolean(task.completed_at) &&
-  dayKey(new Date(task.completed_at)) === dayKey(new Date());
 
-// Concluída só aparece no dia em que foi feita (apagada, com check); vencida
-// sai do dia dela e fica fixada no topo de Hoje.
+const compromissos = computed(() =>
+  [...getters['leadTasks/getAccountTasks'].value, ...googleItems.value].filter(
+    task => task.due_at && matchesKind(task) && matchesPessoa(task)
+  )
+);
+// Vencida de outro dia sai da grade e vira o aviso do topo: não esconde o que é de hoje.
+const vencidas = computed(() => compromissos.value.filter(venceuEmOutroDia));
+const verVencidas = ref(false);
+const vencidasDoDia = d =>
+  vencidas.value.filter(task => dayKey(new Date(task.due_at)) === dayKey(d))
+    .length;
+const textoDoVazio = d => {
+  const n = vencidasDoDia(d);
+  // o que era deste dia está na faixa do topo: não é um dia sem compromisso
+  if (n) return t('RAMON.AGENDA.VENCIDAS.NO_DIA', { n }, n);
+  const feriado = feriados.value[diaIso(d)];
+  return feriado
+    ? t('RAMON.AGENDA.FERIADO', { nome: feriado })
+    : t('RAMON.AGENDA.EMPTY_DAY');
+};
+
+// Cada compromisso no dia dele, por horário; o feito fica riscado.
 const tasksByDay = computed(() => {
   const map = {};
-  const vencidas = [];
-  [...getters['leadTasks/getAccountTasks'].value, ...googleItems.value].forEach(
-    task => {
-      if (!task.due_at || (task.completed_at && !isDoneToday(task))) return;
-      if (!matchesKind(task) || !matchesPessoa(task)) return;
-      if (isOverdue(task)) {
-        vencidas.push(task);
-        return;
-      }
+  compromissos.value
+    .filter(task => !venceuEmOutroDia(task))
+    .forEach(task => {
       const key = dayKey(new Date(task.due_at));
       if (!map[key]) map[key] = [];
       map[key].push(task);
-    }
-  );
-  // dentro do dia, por horário
+    });
   Object.values(map).forEach(list =>
     list.sort((a, b) => new Date(a.due_at) - new Date(b.due_at))
   );
-  if (vencidas.length) {
-    const hoje = dayKey(new Date());
-    map[hoje] = [...vencidas, ...(map[hoje] || [])];
-  }
   return map;
 });
 
@@ -275,6 +294,21 @@ const loadGoogle = async (ini, fim) => {
   }
 };
 
+// Feriado é só a legenda do dia vazio: se falhar, a Agenda segue sem ela.
+const pedidosFeriados = useUltimoPedido();
+const loadFeriados = async (ini, fim) => {
+  const vale = pedidosFeriados.novo();
+  try {
+    const { data } = await ramonAgendaAPI.feriados({
+      from: ini.toISOString(),
+      to: fim.toISOString(),
+    });
+    if (vale()) feriados.value = data.feriados || {};
+  } catch (e) {
+    if (vale()) feriados.value = {};
+  }
+};
+
 const periodo = () => {
   const ini = new Date(days.value[0]);
   const fim = new Date(days.value[days.value.length - 1]);
@@ -282,12 +316,13 @@ const periodo = () => {
   return { ini, fim };
 };
 
-// Período visível inteiro (abertas + feitas hoje + vencidas); o store troca
+// Período visível inteiro (abertas e feitas dele + vencidas de qualquer dia); o store troca
 // as tarefas do período pelas do servidor — o que foi concluído ou cancelado
 // em outra tela some sem F5. Filtros de tipo e dono são client-side.
 const reload = () => {
   const { ini, fim } = periodo();
   loadGoogle(ini, fim);
+  loadFeriados(ini, fim);
   return store.dispatch('leadTasks/fetchAccountScope', {
     scope: 'agenda',
     from: ini.toISOString(),
@@ -331,12 +366,23 @@ const fullDayLabel = d =>
     month: 'long',
   }).format(d);
 
-// chip de horário: feita = cinza com check; reunião = azul; follow-up = cinza
-const chipTom = task => {
-  if (task.google || task.completed_at) return TOM.slate;
-  return task.kind === 'meeting' ? TOM.blue : TOM.slate;
+// etiqueta do mês: neutra com o ícone na cor do tipo; a vencida é ruby e troca o ícone
+const etiquetaDoMes = task => {
+  if (sinalDoCompromisso(task, agora.value)?.tipo === 'vencida') {
+    return {
+      tom: TOM.ruby,
+      icone: 'i-lucide-triangle-alert',
+      nome: t('RAMON.AGENDA.OVERDUE'),
+    };
+  }
+  const tipo = tipoDoCompromisso(task);
+  const { icone, cor } = TIPOS[tipo];
+  return {
+    tom: TOM.slate,
+    icone: cor ? `${icone} ${cor} text-[color:var(--c)]` : icone,
+    nome: t(`RAMON.AGENDA.TIPO.${tipo.toUpperCase()}`),
+  };
 };
-// vencida mostra o dia de origem junto da hora
 // evento de dia inteiro do Google: começa 00:00 e dura ≥ 24h
 const isDiaTodo = task => {
   const ini = new Date(task.due_at);
@@ -348,24 +394,14 @@ const isDiaTodo = task => {
     new Date(task.fim_at) - ini >= 86400000
   );
 };
+// vencida mostra o dia de origem junto da hora
 const horaDe = task => {
   if (isDiaTodo(task)) return t('RAMON.AGENDA.DIA_TODO');
-  if (isOverdue(task)) {
+  if (venceuEmOutroDia(task)) {
     return `${dateLabel(new Date(task.due_at))} ${timeLabel(task.due_at)}`;
   }
   return timeLabel(task.due_at);
 };
-const chipIcone = task => {
-  if (task.google) return 'i-lucide-calendar';
-  if (task.completed_at) return 'i-lucide-check';
-  return task.kind === 'meeting' ? 'i-lucide-calendar-clock' : 'i-lucide-bell';
-};
-
-// Reunião: chip da pessoa (cor estável) e formato (Meet com link × ligação).
-const pessoaDaReuniao = task =>
-  task.kind === 'meeting' && task.agenda_user_id
-    ? primeiroNome(task.agenda_user_name || nomeDe(task.agenda_user_id))
-    : null;
 const abrirMeet = task => window.open(task.meet_url, '_blank', 'noopener');
 
 // Cabeçalho dos dias da semana no mês (seg…dom, derivado de uma semana real).
@@ -426,22 +462,9 @@ const compromisso = computed(
       task => task.id === compromissoId.value
     ) || null
 );
-// Uma linha por compromisso, na visão dia e na semana: do hub e aberto = botão que abre as ações;
-// do Google ou já feito = linha fixa, sem hover (nada para fazer nela, nunca abre janela vazia).
-const linha = task =>
-  task.google || task.completed_at
-    ? { is: 'div', attrs: { class: LINHA_FIXA, 'data-testid': 'agenda-item' } }
-    : {
-        is: 'button',
-        attrs: {
-          type: 'button',
-          class: [LINHA, FOCO_ANEL],
-          'data-testid': 'agenda-task',
-          onClick: () => {
-            compromissoId.value = task.id;
-          },
-        },
-      };
+const abrirCompromisso = id => {
+  compromissoId.value = id;
+};
 const fecharCompromisso = () => {
   compromissoId.value = null;
 };
@@ -468,8 +491,19 @@ const quandoDoCompromisso = computed(() =>
     : ''
 );
 
+const avisoDasVencidas = computed(() =>
+  t(
+    'RAMON.AGENDA.VENCIDAS.AVISO',
+    {
+      n: vencidas.value.length,
+      data: dateLabel(new Date(vencidas.value[0].due_at)),
+    },
+    vencidas.value.length
+  )
+);
+
 const hasVisibleTasks = computed(() =>
-  days.value.some(day => tasksByDay.value[dayKey(day)])
+  days.value.some(day => tasksByDay.value[dayKey(day)] || vencidasDoDia(day))
 );
 
 // trocou a seleção de pessoas → refaz só o Google (as tarefas filtram no cliente)
@@ -538,7 +572,17 @@ watch(
             v-model="kindFilter"
             :rotulo="t('RAMON.AGENDA.GRUPO_TIPO')"
             :opcoes="opcoesDeTipo"
-          />
+          >
+            <template #default="{ opcao }">
+              <span
+                v-if="opcao.tipo"
+                aria-hidden="true"
+                class="size-3.5 text-[color:var(--c)]"
+                :class="[opcao.tipo.icone, opcao.tipo.cor]"
+              />
+              {{ opcao.rotulo }}
+            </template>
+          </Segmentado>
         </div>
         <div class="flex items-center gap-2">
           <span aria-hidden="true" :class="ROTULO">
@@ -608,6 +652,56 @@ watch(
       {{ t('RAMON.AGENDA.GOOGLE_ERRO') }}
     </p>
 
+    <!-- Vencidas de outros dias: uma faixa só, que abre a lista ali mesmo -->
+    <section
+      v-if="vencidas.length"
+      data-testid="agenda-vencidas"
+      class="flex flex-col gap-3"
+    >
+      <div
+        class="flex items-center gap-2 rounded-lg px-3 py-2"
+        :class="[TEXTO_UI, TOM.amber]"
+      >
+        <span class="i-lucide-triangle-alert size-4 shrink-0" />
+        <span class="min-w-0 flex-1">{{ avisoDasVencidas }}</span>
+        <Button
+          data-testid="agenda-vencidas-ver"
+          slate
+          outline
+          xs
+          class="shrink-0"
+          :aria-expanded="verVencidas"
+          :label="
+            verVencidas
+              ? t('RAMON.AGENDA.VENCIDAS.ESCONDER')
+              : t(
+                  'RAMON.AGENDA.VENCIDAS.VER',
+                  { n: vencidas.length },
+                  vencidas.length
+                )
+          "
+          @click="verVencidas = !verVencidas"
+        />
+      </div>
+      <div
+        v-if="verVencidas"
+        data-testid="agenda-vencidas-lista"
+        :class="CARTAO"
+        class="grid max-h-80 grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1 overflow-y-auto !p-2"
+      >
+        <CompromissoAgenda
+          v-for="task in vencidas"
+          :key="task.id"
+          sem-aviso
+          :task="task"
+          :agora="agora"
+          :hora="horaDe(task)"
+          :responsavel="responsavelDe(task)"
+          @abrir="abrirCompromisso"
+        />
+      </div>
+    </section>
+
     <!-- Esqueleto com a forma da visão (dia = um cartão com linhas; semana/mês = 7 colunas),
          enquanto carrega sem nada em cache (7.2) -->
     <div
@@ -649,103 +743,24 @@ watch(
           {{ fullDayLabel(anchor) }}
         </div>
         <div class="flex flex-col p-2">
-          <component
-            :is="linha(task).is"
+          <CompromissoAgenda
             v-for="(task, index) in tasksByDay[dayKey(anchor)] || []"
-            v-bind="linha(task).attrs"
             :key="task.id"
-            :class="[
-              index > 0
-                ? 'border-t border-solid border-n-weak !rounded-none'
-                : '',
-            ]"
-            class="flex items-start gap-3 !py-2.5"
-          >
-            <span
-              :class="[CHIP, chipTom(task)]"
-              class="flex-none mt-0.5 font-mono tabular-nums"
-            >
-              <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
-              {{ horaDe(task) }}
-            </span>
-            <span
-              v-if="isOverdue(task)"
-              :class="[CHIP, TOM.ruby]"
-              class="flex-none mt-0.5"
-              data-testid="agenda-overdue"
-            >
-              {{ t('RAMON.AGENDA.OVERDUE') }}
-            </span>
-            <span class="flex flex-col flex-1 min-w-0">
-              <span
-                data-testid="agenda-titulo"
-                class="text-sm font-medium"
-                :class="textoFeito(task.completed_at)"
-              >
-                {{ task.title }}
-              </span>
-              <span
-                v-if="task.lead_name"
-                class="text-xs truncate text-n-slate-10"
-              >
-                {{ task.lead_name }}
-              </span>
-              <a
-                v-if="task.google && task.link"
-                :href="task.link"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="agenda-google-link"
-                :class="LINK"
-                class="self-start text-xs"
-              >
-                {{ t('RAMON.AGENDA.COMPROMISSO.ABRIR_GOOGLE') }}
-              </a>
-            </span>
-            <span class="flex flex-wrap items-center flex-none gap-1 mt-0.5">
-              <span
-                v-if="pessoaDaReuniao(task)"
-                :class="CHIP_PESSOA"
-                data-testid="agenda-pessoa-chip"
-              >
-                <AvatarIniciais
-                  :nome="task.agenda_user_name || nomeDe(task.agenda_user_id)"
-                  :tamanho="16"
-                />
-                {{ pessoaDaReuniao(task) }}
-              </span>
-              <span
-                v-if="task.google && nomeDe(task.user_id)"
-                :class="CHIP_PESSOA"
-              >
-                <AvatarIniciais :nome="nomeDe(task.user_id)" :tamanho="16" />
-                {{ primeiroNome(nomeDe(task.user_id)) }}
-              </span>
-              <span
-                v-if="task.kind === 'meeting' && task.formato === 'whatsapp'"
-                :class="[CHIP, TOM.teal]"
-              >
-                {{ t('RAMON.AGENDA.WHATSAPP') }}
-              </span>
-              <span
-                v-else-if="task.kind === 'meeting' && task.meet_url"
-                :class="[CHIP, TOM.blue]"
-                class="cursor-pointer"
-                role="link"
-                tabindex="0"
-                data-testid="agenda-meet"
-                @click.stop="abrirMeet(task)"
-                @keydown.enter.stop="abrirMeet(task)"
-              >
-                {{ t('RAMON.AGENDA.MEET') }}
-              </span>
-            </span>
-          </component>
+            largo
+            :class="index > 0 && SEPARADO"
+            :task="task"
+            :agora="agora"
+            :hora="horaDe(task)"
+            :responsavel="responsavelDe(task)"
+            @abrir="abrirCompromisso"
+          />
           <p
             v-if="!(tasksByDay[dayKey(anchor)] || []).length"
-            class="p-2 text-sm text-n-slate-10"
+            data-testid="agenda-dia-vazio"
+            class="m-0 p-2 text-n-slate-10"
+            :class="TEXTO_UI"
           >
-            {{ t('RAMON.AGENDA.EMPTY_DAY') }}
+            {{ textoDoVazio(anchor) }}
           </p>
         </div>
       </div>
@@ -761,10 +776,10 @@ watch(
           class="flex flex-col !p-0 min-h-[320px]"
         >
           <div
-            class="flex items-center justify-between gap-1 px-3 py-2 border-b border-n-weak"
+            class="flex h-10 items-center justify-between gap-1 px-3 border-b border-n-weak"
           >
             <span :class="[TITULO, isToday(day) ? '!text-n-blue-11' : '']">
-              {{ dayLabel(day) }}
+              {{ isToday(day) ? t('RAMON.AGENDA.TODAY') : dayLabel(day) }}
             </span>
             <span
               class="font-mono text-[13px] font-medium tabular-nums"
@@ -780,97 +795,24 @@ watch(
             </span>
           </div>
           <div class="flex flex-col p-1.5">
-            <component
-              :is="linha(task).is"
+            <CompromissoAgenda
               v-for="(task, index) in tasksByDay[dayKey(day)] || []"
-              v-bind="linha(task).attrs"
               :key="task.id"
-              :class="[
-                index > 0
-                  ? 'border-t border-solid border-n-weak !rounded-none'
-                  : '',
-              ]"
-              class="flex flex-col items-start gap-1 !py-2"
+              :class="index > 0 && SEPARADO"
+              :task="task"
+              :agora="agora"
+              :hora="horaDe(task)"
+              :responsavel="responsavelDe(task)"
+              @abrir="abrirCompromisso"
+            />
+            <p
+              v-if="!(tasksByDay[dayKey(day)] || []).length"
+              data-testid="agenda-dia-vazio"
+              class="m-0 p-2 text-n-slate-10"
+              :class="TEXTO_META"
             >
-              <span class="flex flex-wrap items-center gap-1">
-                <span
-                  :class="[CHIP, chipTom(task)]"
-                  class="font-mono tabular-nums"
-                >
-                  <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
-                  {{ horaDe(task) }}
-                </span>
-                <span
-                  v-if="isOverdue(task)"
-                  :class="[CHIP, TOM.ruby]"
-                  data-testid="agenda-overdue"
-                >
-                  {{ t('RAMON.AGENDA.OVERDUE') }}
-                </span>
-              </span>
-              <span
-                data-testid="agenda-titulo"
-                class="font-medium line-clamp-2"
-                :class="[TEXTO_UI, textoFeito(task.completed_at)]"
-              >
-                {{ task.title }}
-              </span>
-              <span
-                v-if="task.lead_name"
-                class="w-full text-[11px] truncate text-n-slate-10"
-              >
-                {{ task.lead_name }}
-              </span>
-              <a
-                v-if="task.google && task.link"
-                :href="task.link"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="agenda-google-link"
-                :class="LINK"
-                class="text-[11px]"
-              >
-                {{ t('RAMON.AGENDA.COMPROMISSO.ABRIR_GOOGLE') }}
-              </a>
-              <span class="flex flex-wrap items-center gap-1">
-                <span
-                  v-if="pessoaDaReuniao(task)"
-                  :class="CHIP_PESSOA"
-                  data-testid="agenda-pessoa-chip"
-                >
-                  <AvatarIniciais
-                    :nome="task.agenda_user_name || nomeDe(task.agenda_user_id)"
-                    :tamanho="16"
-                  />
-                  {{ pessoaDaReuniao(task) }}
-                </span>
-                <span
-                  v-if="task.google && nomeDe(task.user_id)"
-                  :class="CHIP_PESSOA"
-                >
-                  <AvatarIniciais :nome="nomeDe(task.user_id)" :tamanho="16" />
-                  {{ primeiroNome(nomeDe(task.user_id)) }}
-                </span>
-                <span
-                  v-if="task.kind === 'meeting' && task.formato === 'whatsapp'"
-                  :class="[CHIP, TOM.teal]"
-                >
-                  {{ t('RAMON.AGENDA.WHATSAPP') }}
-                </span>
-                <span
-                  v-else-if="task.kind === 'meeting' && task.meet_url"
-                  :class="[CHIP, TOM.blue]"
-                  class="cursor-pointer"
-                  role="link"
-                  tabindex="0"
-                  data-testid="agenda-meet"
-                  @click.stop="abrirMeet(task)"
-                  @keydown.enter.stop="abrirMeet(task)"
-                >
-                  {{ t('RAMON.AGENDA.MEET') }}
-                </span>
-              </span>
-            </component>
+              {{ textoDoVazio(day) }}
+            </p>
           </div>
         </div>
       </div>
@@ -914,16 +856,26 @@ watch(
               {{ day.getDate() }}
             </span>
             <span
+              v-if="feriados[diaIso(day)]"
+              class="truncate px-1.5 text-[11px] text-n-slate-11"
+            >
+              {{ feriados[diaIso(day)] }}
+            </span>
+            <span
               v-for="task in (tasksByDay[dayKey(day)] || []).slice(0, 3)"
               :key="task.id"
               class="flex items-center gap-1 px-1.5 py-0.5 text-[11px] rounded-md truncate"
               :class="[
-                isOverdue(task) ? TOM.ruby : chipTom(task),
-                { '!text-n-slate-10': task.completed_at },
+                etiquetaDoMes(task).tom,
+                task.completed_at && '!text-n-slate-10 line-through',
               ]"
             >
-              <span :class="chipIcone(task)" class="size-3 flex-shrink-0" />
-              <span class="truncate">{{ task.title }}</span>
+              <span
+                :class="etiquetaDoMes(task).icone"
+                class="size-3 flex-shrink-0"
+              />
+              <span class="sr-only">{{ etiquetaDoMes(task).nome }}</span>
+              <span class="truncate">{{ task.lead_name || task.title }}</span>
             </span>
             <span
               v-if="(tasksByDay[dayKey(day)] || []).length > 3"

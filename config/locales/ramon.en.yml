@@ -69,3 +69,16 @@ en:
       contact: contact removed
       inbox: inbox removed
       captain_assistant: assistant removed
+  ramon_feriados:
+    ano_novo: New Year's Day
+    tiradentes: Tiradentes
+    trabalho: Labour Day
+    independencia: Independence Day
+    aparecida: Our Lady of Aparecida
+    finados: All Souls' Day
+    republica: Republic Day
+    consciencia_negra: Black Awareness Day
+    natal: Christmas
+    carnaval: Carnival
+    sexta_santa: Good Friday
+    corpus_christi: Corpus Christi

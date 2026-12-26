@@ -1,15 +1,21 @@
-# Compromissos do Google do comercial na tela Agenda. Admin ou membro de sdr/closer; ids fora do comercial são ignorados.
+# Tela Agenda. google: compromissos do comercial, só para admin ou membro de sdr/closer (ids fora do comercial são ignorados).
+# feriados: qualquer pessoa da conta.
 class Api::V1::Accounts::RamonAgendaController < Api::V1::Accounts::BaseController
   CACHE_TTL = 2.minutes
   MAX_DIAS = 70
 
-  before_action :check_acesso
+  before_action :check_acesso, only: :google
   before_action :parse_periodo
 
   def google
     pedidos = params[:user_ids].present? ? Array(params[:user_ids]).map(&:to_i) & membro_ids : membro_ids
     payload, erros = coletar(GoogleAgendaConta.conectadas.where(user_id: pedidos))
     render json: { payload: payload.sort_by { |e| e[:inicio] }, erros: erros, membros: membros }
+  end
+
+  def feriados
+    fuso = 'America/Sao_Paulo'
+    render json: { feriados: Ramon::Agenda::Feriados.do_periodo(@from.in_time_zone(fuso).to_date, @to.in_time_zone(fuso).to_date) }
   end
 
   private

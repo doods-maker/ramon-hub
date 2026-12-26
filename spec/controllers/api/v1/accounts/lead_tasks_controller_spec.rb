@@ -108,6 +108,13 @@ RSpec.describe 'Lead Tasks API', type: :request do
     expect(row['closer_name']).to eq('Clara Closer')
   end
 
+  it 'traz a tese do lead em cada tarefa (assunto do cartão na Agenda)' do
+    lead.update!(thesis: create(:thesis, account: account, name: 'Auxílio-acidente'))
+    create(:lead_task, account: account, lead: lead, due_at: 1.day.from_now)
+    get "/api/v1/accounts/#{account.id}/lead_tasks", headers: agent.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload'].first['thesis_name']).to eq('Auxílio-acidente')
+  end
+
   it 'traz a conversa do lead em cada tarefa (Abrir conversa na Agenda)' do
     conversation = create(:conversation, account: account)
     com_conversa = create(:lead, account: account, conversation: conversation)
@@ -116,7 +123,7 @@ RSpec.describe 'Lead Tasks API', type: :request do
     expect(response.parsed_body['payload'].first['conversation_id']).to eq(conversation.id)
   end
 
-  it 'scope=agenda devolve o período (abertas + feitas hoje) e as vencidas abertas', :aggregate_failures do
+  it 'scope=agenda devolve o período (abertas e feitas) e as vencidas abertas', :aggregate_failures do
     create(:lead_task, account: account, lead: lead, title: 'aberta', due_at: 2.days.from_now)
     create(:lead_task, account: account, lead: lead, title: 'feita hoje', due_at: 2.days.from_now, completed_at: Time.current)
     create(:lead_task, account: account, lead: lead, title: 'feita antes', due_at: 2.days.from_now, completed_at: 3.days.ago)
@@ -126,7 +133,7 @@ RSpec.describe 'Lead Tasks API', type: :request do
         params: { scope: 'agenda', from: 1.day.from_now.iso8601, to: 7.days.from_now.iso8601 },
         headers: agent.create_new_auth_token
     titles = response.parsed_body['payload'].map { |t| t['title'] }
-    expect(titles).to contain_exactly('aberta', 'feita hoje', 'vencida')
+    expect(titles).to contain_exactly('aberta', 'feita hoje', 'feita antes', 'vencida')
   end
 
   it 'scope=agenda sem período válido responde 422 (não 500 nem a conta inteira)', :aggregate_failures do

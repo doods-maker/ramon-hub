@@ -377,7 +377,6 @@
       "GOOGLE_ERRO": "Could not load or connect Google.",
       "DIA_TODO": "All day",
       "MEET": "Meet",
-      "WHATSAPP": "WhatsApp call",
       "SUGERIR_HORARIOS": "Suggest times",
       "ERRO": "Could not load available times — try again.",
       "SEM_HORARIOS": "No free slot in the next 5 business days.",
@@ -394,7 +393,7 @@
       "OWNER_MINE": "Mine",
       "FILTER_FOLLOW_UP": "Follow-ups",
       "PICK_MONTH": "Month",
-      "EMPTY_DAY": "Nothing scheduled for this day.",
+      "EMPTY_DAY": "Nothing scheduled",
       "MORE": "+{count} more",
       "PREV": "Previous",
       "NEXT": "Next",
@@ -409,7 +408,23 @@
       "GRUPO_VISAO": "Calendar view",
       "GRUPO_TIPO": "Type",
       "EMPTY_TEXTO": "Meetings and follow-ups scheduled in the Funnel show up here.",
-      "ABRIR_FUNIL": "Open the Funnel"
+      "ABRIR_FUNIL": "Open the Funnel",
+      "FERIADO": "Holiday · {nome}",
+      "AGORA": "now",
+      "EM_MINUTOS": "in {min} min",
+      "VENCIDAS": {
+        "AVISO": "{n} appointment from another day is overdue and still open. It is from {data}. | {n} appointments from other days are overdue and still open. The oldest is from {data}.",
+        "VER": "View | View all {n}",
+        "ESCONDER": "Hide",
+        "NO_DIA": "{n} overdue, in the notice above | {n} overdue, in the notice above"
+      },
+      "TIPO": {
+        "VIDEO": "Video meeting",
+        "LIGACAO": "WhatsApp call",
+        "FOLLOWUP": "Follow-up",
+        "GOOGLE": "Google event",
+        "FEITO": "Done"
+      }
     },
     "AUDIO": {
       "TRANSCRIBED": "transcribed"
