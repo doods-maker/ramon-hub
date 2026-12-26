@@ -3014,7 +3014,9 @@
       "CONTA_SOMA": "Sum of the units ({conta})",
       "CONTA_SOMA_VAZIA": "Sum of the units",
       "VAZIO_TITULO": "No statement this month",
-      "VAZIO_TEXTO": "Your statement shows up once the manager sets your goal for the month."
+      "VAZIO_TEXTO": "Your statement shows up once the manager sets your goal for the month.",
+      "CONFIGURAR_METAS": "Set targets",
+      "FECHAR_CONFIGURACAO": "Close settings"
     },
     "CONFERENCIA": {
       "TITLE": "Phase review",
@@ -3544,7 +3546,6 @@
       "IA_AUTOMACOES": "Automations",
       "IA_TESTAR": "Test",
       "IA_CASOS": "Test cases",
-      "IA_HISTORICO": "History",
       "IA_EXECUCOES": "Runs",
       "IA_USO": "Usage and cost",
       "IA_MUDANCAS": "AI changes",
@@ -3562,7 +3563,7 @@
       "CONFIGURACOES_TODAS": "All settings",
       "QUEM_VE": "Who sees what",
       "MOTIVOS_PERDA": "Lost reasons",
-      "IA_HIST_AUTOMACOES": "Automations",
+      "IA_HIST_AUTOMACOES": "Automation history",
       "CONEXOES": "Connections",
       "FUNIL_NUMEROS": "Funnel in numbers"
     },

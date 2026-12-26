@@ -115,6 +115,11 @@ const SECOES = [
             adminOnly: true,
             soJuridico: true,
           }),
+          // Era item próprio do menu.
+          aba('ramon_agentes', 'PAINEL_AGENTES', {
+            adminOnly: true,
+            soPainel: true,
+          }),
         ],
       },
     ],
@@ -196,17 +201,6 @@ const SECOES = [
         ],
       },
       {
-        key: 'agentes',
-        label: 'RAMON.NAV.PAINEL_AGENTES',
-        icon: 'i-lucide-bot',
-        abas: [
-          aba('ramon_agentes', 'PAINEL_AGENTES', {
-            adminOnly: true,
-            soPainel: true,
-          }),
-        ],
-      },
-      {
         key: 'configuracoes',
         label: 'RAMON.NAV.CONFIGURACOES',
         icon: 'i-lucide-sliders-horizontal',
@@ -233,7 +227,19 @@ const SECOES = [
         key: 'ia_visao_geral',
         label: 'RAMON.NAV.IA_VISAO_GERAL',
         icon: 'i-lucide-sparkles',
-        abas: [aba('captain_visao_geral_index', 'IA_VISAO_GERAL')],
+        abas: [
+          aba('captain_visao_geral_index', 'IA_VISAO_GERAL'),
+          aba('captain_execucoes_index', 'IA_EXECUCOES'),
+          // IA-10: o que todas as automações fizeram e o que falhou (como as automações, só admin)
+          aba('captain_execucoes_automacoes', 'IA_HIST_AUTOMACOES', {
+            adminOnly: true,
+          }),
+          aba('captain_ia_uso_index', 'IA_USO', { adminOnly: true }),
+          aba('ramon_registro_acoes', 'IA_MUDANCAS', {
+            adminOnly: true,
+            query: { tipo: 'ia' },
+          }),
+        ],
       },
       {
         key: 'ia_como_atende',
@@ -243,29 +249,7 @@ const SECOES = [
           aba('captain_como_ia_atende_index', 'IA_COMO_ATENDE', {
             adminOnly: true,
           }),
-        ],
-      },
-      {
-        key: 'ia_teses',
-        label: 'RAMON.NAV.IA_TESES',
-        icon: 'i-lucide-book-open',
-        abas: [
-          aba('ramon_playbooks', 'IA_TESES', { adminOnly: true }),
-          doAssistente('captain_assistants_responses_index', 'IA_FAQS', {
-            nativa: true,
-            acende: [
-              'captain_assistants_faq_suggestions',
-              'captain_assistants_documents_index',
-            ],
-          }),
-        ],
-      },
-      {
-        key: 'ia_assistentes',
-        label: 'RAMON.NAV.IA_ASSISTENTES',
-        icon: 'i-lucide-bot-message-square',
-        // IA-03 (decisão 7a): configuração só do admin, como as rotas.
-        abas: [
+          // IA-03 (decisão 7a): configuração só do admin, como as rotas.
           // IA-20: Caixas saiu do menu; abre pelo "Gerenciar caixas" do cartão, com o assistente certo.
           aba('captain_assistants_create_index', 'IA_ASSISTENTES', {
             ...NATIVA_ADMIN,
@@ -290,24 +274,18 @@ const SECOES = [
         ],
       },
       {
-        key: 'ia_automacoes',
-        label: 'RAMON.NAV.IA_AUTOMACOES',
-        icon: 'i-lucide-workflow',
+        key: 'ia_teses',
+        label: 'RAMON.NAV.IA_TESES',
+        icon: 'i-lucide-book-open',
         abas: [
-          aba('captain_automacoes_index', 'IA_AUTOMACOES', {
-            ...NATIVA_ADMIN,
+          aba('ramon_playbooks', 'IA_TESES', { adminOnly: true }),
+          doAssistente('captain_assistants_responses_index', 'IA_FAQS', {
+            nativa: true,
             acende: [
-              'captain_automacoes_editor',
-              'captain_automacoes_execucao',
+              'captain_assistants_faq_suggestions',
+              'captain_assistants_documents_index',
             ],
           }),
-        ],
-      },
-      {
-        key: 'ia_testar',
-        label: 'RAMON.NAV.IA_TESTAR',
-        icon: 'i-lucide-flask-conical',
-        abas: [
           doAssistente('captain_assistants_playground_index', 'IA_TESTAR', {
             nativa: true,
           }),
@@ -319,19 +297,16 @@ const SECOES = [
         ],
       },
       {
-        key: 'ia_historico',
-        label: 'RAMON.NAV.IA_HISTORICO',
-        icon: 'i-lucide-history',
+        key: 'ia_automacoes',
+        label: 'RAMON.NAV.IA_AUTOMACOES',
+        icon: 'i-lucide-workflow',
         abas: [
-          aba('captain_execucoes_index', 'IA_EXECUCOES'),
-          // IA-10: o que todas as automações fizeram e o que falhou (como as automações, só admin)
-          aba('captain_execucoes_automacoes', 'IA_HIST_AUTOMACOES', {
-            adminOnly: true,
-          }),
-          aba('captain_ia_uso_index', 'IA_USO', { adminOnly: true }),
-          aba('ramon_registro_acoes', 'IA_MUDANCAS', {
-            adminOnly: true,
-            query: { tipo: 'ia' },
+          aba('captain_automacoes_index', 'IA_AUTOMACOES', {
+            ...NATIVA_ADMIN,
+            acende: [
+              'captain_automacoes_editor',
+              'captain_automacoes_execucao',
+            ],
           }),
         ],
       },
@@ -371,7 +346,7 @@ export const abaBate = (a, routeName, query = {}) =>
   a.names.includes(routeName) &&
   Object.entries(a.query || {}).every(([k, v]) => query[k] === v);
 
-// Aba com query bate primeiro: Registro com tipo=ia é do Histórico da IA.
+// Aba com query bate primeiro: Registro com tipo=ia é da Visão geral da IA.
 const grupoNaLista = (grupos, routeName, query) => {
   const grupoCom = exigeQuery =>
     grupos.find(g =>
@@ -381,7 +356,7 @@ const grupoNaLista = (grupos, routeName, query) => {
 };
 
 // Grupo (já filtrado pelo papel) que contém a rota atual; undefined se nenhum.
-// Aba com query bate primeiro: Registro com tipo=ia é do Histórico da IA.
+// Aba com query bate primeiro: Registro com tipo=ia é da Visão geral da IA.
 export const grupoDaRota = (
   routeName,
   isAdmin,

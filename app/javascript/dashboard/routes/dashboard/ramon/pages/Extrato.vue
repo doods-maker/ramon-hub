@@ -19,6 +19,7 @@ import {
   CAMPO,
   CARTAO,
   CHIP,
+  ITEM_MENU,
   ESQUELETO,
   RECARREGANDO,
   ROTULO,
@@ -228,6 +229,9 @@ const exportarCsv = () => {
   URL.revokeObjectURL(link.href);
 };
 
+// Papel, meta, fator e Programa de Metas só abrem pelo "⋯": no dia a dia a tela é de leitura.
+const configurando = ref(false);
+
 // Programa de Metas do híbrido (um por trimestre; kit contratacao, doc 09)
 const programas = ref([]);
 const VAZIO = {
@@ -339,6 +343,23 @@ onMounted(() => {
     :titulo="t('RAMON.EXTRATO.TITLE')"
     :subtitulo="t('RAMON.EXTRATO.SUBTITLE')"
   >
+    <template v-if="isAdmin" #menu>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="extrato-configurar"
+        :class="ITEM_MENU"
+        @click="configurando = !configurando"
+      >
+        {{
+          t(
+            configurando
+              ? 'RAMON.EXTRATO.FECHAR_CONFIGURACAO'
+              : 'RAMON.EXTRATO.CONFIGURAR_METAS'
+          )
+        }}
+      </button>
+    </template>
     <div class="flex flex-wrap items-end gap-3">
       <label :class="ROTULO">
         {{ t('RAMON.EXTRATO.MES') }}
@@ -491,7 +512,7 @@ onMounted(() => {
         </div>
 
         <div class="flex flex-wrap items-end gap-3 text-sm">
-          <template v-if="podeEditar">
+          <template v-if="podeEditar && configurando">
             <label :class="ROTULO">
               {{ t('RAMON.EXTRATO.PAPEL_ROTULO') }}
               <select
@@ -723,7 +744,7 @@ onMounted(() => {
     </div>
 
     <section
-      v-if="isAdmin"
+      v-if="isAdmin && configurando"
       data-testid="extrato-programa"
       :class="CARTAO"
       class="flex flex-col gap-4"

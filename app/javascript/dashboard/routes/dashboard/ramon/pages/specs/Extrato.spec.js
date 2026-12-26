@@ -86,6 +86,11 @@ const montar = (role = 'administrator') =>
     },
   });
 
+const configurar = async wrapper => {
+  await wrapper.find('[data-testid="pagina-mais-acoes"]').trigger('click');
+  await wrapper.find('[data-testid="extrato-configurar"]').trigger('click');
+};
+
 describe('Extrato.vue (duas grades)', () => {
   beforeEach(() => {
     api.get.mockResolvedValue({ data: { pessoas: [sdr, hibrido] } });
@@ -113,6 +118,7 @@ describe('Extrato.vue (duas grades)', () => {
   it('gestor salva papel, meta e fator (sem rampa)', async () => {
     const wrapper = montar();
     await flushPromises();
+    await configurar(wrapper);
     const cartao = wrapper.findAll('[data-testid="extrato-pessoa"]')[0];
 
     await cartao.find('[data-testid="extrato-papel"]').setValue('closer');
@@ -134,6 +140,10 @@ describe('Extrato.vue (duas grades)', () => {
     const wrapper = montar();
     await flushPromises();
 
+    expect(wrapper.find('[data-testid="extrato-programa"]').exists()).toBe(
+      false
+    );
+    await configurar(wrapper);
     const form = wrapper.find('[data-testid="extrato-programa"]');
     await form.find('[data-testid="programa-inicio"]').setValue('2026-12-01');
     await form.find('[data-testid="programa-fim"]').setValue('2027-02-28');
@@ -185,6 +195,7 @@ describe('Extrato.vue (duas grades)', () => {
   it('fator vazio salva vazio (vale o calculado)', async () => {
     const wrapper = montar();
     await flushPromises();
+    await configurar(wrapper);
     const cartao = wrapper.findAll('[data-testid="extrato-pessoa"]')[0];
 
     await cartao.find('[data-testid="extrato-fator"]').setValue('');
@@ -249,6 +260,7 @@ describe('Extrato.vue (duas grades)', () => {
   it('salvar meta recarrega com os cartões na tela, esmaecidos', async () => {
     const wrapper = montar();
     await flushPromises();
+    await configurar(wrapper);
     let resolver;
     api.get.mockImplementationOnce(
       () =>
@@ -277,6 +289,7 @@ describe('Extrato.vue (duas grades)', () => {
   it('falha ao recarregar: aviso com Tentar de novo e a lista fica na tela', async () => {
     const wrapper = montar();
     await flushPromises();
+    await configurar(wrapper);
     api.get.mockRejectedValueOnce(new Error('x'));
     await wrapper
       .findAll('[data-testid="extrato-pessoa"]')[0]
